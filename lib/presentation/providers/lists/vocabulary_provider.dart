@@ -93,8 +93,9 @@ final dueCountProvider = StreamProvider<int>((ref) {
 /// "currently studying" vs "not yet studied" split in the quiz setup screen.
 /// A STREAM over the local DB so the split fills in live when the login sync
 /// delivers progress rows on a fresh device (field report 2026-07-19).
-final studiedListIdsProvider = StreamProvider<Set<String>>((ref) {
-  final userId = ref.watch(currentUserProvider)?.id ?? '';
+final studiedListIdsProvider = StreamProvider.autoDispose<Set<String>>((ref) {
+  final userId =
+      ref.watch(currentUserProvider.select((user) => user?.id)) ?? '';
   if (userId.isEmpty) return Stream.value(<String>{});
   return ref.watch(progressDaoProvider).watchStudiedListIds(userId);
 });

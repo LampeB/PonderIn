@@ -7,6 +7,7 @@ import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +36,24 @@ class _AvailabilityDao implements ProgressDao {
   final dueRequests = <(String, String, String, List<QuizDirection>)>[];
   final dueStreams = <StreamController<int>>[];
   var inProgressRequests = 0;
+
+  @override
+  Stream<int> watchDueCountForPair(
+    String userId,
+    String langA,
+    String langB, {
+    Duration refreshEvery = const Duration(minutes: 1),
+  }) {
+    final forward = QuizDirection(questionLang: langA, answerLang: langB);
+    return watchSmartQuizCardCount(
+      userId: userId,
+      directions: [forward, forward.reversed],
+      pool: SmartQuizPool.due,
+      langA: langA,
+      langB: langB,
+      refreshEvery: refreshEvery,
+    );
+  }
 
   @override
   Stream<int> watchSmartQuizCardCount({
@@ -370,14 +389,18 @@ void main() {
         QuizArgs? args;
         await pumpScreen(
           tester,
-          screen: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () =>
-                    showFreePracticeSheet(context, pair: ('en', 'ko')),
-                child: const Text('Open'),
-              ),
-            ),
+          screen: Consumer(
+            builder: (context, ref, _) {
+              // The home surface stays subscribed while the sheet is open.
+              ref.watch(dueCountForPairProvider(('en', 'ko')));
+              return Scaffold(
+                body: TextButton(
+                  onPressed: () =>
+                      showFreePracticeSheet(context, pair: ('en', 'ko')),
+                  child: const Text('Open'),
+                ),
+              );
+            },
           ),
           overrides: [
             myListsProvider.overrideWith((ref) => Stream.value([])),
@@ -404,6 +427,7 @@ void main() {
         );
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
+        expect(dao.dueRequests, hasLength(1));
 
         final due = find.byKey(const ValueKey('free-practice-due'));
         final start = find.byKey(const ValueKey('free-practice-start'));
@@ -477,10 +501,24 @@ void main() {
         await tester.pumpAndSettle();
         expect(label(), '$dueTitle · 2');
         expect(retry, findsNothing);
+        final forward = find.byKey(
+          const ValueKey('free-practice-direction-frToKo'),
+        );
+        await tester.ensureVisible(forward);
+        await tester.tap(forward);
+        await tester.pumpAndSettle();
+        expect(dao.dueRequests, hasLength(3));
+        expect(dao.dueRequests.last.$4, [
+          const QuizDirection(questionLang: 'en', answerLang: 'ko'),
+        ]);
+        dao.dueStreams.last.add(1);
+        await tester.pumpAndSettle();
+        expect(label(), '$dueTitle · 1');
         await tester.ensureVisible(start);
         await tester.tap(start);
         await tester.pumpAndSettle();
         expect(args?.source, QuizSource.inProgress);
+        expect(args?.direction, QuizDirectionChoice.frToKo);
         expect(args?.cardLimit, 3);
         await unmountScreen(tester);
         for (final stream in dao.dueStreams) {
@@ -507,6 +545,7 @@ void main() {
         overrides: [
           myListsProvider.overrideWith((ref) => Stream.value([])),
           studiedListIdsProvider.overrideWith((ref) => Stream.value({})),
+          dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(3)),
           quizAvailabilityProvider.overrideWith(
             (ref, q) => Stream.value(
               q.source == QuizSource.allDue &&

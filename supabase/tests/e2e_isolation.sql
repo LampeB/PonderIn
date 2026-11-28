@@ -1,4 +1,4 @@
--- Disposable database only, after migration 027. All fixtures roll back.
+-- Disposable database only, after migration 028. All fixtures roll back.
 BEGIN;
 INSERT INTO auth.users(id,email,raw_user_meta_data,raw_app_meta_data) VALUES
  ('51000000-0000-0000-0000-000000000001','isolated@example.invalid','{"username":"isolated"}',
@@ -6,15 +6,22 @@ INSERT INTO auth.users(id,email,raw_user_meta_data,raw_app_meta_data) VALUES
  ('51000000-0000-0000-0000-000000000002','ordinary_a@example.invalid','{"username":"ordinary_a"}','{}'),
  ('51000000-0000-0000-0000-000000000003','ordinary_b@example.invalid','{"username":"ordinary_b"}','{}');
 SELECT public.enroll_e2e_account('51000000-0000-0000-0000-000000000001','isolation.a','isolated');
+UPDATE public.profiles SET display_name='Reset guard fixture'
+  WHERE id='51000000-0000-0000-0000-000000000001';
 INSERT INTO public.vocabulary_lists(id,owner_id,name,visibility) VALUES
  ('52000000-0000-0000-0000-000000000001','51000000-0000-0000-0000-000000000001','Public E2E','public'),
- ('52000000-0000-0000-0000-000000000002','51000000-0000-0000-0000-000000000003','Public ordinary','public');
+ ('52000000-0000-0000-0000-000000000002','51000000-0000-0000-0000-000000000003','Public ordinary','public'),
+ ('52000000-0000-0000-0000-000000000003','51000000-0000-0000-0000-000000000003','Friends only','friends');
 INSERT INTO public.concepts(id,list_id) VALUES
  ('53000000-0000-0000-0000-000000000001','52000000-0000-0000-0000-000000000001'),
- ('53000000-0000-0000-0000-000000000002','52000000-0000-0000-0000-000000000002');
+ ('53000000-0000-0000-0000-000000000002','52000000-0000-0000-0000-000000000002'),
+ ('53000000-0000-0000-0000-000000000003','52000000-0000-0000-0000-000000000003');
 INSERT INTO public.word_variants(id,concept_id,word,lang_code) VALUES
  ('54000000-0000-0000-0000-000000000001','53000000-0000-0000-0000-000000000001','private','en'),
- ('54000000-0000-0000-0000-000000000002','53000000-0000-0000-0000-000000000002','public','en');
+ ('54000000-0000-0000-0000-000000000002','53000000-0000-0000-0000-000000000002','public','en'),
+ ('54000000-0000-0000-0000-000000000003','53000000-0000-0000-0000-000000000003','friends only','en');
+INSERT INTO public.friendships(user_a_id,user_b_id) VALUES
+ ('51000000-0000-0000-0000-000000000002','51000000-0000-0000-0000-000000000003');
 INSERT INTO storage.objects(bucket_id,name) VALUES
  ('vocab-audio','users/51000000-0000-0000-0000-000000000002/private.mp3');
 DO $$ BEGIN
@@ -28,15 +35,21 @@ END $$;
 
 SET LOCAL ROLE anon;
 DO $$ BEGIN
-  IF public.e2e_patrol_contract() IS DISTINCT FROM 'study-catalog-v3' THEN
+  IF public.e2e_patrol_contract() IS DISTINCT FROM 'study-catalog-v4' THEN
     RAISE EXCEPTION 'CI cannot verify the installed Patrol schema';
   END IF;
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','51000000-0000-0000-0000-000000000001',true);
 DO $$
-DECLARE change text;
+DECLARE
+  change text;
+  weaken_consent text;
 BEGIN
+  SELECT format('ALTER POLICY lists_friends ON public.vocabulary_lists USING (%s)',
+    replace(pg_get_expr(polqual, polrelid), 'f.consent_verified', '(f.consent_verified IS NOT NULL)'))
+    INTO STRICT weaken_consent FROM pg_policy
+    WHERE polrelid = 'public.vocabulary_lists'::regclass AND polname = 'lists_friends';
   FOREACH change IN ARRAY ARRAY[
     'DROP POLICY "vocab audio client insert boundary" ON storage.objects',
     'ALTER POLICY "vocab audio client update boundary" ON storage.objects WITH CHECK (true)',
@@ -48,7 +61,26 @@ BEGIN
     'DROP POLICY "vocab audio authenticated boundary" ON storage.objects;
      CREATE POLICY "vocab audio authenticated boundary" ON storage.objects
        AS RESTRICTIVE FOR UPDATE TO authenticated USING (false)',
-    'ALTER TABLE storage.objects DISABLE ROW LEVEL SECURITY'
+    'ALTER TABLE storage.objects DISABLE ROW LEVEL SECURITY',
+    weaken_consent,
+    'ALTER POLICY lists_friends ON public.vocabulary_lists TO anon',
+    'DROP POLICY lists_friends ON public.vocabulary_lists;
+     CREATE POLICY lists_friends ON public.vocabulary_lists FOR UPDATE TO PUBLIC USING (false)',
+    'ALTER POLICY concepts_shared_read ON public.concepts USING (true)',
+    'ALTER POLICY variants_shared_read ON public.word_variants USING (true)',
+    'CREATE POLICY fixture_permissive ON public.vocabulary_lists FOR SELECT TO authenticated USING (true)',
+    'CREATE OR REPLACE TRIGGER check_progress_variant_access BEFORE INSERT OR UPDATE ON public.variant_progress
+       FOR EACH ROW WHEN (false) EXECUTE FUNCTION vocabulary_private.check_progress_variant_access()',
+    'CREATE OR REPLACE TRIGGER check_challenge_list_access BEFORE INSERT OR UPDATE ON public.challenges
+       FOR EACH ROW WHEN (false) EXECUTE FUNCTION vocabulary_private.check_challenge_list_access()',
+    'CREATE OR REPLACE TRIGGER guard_profile_streak BEFORE INSERT OR UPDATE ON public.profiles
+       FOR EACH ROW WHEN (false) EXECUTE FUNCTION study_private.guard_profile_streak()',
+    'CREATE OR REPLACE TRIGGER e2e_guard_shared_write BEFORE INSERT OR UPDATE ON public.friendships
+       FOR EACH ROW WHEN (false) EXECUTE FUNCTION e2e_private.guard_shared_write()',
+    'CREATE OR REPLACE TRIGGER vocabulary_identity_keep BEFORE UPDATE OF id ON public.concepts
+       FOR EACH ROW EXECUTE FUNCTION vocabulary_private.fence_vocabulary_identity(''concept'')',
+    'CREATE OR REPLACE TRIGGER zz_vocabulary_purge_catalog AFTER DELETE ON public.concepts
+       FOR EACH ROW EXECUTE FUNCTION vocabulary_private.capture_purged_catalog_identity(''list'')'
   ] LOOP
     BEGIN
       EXECUTE change;
@@ -57,6 +89,14 @@ BEGIN
         RAISE EXCEPTION 'Patrol reported ready after %', change;
       END IF;
       SET LOCAL ROLE authenticated;
+      IF change = weaken_consent THEN
+        PERFORM set_config('request.jwt.claim.sub','51000000-0000-0000-0000-000000000002',true);
+        IF NOT EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE id='52000000-0000-0000-0000-000000000003')
+          OR NOT EXISTS (SELECT 1 FROM public.word_variants WHERE id='54000000-0000-0000-0000-000000000003') THEN
+          RAISE EXCEPTION 'The weakened predicate did not reproduce the unconsented content read';
+        END IF;
+        PERFORM set_config('request.jwt.claim.sub','51000000-0000-0000-0000-000000000001',true);
+      END IF;
       IF change = 'ALTER POLICY "vocab audio authenticated boundary" ON storage.objects USING (true)'
         AND NOT EXISTS (SELECT 1 FROM storage.objects
           WHERE bucket_id = 'vocab-audio' AND name = 'users/51000000-0000-0000-0000-000000000002/private.mp3') THEN
@@ -66,8 +106,9 @@ BEGIN
         PERFORM public.reset_e2e_account('isolation.a');
         RAISE EXCEPTION 'Reset accepted after %', change;
       EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
-      IF NOT EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE id='52000000-0000-0000-0000-000000000001') THEN
-        RAISE EXCEPTION 'Reset changed a list after %', change;
+      IF NOT EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE id='52000000-0000-0000-0000-000000000001')
+        OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=auth.uid() AND display_name='Reset guard fixture') THEN
+        RAISE EXCEPTION 'Reset changed scenario data after %', change;
       END IF;
       RAISE SQLSTATE 'P9500'; -- Roll back the policy change and local role.
     EXCEPTION WHEN SQLSTATE 'P9500' THEN NULL; END;

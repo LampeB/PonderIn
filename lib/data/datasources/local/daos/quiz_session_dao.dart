@@ -68,6 +68,39 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
           .getSingleOrNull() !=
       null;
 
+  /// Only the latest contiguous run can extend the profile's current chain.
+  /// Follow the primary key one day at a time and return two endpoints, rather
+  /// than materializing all historical dates or interpreting old timestamps.
+  Future<({DateTime first, DateTime last})?> latestStudyDayRun(
+    String userId,
+    DateTime through,
+  ) async {
+    final row = await customSelect(
+      '''
+      WITH RECURSIVE days(day) AS (
+        SELECT MAX(study_date) FROM quiz_study_days
+          WHERE user_id = ? AND study_date <= ?
+        UNION ALL
+        SELECT d.study_date FROM quiz_study_days d
+          JOIN days ON d.study_date = date(days.day, '-1 day')
+          WHERE d.user_id = ?
+      )
+      SELECT MIN(day) AS first_day, MAX(day) AS last_day FROM days
+      ''',
+      variables: [
+        Variable(userId),
+        Variable(through.toIso8601String().split('T').first),
+        Variable(userId),
+      ],
+      readsFrom: {quizStudyDaysTable},
+    ).getSingle();
+    final first = row.readNullable<String>('first_day');
+    final last = row.readNullable<String>('last_day');
+    return first == null || last == null
+        ? null
+        : (first: DateTime.parse(first), last: DateTime.parse(last));
+  }
+
   Future<List<QuizSessionsTableData>> getSessionsByUser(
     String userId, {
     int limit = 100,

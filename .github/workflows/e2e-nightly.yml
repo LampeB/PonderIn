@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   dispatch:
-    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v3'
+    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v4'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

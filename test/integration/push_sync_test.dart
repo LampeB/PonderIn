@@ -38,6 +38,7 @@ import '../helpers/fake_remote.dart';
 class _OutboxPlans extends QueryInterceptor {
   final plans = <String, List<String>>{};
   bool recording = false;
+  String? failOnceWhen;
 
   @override
   Future<List<Map<String, Object?>>> runSelect(
@@ -45,6 +46,13 @@ class _OutboxPlans extends QueryInterceptor {
     String statement,
     List<Object?> args,
   ) async {
+    if (failOnceWhen case final query? when statement.contains(query)) {
+      failOnceWhen = null;
+      return executor.runSelect(
+        'SELECT * FROM unavailable_outbox_probe',
+        const [],
+      );
+    }
     if (recording) {
       final plan = await executor.runSelect(
         'EXPLAIN QUERY PLAN $statement',
@@ -180,6 +188,59 @@ enum _ShareOutcome {
 }
 
 void main() {
+  for (final read in ['ORDER BY list_rowid', 'FROM "review_events" WHERE']) {
+    test('an automatic drain contains a SQLite failure at $read', () async {
+      final probe = _OutboxPlans();
+      final database = AppDatabase.forTesting(
+        NativeDatabase.memory().interceptWith(probe),
+      );
+      addTearDown(database.close);
+      final now = DateTime(2026);
+      await database
+          .into(database.reviewEventsTable)
+          .insert(
+            ReviewEventsTableCompanion.insert(
+              id: 'retryable',
+              userId: 'user',
+              variantId: 'word',
+              direction: 'fr>ko',
+              mode: 'typing',
+              correct: true,
+              rating: 'good',
+              createdAt: now,
+            ),
+          );
+      final remote = _RecordingRemote();
+      final queue = PushSync(
+        database.vocabularyListDao,
+        database.conceptDao,
+        database.progressDao,
+        database.reviewEventDao,
+        remote,
+        userId: 'user',
+      );
+      final errors = <Object>[];
+      final automatic = Completer<int>();
+      probe.failOnceWhen = read;
+      runZonedGuarded(
+        () => unawaited(queue.pushAll().then(automatic.complete)),
+        (error, _) => errors.add(error),
+      );
+      expect(await automatic.future.timeout(const Duration(seconds: 1)), 0);
+      expect(errors, isEmpty);
+      expect(
+        (await database.reviewEventDao.getById('retryable'))!.isSynced,
+        isFalse,
+      );
+      expect(await queue.pushAll(), 1);
+      expect(remote.pushedEvents.map((row) => row['id']), ['retryable']);
+      expect(
+        (await database.reviewEventDao.getById('retryable'))!.isSynced,
+        isTrue,
+      );
+    });
+  }
+
   for (final upgrade in [false, true]) {
     test(
       'outbox starts from pending indexes with 100000 events, upgrade=$upgrade',
@@ -265,7 +326,7 @@ void main() {
         expect(
           (await database.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          15,
+          16,
         );
         final eventIndexes = await database
             .customSelect("PRAGMA index_list('review_events')")

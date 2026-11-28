@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/notifications/notification_service.dart';
+import '../../../core/utils/streak.dart';
 import '../auth/auth_provider.dart';
 import '../lists/vocabulary_provider.dart' show appDatabaseProvider;
 
@@ -53,6 +54,10 @@ const _kStreakEnabled = 'notif_streak_enabled';
 
 final notificationServiceProvider = Provider<NotificationService>(
   (_) => NotificationService.instance,
+);
+
+final notificationClockProvider = Provider<DateTime Function()>(
+  (_) => DateTime.now,
 );
 
 class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
@@ -192,24 +197,35 @@ final authenticatedRemindersProvider = FutureProvider.autoDispose
       await settings.restored;
       if (!active) return;
 
-      final now = DateTime.now();
+      final now = ref.read(notificationClockProvider)();
       if (_isToday(locallyStudied, now)) {
         return; // quiz completion already cancelled
       }
       if (!ref.read(notificationSettingsProvider).streakWarningEnabled ||
-          streakDays <= 0 ||
           _isToday(lastStudyDate, now)) {
         await service.cancelStreakWarning();
         return;
       }
-      final studiedToday = await ref
-          .read(appDatabaseProvider)
-          .quizSessionDao
-          .hasStudyDay(accountId, now);
+      final ({DateTime first, DateTime last})? localRun;
+      try {
+        localRun = await ref
+            .read(appDatabaseProvider)
+            .quizSessionDao
+            .latestStudyDayRun(accountId, now);
+      } catch (_) {
+        if (active) await service.cancelStreakWarning();
+        rethrow;
+      }
       if (!active) return;
-      if (studiedToday) {
+      final protectedDays = streakToProtect(
+        today: now,
+        currentStreak: streakDays,
+        lastStudyDate: lastStudyDate,
+        localStudyRun: localRun,
+      );
+      if (protectedDays == 0) {
         await service.cancelStreakWarning();
       } else {
-        await service.scheduleStreakWarning(streakDays, locale: locale);
+        await service.scheduleStreakWarning(protectedDays, locale: locale);
       }
     });

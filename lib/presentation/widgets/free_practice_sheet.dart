@@ -49,12 +49,14 @@ class _FreePracticeSheetState extends ConsumerState<FreePracticeSheet> {
   @override
   Widget build(BuildContext context) {
     final listState = ref.watch(myListsProvider);
-    final dueProvider = quizAvailabilityProvider((
-      pair: widget.pair,
-      source: QuizSource.allDue,
-      direction: _direction,
-      listId: null,
-    ));
+    final dueProvider = _direction == QuizDirectionChoice.both
+        ? dueCountForPairProvider(widget.pair)
+        : quizAvailabilityProvider((
+            pair: widget.pair,
+            source: QuizSource.allDue,
+            direction: _direction,
+            listId: null,
+          ));
     final due = ref.watch(dueProvider);
     final dueCount = due.isLoading ? null : due.asData?.value;
     final studyState = ref.watch(studiedListIdsProvider);
@@ -74,12 +76,14 @@ class _FreePracticeSheetState extends ConsumerState<FreePracticeSheet> {
           );
     final selected = lists.where((list) => list.id == _listId).firstOrNull;
     final selectedDue = _source == QuizSource.allDue;
-    final selectedProvider = quizAvailabilityProvider((
-      pair: widget.pair,
-      source: _source,
-      direction: _direction,
-      listId: _source == QuizSource.list ? selected?.id : null,
-    ));
+    final selectedProvider = selectedDue
+        ? dueProvider
+        : quizAvailabilityProvider((
+            pair: widget.pair,
+            source: _source,
+            direction: _direction,
+            listId: _source == QuizSource.list ? selected?.id : null,
+          ));
     final availability = selectedDue ? due : ref.watch(selectedProvider);
     final count = availability.isLoading ? null : availability.asData?.value;
     final limit = count == null ? null : math.min(count, _sessionLimit);

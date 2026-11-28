@@ -39,6 +39,7 @@ Future<void> main() async {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
       publishableKey: AppConfig.supabaseAnonKey,
+      authOptions: appAuthClientOptions,
     );
 
     await NotificationService.instance.init();

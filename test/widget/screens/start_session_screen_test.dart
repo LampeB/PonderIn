@@ -230,6 +230,48 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'the list history releases while setup is covered and refreshes on return',
+    (tester) async {
+      final list = _list('history', 'Animaux');
+      var subscriptions = 0;
+      var disposed = 0;
+      var restored = false;
+      await pumpScreen(
+        tester,
+        screen: const StartSessionScreen(),
+        overrides: [
+          myListsProvider.overrideWith((_) => Stream.value([list])),
+          studiedListIdsProvider.overrideWith((ref) {
+            subscriptions++;
+            ref.onDispose(() => disposed++);
+            return Stream.value(restored ? {list.id} : <String>{});
+          }),
+          dueCountForPairProvider.overrideWith((_, _) => Stream.value(1)),
+        ],
+        routes: [GoRoute(path: '/cover', builder: (_, _) => const Scaffold())],
+      );
+      expect(subscriptions, 0);
+      await tapKey(tester, WidgetKeys.startSection(0));
+      await tapKey(tester, WidgetKeys.startLanguagePair('fr', 'ko'));
+      expect(subscriptions, 1);
+      expect(byKey(WidgetKeys.startStudyGroup(false)), findsOneWidget);
+
+      final router = GoRouter.of(
+        tester.element(byKey(WidgetKeys.screenStartSession)),
+      );
+      router.push('/cover');
+      await tester.pumpAndSettle();
+      expect(disposed, 1);
+      restored = true;
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(subscriptions, 2);
+      expect(byKey(WidgetKeys.startStudyGroup(true)), findsOneWidget);
+      await unmountScreen(tester);
+    },
+  );
+
   testWidgets('a failed due count keeps other vocabulary sources available', (
     tester,
   ) async {
@@ -262,6 +304,31 @@ void main() {
     expect(tester.widget<OutlinedButton>(dueButton).onPressed, isNotNull);
     expect(find.descendant(of: due, matching: find.text('4')), findsOneWidget);
   });
+
+  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('selected source counter keeps readable contrast in $theme', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      useFallbackFontsForContrast();
+      await pump(tester, themeMode: theme);
+      await tapKey(tester, WidgetKeys.startSection(0));
+      await tapKey(tester, WidgetKeys.startLanguagePair('fr', 'ko'));
+      await tapKey(tester, WidgetKeys.startSmart('due'));
+      await tapKey(tester, WidgetKeys.startSection(1));
+      final count = find.descendant(
+        of: byKey(WidgetKeys.startSmart('due')),
+        matching: find.text('4'),
+      );
+      await tester.ensureVisible(count);
+      await tester.pumpAndSettle();
+      expect(
+        await renderedTextContrast(tester, count),
+        inInclusiveRange(4.5, 21.0),
+      );
+      await unmountScreen(tester);
+    });
+  }
 
   Future<void> activateByKeyboard(WidgetTester tester, String key) async {
     final element = tester.element(byKey(key));

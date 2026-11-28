@@ -146,6 +146,33 @@ void main() {
 
   group('phonetic pass (field bug 2026-07-10 — whisper garbles sounds)', () {
     for (final spoken in [false, true]) {
+      test('isolated elisions keep literal identity, spoken=$spoken', () {
+        for (final given in ["d'", 'd’', 'j’', "qu'"]) {
+          final result = validate(given, ["l'"], driving: spoken);
+          expect(result.isCorrect, isFalse, reason: given);
+          expect(result.type, ValidationResultType.incorrect);
+        }
+        expect(
+          validate('l’', ["l'"], driving: spoken).type,
+          ValidationResultType.exact,
+        );
+        expect(
+          validate("l'", ['l’'], driving: spoken).type,
+          ValidationResultType.exact,
+        );
+        expect(
+          validate('d’eau', ['eau'], driving: spoken).type,
+          ValidationResultType.exact,
+        );
+        expect(
+          validate("l'eau", ['eau'], driving: spoken).type,
+          ValidationResultType.exact,
+        );
+        expect(validate('   ', ["l'"], driving: spoken).isCorrect, isFalse);
+      });
+    }
+
+    for (final spoken in [false, true]) {
       test('empty French phonetic codes yield no credit, spoken=$spoken', () {
         for (final (given, expected, directScore) in [
           ('des', 'est', 0.5),

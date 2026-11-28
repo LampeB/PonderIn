@@ -62,6 +62,12 @@ l'entrée vit sur le plateau Parcours, dans « Choisir une activité ».
   hors des trois paires mises en avant dans l'en-tête. Sens, mode et quantité
   y restent réglables ; les raccourcis Cartes/Mains libres et le retour au
   détail conservent leurs rôles.
+  Le configurateur conserve aussi l'historique d'étude comme inconnu pendant
+  chargement/erreur, sans classer les listes « pas encore étudiées ». Elles
+  restent sélectionnables et une relance locale recharge seulement cet
+  historique. Les groupes n'apparaissent qu'après confirmation. Sa lecture
+  s'arrête avec l'accordéon Liste fermé ou la route couverte, puis reprend
+  à la réouverture. Plateau et feuille partagent leur compteur en deux sens.
 
 ## À trancher 🔴
 - (rien — bottom sheet tranché ; l'entrée en pastille sous le parcours

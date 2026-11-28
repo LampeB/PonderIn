@@ -96,7 +96,7 @@ class _FakeAuthRemote implements AuthRemote {
   }
 
   @override
-  Future<Result<sb.User>> signUpWithEmail(
+  Future<Result<RemoteSignUp>> signUpWithEmail(
     String email,
     String password,
     String username,
@@ -105,7 +105,11 @@ class _FakeAuthRemote implements AuthRemote {
     if (signsInOnSignUp && signUpResult.valueOrNull != null) {
       currentUser = signUpResult.valueOrNull;
     }
-    return signUpResult;
+    return signUpResult.fold(
+      onSuccess: (user) =>
+          Success((user: user, sessionEstablished: signsInOnSignUp)),
+      onFailure: (error) => Failure(error),
+    );
   }
 
   @override
@@ -337,8 +341,9 @@ void main() {
         username: '  Marie_KR  ',
       );
 
-      expect(result.valueOrNull?.id, 'u1');
-      expect(result.valueOrNull?.username, 'marie_kr');
+      expect(result.valueOrNull?.user.id, 'u1');
+      expect(result.valueOrNull?.user.username, 'marie_kr');
+      expect(result.valueOrNull?.requiresEmailConfirmation, isFalse);
       expect(remote.profileCreates.single['username'], 'marie_kr');
       expect(remote.profileCreates.single['display_name'], 'marie_kr');
       expect(remote.upserts, isEmpty);
@@ -357,7 +362,8 @@ void main() {
           username: 'marie',
         );
 
-        expect(result.valueOrNull?.username, 'existing');
+        expect(result.valueOrNull?.user.username, 'existing');
+        expect(result.valueOrNull?.requiresEmailConfirmation, isFalse);
         expect(remote.profileCreates, isEmpty);
         expect(remote.upserts, isEmpty);
       },
@@ -377,7 +383,8 @@ void main() {
           username: 'marie',
         );
 
-        expect(result.valueOrNull?.username, 'marie');
+        expect(result.valueOrNull?.user.username, 'marie');
+        expect(result.valueOrNull?.requiresEmailConfirmation, isTrue);
         expect(repository.currentUser, isNull);
         expect(remote.profileReads, isEmpty);
         expect(remote.profileCreates, isEmpty);

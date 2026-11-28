@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,13 +8,19 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:vocab_kr/core/config/app_config.dart';
 import 'package:vocab_kr/core/errors/app_exception.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
+import 'package:vocab_kr/data/seed/starter_seeder.dart';
+import 'package:vocab_kr/data/sync/push_sync.dart';
+import 'package:vocab_kr/data/sync/study_day_sync.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import 'package:vocab_kr/domain/repositories/auth_repository.dart';
+import 'package:vocab_kr/domain/repositories/vocabulary_repository.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/study_day_sync_provider.dart';
+import 'package:vocab_kr/presentation/widgets/app_shell.dart';
 import 'package:vocab_kr/services/purchases/purchase_service.dart';
 
 /// The premium decision combines two sources: a RevenueCat entitlement OR a
@@ -95,9 +102,14 @@ class _RevenueCatChannel {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final logins = <String>[];
   final reads = <String>[];
+  final offerings = <String>[];
+  final restores = <String>[];
   final transitions = <String>[];
   String? nativeUser;
   late Future<bool> Function(String id, int attempt) login;
+  FutureOr<bool> Function(String id)? customerInfo;
+  FutureOr<void> Function(String id)? loadOfferings;
+  bool restoredPremium = false;
 
   void install() {
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -126,8 +138,27 @@ class _RevenueCatChannel {
         case 'getAppUserID':
           return nativeUser;
         case 'getCustomerInfo':
-          reads.add(nativeUser!);
-          return _customerJson(premiumActive: false);
+          final user = nativeUser!;
+          reads.add(user);
+          return _customerJson(
+            premiumActive: await customerInfo?.call(user) ?? false,
+          );
+        case 'getOfferings':
+          final user = nativeUser!;
+          offerings.add(user);
+          await loadOfferings?.call(user);
+          return {
+            'all': <String, Object>{},
+            'current': {
+              'identifier': 'fixture',
+              'serverDescription': 'Fixture',
+              'metadata': <String, Object>{},
+              'availablePackages': <Object>[],
+            },
+          };
+        case 'restorePurchases':
+          restores.add(nativeUser!);
+          return _customerJson(premiumActive: restoredPremium);
         default:
           fail('Unexpected purchase method ${call.method}');
       }
@@ -147,6 +178,51 @@ class _RevenueCatChannel {
       (_) {},
     );
   }
+}
+
+class _Push implements PushSync {
+  @override
+  Future<int> pushAll() async => 0;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _StudyDays implements StudyDaySync {
+  @override
+  Future<void> pushPending(String userId) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _BillingLists implements VocabularyRepository {
+  @override
+  Future<Result<VocabularyList>> createList({
+    required String name,
+    String? description,
+    String langA = 'fr',
+    String langB = 'ko',
+  }) async => Success(
+    VocabularyList(
+      id: 'new-list',
+      ownerId: 'u',
+      name: name,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    ),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoStarterSeeder implements StarterSeeder {
+  @override
+  Future<void> ensureSeededForPair(String source, String target) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<void> _until(bool Function() ready) async {
@@ -186,8 +262,9 @@ void main() {
 
   Future<ProviderContainer> realBilling(
     _RevenueCatChannel native,
-    _BillingAuth auth,
-  ) async {
+    _BillingAuth auth, {
+    List<Override> overrides = const [],
+  }) async {
     native.install();
     addTearDown(auth.changes.close);
     final service = PurchaseService();
@@ -209,6 +286,7 @@ void main() {
               ),
           ]),
         ),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -286,6 +364,180 @@ void main() {
         () => providers.read(customerInfoProvider).valueOrNull?.userId == 'u',
       );
       expect(providers.read(isPremiumProvider), isFalse);
+    },
+    skip: testMode,
+  );
+
+  test(
+    'reconnect retries a rejected login once for concurrent purchase requests',
+    () async {
+      final network = StreamController<List<ConnectivityResult>>.broadcast();
+      addTearDown(network.close);
+      final retry = Completer<bool>();
+      final native = _RevenueCatChannel()
+        ..restoredPremium = true
+        ..login = (_, attempt) async {
+          if (attempt == 1) throw PlatformException(code: 'NETWORK_ERROR');
+          return retry.future;
+        };
+      final user = _user(SubscriptionType.free);
+      final auth = _BillingAuth(user);
+      final providers = await realBilling(
+        native,
+        auth,
+        overrides: [
+          connectivityStreamProvider.overrideWith((ref) => network.stream),
+          outboundMutationsProvider.overrideWith((ref) => const Stream.empty()),
+          syncOnLoginProvider.overrideWith((ref) async {}),
+          pushSyncProvider.overrideWithValue(_Push()),
+          studyDaySyncProvider.overrideWithValue(_StudyDays()),
+          vocabularyRepositoryProvider.overrideWithValue(_BillingLists()),
+          starterSeederProvider.overrideWithValue(_NoStarterSeeder()),
+        ],
+      );
+      providers.listen(pushOnReconnectProvider, (_, _) {});
+      network.add([ConnectivityResult.none]);
+      await _until(() => providers.read(connectivityStreamProvider).hasValue);
+      await _settle();
+      expect(native.logins, ['u']);
+      expect(providers.read(isPremiumProvider), isFalse);
+      final identity = providers.read(authSessionIdentityProvider);
+      final token = identity.token;
+      final lists = providers.read(listActionsProvider.notifier);
+      expect(
+        (await lists.createList('At quota', null)).exceptionOrNull,
+        isA<QuotaExceededException>(),
+      );
+
+      network.add([ConnectivityResult.wifi]);
+      await _until(() => native.logins.length == 2);
+      final service = providers.read(purchaseServiceProvider);
+      final offers = service.getOfferings();
+      final restore = service.restorePurchases();
+      auth.switchTo(user.copyWith(currentStreak: 6));
+      await _settle();
+      expect(native.logins, ['u', 'u']);
+      expect(native.offerings, isEmpty);
+      expect(native.restores, isEmpty);
+      try {
+        retry.complete(true);
+        expect((await offers).current?.identifier, 'fixture');
+        expect(PurchaseService.hasPremium(await restore), isTrue);
+        await _until(() => providers.read(isPremiumProvider));
+        expect(
+          (await lists.createList('Recovered access', null)).valueOrNull?.id,
+          'new-list',
+        );
+        expect(identity.token, same(token));
+        expect(native.logins, ['u', 'u']);
+        expect(native.offerings, ['u']);
+        expect(native.restores, ['u']);
+      } finally {
+        if (!retry.isCompleted) retry.complete(false);
+      }
+    },
+    skip: testMode,
+  );
+
+  test(
+    'an explicit restore can recover a failed association without a network event',
+    () async {
+      final native = _RevenueCatChannel()
+        ..restoredPremium = true
+        ..login = (_, attempt) async {
+          if (attempt == 1) throw PlatformException(code: 'NETWORK_ERROR');
+          return true;
+        };
+      final providers = await realBilling(
+        native,
+        _BillingAuth(_user(SubscriptionType.free)),
+      );
+      await _settle();
+      expect(native.logins, ['u']);
+      expect(providers.read(isPremiumProvider), isFalse);
+      final restored = await providers
+          .read(purchaseNotifierProvider.notifier)
+          .restore();
+      expect(restored, isNotNull);
+      expect(PurchaseService.hasPremium(restored!), isTrue);
+      expect(native.restores, ['u']);
+      expect(native.logins, ['u', 'u']);
+    },
+    skip: testMode,
+  );
+
+  test(
+    'offers retain a customer update and a reread callback does not loop',
+    () async {
+      final offersReply = Completer<void>();
+      final native = _RevenueCatChannel()
+        ..login = ((_, _) async => false)
+        ..loadOfferings = (_) => offersReply.future;
+      native.customerInfo = (_) async {
+        // Some SDK reads also emit customerInfo updates while answering.
+        await native.latePremiumCallback();
+        return true;
+      };
+      final providers = await realBilling(
+        native,
+        _BillingAuth(_user(SubscriptionType.free)),
+      );
+      await _until(
+        () => providers.read(customerInfoProvider).valueOrNull != null,
+      );
+      final offers = providers.read(purchaseServiceProvider).getOfferings();
+      await _until(() => native.offerings.isNotEmpty);
+      await native.latePremiumCallback();
+      await native.latePremiumCallback();
+      expect(native.reads, isEmpty);
+      expect(providers.read(isPremiumProvider), isFalse);
+      offersReply.complete();
+      expect((await offers).current?.identifier, 'fixture');
+      await _until(() => providers.read(isPremiumProvider));
+      await _settle();
+      await native.latePremiumCallback();
+      await _settle();
+      expect(native.reads, ['u']);
+    },
+    skip: testMode,
+  );
+
+  test(
+    'a pending update cannot refresh a later session of the same account',
+    () async {
+      final offersReply = Completer<void>();
+      final native = _RevenueCatChannel()
+        ..login = ((_, _) async => false)
+        ..loadOfferings = (_) => offersReply.future;
+      native.customerInfo = (_) => true;
+      final user = _user(SubscriptionType.free);
+      final auth = _BillingAuth(user);
+      final providers = await realBilling(native, auth);
+      await _until(
+        () => providers.read(customerInfoProvider).valueOrNull != null,
+      );
+      final service = providers.read(purchaseServiceProvider);
+      final offers = expectLater(
+        service.getOfferings(),
+        throwsA(isA<StateError>()),
+      );
+      await _until(() => native.offerings.isNotEmpty);
+      await native.latePremiumCallback();
+      auth.switchTo(user.copyWith(id: 'b'));
+      auth.switchTo(user);
+      offersReply.complete();
+      await offers;
+      await _until(
+        () =>
+            native.logins.length == 2 &&
+            providers.read(customerInfoProvider).valueOrNull != null,
+      );
+      expect(native.logins, ['u', 'u']);
+      expect(native.reads, isEmpty);
+      expect(providers.read(isPremiumProvider), isFalse);
+      await native.latePremiumCallback();
+      await _until(() => providers.read(isPremiumProvider));
+      expect(native.reads, ['u']);
     },
     skip: testMode,
   );

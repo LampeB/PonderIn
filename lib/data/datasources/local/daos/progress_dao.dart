@@ -180,13 +180,23 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   /// would stay empty until an app restart (field report 2026-07-19).
   Stream<Set<String>> watchStudiedListIds(String userId) {
     return customSelect(
-      'SELECT DISTINCT c.list_id AS list_id '
-      'FROM variant_progress vp '
-      'JOIN word_variants wv ON wv.id = vp.variant_id '
-      'JOIN concepts c ON c.id = wv.concept_id '
-      'WHERE vp.user_id = ?',
-      variables: [Variable<String>(userId)],
-      readsFrom: {variantProgressTable, wordVariantsTable, db.conceptsTable},
+      '''
+      SELECT l.id AS list_id FROM vocabulary_lists l
+      WHERE EXISTS (SELECT 1 FROM variant_progress p WHERE p.user_id = ?)
+        AND EXISTS (
+          SELECT 1 FROM concepts c
+          CROSS JOIN word_variants w ON w.concept_id = c.id
+          CROSS JOIN variant_progress p ON p.variant_id = w.id
+          WHERE c.list_id = l.id AND p.user_id = ?
+        )
+      ''',
+      variables: [Variable(userId), Variable(userId)],
+      readsFrom: {
+        variantProgressTable,
+        wordVariantsTable,
+        db.conceptsTable,
+        db.vocabularyListsTable,
+      },
     ).watch().map((rows) => rows.map((r) => r.read<String>('list_id')).toSet());
   }
 
@@ -608,14 +618,32 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   Future<int> upsertLocal(VariantProgressTableCompanion companion) =>
       db.writeOutbound(companion.userId.value, () => upsert(companion));
 
-  Future<Set<String>> getLiveVariantIds(String userId) async =>
-      (await _liveVariantIds(userId).get()).toSet();
+  Future<Set<String>> getLiveVariantIds(
+    String userId, {
+    required Set<String> variantIds,
+  }) async {
+    final ids = variantIds.toList(growable: false);
+    final live = <String>{};
+    for (var offset = 0; offset < ids.length; offset += 400) {
+      live.addAll(
+        await _liveVariantIds(
+          userId,
+          variantIds: ids.skip(offset).take(400),
+        ).get(),
+      );
+    }
+    return live;
+  }
 
   Future<bool> isLiveVariant(String userId, String variantId) async =>
       (await _liveVariantIds(userId, variantId: variantId).getSingleOrNull()) !=
       null;
 
-  Selectable<String> _liveVariantIds(String userId, {String? variantId}) {
+  Selectable<String> _liveVariantIds(
+    String userId, {
+    String? variantId,
+    Iterable<String>? variantIds,
+  }) {
     final variants = wordVariantsTable;
     final concepts = db.conceptsTable;
     final lists = db.vocabularyListsTable;
@@ -639,6 +667,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
               variants.isDeleted.equals(false),
         );
     if (variantId != null) joined.where(variants.id.equals(variantId));
+    if (variantIds != null) joined.where(variants.id.isIn(variantIds));
     return joined.map((row) => row.read(variants.id)!);
   }
 

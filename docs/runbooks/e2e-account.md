@@ -9,7 +9,7 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
 
 1. Réactiver le projet si nécessaire. Appliquer les migrations manquantes dans
    l'ordre de [la CI PostgreSQL](../../.github/workflows/pr-validation.yml),
-   jusqu'à [027](../../supabase/migrations/027_seed_audio_provenance.sql).
+   jusqu'à [028](../../supabase/migrations/028_patrol_content_readiness.sql).
    Patrol exige les gardes de [013](../../supabase/migrations/013_e2e_isolation.sql),
    les suppressions persistantes de [014](../../supabase/migrations/014_vocabulary_tombstones.sql),
    les identifiants qualifiés par propriétaire de [015](../../supabase/migrations/015_vocabulary_owner_namespace.sql),
@@ -26,9 +26,13 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
    les anciens chemins 012/015 et exige `study-catalog-v2`. La migration 026
    ajoute la réservation des clips du catalogue et ne change pas ce prévol.
    La migration 027 lie la lecture seed à une preuve d'upload et réinstalle
-   les gardes SELECT. Elle exige désormais **`study-catalog-v3`**, avec
+   les gardes SELECT. Elle établit `study-catalog-v3`, avec
    vérification exacte des commandes, rôles et prédicats de lecture, en plus
    des protections d'écriture et du bucket privé établies en 025.
+   La migration 028 rétablit le consentement vrai de `lists_friends` et exige
+   désormais **`study-catalog-v4`** : les sept politiques permissives de lecture
+   du contenu sont vérifiées exactement, sans permissive supplémentaire, et
+   les triggers requis gardent leur portée complète sans WHEN inhibiteur.
    La version actuelle de
    [007](../../supabase/migrations/007_audio_storage.sql) ferme les lectures
    client de `vocab-audio` jusqu'aux règles définitives de
@@ -37,23 +41,24 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
    012, rejouer la version actuelle de 007 avant les autres étapes. Si la
    version actuelle de 012 est déjà appliquée, passer aux migrations manquantes.
 
-   Si 008, 009 et 012 à 027 restent à appliquer et que les migrations 000,
+   Si 008, 009 et 012 à 028 restent à appliquer et que les migrations 000,
    004 à 007, 010, 011 et `add_subscription_type.sql` sont déjà présentes,
    le générateur
    `python3 tool/e2e/build_activation.py > /tmp/activer-vocab-e2e.sql` regroupe
-   008, 009 et 012 à 027 dans une transaction. Si une ancienne version de 015
+   008, 009 et 012 à 028 dans une transaction. Si une ancienne version de 015
    à 021 est déjà présente, fermer d'abord la RPC de reset aux rôles client
    avec `REVOKE EXECUTE ON FUNCTION public.reset_e2e_account(text) FROM PUBLIC, anon, authenticated;`.
    Appliquer les migrations manquantes. La migration 020 met à jour un ancien
    017 sans rejouer les migrations appliquées. La migration 025 établit le
-   contrôle d'écriture v2 ; 027 complète les lectures et établit v3 avant
-   toute activation. Si 023 est déjà installée, appliquer uniquement 024 à 027 manquantes,
+   contrôle d'écriture v2 ; 027 complète Storage en v3, puis 028 établit v4
+   avant toute activation. Si 023 est déjà installée, appliquer uniquement les
+   migrations 024 à 028 manquantes,
    sans rejouer les migrations précédentes.
 
    Les chemins historiques 012/015 vérifiés sont ceux de `90a8298`. Une version
    antérieure de 012 sans les politiques SELECT restrictives reste refusée
    dès 013 : diagnostiquer ce schéma avant de poursuivre, sans contourner le
-   prévol. Le contrat v3 vérifie les protections Storage actives, la portée des
+   prévol. Le contrat v4 vérifie les protections Storage actives, la portée des
    commandes et rôles, leurs prédicats, RLS et le bucket privé, puis les gardes
    de namespace 015 et d'ordre d'écriture 016, avec tous les contrôles ultérieurs.
 2. Avant toute publication du secret CI, créer l'environnement GitHub Actions
@@ -83,7 +88,7 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
    ```
 
    Lorsque le contrôle réussit, définir la variable de dépôt GitHub
-   `PATROL_E2E_ACTIVATION` à `study-catalog-v3` pour autoriser le CI manuel et
+   `PATROL_E2E_ACTIVATION` à `study-catalog-v4` pour autoriser le CI manuel et
    planifié. Une valeur absente ou différente garde le CI désactivé. Retirer
    la variable pour suspendre les lancements. Lancer ensuite une suite et
    vérifier son résultat réel.
@@ -129,7 +134,7 @@ La migration 013 refuse dès l'écriture les amitiés, demandes, défis et
 progressions intercomptes impliquant un compte attribué à un scénario. Elle
 contrôle aussi le propriétaire de la liste du défi ou de la variante étudiée.
 La progression d'un compte E2E sur ses propres listes reste autorisée.
-Le prévol CI, le helper Patrol et le reset exigent tous `study-catalog-v3`
+Le prévol CI, le helper Patrol et le reset exigent tous `study-catalog-v4`
 depuis `e2e_patrol_contract()`. Cette réponse confirme les prérequis de 012,
 les déclencheurs d'isolation de 013, les gardes de suppression de 014, les
 clés qualifiées par propriétaire de 015, le contrôle des écritures de 016,
@@ -137,12 +142,15 @@ l'inventaire et les déclencheurs de rattrapage de 017, les protections
 de 018 et 019, la prise en compte des purges de 020 et les droits
 sociaux et d'historique de 021, la RPC de jour d'étude de 022 et les
 tombstones catalogue de 023, avec la réparation et les gardes effectives de
-025, puis les lectures et la provenance Storage de 027. Le prévol et le helper
-refusent les réponses v1 et v2 : v2 pouvait accepter une garde SELECT dont le
-nom était conservé mais le prédicat affaibli. Les clients de validation
-n'appellent le reset qu'après le prévol v3. Après 027, le reset vérifie ce
+025, puis les lectures et la provenance Storage de 027 et le consentement
+effectif des politiques de contenu en 028. Le prévol et le helper refusent
+les réponses v1, v2 et v3 : les anciens contrôles pouvaient accepter un nom
+de politique ou un fragment textuel conservé dans un prédicat affaibli.
+Les clients de validation n'appellent le reset qu'après le prévol v4.
+Après 028, le reset vérifie ce
 contrat à chaque appel. Les acceptations historiques ne constituent pas un
-feu vert pour les clients actuels. Installer 027 avant l'Edge corrigé puis
+feu vert pour les clients actuels. Installer 027 avant le publieur corrigé,
+puis 028 avant le nouvel Edge de provisionnement audio, et
 vérifier le prévol en lecture seule avant d'activer les jobs. L'activation
 générée protège la même fenêtre transactionnelle ; elle n'active aucun projet
 hébergé à elle seule.

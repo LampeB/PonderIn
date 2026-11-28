@@ -23,10 +23,10 @@ class PurchaseService {
   SessionCustomerInfo? _info;
   _PurchaseSession? _session;
   _PurchaseSession? _nativeSession;
+  ({_PurchaseSession session, Future<void> work})? _association;
   Future<void> _nativeWork = Future.value();
   bool _configured = false;
-  bool _busy = false;
-  bool _refreshQueued = false;
+  _PurchaseSession? _refreshQueued;
 
   Stream<SessionCustomerInfo?> get customerInfoStream => Stream.multi((sink) {
     sink.addSync(_info);
@@ -55,7 +55,10 @@ class PurchaseService {
     Object token, {
     required bool Function() isCurrent,
   }) {
-    if (_session?.userId == userId && identical(_session?.token, token)) return;
+    if (_session?.userId == userId && identical(_session?.token, token)) {
+      unawaited(retryCurrentSession());
+      return;
+    }
     final session = (userId: userId, token: token, isCurrent: isCurrent);
     _session = session;
     _info = null;
@@ -66,26 +69,43 @@ class PurchaseService {
   bool _owns(_PurchaseSession session) =>
       _session == session && session.isCurrent();
 
-  Future<void> _activate(_PurchaseSession session) async {
-    try {
-      await _serial(() async {
-        final userId = session.userId;
-        if (userId == null) {
-          _nativeSession = null;
-          if (!await Purchases.isAnonymous) await Purchases.logOut();
-          return;
-        }
-        if (!_owns(session)) return;
-        _nativeSession = null;
-        final result = await Purchases.logIn(userId);
-        if (!_owns(session) || await Purchases.appUserID != userId) return;
-        if (!_owns(session)) return;
-        _nativeSession = session;
-        _publish(session, result.customerInfo);
-      });
-    } catch (_) {
-      // A failed association leaves entitlements unavailable for the session.
+  Future<void> retryCurrentSession() async {
+    final session = _session;
+    if (!_configured || session == null || session.userId == null) return;
+    if (_owns(session) && _nativeSession != session) await _activate(session);
+  }
+
+  Future<void> _activate(_PurchaseSession session) {
+    if (_association case (
+      session: final pending,
+      work: final work,
+    ) when pending == session) {
+      return work;
     }
+    final attempt = _serial(() async {
+      final userId = session.userId;
+      if (userId == null) {
+        _nativeSession = null;
+        if (!await Purchases.isAnonymous) await Purchases.logOut();
+        return;
+      }
+      if (!_owns(session)) return;
+      _nativeSession = null;
+      final result = await Purchases.logIn(userId);
+      if (!_owns(session) || await Purchases.appUserID != userId) return;
+      if (!_owns(session)) return;
+      _nativeSession = session;
+      _publish(session, result.customerInfo);
+    });
+    final work = attempt
+        .onError((Object _, StackTrace _) {
+          // A failed association leaves the rights unknown until the next signal.
+        })
+        .whenComplete(() {
+          if (_association?.session == session) _association = null;
+        });
+    _association = (session: session, work: work);
+    return work;
   }
 
   void _publish(_PurchaseSession session, CustomerInfo info) {
@@ -94,38 +114,37 @@ class PurchaseService {
     _updates.add(_info);
   }
 
-  void _onCustomerInfoUpdated(CustomerInfo _) {
+  void _onCustomerInfoUpdated(CustomerInfo signal) {
     // The callback can replay an old account's info without naming the active
     // App User ID. Use it only as a request to reread the confirmed SDK user.
-    if (_busy ||
-        _refreshQueued ||
-        _nativeSession == null ||
-        _session != _nativeSession) {
+    // Ignore echoes during a reread or after its verified result was published.
+    final session = _nativeSession;
+    if (session == null ||
+        !_owns(session) ||
+        _refreshQueued == session ||
+        _info?.info == signal) {
       return;
     }
-    _refreshQueued = true;
-    unawaited(_refresh());
+    _refreshQueued = session;
+    unawaited(_refresh(session));
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh(_PurchaseSession session) async {
     try {
-      await _withSession(Purchases.getCustomerInfo, publishInfo: true);
+      await _withSession(
+        Purchases.getCustomerInfo,
+        forSession: session,
+        publishInfo: true,
+      );
     } catch (_) {
       // The existing snapshot still belongs to the same confirmed session.
     } finally {
-      _refreshQueued = false;
+      if (_refreshQueued == session) _refreshQueued = null;
     }
   }
 
   Future<T> _serial<T>(Future<T> Function() action) {
-    final result = _nativeWork.then((_) async {
-      _busy = true;
-      try {
-        return await action();
-      } finally {
-        _busy = false;
-      }
-    });
+    final result = _nativeWork.then((_) => action());
     _nativeWork = result.then<void>(
       (_) {},
       onError: (Object _, StackTrace _) {},
@@ -135,12 +154,17 @@ class PurchaseService {
 
   Future<T> _withSession<T>(
     Future<T> Function() action, {
+    _PurchaseSession? forSession,
     bool publishInfo = false,
   }) async {
-    final session = _session;
-    if (!_configured || session == null || session.userId == null) {
+    final session = forSession ?? _session;
+    if (!_configured ||
+        session == null ||
+        session.userId == null ||
+        !_owns(session)) {
       throw StateError('No purchase session');
     }
+    if (_nativeSession != session) await _activate(session);
     return _serial(() async {
       bool stillCurrent() => _nativeSession == session && _owns(session);
       if (!stillCurrent() ||

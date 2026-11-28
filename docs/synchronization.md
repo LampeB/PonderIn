@@ -207,11 +207,18 @@ L'application utilise SQLite comme source de lecture et les colonnes
 
 - Une métadonnée locale non synchronisée n'est pas remplacée par une copie
   distante vivante. Les autres enfants continuent cependant à être restaurés.
-- Le pull capture l'état local complet du compte avant de lire les données
-  d'une phase de restauration.
-  Dans la transaction d'application, il préserve toute liste, tout concept,
-  toute variante et toute progression dont la ligne a changé, y compris son
-  statut d'accusé, pendant la récupération. Une suppression distante attend
+- SQLite 16 conserve une horloge monotone et la dernière révision par identité
+  locale et branche, sans historique par événement. Les triggers incluent
+  écritures, ACK, suppressions et anciennes/nouvelles ascendances dans leur
+  transaction ; un rollback n'avance pas les marqueurs validés. Ces marqueurs
+  ne publient aucune notification sortante ou UI.
+  Le pull capture un repère avant les lectures de données distantes, puis
+  charge uniquement les identités du payload et les révisions concernées.
+  Dans la transaction d'application, les révisions ciblées sont lues avant
+  toute écriture du lot, pour ne pas confondre ses propres mises à jour avec
+  une édition intervenue pendant l'I/O. Il préserve aussi un ACK arrivé seul
+  après la capture et une progression dont la variante n'est pas encore locale.
+  Une suppression distante attend
   un autre pull si une ligne de la branche affectée a changé entre-temps. La
   tentative reste incomplète tant que cette suppression est reportée.
 - Une suppression distante de liste invalide ses concepts et variantes et
@@ -228,8 +235,8 @@ L'application utilise SQLite comme source de lecture et les colonnes
   mises à jour sont regroupées dans la transaction du pull. Si une
   progression arrive avant sa variante, SQLite la conserve avec le curseur
   et la réévalue après le contenu des phases suivantes, y compris après
-  redémarrage. La comparaison avec l'état local au moment de sa lecture
-  préserve une progression modifiée entre-temps.
+  redémarrage. Le repère `readRevision` accompagne ces progressions en attente ;
+  les anciens checkpoints `localAtRead` restent interprétables et protégés.
 - L'authentification, y compris une connexion depuis l'écran d'accueil,
   déclenche la récupération puis le seeding idempotent avant le plateau.
   Les appelants d'une même session partagent la récupération en cours. Un
@@ -272,6 +279,8 @@ L'application utilise SQLite comme source de lecture et les colonnes
   Un renouvellement de jeton ou une mise à jour Auth réussis déclenchent une
   relecture neuve sans changer l'identité de session ; une panne transitoire
   de renouvellement conserve le profil enrichi et n'ouvre pas cette lecture.
+  Une inscription acceptée sans session établie ne déclenche pas le bootstrap :
+  le formulaire reste ouvert et indique FR/EN/KO qu'il faut confirmer l'e-mail.
   Le statut RevenueCat est invalidé dès la transition d'identité, avant
   publication du nouveau profil. Une réponse native n'accorde des droits que
   pour la session applicative capturée et le compte confirmé du SDK. Les
@@ -280,6 +289,11 @@ L'application utilise SQLite comme source de lecture et les colonnes
   A→B→A ne réactive pas une ancienne réponse. Le niveau accordé dans le profil
   Supabase courant garde son rôle de source d'accès ; `TEST_MODE` n'appelle
   pas un SDK d'achat non configuré. Les essais Store sandbox restent à faire.
+  Une association native échouée peut être reprise sur le même jeton par un
+  signal Auth, une opération explicite ou le retour réseau déjà observé par
+  le shell. Les appels simultanés partagent une tentative, sans boucle ni
+  minuterie. Un signal pendant une opération est retenu pour une relecture
+  coalescée après celle-ci ; les échos de cette relecture sont absorbés.
 - Un lien ouvert au démarrage peut importer dès la restauration d'une session
   locale signée, même si le profil distant est encore en cours de chargement.
   Le repository exige un identifiant de compte avant toute création ou import.

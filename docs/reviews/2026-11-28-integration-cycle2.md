@@ -1569,3 +1569,197 @@ sont verts ; le nouveau candidat attend ses propres checks, dont Swift et
 027. Aucun déploiement ou test physique n'est déduit des preuves hôte.
 La convergence repart à **0/2** ; prochaine passe **9/20**, relecture cumulée
 29, avec quatre nouvelles instances sur le même SHA avant toute correction.
+
+## Passe 9 — `275cbbc` — relecture cumulée 29
+
+Les quatre rapports portent sur `275cbbc5aaf6e4aed69a014bcad0d1bc60dd9833`,
+contre `179f9ae0b34fe7c469b73d59ee4d25ef61515f9e`. Ils sont réunis et archivés
+avant toute correction. Les huit checks de cette tête sont verts, avec
+provenance workflow/événement/PR/tête/base vérifiée ; Swift compile en
+11 min 18 s et le bloc PostgreSQL de 027 passe en CI.
+
+Les 16 signalements Important donnent **14 Important distincts**. Deux doublons
+sont conservés : reprise RevenueCat (Qualité/Correction), élisions françaises
+vides (Produit/Correction). Aucun Bloquant et deux Suggestions. La convergence
+collective reste **0/2**, après neuf passes sur vingt.
+
+| Profil / instance | Verdict | Important | Suggestion |
+| --- | --- | --- | --- |
+| Produit — `/root/c2p9_product` | BLOQUÉ | 5 | 1 |
+| Qualité — `/root/c2p9_quality` | BLOQUÉ | 5 | 1 |
+| Correction — `/root/c2p9_correctness` | BLOQUÉ | 4 | 0 |
+| Sécurité — `/root/c2p9_security` | BLOQUÉ | 2 | 0 |
+
+| Identifiant | Type | Constat |
+| --- | --- | --- |
+| C2-P9-01 | Important | Double consommateur mobile des callbacks Auth et du code PKCE |
+| C2-P9-02 | Important | Association RevenueCat échouée sans reprise dans la même session ; doublon Qualité/Correction |
+| C2-P9-03 | Important | Élisions françaises distinctes normalisées vides et notées exactes ; doublon Produit/Correction |
+| C2-P9-04 | Important | Inscription sans session routée vers Home sans consigne de confirmation |
+| C2-P9-05 | Important | Deux instantanés du compte entier pour chaque tranche de restauration |
+| C2-P9-06 | Important | Historique d'étude encore abonné hors de ses surfaces utiles |
+| C2-P9-07 | Important | Notification RevenueCat perdue pendant une opération native |
+| C2-P9-08 | Important | Erreur SQLite de sélection sortant du drain automatique non attendu |
+| C2-P9-09 | Important | Historique inconnu classé « pas encore étudié » dans le configurateur |
+| C2-P9-10 | Important | Compteur de source sélectionnée à 3,82:1 de contraste |
+| C2-P9-11 | Important | Consigne française omettant l'exigence ne/pas à l'oral |
+| C2-P9-12 | Important | Rappel promettant de préserver une série déjà expirée |
+| C2-P9-13 | Important | Provisionnement service_role adoptant un seed historique en quarantaine |
+| C2-P9-14 | Important | Prévol v3 certifiant une politique amis sans consentement vrai |
+| C2-P9-S01 | Suggestion | Deux compteurs/minuteurs identiques sur plateau et feuille |
+| C2-P9-S02 | Suggestion | Résultats anciens encore présentés comme le contrôle courant |
+
+### C2-P9-01/02/04/07 — propriétaire et reprise de l'identité
+
+Sur mobile, le dispatcher de l'application reste l'unique consommateur Auth ;
+l'observateur Supabase est désactivé pour ces liens. Le SDK conserve la
+redirection Web. Le vrai Supabase Flutter 2.14.2/GoTrue, avec canaux et HTTP
+contrôlés, échange un code à froid une fois malgré le rejeu natif. Un refus
+à chaud est récupérable et un callback confirmé fonctionne ensuite ; l'import
+conserve détail et retour contextuel. Une copie de test isolée réactivant
+exactement l'ancien observateur échoue sur le vérificateur PKCE consommé : la
+preuve négative couvre bien le double abonné, pas seulement la déduplication
+dans un seul dispatcher. La copie de sonde est supprimée.
+
+L'inscription acceptée sans session reste sur le formulaire avec la consigne
+de confirmation FR/EN/KO ; seule une session établie ouvre le bootstrap. Il
+n'y a ni nouveau parcours d'onboarding ni réglage hébergé inventé.
+
+Une association RevenueCat échouée se reprend par un signal Auth, une demande
+explicite ou le retour réseau déjà observé par le shell. Les demandes
+concurrentes partagent une tentative sérialisée pour le même jeton ; les
+contrôles du compte natif demeurent. Le callback reçu pendant une opération
+est retenu pour une relecture après celle-ci, sans adopter son contenu.
+Les échos de la relecture, y compris arrivés juste après sa fin, sont absorbés
+et un ancien signal ne traverse pas A→B→A. Le vrai canal Flutter contrôlé
+exerce offres/restauration concurrentes, panne puis retour réseau et quota
+avant/après reprise.
+
+Les **182 tests ciblés** passent, avec analyse de quatorze items, format et
+diff propres. `TEST_MODE` passe six tests et exclut six scénarios SDK de ce
+mode. E-mail réellement livré, OS sur appareil et Store sandbox restent hors
+de ces preuves. Les fixtures de série active ont une vraie date civile d'hier.
+
+### C2-P9-05/06/08/S01 — lectures liées à la tranche et à la surface
+
+SQLite 16 garde une horloge monotone et la dernière révision par identité
+locale/branche. Les triggers marquent aussi ACK, suppression, ancienne et
+nouvelle ascendance dans leur transaction ; les rollbacks ne font pas avancer
+l'état validé. Aucun historique par événement ni notification sortante/UI
+n'est créé. Le pull capture son repère avant HTTP et lit les révisions ciblées
+avant la première application distante, pour ne pas prendre ses propres
+écritures pour des mutations intercalées.
+
+Un rattrapage d'une progression sur **34 000 concepts/68 000 variantes** ne
+renvoie qu'une ligne de contenu SQLite et les révisions utiles. Les tests
+couvrent édition+ACK et ACK seul pendant HTTP, descendant déplacé entre
+parents, tombstones sur IDs partagés intercomptes, progression sans variante
+encore locale, rollback et reprise des anciens/nouveaux checkpoints après
+fermeture réelle. Les anciens `localAtRead` restent pris en charge avec le
+nouveau `readRevision`.
+
+L'historique d'étude observe uniquement l'ID du compte, se libère au dernier
+abonné et utilise un EXISTS indexé qui s'arrête à la première révision par
+liste. Le configurateur n'y souscrit que lorsque Liste est ouverte et sa
+route courante, y compris au niveau du shell ; un quiz poussé par-dessus ne
+garde plus cette lecture active. Le retour et les données restaurées sont
+vérifiés, sans réabonnement à un simple enrichissement de profil.
+Le compteur dû du plateau est partagé avec la feuille en deux sens ; le sens
+simple garde sa requête et Réessayer relance bien le fournisseur affiché.
+
+Le drain capture aussi les erreurs SQLite initiales et celles du chargement
+des événements, avant la garde par ligne. Deux pannes injectées dans les
+appels non attendus ne produisent aucune erreur asynchrone non gérée ; le
+travail partagé est libéré et le prochain déclenchement acquitte les lignes.
+Les **200 tests de onze suites** passent, analyse et diff propres, SQLite réel
+et transport distant simulé.
+
+### C2-P9-03/09/10/11/12/S02 — ce que l'apprenant peut réellement déduire
+
+Une élision isolée garde sa forme littérale et ses apostrophes équivalentes,
+au lieu de disparaître. Toute comparaison normalisée vide échoue. Les 58
+tests du validateur distinguent `l’`/`d’`, identité et `d’eau`/`eau`. La vraie
+pratique distincte KO→FR compte et distribue la carte littérale ; saisie et
+transcription simulée rejettent `d’` sans crédit correct FSRS, puis acceptent
+`l'`. La première sonde avait choisi le configurateur à remplissage cyclique ;
+elle cible maintenant explicitement la pratique distincte dont elle compare
+le compteur et le chargement. La production n'est pas modifiée pour cet oracle.
+
+Depuis le vrai détail, le configurateur montre historique inconnu/erreur sans
+groupe, garde la liste sélectionnable et propose une relance de cette seule
+lecture. Trois parcours FR/EN/KO exercent attente, erreur, relance, groupe
+confirmé puis nouvelle panne, et lancent une session depuis cette panne.
+Le compteur sélectionné utilise une encre opaque ; les deux thèmes atteignent
+le seuil rendu de 4,5:1. Les trois suites setup/détail/grammaire passent 142 tests
+avant le dernier lot commun, et le test de visibilité couvre ensuite la route
+recouverte. La consigne française nomme ne/n’ avec pas, même à l'oral ; la
+vraie préparation vérifie ces marqueurs dans les deux textes des trois locales
+et garde le refus de `je travaille pas`. Le seed reste inchangé : son usage
+familier est distingué de la forme de cet exercice par la consigne.
+
+Le rappel ne promet plus de sauver une chaîne qui ne finit pas la veille.
+La dernière plage de jours civils durables peut prolonger un profil ancien,
+qu'ils soient acquittés ou en attente. Vendredi + samedi/dimanche protège sept
+jours le lundi ; dimanche seul après le trou protège une nouvelle série d'un
+jour, pas les cinq anciens. Une journée déjà étudiée annule le rappel. Le DAO
+retourne deux extrémités par recherches de clé, y compris une chaîne de 1 500
+jours, sans reconstruire les dates depuis l'ancien timestamp. Les 50 tests
+dates/rappels passent, avec DST, autres comptes, futur et historique legacy.
+Deux fixtures supposaient une série active sans ancre : elles ont désormais
+hier pour tester leur intention, et un nouveau cas sans ancre exige bien
+l'annulation. Les assertions d'isolement, d'annulation et de scheduling restent.
+
+`PROJECT_STATUS.md` conserve une seule synthèse courante des contrôles et du
+contrat Patrol. Les anciens résultats et incidents CI ne sont plus recopiés
+comme « dernier lot » ; leurs historiques restent dans ces registres.
+
+### C2-P9-13/14 — le contrôle effectif au-delà des noms et du rôle serveur
+
+La RPC serveur `seed_audio_is_published` exige une attestation qui correspond
+au chemin, id et version de l'objet Storage courant. Le provisionnement ne
+peut plus adopter un manifeste historique simplement parce que service_role
+le voit. Ancien manifeste, objet remplacé, version archivée et marqueur de
+suppression poursuivent le parcours privé ; un clip privé utilisable évite
+le rendu. Une erreur de vérification donne 503 avant débit ; tout rendu
+nécessaire reste sous users, jamais une réparation seed automatique. Le
+publieur partage la même définition de version courante. Les autres
+consommateurs du manifeste/chemin, dont cache Dart et générateurs app/CLI,
+sont examinés ; le cache v3 ne change pas.
+
+La migration additive 028 réinstalle le consentement vrai de `lists_friends`.
+Le prévol v4 vérifie exactement les sept politiques permissives du contenu et
+refuse une permissive supplémentaire. Les triggers requis gardent commande,
+arguments et portée complète, sans WHEN(false) ou UPDATE OF qui les inhibe.
+La sonde versionnée observe d'abord sous v3 une liste et une variante exposées
+par IS NOT NULL malgré l'absence de consentement, puis leur fermeture après
+028 avec données conservées. Les mutations suivantes refusent prévol et reset.
+Les champs Storage optionnels de versioning sont lus sans exiger ce nouveau
+schéma ; le schéma standard sans ces champs est aussi exercé.
+
+Le bloc CI est reproduit sur PostgreSQL 16.11 : **18 suites**, chemins neuf et
+historiques 012/015/017, activation générée et quatre courses réelles. Les
+**55 tests Deno et sept bundles**, 46 tests Python du dépôt, dix E2E Python,
+test TLS Node, analyse Patrol, actionlint et diff passent. PostgreSQL est
+arrêté proprement. L'ordre est 028 puis le nouvel Edge audio, prévol hébergé
+v4 en lecture seule avant activation éventuelle ; rien n'est déployé ici.
+Les anciens attachements seed gardent le repli jusqu'au prochain provisionnement.
+
+### Validation commune après la passe 9
+
+Les **1 552 tests hôte** passent avec douze diagnostics positifs exclus sans
+opt-in et **78,6 %** de couverture (16 713 / 21 256 lignes). L'analyse Flutter
+complète est propre (12,2 secondes). La première suite avait 1 549 réussites
+et les deux fixtures sans ancre décrites ci-dessus ; la reprise ciblée des
+50 tests, le nouveau cas explicite et la suite complète sont verts.
+Les 25 diagnostics avec opt-in passent et la sonde compilée en produit refuse
+les diagnostics. Les suites ciblées se recouvrent et ne sont pas additionnées.
+Les gardes de documentation/chemins/format passent sur l'index (49 fichiers
+Dart) et tout le diff (327), avec les contrôles Python et workflows décrits
+ci-dessus. Les nouveaux contrats de déploiement ne sont pas activés à distance.
+
+Le commit commun rassemble les 14 Important et les deux Suggestions avec
+leurs cas voisins et contrats. Les checks du parent sont verts ; chaque
+nouvelle tête doit obtenir ses propres huit checks. Aucun essai physique,
+Store sandbox, rendu payant, déploiement ou purge CDN n'est revendiqué.
+La convergence repart à **0/2** ; prochaine passe **10/20**, relecture cumulée
+30, avec quatre instances fraîches et les quatre verdicts avant correction.

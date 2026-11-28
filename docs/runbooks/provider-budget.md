@@ -115,6 +115,16 @@ Relire le diff du verrou et repasser le script sans projet avant de commiter.
   rendu.
 - Le provisionnement utilisateur écrit exclusivement sous `users/<UUID>/`.
   Le champ `origin` d'une liste n'autorise jamais une publication sous `seed/`.
+  Même sous `service_role`, la réutilisation d'un seed exige la RPC de lecture
+  `seed_audio_is_published` de
+  [028](../../supabase/migrations/028_patrol_content_readiness.sql). Elle joint
+  manifeste et objet Storage **courant** sur chemin, id et version ; ni un
+  objet remplacé, ni une version archivée, ni un marqueur de suppression ne
+  suffit. Le publieur emploie la même définition. Un résultat faux poursuit
+  le cache privé puis le provisionnement sous `users/<UUID>/` ; un clip privé
+  valide évite le rendu. Une erreur de preuve renvoie 503 avant tout débit.
+  Elle n'autorise jamais une régénération seed automatique. Les anciennes
+  variantes déjà attachées gardent leur repli jusqu'au prochain provisionnement.
   Seul `seed-audio-publish`, administrateur, publie le catalogue partagé.
   Envoyer une clé moderne `sb_secret_…` dans `apikey`, ou un JWT historique
   `service_role` dans `Authorization: Bearer …`. La fonction vérifie la clé
@@ -157,8 +167,9 @@ Relire le diff du verrou et repasser le script sans projet avant de commiter.
   téléchargement seed exige une version attestée du manifeste et la transmet
   dans `cacheNonce` ; un serveur sans 027 laisse le repli TTS de l'appareil.
   Le cache privé conserve sa version et sa garde de propriétaire. Installer
-  **027 avant l'Edge corrigé** : l'ancien Edge perd l'écriture directe du
-  manifeste, et le nouveau dépend des RPC de preuve. Les clients encore en
+  **027 avant le publieur, puis 028 avant l'Edge audio corrigé** : les anciens
+  chemins d'écriture du manifeste restent fermés, et le nouvel Edge dépend
+  de la RPC de lecture. Un serveur incomplet renvoie 503 sans rendu. Les clients encore en
   v2 et les anciennes copies CDN demandent une validation distincte avant
   diffusion ; aucun déploiement ou purge CDN n'est effectué par cette revue.
   [Métadonnées atomiques de l'upload Storage](https://github.com/supabase/storage/blob/master/src/storage/uploader.ts) ·

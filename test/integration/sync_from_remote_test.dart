@@ -2,7 +2,8 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.da
 import 'package:vocab_kr/data/models/variant_progress_dto.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
 import 'package:vocab_kr/data/sync/push_sync.dart';
+import 'package:vocab_kr/data/sync/vocabulary_sync_ids.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
@@ -125,7 +127,15 @@ class _SyncRemote extends FakeRemote {
   final List<Map<String, dynamic>> progress;
   int fetchListsCalls = 0;
   Future<void> Function()? onLists;
+  int Function()? revision;
+  List<Map<String, dynamic>> Function()? onProgress;
   String? unavailableList;
+
+  @override
+  Future<Result<int>> fetchPullRevision(
+    String ownerId, {
+    required VocabularyNetworkBudget budget,
+  }) async => Success(revision?.call() ?? 0);
 
   @override
   Future<Result<List<Map<String, dynamic>>>> fetchLists(
@@ -150,11 +160,28 @@ class _SyncRemote extends FakeRemote {
   Future<Result<List<Map<String, dynamic>>>> fetchProgress(
     String userId, {
     VocabularyNetworkBudget? budget,
-  }) async => Success(progress);
+  }) async => Success(onProgress?.call() ?? progress);
+}
+
+class _PullReads extends QueryInterceptor {
+  bool recording = false;
+  final statements = <({String sql, int rows})>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    final rows = await super.runSelect(executor, statement, args);
+    if (recording) statements.add((sql: statement, rows: rows.length));
+    return rows;
+  }
 }
 
 void main() {
   late AppDatabase db;
+  late _PullReads reads;
 
   VocabularyRepositoryImpl repoWith(
     FakeRemote remote, {
@@ -167,10 +194,74 @@ void main() {
     db,
   );
 
-  setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+  setUp(() {
+    reads = _PullReads();
+    db = AppDatabase.forTesting(NativeDatabase.memory().interceptWith(reads));
+  });
   tearDown(() => db.close());
 
   group('syncFromRemote', () {
+    test(
+      'a one-review catch-up only reads its identities from a 34000-concept cache',
+      () async {
+        await db.transaction(() async {
+          await db.customStatement(
+            '''
+          INSERT INTO vocabulary_lists (id, owner_id, name, is_synced, created_at, updated_at)
+          VALUES ('large-cache', ?, 'Large cached list', 1, 1, 1)
+        ''',
+            [_kUserId],
+          );
+          await db.customStatement('''
+          WITH RECURSIVE ids(n) AS (
+            VALUES(0) UNION ALL SELECT n+1 FROM ids WHERE n < 33999
+          )
+          INSERT INTO concepts (id, list_id, is_synced, created_at, updated_at)
+          SELECT 'cached-' || n, 'large-cache', 1, 1, 1 FROM ids
+        ''');
+          await db.customStatement('''
+          INSERT INTO word_variants (id, concept_id, word, lang_code, is_synced, created_at, updated_at)
+          SELECT id || '-fr', id, 'mot ' || id, 'fr', 1, 1, 1 FROM concepts
+          UNION ALL
+          SELECT id || '-ko', id, '단어 ' || id, 'ko', 1, 1, 1 FROM concepts
+        ''');
+        });
+        final incoming = _remoteProgress('cached-33999-fr');
+        var fences = 0;
+        var progressReads = 0;
+        final remote = _SyncRemote();
+        remote.revision = () => ++fences == 1 ? 4 : 5;
+        remote.onProgress = () => ++progressReads == 1 ? [] : [incoming];
+
+        reads.recording = true;
+        await repoWith(remote).syncFromRemote();
+        reads.recording = false;
+
+        expect(progressReads, 2);
+        expect(fences, 3);
+        expect(
+          (await db.progressDao.getById(incoming['id'] as String))?.reps,
+          7,
+        );
+        expect(
+          reads.statements.where(
+            (read) => read.sql.contains('pull_last_mutation'),
+          ),
+          hasLength(1),
+        );
+        final contentReads = reads.statements.where(
+          (read) => RegExp(
+            r'\b(concepts|word_variants|variant_progress)\b',
+          ).hasMatch(read.sql),
+        );
+        expect(contentReads, isNotEmpty);
+        expect(
+          contentReads.map((read) => read.rows).fold(0, (a, b) => a + b),
+          1,
+        );
+      },
+    );
+
     test(
       'a failed contents fetch preserves the derived quota count of an existing list',
       () async {
@@ -512,6 +603,224 @@ void main() {
         },
       );
     }
+
+    test(
+      'an ACK alone during HTTP still protects a previously queued edit',
+      () async {
+        final remote = _SyncRemote(
+          lists: [_remoteList('ack-only', 'Stale remote title')],
+        );
+        final repo = repoWith(remote);
+        await repo.syncFromRemote();
+        expect(
+          (await repo.renameList('ack-only', 'Already queued')).isSuccess,
+          isTrue,
+        );
+        final push = PushSync(
+          db.vocabularyListDao,
+          db.conceptDao,
+          db.progressDao,
+          db.reviewEventDao,
+          remote,
+          userId: _kUserId,
+        );
+        remote.onLists = () async {
+          expect(await push.pushAll(), 1);
+          expect(
+            (await db.vocabularyListDao.getById('ack-only'))!.isSynced,
+            isTrue,
+          );
+        };
+        await repo.syncFromRemote();
+        expect(
+          (await db.vocabularyListDao.getById('ack-only'))!.name,
+          'Already queued',
+        );
+      },
+    );
+
+    test(
+      'a remote tombstone with shared wire IDs affects only its owner',
+      () async {
+        final list = _remoteList('common-list', 'First owner');
+        final concept = _remoteConcept('common-word', 'common-list');
+        final progress = _remoteProgress('common-word-fr');
+        await repoWith(
+          _SyncRemote(
+            lists: [list],
+            conceptsByList: {
+              'common-list': [concept],
+            },
+            progress: [progress],
+          ),
+        ).syncFromRemote();
+
+        const other = 'another-owner';
+        final foreignList = {...list, 'owner_id': other, 'name': 'Other owner'};
+        final foreignRemote = _SyncRemote(
+          lists: [foreignList],
+          conceptsByList: {
+            'common-list': [concept],
+          },
+          progress: [
+            {...progress, 'user_id': other},
+          ],
+        );
+        final foreign = repoWith(foreignRemote, userId: other);
+        await foreign.syncFromRemote();
+        final ids = await VocabularySyncIds.load(db, other);
+        final foreignListId = ids.localId(
+          SyncedVocabularyRow.list,
+          'common-list',
+        );
+        final foreignVariantId = ids.localId(
+          SyncedVocabularyRow.variant,
+          'common-word-fr',
+        );
+        final progressId = progress['id'] as String;
+        final foreignProgressId = ids.localId(
+          SyncedVocabularyRow.progress,
+          progressId,
+        );
+        expect(await db.progressDao.getById(foreignProgressId), isNotNull);
+
+        foreignRemote.lists[0] = {...foreignList, 'is_deleted': true};
+        await foreign.syncFromRemote();
+        expect(
+          (await db.vocabularyListDao.getById(foreignListId))!.isDeleted,
+          isTrue,
+        );
+        expect(
+          (await db.conceptDao.getVariantById(foreignVariantId))!.isDeleted,
+          isTrue,
+        );
+        expect(await db.progressDao.getById(foreignProgressId), isNull);
+        expect(
+          (await db.vocabularyListDao.getById('common-list'))!.isDeleted,
+          isFalse,
+        );
+        expect(
+          (await db.conceptDao.getVariantById('common-word-fr'))!.isDeleted,
+          isFalse,
+        );
+        expect((await db.progressDao.getById(progressId))!.reps, 7);
+      },
+    );
+
+    for (final tombstone in ['previous-parent', 'new-parent']) {
+      test('a moved concept defers a tombstone of $tombstone', () async {
+        final lists = [
+          _remoteList('previous-parent', 'Before'),
+          _remoteList('new-parent', 'After'),
+        ];
+        final remote = _SyncRemote(
+          lists: lists,
+          conceptsByList: {
+            'previous-parent': [_remoteConcept('moving', 'previous-parent')],
+          },
+        );
+        final repo = repoWith(remote);
+        await repo.syncFromRemote();
+        final index = lists.indexWhere((row) => row['id'] == tombstone);
+        lists[index] = {...lists[index], 'is_deleted': true};
+        remote.onLists = () async {
+          await (db.update(db.conceptsTable)
+                ..where((row) => row.id.equals('moving')))
+              .write(const ConceptsTableCompanion(listId: Value('new-parent')));
+        };
+        await expectLater(
+          repo.syncFromRemote(),
+          throwsA(isA<StorageException>()),
+        );
+        expect(
+          (await db.vocabularyListDao.getById(tombstone))!.isDeleted,
+          isFalse,
+        );
+        expect((await db.conceptDao.getById('moving'))!.listId, 'new-parent');
+        expect(
+          (await db.conceptDao.getVariantById('moving-fr'))!.isDeleted,
+          isFalse,
+        );
+      });
+    }
+
+    test(
+      'rolled-back writes and another account do not defer a tombstone',
+      () async {
+        final list = _remoteList('rl1', 'Live');
+        final lists = [list];
+        final progress = _remoteProgress('rc1-fr');
+        final remote = _SyncRemote(
+          lists: lists,
+          conceptsByList: {
+            'rl1': [_remoteConcept('rc1', 'rl1')],
+          },
+          progress: [progress],
+        );
+        final repo = repoWith(remote);
+        await repo.syncFromRemote();
+        lists[0] = {...list, 'is_deleted': true};
+        remote.onLists = () async {
+          await expectLater(
+            db.transaction(() async {
+              await (db.update(
+                db.wordVariantsTable,
+              )..where((row) => row.id.equals('rc1-fr'))).write(
+                const WordVariantsTableCompanion(word: Value('annulé')),
+              );
+              throw StateError('rollback');
+            }),
+            throwsStateError,
+          );
+          await db.progressDao.upsert(
+            variantProgressCompanionFromRemote({
+              ...progress,
+              'id': 'foreign-review',
+              'user_id': 'other-owner',
+            }),
+          );
+        };
+        await repo.syncFromRemote();
+        expect((await db.vocabularyListDao.getById('rl1'))!.isDeleted, isTrue);
+        expect(await db.progressDao.getById(progress['id'] as String), isNull);
+        expect(await db.progressDao.getById('foreign-review'), isNotNull);
+      },
+    );
+
+    test(
+      'a progress change protects a variant tombstone before its row exists',
+      () async {
+        final concept = _remoteConcept('pending-word', 'rl1');
+        final variants = (concept['word_variants'] as List)
+            .cast<Map<String, dynamic>>();
+        final rows = [
+          {
+            ...concept,
+            'word_variants': [variants.last],
+          },
+        ];
+        final remote = _SyncRemote(
+          lists: [_remoteList('rl1', 'Cached')],
+          conceptsByList: {'rl1': rows},
+        );
+        final repo = repoWith(remote);
+        await repo.syncFromRemote();
+        final row = _remoteProgress('pending-word-fr', reps: 12);
+        rows[0]['word_variants'] = [
+          {...variants.first, 'is_deleted': true},
+          variants.last,
+        ];
+        remote.onLists = () async {
+          await db.progressDao.upsert(variantProgressCompanionFromRemote(row));
+        };
+        await expectLater(
+          repo.syncFromRemote(),
+          throwsA(isA<StorageException>()),
+        );
+        expect(await db.conceptDao.getVariantById('pending-word-fr'), isNull);
+        expect((await db.progressDao.getById(row['id'] as String))!.reps, 12);
+      },
+    );
 
     test(
       'a delayed list tombstone does not discard a review made during the pull',

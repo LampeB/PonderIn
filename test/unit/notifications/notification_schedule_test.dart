@@ -168,6 +168,10 @@ void main() {
         final db = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(db.close);
         final zone = _zoneBeforeCutoff();
+        final civilNow = tz.TZDateTime.now(tz.getLocation(zone));
+        await tester.runAsync(() async {
+          await db.customSelect('SELECT 1').getSingle();
+        });
         final zoneReply = Completer<String>();
         var lookup = false;
         var armed = false;
@@ -196,6 +200,11 @@ void main() {
             username: 'learner',
             createdAt: DateTime(2026),
             currentStreak: 4,
+            lastStudyDate: DateTime(
+              civilNow.year,
+              civilNow.month,
+              civilNow.day - 1,
+            ),
           ),
         );
         final container = ProviderContainer(
@@ -203,6 +212,7 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             currentUserProvider.overrideWith((ref) => ref.watch(profile)),
             notificationServiceProvider.overrideWithValue(service),
+            notificationClockProvider.overrideWithValue(() => civilNow),
           ],
         );
         addTearDown(container.dispose);
@@ -210,7 +220,9 @@ void main() {
           authenticatedRemindersProvider(const Locale('fr')),
           (_, _) {},
         );
-        await tester.pump();
+        for (var frame = 0; frame < 10 && !lookup; frame++) {
+          await tester.pump(const Duration(milliseconds: 1));
+        }
         expect(lookup, isTrue);
         expect(armed, !waitingForZone);
         final before = cancels;

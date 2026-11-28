@@ -89,13 +89,15 @@ attente du fuseau. Les commandes envoyées au système sont ordonnées par
 identifiant, y compris lorsqu'une annulation globale doit attendre une
 programmation déjà transmise.
 Le parcours authentifié charge les préférences avant de programmer les
-rappels. Le rappel de série est annulé pour une série vide ou une journée
-déjà étudiée.
+rappels. Le rappel de série est annulé pour une série vide, expirée ou une
+journée déjà étudiée. Il ne protège qu'une chaîne qui finit la veille civile.
 La déconnexion annule aussi le rappel de série, y compris pendant la lecture
 du fuseau ou le chargement du texte. Le bilan de quiz marque la journée
 étudiée localement et annule le rappel avant d'attendre le profil distant.
-Au redémarrage, la dernière séance de l'historique SQLite du compte confirme
-la journée étudiée lorsque le profil distant est encore ancien.
+Au redémarrage, les dates civiles durables de SQLite, acquittées ou en attente,
+confirment la journée étudiée et peuvent prolonger un profil encore ancien.
+La dernière plage contiguë ajuste le nombre annoncé ; un jour manquant rompt
+la chaîne. Les seuls timestamps des anciennes séances ne prouvent aucune date.
 Les deux rappels utilisent les textes FR, EN ou KO de la langue d'interface,
 avec reprogrammation au changement de langue.
 

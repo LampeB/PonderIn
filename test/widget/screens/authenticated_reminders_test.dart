@@ -25,12 +25,14 @@ import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
 import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
+import 'package:vocab_kr/presentation/screens/onboarding/auth_screen.dart';
 import 'package:vocab_kr/presentation/screens/onboarding/welcome_screen.dart';
 import 'package:vocab_kr/presentation/widgets/app_shell.dart';
 import 'package:vocab_kr/services/notifications/notification_service.dart';
 
 import '../../helpers/pump_screen.dart';
 import '../../helpers/fake_remote.dart';
+import '../../helpers/rendered_text_contrast.dart';
 
 class _BundledTranslations extends AssetLoader {
   const _BundledTranslations(this.translations);
@@ -48,10 +50,8 @@ class _Profile extends AuthNotifier {
   @override
   Future<AppUser?> build() => ready.future;
 
-  void studiedToday() {
-    state = AsyncData(
-      state.requireValue!.copyWith(lastStudyDate: DateTime.now()),
-    );
+  void studiedToday(DateTime day) {
+    state = AsyncData(state.requireValue!.copyWith(lastStudyDate: day));
   }
 }
 
@@ -95,7 +95,12 @@ Future<void> _pumpApp(
   http.Client? httpClient,
   FakeRemote? vocabularyRemote,
   bool? premium,
+  bool restoreSession = true,
+  String? initialLink,
+  String? pkceVerifier,
+  DateTime? reminderToday,
 }) async {
+  useFallbackFontsForContrast();
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(1080, 2340);
   addTearDown(tester.view.reset);
@@ -104,6 +109,7 @@ Future<void> _pumpApp(
     'notif_hour': 17,
     'notif_minute': 35,
     'notif_streak_enabled': true,
+    'supabase.auth.token-code-verifier': ?pkceVerifier,
   });
 
   final messenger = tester.binding.defaultBinaryMessenger;
@@ -112,7 +118,9 @@ Future<void> _pumpApp(
     'com.llfbandit.app_links/events',
   ]) {
     final channel = MethodChannel(name);
-    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getInitialLink' ? initialLink : null;
+    });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   }
   final translations = <String, Map<String, dynamic>>{};
@@ -129,15 +137,16 @@ Future<void> _pumpApp(
       url: 'https://invalid.example.test',
       publishableKey: 'widget-test',
       httpClient: httpClient,
-      authOptions: const sb.FlutterAuthClientOptions(
+      authOptions: appAuthClientOptions.copyWith(
         autoRefreshToken: false,
-        localStorage: sb.EmptyLocalStorage(),
-        detectSessionInUri: false,
+        localStorage: const sb.EmptyLocalStorage(),
       ),
     );
-    await sb.Supabase.instance.client.auth.setInitialSession(
-      jsonEncode(_session('local-test-session')),
-    );
+    if (restoreSession) {
+      await sb.Supabase.instance.client.auth.setInitialSession(
+        jsonEncode(_session('local-test-session')),
+      );
+    }
   });
   addTearDown(sb.Supabase.instance.dispose);
   final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -158,6 +167,8 @@ Future<void> _pumpApp(
           if (premium != null) isPremiumProvider.overrideWithValue(premium),
           if (profile != null) authStateProvider.overrideWith(() => profile),
           notificationServiceProvider.overrideWithValue(reminders),
+          if (reminderToday != null)
+            notificationClockProvider.overrideWithValue(() => reminderToday),
           seedStarterListsProvider.overrideWith((ref) async {}),
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
@@ -175,16 +186,46 @@ Future<void> _pumpApp(
   await tester.pump();
 }
 
-Future<Finder> _expectHome(WidgetTester tester) async {
-  final home = find.byType(V3HomeScreen);
-  for (var i = 0; i < 20 && home.evaluate().isEmpty; i++) {
+Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
+  for (var i = 0; i < 20 && !ready(); i++) {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+Future<void> _unmountApp(WidgetTester tester) async {
+  await unmountScreen(tester);
+  // AppLinks resets its singleton stream only after its native cancel and
+  // broadcast-controller close complete across the test's two async zones.
+  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  await tester.pump();
+}
+
+Future<Finder> _expectHome(WidgetTester tester) async {
+  final home = find.byType(V3HomeScreen);
+  await _pumpUntil(tester, () => home.evaluate().isNotEmpty);
   expect(home, findsOneWidget);
   expect(GoRouterState.of(tester.element(home)).uri.path, '/home');
   return home;
 }
+
+Future<void> _deliverLink(WidgetTester tester, String uri) =>
+    tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'com.llfbandit.app_links/events',
+      const StandardMethodCodec().encodeSuccessEnvelope(uri),
+      (_) {},
+    );
+
+http.Response _json(http.Request request, Object data, [int status = 200]) =>
+    http.Response(
+      jsonEncode(data),
+      status,
+      request: request,
+      headers: {
+        'content-type': 'application/json',
+        'x-supabase-api-version': '2024-01-01',
+      },
+    );
 
 class _SharedLink extends FakeRemote {
   @override
@@ -203,6 +244,130 @@ class _SharedLink extends FakeRemote {
 }
 
 void main() {
+  testWidgets('a cold PKCE callback and its native replay exchange once', (
+    tester,
+  ) async {
+    const link = 'vocabkr://auth/callback?code=cold-code';
+    final reply = Completer<void>();
+    final exchanges = <Object?>[];
+    await _pumpApp(
+      tester,
+      reminders: _Reminders(),
+      restoreSession: false,
+      initialLink: link,
+      pkceVerifier: 'persisted-test-verifier',
+      httpClient: MockClient((request) async {
+        switch (request.url.path) {
+          case '/auth/v1/token':
+            expectSync(request.url.queryParameters['grant_type'], 'pkce');
+            expectSync(request.method, 'POST');
+            exchanges.add(jsonDecode(request.body));
+            await reply.future;
+            return _json(request, _session('callback-test-session'));
+          case '/rest/v1/profiles':
+            return _json(request, [
+              {'id': 'learner', 'username': 'Learner'},
+            ]);
+          default:
+            fail('Unexpected request ${request.url.path}');
+        }
+      }),
+    );
+    await _pumpUntil(tester, () => exchanges.isNotEmpty);
+    expect(exchanges, [
+      {'auth_code': 'cold-code', 'code_verifier': 'persisted-test-verifier'},
+    ]);
+    expect(sb.Supabase.instance.client.auth.currentUser, isNull);
+    await _deliverLink(tester, link);
+    await tester.pump();
+    reply.complete();
+    await _expectHome(tester);
+    expect(exchanges, hasLength(1));
+    expect(tester.takeException(), isNull);
+    await _unmountApp(tester);
+  });
+
+  testWidgets(
+    'a warm confirmation stays recoverable after a rejected PKCE callback',
+    (tester) async {
+      final exchanges = <Object?>[];
+      await _pumpApp(
+        tester,
+        reminders: _Reminders(),
+        restoreSession: false,
+        httpClient: MockClient((request) async {
+          switch (request.url.path) {
+            case '/auth/v1/signup':
+              return _json(request, (_session('unused')['user'])!);
+            case '/auth/v1/token':
+              expectSync(request.url.queryParameters['grant_type'], 'pkce');
+              final payload = jsonDecode(request.body) as Map<String, dynamic>;
+              expectSync(payload['code_verifier'], isA<String>());
+              final code = payload['auth_code'];
+              exchanges.add(code);
+              return code == 'rejected'
+                  ? _json(request, {
+                      'code': 'bad_code_verifier',
+                      'msg': 'Rejected',
+                    }, 400)
+                  : _json(request, _session('callback-test-session'));
+            case '/rest/v1/profiles':
+              if (request.url.queryParameters.containsKey('username')) {
+                return _json(request, []);
+              }
+              return _json(request, [
+                {'id': 'learner', 'username': 'Learner'},
+              ]);
+            default:
+              fail('Unexpected request ${request.url.path}');
+          }
+        }),
+      );
+      final welcome = find.byType(WelcomeScreen);
+      await _pumpUntil(tester, () => welcome.evaluate().isNotEmpty);
+      expect(welcome, findsOneWidget);
+      GoRouter.of(tester.element(welcome)).go('/auth?mode=signup');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(AuthScreen), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('username_field')),
+        'learner',
+      );
+      await tester.enterText(
+        find.byKey(const Key('email_field')),
+        'learner@example.test',
+      );
+      await tester.enterText(
+        find.byKey(const Key('password_field')),
+        'secret123',
+      );
+      final submit = find.byKey(const Key('auth_submit_button'));
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pump();
+      final pending = find.byKey(
+        const ValueKey(WidgetKeys.authSignupConfirmation),
+      );
+      await _pumpUntil(tester, () => pending.evaluate().isNotEmpty);
+      expect(pending, findsOneWidget);
+      expect(sb.Supabase.instance.client.auth.currentUser, isNull);
+
+      await _deliverLink(tester, 'vocabkr://auth/callback?code=rejected');
+      await _pumpUntil(tester, () => exchanges.isNotEmpty);
+      await tester.pump();
+      expect(exchanges, ['rejected']);
+      expect(pending, findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await _deliverLink(tester, 'vocabkr://auth/callback?code=confirmed');
+      await _expectHome(tester);
+      expect(exchanges, ['rejected', 'confirmed']);
+      expect(tester.takeException(), isNull);
+      await _unmountApp(tester);
+    },
+  );
+
   testWidgets('native app_links delivery opens detail and returns to home', (
     tester,
   ) async {
@@ -225,12 +390,9 @@ void main() {
     await _expectHome(tester);
     // The native artifact gate verifies that the embedding is disabled;
     // app_links is the single platform delivery path under that configuration.
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      'com.llfbandit.app_links/events',
-      const StandardMethodCodec().encodeSuccessEnvelope(
-        'vocabkr://import?token=4d279315af664fb8ad9247fe81bee698',
-      ),
-      (_) {},
+    await _deliverLink(
+      tester,
+      'vocabkr://import?token=4d279315af664fb8ad9247fe81bee698',
     );
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -245,7 +407,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await _expectHome(tester);
     expect(tester.takeException(), isNull);
-    await unmountScreen(tester);
+    await _unmountApp(tester);
   });
 
   testWidgets(
@@ -253,7 +415,13 @@ void main() {
     (tester) async {
       final profile = _Profile();
       final reminders = _Reminders();
-      await _pumpApp(tester, reminders: reminders, profile: profile);
+      final today = DateTime(2026, 11, 28, 10);
+      await _pumpApp(
+        tester,
+        reminders: reminders,
+        profile: profile,
+        reminderToday: today,
+      );
       expect(reminders.daily, isEmpty);
       expect(reminders.warnings, isEmpty);
       profile.ready.complete(
@@ -262,29 +430,32 @@ void main() {
           email: 'learner@example.test',
           username: 'Learner',
           currentStreak: 6,
+          lastStudyDate: DateTime(2026, 11, 27),
           createdAt: DateTime(2026),
         ),
       );
 
       await _expectHome(tester);
+      await _pumpUntil(tester, () => reminders.warnings.isNotEmpty);
       expect(reminders.daily, [(17, 35, 'fr')]);
       expect(reminders.warnings, [(6, 'fr')]);
 
       final app = tester.element(find.byType(PonderinApp));
       final changing = app.setLocale(const Locale('ko'));
-      for (var i = 0; i < 20 && reminders.daily.length < 2; i++) {
-        await tester.pump(const Duration(milliseconds: 10));
-      }
+      await _pumpUntil(tester, () => reminders.warnings.length == 2);
       expect(reminders.daily, [(17, 35, 'fr'), (17, 35, 'ko')]);
       expect(reminders.warnings, [(6, 'fr'), (6, 'ko')]);
       await changing;
 
       final cancelledBeforeStudy = reminders.cancelledWarnings;
-      profile.studiedToday();
-      await tester.pump();
+      profile.studiedToday(today);
+      await _pumpUntil(
+        tester,
+        () => reminders.cancelledWarnings > cancelledBeforeStudy,
+      );
       expect(reminders.warnings, [(6, 'fr'), (6, 'ko')]);
       expect(reminders.cancelledWarnings, cancelledBeforeStudy + 1);
-      await unmountScreen(tester);
+      await _unmountApp(tester);
     },
   );
 
@@ -382,7 +553,7 @@ void main() {
       expect(auth.currentUser, isNull);
       expect(container.read(currentUserProvider), isNull);
       expect(find.byType(WelcomeScreen), findsOneWidget);
-      await unmountScreen(tester);
+      await _unmountApp(tester);
     },
   );
 }

@@ -56,6 +56,10 @@ version attestée et la transmet en `cacheNonce`. Sans cette preuve, le quiz
 garde la synthèse de l'appareil. Aucun appel payant ne répare automatiquement
 un ancien objet présent. Voir l'ordre d'installation et les limites des
 anciens clients/CDN dans [le contrat fournisseur](runbooks/provider-budget.md).
+La migration 028 applique la même preuve d'objet courant au provisionnement
+sous rôle serveur : un manifeste historique masqué par RLS ne suffit pas.
+Une preuve absente poursuit le cache privé existant ; une vérification en
+erreur s'arrête avant paiement. Le cache Dart v3 reste inchangé.
 
 ```text
 audio du prompt → vérification des moteurs → compte à rebours → signal d'ouverture → microphone → hypothèses STT
@@ -172,6 +176,11 @@ Le rapprochement phonétique de vocabulaire français utilise seulement des
 codes non vides des deux côtés. Deux mots dont l'encodage est vide ne
 constituent pas une correspondance sonore ; l'identité orthographique et les
 véritables rapprochements informatifs conservent leur comportement.
+Une élision française isolée comme `l’` conserve son identité littérale,
+avec apostrophe droite ou courbe, au lieu de se normaliser en chaîne vide.
+`d’` ne devient pas une réponse exacte à `l’`. Un préfixe suivi d'un mot,
+comme `d’eau`, conserve le rapprochement avec ce mot ; compteur, chargeur et
+notation peuvent donc utiliser ces entrées sans faux crédit entre formes vides.
 Les lectures du quiz, y compris le premier prompt facultatif d'un nouveau
 quiz, consultent aussi les contrôleurs micro déjà instanciés. Elles rejoignent
 un arrêt en attente et ne démarrent pas si une capture possède encore le

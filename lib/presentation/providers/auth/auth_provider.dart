@@ -187,7 +187,7 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
     return result;
   }
 
-  Future<Result<AppUser>> signUp(
+  Future<Result<SignUpOutcome>> signUp(
     String email,
     String password,
     String username,
@@ -205,7 +205,14 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
       return result;
     }
     result.fold(
-      onSuccess: (user) {
+      onSuccess: (outcome) {
+        if (outcome.requiresEmailConfirmation) {
+          final current = repo.currentUser;
+          _publishSession(_sessionIdentity, current?.id);
+          state = AsyncData(current);
+          return;
+        }
+        final user = outcome.user;
         if (!_isCurrent(revision, repo, user.id)) return;
         _publishSession(_sessionIdentity, user.id);
         state = AsyncData(user);

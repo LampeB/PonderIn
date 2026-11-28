@@ -1033,6 +1033,24 @@ void main() {
             locale: locale,
             word: lemma,
           ));
+          if (target == 'fr') {
+            for (final instruction in [
+              card.questionWord,
+              card.grammarAudioPrompt!.instruction,
+            ]) {
+              expect(instruction, matches(RegExp(r'\bne\b')));
+              expect(instruction, contains('n’'));
+              expect(instruction, matches(RegExp(r'\bpas\b')));
+              expect(
+                instruction,
+                contains(switch (locale) {
+                  'fr' => 'même à l’oral',
+                  'ko' => '말할 때도',
+                  _ => 'even when speaking',
+                }),
+              );
+            }
+          }
         }
         await gradeCatalogAnswers(
           session,

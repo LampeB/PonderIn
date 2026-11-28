@@ -3,6 +3,12 @@ import { handleAudioProvision } from "../audio-provision/handler.ts";
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
 const variantId = "20000000-0000-4000-8000-000000000001";
+const bonjourSeedPath =
+  "seed/v1/fr/f9ffc90da2643f29246f9dda5aec4c2e4e3abbf1ef5e77b44e69ba6b16780be0.mp3";
+const seedReceipt = { id: "fixture-storage-object", version: "stored-version" };
+const bonjourPrivatePath = `users/${owner}/${variantId}/${
+  bonjourSeedPath.split("/").at(-1)
+}`;
 const projectUrl = "https://supabase.invalid";
 const request = () =>
   new Request("https://edge.invalid", {
@@ -19,7 +25,9 @@ class AudioServer {
   word = "premier";
   lang = "fr";
   attached: string | null = null;
-  published = false;
+  seedManifest: Partial<typeof seedReceipt> | null = null;
+  seedStorage: typeof seedReceipt | null = null;
+  seedLookupStatus = 200;
   parentDeletedDuringUpdate = false;
   missingVariant = false;
   variantOwner = owner;
@@ -108,7 +116,23 @@ class AudioServer {
       }]);
     }
     if (path === "/rest/v1/published_audio_assets") {
-      return Response.json(this.published ? [{ path: "published" }] : []);
+      // The raw service-role query would also see a path-only legacy row.
+      return Response.json(
+        this.seedManifest ? [{ path: bonjourSeedPath }] : [],
+      );
+    }
+    if (path === "/rest/v1/rpc/seed_audio_is_published") {
+      const { p_path } = JSON.parse(String(init?.body));
+      if (this.word === "bonjour") {
+        expect(p_path === bonjourSeedPath, "Wrong catalog path for bonjour");
+      }
+      if (this.seedLookupStatus !== 200) {
+        return Response.json({}, { status: this.seedLookupStatus });
+      }
+      const proven = this.seedManifest && this.seedStorage &&
+        this.seedManifest.id === this.seedStorage.id &&
+        this.seedManifest.version === this.seedStorage.version;
+      return Response.json(proven === true);
     }
     const infoPrefix = "/storage/v1/object/info/vocab-audio/";
     if (path.startsWith(infoPrefix)) {
@@ -116,7 +140,11 @@ class AudioServer {
       if (this.storageCalls === this.ambiguousMissingAt) {
         return Response.json({}, { status: 404 });
       }
-      const status = this.storageStatus(path.slice(infoPrefix.length));
+      const objectPath = path.slice(infoPrefix.length);
+      if (objectPath === bonjourSeedPath && this.seedStorage) {
+        return Response.json(this.seedStorage);
+      }
+      const status = this.storageStatus(objectPath);
       if (status === 404) {
         return Response.json({ code: "NoSuchKey" }, { status });
       }
@@ -297,7 +325,10 @@ Deno.test("an older generation finishing last cannot replace the current clip", 
 for (const source of ["published", "private", "after lease"] as const) {
   Deno.test(`attachment rejects a stale ${source} cache hit`, () =>
     withAudioServer(async (server) => {
-      server.published = source === "published";
+      if (source === "published") {
+        server.seedManifest = seedReceipt;
+        server.seedStorage = seedReceipt;
+      }
       server.storageStatus = () =>
         source === "after lease" && server.storageCalls === 1 ? 404 : 200;
       server.beforeAttach = () => server.lang = "en";
@@ -313,6 +344,75 @@ for (const source of ["published", "private", "after lease"] as const) {
     }));
 }
 
+for (
+  const { label, manifest, stored, expectedPath } of [
+    {
+      label: "path-only legacy manifest",
+      manifest: {},
+      stored: seedReceipt,
+      expectedPath: bonjourPrivatePath,
+    },
+    {
+      label: "replaced seed version",
+      manifest: seedReceipt,
+      stored: { ...seedReceipt, version: "different-version" },
+      expectedPath: bonjourPrivatePath,
+    },
+    {
+      label: "recreated seed object",
+      manifest: seedReceipt,
+      stored: { ...seedReceipt, id: "different-id" },
+      expectedPath: bonjourPrivatePath,
+    },
+    {
+      label: "attested seed version",
+      manifest: seedReceipt,
+      stored: seedReceipt,
+      expectedPath: bonjourSeedPath,
+    },
+  ]
+) {
+  Deno.test(`provision resolves bonjour with a ${label}`, () =>
+    withAudioServer(async (server) => {
+      server.word = "bonjour";
+      server.seedManifest = manifest;
+      server.seedStorage = stored;
+      server.storageStatus = () => 200;
+      const result = await handleAudioProvision(request());
+      expect(
+        result.status === 200 &&
+          (await result.json()).audio_path === expectedPath &&
+          server.attached === expectedPath,
+        "Returned and attached audio did not match publication proof",
+      );
+      const reads = server.signals.map(({ path }) => path);
+      expect(
+        reads.includes("/rest/v1/rpc/seed_audio_is_published") &&
+          !reads.includes("/rest/v1/published_audio_assets") &&
+          server.storageCalls === Number(expectedPath === bonjourPrivatePath) &&
+          server.leases.length === 0 && server.quotaCalls === 0 &&
+          server.ttsCalls.length === 0 && server.uploads.size === 0,
+        "Seed verification fell back to raw presence or invoked paid work",
+      );
+    }));
+}
+
+Deno.test("a quarantined seed with no private cache generates only owner audio", () =>
+  withAudioServer(async (server) => {
+    server.word = "bonjour";
+    server.seedManifest = {};
+    server.seedStorage = seedReceipt;
+    const result = await handleAudioProvision(request());
+    expect(
+      result.status === 200 &&
+        (await result.json()).audio_path === bonjourPrivatePath &&
+        server.leases.join() === bonjourPrivatePath &&
+        [...server.uploads.keys()].join() === bonjourPrivatePath &&
+        server.quotaCalls === 1 && server.ttsCalls.join() === "bonjour",
+      "A private cache miss charged for or uploaded a seed replacement",
+    );
+  }));
+
 Deno.test("an update tombstoned by its parent does not report ready", () =>
   withAudioServer(async (server) => {
     server.storageStatus = () => 200;
@@ -324,10 +424,12 @@ Deno.test("an update tombstoned by its parent does not report ready", () =>
     );
   }));
 
-for (const source of ["published", "private", "after lease"] as const) {
-  Deno.test(`a ${source} Storage outage cannot generate audio or debit quota`, () =>
+for (
+  const source of ["publication lookup", "private", "after lease"] as const
+) {
+  Deno.test(`a ${source} outage cannot generate audio or debit quota`, () =>
     withAudioServer(async (server) => {
-      server.published = source === "published";
+      if (source === "publication lookup") server.seedLookupStatus = 503;
       server.storageStatus = () =>
         source === "after lease" && server.storageCalls === 1 ? 404 : 503;
       const result = await handleAudioProvision(request());

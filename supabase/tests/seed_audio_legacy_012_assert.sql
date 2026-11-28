@@ -14,7 +14,9 @@ BEGIN
     RAISE EXCEPTION 'The upgrade removed or promoted a historical object or manifest';
   END IF;
   IF public.publish_seed_audio_asset(manifested) IS DISTINCT FROM false
-    OR public.publish_seed_audio_asset(unmanifested) IS DISTINCT FROM false THEN
+    OR public.publish_seed_audio_asset(unmanifested) IS DISTINCT FROM false
+    OR public.seed_audio_is_published(manifested) IS DISTINCT FROM false
+    OR public.seed_audio_is_published(unmanifested) IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'A client upload from historical 012 was attested';
   END IF;
   SET LOCAL ROLE authenticated;

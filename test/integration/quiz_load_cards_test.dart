@@ -327,6 +327,7 @@ void main() {
       expect(deck.first.answerWords, ['남은 단어']);
       expect(deck.first.answerAudioPath, 'secondary.mp3');
       expect(deck[2].progress.state, CardState.newCard);
+      expect(await db.progressDao.watchStudiedListIds('u').first, {list.id});
       expect((await progress.getListStats(list.id)).valueOrNull, {
         'total': cards - 1,
         'mastered': 1,

@@ -6,11 +6,13 @@ import '../../../core/errors/app_exception.dart' as app_ex;
 import '../../../core/errors/failure.dart';
 import '../../../core/utils/streak.dart';
 
+typedef RemoteSignUp = ({User user, bool sessionEstablished});
+
 abstract interface class AuthRemote {
   Stream<AuthState> get authStateChanges;
   User? get currentUser;
   Future<Result<User>> signInWithEmail(String email, String password);
-  Future<Result<User>> signUpWithEmail(
+  Future<Result<RemoteSignUp>> signUpWithEmail(
     String email,
     String password,
     String username,
@@ -67,7 +69,7 @@ class AuthRemoteDataSource implements AuthRemote {
   }
 
   @override
-  Future<Result<User>> signUpWithEmail(
+  Future<Result<RemoteSignUp>> signUpWithEmail(
     String email,
     String password,
     String username,
@@ -78,10 +80,11 @@ class AuthRemoteDataSource implements AuthRemote {
         password: password,
         data: {'username': username},
       );
-      if (res.user == null) {
+      final user = res.user;
+      if (user == null) {
         return const Failure(app_ex.AuthException('Sign up failed'));
       }
-      return Success(res.user!);
+      return Success((user: user, sessionEstablished: res.session != null));
     } on AuthException catch (e) {
       return Failure(_authFailure(e));
     } catch (e) {

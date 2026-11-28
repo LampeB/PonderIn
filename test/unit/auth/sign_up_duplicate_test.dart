@@ -13,7 +13,7 @@ class _FailingAuthRepo implements AuthRepository {
   final AppException _failure;
 
   @override
-  Future<Result<AppUser>> signUpWithEmail({
+  Future<Result<SignUpOutcome>> signUpWithEmail({
     required String email,
     required String password,
     required String username,

@@ -29,6 +29,7 @@ for name in (
     '025_patrol_upgrade_readiness.sql',
     '026_seed_audio_generation.sql',
     '027_seed_audio_provenance.sql',
+    '028_patrol_content_readiness.sql',
 ):
     print(f'\n-- {name}')
     for line in (root / 'supabase/migrations' / name).read_text(encoding='utf-8').splitlines():

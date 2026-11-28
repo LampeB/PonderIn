@@ -54,6 +54,8 @@ abstract final class WidgetKeys {
 
   // ── Start-a-session accordion ──────────────────────────────────────────────
   static const startSessionStart = 'ss.start';
+  static const startStudiedRetry = 'ss.studied.retry';
+  static String startStudyGroup(bool studied) => 'ss.study_group.$studied';
   static String startQuizType(String modeName) => 'ss.quiz.$modeName';
   static String startDirection(String dirName) => 'ss.dir.$dirName';
   static String startCount(int n) => 'ss.count.$n';
@@ -152,4 +154,5 @@ abstract final class WidgetKeys {
   static const authResetSend = 'auth.reset.send';
   static const authResetSuccess = 'auth.reset.success';
   static const authResetError = 'auth.reset.error';
+  static const authSignupConfirmation = 'auth.signup.confirmation';
 }

@@ -940,97 +940,119 @@ void main() {
     );
   });
 
-  test('progress before its variant persists across a closed SQLite database '
-      'and catch-up windows', () async {
-    const earlierList = 'list-a';
-    const laterList = 'list-z';
-    final progress = _remoteProgress(earlierList);
-    final silent = Completer<http.Response>();
-    final windows = <(String, int, int)>[];
-    var fenceReads = 0;
-    var inventoryReads = 0;
-    var reopened = false;
-    final datasource = remote((request) async {
-      final table = request.url.pathSegments.last;
-      switch (table) {
-        case 'vocabulary_pull_revision':
-          if (reopened) return _reply(request, 4);
-          return switch (++fenceReads) {
-            1 => _reply(request, 1),
-            2 => _reply(request, 3),
-            _ => silent.future,
-          };
-        case 'vocabulary_pull_inventory':
-          inventoryReads++;
-          return _reply(request, [_remoteList(laterList)]);
-        case _conceptEndpoint:
-          final list = _conceptList(request);
-          return _conceptReply(
-            request,
-            list == earlierList ? [_remoteConcept(earlierList)] : [],
-          );
-        case 'variant_progress':
-          return _reply(request, []);
-        case 'vocabulary_pull_changed_lists':
-        case 'vocabulary_pull_changed_progress':
-          final body = jsonDecode(request.body) as Map<String, dynamic>;
-          final after = body['p_after'] as int;
-          final through = body['p_through'] as int;
-          windows.add((table, after, through));
-          if (table == 'vocabulary_pull_changed_lists') {
+  for (final legacy in [false, true]) {
+    test('progress before its variant persists across reopen and catch-up '
+        'with a ${legacy ? 'legacy' : 'revision'} checkpoint', () async {
+      const earlierList = 'list-a';
+      const laterList = 'list-z';
+      final progress = _remoteProgress(earlierList);
+      final silent = Completer<http.Response>();
+      final windows = <(String, int, int)>[];
+      var fenceReads = 0;
+      var inventoryReads = 0;
+      var reopened = false;
+      final datasource = remote((request) async {
+        final table = request.url.pathSegments.last;
+        switch (table) {
+          case 'vocabulary_pull_revision':
+            if (reopened) return _reply(request, 4);
+            return switch (++fenceReads) {
+              1 => _reply(request, 1),
+              2 => _reply(request, 3),
+              _ => silent.future,
+            };
+          case 'vocabulary_pull_inventory':
+            inventoryReads++;
+            return _reply(request, [_remoteList(laterList)]);
+          case _conceptEndpoint:
+            final list = _conceptList(request);
+            return _conceptReply(
+              request,
+              list == earlierList ? [_remoteConcept(earlierList)] : [],
+            );
+          case 'variant_progress':
+            return _reply(request, []);
+          case 'vocabulary_pull_changed_lists':
+          case 'vocabulary_pull_changed_progress':
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            final after = body['p_after'] as int;
+            final through = body['p_through'] as int;
+            windows.add((table, after, through));
+            if (table == 'vocabulary_pull_changed_lists') {
+              return _reply(request, [
+                // The list changed again after the first bound was captured.
+                // Its single journal target now belongs to the second window.
+                if (through == 4)
+                  {'revision': 4, 'value': _remoteList(earlierList)},
+              ]);
+            }
             return _reply(request, [
-              // The list changed again after the first bound was captured.
-              // Its single journal target now belongs to the second window.
-              if (through == 4)
-                {'revision': 4, 'value': _remoteList(earlierList)},
+              if (through == 3)
+                {'revision': 3, 'value': progress.toRemoteMap()},
             ]);
-          }
-          return _reply(request, [
-            if (through == 3) {'revision': 3, 'value': progress.toRemoteMap()},
-          ]);
-        default:
-          fail('Unexpected request ${request.url}');
+          default:
+            fail('Unexpected request ${request.url}');
+        }
+      });
+      final directory = await Directory.systemTemp.createTemp(
+        'ponderin-progress-window',
+      );
+      final file = File('${directory.path}/cache.sqlite');
+      var device = AppDatabase.forTesting(NativeDatabase(file));
+      addTearDown(() async {
+        await device.close();
+        await file.delete();
+        await directory.delete();
+      });
+      await expectLater(
+        repository(
+          datasource,
+          device: device,
+          restoreTimeout: const Duration(milliseconds: 350),
+        ).syncFromRemote(),
+        throwsA(isA<NetworkException>()),
+      );
+      expect(fenceReads, 3);
+      expect(await device.progressDao.getById(progress.id), isNull);
+      expect(await device.vocabularyListDao.getById(earlierList), isNull);
+      const checkpointKey = 'vocabulary-pull:u';
+      final checkpoint = (await device.vocabularyListDao.getSharedImportBase(
+        checkpointKey,
+      ))!;
+      final waiting =
+          (checkpoint['waitingProgress'] as List).single
+              as Map<String, dynamic>;
+      expect(waiting['readRevision'], isA<int>());
+      if (legacy) {
+        waiting.remove('readRevision');
+        waiting['localAtRead'] = null;
+        await device.customStatement(
+          'UPDATE shared_import_bootstrap SET snapshot = ? WHERE id = ?',
+          [jsonEncode(checkpoint), checkpointKey],
+        );
       }
-    });
-    final directory = await Directory.systemTemp.createTemp(
-      'ponderin-progress-window',
-    );
-    final file = File('${directory.path}/cache.sqlite');
-    var device = AppDatabase.forTesting(NativeDatabase(file));
-    addTearDown(() async {
       await device.close();
-      await file.delete();
-      await directory.delete();
-    });
-    await expectLater(
-      repository(
-        datasource,
-        device: device,
-        restoreTimeout: const Duration(milliseconds: 350),
-      ).syncFromRemote(),
-      throwsA(isA<NetworkException>()),
-    );
-    expect(fenceReads, 3);
-    expect(await device.progressDao.getById(progress.id), isNull);
-    expect(await device.vocabularyListDao.getById(earlierList), isNull);
-    await device.close();
-    device = AppDatabase.forTesting(NativeDatabase(file));
-    reopened = true;
+      device = AppDatabase.forTesting(NativeDatabase(file));
+      reopened = true;
 
-    await repository(datasource, device: device).syncFromRemote();
-    expect(inventoryReads, 1);
-    expect(windows, [
-      ('vocabulary_pull_changed_lists', 1, 3),
-      ('vocabulary_pull_changed_progress', 1, 3),
-      ('vocabulary_pull_changed_lists', 3, 4),
-      ('vocabulary_pull_changed_progress', 3, 4),
-    ]);
-    expect((await device.vocabularyListDao.getById(earlierList))?.wordCount, 1);
-    final restored = await device.progressDao.getById(progress.id);
-    expect(restored?.variantId, progress.variantId);
-    expect(restored?.reps, 4);
-    expect(restored?.isSynced, isTrue);
-  });
+      await repository(datasource, device: device).syncFromRemote();
+      expect(inventoryReads, 1);
+      expect(windows, [
+        ('vocabulary_pull_changed_lists', 1, 3),
+        ('vocabulary_pull_changed_progress', 1, 3),
+        ('vocabulary_pull_changed_lists', 3, 4),
+        ('vocabulary_pull_changed_progress', 3, 4),
+      ]);
+      expect(
+        (await device.vocabularyListDao.getById(earlierList))?.wordCount,
+        1,
+      );
+      final restored = await device.progressDao.getById(progress.id);
+      expect(restored?.variantId, progress.variantId);
+      expect(restored?.reps, 4);
+      expect(restored?.isSynced, isTrue);
+    });
+  }
 
   test('an inventory started after an administrative purge removes the cached '
       'branch and its FSRS, even from an older checkpoint', () async {

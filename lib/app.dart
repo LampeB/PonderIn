@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +42,12 @@ import 'services/incoming_link_dispatcher.dart';
 // Set via --dart-define-from-file in integration tests to skip page-transition
 // animations, which cause mid-layout semantics errors in the test framework.
 const _kTestMode = bool.fromEnvironment('TEST_MODE');
+
+// The incoming-link dispatcher owns the custom mobile scheme. The SDK still
+// handles browser redirects, which use the web application's own URL.
+const appAuthClientOptions = FlutterAuthClientOptions(
+  detectSessionInUri: kIsWeb,
+);
 
 @visibleForTesting
 List<GoRoute> get sttDiagnosticsRoutes => [
@@ -100,8 +107,8 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
   void _handleLink(Uri? uri, {bool coldStart = false}) {
     if (!mounted || uri == null) return;
     // Supabase auth callback: vocabkr://auth/callback?...
-    if (uri.scheme == 'vocabkr' && uri.host == 'auth') {
-      Supabase.instance.client.auth.getSessionFromUrl(uri);
+    if (!kIsWeb && uri.scheme == 'vocabkr' && uri.host == 'auth') {
+      unawaited(_completeAuthLink(uri));
       return;
     }
     // Shared list import: vocabkr://import?token=...
@@ -120,6 +127,16 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
           _router.push(location);
         }
       }
+    }
+  }
+
+  Future<void> _completeAuthLink(Uri uri) async {
+    try {
+      await Supabase.instance.client.auth.getSessionFromUrl(uri);
+    } on AuthException {
+      debugPrint('The authentication link was rejected.');
+    } catch (_) {
+      debugPrint('The authentication link could not be processed.');
     }
   }
 

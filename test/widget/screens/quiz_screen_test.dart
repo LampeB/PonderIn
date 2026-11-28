@@ -3955,6 +3955,7 @@ void main() {
         email: 'u@example.test',
         username: 'u',
         currentStreak: 6,
+        lastStudyDate: DateTime.now().subtract(const Duration(days: 1)),
         createdAt: _now,
       );
       final user = StateProvider<AppUser?>((_) => learner);

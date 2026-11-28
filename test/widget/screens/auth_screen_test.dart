@@ -19,6 +19,7 @@ import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/core/theme/app_theme.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
+import 'package:vocab_kr/domain/repositories/auth_repository.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/screens/onboarding/auth_screen.dart';
@@ -44,6 +45,7 @@ class _ScriptedAuthNotifier extends AuthNotifier {
     _lastAuth = this;
   }
   bool failNext = false;
+  bool requiresEmailConfirmation = false;
   AuthFailureReason? failureReason;
   AppException? resetFailure;
   String? signedInEmail;
@@ -74,7 +76,7 @@ class _ScriptedAuthNotifier extends AuthNotifier {
   }
 
   @override
-  Future<Result<AppUser>> signUp(
+  Future<Result<SignUpOutcome>> signUp(
     String email,
     String password,
     String username,
@@ -88,7 +90,10 @@ class _ScriptedAuthNotifier extends AuthNotifier {
       );
     }
     signedUpUsername = username;
-    return Success(_user());
+    return Success((
+      user: _user(),
+      requiresEmailConfirmation: requiresEmailConfirmation,
+    ));
   }
 }
 
@@ -96,6 +101,7 @@ void main() {
   setUpAll(initTestLocalization);
 
   String? navigatedTo;
+  var bootstrapCalls = 0;
 
   Future<void> pump(
     WidgetTester tester,
@@ -105,6 +111,7 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
   }) {
     navigatedTo = null;
+    bootstrapCalls = 0;
     _lastAuth = null;
     return pumpScreen(
       tester,
@@ -113,9 +120,10 @@ void main() {
       themeMode: themeMode,
       overrides: [
         authStateProvider.overrideWith(_ScriptedAuthNotifier.new),
-        seedStarterListsProvider.overrideWith(
-          (ref) => bootstrap ?? Future.value(),
-        ),
+        seedStarterListsProvider.overrideWith((ref) {
+          bootstrapCalls++;
+          return bootstrap ?? Future.value();
+        }),
       ],
       routes: [
         for (final r in ['/home', '/auth', '/welcome'])
@@ -414,7 +422,60 @@ void main() {
 
       expect(_lastAuth!.signedUpUsername, 'thomas');
       expect(navigatedTo, '/home');
+      expect(bootstrapCalls, 1);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.authSignupConfirmation)),
+        findsNothing,
+      );
     });
+
+    for (final locale in ['fr', 'en', 'ko']) {
+      testWidgets(
+        'sign-up awaiting email confirmation stays on the form in $locale',
+        (tester) async {
+          final raw = (await tester.runAsync(
+            () => rootBundle.loadString('assets/translations/$locale.json'),
+          ))!;
+          final copy = jsonDecode(raw) as Map<String, dynamic>;
+          final translations = Translations(copy);
+          Localization.load(
+            Locale(locale),
+            translations: translations,
+            fallbackTranslations: translations,
+          );
+          addTearDown(initTestLocalization);
+          await pump(tester, const AuthScreen(initialMode: 'signup'));
+          _lastAuth!.requiresEmailConfirmation = true;
+          await tester.enterText(
+            find.byKey(const Key('username_field')),
+            'thomas',
+          );
+          await tester.enterText(
+            find.byKey(const Key('email_field')),
+            't@example.test',
+          );
+          await tester.enterText(
+            find.byKey(const Key('password_field')),
+            'secret123',
+          );
+          await tester.tap(find.byKey(const Key('auth_submit_button')));
+          await tester.pumpAndSettle();
+
+          final notice = tester.widget<Text>(
+            find.byKey(const ValueKey(WidgetKeys.authSignupConfirmation)),
+          );
+          expect(
+            notice.data,
+            (copy['auth.signup_confirmation_pending'] as String).replaceFirst(
+              '{}',
+              't@example.test',
+            ),
+          );
+          expect(navigatedTo, isNull);
+          expect(bootstrapCalls, 0);
+        },
+      );
+    }
   });
 
   for (final locale in ['fr', 'en', 'ko']) {

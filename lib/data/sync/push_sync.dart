@@ -1,5 +1,6 @@
 import 'dart:async' show FutureOr, unawaited;
 import 'dart:convert' show jsonEncode;
+import 'dart:developer' show log;
 import 'package:drift/drift.dart' show DataClass;
 
 import '../../core/errors/app_exception.dart';
@@ -82,21 +83,32 @@ class PushSync {
     do {
       _drainAgain = false;
       _pushRequested = false;
-      final run = await _pushOnce();
+      final run = _PushRun();
+      try {
+        await _pushOnce(run);
+      } catch (error, stackTrace) {
+        log(
+          'Vocabulary queue drain failed',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        total += run.pushed;
+        if (!_pushRequested) break;
+        continue;
+      }
       total += run.pushed;
       if (run.transportUnavailable && !_pushRequested) break;
     } while (_drainAgain || _pushRequested);
     return total;
   }
 
-  Future<_PushRun> _pushOnce() async {
-    final run = _PushRun();
+  Future<void> _pushOnce(_PushRun run) async {
     for (final id in await _listDao.getPendingListIds(ownerId: _userId)) {
       final list = await _flushList(id);
       run.pushed += list.pushed;
       if (list.transportUnavailable) {
         run.transportUnavailable = true;
-        return run;
+        return;
       }
     }
     // Read eligible reviews after the network writes above. Draft creation
@@ -170,7 +182,6 @@ class PushSync {
       },
       onChanged: () => _drainAgain = true,
     );
-    return run;
   }
 
   Future<VocabularyWriteStamp?> _stampFor<R extends DataClass>(

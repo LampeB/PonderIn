@@ -21,6 +21,7 @@ import '../../widgets/list_preview_sheet.dart';
 import '../../widgets/grammar_prerequisite_label.dart';
 import '../../widgets/quiz_mode_label.dart';
 import '../../providers/settings/default_pair_provider.dart';
+import '../../navigation/shell_route_visibility.dart';
 
 GoRoute vocabularySessionRoute() => GoRoute(
   path: '/start-session',
@@ -132,6 +133,12 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
     final iMode = _grammar ? 1 : 2;
     const iDir = 3; // vocab only
     final iCount = _grammar ? 3 : 4;
+    final listVisible =
+        !_grammar &&
+        _langChosen &&
+        _open == iList &&
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenStartSession),
@@ -212,11 +219,13 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
                     onHeaderTap: () => _select(iList),
                     child: _grammar
                         ? _ruleOptions()
-                        : listsAsync.when(
+                        : listVisible
+                        ? listsAsync.when(
                             loading: () => _loadingBox(),
                             error: (_, _) => _errorBox(),
                             data: (lists) => _listOptions(lists),
-                          ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 10),
                   // iMode — Type de quiz.
@@ -366,7 +375,8 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
     child: Text('common.error'.tr()),
   );
 
-  Widget _groupLabel(String text) => Align(
+  Widget _groupLabel(String text, {Key? key}) => Align(
+    key: key,
     alignment: Alignment.centerLeft,
     child: Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 2),
@@ -432,8 +442,8 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
   /// (≥1 reviewed card) and "not yet studied", plus the two cross-list smart
   /// sources — scoped to this language via the pair carried into QuizArgs.
   Widget _listOptions(List<VocabularyList> all) {
-    final studied =
-        ref.watch(studiedListIdsProvider).valueOrNull ?? const <String>{};
+    final studyState = ref.watch(studiedListIdsProvider);
+    final studied = studyState.isLoading ? null : studyState.asData?.value;
     // Only this language's lists, STABLE alphabetical (the provider streams by
     // updatedAt; a background re-sort between glance and tap picks the wrong
     // list — field report 2026-07-07).
@@ -441,8 +451,12 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
         all.where((l) => l.langA == _langA && l.langB == _langB).toList()..sort(
           (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
         );
-    final studying = lists.where((l) => studied.contains(l.id)).toList();
-    final fresh = lists.where((l) => !studied.contains(l.id)).toList();
+    final studying = studied == null
+        ? const <VocabularyList>[]
+        : lists.where((l) => studied.contains(l.id)).toList();
+    final fresh = studied == null
+        ? const <VocabularyList>[]
+        : lists.where((l) => !studied.contains(l.id)).toList();
 
     // Scoped to the chosen pair so "to study now" counts THIS language's due
     // cards, not every language's (the session itself is already pair-scoped).
@@ -520,14 +534,42 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
     return Column(
       children: [
         ...smartTiles,
+        if (studied == null && lists.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              (studyState.isLoading
+                      ? 'free_practice.study_loading'
+                      : 'free_practice.study_error')
+                  .tr(),
+            ),
+          ),
+          if (!studyState.isLoading && studyState.hasError)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey(WidgetKeys.startStudiedRetry),
+                onPressed: () => ref.invalidate(studiedListIdsProvider),
+                child: Text('common.retry'.tr()),
+              ),
+            ),
+          for (final l in lists) ...[const SizedBox(height: 8), tile(l)],
+        ],
         if (studying.isNotEmpty) ...[
           const SizedBox(height: 14),
-          _groupLabel('start_session.group_studying'.tr()),
+          _groupLabel(
+            'start_session.group_studying'.tr(),
+            key: ValueKey(WidgetKeys.startStudyGroup(true)),
+          ),
           for (final l in studying) ...[const SizedBox(height: 8), tile(l)],
         ],
         if (fresh.isNotEmpty) ...[
           const SizedBox(height: 14),
-          _groupLabel('start_session.group_not_studied'.tr()),
+          _groupLabel(
+            'start_session.group_not_studied'.tr(),
+            key: ValueKey(WidgetKeys.startStudyGroup(false)),
+          ),
           for (final l in fresh) ...[const SizedBox(height: 8), tile(l)],
         ],
       ],
@@ -941,7 +983,7 @@ class _OptionTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
                         style: AppTextStyles.caption.copyWith(
-                          color: selected ? Colors.white70 : muted,
+                          color: selected ? Colors.white : muted,
                         ),
                       ),
                     ),

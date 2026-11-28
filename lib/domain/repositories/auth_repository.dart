@@ -1,6 +1,8 @@
 import '../entities/app_user.dart';
 import '../../core/errors/failure.dart';
 
+typedef SignUpOutcome = ({AppUser user, bool requiresEmailConfirmation});
+
 abstract interface class AuthRepository {
   Stream<AppUser?> get authStateChanges;
   AppUser? get currentUser;
@@ -10,7 +12,7 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  Future<Result<AppUser>> signUpWithEmail({
+  Future<Result<SignUpOutcome>> signUpWithEmail({
     required String email,
     required String password,
     required String username,

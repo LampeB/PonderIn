@@ -131,16 +131,12 @@ export async function handleAudioProvision(
   // Only seed-audio-publish can write seed/. Existing published assets may be
   // reused by content hash; private edits always render below users/<owner>/.
   const publishedPath = `seed/${seedVersion}/${lang}/${textHash}.mp3`;
-  const { data: published, error: manifestError } = await admin.from(
-    "published_audio_assets",
-  )
-    .select("path").eq("path", publishedPath).maybeSingle();
-  if (manifestError) return unavailable();
-  if (published) {
-    const found = await objectExists(admin, publishedPath);
-    if (found === null) return unavailable();
-    if (found) return await attach(admin, publishedPath);
-  }
+  const { data: published, error: manifestError } = await admin.rpc(
+    "seed_audio_is_published",
+    { p_path: publishedPath },
+  );
+  if (manifestError || typeof published !== "boolean") return unavailable();
+  if (published) return await attach(admin, publishedPath);
   const audioPath = audioPathForUser(user.id, variant.id, textHash);
 
   const existing = await objectExists(admin, audioPath);

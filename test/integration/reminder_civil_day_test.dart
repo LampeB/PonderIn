@@ -141,8 +141,22 @@ void main() {
         _session(DateTime.now()).copyWith(userId: const Value('other')),
         studyDate: today,
       );
-      final reminders = await _restoreReminders(db);
+      final reminders = await _restoreReminders(
+        db,
+        remoteStudyDay: today.subtract(const Duration(days: 1)),
+      );
       expect((reminders.cancelled, reminders.scheduled), (0, 1));
+    },
+  );
+
+  test(
+    'legacy timestamp alone cannot establish a preservable streak',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.into(db.quizSessionsTable).insert(_session(DateTime.now()));
+      final reminders = await _restoreReminders(db);
+      expect((reminders.cancelled, reminders.scheduled), (1, 0));
     },
   );
 
@@ -157,7 +171,9 @@ void main() {
         await db.into(db.quizSessionsTable).insert(_session(DateTime.now()));
         final reminders = await _restoreReminders(
           db,
-          remoteStudyDay: confirmedByProfile ? today : null,
+          remoteStudyDay: confirmedByProfile
+              ? today
+              : today.subtract(const Duration(days: 1)),
         );
         expect((
           reminders.cancelled,

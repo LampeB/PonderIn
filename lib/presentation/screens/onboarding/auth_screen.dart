@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/v3_colors.dart';
 import '../../../core/widget_keys.dart';
+import '../../../domain/entities/app_user.dart';
 import '../../widgets/v3_pond.dart';
 import '../../widgets/scroll_affordance.dart';
 
@@ -31,6 +32,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _obscure = true;
   bool _submitting = false;
   String? _errorMsg;
+  String? _confirmationEmail;
 
   @override
   void initState() {
@@ -149,19 +151,40 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _errorMsg = null;
+      _confirmationEmail = null;
       _submitting = true;
     });
     try {
       final notifier = ref.read(authStateProvider.notifier);
-      final result = _isSignIn
-          ? await notifier.signIn(_emailCtrl.text.trim(), _passwordCtrl.text)
-          : await notifier.signUp(
-              _emailCtrl.text.trim(),
-              _passwordCtrl.text,
-              _usernameCtrl.text.trim(),
-            );
+      final email = _emailCtrl.text.trim();
+      final password = _passwordCtrl.text;
+      final AppUser? user;
+      final AppException? error;
+      if (_isSignIn) {
+        final result = await notifier.signIn(email, password);
+        user = result.valueOrNull;
+        error = result.exceptionOrNull;
+      } else {
+        final result = await notifier.signUp(
+          email,
+          password,
+          _usernameCtrl.text.trim(),
+        );
+        if (!mounted) return;
+        final outcome = result.valueOrNull;
+        if (outcome?.requiresEmailConfirmation == true) {
+          FocusScope.of(context).unfocus();
+          setState(() => _confirmationEmail = email);
+          return;
+        }
+        user = outcome?.user;
+        error = result.exceptionOrNull;
+      }
       if (!mounted) return;
-      if (result.isSuccess) {
+      if (user != null) {
+        final identity = ref.read(authSessionIdentityProvider);
+        final session = identity.token;
+        if (!identity.matches(session, user.id)) return;
         // The splash route normally performs the remote pull then starter
         // seeding. A direct successful auth previously skipped that bootstrap
         // and could open a fresh device on an empty local database.
@@ -171,11 +194,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           // Authentication succeeds independently of an offline bootstrap;
           // the home route will retry through the same provider.
         }
-        if (!mounted) return;
+        if (!mounted || !identity.matches(session, user.id)) return;
         TextInput.finishAutofillContext(shouldSave: true);
         context.go('/home');
       } else {
-        final error = result.exceptionOrNull;
         final key = switch (error) {
           NetworkException() => 'auth.error_network',
           AuthException(reason: AuthFailureReason.invalidCredentials) =>
@@ -397,6 +419,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                           ),
                         ],
+                        if (_confirmationEmail case final email?) ...[
+                          const SizedBox(height: 12),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              'auth.signup_confirmation_pending'.tr(
+                                args: [email],
+                              ),
+                              key: const ValueKey(
+                                WidgetKeys.authSignupConfirmation,
+                              ),
+                              style: AppTextStyles.fig(
+                                15,
+                                FontWeight.w500,
+                                color: foreground,
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 28),
                         // ── Submit ────────────────────────────────────────────────
                         FilledButton(
@@ -436,8 +477,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         // ── Toggle mode ───────────────────────────────────────────
                         Center(
                           child: TextButton(
-                            onPressed: () =>
-                                setState(() => _isSignIn = !_isSignIn),
+                            onPressed: isLoading
+                                ? null
+                                : () => setState(() {
+                                    _isSignIn = !_isSignIn;
+                                    _confirmationEmail = null;
+                                    _errorMsg = null;
+                                  }),
                             child: Text(
                               _isSignIn
                                   ? 'auth.toggle_to_signup'.tr()

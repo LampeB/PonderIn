@@ -89,7 +89,7 @@ class AuthRepositoryImpl implements AuthRepository, AuthProfileHydrator {
   }
 
   @override
-  Future<Result<AppUser>> signUpWithEmail({
+  Future<Result<SignUpOutcome>> signUpWithEmail({
     required String email,
     required String password,
     required String username,
@@ -104,15 +104,28 @@ class AuthRepositoryImpl implements AuthRepository, AuthProfileHydrator {
 
     final result = await _remote.signUpWithEmail(email, password, normalized);
     return result.fold(
-      onSuccess: (user) async {
+      onSuccess: (signup) async {
+        final user = signup.user;
         // With email confirmation enabled, signup can return a user without
         // a signed-in session. The database trigger creates its profile.
-        final active = _activeUser;
-        if (active == null) {
-          return Success(_mapUser(user, fallbackUsername: normalized));
+        if (!signup.sessionEstablished) {
+          return Success((
+            user: _mapUser(user, fallbackUsername: normalized),
+            requiresEmailConfirmation: true,
+          ));
         }
-        if (active.id != user.id) return _inactiveAccount;
-        return _finishAuthentication(user, fallbackUsername: normalized);
+        if (_activeUser?.id != user.id) {
+          return Failure(_inactiveAccount.exception);
+        }
+        final profile = await _finishAuthentication(
+          user,
+          fallbackUsername: normalized,
+        );
+        return profile.fold(
+          onSuccess: (user) =>
+              Success((user: user, requiresEmailConfirmation: false)),
+          onFailure: (e) => Failure(e),
+        );
       },
       onFailure: (e) => Failure(e),
     );

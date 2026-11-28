@@ -7,6 +7,82 @@ import 'package:vocab_kr/core/utils/streak.dart';
 /// updateStreak). Pure → host-testable without Supabase.
 void main() {
   setUpAll(tzdata.initializeTimeZones);
+  test('a warning protects only a civil chain ending yesterday', () {
+    final monday = DateTime(2026, 11, 30, 10);
+    final friday = DateTime(2026, 11, 27);
+    final saturday = DateTime(2026, 11, 28);
+    final sunday = DateTime(2026, 11, 29);
+    expect(
+      streakToProtect(today: monday, currentStreak: 5, lastStudyDate: sunday),
+      5,
+    );
+    expect(
+      streakToProtect(today: monday, currentStreak: 5, lastStudyDate: friday),
+      0,
+    );
+    expect(streakToProtect(today: monday, currentStreak: 5), 0);
+    expect(
+      streakToProtect(today: monday, currentStreak: 5, lastStudyDate: monday),
+      0,
+    );
+    expect(
+      streakToProtect(
+        today: monday,
+        currentStreak: 5,
+        lastStudyDate: friday,
+        localStudyRun: (first: saturday, last: sunday),
+      ),
+      7,
+    );
+    expect(
+      streakToProtect(
+        today: monday,
+        currentStreak: 5,
+        lastStudyDate: friday,
+        localStudyRun: (first: sunday, last: sunday),
+      ),
+      1,
+    );
+    expect(
+      streakToProtect(
+        today: monday,
+        currentStreak: 5,
+        lastStudyDate: friday,
+        localStudyRun: (first: saturday, last: saturday),
+      ),
+      0,
+    );
+    expect(
+      streakToProtect(
+        today: monday,
+        currentStreak: 0,
+        localStudyRun: (first: sunday, last: sunday),
+      ),
+      1,
+    );
+    expect(
+      streakToProtect(
+        today: monday,
+        currentStreak: 5,
+        lastStudyDate: friday,
+        localStudyRun: (first: saturday, last: monday),
+      ),
+      0,
+    );
+    for (final date in [(2026, 3, 30), (2026, 10, 26)]) {
+      final paris = tz.getLocation('Europe/Paris');
+      final today = tz.TZDateTime(paris, date.$1, date.$2, date.$3);
+      final yesterday = tz.TZDateTime(paris, date.$1, date.$2, date.$3 - 1);
+      expect(
+        streakToProtect(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: yesterday,
+        ),
+        5,
+      );
+    }
+  });
   group('computeStreak', () {
     for (final date in [(2026, 3, 30), (2026, 10, 26)]) {
       test('Paris civil yesterday survives DST at $date', () {

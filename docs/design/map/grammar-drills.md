@@ -56,6 +56,9 @@ explicitement signalée non décidée (2026-08-07).
   au présent. La forme verbale attendue (`ne travaille pas`) et la phrase
   avec sujet (`je ne travaille pas`) sont toutes deux valides. Les deux
   marques de négation restent nécessaires et les élisions s'appliquent.
+  La consigne FR/EN/KO nomme explicitement `ne` ou `n’` avec `pas`, **même à
+  l'oral dans cet exercice**. L'usage familier sans `ne` décrit dans la leçon
+  n'est pas la forme demandée ici ; les réponses admises restent inchangées.
 - (2026-08-09) D'où viennent les phrases : banque de GABARITS auteurés
   par règle, slots remplis par le moteur avec le vocab que
   l'utilisateur connaît — pas de génération LLM au runtime (voir

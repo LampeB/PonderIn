@@ -73,6 +73,48 @@ class VocabularySyncIds {
         return row != null && row.read(progress.userId) != _owner;
       });
 
+  /// Look for ID collisions in the incoming page, including on a device
+  /// with a large cache belonging to a different account.
+  Future<void> reservePulledContents(
+    SyncedVocabularyRow kind,
+    Set<String> wireIds,
+  ) async {
+    final (row, source) = switch (kind) {
+      SyncedVocabularyRow.list => ('l', 'vocabulary_lists l'),
+      SyncedVocabularyRow.concept => (
+        'c',
+        'concepts c CROSS JOIN vocabulary_lists l ON l.id = c.list_id',
+      ),
+      SyncedVocabularyRow.variant => (
+        'w',
+        'word_variants w CROSS JOIN concepts c ON c.id = w.concept_id '
+            'CROSS JOIN vocabulary_lists l ON l.id = c.list_id',
+      ),
+      SyncedVocabularyRow.progress => throw ArgumentError.value(kind),
+    };
+    final unknown = wireIds.where((id) => !_hasWireAlias(kind, id)).toList();
+    for (var offset = 0; offset < unknown.length; offset += 400) {
+      final batch = unknown.skip(offset).take(400).toList();
+      final foreign = await _db
+          .customSelect(
+            'SELECT $row.id FROM $source WHERE $row.id IN '
+            '(${List.filled(batch.length, '?').join(',')}) AND l.owner_id <> ?',
+            variables: [...batch.map(Variable.new), Variable(_owner)],
+          )
+          .get();
+      final foreignIds = {for (final r in foreign) r.read<String>('id')};
+      for (final id in batch) {
+        if (_wireByLocal[kind]?.containsKey(id) == true ||
+            foreignIds.contains(id)) {
+          _rememberAlias(kind, id);
+        }
+      }
+    }
+  }
+
+  bool _hasWireAlias(SyncedVocabularyRow kind, String id) =>
+      _localByWire[kind]?.containsKey(id) == true;
+
   Future<String> _reserve(
     SyncedVocabularyRow kind,
     String wireId,
@@ -84,6 +126,10 @@ class VocabularySyncIds {
         !await ownedElsewhere()) {
       return wireId;
     }
+    return _rememberAlias(kind, wireId);
+  }
+
+  String _rememberAlias(SyncedVocabularyRow kind, String wireId) {
     final local = _uuid.v4();
     (_localByWire[kind] ??= {})[wireId] = local;
     (_wireByLocal[kind] ??= {})[local] = wireId;

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'pull_mutations.dart';
 import 'tables/vocabulary_lists_table.dart';
 import 'tables/concepts_table.dart';
 import 'tables/word_variants_table.dart';
@@ -66,13 +67,14 @@ class AppDatabase extends _$AppDatabase {
       });
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _createIndexes();
+      await PullMutations.install(this);
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -186,6 +188,7 @@ class AppDatabase extends _$AppDatabase {
           'DROP INDEX IF EXISTS idx_review_events_unsynced',
         );
       }
+      if (from < 16) await PullMutations.install(this);
     },
   );
 

@@ -5,6 +5,37 @@
 DateTime civilDate(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);
 
+/// The existing chain that today's study could still preserve. Local civil
+/// dates can extend an older remote profile before their replay is confirmed.
+int streakToProtect({
+  required DateTime today,
+  required int currentStreak,
+  DateTime? lastStudyDate,
+  ({DateTime first, DateTime last})? localStudyRun,
+}) {
+  final day = civilDate(today);
+  var last = lastStudyDate == null ? null : civilDate(lastStudyDate);
+  var days = currentStreak;
+  if (localStudyRun != null) {
+    final firstLocal = civilDate(localStudyRun.first);
+    final lastLocal = civilDate(localStudyRun.last);
+    if (!lastLocal.isAfter(day) &&
+        !firstLocal.isAfter(lastLocal) &&
+        (last == null ||
+            lastLocal.isAfter(last) ||
+            (lastLocal == last && days <= 0))) {
+      days =
+          last != null &&
+              days > 0 &&
+              !firstLocal.isAfter(last.add(const Duration(days: 1)))
+          ? days + lastLocal.difference(last).inDays
+          : lastLocal.difference(firstLocal).inDays + 1;
+      last = lastLocal;
+    }
+  }
+  return last == day.subtract(const Duration(days: 1)) && days > 0 ? days : 0;
+}
+
 /// Outcome of a streak recomputation.
 class StreakUpdate {
   const StreakUpdate({required this.streak, required this.alreadyCountedToday});

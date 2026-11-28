@@ -315,6 +315,7 @@ void main() {
     Stream<VocabularyList?> Function()? metadata,
     bool settle = true,
     _VariantReads? variantReads,
+    Stream<Set<String>> Function()? studyHistory,
   }) async {
     pushedRoute = null;
     launchedQuiz = null;
@@ -383,6 +384,8 @@ void main() {
         listInfoProvider.overrideWith((ref, _) => metadata()),
       isPremiumProvider.overrideWithValue(premium),
       appDatabaseProvider.overrideWithValue(db),
+      if (studyHistory != null)
+        studiedListIdsProvider.overrideWith((ref) => studyHistory()),
       if (assistant != null)
         vocabAssistantProvider.overrideWithValue(assistant),
     ];
@@ -661,6 +664,95 @@ void main() {
       await unmountScreen(tester);
     },
   );
+
+  for (final locale in ['fr', 'en', 'ko']) {
+    testWidgets(
+      'detail setup keeps unknown study history playable in $locale',
+      (tester) async {
+        final raw = (await tester.runAsync(
+          () => rootBundle.loadString('assets/translations/$locale.json'),
+        ))!;
+        final strings = Translations(jsonDecode(raw) as Map<String, dynamic>);
+        Localization.load(
+          Locale(locale),
+          translations: strings,
+          fallbackTranslations: strings,
+        );
+        addTearDown(initTestLocalization);
+        final streams = <StreamController<Set<String>>>[];
+        var subscriptions = 0;
+        await pump(
+          tester,
+          studyHistory: () {
+            subscriptions++;
+            final stream = StreamController<Set<String>>();
+            streams.add(stream);
+            return stream.stream;
+          },
+        );
+        await tester.tap(byKey(WidgetKeys.listDetailMenu));
+        await tester.pumpAndSettle();
+        await tester.tap(byKey(WidgetKeys.listDetailConfigure));
+        await tester.pumpAndSettle();
+        Future<void> select(String key) async {
+          await tester.ensureVisible(byKey(key));
+          await tester.tap(byKey(key));
+          await tester.pumpAndSettle();
+        }
+
+        await select(WidgetKeys.startSection(1));
+        expect(subscriptions, 1);
+        void expectUngrouped() {
+          expect(byKey(WidgetKeys.startStudyGroup(true)), findsNothing);
+          expect(byKey(WidgetKeys.startStudyGroup(false)), findsNothing);
+          final choice = find.ancestor(
+            of: find.text('Animaux'),
+            matching: find.byType(OutlinedButton),
+          );
+          expect(tester.widget<OutlinedButton>(choice).onPressed, isNotNull);
+        }
+
+        expect(find.text('free_practice.study_loading'.tr()), findsOneWidget);
+        expectUngrouped();
+        streams.single.addError(StateError('study history read failed'));
+        await tester.pumpAndSettle();
+        expect(find.text('free_practice.study_error'.tr()), findsOneWidget);
+        expectUngrouped();
+        await select(WidgetKeys.startStudiedRetry);
+        expect(subscriptions, 2);
+        expectUngrouped();
+        streams.last.add({listId});
+        await tester.pumpAndSettle();
+        expect(byKey(WidgetKeys.startStudyGroup(true)), findsOneWidget);
+        expect(byKey(WidgetKeys.startStudyGroup(false)), findsNothing);
+        streams.last.addError(
+          StateError('history failed after confirmed data'),
+        );
+        await tester.pumpAndSettle();
+        expectUngrouped();
+        final choice = find.ancestor(
+          of: find.text('Animaux'),
+          matching: find.byType(OutlinedButton),
+        );
+        await tester.ensureVisible(choice);
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+        await select(WidgetKeys.startQuizType(QuizMode.typing.name));
+        await select(
+          WidgetKeys.startDirection(QuizDirectionChoice.frToKo.name),
+        );
+        await select(WidgetKeys.startCount(10));
+        await select(WidgetKeys.startSessionStart);
+        expect(launchedQuiz?.listId, listId);
+        expect(launchedQuiz?.mode, QuizMode.typing);
+        await unmountScreen(tester);
+        for (final stream in streams) {
+          unawaited(stream.close());
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('detail and preview share one reactive variant query per list', (
     tester,

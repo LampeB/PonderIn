@@ -295,6 +295,7 @@ abstract final class AnswerValidator {
     required bool spoken,
     required bool french,
   }) {
+    if (a.isEmpty || b.isEmpty) return 0.0;
     if (a == b) return 1.0;
 
     final isKorean =
@@ -341,6 +342,13 @@ abstract final class AnswerValidator {
     // elided prefix makes the word-split pass see the bare word.
     final normalized = text.trim().toLowerCase().removeAccents();
     if (!french) return normalized;
-    return normalized.replaceAll(RegExp(r"\b(?:l|d|j|m|n|s|t|c|qu)['’]"), '');
+    final apostrophes = normalized.replaceAll('’', "'");
+    final bare = apostrophes.replaceAll(
+      RegExp(r"\b(?:l|d|j|m|n|s|t|c|qu)'"),
+      '',
+    );
+    // An isolated elision can itself be a study entry. It carries its literal
+    // identity; stripping it cannot make every other elision an exact answer.
+    return bare.trim().isEmpty ? apostrophes : bare;
   }
 }

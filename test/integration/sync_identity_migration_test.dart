@@ -498,6 +498,18 @@ void main() {
         final file = File('${dir.path}/history.sqlite');
         final earlier = AppDatabase.forTesting(NativeDatabase(file));
         // Reverse newer DDL to build the format actually opened at this version.
+        final triggers = await earlier
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name GLOB 'pull_mutation_*'",
+            )
+            .get();
+        for (final trigger in triggers) {
+          await earlier.customStatement(
+            'DROP TRIGGER "${trigger.read<String>('name')}"',
+          );
+        }
+        await earlier.customStatement('DROP TABLE pull_last_mutation');
+        await earlier.customStatement('DROP TABLE pull_mutation_clock');
         await earlier.customStatement('DROP TABLE IF EXISTS quiz_study_days');
         await earlier.customStatement('''
         INSERT INTO vocabulary_lists(id,owner_id,name,share_token,imported_from_share_token,is_synced,created_at,updated_at)

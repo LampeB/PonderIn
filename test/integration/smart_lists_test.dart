@@ -1,13 +1,15 @@
 // ignore_for_file: invalid_use_of_internal_member
 import 'dart:async';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/local/daos/progress_dao.dart';
+import 'package:vocab_kr/data/models/variant_progress_dto.dart';
 import 'package:vocab_kr/data/repositories/progress_repository_impl.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
@@ -59,10 +61,33 @@ class _ObservedDueDao extends ProgressDao {
   }
 }
 
+class _StudyReads extends QueryInterceptor {
+  int reads = 0;
+  List<String> plan = const [];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (statement.contains('SELECT l.id AS list_id FROM vocabulary_lists l')) {
+      reads++;
+      final explanation = await executor.runSelect(
+        'EXPLAIN QUERY PLAN $statement',
+        args,
+      );
+      plan = [for (final row in explanation) row['detail'] as String];
+    }
+    return super.runSelect(executor, statement, args);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late VocabularyRepositoryImpl vocabRepo;
   late ProgressRepositoryImpl progressRepo;
+  late _StudyReads studyReads;
 
   /// Seeds words in the list's order and returns the French question variant.
   Future<String> seedWord(
@@ -99,7 +124,10 @@ void main() {
   );
 
   setUp(() async {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    studyReads = _StudyReads();
+    db = AppDatabase.forTesting(
+      NativeDatabase.memory().interceptWith(studyReads),
+    );
     vocabRepo = VocabularyRepositoryImpl(
       db.vocabularyListDao,
       db.conceptDao,
@@ -211,6 +239,80 @@ void main() {
     );
     expect(listCards.isSuccess, isTrue);
   });
+
+  test(
+    'studied-list reads follow the last consumer and survive restoration',
+    () async {
+      final list = (await vocabRepo.createList(name: 'First')).valueOrNull!;
+      final later = (await vocabRepo.createList(
+        name: 'Restored later',
+      )).valueOrNull!;
+      final firstWord = await seedWord(list, 'mot', '단어');
+      final laterWord = await seedWord(later, 'ami', '친구');
+      final profile = StateProvider(
+        (_) => AppUser(
+          id: _kUserId,
+          email: 'u@example.test',
+          username: 'before',
+          createdAt: _now,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          currentUserProvider.overrideWith((ref) => ref.watch(profile)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final first = container.listen(studiedListIdsProvider, (_, _) {});
+      final observed = Completer<Set<String>>();
+      final second = container.listen(studiedListIdsProvider, (_, next) {
+        if (next.valueOrNull?.contains(list.id) == true &&
+            !observed.isCompleted) {
+          observed.complete(next.valueOrNull);
+        }
+      });
+      expect(await container.read(studiedListIdsProvider.future), isEmpty);
+      expect(studyReads.reads, 1);
+      container.read(profile.notifier).state = container
+          .read(profile)
+          .copyWith(username: 'enriched');
+      await container.pump();
+      expect(studyReads.reads, 1);
+      Future<void> restore(String variant) async {
+        final progress = (await progressRepo.getProgress(
+          variantId: variant,
+          direction: QuizDirection.frToKo,
+        )).valueOrNull!;
+        await db.progressDao.applyPulledProgress([
+          variantProgressFromRemote(progress.toRemoteMap()),
+        ]);
+      }
+
+      first.close();
+      await container.pump();
+      await restore(firstWord);
+      expect(await observed.future.timeout(const Duration(seconds: 2)), {
+        list.id,
+      });
+      expect(studyReads.plan.join('\n'), contains('idx_progress_identity'));
+      second.close();
+      await container.pump();
+      expect(container.exists(studiedListIdsProvider), isFalse);
+      final closedReads = studyReads.reads;
+      await restore(laterWord);
+      await container.pump();
+      expect(studyReads.reads, closedReads);
+
+      final reopened = container.listen(studiedListIdsProvider, (_, _) {});
+      addTearDown(reopened.close);
+      expect(await container.read(studiedListIdsProvider.future), {
+        list.id,
+        later.id,
+      });
+      expect(studyReads.reads, closedReads + 1);
+    },
+  );
 
   test(
     'repository concept deletion removes due and in-progress cards and counts',

@@ -58,6 +58,11 @@
   ouvrent la bibliothèque sur cette pile contextuelle, y compris lorsque la
   lecture locale des listes a échoué. Le retour revient au plateau. Le choix
   d'un onglet global conserve sa sémantique de changement d'onglet.
+- Sur mobile, le dispatcher `app_links` de l'application traite seul les
+  callbacks Auth ; l'observateur automatique Supabase est désactivé sur cette
+  plateforme. Un code PKCE n'est échangé qu'une fois, même lors du rejeu natif
+  du lien initial. Un refus Auth reste récupérable et n'interrompt pas les
+  imports. Le SDK conserve la gestion de redirection sur le Web.
 
 ## Décidé (utilisateur, 2026-09-11) — transition de navigation « plonger »
 - Ouvrir une destination depuis une tuile, une ligne ou un contrôle donne

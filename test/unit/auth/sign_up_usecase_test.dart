@@ -12,20 +12,21 @@ class _FakeAuthRepo implements AuthRepository {
   String? capturedUsername;
 
   @override
-  Future<Result<AppUser>> signUpWithEmail({
+  Future<Result<SignUpOutcome>> signUpWithEmail({
     required String email,
     required String password,
     required String username,
   }) async {
     capturedUsername = username;
-    return Success(
-      AppUser(
+    return Success((
+      user: AppUser(
         id: 'uid-1',
         email: email,
         username: username,
         createdAt: DateTime(2025),
       ),
-    );
+      requiresEmailConfirmation: false,
+    ));
   }
 
   // ── unused stubs ──────────────────────────────────────────────────────────

@@ -31,6 +31,7 @@ class _FakeAuthRepo implements AuthRepository {
   final authChanges = StreamController<AppUser?>.broadcast();
   Future<Result<AppUser>> Function()? loadProfile;
   Future<Result<AppUser>>? authenticationResult;
+  bool requiresEmailConfirmation = false;
 
   @override
   Stream<AppUser?> get authStateChanges => authChanges.stream;
@@ -56,13 +57,21 @@ class _FakeAuthRepo implements AuthRepository {
   }
 
   @override
-  Future<Result<AppUser>> signUpWithEmail({
+  Future<Result<SignUpOutcome>> signUpWithEmail({
     required String email,
     required String password,
     required String username,
   }) async {
-    current = _user();
-    return authenticationResult ?? Success(current!);
+    final user = _user();
+    if (!requiresEmailConfirmation) current = user;
+    final result = await (authenticationResult ?? Future.value(Success(user)));
+    return result.fold(
+      onSuccess: (user) => Success((
+        user: user,
+        requiresEmailConfirmation: requiresEmailConfirmation,
+      )),
+      onFailure: (error) => Failure(error),
+    );
   }
 
   @override
@@ -303,6 +312,17 @@ void main() {
       expect(container.read(currentUserProvider)?.currentStreak, 5);
     },
   );
+
+  test('email confirmation leaves the notifier signed out', () async {
+    repo.requiresEmailConfirmation = true;
+    await container.read(authStateProvider.future);
+    final outcome = await container
+        .read(authStateProvider.notifier)
+        .signUp('a@example.test', 'secret', 'learner');
+    expect(outcome.valueOrNull?.requiresEmailConfirmation, isTrue);
+    expect(container.read(authStateProvider).isLoading, isFalse);
+    expect(container.read(currentUserProvider), isNull);
+  });
 
   for (final registration in [false, true]) {
     test(

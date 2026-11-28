@@ -10,6 +10,7 @@ import '../../core/errors/app_exception.dart';
 import '../datasources/local/daos/vocabulary_list_dao.dart';
 import '../datasources/local/daos/concept_dao.dart';
 import '../datasources/local/app_database.dart';
+import '../datasources/local/pull_mutations.dart';
 import '../datasources/remote/vocabulary_remote_datasource.dart';
 import '../models/concept_dto.dart';
 import '../models/variant_progress_dto.dart';
@@ -20,7 +21,15 @@ import '../seed/starter_identity.dart';
 import '../sync/legacy_share_reconciliation.dart';
 import '../sync/vocabulary_sync_ids.dart';
 import '../../services/audio/audio_asset_path.dart';
-import 'package:drift/drift.dart' show Value, Variable, innerJoin;
+import 'package:drift/drift.dart'
+    show
+        BooleanExpressionOperators,
+        Expression,
+        GeneratedColumn,
+        Table,
+        TableInfo,
+        Value,
+        Variable;
 
 const _uuid = Uuid();
 const _accountRequired = AuthException('Sign in to save vocabulary');
@@ -990,9 +999,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         traversal.startCatchup(revision);
       }
     }
-    // A push can acknowledge an edit during a page read, leaving isSynced
-    // true again. Compare full snapshots around payload reads only.
-    final before = await _database.transaction(_snapshotForPull);
+    // An edit can be acknowledged during HTTP, leaving isSynced true again.
+    final since = await PullMutations(_database).readRevision();
     final receivedLists = <String>{};
     final touchedLists = <String>{};
     final contents = <String, List<Map<String, dynamic>>>{};
@@ -1046,14 +1054,20 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     }
 
     await _database.transaction(() async {
-      final current = await _snapshotForPull();
-      final changed = _PullChanges(before, current);
       final ids = await VocabularySyncIds.load(_database, _userId);
+      final scope = await _readPullScope(
+        traversal,
+        ids,
+        since,
+        touchedLists,
+        contents,
+        progress,
+      );
       final legacy = LegacyShareReconciliation(_database);
       for (final wireListId in touchedLists) {
         final remoteList = traversal.lists[wireListId]!;
         final list = remoteList.copyWith(
-          id: await ids.reserve(SyncedVocabularyRow.list, remoteList.id),
+          id: ids.localId(SyncedVocabularyRow.list, remoteList.id),
         );
         if (list.origin == 'starter' && list.seedId != null) {
           await _listDao.setStarterContentsPending(
@@ -1064,11 +1078,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
             await _listDao.establishStarterIdentity(list.id);
           }
         }
-        final localList = current.lists[list.id];
+        final localList = scope.lists[list.id];
+        final listChanged = scope.changed(PullMutationScope.list, list.id);
         final keepLocalList =
-            localList != before.lists[list.id] ||
+            listChanged ||
             (localList != null && !localList.isSynced && !list.isDeleted);
-        if (list.isDeleted && changed.lists.contains(list.id)) {
+        if (list.isDeleted &&
+            scope.changed(PullMutationScope.listBranch, list.id)) {
           incomplete ??= _deferredDeletion;
           traversal.deletionDeferred = true;
           continue;
@@ -1081,7 +1097,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
             localList != null &&
             !localList.isDeleted &&
             pending != null &&
-            localList == before.lists[list.id] &&
+            !listChanged &&
             legacy.confirmsPublication(
               localList,
               pending,
@@ -1153,19 +1169,20 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
         for (final raw
             in contents[remoteList.id] ?? const <Map<String, dynamic>>[]) {
-          final conceptId = await ids.reserve(
+          final conceptId = ids.localId(
             SyncedVocabularyRow.concept,
             raw['id'] as String,
           );
           final c = ids.decode(SyncedVocabularyRow.concept, raw);
-          final localConcept = current.concepts[conceptId];
+          final localConcept = scope.concepts[conceptId];
           final remoteConceptDeleted = c['is_deleted'] as bool? ?? false;
           final keepLocalConcept =
-              localConcept != before.concepts[conceptId] ||
+              scope.changed(PullMutationScope.concept, conceptId) ||
               (localConcept != null &&
                   !localConcept.isSynced &&
                   !remoteConceptDeleted);
-          if (remoteConceptDeleted && changed.concepts.contains(conceptId)) {
+          if (remoteConceptDeleted &&
+              scope.changed(PullMutationScope.conceptBranch, conceptId)) {
             incomplete ??= _deferredDeletion;
             traversal.deletionDeferred = true;
             continue;
@@ -1185,19 +1202,24 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
           final variants =
               (c['word_variants'] as List?)?.cast<Map<String, dynamic>>() ?? [];
           for (final rawVariant in variants) {
-            final variantId = await ids.reserve(
+            final variantId = ids.localId(
               SyncedVocabularyRow.variant,
               rawVariant['id'] as String,
             );
             final v = ids.decode(SyncedVocabularyRow.variant, rawVariant);
-            final localVariant = current.variants[variantId];
+            final localVariant = scope.variants[variantId];
             final remoteVariantDeleted = v['is_deleted'] as bool? ?? false;
-            if (remoteVariantDeleted && changed.variants.contains(variantId)) {
+            if (remoteVariantDeleted &&
+                scope.changed(
+                  PullMutationScope.variantBranch,
+                  variantId,
+                  ownerId: _userId,
+                )) {
               incomplete ??= _deferredDeletion;
               traversal.deletionDeferred = true;
               continue;
             }
-            if (localVariant != before.variants[variantId] ||
+            if (scope.changed(PullMutationScope.variant, variantId) ||
                 (localVariant != null &&
                     !localVariant.isSynced &&
                     !remoteVariantDeleted)) {
@@ -1220,7 +1242,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         }
       }
 
-      await _restoreProgress(progress, traversal, ids, before, current);
+      await _restoreProgress(traversal, ids, scope);
       if (traversal.deletionDeferred) incomplete ??= _deferredDeletion;
       await ids.save();
       if (traversal.deletionDeferred && traversal.progressComplete) {
@@ -1234,32 +1256,188 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     return false;
   }
 
-  Future<void> _restoreProgress(
-    List<Map<String, dynamic>> progress,
+  Future<_PullScope> _readPullScope(
     _RestoreTraversal traversal,
     VocabularySyncIds ids,
-    _PullSnapshot before,
-    _PullSnapshot current,
+    int since,
+    Set<String> touchedLists,
+    Map<String, List<Map<String, dynamic>>> contents,
+    List<Map<String, dynamic>> progress,
   ) async {
+    final targets = <PullMutationKey>{};
+    final listIds = <String>{};
+    final conceptIds = <String>{};
+    final variantIds = <String>{};
+    final progressVariants = <String>{};
+
+    final wireRows = <SyncedVocabularyRow, Map<String, bool>>{};
+    void note(SyncedVocabularyRow kind, String wireId, bool deleted) {
+      final rows = wireRows[kind] ??= {};
+      rows[wireId] = deleted || rows[wireId] == true;
+    }
+
+    for (final wireListId in touchedLists) {
+      final list = traversal.lists[wireListId]!;
+      note(SyncedVocabularyRow.list, wireListId, list.isDeleted);
+      for (final concept
+          in contents[wireListId] ?? const <Map<String, dynamic>>[]) {
+        final conceptDeleted = concept['is_deleted'] == true;
+        note(
+          SyncedVocabularyRow.concept,
+          concept['id'] as String,
+          conceptDeleted,
+        );
+        if (conceptDeleted) continue;
+        final words =
+            (concept['word_variants'] as List?)?.cast<Map<String, dynamic>>() ??
+            const [];
+        for (final variant in words) {
+          note(
+            SyncedVocabularyRow.variant,
+            variant['id'] as String,
+            variant['is_deleted'] == true,
+          );
+        }
+      }
+    }
+    for (final MapEntry(key: kind, value: rows) in wireRows.entries) {
+      await ids.reservePulledContents(kind, rows.keys.toSet());
+      final (keys, rowScope, branchScope) = switch (kind) {
+        SyncedVocabularyRow.list => (
+          listIds,
+          PullMutationScope.list,
+          PullMutationScope.listBranch,
+        ),
+        SyncedVocabularyRow.concept => (
+          conceptIds,
+          PullMutationScope.concept,
+          PullMutationScope.conceptBranch,
+        ),
+        SyncedVocabularyRow.variant => (
+          variantIds,
+          PullMutationScope.variant,
+          PullMutationScope.variantBranch,
+        ),
+        SyncedVocabularyRow.progress => throw StateError(
+          'Progress uses a business key',
+        ),
+      };
+      for (final MapEntry(key: wireId, value: deleted) in rows.entries) {
+        final id = ids.localId(kind, wireId);
+        keys.add(id);
+        targets.add(PullMutations.entity(rowScope, id));
+        if (deleted) {
+          targets.add(PullMutations.entity(branchScope, id));
+          if (branchScope == PullMutationScope.variantBranch) {
+            // Restored progress may precede its variant.
+            targets.add(
+              PullMutations.entity(branchScope, id, ownerId: _userId),
+            );
+          }
+        }
+      }
+    }
     for (final map in progress) {
       if (map['user_id'] != _userId) continue;
       try {
         final row = variantProgressFromRemote(map);
-        final localId = ids.localId(SyncedVocabularyRow.variant, row.variantId);
-        traversal.waitingProgress[(
-          row.variantId,
-          row.direction,
-        )] = _WaitingPullProgress(
-          row,
-          before.progress[(localId, row.direction)],
-        );
+        traversal.waitingProgress[(row.variantId, row.direction)] =
+            _WaitingPullProgress(row, readRevision: since);
       } catch (_) {
         // Skip malformed rows and continue restoring the other cards.
       }
     }
+    for (final waiting in traversal.waitingProgress.values) {
+      final id = ids.localId(
+        SyncedVocabularyRow.variant,
+        waiting.remote.variantId,
+      );
+      progressVariants.add(id);
+      targets.add(
+        PullMutations.progress(_userId, id, waiting.remote.direction),
+      );
+    }
+
+    // Freeze both rows and revisions before applying even the first remote
+    // change. That transaction's triggers must not protect its own writes.
+    final db = _database;
+    final lists = db.vocabularyListsTable;
+    final concepts = db.conceptsTable;
+    final variants = db.wordVariantsTable;
+    final progressTable = db.variantProgressTable;
+    return _PullScope(
+      since,
+      await PullMutations(db).readLatest(targets),
+      {
+        for (final row in await _readPullRows(
+          lists,
+          lists.id,
+          listIds,
+          filter: lists.ownerId.equals(_userId),
+        ))
+          row.id: row,
+      },
+      {
+        for (final row in await _readPullRows(
+          concepts,
+          concepts.id,
+          conceptIds,
+        ))
+          row.id: row,
+      },
+      {
+        for (final row in await _readPullRows(
+          variants,
+          variants.id,
+          variantIds,
+        ))
+          row.id: row,
+      },
+      {
+        for (final row in await _readPullRows(
+          progressTable,
+          progressTable.variantId,
+          progressVariants,
+          filter: progressTable.userId.equals(_userId),
+        ))
+          (row.variantId, row.direction): row,
+      },
+    );
+  }
+
+  Future<List<R>> _readPullRows<T extends Table, R>(
+    TableInfo<T, R> table,
+    GeneratedColumn<String> id,
+    Set<String> ids, {
+    Expression<bool>? filter,
+  }) async {
+    final rows = <R>[];
+    final keys = ids.toList(growable: false);
+    for (var offset = 0; offset < keys.length; offset += 400) {
+      final whereIds = id.isIn(keys.skip(offset).take(400));
+      rows.addAll(
+        await (_database.select(
+          table,
+        )..where((_) => filter == null ? whereIds : filter & whereIds)).get(),
+      );
+    }
+    return rows;
+  }
+
+  Future<void> _restoreProgress(
+    _RestoreTraversal traversal,
+    VocabularySyncIds ids,
+    _PullScope scope,
+  ) async {
     if (traversal.waitingProgress.isEmpty) return;
     final dao = _database.progressDao;
-    final liveVariantIds = await dao.getLiveVariantIds(_userId);
+    final liveVariantIds = await dao.getLiveVariantIds(
+      _userId,
+      variantIds: {
+        for (final waiting in traversal.waitingProgress.values)
+          ids.localId(SyncedVocabularyRow.variant, waiting.remote.variantId),
+      },
+    );
     final changes = <VariantProgressTableData>[];
     final handled = <(String, String)>[];
     for (final entry in traversal.waitingProgress.entries) {
@@ -1272,20 +1450,25 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       // progress revision. Check again after each slice has applied content.
       if (!liveVariantIds.contains(variantId)) continue;
       handled.add(entry.key);
-      final id = await ids.reserve(
-        SyncedVocabularyRow.progress,
-        waiting.remote.id,
-      );
+      final id = await ids.reserveProgress(waiting.remote.id);
       final row = waiting.remote.copyWith(id: id, variantId: variantId);
       final key = (variantId, row.direction);
-      final local = current.progress[key];
+      final local = scope.progress[key];
       if (local != null &&
           !local.isSynced &&
           local.copyWith(id: row.id, isSynced: true) != row) {
         traversal.conflictingProgressVariantIds.add(variantId);
       }
-      if (local != waiting.localAtRead ||
-          local != before.progress[key] ||
+      final readRevision = waiting.readRevision;
+      final mutation =
+          scope.revisions[PullMutations.progress(
+            _userId,
+            variantId,
+            row.direction,
+          )] ??
+          0;
+      if (mutation > (readRevision ?? scope.since) ||
+          (readRevision == null && local != waiting.localAtRead) ||
           (local != null && !local.isSynced)) {
         continue;
       }
@@ -1295,45 +1478,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       traversal.waitingProgress.remove(key);
     }
     await dao.applyPulledProgress(changes);
-  }
-
-  Future<_PullSnapshot> _snapshotForPull() async {
-    final db = _database;
-    final lists = db.vocabularyListsTable;
-    final concepts = db.conceptsTable;
-    final variants = db.wordVariantsTable;
-    final progress = db.variantProgressTable;
-    final conceptQuery = db.select(concepts).join([
-      innerJoin(lists, lists.id.equalsExp(concepts.listId)),
-    ])..where(lists.ownerId.equals(_userId));
-    final variantQuery = db.select(variants).join([
-      innerJoin(concepts, concepts.id.equalsExp(variants.conceptId)),
-      innerJoin(lists, lists.id.equalsExp(concepts.listId)),
-    ])..where(lists.ownerId.equals(_userId));
-    return _PullSnapshot(
-      {
-        for (final row in await (db.select(
-          lists,
-        )..where((t) => t.ownerId.equals(_userId))).get())
-          row.id: row,
-      },
-      {
-        for (final row
-            in await conceptQuery.map((r) => r.readTable(concepts)).get())
-          row.id: row,
-      },
-      {
-        for (final row
-            in await variantQuery.map((r) => r.readTable(variants)).get())
-          row.id: row,
-      },
-      {
-        for (final row in await (db.select(
-          progress,
-        )..where((t) => t.userId.equals(_userId))).get())
-          (row.variantId, row.direction): row,
-      },
-    );
   }
 
   Future<void> _updateWordCount(String listId, int delta) async {
@@ -1410,7 +1554,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 }
 
 /// A committed account checkpoint makes paging resumable after a restart.
-/// Each slice compares fresh remote rows against its own local CAS snapshot.
+/// Each slice compares fresh remote rows against its scoped SQLite revision.
 class _RestoreTraversal {
   _RestoreTraversal(Map<String, dynamic> stored)
     : lists = {
@@ -1551,7 +1695,11 @@ class _RestoreTraversal {
 }
 
 class _WaitingPullProgress {
-  const _WaitingPullProgress(this.remote, this.localAtRead);
+  const _WaitingPullProgress(
+    this.remote, {
+    this.readRevision,
+    this.localAtRead,
+  });
 
   factory _WaitingPullProgress.fromStored(Map<String, dynamic> stored) {
     final local = stored['localAtRead'] as Map<String, dynamic>?;
@@ -1559,59 +1707,43 @@ class _WaitingPullProgress {
       VariantProgressTableData.fromJson(
         stored['remote'] as Map<String, dynamic>,
       ),
-      local == null ? null : VariantProgressTableData.fromJson(local),
+      readRevision: stored['readRevision'] as int?,
+      localAtRead: local == null
+          ? null
+          : VariantProgressTableData.fromJson(local),
     );
   }
 
   final VariantProgressTableData remote;
+  final int? readRevision;
   final VariantProgressTableData? localAtRead;
 
   Map<String, dynamic> toStored() => {
     'remote': remote.toJson(),
-    'localAtRead': localAtRead?.toJson(),
+    if (readRevision != null) 'readRevision': readRevision,
+    if (localAtRead != null) 'localAtRead': localAtRead!.toJson(),
   };
 }
 
-class _PullSnapshot {
-  const _PullSnapshot(this.lists, this.concepts, this.variants, this.progress);
+class _PullScope {
+  const _PullScope(
+    this.since,
+    this.revisions,
+    this.lists,
+    this.concepts,
+    this.variants,
+    this.progress,
+  );
 
+  final int since;
+  final Map<PullMutationKey, int> revisions;
   final Map<String, VocabularyListsTableData> lists;
   final Map<String, ConceptsTableData> concepts;
   final Map<String, WordVariantsTableData> variants;
   final Map<(String, String), VariantProgressTableData> progress;
-}
-
-/// A tombstone affects the whole subtree, so a change to any descendant
-/// makes that tombstone stale for this pull.
-class _PullChanges {
-  _PullChanges(_PullSnapshot before, _PullSnapshot current) {
-    for (final key in _changedKeys(before.progress, current.progress)) {
-      variants.add(key.$1);
-    }
-    variants.addAll(_changedKeys(before.variants, current.variants));
-    for (final id in variants) {
-      final oldParent = before.variants[id]?.conceptId;
-      final newParent = current.variants[id]?.conceptId;
-      if (oldParent != null) concepts.add(oldParent);
-      if (newParent != null) concepts.add(newParent);
-    }
-    concepts.addAll(_changedKeys(before.concepts, current.concepts));
-    for (final id in concepts) {
-      final oldParent = before.concepts[id]?.listId;
-      final newParent = current.concepts[id]?.listId;
-      if (oldParent != null) lists.add(oldParent);
-      if (newParent != null) lists.add(newParent);
-    }
-    lists.addAll(_changedKeys(before.lists, current.lists));
-  }
-
-  final lists = <String>{};
-  final concepts = <String>{};
-  final variants = <String>{};
-
-  static Iterable<K> _changedKeys<K, V>(Map<K, V> before, Map<K, V> current) =>
-      {
-        ...before.keys,
-        ...current.keys,
-      }.where((id) => before[id] != current[id]);
+  bool changed(PullMutationScope scope, String id, {String? ownerId}) =>
+      (revisions[PullMutations.entity(scope, id)] ?? 0) > since ||
+      (ownerId != null &&
+          (revisions[PullMutations.entity(scope, id, ownerId: ownerId)] ?? 0) >
+              since);
 }
