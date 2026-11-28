@@ -5,9 +5,15 @@ import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart' hide StorageException;
 import '../../../core/errors/app_exception.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/network/authenticated_edge_session.dart';
 import '../../sync/vocabulary_write_order.dart';
 
 typedef ProvisionedAudio = ({String path, String word, String langCode});
+typedef AudioProvisioningSession = ({
+  bool Function() isCurrent,
+  Future<ProvisionedAudio?> Function(String variantId) provision,
+  Future<void> Function() close,
+});
 typedef VocabularyChangeWindow = ({int after, int through});
 
 /// One elapsed-time budget for a sequence of network calls. A timeout does
@@ -313,24 +319,26 @@ class VocabularyRemoteDataSource {
     return StorageException(error.toString());
   }
 
-  /// Asks the authenticated server to render a newly created/edited custom
-  /// variant once and place it in Storage. A failed or stale render leaves
-  /// device TTS available.
-  Future<ProvisionedAudio?> provisionAudio(
-    String variantId, {
-    required String ownerId,
-  }) async {
-    final session = _client.auth.currentSession;
-    if (session == null || session.user.id != ownerId) return null;
+  /// Capture the owner session before variants wait in the background queue.
+  AudioProvisioningSession? openAudioProvisioningSession(String ownerId) {
+    if (_client.auth.currentUser?.id != ownerId) return null;
+    final session = AuthenticatedEdgeSession(_client);
+    return (
+      isCurrent: () => session.isCurrent,
+      provision: (id) => _provisionAudio(id, ownerId, session),
+      close: session.close,
+    );
+  }
+
+  Future<ProvisionedAudio?> _provisionAudio(
+    String variantId,
+    String ownerId,
+    AuthenticatedEdgeSession session,
+  ) async {
     try {
-      final result = await _client.functions
-          .invoke(
-            'audio-provision',
-            body: {'variant_id': variantId},
-            headers: {'Authorization': 'Bearer ${session.accessToken}'},
-          )
+      final result = await session
+          .invoke('audio-provision', body: {'variant_id': variantId})
           .timeout(const Duration(seconds: 65));
-      if (_client.auth.currentUser?.id != ownerId) return null;
       if (result.data
           case {
             'status': 'ready',

@@ -29,6 +29,7 @@ import 'study_day_sync_provider.dart';
 import '../../../services/audio/audio_player_service.dart';
 import '../grammar/grammar_provider.dart';
 import '../notifications/notification_provider.dart';
+import '../settings/dev_grammar_unlock_provider.dart';
 import '../../../core/grammar/grammar_drill_generator.dart';
 import '../../../core/grammar/grammar_practice_policy.dart';
 import '../../../core/grammar/rule_mastery.dart';
@@ -159,6 +160,8 @@ class QuizState {
     this.isListening = false,
     this.isLoading = false,
     this.isEmpty = false,
+    this.isGrammarBlocked = false,
+    this.grammarPrerequisiteListId,
     this.correctCount = 0,
     this.isComplete = false,
     this.errorMessage,
@@ -174,6 +177,8 @@ class QuizState {
   final bool isListening;
   final bool isLoading;
   final bool isEmpty;
+  final bool isGrammarBlocked;
+  final String? grammarPrerequisiteListId;
   final int correctCount;
   final bool isComplete;
   final String? errorMessage;
@@ -225,6 +230,8 @@ class QuizState {
     bool? isListening,
     bool? isLoading,
     bool? isEmpty,
+    bool? isGrammarBlocked,
+    String? grammarPrerequisiteListId,
     int? correctCount,
     bool? isComplete,
     String? errorMessage,
@@ -240,6 +247,9 @@ class QuizState {
     isListening: isListening ?? this.isListening,
     isLoading: isLoading ?? this.isLoading,
     isEmpty: isEmpty ?? this.isEmpty,
+    isGrammarBlocked: isGrammarBlocked ?? this.isGrammarBlocked,
+    grammarPrerequisiteListId:
+        grammarPrerequisiteListId ?? this.grammarPrerequisiteListId,
     correctCount: correctCount ?? this.correctCount,
     isComplete: isComplete ?? this.isComplete,
     errorMessage: errorMessage,
@@ -502,6 +512,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       );
       if (!_isCurrentSession(epoch)) return;
       for (final v in rows) {
+        if (v.word.trim().isEmpty) continue;
         ((answerByConceptAndLang[v.conceptId] ??= {})[langCode] ??= []).add(v);
       }
     }
@@ -514,7 +525,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         continue;
       }
       final question = questionById[p.variantId];
-      if (question == null) continue;
+      if (question == null || question.word.trim().isEmpty) continue;
       final answerLang = p.direction.answerLang;
       final answerVariants =
           answerByConceptAndLang[question.conceptId]?[answerLang] ?? [];
@@ -656,24 +667,32 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       state = state.copyWith(isLoading: false, isEmpty: true);
       return;
     }
-    // Quiz assembly is a one-shot consumer of the live lesson pool. Keep the
-    // subscription through the await, then release it before serving cards.
-    final pool = ref.listen(
-      ruleDrillWordsProvider((
-        ruleId: args.ruleId!,
-        targetLang: args.langB,
-      )).future,
-      (_, _) {},
-    );
-    final List<DrillWord> words;
-    try {
-      words = await pool.read();
-    } finally {
-      pool.close();
-    }
+    final (:words, :prerequisites) = await ref.read(
+      grammarQuizPreparationProvider,
+    )(rule, userId, args.langB);
     if (!_isCurrentSession(epoch)) return;
 
-    final exercises = GrammarDrillGenerator(module).generate(
+    final generator = GrammarDrillGenerator(module);
+    final vocabUnlocked = grammarPrerequisitesAreKnown(rule, prerequisites);
+    final devUnlock = kDebugMode && ref.read(devGrammarUnlockProvider);
+    if (!devUnlock && (!vocabUnlocked || !generator.canGenerate(rule, words))) {
+      final tokens = [...rule.prerequisiteLists];
+      if (!vocabUnlocked) {
+        double fraction(String token) =>
+            prerequisites.progress[token]?.fraction ?? 0;
+        tokens.sort((a, b) => fraction(a).compareTo(fraction(b)));
+      }
+      final token = tokens.firstOrNull;
+      state = state.copyWith(
+        isLoading: false,
+        isGrammarBlocked: true,
+        grammarPrerequisiteListId: prerequisites.listIds[token],
+        errorMessage: 'start_session.rule_not_enough_words'.tr(),
+      );
+      return;
+    }
+
+    final exercises = generator.generate(
       rule,
       words,
       count: args.cardLimit,

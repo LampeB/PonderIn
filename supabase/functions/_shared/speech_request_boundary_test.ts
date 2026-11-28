@@ -29,6 +29,102 @@ for (
     ["ElevenLabs", elevenLabs, "keyterms"],
   ] as const
 ) {
+  Deno.test(`${label} rejects unsupported languages and malformed clips before quota`, async () => {
+    const previous = names.map((name) => Deno.env.get(name));
+    names.forEach((name) => Deno.env.set(name, "configured"));
+    Deno.env.set("SUPABASE_URL", "https://supabase.invalid");
+    const originalFetch = globalThis.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = (url) => {
+      const path = new URL(String(url)).pathname;
+      calls.push(path);
+      if (path === "/auth/v1/user") {
+        return Promise.resolve(Response.json({ id: "fixture-user" }));
+      }
+      if (path.endsWith("/consume_provider_quota")) {
+        return Promise.resolve(
+          Response.json({ allowed: true, lease: "fixture-lease" }),
+        );
+      }
+      if (path.endsWith("/release_provider_speech")) {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(Response.json({ text: "fixture" }));
+    };
+    const encode = (bytes: Uint8Array) =>
+      btoa(Array.from(bytes, (value) => String.fromCharCode(value)).join(""));
+    const changedWav = (offset: number, value: number, size = 4) => {
+      const bytes = Uint8Array.from(
+        atob(audio),
+        (value) => value.charCodeAt(0),
+      );
+      const view = new DataView(bytes.buffer);
+      if (size === 2) view.setUint16(offset, value, true);
+      else view.setUint32(offset, value, true);
+      return encode(bytes);
+    };
+    const send = (body: Record<string, unknown>) =>
+      handler(
+        new Request("https://edge.invalid", {
+          method: "POST",
+          headers: { Authorization: "Bearer user-session" },
+          body: JSON.stringify(body),
+        }),
+      );
+    try {
+      for (
+        const language of ["de", "es", "it", "constructor", "__proto__", ""]
+      ) {
+        const response = await send({ language, audio_base64: audio });
+        if (response.status !== 400 || calls.length !== 0) {
+          throw new Error(
+            `Unsupported ${language} reached Auth/quota/provider`,
+          );
+        }
+      }
+      const invalidClips = [
+        "",
+        "%invalid-base64%",
+        "AA==",
+        changedWav(24, 8_000), // Real low-rate WAV, not the 16 kHz contract.
+        changedWav(20, 3, 2), // Compressed/float WAV, not PCM16.
+        changedWav(40, 4), // Declared data extends beyond the received clip.
+      ];
+      for (const audio_base64 of invalidClips) {
+        const response = await send({ language: "ko", audio_base64 });
+        if (response.status !== 400 || calls.length !== 0) {
+          throw new Error("Malformed clip reached Auth/quota/provider");
+        }
+      }
+      if (handler === elevenLabs) {
+        const response = await send({
+          language: "ko",
+          audio_format: "pcm_s16le_16",
+          audio_base64: "AA==", // An odd byte cannot be PCM16.
+        });
+        if (response.status !== 400 || calls.length !== 0) {
+          throw new Error("Invalid raw PCM spent a speech permit");
+        }
+      }
+      for (const language of ["fr", "en", "ko"]) {
+        const before = calls.length;
+        const response = await send({ language, audio_base64: audio });
+        if (response.status !== 200 || calls.length !== before + 4) {
+          throw new Error(
+            "A valid mobile clip did not complete exactly one permit",
+          );
+        }
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+      names.forEach((name, index) => {
+        const value = previous[index];
+        if (value === undefined) Deno.env.delete(name);
+        else Deno.env.set(name, value);
+      });
+    }
+  });
+
   Deno.test(`${label} validates the hint before acquiring a speech permit`, async () => {
     const existing = names.map((name) => Deno.env.get(name));
     names.forEach((name) => Deno.env.set(name, "configured"));

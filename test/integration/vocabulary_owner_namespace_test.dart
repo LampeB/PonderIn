@@ -342,6 +342,14 @@ void main() {
       ),
     );
     await accountB.syncFromRemote();
+    // A catalogue variant keeps its shared path until its text changes.
+    expect(
+      (await accountB.updateVariantWord(
+        starterLocal.variant,
+        'bonjour à toi',
+      )).isSuccess,
+      isTrue,
+    );
     remote.audioRequests.clear();
     await push(shared, 'b').pushAll();
     for (final wire in [starterKeys, sharedKeys]) {

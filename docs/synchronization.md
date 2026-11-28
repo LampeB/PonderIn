@@ -78,6 +78,12 @@ L'application utilise SQLite comme source de lecture et les colonnes
   encore valides. La demande utilise la session du propriétaire capturé
   à la mise en file. Un changement de compte invalide la réponse et
   empêche les demandes restantes de partir sous le nouveau compte.
+  La portée capture la session lors de la mise en file, pas seulement son
+  identifiant de compte. A→B→A ne réactive ni une ancienne demande ni son
+  adoption SQLite ; un renouvellement dans la même session reste valide.
+  Un chemin qui correspond exactement à la référence canonique du catalogue
+  n'ouvre pas de demande de rendu. Une orthographe éditée doit disposer de
+  son propre chemin utilisateur ; l'absence d'un clip garde le secours TTS.
   Le changement de chemin ne déclenche aucun nouvel envoi.
 - L'accusé de réception ne marque une ligne synchronisée que si tous ses
   champs correspondent toujours à la version envoyée. Une modification
@@ -174,6 +180,19 @@ L'application utilise SQLite comme source de lecture et les colonnes
   si le quiz a chargé les deux cartes en même temps. Le retour du quiz
   utilise l'intervalle réellement enregistré. Pour une première note, la
   réservation d'un alias vérifie uniquement la clé primaire candidate.
+  La rétention est calculée avec l'instant de notation fourni. En rappel,
+  la nouvelle stabilité conserve la stabilité acquise et son gain, y compris
+  pour des réponses correctes répétées le même jour. Le facteur de court terme
+  et les paramètres existants ne changent pas. Le calcul de rappel suit
+  [la formule de référence](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm/9f693608f651bf27d742082f868e27c5e12dafe0).
+  Une ancienne stabilité nulle reste traitée par la garde existante au prochain
+  calcul, sans réinitialiser les compteurs ou l'historique. Cette reprise ne
+  reconstruit pas une stabilité déjà perdue faute d'historique approprié.
+  Les créations de listes capturent aussi leur seeder et leur session avant
+  écriture. Une réussite déjà enregistrée reste dans son compte ; elle ne
+  déclenche pas de seeding, préférence ou fermeture de dialogue dans une
+  session suivante. Les imports gardent cette portée pendant le sélecteur
+  de fichier et sa lecture. Une modale recouverte attend de redevenir courante.
 
 ## Récupération distante
 

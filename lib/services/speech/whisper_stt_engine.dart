@@ -41,6 +41,7 @@ class WhisperSttEngine implements CancellablePcmSttEngine {
     // Ignored: Whisper listens continuously until stopped, so its session
     // never self-ends.
     void Function()? onSessionEnd,
+    void Function(SttSessionFailure)? onSessionFailure,
   }) {
     return _service.startListening(
       langCode: langCode,

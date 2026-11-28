@@ -17,6 +17,36 @@ void main() {
     langCode: langCode,
   );
 
+  group('exact grammar spelling', () {
+    for (final spoken in [false, true]) {
+      test('canonical French and Hangul equivalents, spoken=$spoken', () {
+        ValidationResult grammar(String user, String expected) =>
+            AnswerValidator.validate(
+              userAnswer: spoken ? '$user.' : user,
+              acceptedAnswers: [expected],
+              isDrivingMode: spoken,
+              preserveGrammar: true,
+            );
+
+        for (final (composed, decomposed) in [
+          ('étudie', 'e\u0301tudie'),
+          ('제가', '\u110c\u1166\u1100\u1161'),
+        ]) {
+          expect(
+            grammar(decomposed, composed).type,
+            ValidationResultType.exact,
+          );
+          expect(grammar(composed, decomposed).matchedWord, decomposed);
+        }
+        expect(grammar('etudie', 'étudie').isCorrect, isFalse);
+        expect(grammar('e\u0300tudie', 'étudie').isCorrect, isFalse);
+        expect(grammar('étudies', 'étudie').isCorrect, isFalse);
+        expect(grammar('저를', '제가').isCorrect, isFalse);
+        expect(grammar('ㅈㅔㄱㅏ', '제가').isCorrect, isFalse);
+      });
+    }
+  });
+
   group('base verdicts', () {
     test('empty transcript → incorrect', () {
       final r = validate('   ', ['chat']);

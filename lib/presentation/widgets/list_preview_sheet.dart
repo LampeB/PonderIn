@@ -5,6 +5,7 @@ import '../../core/languages.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../domain/entities/vocabulary_list.dart';
+import '../../domain/entities/word_variant.dart';
 import '../providers/lists/vocabulary_provider.dart';
 import 'scroll_affordance.dart';
 
@@ -26,7 +27,7 @@ class _ListPreviewSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final conceptsAsync = ref.watch(listDetailProvider(list.id));
+    final wordsAsync = ref.watch(listWordsProvider(list.id));
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -60,7 +61,7 @@ class _ListPreviewSheet extends ConsumerWidget {
                 ),
               ),
             ),
-            conceptsAsync.when(
+            wordsAsync.when(
               loading: () => const SliverToBoxAdapter(
                 child: Center(
                   child: Padding(
@@ -74,11 +75,8 @@ class _ListPreviewSheet extends ConsumerWidget {
               ),
               error: (_, _) =>
                   SliverToBoxAdapter(child: Text('common.error'.tr())),
-              data: (concepts) {
-                final visible = concepts
-                    .where((concept) => !concept.isDeleted)
-                    .toList();
-                if (visible.isEmpty) {
+              data: (words) {
+                if (words.isEmpty) {
                   return SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
@@ -90,13 +88,13 @@ class _ListPreviewSheet extends ConsumerWidget {
                   );
                 }
                 return SliverList.separated(
-                  itemCount: visible.length,
+                  itemCount: words.length,
                   separatorBuilder: (_, _) => Divider(
                     height: 1,
                     color: Theme.of(context).colorScheme.outline,
                   ),
                   itemBuilder: (_, i) => _PreviewRow(
-                    conceptId: visible[i].id,
+                    words: words[i].variants,
                     langA: list.langA,
                     langB: list.langB,
                   ),
@@ -110,19 +108,18 @@ class _ListPreviewSheet extends ConsumerWidget {
   }
 }
 
-class _PreviewRow extends ConsumerWidget {
+class _PreviewRow extends StatelessWidget {
   const _PreviewRow({
-    required this.conceptId,
+    required this.words,
     required this.langA,
     required this.langB,
   });
-  final String conceptId;
+  final List<WordVariant> words;
   final String langA;
   final String langB;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final words = ref.watch(variantsProvider(conceptId)).valueOrNull ?? [];
+  Widget build(BuildContext context) {
     String wordFor(String lang) {
       for (final v in words) {
         if (v.langCode == lang && !v.isDeleted) return v.word;

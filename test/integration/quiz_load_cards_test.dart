@@ -90,6 +90,8 @@ class _FakeProgressRepo implements ProgressRepository {
     required String userId,
     required String listId,
     required QuizDirection direction,
+    String? langA,
+    String? langB,
     int limit = 20,
     bool includeScheduled = false,
   }) async {
@@ -212,6 +214,169 @@ void main() {
     mode: QuizMode.flashcard,
     direction: direction,
     cardLimit: cardLimit,
+  );
+
+  ProviderContainer liveQuizContainer() {
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
+        currentUserProvider.overrideWithValue(
+          AppUser(
+            id: 'u',
+            username: 'learner',
+            email: 'u@example.invalid',
+            createdAt: _now,
+          ),
+        ),
+        audioPlayerServiceProvider.overrideWithValue(audio = _NoopAudio()),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  test('a changed ordered pair invalidates a pending list selection', () async {
+    final container = liveQuizContainer();
+    final repo = container.read(vocabularyRepositoryProvider);
+    final list = (await repo.watchMyLists().first).single;
+    final query = quizAvailabilityProvider((
+      pair: ('fr', 'ko'),
+      source: QuizSource.list,
+      direction: QuizDirectionChoice.both,
+      listId: list.id,
+    ));
+    final changed = Completer<int>();
+    final availability = container.listen(query, (_, value) {
+      if (value.valueOrNull == 0 && !changed.isCompleted) changed.complete(0);
+    });
+    addTearDown(availability.close);
+    expect(await container.read(query.future), 6);
+    final selected = args(listId: list.id, direction: QuizDirectionChoice.both);
+
+    final update = await repo.updateList(list.copyWith(langA: 'en'));
+    expect(update.isSuccess, isTrue);
+    expect(await changed.future.timeout(const Duration(seconds: 2)), 0);
+
+    final quiz = container.listen(_quiz, (_, _) {});
+    addTearDown(quiz.close);
+    await container.read(_quiz.notifier).loadCards(selected);
+    expect(quiz.read().isEmpty, isTrue);
+    expect(quiz.read().errorMessage, isNull);
+    expect(quiz.read().isComplete, isFalse);
+    expect(quiz.read().cards, isEmpty);
+  });
+
+  test(
+    'imported blank variants are excluded by list and smart quizzes',
+    () async {
+      final container = liveQuizContainer();
+      final repo = container.read(vocabularyRepositoryProvider);
+      const blank = ' \t\n\u00a0\u0085\u3000\ufeff';
+      Map<String, Object> variant(
+        String word,
+        String lang, {
+        bool primary = true,
+      }) => {
+        'word': word,
+        'lang_code': lang,
+        'is_primary': primary,
+        'position': primary ? 0 : 1,
+      };
+      final imported = (await repo.importFromJson({
+        'list': {
+          'name': 'Legacy blanks',
+          'lang_a': 'fr',
+          'lang_b': 'ko',
+          'concepts': [
+            {
+              'word_variants': [variant('chien', 'fr'), variant('   ', 'ko')],
+            },
+            {
+              'word_variants': [
+                variant('chat', 'fr'),
+                variant(blank, 'ko'),
+                variant('고양이', 'ko', primary: false),
+              ],
+            },
+          ],
+        },
+      })).valueOrNull!;
+      final concepts = await db.conceptDao.getConceptsByList(imported.id);
+      final variants = [
+        for (final concept in concepts)
+          ...await db.conceptDao.getVariantsByConcept(concept.id),
+      ];
+      final secondary = variants.singleWhere((word) => word.word == '고양이');
+      expect(variants.where((word) => word.word.trim().isEmpty), hasLength(2));
+      expect(secondary.isPrimary, isFalse);
+      expect(secondary.audioPath, isNotNull);
+      for (final word in variants) {
+        final direction = word.langCode == 'fr'
+            ? QuizDirection.frToKo
+            : QuizDirection.koToFr;
+        await db.progressDao.upsertLocal(
+          _due(
+            word.id,
+            direction,
+          ).copyWith(state: CardState.review).toLocalCompanion(),
+        );
+      }
+
+      final quiz = container.listen(_quiz, (_, _) {});
+      addTearDown(quiz.close);
+      final notifier = container.read(_quiz.notifier);
+      for (final source in [
+        QuizSource.list,
+        QuizSource.allDue,
+        QuizSource.inProgress,
+      ]) {
+        final listId = source == QuizSource.list ? imported.id : null;
+        // Other lists have no progress, so progressive sources are also isolated.
+        for (final (direction, count) in [
+          (QuizDirectionChoice.frToKo, 1),
+          (QuizDirectionChoice.koToFr, 1),
+          (QuizDirectionChoice.both, 2),
+        ]) {
+          expect(
+            await container.read(
+              quizAvailabilityProvider((
+                pair: ('fr', 'ko'),
+                source: source,
+                direction: direction,
+                listId: listId,
+              )).future,
+            ),
+            count,
+          );
+          await notifier.loadCards(
+            QuizArgs(
+              source: source,
+              listId: listId,
+              mode: QuizMode.typing,
+              direction: direction,
+              cardLimit: count,
+              distinctCardsOnly: true,
+            ),
+          );
+          final cards = quiz.read().cards;
+          expect(cards, hasLength(count));
+          for (final card in cards) {
+            if (card.direction == QuizDirection.frToKo) {
+              expect(card.questionWord, 'chat');
+              expect(card.answerWords, ['고양이']);
+              expect(card.answerAudioPath, secondary.audioPath);
+            } else {
+              expect(card.questionWord, '고양이');
+              expect(card.answerWords, ['chat']);
+              expect(card.questionAudioPath, secondary.audioPath);
+            }
+          }
+        }
+      }
+      notifier.submitTextAnswer(quiz.read().currentCard!.answerWords.single);
+      expect(quiz.read().answerState, QuizAnswerState.correct);
+    },
   );
 
   test(

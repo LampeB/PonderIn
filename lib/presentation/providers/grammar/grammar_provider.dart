@@ -10,6 +10,7 @@ import '../../../core/grammar/grammar_language_module.dart';
 import '../../../core/grammar/latin/latin_grammar_modules.dart';
 import '../../../core/grammar/rule_mastery.dart';
 import '../../../core/utils/list_mastery.dart';
+import '../../../data/datasources/local/daos/progress_dao.dart';
 import '../../../data/seed/seed_catalog.dart';
 import '../../../domain/entities/grammar_rule.dart';
 import '../auth/auth_provider.dart';
@@ -85,19 +86,19 @@ final drillWordsProvider = StreamProvider.autoDispose
       final words = ref
           .watch(progressDaoProvider)
           .watchGrammarDrillWords(userId, targetLang)
-          .map(
-            (rows) => [
-              for (final row in rows)
-                DrillWord(
-                  word: row.word,
-                  category: row.category,
-                  listId: row.listId,
-                  tags: List<String>.from(jsonDecode(row.contextTags) as List),
-                ),
-            ],
-          );
+          .map(_drillWordsFromRows);
       return _observeGrammar(ref, words);
     });
+
+List<DrillWord> _drillWordsFromRows(List<GrammarDrillRow> rows) => [
+  for (final row in rows)
+    DrillWord(
+      word: row.word,
+      category: row.category,
+      listId: row.listId,
+      tags: List<String>.from(jsonDecode(row.contextTags) as List),
+    ),
+];
 
 // Riverpod can keep listening to finish a previously requested `.future` after
 // disposal during loading. Tie the upstream Drift subscription to the scope.
@@ -212,6 +213,22 @@ typedef GrammarPrerequisites = ({
   Map<String, String> listIds,
 });
 
+PrerequisiteProgress _prerequisiteCount(
+  GrammarPrerequisites prerequisites,
+  String token,
+) =>
+    prerequisites.progress[token] ??
+    const PrerequisiteProgress(known: 0, total: 0);
+
+bool grammarPrerequisitesAreKnown(
+  GrammarRule rule,
+  GrammarPrerequisites prerequisites,
+) => arePrerequisitesKnown(
+  rule.prerequisiteLists.map(
+    (token) => _prerequisiteCount(prerequisites, token),
+  ),
+);
+
 final grammarPrerequisitesProvider = StreamProvider.autoDispose
     .family<GrammarPrerequisites, String>((ref, targetLang) {
       final userId = ref.watch(currentUserProvider.select((user) => user?.id));
@@ -232,30 +249,64 @@ final grammarPrerequisitesProvider = StreamProvider.autoDispose
               targetLang: targetLang,
               tokens: tokens,
             )
-            .map((rows) {
-              final progress = {
-                for (final token in tokens)
-                  token: const PrerequisiteProgress(known: 0, total: 0),
-              };
-              final names = <String, String>{};
-              final listIds = <String, String>{};
-              for (final row in rows) {
-                final candidate = PrerequisiteProgress(
-                  known: row.known,
-                  total: row.total,
-                );
-                // A user may study the same curriculum list from several source
-                // languages; the furthest one counts.
-                if (candidate.fraction >= progress[row.token]!.fraction) {
-                  progress[row.token] = candidate;
-                  names[row.token] = row.name;
-                  listIds[row.token] = row.listId;
-                }
-              }
-              return (progress: progress, names: names, listIds: listIds);
-            });
+            .map((rows) => _resolveGrammarPrerequisites(rows, tokens));
       });
       return _observeGrammar(ref, prerequisites);
+    });
+
+GrammarPrerequisites _resolveGrammarPrerequisites(
+  List<GrammarPrerequisiteRow> rows,
+  Set<String> tokens,
+) {
+  final progress = {
+    for (final token in tokens)
+      token: const PrerequisiteProgress(known: 0, total: 0),
+  };
+  final names = <String, String>{};
+  final listIds = <String, String>{};
+  for (final row in rows) {
+    final candidate = PrerequisiteProgress(known: row.known, total: row.total);
+    // A user may study the same curriculum list from several source
+    // languages; the furthest one counts.
+    if (candidate.fraction >= progress[row.token]!.fraction) {
+      progress[row.token] = candidate;
+      names[row.token] = row.name;
+      listIds[row.token] = row.listId;
+    }
+  }
+  return (progress: progress, names: names, listIds: listIds);
+}
+
+typedef GrammarQuizPreparation = ({
+  List<DrillWord> words,
+  GrammarPrerequisites prerequisites,
+});
+
+/// A quiz launch reads one current SQLite snapshot. The live lesson streams
+/// can still be presenting their previous value while a write propagates.
+final grammarQuizPreparationProvider =
+    Provider<
+      Future<GrammarQuizPreparation> Function(GrammarRule, String, String)
+    >((ref) {
+      final dao = ref.watch(progressDaoProvider);
+      return (rule, userId, targetLang) => dao.transaction(() async {
+        final tokens = rule.prerequisiteLists.toSet();
+        final prerequisites = _resolveGrammarPrerequisites(
+          await dao.getGrammarPrerequisites(
+            userId: userId,
+            targetLang: targetLang,
+            tokens: tokens,
+          ),
+          tokens,
+        );
+        final words = _drillWordsFromRows(
+          await dao.getGrammarDrillWords(userId, targetLang),
+        );
+        return (
+          words: _wordsForRule(rule, words, prerequisites.listIds),
+          prerequisites: prerequisites,
+        );
+      });
     });
 
 /// Availability and exercise generation consume exactly the same vocabulary.
@@ -321,11 +372,12 @@ final ruleStatusesProvider = FutureProvider.autoDispose
             };
             final prereqCounts = {
               for (final token in rule.prerequisiteLists)
-                token:
-                    prerequisiteProgress[token] ??
-                    const PrerequisiteProgress(known: 0, total: 0),
+                token: _prerequisiteCount(prerequisites, token),
             };
-            final vocabUnlocked = arePrerequisitesKnown(prereqCounts.values);
+            final vocabUnlocked = grammarPrerequisitesAreKnown(
+              rule,
+              prerequisites,
+            );
             final missing = [
               for (final token in rule.prerequisiteLists)
                 if (!vocabUnlocked &&

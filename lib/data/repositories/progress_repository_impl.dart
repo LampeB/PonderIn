@@ -32,6 +32,8 @@ class ProgressRepositoryImpl implements ProgressRepository {
     required String userId,
     required String listId,
     required QuizDirection direction,
+    String? langA,
+    String? langB,
     int limit = 20,
     bool includeScheduled = false,
   }) async {
@@ -40,6 +42,8 @@ class ProgressRepositoryImpl implements ProgressRepository {
         userId: userId,
         listId: listId,
         direction: direction,
+        langA: langA,
+        langB: langB,
       );
       if (allVariantIds.isEmpty) return const Success([]);
 

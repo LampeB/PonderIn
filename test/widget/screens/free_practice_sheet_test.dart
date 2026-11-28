@@ -74,6 +74,190 @@ void main() {
 
   for (final locale in ['fr', 'en', 'ko']) {
     testWidgets(
+      'personal and imported lists stay playable with unknown study history in $locale',
+      (tester) async {
+        final copy = copies[locale]!;
+        final translations = Translations(copy);
+        Localization.load(
+          Locale(locale),
+          translations: translations,
+          fallbackTranslations: translations,
+        );
+        addTearDown(initTestLocalization);
+        final now = DateTime(2026);
+        final personal = VocabularyList(
+          id: 'personal',
+          ownerId: 'u',
+          name: 'Travel words',
+          langA: 'en',
+          langB: 'ko',
+          wordCount: 2,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final imported = personal.copyWith(
+          id: 'imported',
+          name: 'Imported words',
+          importedFromShareToken: 'inbound',
+        );
+        final lists = [
+          personal,
+          imported,
+          personal.copyWith(
+            id: 'starter',
+            origin: 'starter',
+            seedId: 'starter-daily-life:en>ko',
+          ),
+          personal.copyWith(id: 'premium', origin: 'premium'),
+          personal.copyWith(id: 'other-pair', langA: 'fr'),
+          personal.copyWith(id: 'deleted', isDeleted: true),
+        ];
+        final histories = <StreamController<Set<String>>>[];
+        final listStream = StreamController<List<VocabularyList>>();
+        var listReads = 0;
+        QuizArgs? started;
+        await pumpScreen(
+          tester,
+          screen: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () =>
+                    showFreePracticeSheet(context, pair: ('en', 'ko')),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+          overrides: [
+            myListsProvider.overrideWith((ref) {
+              listReads++;
+              ref.onDispose(listStream.close);
+              return listStream.stream;
+            }),
+            studiedListIdsProvider.overrideWith((ref) {
+              final controller = StreamController<Set<String>>();
+              histories.add(controller);
+              ref.onDispose(controller.close);
+              return controller.stream;
+            }),
+            quizAvailabilityProvider.overrideWith(
+              (ref, key) => Stream.value(key.source == QuizSource.list ? 2 : 0),
+            ),
+          ],
+          routes: [
+            GoRoute(
+              path: '/quiz',
+              builder: (_, state) {
+                started = state.extra as QuizArgs;
+                return const Scaffold();
+              },
+            ),
+          ],
+        );
+        listStream.add(lists);
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final studying = find.byKey(
+          ValueKey(WidgetKeys.practiceStudyGroup(true)),
+        );
+        final notStudied = find.byKey(
+          ValueKey(WidgetKeys.practiceStudyGroup(false)),
+        );
+        final retry = find.byKey(
+          const ValueKey(WidgetKeys.practiceStudiedRetry),
+        );
+        final start = find.byKey(const ValueKey('free-practice-start'));
+        expect(
+          find.text(copy['free_practice.study_loading'] as String),
+          findsOneWidget,
+        );
+        expect(studying, findsNothing);
+        expect(notStudied, findsNothing);
+        expect(
+          find.byKey(const ValueKey('free-practice-list-personal')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('free-practice-list-imported')),
+          findsOneWidget,
+        );
+        for (final id in ['starter', 'premium', 'other-pair', 'deleted']) {
+          expect(find.byKey(ValueKey('free-practice-list-$id')), findsNothing);
+        }
+        for (final list in [personal, imported]) {
+          final tooltip = (copy['free_practice.list_preview'] as String)
+              .replaceAll('{name}', list.name);
+          expect(find.byTooltip(tooltip), findsOneWidget);
+        }
+        final choice = find.byKey(
+          const ValueKey('free-practice-list-personal'),
+        );
+        await tester.ensureVisible(choice);
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+
+        histories.single.addError(StateError('history unavailable'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(copy['free_practice.study_error'] as String),
+          findsOneWidget,
+        );
+        expect(studying, findsNothing);
+        expect(notStudied, findsNothing);
+        expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(histories, hasLength(2));
+        expect(listReads, 1);
+        expect(
+          find.text(copy['free_practice.study_loading'] as String),
+          findsOneWidget,
+        );
+        histories.last.add({'personal'});
+        await tester.pumpAndSettle();
+        expect(studying, findsOneWidget);
+        expect(notStudied, findsOneWidget);
+        expect(
+          tester.widget<Text>(studying).data,
+          copy['start_session.group_studying'],
+        );
+        expect(
+          tester.widget<Text>(notStudied).data,
+          copy['start_session.group_not_studied'],
+        );
+        expect(retry, findsNothing);
+
+        histories.last.addError(StateError('failed after confirmed data'));
+        await tester.pumpAndSettle();
+        expect(studying, findsNothing);
+        expect(notStudied, findsNothing);
+        expect(retry, findsOneWidget);
+        listStream.add([
+          for (final list in lists)
+            list.id == personal.id ? list.copyWith(origin: 'starter') : list,
+        ]);
+        await tester.pumpAndSettle();
+        expect(choice, findsNothing);
+        expect(tester.widget<FilledButton>(start).onPressed, isNull);
+        listStream.add(lists);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(started?.listId, 'personal');
+        expect(started?.langA, 'en');
+        expect(started?.langB, 'ko');
+        expect(started?.cardLimit, 2);
+        expect(tester.takeException(), isNull);
+        await unmountScreen(tester);
+      },
+    );
+  }
+
+  for (final locale in ['fr', 'en', 'ko']) {
+    testWidgets(
       'one real concept in both directions launches two cards in $locale',
       (tester) async {
         final translations = Translations(copies[locale]!);
@@ -381,28 +565,33 @@ void main() {
         myListsProvider.overrideWith((ref) => Stream.value([list])),
         studiedListIdsProvider.overrideWith((ref) => Stream.value({})),
         quizAvailabilityProvider.overrideWith((ref, q) => Stream.value(0)),
-        listDetailProvider.overrideWith(
+        listWordsProvider.overrideWith(
           (ref, id) => Stream.value([
-            Concept(id: 'c', listId: 'long', createdAt: now, updatedAt: now),
-          ]),
-        ),
-        variantsProvider.overrideWith(
-          (ref, id) => Stream.value([
-            WordVariant(
-              id: 'en',
-              conceptId: 'c',
-              word: 'hello',
-              langCode: 'en',
-              createdAt: now,
-              updatedAt: now,
-            ),
-            WordVariant(
-              id: 'ko',
-              conceptId: 'c',
-              word: '안녕',
-              langCode: 'ko',
-              createdAt: now,
-              updatedAt: now,
+            (
+              concept: Concept(
+                id: 'c',
+                listId: 'long',
+                createdAt: now,
+                updatedAt: now,
+              ),
+              variants: [
+                WordVariant(
+                  id: 'en',
+                  conceptId: 'c',
+                  word: 'hello',
+                  langCode: 'en',
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+                WordVariant(
+                  id: 'ko',
+                  conceptId: 'c',
+                  word: '안녕',
+                  langCode: 'ko',
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              ],
             ),
           ]),
         ),
@@ -415,7 +604,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    final preview = find.byTooltip('Aperçu');
+    final preview = find.byTooltip('Aperçu de ${list.name}');
     await tester.ensureVisible(preview);
     await tester.tap(preview);
     await tester.pumpAndSettle();

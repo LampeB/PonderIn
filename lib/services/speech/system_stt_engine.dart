@@ -48,9 +48,11 @@ class SystemSttEngine implements SttEngine {
   bool supportsLanguage(String langCode) => _languages.contains(langCode);
 
   @override
-  Future<void> prepare() async {
+  Future<void> prepare({String? langCode}) async {
     _ready =
-        (!onDevice || await _service.supportsOnDeviceRecognition()) &&
+        (langCode == null || supportsLanguage(langCode)) &&
+        (!onDevice ||
+            await _service.supportsOnDeviceRecognition(langCode: langCode)) &&
         await _service.initialize();
   }
 
@@ -60,6 +62,7 @@ class SystemSttEngine implements SttEngine {
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
+    void Function(SttSessionFailure)? onSessionFailure,
   }) {
     if (!_ready) return Future.value(false);
     if (onSessionEnd != null) {
@@ -73,6 +76,13 @@ class SystemSttEngine implements SttEngine {
     return _service.startListening(
       langCode: langCode,
       onDevice: onDevice,
+      onSessionFailure: onSessionFailure == null
+          ? null
+          : (message) => onSessionFailure(switch (message) {
+              // Android ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE.
+              'error_12' || 'error_13' => SttSessionFailure.startRefused,
+              _ => SttSessionFailure.interrupted,
+            }),
       onResult: (primary, candidates) => onHypothesis(
         SttHypothesis(
           engineId: id,

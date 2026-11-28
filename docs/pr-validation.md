@@ -289,7 +289,13 @@ et le refus quand un garde d'isolation, de suppression, de référence privée o
 d'écriture est désactivé. Les tests d'isolation E2E couvrent les écritures de
 relations et de progression par le rôle authentifié. Les réservations 026
 vérifient aussi les ACL, namespaces, expiration, jetons périmés et une contention
-réelle à deux connexions pour le catalogue audio. Deux connexions PostgreSQL vérifient qu'une
+réelle à deux connexions pour le catalogue audio. La
+[sonde de bail seed](../supabase/tests/seed_audio_lease_concurrency.py), exécutée
+dans `PR / Provider boundaries` après 026, maintient la première transaction
+ouverte et observe la seconde dans `pg_blocking_pids` avant d'autoriser le
+commit. La seconde doit alors recevoir une réservation vide. La sonde refuse
+une base dont le nom ne finit pas par `_test`.
+Deux connexions PostgreSQL vérifient qu'une
 demande d'amitié concurrente attend la fin du reset, puis est refusée.
 Une autre course réelle fait attendre le jour 25 derrière le jour 26 sous
 verrou de profil, puis vérifie la même série et le même record que dans

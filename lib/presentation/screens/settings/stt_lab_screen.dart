@@ -527,9 +527,9 @@ class _ConceptPairs extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final concepts = ref.watch(listDetailProvider(listId));
+    final words = ref.watch(listWordsProvider(listId));
     final state = context.findAncestorStateOfType<_SttLabScreenState>();
-    return concepts.when(
+    return words.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Center(child: Text('Mots indisponibles : $error')),
       data: (items) => ListView.builder(
@@ -537,7 +537,8 @@ class _ConceptPairs extends ConsumerWidget {
         itemCount: items.length,
         itemBuilder: (context, index) => _ConceptPairRow(
           listId: listId,
-          concept: items[index],
+          concept: items[index].concept,
+          variants: items[index].variants,
           onTap: onTap,
           isComplete: (pair) => state?._isComplete(pair) ?? false,
         ),
@@ -546,48 +547,43 @@ class _ConceptPairs extends ConsumerWidget {
   }
 }
 
-class _ConceptPairRow extends ConsumerWidget {
+class _ConceptPairRow extends StatelessWidget {
   const _ConceptPairRow({
     required this.listId,
     required this.concept,
+    required this.variants,
     required this.onTap,
     required this.isComplete,
   });
 
   final String listId;
   final Concept concept;
+  final List<WordVariant> variants;
   final ValueChanged<_CorpusPair> onTap;
   final bool Function(_CorpusPair pair) isComplete;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final variants = ref.watch(variantsProvider(concept.id));
-    return variants.when(
-      loading: () => const ListTile(title: LinearProgressIndicator()),
-      error: (_, _) => const SizedBox.shrink(),
-      data: (values) {
-        final french = _primary(values, 'fr');
-        final korean = _primary(values, 'ko');
-        if (french == null || korean == null) return const SizedBox.shrink();
-        final pair = _CorpusPair(
-          listId: listId,
-          conceptId: concept.id,
-          french: french.word,
-          korean: korean.word,
-        );
-        final complete = isComplete(pair);
-        return Card(
-          child: ListTile(
-            onTap: () => onTap(pair),
-            title: Text(french.word),
-            subtitle: Text(korean.word),
-            trailing: Icon(
-              complete ? Icons.check_circle_rounded : Icons.mic_none_rounded,
-              color: complete ? Colors.green : null,
-            ),
-          ),
-        );
-      },
+  Widget build(BuildContext context) {
+    final french = _primary(variants, 'fr');
+    final korean = _primary(variants, 'ko');
+    if (french == null || korean == null) return const SizedBox.shrink();
+    final pair = _CorpusPair(
+      listId: listId,
+      conceptId: concept.id,
+      french: french.word,
+      korean: korean.word,
+    );
+    final complete = isComplete(pair);
+    return Card(
+      child: ListTile(
+        onTap: () => onTap(pair),
+        title: Text(french.word),
+        subtitle: Text(korean.word),
+        trailing: Icon(
+          complete ? Icons.check_circle_rounded : Icons.mic_none_rounded,
+          color: complete ? Colors.green : null,
+        ),
+      ),
     );
   }
 

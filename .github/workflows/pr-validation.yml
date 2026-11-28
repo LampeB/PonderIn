@@ -129,6 +129,7 @@ jobs:
           bash supabase/tests/reset_concurrency.sh
           bash supabase/tests/vocabulary_purge_concurrency.sh
           bash supabase/tests/study_day_concurrency.sh
+          python3 supabase/tests/seed_audio_lease_concurrency.py
 
           export PGDATABASE=ponderin_upgrade_017_test
           psql -v ON_ERROR_STOP=1 -c 'GRANT ALL ON public.review_events TO authenticated'

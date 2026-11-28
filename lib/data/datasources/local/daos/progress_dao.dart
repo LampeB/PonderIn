@@ -12,6 +12,13 @@ part 'progress_dao.g.dart';
 
 enum SmartQuizPool { due, inProgress }
 
+// String.trim() uses the Unicode White_Space property plus the BOM. SQLite's
+// default trim only strips ASCII spaces, so supply the quiz validator's set.
+const _quizWhitespace =
+    '\u0009\u000A\u000B\u000C\u000D\u0020\u0085\u00A0'
+    '\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009'
+    '\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF';
+
 typedef GrammarDrillRow = ({
   String word,
   String contextTags,
@@ -44,9 +51,19 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   Stream<List<GrammarDrillRow>> watchGrammarDrillWords(
     String userId,
     String targetLang,
+  ) => _grammarDrillWords(userId, targetLang).watch().distinct(listEquals);
+
+  Future<List<GrammarDrillRow>> getGrammarDrillWords(
+    String userId,
+    String targetLang,
+  ) => _grammarDrillWords(userId, targetLang).get();
+
+  Selectable<GrammarDrillRow> _grammarDrillWords(
+    String userId,
+    String targetLang,
   ) =>
       customSelect(
-            '''
+        '''
     SELECT target.word, target.context_tags, c.category, c.list_id
     FROM variant_progress p
     JOIN word_variants source ON source.id = p.variant_id
@@ -64,19 +81,16 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     GROUP BY c.id
     ORDER BY MAX(p.scheduled_days) DESC, c.id
     ''',
-            variables: [Variable(targetLang), Variable(userId)],
-            readsFrom: _grammarTables,
-          )
-          .map(
-            (row) => (
-              word: row.read<String>('word'),
-              contextTags: row.read<String>('context_tags'),
-              category: row.read<String>('category'),
-              listId: row.read<String>('list_id'),
-            ),
-          )
-          .watch()
-          .distinct(listEquals);
+        variables: [Variable(targetLang), Variable(userId)],
+        readsFrom: _grammarTables,
+      ).map(
+        (row) => (
+          word: row.read<String>('word'),
+          contextTags: row.read<String>('context_tags'),
+          category: row.read<String>('category'),
+          listId: row.read<String>('list_id'),
+        ),
+      );
 
   /// Counts each live concept once, for the account's exact catalog copies.
   /// Content changes can change the denominator even before a card is reviewed.
@@ -86,9 +100,30 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     required Set<String> tokens,
   }) {
     if (tokens.isEmpty) return Stream.value(const []);
+    return _grammarPrerequisites(
+      userId,
+      targetLang,
+      tokens,
+    ).watch().distinct(listEquals);
+  }
+
+  Future<List<GrammarPrerequisiteRow>> getGrammarPrerequisites({
+    required String userId,
+    required String targetLang,
+    required Set<String> tokens,
+  }) {
+    if (tokens.isEmpty) return Future.value(const []);
+    return _grammarPrerequisites(userId, targetLang, tokens).get();
+  }
+
+  Selectable<GrammarPrerequisiteRow> _grammarPrerequisites(
+    String userId,
+    String targetLang,
+    Set<String> tokens,
+  ) {
     final tokenValues = tokens.map((_) => '(?)').join(', ');
     return customSelect(
-          '''
+      '''
       WITH tokens(value) AS (VALUES $tokenValues)
       SELECT l.id, tokens.value AS token, l.name, COUNT(c.id) AS total,
         COUNT(CASE WHEN EXISTS (
@@ -107,24 +142,21 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       GROUP BY l.id
       ORDER BY l.updated_at DESC, l.rowid
       ''',
-          variables: [
-            ...tokens.map(Variable<String>.new),
-            Variable(userId),
-            Variable(targetLang),
-          ],
-          readsFrom: _grammarTables,
-        )
-        .map(
-          (row) => (
-            listId: row.read<String>('id'),
-            token: row.read<String>('token'),
-            name: row.read<String>('name'),
-            known: row.read<int>('known'),
-            total: row.read<int>('total'),
-          ),
-        )
-        .watch()
-        .distinct(listEquals);
+      variables: [
+        ...tokens.map(Variable<String>.new),
+        Variable(userId),
+        Variable(targetLang),
+      ],
+      readsFrom: _grammarTables,
+    ).map(
+      (row) => (
+        listId: row.read<String>('id'),
+        token: row.read<String>('token'),
+        name: row.read<String>('name'),
+        known: row.read<int>('known'),
+        total: row.read<int>('total'),
+      ),
+    );
   }
 
   Stream<int> watchDueCount(String userId) {
@@ -378,12 +410,16 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     required String userId,
     required String listId,
     required QuizDirection direction,
+    String? langA,
+    String? langB,
   }) {
     final id = wordVariantsTable.id;
     final query = _listCards(
       userId: userId,
       listId: listId,
       directions: [direction],
+      langA: langA,
+      langB: langB,
     )..addColumns([id]);
     return query.map((row) => row.read(id)!).get();
   }
@@ -463,11 +499,22 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       ..where(
         answer.conceptId.equalsExp(wordVariantsTable.conceptId) &
             answer.langCode.equals(direction.answerLang) &
-            answer.isDeleted.equals(false),
+            answer.isDeleted.equals(false) &
+            _hasQuizWord(answer.word),
       );
     return wordVariantsTable.langCode.equals(direction.questionLang) &
+        _hasQuizWord(wordVariantsTable.word) &
         existsQuery(alternatives);
   }
+
+  Expression<bool> _hasQuizWord(Expression<String> word) => const Constant('')
+      .equalsExp(
+        FunctionCallExpression<String>('trim', [
+          word,
+          const Constant(_quizWhitespace),
+        ]),
+      )
+      .not();
 
   Future<VariantProgressTableData?> getByVariantAndDirection(
     String variantId,

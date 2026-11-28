@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
+import '../../navigation/shell_route_visibility.dart';
+import '../../providers/auth/auth_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../providers/settings/create_list_pair_provider.dart';
@@ -122,10 +124,21 @@ class ListsScreen extends ConsumerWidget {
 
   // ── Actions ──────────────────────────────────────────────────────────────────
 
+  bool Function() _captureListSession(BuildContext context, WidgetRef ref) {
+    final repository = ref.read(vocabularyRepositoryProvider);
+    final identity = ref.read(authSessionIdentityProvider);
+    final token = identity.token;
+    return () =>
+        context.mounted &&
+        identical(token, identity.token) &&
+        identical(repository, ref.read(vocabularyRepositoryProvider));
+  }
+
   Future<void> _importList(BuildContext context, WidgetRef ref) async {
+    final isCurrent = _captureListSession(context, ref);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref.read(listActionsProvider.notifier).importList();
-    if (result == null) return;
+    if (result == null || !isCurrent()) return;
     if (result.isFailure) {
       messenger.showSnackBar(
         SnackBar(
@@ -153,11 +166,12 @@ class ListsScreen extends ConsumerWidget {
     String listId,
     String listName,
   ) async {
+    final isCurrent = _captureListSession(context, ref);
     final messenger = ScaffoldMessenger.of(context);
     final error = await ref
         .read(listActionsProvider.notifier)
         .exportList(listId, listName);
-    if (error != null) {
+    if (error != null && isCurrent()) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
     }
   }
@@ -168,11 +182,12 @@ class ListsScreen extends ConsumerWidget {
     String listId,
     String listName,
   ) async {
+    final isCurrent = _captureListSession(context, ref);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref
         .read(listActionsProvider.notifier)
         .generateAndShareLink(listId, listName);
-    if (result.isFailure) {
+    if (result.isFailure && isCurrent()) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -185,57 +200,28 @@ class ListsScreen extends ConsumerWidget {
   }
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
-    final nameCtrl = TextEditingController();
-    var quotaExceeded = false;
-
+    final isCurrent = _captureListSession(context, ref);
+    final actions = ref.read(listActionsProvider.notifier);
     final (String, String) defaultPair =
         ref.read(createListPairProvider) ??
         ref.read<(String, String)>(defaultPairProvider);
-    await showDialog<void>(
+    final quotaExceeded = await showDialog<bool>(
       context: context,
-      builder: (ctx) => _CreateListDialog(
-        controller: nameCtrl,
+      builder: (_) => _CreateListDialog(
+        isCurrent: isCurrent,
         initialLangA: defaultPair.$1,
         initialLangB: defaultPair.$2,
-        onConfirm: (langA, langB) async {
-          if (nameCtrl.text.trim().isEmpty) return;
-          final result = await ref
-              .read(listActionsProvider.notifier)
-              .createList(
-                nameCtrl.text.trim(),
-                null,
-                langA: langA,
-                langB: langB,
-              );
-          if (!context.mounted || !ctx.mounted) return;
-          // Remember only the free-list form; the header owns the active pair.
-          if (result.isSuccess) {
-            unawaited(
-              ref.read(createListPairProvider.notifier).set(langA, langB),
-            );
-          }
-          if (result.isFailure) {
-            if (result.exceptionOrNull is QuotaExceededException) {
-              quotaExceeded = true;
-              Navigator.pop(ctx);
-            } else {
-              ScaffoldMessenger.of(ctx).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    result.exceptionOrNull?.message ??
-                        'lists.create_error_fallback'.tr(),
-                  ),
-                ),
-              );
-            }
-          } else {
-            Navigator.pop(ctx);
-          }
-        },
+        onConfirm: (name, langA, langB) =>
+            actions.createList(name, null, langA: langA, langB: langB),
+        onSuccess: (langA, langB) => unawaited(
+          ref.read(createListPairProvider.notifier).set(langA, langB),
+        ),
       ),
     );
 
-    if (quotaExceeded && context.mounted) context.push('/paywall');
+    if (quotaExceeded == true && context.mounted && isCurrent()) {
+      context.push('/paywall');
+    }
   }
 
   Future<void> _showRenameDialog(
@@ -244,21 +230,16 @@ class ListsScreen extends ConsumerWidget {
     String listId,
     String current,
   ) async {
-    final nameCtrl = TextEditingController(text: current);
+    final isCurrent = _captureListSession(context, ref);
+    final actions = ref.read(listActionsProvider.notifier);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => _ListNameDialog(
+      builder: (_) => _ListNameDialog(
         title: 'lists.rename_dialog_title'.tr(),
-        controller: nameCtrl,
+        initialName: current,
         confirmLabel: 'lists.rename_dialog_confirm'.tr(),
-        onConfirm: () async {
-          final newName = nameCtrl.text.trim();
-          if (newName.isEmpty || newName == current) return;
-          await ref
-              .read(listActionsProvider.notifier)
-              .renameList(listId, newName);
-          if (ctx.mounted) Navigator.pop(ctx);
-        },
+        isCurrent: isCurrent,
+        onConfirm: (name) => actions.renameList(listId, name),
       ),
     );
   }
@@ -269,6 +250,8 @@ class ListsScreen extends ConsumerWidget {
     String listId,
     String name,
   ) async {
+    final isCurrent = _captureListSession(context, ref);
+    final actions = ref.read(listActionsProvider.notifier);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -294,8 +277,8 @@ class ListsScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed == true) {
-      await ref.read(listActionsProvider.notifier).deleteList(listId);
+    if (confirmed == true && isCurrent()) {
+      await actions.deleteList(listId);
     }
   }
 }
@@ -533,41 +516,74 @@ class _EmptyState extends StatelessWidget {
 
 // ── List name dialog ──────────────────────────────────────────────────────────
 
-class _ListNameDialog extends StatelessWidget {
+class _ListNameDialog extends StatefulWidget {
   const _ListNameDialog({
     required this.title,
-    required this.controller,
+    required this.initialName,
+    required this.isCurrent,
     required this.onConfirm,
     this.confirmLabel = '',
   });
   final String title;
-  final TextEditingController controller;
+  final String initialName;
   final String confirmLabel;
-  final VoidCallback onConfirm;
+  final bool Function() isCurrent;
+  final Future<Result<VocabularyList>> Function(String) onConfirm;
+
+  @override
+  State<_ListNameDialog> createState() => _ListNameDialogState();
+}
+
+class _ListNameDialogState extends State<_ListNameDialog> {
+  late final _name = TextEditingController(text: widget.initialName);
+  bool _saving = false;
+  bool _done = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final name = _name.text.trim();
+    if (_saving || name.isEmpty || name == widget.initialName) return;
+    if (!widget.isCurrent()) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() => _saving = true);
+    await widget.onConfirm(name);
+    if (mounted) setState(() => _done = true);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(title),
-      content: TextField(
-        key: const ValueKey(WidgetKeys.listNameField),
-        controller: controller,
-        autofocus: true,
-        decoration: InputDecoration(labelText: 'lists.name_field_label'.tr()),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => onConfirm(),
+    return WhenRouteCurrent(
+      onCurrent: _done ? () => Navigator.pop(context) : null,
+      child: AlertDialog(
+        title: Text(widget.title),
+        content: TextField(
+          key: const ValueKey(WidgetKeys.listNameField),
+          controller: _name,
+          readOnly: _saving,
+          autofocus: true,
+          decoration: InputDecoration(labelText: 'lists.name_field_label'.tr()),
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text('common.cancel'.tr()),
+          ),
+          FilledButton(
+            key: const ValueKey(WidgetKeys.listNameConfirm),
+            onPressed: _saving ? null : _submit,
+            child: Text(widget.confirmLabel),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text('common.cancel'.tr()),
-        ),
-        FilledButton(
-          key: const ValueKey(WidgetKeys.listNameConfirm),
-          onPressed: onConfirm,
-          child: Text(confirmLabel),
-        ),
-      ],
     );
   }
 }
@@ -577,13 +593,16 @@ class _ListNameDialog extends StatelessWidget {
 /// drives quiz directions, voices and fonts (generic-language-pairs epic).
 class _CreateListDialog extends StatefulWidget {
   const _CreateListDialog({
-    required this.controller,
+    required this.isCurrent,
     required this.onConfirm,
+    required this.onSuccess,
     required this.initialLangA,
     required this.initialLangB,
   });
-  final TextEditingController controller;
-  final Future<void> Function(String langA, String langB) onConfirm;
+  final bool Function() isCurrent;
+  final Future<Result<VocabularyList>> Function(String name, String a, String b)
+  onConfirm;
+  final void Function(String a, String b) onSuccess;
 
   /// Last free-list pair, falling back to the active header pair.
   final String initialLangA;
@@ -594,8 +613,58 @@ class _CreateListDialog extends StatefulWidget {
 }
 
 class _CreateListDialogState extends State<_CreateListDialog> {
+  final _name = TextEditingController();
   late String _langA = widget.initialLangA;
   late String _langB = widget.initialLangB;
+  bool _saving = false;
+  Result<VocabularyList>? _result;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final name = _name.text.trim();
+    if (_saving || name.isEmpty) return;
+    if (!widget.isCurrent()) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() => _saving = true);
+    final result = await widget.onConfirm(name, _langA, _langB);
+    if (mounted) setState(() => _result = result);
+  }
+
+  void _consumeResult() {
+    final result = _result;
+    if (result == null) return;
+    if (!widget.isCurrent()) {
+      Navigator.pop(context);
+      return;
+    }
+    if (result.isSuccess) {
+      widget.onSuccess(_langA, _langB);
+      Navigator.pop(context);
+      return;
+    }
+    if (result.exceptionOrNull is QuotaExceededException) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _result = null;
+      _saving = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.exceptionOrNull?.message ?? 'lists.create_error_fallback'.tr(),
+        ),
+      ),
+    );
+  }
 
   Widget _langColumn(
     String label,
@@ -609,9 +678,11 @@ class _CreateListDialogState extends State<_CreateListDialog> {
         DropdownButton<String>(
           value: value,
           isExpanded: true,
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
+          onChanged: _saving
+              ? null
+              : (v) {
+                  if (v != null) onChanged(v);
+                },
           items: [
             for (final code in Languages.supported)
               DropdownMenuItem(
@@ -626,57 +697,61 @@ class _CreateListDialogState extends State<_CreateListDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('lists.create_dialog_title'.tr()),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            key: const ValueKey(WidgetKeys.listNameField),
-            controller: widget.controller,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: 'lists.name_field_label'.tr(),
+    return WhenRouteCurrent(
+      onCurrent: _result == null ? null : _consumeResult,
+      child: AlertDialog(
+        title: Text('lists.create_dialog_title'.tr()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey(WidgetKeys.listNameField),
+              controller: _name,
+              readOnly: _saving,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'lists.name_field_label'.tr(),
+              ),
+              textInputAction: TextInputAction.next,
             ),
-            textInputAction: TextInputAction.next,
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: _langColumn(
+                    'lists.create_lang_source'.tr(),
+                    _langA,
+                    (v) => setState(() => _langA = v),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Icon(Icons.arrow_forward, size: 18),
+                ),
+                Expanded(
+                  child: _langColumn(
+                    'lists.create_lang_target'.tr(),
+                    _langB,
+                    (v) => setState(() => _langB = v),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text('common.cancel'.tr()),
           ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: _langColumn(
-                  'lists.create_lang_source'.tr(),
-                  _langA,
-                  (v) => setState(() => _langA = v),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Icon(Icons.arrow_forward, size: 18),
-              ),
-              Expanded(
-                child: _langColumn(
-                  'lists.create_lang_target'.tr(),
-                  _langB,
-                  (v) => setState(() => _langB = v),
-                ),
-              ),
-            ],
+          FilledButton(
+            key: const ValueKey(WidgetKeys.listNameConfirm),
+            onPressed: _saving ? null : _submit,
+            child: Text('lists.create_dialog_confirm'.tr()),
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text('common.cancel'.tr()),
-        ),
-        FilledButton(
-          key: const ValueKey(WidgetKeys.listNameConfirm),
-          onPressed: () => widget.onConfirm(_langA, _langB),
-          child: Text('lists.create_dialog_confirm'.tr()),
-        ),
-      ],
     );
   }
 }

@@ -43,7 +43,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final infoProvider = listInfoProvider(widget.listId);
     final listAsync = ref.watch(infoProvider);
     final list = _confirmedList(listAsync);
-    final conceptsAsync = ref.watch(listDetailProvider(widget.listId));
+    final wordsAsync = ref.watch(listWordsProvider(widget.listId));
     final dark = Theme.of(context).brightness == Brightness.dark;
     final foreground = dark ? V3Colors.light : V3Colors.ink;
     final muted = dark ? V3Colors.light70 : V3Colors.ink60;
@@ -205,7 +205,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   ),
                 )
               else
-                conceptsAsync.when(
+                wordsAsync.when(
                   loading: () => const SliverFillRemaining(
                     child: Center(
                       child: CircularProgressIndicator(
@@ -224,7 +224,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       ),
                     ),
                   ),
-                  data: (concepts) => concepts.isEmpty
+                  data: (words) => words.isEmpty
                       ? SliverFillRemaining(
                           hasScrollBody: false,
                           child: _EmptyState(
@@ -234,10 +234,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       : SliverPadding(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                           sliver: SliverList.builder(
-                            itemCount: concepts.length,
+                            itemCount: words.length,
                             itemBuilder: (ctx, i) => _ConceptTile(
-                              key: Key(concepts[i].id),
-                              concept: concepts[i],
+                              key: Key(words[i].concept.id),
+                              concept: words[i].concept,
+                              variants: words[i].variants,
                               langA: list.langA,
                               langB: list.langB,
                               editMode: _editMode,
@@ -369,30 +370,38 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   // ── Actions ───────────────────────────────────────────────────────────────
 
   Future<void> _exportList(BuildContext context, String listName) async {
+    final listId = widget.listId;
+    final repository = ref.read(vocabularyRepositoryProvider);
+    final token = ref.read(authSessionIdentityProvider).token;
     final messenger = ScaffoldMessenger.of(context);
     final error = await ref
         .read(listActionsProvider.notifier)
         .exportList(widget.listId, listName.isEmpty ? widget.listId : listName);
-    if (error != null) {
+    if (error != null && _isCurrentForm(listId, repository, token)) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
-  bool _isCurrentForm(String listId, VocabularyRepository repository) =>
+  bool _isCurrentForm(
+    String listId,
+    VocabularyRepository repository,
+    Object sessionToken,
+  ) =>
       mounted &&
       widget.listId == listId &&
+      identical(ref.read(authSessionIdentityProvider).token, sessionToken) &&
       identical(ref.read(vocabularyRepositoryProvider), repository);
 
   bool _canSuggest(
+    String listId,
     VocabularyList list,
     VocabularyRepository repository,
     Object sessionToken,
   ) {
-    if (!_isCurrentForm(list.id, repository) ||
-        !identical(ref.read(authSessionIdentityProvider).token, sessionToken)) {
+    if (!_isCurrentForm(listId, repository, sessionToken)) {
       return false;
     }
-    final latest = _confirmedList(ref.read(listInfoProvider(list.id)));
+    final latest = _confirmedList(ref.read(listInfoProvider(listId)));
     return (latest?.langA, latest?.langB) == (list.langA, list.langB);
   }
 
@@ -410,9 +419,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         listId: listId,
         langA: list.langA,
         langB: list.langB,
-        canTranslate: () => _canSuggest(list, repository, sessionToken),
+        canTranslate: () => _canSuggest(listId, list, repository, sessionToken),
         onSubmit: (wordA, wordB) async {
-          if (!_isCurrentForm(listId, repository)) {
+          if (!_isCurrentForm(listId, repository, sessionToken)) {
             return const PermissionException();
           }
           final result = await ref
@@ -430,7 +439,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
     if (failure is QuotaExceededException &&
         context.mounted &&
-        _isCurrentForm(listId, repository)) {
+        _isCurrentForm(listId, repository, sessionToken)) {
       context.push('/paywall');
     }
   }
@@ -447,6 +456,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       return;
     }
     final repository = ref.read(vocabularyRepositoryProvider);
+    final sessionToken = ref.read(authSessionIdentityProvider).token;
     await showDialog<AppException>(
       context: context,
       builder: (ctx) => _WordPairDialog(
@@ -455,7 +465,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         langB: list.langB,
         originalWords: (variantA.word, variantB.word),
         onSubmit: (wordA, wordB) async {
-          if (!_isCurrentForm(listId, repository)) {
+          if (!_isCurrentForm(listId, repository, sessionToken)) {
             return const PermissionException();
           }
           final result = await ref
@@ -490,9 +500,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         listId: listId,
         langA: list.langA,
         langB: list.langB,
-        canSuggest: () => _canSuggest(list, repository, sessionToken),
+        canSuggest: () => _canSuggest(listId, list, repository, sessionToken),
         onQuota: () {
-          if (context.mounted && _isCurrentForm(listId, repository)) {
+          if (context.mounted &&
+              _isCurrentForm(listId, repository, sessionToken)) {
             context.push('/paywall');
           }
         },
@@ -500,7 +511,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           final added = <WordPairSuggestion>[];
           for (final p in selected) {
             try {
-              if (!_isCurrentForm(listId, repository)) {
+              if (!_isCurrentForm(listId, repository, sessionToken)) {
                 return (added: added, error: const PermissionException());
               }
               final result = await actions.addConcept(
@@ -521,35 +532,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         },
       ),
     );
-  }
-}
-
-/// Delivers a pending result only while its own modal is topmost. The route
-/// dependency rebuilds this widget when an overlay above the modal leaves.
-class _WhenRouteCurrent extends StatelessWidget {
-  const _WhenRouteCurrent({required this.onCurrent, required this.child});
-
-  final VoidCallback? onCurrent;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final callback = onCurrent;
-    final route = ModalRoute.of(context);
-    final shellRoute = ShellRouteVisibility.routeOf(context);
-    if (callback != null &&
-        route != null &&
-        route.isCurrent &&
-        (shellRoute?.isCurrent ?? true)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted &&
-            route.isCurrent &&
-            (shellRoute?.isCurrent ?? true)) {
-          callback();
-        }
-      });
-    }
-    return child;
   }
 }
 
@@ -717,7 +699,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return _WhenRouteCurrent(
+    return WhenRouteCurrent(
       onCurrent: _saveResult == null ? null : _consumeSaveResult,
       child: _buildDialog(context),
     );
@@ -1037,7 +1019,7 @@ class _AiSuggestionsSheetState extends ConsumerState<_AiSuggestionsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return _WhenRouteCurrent(
+    return WhenRouteCurrent(
       onCurrent: _addResult == null ? null : _consumeAddResult,
       child: _buildSheet(),
     );
@@ -1153,12 +1135,14 @@ class _ConceptTile extends ConsumerWidget {
   const _ConceptTile({
     super.key,
     required this.concept,
+    required this.variants,
     required this.langA,
     required this.langB,
     required this.editMode,
     required this.onEdit,
   });
   final Concept concept;
+  final List<WordVariant> variants;
   final String langA, langB;
   final bool editMode;
   final void Function(WordVariant, WordVariant) onEdit;
@@ -1169,177 +1153,169 @@ class _ConceptTile extends ConsumerWidget {
     final surface = dark ? V3Colors.block2 : V3Colors.paper3;
     final ink = dark ? V3Colors.light : V3Colors.ink;
     final rule = dark ? V3Colors.ruleDark : V3Colors.edgeWarm2;
-    final variantsAsync = ref.watch(variantsProvider(concept.id));
+    final fr = variants
+        .where((v) => v.langCode == langA && !v.isDeleted)
+        .toList();
+    final ko = variants
+        .where((v) => v.langCode == langB && !v.isDeleted)
+        .toList();
+    final frWord = fr.isNotEmpty ? fr.first.word : '—';
+    final koWord = ko.isNotEmpty ? ko.first.word : '—';
 
-    return variantsAsync.when(
-      loading: () => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        height: 64,
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(14),
-        ),
-      ),
-      error: (_, _) => const SizedBox.shrink(),
-      data: (variants) {
-        final fr = variants
-            .where((v) => v.langCode == langA && !v.isDeleted)
-            .toList();
-        final ko = variants
-            .where((v) => v.langCode == langB && !v.isDeleted)
-            .toList();
-        final frWord = fr.isNotEmpty ? fr.first.word : '—';
-        final koWord = ko.isNotEmpty ? ko.first.word : '—';
+    final VoidCallback? edit = editMode && fr.isNotEmpty && ko.isNotEmpty
+        ? () => onEdit(fr.first, ko.first)
+        : null;
 
-        final VoidCallback? edit = editMode && fr.isNotEmpty && ko.isNotEmpty
-            ? () => onEdit(fr.first, ko.first)
-            : null;
-
-        Future<void> confirmDelete() async {
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: Text('list_detail.delete_dialog_title'.tr()),
-              content: Text(
-                'list_detail.delete_dialog_body'.tr(
-                  namedArgs: {'wordA': frWord, 'wordB': koWord},
-                ),
+    Future<void> confirmDelete() async {
+      final repository = ref.read(vocabularyRepositoryProvider);
+      final identity = ref.read(authSessionIdentityProvider);
+      final token = identity.token;
+      final actions = ref.read(listActionsProvider.notifier);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('list_detail.delete_dialog_title'.tr()),
+          content: Text(
+            'list_detail.delete_dialog_body'.tr(
+              namedArgs: {'wordA': frWord, 'wordB': koWord},
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('common.cancel'.tr()),
+            ),
+            TextButton(
+              key: const ValueKey(WidgetKeys.deleteWordConfirm),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(ctx).colorScheme.error,
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text('common.cancel'.tr()),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                'common.delete'.tr(),
+                style: AppTextStyles.fig(14, FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (confirmed == true &&
+          context.mounted &&
+          identical(token, identity.token) &&
+          identical(repository, ref.read(vocabularyRepositoryProvider))) {
+        await actions.deleteConcept(concept.id);
+      }
+    }
+
+    final tile = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: rule),
+      ),
+      child: Row(
+        children: [
+          // French side
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  Languages.displayName(langA),
+                  style: AppTextStyles.eyebrowSm.copyWith(
+                    color: dark ? AppColors.tealDark : V3Colors.ink60,
+                  ),
                 ),
-                TextButton(
-                  key: const ValueKey(WidgetKeys.deleteWordConfirm),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(ctx).colorScheme.error,
-                  ),
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(
-                    'common.delete'.tr(),
-                    style: AppTextStyles.fig(14, FontWeight.w600),
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  frWord,
+                  style:
+                      (Languages.usesHangul(langA)
+                              ? AppTextStyles.kr(15, FontWeight.w600)
+                              : AppTextStyles.fig(15, FontWeight.w600))
+                          .copyWith(color: ink),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
-          );
-          if (confirmed == true) {
-            ref.read(listActionsProvider.notifier).deleteConcept(concept.id);
-          }
-        }
-
-        final tile = Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: rule),
           ),
-          child: Row(
-            children: [
-              // French side
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      Languages.displayName(langA),
-                      style: AppTextStyles.eyebrowSm.copyWith(
-                        color: dark ? AppColors.tealDark : V3Colors.ink60,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      frWord,
-                      style:
-                          (Languages.usesHangul(langA)
-                                  ? AppTextStyles.kr(15, FontWeight.w600)
-                                  : AppTextStyles.fig(15, FontWeight.w600))
-                              .copyWith(color: ink),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+          // Divider
+          Container(
+            width: 1,
+            height: 36,
+            color: rule,
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+          ),
+          // Korean side
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  Languages.displayName(langB),
+                  style: AppTextStyles.eyebrowSm.copyWith(
+                    color: dark ? AppColors.clayDark : AppColors.clayText,
+                  ),
                 ),
-              ),
-              // Divider
-              Container(
-                width: 1,
-                height: 36,
-                color: rule,
-                margin: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              // Korean side
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      Languages.displayName(langB),
-                      style: AppTextStyles.eyebrowSm.copyWith(
-                        color: dark ? AppColors.clayDark : AppColors.clayText,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      koWord,
-                      style:
-                          (Languages.usesHangul(langB)
-                                  ? AppTextStyles.kr(16, FontWeight.w500)
-                                  : AppTextStyles.fig(16, FontWeight.w500))
-                              .copyWith(color: ink),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              // Edit-mode action buttons
-              if (editMode) ...[
-                if (edit != null)
-                  IconButton(
-                    key: ValueKey(WidgetKeys.conceptEditIcon(frWord)),
-                    tooltip: 'list_detail.edit_word_action'.tr(
-                      namedArgs: {'word': frWord},
-                    ),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size.square(48),
-                      visualDensity: VisualDensity.standard,
-                      foregroundColor: ink,
-                    ),
-                    onPressed: edit,
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                  ),
-                IconButton(
-                  key: ValueKey(WidgetKeys.conceptDeleteIcon(frWord)),
-                  tooltip: 'list_detail.delete_word_action'.tr(
-                    namedArgs: {'word': fr.isEmpty ? koWord : frWord},
-                  ),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(48),
-                    visualDensity: VisualDensity.standard,
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
-                  onPressed: confirmDelete,
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                const SizedBox(height: 2),
+                Text(
+                  koWord,
+                  style:
+                      (Languages.usesHangul(langB)
+                              ? AppTextStyles.kr(16, FontWeight.w500)
+                              : AppTextStyles.fig(16, FontWeight.w500))
+                          .copyWith(color: ink),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
-            ],
+            ),
           ),
-        );
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: edit == null
-              ? tile
-              : GestureDetector(
-                  onTap: edit,
-                  excludeFromSemantics: true,
-                  child: tile,
+          // Edit-mode action buttons
+          if (editMode) ...[
+            if (edit != null)
+              IconButton(
+                key: ValueKey(WidgetKeys.conceptEditIcon(frWord)),
+                tooltip: 'list_detail.edit_word_action'.tr(
+                  namedArgs: {'word': frWord},
                 ),
-        );
-      },
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(48),
+                  visualDensity: VisualDensity.standard,
+                  foregroundColor: ink,
+                ),
+                onPressed: edit,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+              ),
+            IconButton(
+              key: ValueKey(WidgetKeys.conceptDeleteIcon(frWord)),
+              tooltip: 'list_detail.delete_word_action'.tr(
+                namedArgs: {'word': fr.isEmpty ? koWord : frWord},
+              ),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(48),
+                visualDensity: VisualDensity.standard,
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: confirmDelete,
+              icon: const Icon(Icons.delete_outline, size: 20),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: edit == null
+          ? tile
+          : GestureDetector(
+              onTap: edit,
+              excludeFromSemantics: true,
+              child: tile,
+            ),
     );
   }
 }

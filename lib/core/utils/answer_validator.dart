@@ -1,9 +1,11 @@
-import 'stt_debug_log.dart';
 import 'package:string_similarity/string_similarity.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 import '../constants/app_constants.dart';
 import '../extensions/string_ext.dart';
 import 'french_phonetics.dart';
 import 'hangul_decomposer.dart';
+import 'stt_debug_log.dart';
 
 enum ValidationResultType { exact, acceptable, typo, incorrect }
 
@@ -237,7 +239,8 @@ abstract final class AnswerValidator {
       if (spoken) {
         text = text.trimRight().replaceFirst(RegExp(r'[.!?…]+$'), '');
       }
-      return text
+      return unorm
+          .nfc(text)
           .trim()
           .toLowerCase()
           .replaceAll('’', "'")

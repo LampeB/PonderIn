@@ -161,6 +161,11 @@ Relire le diff du verrou et repasser le script sans projet avant de commiter.
 - Les captures acceptées sont du PCM16 mono 16 kHz (brut ElevenLabs ou WAV).
   Le serveur vérifie leur format et les **30 secondes réelles** ; une simple
   limite d'octets ne suffit pas pour un format compressé ou un autre débit.
+  Les proxys acceptent FR/EN/KO, comme la capacité annoncée par le moteur Scribe.
+  Langue, audio et consigne sont validés avant acquisition du permis STT :
+  une requête invalide ne consomme pas les compteurs communs et n'atteint pas
+  le fournisseur. Le contrôle d'objet ElevenLabs écarte aussi les noms hérités
+  du prototype JavaScript, qui ne sont pas des codes de langue.
 - Les deux proxys bornent `expected_word` à 256 caractères avant le débit de
   quota ou l'appel au fournisseur. Le champ reste facultatif.
 - Les limites quotidiennes restantes sont : traduction 200, suggestions 25,

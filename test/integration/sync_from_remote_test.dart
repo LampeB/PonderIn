@@ -23,6 +23,12 @@ import 'package:vocab_kr/presentation/widgets/app_shell.dart';
 import '../helpers/fake_remote.dart';
 
 const _kUserId = 'test-user-sync';
+final _signedInUser = AppUser(
+  id: _kUserId,
+  email: 'u@test',
+  username: 'u',
+  createdAt: DateTime(2026),
+);
 
 Map<String, dynamic> _remoteList(String id, String name) => {
   'id': id,
@@ -241,6 +247,7 @@ void main() {
           overrides: [
             vocabularyRepositoryProvider.overrideWithValue(repo),
             isPremiumProvider.overrideWithValue(false),
+            currentUserProvider.overrideWithValue(_signedInUser),
           ],
         );
         addTearDown(container.dispose);
@@ -526,14 +533,7 @@ void main() {
             vocabularyRepositoryProvider.overrideWithValue(repo),
             vocabularyRemoteProvider.overrideWithValue(remote),
             connectivityStreamProvider.overrideWith((ref) => network.stream),
-            currentUserProvider.overrideWithValue(
-              AppUser(
-                id: _kUserId,
-                email: 'u@test',
-                username: 'u',
-                createdAt: DateTime(2026),
-              ),
-            ),
+            currentUserProvider.overrideWithValue(_signedInUser),
           ],
         );
         addTearDown(network.close);

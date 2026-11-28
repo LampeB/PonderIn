@@ -75,16 +75,10 @@ final listInfoProvider = StreamProvider.autoDispose
       return ref.watch(vocabularyRepositoryProvider).watchListById(listId);
     });
 
-// Streams concepts for a given list.
-final listDetailProvider = StreamProvider.autoDispose
-    .family<List<Concept>, String>((ref, listId) {
-      return ref.watch(vocabularyRepositoryProvider).watchConcepts(listId);
-    });
-
-// Each mounted word observes its variants and releases the subscription on exit.
-final variantsProvider = StreamProvider.autoDispose
-    .family<List<WordVariant>, String>((ref, conceptId) {
-      return ref.watch(vocabularyRepositoryProvider).watchVariants(conceptId);
+// One reactive snapshot is shared by every view of this list.
+final listWordsProvider = StreamProvider.autoDispose
+    .family<List<ListWord>, String>((ref, listId) {
+      return ref.watch(vocabularyRepositoryProvider).watchListWords(listId);
     });
 
 // Streams the number of cards due for review today.
@@ -159,6 +153,8 @@ final seedStarterListsProvider = FutureProvider<void>((ref) async {
   ref.watch(defaultPairProvider);
   final pairRestored = ref.read(defaultPairProvider.notifier).restored;
   final seeder = ref.watch(starterSeederProvider);
+  final identity = ref.read(authSessionIdentityProvider);
+  final token = identity.token;
   var active = true;
   ref.onDispose(() => active = false);
   // A remote pull improves an existing account, but must not prevent a new
@@ -170,7 +166,7 @@ final seedStarterListsProvider = FutureProvider<void>((ref) async {
   }
 
   await pairRestored;
-  if (!active) return;
+  if (!active || !identity.matches(token, userId)) return;
   final pair = ref.read(defaultPairProvider);
   await seeder.ensureSeededForPair(pair.$1, pair.$2);
 });
@@ -238,22 +234,37 @@ class ListActionsNotifier extends Notifier<void> {
         );
       }
     }
-    final result = await _repo.createList(
+    final repo = _repo;
+    final userId = ref.read(currentUserProvider)?.id;
+    if (userId == null || userId.isEmpty) {
+      return const Failure(AuthException('Sign in to save vocabulary'));
+    }
+    final isCurrent = _captureSession(userId, repo);
+    if (!isCurrent()) return const Failure(PermissionException());
+    StarterSeeder? starterSeeder;
+    if (!_kTestMode) {
+      try {
+        starterSeeder = ref.read(starterSeederProvider);
+      } catch (error) {
+        debugPrint('pair seeding unavailable: $error');
+      }
+    }
+    final seeder = starterSeeder;
+    final result = await repo.createList(
       name: name,
       description: description,
       langA: langA,
       langB: langB,
     );
-    if (result is Success<VocabularyList> && !_kTestMode) {
+    if (result is Success<VocabularyList> && seeder != null && isCurrent()) {
       // First list in a new pair → that pair's starter curriculum appears
       // alongside it (idempotent; no-op for already-seeded pairs). Fire and
       // forget: a failure here must not break list creation — the login-path
       // seeder retries on next app open (per-pair flag still unset).
       unawaited(
-        Future(
-          () =>
-              ref.read(starterSeederProvider).ensureSeededForPair(langA, langB),
-        ).catchError((Object e) => debugPrint('pair seeding failed: $e')),
+        Future<void>(() async {
+          if (isCurrent()) await seeder.ensureSeededForPair(langA, langB);
+        }).catchError((Object e) => debugPrint('pair seeding failed: $e')),
       );
     }
     return result;
@@ -302,13 +313,16 @@ class ListActionsNotifier extends Notifier<void> {
     String? category,
   }) async {
     final repo = _repo;
+    final userId = ref.read(currentUserProvider)?.id;
+    final isCurrent = _captureSession(userId, repo);
+    if (!isCurrent()) return const Failure(PermissionException());
     final Result<VocabularyList> listResult;
     try {
       listResult = await repo.getListById(listId);
     } catch (error) {
       return Failure(StorageException(error.toString()));
     }
-    if (!identical(repo, _repo)) return const Failure(PermissionException());
+    if (!isCurrent()) return const Failure(PermissionException());
     if (listResult case Failure(:final exception)) return Failure(exception);
     final list = listResult.valueOrNull!;
     final pair = (list.langA, list.langB);
@@ -396,11 +410,16 @@ class ListActionsNotifier extends Notifier<void> {
 
   // Returns null if the user cancelled, Result<VocabularyList> otherwise.
   Future<Result<VocabularyList>?> importList() async {
+    final repo = _repo;
+    final userId = ref.read(currentUserProvider)?.id;
+    final isCurrent = _captureSession(userId, repo);
+    if (!isCurrent()) return const Failure(PermissionException());
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
     if (picked == null || picked.files.isEmpty) return null;
+    if (!isCurrent()) return const Failure(PermissionException());
 
     final path = picked.files.single.path;
     if (path == null) {
@@ -409,8 +428,10 @@ class ListActionsNotifier extends Notifier<void> {
 
     try {
       final content = await File(path).readAsString();
+      if (!isCurrent()) return const Failure(PermissionException());
       final json = jsonDecode(content) as Map<String, dynamic>;
-      return _repo.importFromJson(json);
+      final result = await repo.importFromJson(json);
+      return isCurrent() ? result : const Failure(PermissionException());
     } catch (_) {
       return const Failure(StorageException('Invalid JSON file'));
     }

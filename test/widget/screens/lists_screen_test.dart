@@ -1,4 +1,6 @@
 // ignore_for_file: invalid_use_of_internal_member
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,11 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/core/languages.dart';
+import 'package:vocab_kr/core/errors/failure.dart';
+import 'package:vocab_kr/data/seed/starter_seeder.dart';
+import 'package:vocab_kr/domain/entities/app_user.dart';
+import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
+import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart';
 import 'package:vocab_kr/presentation/providers/settings/create_list_pair_provider.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
@@ -21,14 +28,48 @@ import '../../helpers/pump_screen.dart';
 /// Lists screen against a REAL repository on in-memory drift: tiles render
 /// from the live stream, the FAB dialog creates and persists a list, tiles
 /// navigate to detail, and the free-plan quota path routes to /paywall.
+class _NoopSeeder implements StarterSeeder {
+  @override
+  Future<void> ensureSeededForPair(String source, String target) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PendingListRepository extends VocabularyRepositoryImpl {
+  _PendingListRepository(AppDatabase db, String ownerId)
+    : super(db.vocabularyListDao, db.conceptDao, FakeRemote(), ownerId, db);
+
+  Completer<void>? finishCreate;
+  bool committed = false;
+
+  @override
+  Future<Result<VocabularyList>> createList({
+    required String name,
+    String? description,
+    String langA = 'fr',
+    String langB = 'ko',
+  }) async {
+    final result = await super.createList(
+      name: name,
+      description: description,
+      langA: langA,
+      langB: langB,
+    );
+    committed = result.isSuccess;
+    await finishCreate?.future;
+    return result;
+  }
+}
 
 void main() {
   setUpAll(initTestLocalization);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   late AppDatabase db;
-  late VocabularyRepositoryImpl repo;
+  late _PendingListRepository repo;
   String? pushedRoute;
+  final activeOwner = StateProvider((_) => 'u');
+  const coveringRoute = Key('covering-route');
 
   Future<void> pump(
     WidgetTester tester, {
@@ -36,16 +77,12 @@ void main() {
     bool premium = true,
   }) async {
     pushedRoute = null;
+    late _PendingListRepository other;
     await tester.runAsync(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
-      repo = VocabularyRepositoryImpl(
-        db.vocabularyListDao,
-        db.conceptDao,
-        FakeRemote(),
-        'u',
-        db,
-      );
+      repo = _PendingListRepository(db, 'u');
+      other = _PendingListRepository(db, 'v');
       for (final name in seedLists) {
         await repo.createList(name: name);
       }
@@ -54,10 +91,26 @@ void main() {
       tester,
       screen: const ListsScreen(),
       overrides: [
-        vocabularyRepositoryProvider.overrideWithValue(repo),
+        currentUserProvider.overrideWith((ref) {
+          final id = ref.watch(activeOwner);
+          return AppUser(
+            id: id,
+            email: '',
+            username: id,
+            createdAt: DateTime(2026),
+          );
+        }),
+        vocabularyRepositoryProvider.overrideWith(
+          (ref) => ref.watch(activeOwner) == 'u' ? repo : other,
+        ),
         isPremiumProvider.overrideWithValue(premium),
+        starterSeederProvider.overrideWithValue(_NoopSeeder()),
       ],
       routes: [
+        GoRoute(
+          path: '/import',
+          builder: (_, _) => const Scaffold(key: coveringRoute),
+        ),
         for (final r in ['/lists/:id', '/paywall'])
           GoRoute(
             path: r,
@@ -106,6 +159,47 @@ void main() {
     expect(rows!.map((r) => r.name), contains('Voyage'));
     await unmountScreen(tester);
   });
+
+  for (final accountChanges in [false, true]) {
+    testWidgets(
+      'creation result belongs to its route and session ($accountChanges)',
+      (tester) async {
+        await pump(tester);
+        final context = tester.element(find.byType(ListsScreen));
+        final router = GoRouter.of(context);
+        final container = ProviderScope.containerOf(context);
+        final finish = repo.finishCreate = Completer<void>();
+        await tester.tap(byKey(WidgetKeys.listsFab));
+        await tester.pumpAndSettle();
+        await tester.enterText(byKey(WidgetKeys.listNameField), 'En attente');
+        await tester.tap(byKey(WidgetKeys.listNameConfirm));
+        await tester.pumpAndSettle();
+        expect(repo.committed, isTrue);
+
+        unawaited(router.push('/import'));
+        await tester.pumpAndSettle();
+        if (accountChanges) container.read(activeOwner.notifier).state = 'v';
+        finish.complete();
+        await tester.pumpAndSettle();
+        expect(find.byKey(coveringRoute), findsOneWidget);
+        expect(container.read(createListPairProvider), isNull);
+        final rows = await tester.runAsync(
+          () => db.vocabularyListDao.getUnsyncedLists(),
+        );
+        expect(rows!.single.ownerId, 'u');
+        expect(rows.single.name, 'En attente');
+
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(byKey(WidgetKeys.listNameConfirm), findsNothing);
+        expect(
+          container.read(createListPairProvider),
+          accountChanges ? isNull : ('fr', 'ko'),
+        );
+        await unmountScreen(tester);
+      },
+    );
+  }
 
   testWidgets('tapping a list tile navigates to its detail route', (
     tester,

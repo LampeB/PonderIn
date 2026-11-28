@@ -101,22 +101,21 @@ de contenu avant bêta pédagogique.
 
 - La suite hôte (unitaires, intégration Drift, widgets et seeds) est exécutée
   sur chaque push et pull request avec un seuil de couverture de **47,5 %**.
-- L'analyse Flutter est propre ; les **1 418 tests hôte passent**, avec **77,5 %**
+- L'analyse Flutter est propre ; les **1 465 tests hôte passent**, avec **77,9 %**
   de couverture sur le dernier lot du 28 novembre. Douze tests positifs du
   laboratoire sont exclus sans opt-in ; l'exécution diagnostic explicite
   réussit ses 25 tests ciblés. La sonde compilée en mode produit confirme le
   refus des diagnostics, même avec l'option fournie.
-- Sur `7221d63`, les sept checks du workflow PR, dont Android et le simulateur
-  iOS, sont verts. Le check obligatoire du push échoue sur un oracle de
-  reprise SQLite qui confond requête commencée et page confirmée. Le lot
-  courant vérifie le checkpoint durable avant réouverture ; son nouveau SHA
-  doit encore obtenir ses huit checks. Le pont utilise le NDK 28.2 de
+- Sur `1591c38`, les huit checks sont verts avec provenance vérifiée, dont le
+  push et les builds Android/iOS. La reprise SQLite vérifie le checkpoint
+  durable avant réouverture. Le nouveau lot doit obtenir ses propres checks,
+  notamment la compilation du prévol vocal iOS. Le pont utilise le NDK 28.2 de
   l'application. Le premier cycle a atteint son plafond de vingt passes sans
   convergence. Le 28 novembre, l'utilisateur autorise le cycle 2, avec vingt
   nouvelles passes au maximum,
   des relecteurs libres d'explorer et des correcteurs chargés de chercher la
-  cause, les cas voisins et les effets de leurs changements. Les six premières
-  passes y relèvent huit, quatre, huit, dix, huit puis neuf Important distincts, traités ensemble
+  cause, les cas voisins et les effets de leurs changements. Les sept premières
+  passes y relèvent huit, quatre, huit, dix, huit, neuf puis dix-neuf Important distincts, traités ensemble
   après chaque collecte des quatre verdicts. Les ponts TTS mobiles ont compilé
   sur Android/iOS ; le cache partagé publie atomiquement des clips vérifiés et
   se replie sur l'appareil après libération du lecteur défaillant. Les anciens
@@ -156,13 +155,26 @@ de contenu avant bêta pédagogique.
   lectures d'un nouveau quiz attendent la libération effective du micro.
   La reprise SQLite vérifie les pages durables plutôt qu'une avance temporelle
   supposée. Les neuf Important et leurs cas voisins sont livrés ensemble ;
-  la convergence reste à zéro et la prochaine passe est la septième.
+  la convergence reste à zéro. La septième passe regroupe les retours des
+  quatre profils puis protège aussi le seeding et la file audio par session.
+  Les mots partagent une projection réactive par liste et le plateau ne charge
+  plus le graphe de prérequis pour ses compteurs. La pratique libre respecte
+  ses origines de liste et distingue un historique inconnu d'une absence d'étude.
+  Paire et variantes jouables sont vérifiées au chargement ; les leçons relisent
+  prérequis et pool en transaction à chaque relance. NFC conserve l'équivalence
+  Unicode, les exceptions italiennes donnent `studi`/`mangi` sans casser `invii`,
+  et le rappel FSRS conserve la stabilité avec l'instant fourni. Les erreurs
+  matérielles vocales ne notent pas, et le refus de langue permet un secours
+  éligible après libération du micro. Le proxy valide le clip avant quota ;
+  une sonde SQL à deux connexions est ajoutée à la CI du bail seed. La prochaine
+  passe est la huitième ; aucune validation physique ou hébergée n'est déduite
+  de ces corrections et preuves hôte.
   Le sas exige deux revues propres sur le commit final ; les verdicts et les
   checks du candidat courant sont consignés dans la PR d'intégration.
 - La CI de PR vérifie également la compilation native Android, les frontières
   des fonctions cloud et leurs quotas sur PostgreSQL jetable ; l'audit de
   sécurité couvre tous les workflows et leurs actions épinglées par SHA.
-- La suite compte **1 418** tests hôte réussis lors de la dernière validation locale
+- La suite compte **1 465** tests hôte réussis lors de la dernière validation locale
   complète ; le nombre exact n'est pas un contrat et doit être vérifié par
   `flutter test`.
 - Les dix-sept suites SQL passent sous PostgreSQL 16.11 jetable avec les migrations
@@ -173,8 +185,10 @@ de contenu avant bêta pédagogique.
   mise à niveau d'un ancien 017. Le contrat
   Patrol exige 022, 023 et 025 et se ferme si une garde de référence ou d'écriture est
   désactivée, ou si un droit client de suppression physique est réintroduit.
-  Les dix tests Python E2E, le test Node de redirection TLS, trente-et-un tests Deno, vingt-six tests du bot,
-  cinq tests du déploiement et sept tests du garde Git passent dans le lot courant. Le bot refuse
+  Les dix tests Python E2E, quarante-six tests Deno et sept bundles gelés,
+  vingt-sept tests du bot, cinq tests du déploiement et quatorze tests du garde
+  Git passent dans le lot courant. La CI vérifie aussi le refus de redirection
+  TLS du publieur. Le bot refuse
   aussi une CI verte issue d'un
   autre workflow ou évaluée contre une autre base.
 - La règle anglaise `a/an` exclut les indénombrables. Décision utilisateur du

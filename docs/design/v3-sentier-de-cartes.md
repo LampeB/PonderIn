@@ -70,6 +70,10 @@ signifie pas que la définition de sortie de la boucle V0 complète est atteinte
   lorsque le quota local est atteint ; il ne ferme pas silencieusement la feuille.
   Ouvrir Ajouter pour une saisie manuelle n'observe pas toutes les variantes
   de la liste. Le contexte vérifie le compte et la paire du formulaire.
+  Le détail, l'aperçu et le laboratoire partagent une projection réactive de
+  concepts/variantes par liste, bornée au compte et à l'identité canonique.
+  Le défilement construit toujours les lignes à la demande ; une écriture
+  étrangère ne relance pas une requête distincte pour chaque mot monté.
 - Le bouton de pratique d'une leçon transmet sa règle exacte et sa paire au
   configurateur, qui les conserve dans le quiz. Une leçon française ne doit
   jamais basculer dans le curriculum coréen.
@@ -96,6 +100,10 @@ signifie pas que la définition de sortie de la boucle V0 complète est atteinte
   créer une première liste et ne produit pas des compteurs mots/listes à zéro.
   Le plateau et le chemin proposent sa relance ; les révisions dues confirmées
   et les entrées indépendantes restent utilisables pendant son indisponibilité.
+  Les compteurs de leçons attendent aussi catalogue et progression confirmés,
+  avec chargement, erreur et relance distincts d'un zéro. Le plateau lit ces
+  deux sources légères sans activer l'évaluation des prérequis ou des exercices.
+  L'entrée Leçons reste accessible pendant une panne de ses métriques.
 - Le configurateur de leçon signale le défilement dès l'ouverture lorsque son
   contenu déborde, y compris en paysage avec texte doublé. Le choix de quantité
   et le lancement restent accessibles dans les trois locales V0.

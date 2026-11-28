@@ -72,7 +72,8 @@ void main() {
           myListsProvider.overrideWith((ref) => Stream.value([])),
           quizAvailabilityProvider.overrideWith((ref, q) => Stream.value(0)),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
-          ruleStatusesProvider.overrideWith((ref, lang) async => []),
+          grammarRulesProvider.overrideWith((_, _) async => const []),
+          grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
           seedStarterListsProvider.overrideWith((ref) async {
             seededPairs.add(ref.watch(defaultPairProvider));
           }),
@@ -100,7 +101,8 @@ void main() {
           currentUserProvider.overrideWithValue(null),
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
-          ruleStatusesProvider.overrideWith((ref, lang) async => []),
+          grammarRulesProvider.overrideWith((_, _) async => const []),
+          grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
         ],
       );
       final sheets = [
@@ -179,7 +181,8 @@ void main() {
               ),
             ),
             myListsProvider.overrideWith((ref) => Stream.value([])),
-            ruleStatusesProvider.overrideWith((ref, lang) async => []),
+            grammarRulesProvider.overrideWith((_, _) async => const []),
+            grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
             progressDaoProvider.overrideWithValue(dao),
           ],
           routes: [
@@ -321,7 +324,8 @@ void main() {
           currentUserProvider.overrideWithValue(null),
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
-          ruleStatusesProvider.overrideWith((ref, lang) async => []),
+          grammarRulesProvider.overrideWith((_, _) async => const []),
+          grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
         ],
       );
       tester.view.physicalSize = const Size(960, 1704);

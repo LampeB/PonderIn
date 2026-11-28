@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import '../../core/languages.dart';
 import '../../core/utils/pcm_segmenter.dart';
 import 'stt_engine.dart';
 
@@ -32,6 +31,7 @@ abstract interface class CloudSpeechCapture {
 class ElevenLabsSttEngine implements SttEngine {
   ElevenLabsSttEngine(this._service);
 
+  static const _proxyLanguages = {'fr', 'en', 'ko'};
   final CloudSpeechCapture _service;
 
   @override
@@ -47,8 +47,7 @@ class ElevenLabsSttEngine implements SttEngine {
   bool get isReady => true;
 
   @override
-  bool supportsLanguage(String langCode) =>
-      Languages.supported.contains(langCode);
+  bool supportsLanguage(String langCode) => _proxyLanguages.contains(langCode);
 
   @override
   Future<void> prepare() async {}
@@ -59,20 +58,23 @@ class ElevenLabsSttEngine implements SttEngine {
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
-  }) => _service.startListening(
-    langCode: langCode,
-    promptHints: promptHints,
-    onSessionEnd: onSessionEnd,
-    onFinal: (text, _) => onHypothesis(
-      SttHypothesis(
-        engineId: id,
-        transcript: text,
-        candidates: [text],
-        confidence: 0.95,
-        isFinal: true,
-      ),
-    ),
-  );
+    void Function(SttSessionFailure)? onSessionFailure,
+  }) async =>
+      supportsLanguage(langCode) &&
+      await _service.startListening(
+        langCode: langCode,
+        promptHints: promptHints,
+        onSessionEnd: onSessionEnd,
+        onFinal: (text, _) => onHypothesis(
+          SttHypothesis(
+            engineId: id,
+            transcript: text,
+            candidates: [text],
+            confidence: 0.95,
+            isFinal: true,
+          ),
+        ),
+      );
 
   @override
   Future<SttHypothesis?> recognize(
@@ -80,6 +82,7 @@ class ElevenLabsSttEngine implements SttEngine {
     required String langCode,
     required List<String> promptHints,
   }) async {
+    if (!supportsLanguage(langCode)) return null;
     final text = await _service.transcribeSegment(
       pcm16: segment.bytes,
       langCode: langCode,

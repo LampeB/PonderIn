@@ -49,11 +49,17 @@ class FsrsCard {
     nextReview: nextReview ?? this.nextReview,
   );
 
-  double get retrievability {
+  double get retrievability => _retrievability(_elapsedDaysAt(DateTime.now()));
+
+  int _elapsedDaysAt(DateTime now) =>
+      max(0, now.difference(lastReview ?? now).inDays);
+
+  double _retrievability(int elapsedDays) {
     if (state == CardState.newCard || stability == 0) return 0;
-    final t = (DateTime.now().difference(lastReview ?? DateTime.now()).inDays)
-        .toDouble();
-    return pow(1 + AppFsrs.factor * t / stability, AppFsrs.decay).toDouble();
+    return pow(
+      1 + AppFsrs.factor * elapsedDays / stability,
+      AppFsrs.decay,
+    ).toDouble();
   }
 }
 
@@ -88,9 +94,7 @@ abstract final class AppFsrs {
 
   static FsrsCard schedule(FsrsCard rawCard, FsrsRating rating, DateTime now) {
     final card = _sanitize(rawCard);
-    final elapsed = card.lastReview != null
-        ? now.difference(card.lastReview!).inDays
-        : 0;
+    final elapsed = card._elapsedDaysAt(now);
 
     return switch (card.state) {
       CardState.newCard => _scheduleNew(card, rating, now, elapsed),
@@ -181,7 +185,7 @@ abstract final class AppFsrs {
     DateTime now,
     int elapsed,
   ) {
-    final r = card.retrievability;
+    final r = card._retrievability(elapsed);
     final (s, lapses) = switch (rating) {
       FsrsRating.again => (
         _forgetStability(card.difficulty, card.stability, r),
@@ -260,13 +264,14 @@ abstract final class AppFsrs {
   ) {
     final hardPenalty = rating == FsrsRating.hard ? w[15] : 1;
     final easyBonus = rating == FsrsRating.easy ? w[16] : 1;
-    return s *
-        (exp(w[8]) *
-            (11 - d) *
-            pow(s, -w[9]) *
-            (exp((1 - r) * w[10]) - 1) *
-            hardPenalty *
-            easyBonus);
+    final gain =
+        exp(w[8]) *
+        (11 - d) *
+        pow(s, -w[9]) *
+        (exp((1 - r) * w[10]) - 1) *
+        hardPenalty *
+        easyBonus;
+    return s * (1 + gain);
   }
 
   static double _forgetStability(double d, double s, double r) {

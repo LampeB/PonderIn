@@ -47,6 +47,7 @@ class _FakeEngine implements SttEngine {
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
+    void Function(SttSessionFailure)? onSessionFailure,
   }) async {
     started = true;
     startCalls++;
@@ -237,6 +238,28 @@ void main() {
         expect(outcome.matched, isFalse);
         expect(outcome.bestTranscript, isNull);
         expect(outcome.hadRealSession, isTrue);
+      },
+    );
+
+    test(
+      'a matching partial wins vocabulary and stays provisional in grammar',
+      () async {
+        for (final grammar in [false, true]) {
+          final system = _FakeEngine('system', languages: {'ko'});
+          final result = SttRace([system]).run(
+            langCode: 'ko',
+            acceptedAnswers: ['사과가'],
+            preserveGrammar: grammar,
+            restartOnSessionEnd: false,
+          );
+          await _pump();
+          system.emit('사과가', isFinal: false);
+          if (grammar) system.endSession();
+          final outcome = await result;
+          expect(outcome.matched, !grammar);
+          expect(outcome.bestTranscript, grammar ? isNull : '사과가');
+          expect(outcome.captureInterrupted, isFalse);
+        }
       },
     );
 

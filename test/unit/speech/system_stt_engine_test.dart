@@ -32,7 +32,8 @@ class _FakeSystemCapture implements SystemSpeechCapture {
   }
 
   @override
-  Future<bool> supportsOnDeviceRecognition() async => supportsLocal;
+  Future<bool> supportsOnDeviceRecognition({String? langCode}) async =>
+      supportsLocal;
 
   @override
   Future<bool> startListening({
@@ -40,6 +41,7 @@ class _FakeSystemCapture implements SystemSpeechCapture {
     bool onDevice = false,
     required void Function(String primary, List<String> candidates) onResult,
     void Function(String primary, List<String> candidates)? onPartial,
+    void Function(String message)? onSessionFailure,
   }) async {
     language = langCode;
     this.onDevice = onDevice;

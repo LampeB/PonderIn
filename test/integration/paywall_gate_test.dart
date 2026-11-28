@@ -3,10 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/config/app_config.dart';
 import 'package:vocab_kr/core/errors/app_exception.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
+import 'package:vocab_kr/data/seed/starter_seeder.dart';
+import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/concept.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import 'package:vocab_kr/domain/repositories/vocabulary_repository.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
 
 final _now = DateTime(2026, 7, 2);
@@ -69,6 +72,13 @@ class _FakeRepo implements VocabularyRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _NoopSeeder implements StarterSeeder {
+  @override
+  Future<void> ensureSeededForPair(String source, String target) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Builds a container wired for the paywall gate. [existingLists] feeds the
 /// list-count check; [listWordCount] feeds the words-per-list check.
 Future<(ProviderContainer, _FakeRepo)> _harness({
@@ -81,6 +91,10 @@ Future<(ProviderContainer, _FakeRepo)> _harness({
     overrides: [
       isPremiumProvider.overrideWithValue(premium),
       vocabularyRepositoryProvider.overrideWithValue(repo),
+      currentUserProvider.overrideWithValue(
+        AppUser(id: 'u', email: '', username: 'u', createdAt: _now),
+      ),
+      starterSeederProvider.overrideWithValue(_NoopSeeder()),
       myListsProvider.overrideWith(
         (ref) =>
             Stream.value(List.generate(existingLists, (i) => _list(id: 'l$i'))),
@@ -129,6 +143,10 @@ void main() {
         overrides: [
           isPremiumProvider.overrideWithValue(false),
           vocabularyRepositoryProvider.overrideWithValue(repo),
+          currentUserProvider.overrideWithValue(
+            AppUser(id: 'u', email: '', username: 'u', createdAt: _now),
+          ),
+          starterSeederProvider.overrideWithValue(_NoopSeeder()),
           myListsProvider.overrideWith(
             (ref) => Stream.value([
               // 6 seeded lists + 2 user lists: still under the 3-user-list cap.

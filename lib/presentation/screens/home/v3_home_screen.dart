@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +15,8 @@ import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/v3_pond.dart';
 import '../../widgets/scroll_affordance.dart';
 import '../../widgets/free_practice_sheet.dart';
+
+typedef _LessonCounts = ({int read, int remaining, int total});
 
 /// V3's signed-in landing surface: a dark-water plateau of independent
 /// choices. The visual stack is a daily-work object; the curriculum itself is
@@ -37,8 +37,29 @@ class V3HomeScreen extends ConsumerWidget {
     final lists = ref.watch(myListsProvider);
     final dueProvider = dueCountForPairProvider(pair);
     final due = ref.watch(dueProvider);
-    final rules =
-        ref.watch(ruleStatusesProvider(pair.$2)).valueOrNull ?? const [];
+    final rules = ref.watch(grammarRulesProvider(pair.$2));
+    final progress = ref.watch(grammarProgressProvider);
+    final AsyncValue<_LessonCounts> lessons;
+    if (!rules.isLoading && rules.hasError) {
+      lessons = AsyncError(rules.error!, rules.stackTrace ?? StackTrace.empty);
+    } else if (!progress.isLoading && progress.hasError) {
+      lessons = AsyncError(
+        progress.error!,
+        progress.stackTrace ?? StackTrace.empty,
+      );
+    } else if (rules.isLoading || progress.isLoading) {
+      lessons = const AsyncLoading();
+    } else {
+      final items = rules.requireValue;
+      final mastered = items
+          .where((rule) => progress.requireValue[rule.id]?.mastered == true)
+          .length;
+      lessons = AsyncData((
+        read: mastered,
+        remaining: items.length - mastered,
+        total: items.length,
+      ));
+    }
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenHome),
@@ -55,7 +76,13 @@ class V3HomeScreen extends ConsumerWidget {
               onRetryDue: () => ref.invalidate(dueProvider),
               lists: lists,
               onRetryLists: () => ref.invalidate(myListsProvider),
-              rules: rules,
+              lessons: lessons,
+              onRetryLessons: () {
+                if (rules.hasError) {
+                  ref.invalidate(grammarRulesProvider(pair.$2));
+                }
+                if (progress.hasError) ref.invalidate(grammarProgressProvider);
+              },
               onPairTap: () => _showPairPicker(context, ref, pair),
             ),
           ),
@@ -129,7 +156,8 @@ class _V3HomeBody extends StatelessWidget {
     required this.onRetryDue,
     required this.lists,
     required this.onRetryLists,
-    required this.rules,
+    required this.lessons,
+    required this.onRetryLessons,
     required this.onPairTap,
   });
 
@@ -140,7 +168,8 @@ class _V3HomeBody extends StatelessWidget {
   final VoidCallback onRetryDue;
   final AsyncValue<List<VocabularyList>> lists;
   final VoidCallback onRetryLists;
-  final List<RuleStatus> rules;
+  final AsyncValue<_LessonCounts> lessons;
+  final VoidCallback onRetryLessons;
   final VoidCallback onPairTap;
 
   @override
@@ -159,10 +188,9 @@ class _V3HomeBody extends StatelessWidget {
       0,
       (sum, list) => sum + list.wordCount,
     );
-    final lessonsRead = rules
-        .where((status) => status.availability == RuleAvailability.mastered)
-        .length;
-    final lessonsRemaining = math.max(0, rules.length - lessonsRead);
+    final lessonCounts = lessons.isLoading ? null : lessons.asData?.value;
+    final lessonsRead = lessonCounts?.read;
+    final lessonsRemaining = lessonCounts?.remaining;
     final dueCount = due.isLoading ? null : due.asData?.value;
     final hasDue = dueCount != null && dueCount > 0;
     final nextTitle = switch (dueCount) {
@@ -245,8 +273,26 @@ class _V3HomeBody extends StatelessWidget {
             remainingLessons: lessonsRemaining,
             firstList: firstList,
             listState: listState,
-            rules: rules,
+            ruleCount: lessonCounts?.total,
           ),
+          if (lessonCounts == null) ...[
+            const SizedBox(height: 8),
+            Text(
+              (lessons.isLoading ? 'v3.lessons_loading' : 'v3.lessons_error')
+                  .tr(),
+              style: const TextStyle(color: V3Colors.light70),
+            ),
+            if (!lessons.isLoading && lessons.hasError)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  key: const ValueKey(WidgetKeys.homeLessonsRetry),
+                  style: TextButton.styleFrom(foregroundColor: V3Colors.amber),
+                  onPressed: onRetryLessons,
+                  child: Text('common.retry'.tr()),
+                ),
+              ),
+          ],
           const SizedBox(height: 10),
           _MetricGrid(
             due: dueCount,
@@ -468,12 +514,12 @@ class _PathEntry extends StatelessWidget {
     required this.remainingLessons,
     required this.firstList,
     required this.listState,
-    required this.rules,
+    required this.ruleCount,
   });
-  final int remainingLessons;
+  final int? remainingLessons;
   final VocabularyList? firstList;
   final String? listState;
-  final List<RuleStatus> rules;
+  final int? ruleCount;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -504,9 +550,11 @@ class _PathEntry extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'v3.lessons_remaining'.tr(
-                      namedArgs: {'count': '$remainingLessons'},
-                    ),
+                    remainingLessons == null
+                        ? 'v3.see_lessons'.tr()
+                        : 'v3.lessons_remaining'.tr(
+                            namedArgs: {'count': '$remainingLessons'},
+                          ),
                     textAlign: TextAlign.end,
                     style: AppTextStyles.mono(
                       11,
@@ -609,10 +657,10 @@ class _PathEntry extends StatelessWidget {
             ),
             const SizedBox(height: 7),
             _SheetChoice(
-              label: rules.isEmpty
+              label: ruleCount == null || ruleCount == 0
                   ? 'v3.see_lessons'.tr()
                   : 'v3.see_lessons_count'.tr(
-                      namedArgs: {'count': '${rules.length}'},
+                      namedArgs: {'count': '$ruleCount'},
                     ),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -635,8 +683,8 @@ class _MetricGrid extends StatelessWidget {
     required this.listCount,
   });
   final int? due;
-  final int readLessons;
-  final int remainingLessons;
+  final int? readLessons;
+  final int? remainingLessons;
   final int? totalWords;
   final int? listCount;
 
@@ -660,9 +708,11 @@ class _MetricGrid extends StatelessWidget {
           amber: count != null && count > 0,
         ),
         _Metric(
-          value: '$readLessons',
+          value: readLessons?.toString() ?? '—',
           title: 'v3.lessons_read'.tr(),
-          meta: 'v3.to_discover'.tr(namedArgs: {'count': '$remainingLessons'}),
+          meta: remainingLessons == null
+              ? null
+              : 'v3.to_discover'.tr(namedArgs: {'count': '$remainingLessons'}),
         ),
         _Metric(
           value: totalWords?.toString() ?? '—',

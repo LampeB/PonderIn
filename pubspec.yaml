@@ -56,6 +56,7 @@ dependencies:
 
   # String fuzzy matching
   string_similarity: ^2.0.0
+  unorm_dart: ^0.3.4
 
   # Prefs + UUIDs
   shared_preferences: ^2.3.5

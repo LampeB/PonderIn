@@ -146,12 +146,20 @@ technique, pas une absence de réponse. La course en est informée, demande
 la fermeture confirmée et termine sans notation ; une fermeture volontaire
 ne déclenche pas ce faux échec. Le nettoyage en attente reste partagé pour
 empêcher une nouvelle capture avant la libération native.
+Le reconnaisseur système signale aussi ses erreurs matérielles comme des
+interruptions techniques. Une partielle non validée suivie d'`error_3` ne
+devient pas une mauvaise réponse après fermeture. Les fins ordinaires et
+`error_no_match` gardent leur comportement ; une partielle valide peut gagner
+en vocabulaire, tandis qu'une partielle seule ne note pas la grammaire.
 Les lectures du quiz, y compris le premier prompt facultatif d'un nouveau
 quiz, consultent aussi les contrôleurs micro déjà instanciés. Elles rejoignent
 un arrêt en attente et ne démarrent pas si une capture possède encore le
 micro ; cette garde ne crée pas de recorder pour Cartes/Écrire et n'arrête
 pas une écoute active d'une autre route. Une lecture requise conserve son
 parcours d'erreur récupérable ; une lecture facultative peut rester muette.
+La récupération d'un clip en échec utilise aussi la confirmation d'arrêt
+bornée existante. Un refus ou une expiration reste sans erreur non gérée en
+lecture facultative ; la synthèse de secours attend la libération confirmée.
 La preuve de fin inattendue porte sur le flux public du port PCM. Dans
 `record` 7.1.1, les erreurs sont propagées, mais la fermeture spontanée de
 son flux plateforme interne n'est pas relayée comme `onDone` par son wrapper
@@ -161,6 +169,14 @@ Chaque tour attend la restauration du mode STT et garde ce mode pour les
 nouvelles tentatives. Le premier essai et chaque relance attendent la
 sélection des moteurs disponibles et la vérification du microphone avant
 le compte à rebours et le signal d'ouverture.
+Sur iOS, le prévol du reconnaisseur embarqué porte sur la locale de la réponse,
+comme son démarrage. Après refus de démarrage, Voix/Course peut choisir un
+autre moteur éligible seulement après libération du précédent. Sans réseau,
+aucun secours cloud n'est choisi. Android conserve son API globale de
+disponibilité sur 31/32 et traite les refus de langue au démarrage ; aucune
+requête de capacité API 33 n'est ajoutée à ces versions.
+[Contrat Apple](https://developer.apple.com/documentation/speech/sfspeechrecognizer),
+[contrat Android](https://developer.android.com/reference/android/speech/SpeechRecognizer).
 Un échec de lecture de la connectivité conserve les moteurs locaux éligibles
 sans lancer de moteur cloud ; le mode Système ne dépend pas de cette lecture.
 Une exception de permission ou de préparation, y compris pendant la première

@@ -127,6 +127,98 @@ void main() {
   );
 
   test(
+    'three Good ratings keep the learned interval on SQLite readback',
+    () async {
+      await setup();
+      final original = (await progressRepo.getProgress(
+        variantId: frVariantId,
+        direction: QuizDirection.frToKo,
+      )).valueOrNull!;
+      final submit = SubmitAnswerUseCase(progressRepo);
+      VariantProgressTableData? previous;
+      for (var reps = 1; reps <= 3; reps++) {
+        final result = (await submit(
+          progress: original,
+          rating: FsrsRating.good,
+        )).valueOrNull!;
+        final saved = (await db.progressDao.getById(result.id))!;
+        expect(saved.reps, reps);
+        expect(saved.timesShown, reps);
+        expect(saved.timesCorrect, reps);
+        expect(saved.elapsedDays, 0);
+        expect(saved.stability, closeTo(result.stability, 1e-9));
+        expect(
+          saved.lastReview!.difference(result.lastReview!).abs(),
+          lessThan(const Duration(seconds: 1)),
+        );
+        expect(
+          saved.nextReview,
+          saved.lastReview!.add(Duration(days: saved.scheduledDays)),
+        );
+        if (reps == 3) {
+          expect(saved.state, CardState.review.name);
+          expect(saved.stability, previous!.stability);
+          expect(saved.scheduledDays, previous.scheduledDays);
+          expect(saved.scheduledDays, greaterThan(1));
+        }
+        previous = saved;
+      }
+    },
+  );
+
+  test(
+    'a Good rating recovers a persisted review card with zero stability',
+    () async {
+      await setup();
+      final original = (await progressRepo.getProgress(
+        variantId: frVariantId,
+        direction: QuizDirection.frToKo,
+      )).valueOrNull!;
+      final lastReview = DateTime.now().subtract(const Duration(minutes: 10));
+      final written = await progressRepo.updateProgress(
+        original.copyWith(
+          stability: 0,
+          difficulty: 4.2,
+          state: CardState.review,
+          reps: 8,
+          lapses: 1,
+          timesShown: 8,
+          timesCorrect: 7,
+          scheduledDays: 1,
+          lastReview: lastReview,
+          nextReview: lastReview.add(const Duration(days: 1)),
+        ),
+      );
+      expect(written.isSuccess, isTrue);
+      final persisted = (await db.progressDao.getById(original.id))!;
+      expect(persisted.state, CardState.review.name);
+      expect(persisted.stability, 0);
+
+      final restored = (await progressRepo.getProgress(
+        variantId: frVariantId,
+        direction: QuizDirection.frToKo,
+      )).valueOrNull!;
+      final result = await SubmitAnswerUseCase(progressRepo)(
+        progress: restored,
+        rating: FsrsRating.good,
+      );
+      expect(result.isSuccess, isTrue);
+
+      final saved = (await db.progressDao.getById(original.id))!;
+      expect(saved.stability, AppFsrs.initialStability);
+      expect(saved.difficulty, inInclusiveRange(1.0, 10.0));
+      expect(saved.state, CardState.review.name);
+      expect(saved.reps, persisted.reps + 1);
+      expect(saved.lapses, persisted.lapses);
+      expect(saved.timesShown, persisted.timesShown + 1);
+      expect(saved.timesCorrect, persisted.timesCorrect + 1);
+      expect(saved.scheduledDays, 1);
+      expect(saved.lastReview!.isAfter(persisted.lastReview!), isTrue);
+      expect(saved.nextReview, saved.lastReview!.add(const Duration(days: 1)));
+    },
+  );
+
+  test(
     'simultaneous ratings of the same card both reach the durable row',
     () async {
       await setup();

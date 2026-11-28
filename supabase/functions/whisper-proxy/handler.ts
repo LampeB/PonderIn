@@ -37,6 +37,32 @@ export async function handleTranscription(req: Request): Promise<Response> {
   } catch {
     return invalidRequest();
   }
+  const { audio_base64, language, expected_word } = body;
+  if (typeof audio_base64 !== "string" || audio_base64.length === 0) {
+    return Response.json(
+      { error: "Missing audio" },
+      { status: 400, headers: corsHeaders },
+    );
+  }
+  if (audio_base64.length > maxAudioBase64Chars) {
+    return Response.json(
+      { error: "Audio clip is too large" },
+      { status: 413, headers: corsHeaders },
+    );
+  }
+  if (typeof language !== "string" || !supportedLanguages.has(language)) {
+    return Response.json(
+      { error: "Unsupported language" },
+      { status: 400, headers: corsHeaders },
+    );
+  }
+  let binary: Uint8Array;
+  try {
+    binary = decodeSpeechAudio(audio_base64);
+  } catch {
+    return invalidRequest();
+  }
+  // Validate format and duration before spending the shared speech quota.
   const permit = await acquireProviderPermit(req, "cloud_stt");
   const quota = permit.status;
   if (quota !== "allowed") {
@@ -66,27 +92,6 @@ export async function handleTranscription(req: Request): Promise<Response> {
       );
     }
 
-    const { audio_base64, language, expected_word } = body;
-    if (typeof audio_base64 !== "string" || audio_base64.length === 0) {
-      return Response.json(
-        { error: "Missing audio" },
-        { status: 400, headers: corsHeaders },
-      );
-    }
-    if (audio_base64.length > maxAudioBase64Chars) {
-      return Response.json(
-        { error: "Audio clip is too large" },
-        { status: 413, headers: corsHeaders },
-      );
-    }
-    if (typeof language !== "string" || !supportedLanguages.has(language)) {
-      return Response.json(
-        { error: "Unsupported language" },
-        { status: 400, headers: corsHeaders },
-      );
-    }
-
-    const binary = decodeSpeechAudio(audio_base64);
     const formData = new FormData();
     formData.append(
       "file",

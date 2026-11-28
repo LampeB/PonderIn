@@ -21,6 +21,7 @@ import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
 import 'package:vocab_kr/core/grammar/rule_mastery.dart';
 import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
+import 'package:vocab_kr/core/utils/list_mastery.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/sync/push_sync.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
@@ -209,6 +210,20 @@ void main() {
     DrillWord(word: '커피', category: 'nom'),
     DrillWord(word: '밥', category: 'nom'),
   ];
+  const frenchVerbs = [
+    DrillWord(word: 'travailler', category: 'verbe'),
+    DrillWord(word: 'parler', category: 'verbe'),
+    DrillWord(word: 'écouter', category: 'verbe'),
+    DrillWord(word: 'regarder', category: 'verbe'),
+    DrillWord(word: 'manger', category: 'verbe'),
+  ];
+  const frenchFoods = [
+    DrillWord(word: 'eau', category: 'nom', tags: ['f']),
+    DrillWord(word: 'pomme', category: 'nom', tags: ['f']),
+    DrillWord(word: 'pain', category: 'nom', tags: ['m']),
+    DrillWord(word: 'riz', category: 'nom', tags: ['m']),
+    DrillWord(word: 'soupe', category: 'nom', tags: ['f']),
+  ];
 
   ProviderContainer makeContainer({
     List<Override> overrides = const [],
@@ -220,32 +235,40 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
         if (!useCatalog)
-          ruleDrillWordsProvider.overrideWith(
-            (ref, key) async => switch (key) {
-              (ruleId: 'fr-articles-le-la', targetLang: 'fr') => const [
-                DrillWord(word: 'eau', category: 'nom', tags: ['f']),
-              ],
-              (ruleId: 'fr-negation-ne-pas', targetLang: 'fr') => const [
-                DrillWord(word: 'travailler', category: 'verbe'),
-              ],
-              (ruleId: 'fr-present-er', targetLang: 'fr') => const [
-                DrillWord(word: 'travailler', category: 'verbe'),
-              ],
-              (ruleId: 'en-negation-dont', targetLang: 'en') => const [
-                DrillWord(word: 'to work', category: 'verbe'),
-              ],
-              (ruleId: 'en-plural-s-es', targetLang: 'en') => [
-                const DrillWord(word: 'water', category: 'nom'),
-                const DrillWord(word: 'coffee', category: 'nom'),
-                const DrillWord(word: 'milk', category: 'nom'),
-                const DrillWord(word: 'bread', category: 'nom'),
-                catalogKimchi,
-              ],
-              (ruleId: _, targetLang: 'fr') => const [
-                DrillWord(word: 'pomme', category: 'nom'),
-              ],
-              _ => words,
-            },
+          grammarQuizPreparationProvider.overrideWithValue(
+            (rule, _, targetLang) async => (
+              prerequisites: (
+                progress: {
+                  for (final token in rule.prerequisiteLists)
+                    token: const PrerequisiteProgress(known: 5, total: 5),
+                },
+                names: const <String, String>{},
+                listIds: const <String, String>{},
+              ),
+              words: switch ((ruleId: rule.id, targetLang: targetLang)) {
+                (
+                  ruleId: 'fr-negation-ne-pas' || 'fr-present-er',
+                  targetLang: 'fr',
+                ) =>
+                  frenchVerbs,
+                (ruleId: 'en-negation-dont', targetLang: 'en') => const [
+                  DrillWord(word: 'to work', category: 'verbe'),
+                  DrillWord(word: 'to speak', category: 'verbe'),
+                  DrillWord(word: 'to listen', category: 'verbe'),
+                  DrillWord(word: 'to watch', category: 'verbe'),
+                  DrillWord(word: 'to eat', category: 'verbe'),
+                ],
+                (ruleId: 'en-plural-s-es', targetLang: 'en') => [
+                  const DrillWord(word: 'water', category: 'nom'),
+                  const DrillWord(word: 'coffee', category: 'nom'),
+                  const DrillWord(word: 'milk', category: 'nom'),
+                  const DrillWord(word: 'bread', category: 'nom'),
+                  catalogKimchi,
+                ],
+                (ruleId: _, targetLang: 'fr') => frenchFoods,
+                _ => words,
+              },
+            ),
           ),
         if (account == null)
           currentUserProvider.overrideWithValue(
@@ -497,7 +520,7 @@ void main() {
   );
 
   test(
-    'quiz holds a delayed catalog pool until load and releases it while playing',
+    'quiz waits for the catalog snapshot without opening live subscriptions',
     () async {
       final session = await masterCatalog('en', 'ko');
       final quiz = session.listen(_quiz, (_, _) {});
@@ -512,7 +535,8 @@ void main() {
       await sql.started.future.timeout(const Duration(seconds: 3));
       await session.pump();
       expect(quiz.read().isLoading, isTrue);
-      expect(session.exists(drillWordsProvider('ko')), isTrue);
+      expect(session.exists(drillWordsProvider('ko')), isFalse);
+      expect(session.exists(grammarPrerequisitesProvider('ko')), isFalse);
       held.complete();
       await loading.timeout(const Duration(seconds: 3));
       expect(quiz.read().isLoading, isFalse);
@@ -526,6 +550,191 @@ void main() {
       expect(quiz.read().cards, hasLength(3));
     },
   );
+
+  test(
+    'restarting checks the current number of eligible French nouns',
+    () async {
+      const ruleId = 'fr-articles-le-la';
+      final session = await masterCatalog('ko', 'fr');
+      final statuses = ruleStatusesProvider('fr');
+      final lesson = session.listen(statuses, (_, _) {});
+      addTearDown(lesson.close);
+      final status = (await session.read(
+        statuses.future,
+      )).singleWhere((s) => s.rule.id == ruleId);
+      final foodId = status.prereqListIds['starter-food']!;
+      final food = await db.conceptDao.getConceptsByList(foodId);
+      final variants = await db.conceptDao.getVariantsByConceptIds(
+        food.map((row) => row.id).toList(),
+        'fr',
+      );
+      final prepare = session.read(grammarQuizPreparationProvider);
+      final module = (await session.read(grammarModuleProvider('fr').future))!;
+      final generator = GrammarDrillGenerator(module);
+      final initial = await prepare(status.rule, 'u', 'fr');
+      final otherNames = generator
+          .eligibleWords(status.rule, initial.words)
+          .where((word) => word.word != 'eau')
+          .take(4)
+          .map((word) => word.word)
+          .toSet();
+      expect(otherNames, hasLength(4));
+
+      Future<void> removeGenderExcept(Set<String> remaining) =>
+          (db.update(db.wordVariantsTable)..where(
+                (v) => v.id.isIn(
+                  variants
+                      .where((w) => !remaining.contains(w.word))
+                      .map((w) => w.id),
+                ),
+              ))
+              .write(
+                const WordVariantsTableCompanion(contextTags: Value('[]')),
+              );
+
+      await removeGenderExcept({'eau', ...otherNames});
+      final quiz = session.listen(_quiz, (_, _) {});
+      addTearDown(quiz.close);
+      final notifier = session.read(_quiz.notifier);
+      const selected = QuizArgs(
+        source: QuizSource.grammar,
+        ruleId: ruleId,
+        mode: QuizMode.typing,
+        direction: QuizDirectionChoice.frToKo,
+        cardLimit: 10,
+        langA: 'ko',
+        langB: 'fr',
+      );
+      expect(
+        generator.eligibleWords(
+          status.rule,
+          (await prepare(status.rule, 'u', 'fr')).words,
+        ),
+        hasLength(5),
+      );
+      await notifier.loadCards(selected);
+      expect(quiz.read().cards, hasLength(10));
+
+      await removeGenderExcept({'eau'});
+      await notifier.loadCards(selected);
+      expect(quiz.read().isGrammarBlocked, isTrue);
+      expect(quiz.read().grammarPrerequisiteListId, foodId);
+      expect(quiz.read().cards, isEmpty);
+      expect(quiz.read().isComplete, isFalse);
+      notifier.submitTextAnswer("l'eau");
+      expect(await db.grammarProgressDao.get('u', ruleId), isNull);
+      expect(await db.reviewEventDao.getByUser('u'), isEmpty);
+
+      final (:words, :prerequisites) = await prepare(status.rule, 'u', 'fr');
+      expect(generator.eligibleWords(status.rule, words).map((w) => w.word), [
+        'eau',
+      ]);
+      expect(grammarPrerequisitesAreKnown(status.rule, prerequisites), isTrue);
+    },
+  );
+
+  test(
+    'a direct a/an relaunch also checks both current prerequisite lists',
+    () async {
+      const ruleId = 'en-articles-a-an';
+      final session = await masterCatalog('fr', 'en');
+      final statuses = ruleStatusesProvider('en');
+      final lesson = session.listen(statuses, (_, _) {});
+      addTearDown(lesson.close);
+      final status = (await session.read(
+        statuses.future,
+      )).singleWhere((s) => s.rule.id == ruleId);
+      expect(status.rule.prerequisiteLists, [
+        'starter-food',
+        'starter-greetings',
+      ]);
+      expect(status.rule.minKnownWords, {'nom': 5});
+      final module = (await session.read(grammarModuleProvider('en').future))!;
+      final generator = GrammarDrillGenerator(module);
+      final prepare = session.read(grammarQuizPreparationProvider);
+      final initial = await prepare(status.rule, 'u', 'en');
+      expect(
+        generator
+            .eligibleWords(status.rule, initial.words)
+            .where((word) => word.category == 'nom'),
+        hasLength(7),
+      );
+
+      final quiz = session.listen(_quiz, (_, _) {});
+      addTearDown(quiz.close);
+      final notifier = session.read(_quiz.notifier);
+      const selected = QuizArgs(
+        source: QuizSource.grammar,
+        ruleId: ruleId,
+        mode: QuizMode.typing,
+        direction: QuizDirectionChoice.frToKo,
+        cardLimit: 10,
+        langB: 'en',
+      );
+      await notifier.loadCards(selected);
+      expect(quiz.read().cards, hasLength(10));
+
+      final greetingsId = status.prereqListIds['starter-greetings']!;
+      final now = DateTime(2026);
+      await db.batch((batch) {
+        for (var i = 0; i < status.prereqTotals['starter-greetings']!; i++) {
+          final id = 'new-greeting-$i';
+          batch.insert(
+            db.conceptsTable,
+            ConceptsTableCompanion.insert(
+              id: id,
+              listId: greetingsId,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          batch.insert(
+            db.wordVariantsTable,
+            WordVariantsTableCompanion.insert(
+              id: '$id-en',
+              conceptId: id,
+              langCode: 'en',
+              word: 'Greeting $i',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+        }
+      });
+      await notifier.loadCards(selected);
+      expect(quiz.read().isGrammarBlocked, isTrue);
+      expect(quiz.read().grammarPrerequisiteListId, greetingsId);
+      expect(quiz.read().cards, isEmpty);
+      final (:words, :prerequisites) = await prepare(status.rule, 'u', 'en');
+      expect(prerequisites.progress['starter-greetings']!.fraction, 0.5);
+      expect(grammarPrerequisitesAreKnown(status.rule, prerequisites), isFalse);
+      expect(generator.canGenerate(status.rule, words), isTrue);
+    },
+  );
+
+  void moveToExercise(
+    ProviderSubscription<QuizState> sub,
+    QuizNotifier notifier,
+    String word, {
+    String? person,
+  }) {
+    final state = sub.read();
+    final index = state.cards.indexWhere(
+      (card) =>
+          !card.isRequeue &&
+          card.grammarAudioPrompt?.word == word &&
+          (person == null || card.progress.variantId.endsWith('|$person')),
+      state.currentIndex,
+    );
+    expect(
+      index,
+      isNonNegative,
+      reason: 'The deck must exercise $word $person',
+    );
+    while (sub.read().currentIndex < index) {
+      notifier.skipCurrentCard();
+    }
+  }
 
   Future<void> gradeCatalogAnswers(
     ProviderContainer session, {
@@ -555,16 +764,7 @@ void main() {
               langB: targetLang,
             ),
           );
-          final index = sub.read().cards.indexWhere(
-            (card) =>
-                card.grammarAudioPrompt?.word == word &&
-                (person == null ||
-                    card.progress.variantId.endsWith('|$person')),
-          );
-          expect(index, isNonNegative, reason: '$ruleId must exercise $word');
-          for (var i = 0; i < index; i++) {
-            notifier.skipCurrentCard();
-          }
+          moveToExercise(sub, notifier, word, person: person);
           if (mode == QuizMode.voice) {
             notifier.submitVoiceAnswer('$answer.', isDrivingMode: true);
           } else {
@@ -817,6 +1017,19 @@ void main() {
     );
   });
 
+  test('Italian catalog present grades studi for studiare in p2sg', () async {
+    final session = await masterCatalog('fr', 'it');
+    await gradeCatalogAnswers(
+      session,
+      ruleId: 'it-present-indicative',
+      targetLang: 'it',
+      persons: const {'studiare': 'p2sg'},
+      cases: const {
+        'studiare': {'studi': true, 'studii': false, 'studia': false},
+      },
+    );
+  });
+
   test(
     'German catalog present grades the taught subject and verb order',
     () async {
@@ -867,11 +1080,12 @@ void main() {
     },
   );
 
-  test('a rejected grammar words provider settles the loading state', () async {
+  test('a rejected grammar snapshot settles the loading state', () async {
     final session = makeContainer(
+      useCatalog: true,
       overrides: [
-        ruleDrillWordsProvider.overrideWith(
-          (_, _) async => throw StateError('Could not read grammar words'),
+        grammarQuizPreparationProvider.overrideWithValue(
+          (_, _, _) async => throw StateError('Could not read grammar words'),
         ),
       ],
     );
@@ -931,15 +1145,17 @@ void main() {
             ruleId: ruleId,
             mode: QuizMode.typing,
             direction: QuizDirectionChoice.frToKo,
-            cardLimit: 3,
+            cardLimit: 45,
             langA: 'ko',
             langB: 'fr',
           ),
         );
+        moveToExercise(sub, notifier, 'travailler', person: 'p1sg');
         expect(sub.read().currentCard!.answerWords.first, 'travaille');
         notifier.submitTextAnswer('travaille');
         expect(sub.read().answerState, QuizAnswerState.correct);
         notifier.advance();
+        moveToExercise(sub, notifier, 'travailler', person: 'p2sg');
         expect(sub.read().currentCard!.answerWords.first, 'travailles');
         notifier.submitTextAnswer(answer);
         expect(
@@ -947,6 +1163,7 @@ void main() {
           accepted ? QuizAnswerState.correct : QuizAnswerState.incorrect,
         );
         notifier.advance();
+        moveToExercise(sub, notifier, 'travailler', person: 'p3sg');
         expect(sub.read().currentCard!.answerWords, [
           'travaille',
           'il travaille',
@@ -973,11 +1190,12 @@ void main() {
         ruleId: 'fr-plural-s',
         mode: QuizMode.typing,
         direction: QuizDirectionChoice.frToKo,
-        cardLimit: 2,
+        cardLimit: 10,
         langA: 'ko',
         langB: 'fr',
       ),
     );
+    moveToExercise(sub, notifier, 'pomme');
     expect(sub.read().currentCard!.answerWords, ['pommes']);
     notifier.submitTextAnswer('pomme');
     expect(sub.read().answerState, QuizAnswerState.incorrect);
@@ -989,6 +1207,7 @@ void main() {
         .timeout(const Duration(seconds: 2));
     expect((await afterAnswers(1)).correct, 0);
     notifier.advance();
+    moveToExercise(sub, notifier, 'pomme');
     notifier.submitTextAnswer('pommes');
     expect(sub.read().answerState, QuizAnswerState.correct);
     expect((await afterAnswers(2)).correct, 1);
@@ -1005,13 +1224,7 @@ void main() {
           fallbackTranslations: copy,
         );
         addTearDown(initTestLocalization);
-        final session = makeContainer(
-          overrides: [
-            ruleDrillWordsProvider.overrideWith(
-              (ref, key) async => [catalogFrenchWater],
-            ),
-          ],
-        );
+        final session = await masterCatalog('ko', 'fr');
         final sub = session.listen(_quiz, (_, _) {});
         final notifier = session.read(_quiz.notifier);
         await notifier.loadCards(
@@ -1020,12 +1233,13 @@ void main() {
             ruleId: 'fr-plural-s',
             mode: QuizMode.typing,
             direction: QuizDirectionChoice.frToKo,
-            cardLimit: 1,
+            cardLimit: 40,
             langA: 'ko',
             langB: 'fr',
           ),
           promptLocale: locale,
         );
+        moveToExercise(sub, notifier, catalogFrenchWater.word);
         final card = sub.read().currentCard!;
         expect(
           card.questionWord,
@@ -1154,12 +1368,13 @@ void main() {
         ruleId: ruleId,
         mode: QuizMode.typing,
         direction: QuizDirectionChoice.frToKo,
-        cardLimit: 2,
+        cardLimit: 10,
         langA: 'ko',
         langB: 'fr',
       ),
       promptLocale: 'fr',
     );
+    moveToExercise(sub, notifier, 'travailler');
     final card = sub.read().currentCard!;
     expect(card.questionWord, contains('première personne du singulier'));
     expect(card.questionWord, contains('avec ou sans « je »'));
@@ -1168,6 +1383,7 @@ void main() {
     notifier.submitTextAnswer('je travaille pas');
     expect(sub.read().answerState, QuizAnswerState.incorrect);
     notifier.advance();
+    moveToExercise(sub, notifier, 'travailler');
     notifier.submitTextAnswer('je ne travaille pas');
     expect(sub.read().answerState, QuizAnswerState.correct);
     final progress = await db.grammarProgressDao
@@ -1197,12 +1413,13 @@ void main() {
               ruleId: ruleId,
               mode: voice ? QuizMode.voice : QuizMode.typing,
               direction: QuizDirectionChoice.frToKo,
-              cardLimit: 1,
+              cardLimit: 5,
               langA: 'fr',
               langB: 'en',
             ),
             promptLocale: 'fr',
           );
+          moveToExercise(sub, notifier, 'to work');
           expect(sub.read().currentCard!.answerWords, contains(answer));
           if (voice) {
             notifier.submitVoiceAnswer(answer);
@@ -1314,11 +1531,12 @@ void main() {
           ruleId: articleRule,
           mode: mode,
           direction: QuizDirectionChoice.frToKo,
-          cardLimit: 2,
+          cardLimit: 10,
           langA: 'ko',
           langB: 'fr',
         ),
       );
+      moveToExercise(sub, notifier, 'eau');
       expect(sub.read().currentCard!.answerWords, ["l'eau"]);
 
       void submit(String answer) {
@@ -1340,6 +1558,7 @@ void main() {
       expect(sub.read().answerState, QuizAnswerState.incorrect);
       expect((await afterAnswers(1)).correct, 0);
       notifier.advance();
+      moveToExercise(sub, notifier, 'eau');
       submit(mode == QuizMode.voice ? 'L’eau.' : 'l’eau');
       expect(sub.read().answerState, QuizAnswerState.correct);
       expect((await afterAnswers(2)).correct, 1);

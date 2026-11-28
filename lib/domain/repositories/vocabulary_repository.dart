@@ -3,6 +3,8 @@ import '../entities/vocabulary_list.dart';
 import '../entities/word_variant.dart';
 import '../../core/errors/failure.dart';
 
+typedef ListWord = ({Concept concept, List<WordVariant> variants});
+
 abstract interface class VocabularyRepository {
   // Lists
   Stream<List<VocabularyList>> watchMyLists();
@@ -24,6 +26,7 @@ abstract interface class VocabularyRepository {
 
   // Concepts
   Stream<List<Concept>> watchConcepts(String listId);
+  Stream<List<ListWord>> watchListWords(String listId);
   Future<Result<Concept>> createConcept({
     required String listId,
     String? category,

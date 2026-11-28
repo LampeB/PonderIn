@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 // ignore: implementation_imports
@@ -146,12 +148,19 @@ class _ObservedDetailRepository extends VocabularyRepositoryImpl {
   Completer<void>? sampleGate;
   bool saveFinished = false;
   int variantObservations = 0;
+  int listWordObservations = 0;
   final sampleLimits = <int>[];
 
   @override
   Stream<List<WordVariant>> watchVariants(String conceptId) {
     variantObservations++;
     return super.watchVariants(conceptId);
+  }
+
+  @override
+  Stream<List<ListWord>> watchListWords(String listId) {
+    listWordObservations++;
+    return super.watchListWords(listId);
   }
 
   @override
@@ -258,11 +267,19 @@ class _CanonicalDetailRemote extends FakeRemote {
   );
 }
 
-/// List-detail screen wired to a REAL repository on in-memory drift: word
-/// tiles render from the live stream, add/edit/delete flow through
-/// listActionsProvider and update the UI. The edit case doubles as the
-/// regression test for the variantsProvider-not-invalidated bug (a stale tile
-/// after editing a word, originally caught by E2E).
+class _VariantReads extends QueryInterceptor {
+  final selects = <String>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (statement.contains('word_variants')) selects.add(statement);
+    return super.runSelect(executor, statement, args);
+  }
+}
 
 void main() {
   setUpAll(initTestLocalization);
@@ -296,11 +313,15 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
     Stream<VocabularyList?> Function()? metadata,
     bool settle = true,
+    _VariantReads? variantReads,
   }) async {
     pushedRoute = null;
     launchedQuiz = null;
     await tester.runAsync(() async {
-      db = AppDatabase.forTesting(NativeDatabase.memory());
+      final executor = NativeDatabase.memory();
+      db = AppDatabase.forTesting(
+        variantReads == null ? executor : executor.interceptWith(variantReads),
+      );
       addTearDown(db.close);
       repo = _ObservedDetailRepository(
         db,
@@ -554,18 +575,19 @@ void main() {
     });
   }
 
-  testWidgets('manual Add avoids observing offscreen words in a large list', (
+  testWidgets('manual Add does not start extra reads in a large list', (
     tester,
   ) async {
     final assistant = _PairAssistant();
     await pump(tester, extraWords: 998, assistant: assistant);
-    final visibleObservations = repo.variantObservations;
-    expect(visibleObservations, inInclusiveRange(1, 30));
+    expect(repo.listWordObservations, 1);
+    expect(repo.variantObservations, 0);
+    expect(find.text('sample A 997'), findsNothing);
 
     await tester.tap(byKey(WidgetKeys.listDetailAddWord));
     await tester.pumpAndSettle();
     expect(byKey(WidgetKeys.addWordFr), findsOneWidget);
-    expect(repo.variantObservations, visibleObservations);
+    expect(repo.listWordObservations, 1);
     expect(repo.sampleLimits, isEmpty);
     expect(assistant.translatedWord, isNull);
 
@@ -587,7 +609,56 @@ void main() {
       assistant.contextWords.where((word) => word.startsWith('sample B')),
       isNotEmpty,
     );
-    expect(repo.variantObservations, visibleObservations);
+    expect(repo.listWordObservations, 1);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('detail and preview share one reactive variant query per list', (
+    tester,
+  ) async {
+    final reads = _VariantReads();
+    await pump(tester, extraWords: 39, variantReads: reads);
+    expect(find.text('sample A 0'), findsOneWidget);
+    expect(find.text('sample A 38'), findsNothing);
+    final (shown, other) = (await tester.runAsync(() async {
+      final shown = (await repo.getListById(listId)).valueOrNull!;
+      final other = (await repo.createList(name: 'Another list')).valueOrNull!;
+      return (shown, other);
+    }))!;
+
+    unawaited(
+      showListPreviewSheet(
+        tester.element(find.byType(ListDetailScreen)),
+        shown,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.listWordObservations, 1);
+    expect(repo.variantObservations, 0);
+    expect(find.text('sample A 38'), findsNothing);
+    reads.selects.clear();
+
+    await tester.runAsync(
+      () => repo.addConceptWithVariants(
+        listId: other.id,
+        wordA: 'autre',
+        wordB: '다른',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(reads.selects, hasLength(inInclusiveRange(1, 2)));
+    expect(find.text('autre'), findsNothing);
+
+    await tester.runAsync(() async {
+      final first = (await repo.watchListWords(listId).first).first;
+      final french = first.variants.firstWhere((word) => word.langCode == 'fr');
+      expect(
+        (await repo.updateVariantWord(french.id, 'chat modifié')).isSuccess,
+        isTrue,
+      );
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('chat modifié'), findsWidgets);
     await unmountScreen(tester);
   });
 
@@ -1547,8 +1618,9 @@ void main() {
     await unmountScreen(tester);
   });
 
-  testWidgets('editing a word updates the tile (variantsProvider invalidation '
-      'regression)', (tester) async {
+  testWidgets('editing a word updates the tile after the SQLite write', (
+    tester,
+  ) async {
     await pump(tester);
     await enterEditMode(tester);
 

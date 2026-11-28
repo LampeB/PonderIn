@@ -19,6 +19,7 @@ class SttRaceOutcome {
     this.cancelled = false,
     this.micReleaseFailed = false,
     this.captureInterrupted = false,
+    this.startupRefused = false,
   });
 
   /// A guess validated against the accepted answers.
@@ -50,8 +51,11 @@ class SttRaceOutcome {
   /// new listen attempt.
   final bool micReleaseFailed;
 
-  /// The shared capture stopped supplying input before the turn closed it.
+  /// An active capture was interrupted by a technical failure.
   final bool captureInterrupted;
+
+  /// The selected mic-owning engine could not start this capture.
+  final bool startupRefused;
 
   static const noEngines = SttRaceOutcome(matched: false);
 }
@@ -312,6 +316,22 @@ class SttRace {
     final throttleRetries = <String, int>{};
     const maxRestarts = 2;
 
+    void reportSessionFailure(SttEngine engine, SttSessionFailure failure) {
+      if (finishing || completer.isCompleted) return;
+      chips[engine.id] = chips[engine.id]!.copyWith(
+        state: SttEngineState.failed,
+      );
+      unawaited(
+        finish(
+          SttRaceOutcome(
+            matched: false,
+            startupRefused: failure == SttSessionFailure.startRefused,
+            captureInterrupted: failure == SttSessionFailure.interrupted,
+          ),
+        ),
+      );
+    }
+
     late Future<void> Function(SttEngine) startEngine;
     startEngine = (SttEngine e) =>
         Future(() async {
@@ -321,8 +341,9 @@ class SttRace {
             langCode: langCode,
             promptHints: promptHints,
             onHypothesis: (h) => onHyp(e, h),
+            onSessionFailure: (failure) => reportSessionFailure(e, failure),
             onSessionEnd: () {
-              if (completer.isCompleted) return;
+              if (finishing || completer.isCompleted) return;
               selfEnded.add(e.id);
               final lived = DateTime.now().difference(startedAt[e.id]!);
               if (lived >= minSessionForRestart) sawRealSession = true;
@@ -382,15 +403,17 @@ class SttRace {
               });
             },
           );
+          if (finishing || completer.isCompleted) return;
           if (ok) {
             startedOk.add(e.id);
             if (phase == SttPhase.starting) emit(SttPhase.listening);
           } else {
             sttLog('[RACE] "${e.id}" failed to start');
-            if (!restartOnSessionEnd) finishTimedOut();
+            reportSessionFailure(e, SttSessionFailure.startRefused);
           }
         }).catchError((Object err) {
           sttLog('[RACE] "${e.id}" start threw: $err');
+          reportSessionFailure(e, SttSessionFailure.startRefused);
         });
 
     emit();

@@ -16,6 +16,7 @@ import 'package:vocab_kr/data/sync/push_sync.dart';
 import 'package:vocab_kr/data/sync/vocabulary_write_order.dart';
 import 'package:vocab_kr/data/models/variant_progress_dto.dart';
 import 'package:vocab_kr/domain/entities/variant_progress.dart';
+import 'package:vocab_kr/services/audio/audio_asset_path.dart';
 
 http.Response _reply(http.Request request, Object data) => http.Response(
   jsonEncode(data),
@@ -85,28 +86,50 @@ Future<Map<String, dynamic>> _pullCheckpoint(AppDatabase db) async {
   return jsonDecode(stored.read<String>('snapshot')) as Map<String, dynamic>;
 }
 
-Future<void> _useSession(SupabaseClient client, String id) async {
+Map<String, dynamic> _authSession(String id, {int generation = 1}) {
   String encode(Object value) =>
       base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
   final expiry =
       DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
       1000;
-  await client.auth.recoverSession(
-    jsonEncode({
-      'access_token':
-          '${encode({'alg': 'HS256'})}.${encode({'exp': expiry, 'sub': id})}.test',
-      'refresh_token': 'local-fixture',
-      'token_type': 'bearer',
-      'expires_in': 3600,
-      'user': {
-        'id': id,
-        'aud': 'authenticated',
-        'app_metadata': {},
-        'user_metadata': {},
-        'created_at': _timestamp['created_at'],
+  return {
+    'access_token':
+        '${encode({'alg': 'HS256'})}.${encode({'exp': expiry, 'sub': id, 'generation': generation})}.test',
+    'refresh_token': 'local-fixture',
+    'token_type': 'bearer',
+    'expires_in': 3600,
+    'user': {
+      'id': id,
+      'aud': 'authenticated',
+      'app_metadata': {},
+      'user_metadata': {},
+      'created_at': _timestamp['created_at'],
+    },
+  };
+}
+
+Future<void> _useSession(SupabaseClient client, String id) async {
+  await client.auth.recoverSession(jsonEncode(_authSession(id)));
+}
+
+class _AudioObservedRemote extends VocabularyRemoteDataSource {
+  _AudioObservedRemote(super.client, this.drained);
+
+  final Completer<void> drained;
+
+  @override
+  AudioProvisioningSession? openAudioProvisioningSession(String ownerId) {
+    final session = super.openAudioProvisioningSession(ownerId);
+    if (session == null) return null;
+    return (
+      isCurrent: session.isCurrent,
+      provision: session.provision,
+      close: () async {
+        await session.close();
+        if (!drained.isCompleted) drained.complete();
       },
-    }),
-  );
+    );
+  }
 }
 
 void main() {
@@ -119,6 +142,7 @@ void main() {
     Duration writeTimeout = const Duration(milliseconds: 250),
     Duration pageTimeout = const Duration(seconds: 4),
     void Function(SupabaseClient)? captureClient,
+    Completer<void>? audioDrained,
   }) {
     final client = SupabaseClient(
       'https://sync.example.invalid',
@@ -127,6 +151,7 @@ void main() {
     );
     addTearDown(client.dispose);
     captureClient?.call(client);
+    if (audioDrained != null) return _AudioObservedRemote(client, audioDrained);
     return VocabularyRemoteDataSource(
       client,
       writeTimeout: writeTimeout,
@@ -1188,57 +1213,184 @@ void main() {
     });
   }
 
-  test('an account change discards the first audio response and stops the '
-      'second queued render before it reaches the network', () async {
-    late SupabaseClient client;
-    final requests = <http.Request>[];
-    final firstAudio = Completer<http.Request>();
-    final firstReply = Completer<http.Response>();
-    final secondReply = Completer<http.Response>();
-    final datasource = remote((request) async {
-      if (request.url.pathSegments.last != 'audio-provision') {
-        return _reply(request, jsonDecode(request.body) as Map);
-      }
-      requests.add(request);
-      if (!firstAudio.isCompleted) {
-        firstAudio.complete(request);
-        return firstReply.future;
-      }
-      return secondReply.future;
-    }, captureClient: (value) => client = value);
-    await _useSession(client, 'u');
-    final tokenA = client.auth.currentSession!.accessToken;
-    final repo = repository(datasource);
-    final list = (await repo.createList(name: 'Audio list')).valueOrNull!;
-    final concept = (await repo.addConceptWithVariants(
-      listId: list.id,
-      wordA: 'chat',
-      wordB: '고양이',
-    )).valueOrNull!;
-    final before = await db.conceptDao.getVariantsByConcept(concept.id);
+  for (final change in ['switch', 'reconnect', 'logout', 'refresh']) {
+    test('audio queue respects its captured session during $change', () async {
+      late SupabaseClient client;
+      final requests = <http.Request>[];
+      final firstAudio = Completer<http.Request>();
+      final firstReply = Completer<http.Response>();
+      final drained = Completer<void>();
+      late Map<String, WordVariantsTableData> original;
+      final renewed = _authSession('u', generation: 2);
+      final datasource = remote(
+        (request) async {
+          switch (request.url.pathSegments.last) {
+            case 'token':
+              return _reply(request, renewed);
+            case 'logout':
+              return _reply(request, {});
+            case 'audio-provision':
+              requests.add(request);
+              if (!firstAudio.isCompleted) {
+                firstAudio.complete(request);
+                return firstReply.future;
+              }
+              final id = jsonDecode(request.body)['variant_id'] as String;
+              final variant = original[id]!;
+              return _reply(request, {
+                'status': 'ready',
+                'audio_path': 'users/u/$id/rendered.mp3',
+                'word': variant.word,
+                'lang_code': variant.langCode,
+              });
+            default:
+              return _reply(request, jsonDecode(request.body) as Map);
+          }
+        },
+        captureClient: (value) => client = value,
+        audioDrained: drained,
+      );
+      await _useSession(client, 'u');
+      final tokenA = client.auth.currentSession!.accessToken;
+      final repo = repository(datasource);
+      final list = (await repo.createList(name: 'Audio list')).valueOrNull!;
+      final concept = (await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'chat',
+        wordB: '고양이',
+      )).valueOrNull!;
+      original = {
+        for (final word in await db.conceptDao.getVariantsByConcept(concept.id))
+          word.id: word,
+      };
 
-    expect(await sender(datasource).pushAll(), 4);
-    final first = await firstAudio.future.timeout(const Duration(seconds: 2));
-    expect(first.headers['authorization'], 'Bearer $tokenA');
-    final firstId = jsonDecode(first.body)['variant_id'] as String;
-    final firstWord = before.singleWhere((word) => word.id == firstId);
-    await _useSession(client, 'b');
-    expect(client.auth.currentUser?.id, 'b');
-    firstReply.complete(
-      _reply(first, {
-        'status': 'ready',
-        'audio_path': 'users/u/$firstId/new-path.mp3',
-        'word': firstWord.word,
-        'lang_code': firstWord.langCode,
-      }),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(requests, [first]);
-    expect(secondReply.isCompleted, isFalse);
-    final after = await db.conceptDao.getVariantsByConcept(concept.id);
-    expect(
-      {for (final word in after) word.id: word.audioPath},
-      {for (final word in before) word.id: word.audioPath},
-    );
-  });
+      expect(await sender(datasource).pushAll(), 4);
+      final first = await firstAudio.future.timeout(const Duration(seconds: 2));
+      expect(first.headers['authorization'], 'Bearer $tokenA');
+      final firstId = jsonDecode(first.body)['variant_id'] as String;
+      final firstWord = original[firstId]!;
+      try {
+        switch (change) {
+          case 'switch':
+            await _useSession(client, 'b');
+          case 'reconnect':
+            await _useSession(client, 'b');
+            await _useSession(client, 'u');
+          case 'logout':
+            await client.auth.signOut();
+          case 'refresh':
+            await client.auth.refreshSession();
+        }
+      } finally {
+        firstReply.complete(
+          _reply(first, {
+            'status': 'ready',
+            'audio_path': 'users/u/$firstId/rendered.mp3',
+            'word': firstWord.word,
+            'lang_code': firstWord.langCode,
+          }),
+        );
+      }
+      await drained.future.timeout(const Duration(seconds: 2));
+      final after = await db.conceptDao.getVariantsByConcept(concept.id);
+      if (change == 'refresh') {
+        expect(requests, hasLength(2));
+        expect(
+          requests.last.headers['authorization'],
+          'Bearer ${renewed['access_token']}',
+        );
+        for (final variant in after) {
+          expect(variant.audioPath, 'users/u/${variant.id}/rendered.mp3');
+        }
+      } else {
+        expect(requests, [first]);
+        for (final variant in after) {
+          expect(variant.audioPath, original[variant.id]!.audioPath);
+        }
+      }
+    });
+  }
+
+  test(
+    'canonical catalogue clips skip rendering and an edited word renders again',
+    () async {
+      late SupabaseClient client;
+      final requests = <String>[];
+      final drained = Completer<void>();
+      final datasource = remote(
+        (request) async {
+          final endpoint = request.url.pathSegments.last;
+          if (endpoint == 'vocabulary_pull_revision') return _reply(request, 0);
+          if (request.method == 'GET' ||
+              endpoint.startsWith('vocabulary_pull_')) {
+            return _reply(request, []);
+          }
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          if (endpoint == 'audio-provision') {
+            final variantId = body['variant_id'] as String;
+            requests.add(variantId);
+            return _reply(request, {'status': 'unavailable'});
+          }
+          final insertOnly =
+              request.headers['prefer']?.contains('ignore-duplicates') ?? false;
+          return _reply(request, insertOnly ? [body] : body);
+        },
+        captureClient: (value) => client = value,
+        audioDrained: drained,
+      );
+      await _useSession(client, 'u');
+      final repo = repository(datasource);
+      await repo.syncFromRemote();
+      final list = (await repo.importFromJson({
+        'list': {
+          'name': 'Catalogue',
+          'seed_id': 'starter-greetings:fr>ko',
+          'concepts': [
+            {
+              'seed_id': 'bonjour',
+              'word_variants': [
+                {'word': 'bonjour', 'lang_code': 'fr'},
+                {'word': '안녕하세요', 'lang_code': 'ko'},
+              ],
+            },
+          ],
+        },
+      }, origin: 'starter')).valueOrNull!;
+      final sync = sender(datasource);
+      expect(await sync.pushAll(), 4);
+      final concept = (await db.conceptDao.getConceptsByList(list.id)).single;
+      final words = await db.conceptDao.getVariantsByConcept(concept.id);
+      for (final variant in words) {
+        expect(
+          variant.audioPath,
+          AudioAssetPath.seed(text: variant.word, langCode: variant.langCode),
+        );
+        expect(variant.isSynced, isTrue);
+      }
+      expect(requests, isEmpty);
+      expect(drained.isCompleted, isFalse);
+
+      final french = words.singleWhere((word) => word.langCode == 'fr');
+      final edited = (await repo.updateVariantWord(
+        french.id,
+        'bonjour à tous',
+      )).valueOrNull!;
+      expect(
+        edited.audioPath,
+        AudioAssetPath.user(
+          userId: 'u',
+          variantId: edited.id,
+          text: edited.word,
+          langCode: 'fr',
+        ),
+      );
+      expect(await sync.pushAll(), 1);
+      await drained.future.timeout(const Duration(seconds: 2));
+      expect(requests, [edited.id]);
+      expect(
+        (await db.conceptDao.getVariantById(edited.id))?.audioPath,
+        edited.audioPath,
+      );
+    },
+  );
 }

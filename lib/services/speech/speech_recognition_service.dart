@@ -15,12 +15,13 @@ abstract interface class SystemSpeechCapture {
   void Function()? get onListeningDone;
   set onListeningDone(void Function()? callback);
   Future<bool> initialize();
-  Future<bool> supportsOnDeviceRecognition();
+  Future<bool> supportsOnDeviceRecognition({String? langCode});
   Future<bool> startListening({
     required String langCode,
     bool onDevice = false,
     required void Function(String primary, List<String> candidates) onResult,
     void Function(String primary, List<String> candidates)? onPartial,
+    void Function(String message)? onSessionFailure,
   });
   Future<void> stopListening();
   void dispose();
@@ -45,7 +46,7 @@ class SystemRecognitionResult {
 /// Port for the Android/iOS recognizer. The production implementation maps
 /// `speech_to_text`; unit tests supply deterministic status/error callbacks.
 abstract interface class SystemSpeechRecognizer {
-  Future<bool> supportsOnDeviceRecognition();
+  Future<bool> supportsOnDeviceRecognition({String? localeId});
   Future<bool> initialize({
     required void Function(String message, bool permanent) onError,
     required void Function(String status) onStatus,
@@ -69,7 +70,7 @@ class _SpeechToTextRecognizer implements SystemSpeechRecognizer {
   final stt.SpeechToText _speech;
 
   @override
-  Future<bool> supportsOnDeviceRecognition() async => false;
+  Future<bool> supportsOnDeviceRecognition({String? localeId}) async => false;
 
   @override
   Future<bool> initialize({
@@ -181,10 +182,13 @@ class SpeechRecognitionService implements SystemSpeechCapture {
   // Called for genuine hardware/network errors (NOT error_no_match, which is a
   // normal "no speech recognised" result and is handled via onListeningDone).
   void Function(String)? onError;
+  void Function(String)? _onSessionFailure;
 
   @override
-  Future<bool> supportsOnDeviceRecognition() =>
-      _speech.supportsOnDeviceRecognition();
+  Future<bool> supportsOnDeviceRecognition({String? langCode}) =>
+      _speech.supportsOnDeviceRecognition(
+        localeId: langCode == null ? null : Languages.speechLocaleFor(langCode),
+      );
 
   @override
   Future<bool> initialize() {
@@ -207,7 +211,9 @@ class SpeechRecognitionService implements SystemSpeechCapture {
         // error_no_match = STT heard audio but found no matching words.
         // This is the normal "no recognition" outcome — not a real error.
         // Anything else (error_audio, error_network, etc.) is worth reporting.
-        if (message != 'error_no_match') {
+        final noMatch =
+            message == 'error_no_match' || message == 'error_speech_timeout';
+        if (!noMatch) {
           sttLog(
             '[STT] ⚠️ Forwarding hardware/network error to caller: $message',
           );
@@ -215,6 +221,11 @@ class SpeechRecognitionService implements SystemSpeechCapture {
         }
         if (!_sessionDone) {
           _sessionDone = true;
+          final failSession = _onSessionFailure;
+          if (!noMatch && failSession != null) {
+            failSession(message);
+            return;
+          }
           sttLog(
             '[STT] → onListeningDone (via onError, elapsed=${listenElapsedMs}ms)',
           );
@@ -265,6 +276,7 @@ class SpeechRecognitionService implements SystemSpeechCapture {
     bool onDevice = false,
     required void Function(String primary, List<String> candidates) onResult,
     void Function(String primary, List<String> candidates)? onPartial,
+    void Function(String message)? onSessionFailure,
     // Quiz deadlines belong to SttRace, so speech_to_text never starts a
     // second, untracked Dart stop timer for the same microphone.
     Duration? pauseFor,
@@ -286,6 +298,7 @@ class SpeechRecognitionService implements SystemSpeechCapture {
     final generation = ++_listenGeneration;
     _nativeMayOwnMic = true;
     _sessionDone = false;
+    _onSessionFailure = onSessionFailure;
     lastError = null;
     final localeId = Languages.speechLocaleFor(langCode);
     sttLog('[STT] startListening() localeId=$localeId');
@@ -375,6 +388,7 @@ class SpeechRecognitionService implements SystemSpeechCapture {
     sttLog('[STT] stopListening() _isListening=$_isListening');
     _listenGeneration++;
     _sessionDone = true;
+    _onSessionFailure = null;
     if (!_nativeMayOwnMic) return Future.value();
     // A caller can time out while the underlying stop is still running.
     // Subsequent callers join that request until it really settles.

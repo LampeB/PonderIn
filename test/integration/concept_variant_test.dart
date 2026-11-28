@@ -38,6 +38,41 @@ void main() {
 
   tearDown(() => db.close());
 
+  test(
+    'the list projection retains active empty concepts and excludes other accounts and tombstones',
+    () async {
+      final other = VocabularyRepositoryImpl(
+        db.vocabularyListDao,
+        db.conceptDao,
+        FakeRemote(),
+        'other-user',
+        db,
+      );
+      final empty = (await repo.createConcept(listId: list.id)).valueOrNull!;
+      final pair = (await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'chat',
+        wordB: '고양이',
+      )).valueOrNull!;
+      var words = await repo.watchListWords(list.id).first;
+      expect(words.map((word) => word.concept.id), [empty.id, pair.id]);
+      expect(words.first.variants, isEmpty);
+      expect(await other.watchListWords(list.id).first, isEmpty);
+
+      final deleted = words.last.variants.first;
+      expect((await repo.deleteVariant(deleted.id)).isSuccess, isTrue);
+      words = await repo.watchListWords(list.id).first;
+      expect(words.last.variants.single.id, isNot(deleted.id));
+      expect((await repo.deleteConcept(pair.id)).isSuccess, isTrue);
+      expect(
+        (await repo.watchListWords(list.id).first).single.concept.id,
+        empty.id,
+      );
+      expect((await repo.deleteList(list.id)).isSuccess, isTrue);
+      expect(await repo.watchListWords(list.id).first, isEmpty);
+    },
+  );
+
   // ── addConceptWithVariants ────────────────────────────────────────────────
 
   group('addConceptWithVariants', () {

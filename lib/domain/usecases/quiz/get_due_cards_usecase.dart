@@ -28,6 +28,8 @@ class GetDueCardsUseCase {
       userId: userId,
       listId: listId!,
       direction: direction,
+      langA: langA,
+      langB: langB,
       limit: limit,
       includeScheduled: includeScheduled,
     ),

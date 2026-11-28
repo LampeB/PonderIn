@@ -12,7 +12,9 @@ import 'package:vocab_kr/data/models/concept_dto.dart';
 import 'package:vocab_kr/data/models/vocabulary_list_dto.dart';
 import 'package:vocab_kr/data/models/word_variant_dto.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
+import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/word_variant.dart';
+import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
 import 'package:vocab_kr/presentation/screens/lists/list_detail_screen.dart';
@@ -113,6 +115,9 @@ void main() {
       tester,
       screen: ListDetailScreen(listId: draftListId),
       overrides: [
+        currentUserProvider.overrideWithValue(
+          AppUser(id: 'u', email: '', username: 'u', createdAt: DateTime(2026)),
+        ),
         vocabularyRepositoryProvider.overrideWithValue(repo),
         isPremiumProvider.overrideWithValue(true),
       ],

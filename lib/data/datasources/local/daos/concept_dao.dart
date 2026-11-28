@@ -25,20 +25,7 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
     if (ownerId == null) {
       query.where((t) => t.listId.equals(listId));
     } else {
-      final lists = db.vocabularyListsTable;
-      final resolved = db.vocabularyListDao.starterIdExpression(
-        StarterAliasKind.list,
-        ownerId,
-        listId,
-      );
-      final ownedList = selectOnly(lists)
-        ..addColumns([lists.id])
-        ..where(
-          lists.id.equalsExp(resolved) &
-              lists.ownerId.equals(ownerId) &
-              lists.isDeleted.equals(false),
-        );
-      query.where((t) => t.listId.isInQuery(ownedList));
+      query.where((t) => _belongsToLiveList(t.listId, listId, ownerId));
     }
     return query;
   }
@@ -47,6 +34,68 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
     String listId, {
     String? ownerId,
   }) => _conceptsByList(listId, ownerId: ownerId).watch();
+
+  Expression<bool> _belongsToLiveList(
+    Expression<String> conceptListId,
+    String listId,
+    String ownerId,
+  ) {
+    final lists = db.vocabularyListsTable;
+    final resolved = db.vocabularyListDao.starterIdExpression(
+      StarterAliasKind.list,
+      ownerId,
+      listId,
+    );
+    final ownedList = selectOnly(lists)
+      ..addColumns([lists.id])
+      ..where(
+        lists.id.equalsExp(resolved) &
+            lists.ownerId.equals(ownerId) &
+            lists.isDeleted.equals(false),
+      );
+    return conceptListId.isInQuery(ownedList);
+  }
+
+  /// One reactive query supplies the rows and variants of the active list.
+  Stream<
+    List<({ConceptsTableData concept, List<WordVariantsTableData> variants})>
+  >
+  watchListWords(String listId, {required String ownerId}) {
+    final concepts = conceptsTable;
+    final variants = wordVariantsTable;
+    final query =
+        select(concepts).join([
+            leftOuterJoin(
+              variants,
+              variants.conceptId.equalsExp(concepts.id) &
+                  variants.isDeleted.equals(false),
+            ),
+          ])
+          ..where(
+            concepts.isDeleted.equals(false) &
+                _belongsToLiveList(concepts.listId, listId, ownerId),
+          )
+          ..orderBy([
+            OrderingTerm.asc(concepts.createdAt),
+            OrderingTerm.asc(concepts.rowId),
+            OrderingTerm.asc(variants.position),
+            OrderingTerm.asc(variants.rowId),
+          ]);
+    return query.watch().map((rows) {
+      final words = <ConceptsTableData, List<WordVariantsTableData>>{};
+      for (final row in rows) {
+        final concept = row.readTable(concepts);
+        final siblings = words.putIfAbsent(concept, () => []);
+        if (row.readTableOrNull(variants) case final variant?) {
+          siblings.add(variant);
+        }
+      }
+      return [
+        for (final entry in words.entries)
+          (concept: entry.key, variants: entry.value),
+      ];
+    });
+  }
 
   Future<ConceptsTableData?> getById(String id) =>
       (select(conceptsTable)..where((t) => t.id.equals(id))).getSingleOrNull();

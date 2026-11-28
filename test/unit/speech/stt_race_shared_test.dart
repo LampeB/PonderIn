@@ -100,6 +100,7 @@ class _SharedEngine implements SttEngine {
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
+    void Function(SttSessionFailure)? onSessionFailure,
   }) async => started = true;
 
   @override

@@ -23,7 +23,7 @@ class _FakeRecognizer implements SystemSpeechRecognizer {
   void Function(SystemRecognitionResult result)? onResult;
 
   @override
-  Future<bool> supportsOnDeviceRecognition() async => true;
+  Future<bool> supportsOnDeviceRecognition({String? localeId}) async => true;
 
   @override
   Future<bool> initialize({

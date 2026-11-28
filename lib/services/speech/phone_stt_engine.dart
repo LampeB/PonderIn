@@ -87,6 +87,7 @@ class PhoneSttEngine implements CancellablePcmSttEngine {
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
+    void Function(SttSessionFailure)? onSessionFailure,
   }) async => true; // shared engine — fed by the race's capture, never starts a mic
 
   @override

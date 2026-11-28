@@ -132,6 +132,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       (_shellRoute?.isCurrent ?? true);
   bool _quitting = false;
   bool _quitReady = false;
+  String? _quitDestination;
   bool _sessionStarted = false;
   Future<bool>? _microphoneStop;
   Future<bool>? _audioStop;
@@ -573,8 +574,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       ..register(_raceSystemEngine!)
       ..register(_raceWhisperEngine!);
     final courseMode = mode == SttEngineMode.race;
-    await (courseMode ? _raceSystemEngine! : _systemModeEngine!).prepare();
-    if (stale()) return;
     if (courseMode) {
       await _racePhoneEngine!.prepare();
       if (stale()) return;
@@ -790,18 +789,25 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     VoiceTurnMachine m,
     bool Function() stale, {
     required bool rescue,
+    SttEngine? refusedEngine,
   }) async {
     final turn = m.turn;
     // System mode has no external speech service to check.
     final online = !_turnCourseMode || await _raceNetworkAvailable();
+    if (stale()) return;
+    final system = _turnCourseMode ? _raceSystemEngine! : _systemModeEngine!;
+    if (!identical(system, refusedEngine)) {
+      await system.prepare(langCode: langCode);
+    }
     if (stale()) return;
     final engines = _turnCourseMode
         ? _sttRegistry!.select(
             langCode: langCode,
             online: online,
             rescue: rescue,
+            refusedEngineId: refusedEngine?.id,
           )
-        : [if (_systemModeEngine!.isReady) _systemModeEngine!];
+        : [if (system.isReady) system];
     final recorder =
         _sharedCapture ?? ref.read<SharedPcmCapture>(sharedPcmCaptureProvider);
     _sharedCapture = recorder;
@@ -815,6 +821,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         engines.isNotEmpty && (!shared || await recorder.ensurePermission());
     if (stale()) return;
     if (!canOpen) {
+      if (refusedEngine != null) {
+        _showVoiceAttemptFailure('quiz.voice_prepare_failed');
+        return;
+      }
       await _runTurnCommands(
         m.on(NothingHeard(turn, hadRealWindow: false)),
         card,
@@ -938,6 +948,21 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
     if (outcome.captureInterrupted) {
       _showVoiceAttemptFailure('quiz.voice_capture_interrupted');
+      return;
+    }
+    if (outcome.startupRefused && widget.args.mode == QuizMode.voice) {
+      if (_turnCourseMode && !rescue) {
+        await _runRaceAttempt(
+          card,
+          langCode,
+          m,
+          stale,
+          rescue: true,
+          refusedEngine: engines.single,
+        );
+      } else {
+        _showVoiceAttemptFailure('quiz.voice_prepare_failed');
+      }
       return;
     }
     final hadReal = outcome.hadRealSession;
@@ -1176,7 +1201,21 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
 
     if (quizState.errorMessage case final error?) {
+      final prerequisiteList = quizState.grammarPrerequisiteListId;
+      final grammarBlocked = quizState.isGrammarBlocked;
+      final (actionLabel, destination) = switch ((
+        grammarBlocked,
+        prerequisiteList,
+      )) {
+        (true, final id?) => (
+          'quiz.open_prerequisite_list',
+          '/lists/${Uri.encodeComponent(id)}',
+        ),
+        (true, null) => ('v3.see_lessons', '/grammar'),
+        _ => ('common.back', null),
+      };
       final key = switch (error) {
+        _ when grammarBlocked => 'start_session.rule_not_enough_words',
         _ when error == 'quiz.account_changed'.tr() => 'quiz.account_changed',
         _ when error == 'grammar.written_only'.tr() => 'grammar.written_only',
         _ => 'quiz.load_failed',
@@ -1189,8 +1228,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.error_outline,
+                  Icon(
+                    grammarBlocked ? Icons.lock_outline : Icons.error_outline,
                     size: 48,
                     color: AppColors.rose,
                   ),
@@ -1204,8 +1243,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                   ),
                   const SizedBox(height: 24),
                   FilledButton(
-                    onPressed: _quit,
-                    child: Text('common.back'.tr()),
+                    onPressed: () => _quit(destination: destination),
+                    child: Text(actionLabel.tr()),
                   ),
                 ],
               ),
@@ -1563,9 +1602,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     ),
   );
 
-  Future<void> _quit() async {
+  Future<void> _quit({String? destination}) async {
     if (_quitting || !_canInteract) return;
     _quitting = true;
+    _quitDestination = destination;
     ref.read(_quiz.notifier).setForeground(false);
     await _interruptTurn();
     if (!mounted) return;
@@ -1576,7 +1616,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   void _finishQuitIfVisible() {
     if (!_quitReady || !_canInteract) return;
     _quitReady = false;
-    if (context.canPop()) {
+    if (_quitDestination case final destination?) {
+      context.pushReplacement(destination);
+    } else if (context.canPop()) {
       context.pop();
     } else {
       context.go('/home');

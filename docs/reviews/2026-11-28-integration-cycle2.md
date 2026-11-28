@@ -1116,3 +1116,229 @@ ne réécrit pas le check rouge du parent. Aucun essai physique, appel fournisse
 réel ou réglage hébergé n'est revendiqué. La convergence repart à **0/2**,
 avec prochaine passe **7/20** du cycle 2, relecture cumulée 27. Les quatre
 nouvelles instances examinent ce même commit avant toute modification.
+
+## Passe 7 — `1591c38` — relecture cumulée 27
+
+Les quatre rapports finaux portent sur
+`1591c388d7c559d4e5ff886a40a9b0a7ba2ed809`, contre la base inchangée
+`179f9ae0b34fe7c469b73d59ee4d25ef61515f9e`. Ils sont archivés avant correction.
+Les **19 Important sont distincts** ; aucun Bloquant et une Suggestion.
+La convergence reste **0/2**. Les huit checks CI et leur provenance sont verts
+sur ce candidat, y compris le test de reprise SQLite du push et les deux builds.
+
+| Profil / instance | Verdict | Important | Suggestion |
+| --- | --- | --- | --- |
+| Produit — `/root/c2p7_product` | BLOQUÉ | 7 | 1 |
+| Qualité — `/root/c2p7_quality` | BLOQUÉ | 5 | 0 |
+| Correction — `/root/c2p7_correctness` | BLOQUÉ | 5 | 0 |
+| Sécurité — `/root/c2p7_security` | BLOQUÉ | 2 | 0 |
+
+| Identifiant | Type | Constat |
+| --- | --- | --- |
+| C2-P7-01 | Important | Le seeding différé de création peut utiliser la session suivante |
+| C2-P7-02 | Important | La récupération d'un clip attend sa libération sans borne et propage son refus en lecture facultative |
+| C2-P7-03 | Important | Chaque variante de catalogue ouvre une demande de provisionnement redondante |
+| C2-P7-04 | Important | Les variantes ont une requête réactive par mot monté, toutes invalidées par une écriture étrangère |
+| C2-P7-05 | Important | Le plateau active tout le graphe de prérequis pour afficher seulement des compteurs |
+| C2-P7-06 | Important | Le chargeur de liste ignore la paire ordonnée que vérifie le compteur |
+| C2-P7-07 | Important | Recommencer une leçon ne revalide ni prérequis ni minimum éligible |
+| C2-P7-08 | Important | La notation grammaticale rejette les représentations Unicode canoniquement équivalentes |
+| C2-P7-09 | Important | Le présent italien génère studii au lieu de studi |
+| C2-P7-10 | Important | Les compteurs de leçons du plateau assimilent une lecture indisponible à zéro |
+| C2-P7-11 | Important | La feuille propose directement les copies starter hors de sa portée documentée |
+| C2-P7-12 | Important | Un historique d'étude inconnu classe toutes les listes comme jamais étudiées |
+| C2-P7-13 | Important | Le rappel FSRS remplace la stabilité par son gain et ignore l'instant fourni |
+| C2-P7-14 | Important | Une erreur matérielle système après partielle peut devenir une mauvaise réponse notée |
+| C2-P7-15 | Important | Le prévol iOS ignore la langue et Voix peut répéter indéfiniment un moteur refusé |
+| C2-P7-16 | Important | A→B→A réactive la file audio et l'adoption d'une session terminée |
+| C2-P7-17 | Important | Des variantes blanches comptent et lancent des cartes impossibles à réussir |
+| C2-P7-18 | Important | Capacités Scribe et proxys divergent ; une entrée STT invalide peut dépenser le quota |
+| C2-P7-19 | Important | La contention réelle du bail seed n'est pas exécutée par la CI qui l'annonce |
+| C2-P7-S01 | Suggestion | Les commandes d'aperçu n'identifient pas leur liste |
+
+### C2-P7-01, C2-P7-03, C2-P7-04 et C2-P7-16 — sessions et lectures de listes
+
+La création conserve repository, seeder et session avant écriture. Le résultat
+persisté sous A reste dans A ; seeding différé, préférence et fermeture de
+dialogue ne s'appliquent pas dans une autre session. La recherche des voisins
+inclut import pendant sélecteur/lecture, confirmations et retours des actions
+de liste. Le dialogue attend aussi de redevenir visible avant ses effets.
+Le helper de route existant est partagé, sans seconde abstraction de navigation.
+
+La file de provisionnement possède une portée de session créée à la mise en
+file et fermée après vidage. A→B→A ne réactive pas ses travaux ni l'adoption
+locale, vérifiée dans la transaction ; le renouvellement ordinaire reste valide.
+Une requête confiée au transport peut finir sous sa session d'origine.
+Le chemin canonique correspondant au catalogue n'est plus reprovisionné.
+Une orthographe éditée obtient son chemin utilisateur ; le clip absent conserve
+le secours par synthèse de l'appareil.
+
+Détail, aperçu et laboratoire partagent une projection Drift par liste ; les
+lignes restent construites à la demande. Une seule observation est partagée,
+avec une à deux lectures bornées après invalidation de table étrangère, au lieu
+des requêtes par mot. Les cas voisins couvrent scope propriétaire, tombstones,
+édition réactive et adoption d'identifiants starter. Les anciens providers de
+variantes par ligne sont retirés après migration de leurs consommateurs.
+
+Les **201 tests ciblés** de douze suites passent, puis dix sondes isolées.
+Après le dernier garde de création avant événement auth, les trois suites
+concernées repassent **23 tests**, et leur variante TEST_MODE sept tests.
+L'analyse de vingt fichiers et du dernier sous-lot est propre. Les premiers
+essais corrigent des fixtures FilePicker/auth/ACK et une attente de wire ID ;
+l'oracle SQL autorise les deux invalidations bornées réelles plutôt qu'une
+seule arbitraire, sans retirer la preuve de suppression du coût par ligne.
+Transport et service de partage sont contrôlés sur hôte.
+
+### C2-P7-06, C2-P7-07 et C2-P7-17 — pool réellement jouable
+
+Compteur et distribution partagent la requête de paire ordonnée et de formes
+jouables. Le changement FR→KO vers EN→KO annule le pool annoncé sous l'ancienne
+paire et laisse un état vide récupérable. Les blancs ordinaires et Unicode
+d'une importation réelle ne constituent pas une question/réponse ; une variante
+secondaire valide fournit son mot et son audio dans chaque sens et source.
+
+Chaque lancement/relance de leçon prépare prérequis et pool dans un instantané
+SQLite, sans statut d'interface mis en cache. Le test français enlève quatre
+des cinq noms éligibles tout en gardant la porte à 100 % ; le test a/an conserve
+ses sept noms éligibles mais fait retomber Salutations à 50 %. Les deux relances
+bloquent depuis la même instance ; aucune maîtrise artificielle n'est écrite.
+L'écran propose la liste requise ou les leçons. Les écrans de consultation
+restent réactifs, le quiz ne garde aucun abonnement après préparation.
+
+Ces preuves font partie des **365 tests pédagogiques ciblés**, avec analyse
+propre de quinze fichiers. Ce total recouvre grammaire/quiz, intégrations
+SQLite, catalogue et écrans ; il n'est pas ajouté aux autres suites recouvrantes.
+
+### C2-P7-08/C2-P7-09 — forme canonique et exception lexicale
+
+La comparaison grammaticale utilise NFC sur les deux côtés, avec
+`unorm_dart` 0.3.4 résolu par pub et sous licence MIT. Les tests écrits/parlés
+acceptent français décomposé et jamos canoniques tout en refusant vrais
+accents, terminaisons et particules incorrects. Aucune table Unicode partielle
+n'est réinventée dans l'application.
+
+Le run distinct de l'auteur de contenu ajoute deux exceptions p2sg (`studi`,
+`mangi`) à la règle existante et trois vecteurs avec `inviare→invii` pour
+préserver son i accentué. Aucun identifiant, prérequis ou seuil ne change.
+[Treccani](https://www.treccani.it/enciclopedia/verbi-in-iare_%28La-grammatica-italiana%29/)
+et [le Vocabolario Fiorentino](https://www.vocabolariofiorentino.it/lemma/essere/1000)
+étayent les formes ; la relecture native reste en attente, sans nouveau texte
+de leçon présenté comme relu. Le JSON et les **57 tests du gate contenu** passent.
+Une session FR→IT réellement seedée en SQLite accepte `studi`, refuse `studii`
+et `studia` en saisie/voix simulée, puis relit six réponses dont deux correctes.
+Les **58 tests de session et module** passent après le contenu.
+
+### C2-P7-13 — stabilité et instant FSRS
+
+Le rappel conserve la stabilité et lui applique le gain de la formule existante.
+La rétention utilise l'instant fourni, y compris pour un rappel différé ou
+une date antérieure au dernier passage. Le facteur de court terme et les
+paramètres existants sont conservés. La preuve de trois Good relit chaque
+transition et ses compteurs/dates en SQLite ; le troisième passage ne réduit
+plus la stabilité à zéro.
+Un test voisin restaure une ancienne ligne review à stabilité nulle : la garde
+existante la ramène à une stabilité finie de 1 au prochain Good, garde les
+compteurs puis les incrémente. Les **94 tests FSRS/progression** et l'analyse
+passent sans autre changement runtime ; la stabilité déjà perdue ne peut pas
+être reconstruite sans historique approprié.
+
+### C2-P7-02, C2-P7-14, C2-P7-15 et C2-P7-18 client — erreurs et secours vocaux
+
+La récupération d'un clip joint sa confirmation native avec borne de 900 ms.
+Refus/expiration ne fuient pas une lecture facultative ; le secours TTS attend
+la vraie libération. Une erreur système matérielle invalide la partielle et
+laisse une relance sans FSRS après fermeture. Fins ordinaires et no_match
+gardent leur sémantique, dont la différence vocabulaire/grammaire des partielles.
+
+Le prévol iOS interroge l'instance pour la locale de réponse, comme le démarrage.
+Un refus confirmé peut faire choisir un autre moteur éligible en Voix/Course,
+après released. Hors ligne, aucun cloud n'est choisi. Android garde l'API globale
+31/32 et les refus de langue sont traités au démarrage, sans nouvelle requête
+de capacité réservée à API 33. Scribe annonce seulement FR/EN/KO, comme son proxy.
+Les **361 tests audio/voix/orchestration/quiz** passent, avec neuf diagnostics
+exclus sans opt-in et analyse propre. Ils incluent le blocage grammatical et
+sa navigation. La compilation Swift appartient au prochain check iOS ; les
+événements hôte ne constituent pas une validation physique.
+
+### C2-P7-18 serveur et C2-P7-19 — quota et concurrence démontrée
+
+Les proxys valident langue, format et durée avant acquisition du permis. Le
+mapping ElevenLabs vérifie aussi ses propres clés et refuse `constructor` ou
+`__proto__`. Les neuf tests de frontières STT passent : les entrées invalides
+n'atteignent ni Auth, ni quota, ni fournisseur, et les trois langues valides
+suivent chacune un permis. Le lot Edge complet passe **46 tests** et **sept
+bundles gelés** avec sonde sans réseau ; aucun projet n'est déployé.
+
+La sonde Python versionnée démarre deux psql sous rôle serveur. La première
+garde son bail non committé ; l'observateur exige que PostgreSQL signale la
+seconde dans `pg_blocking_pids` avant d'autoriser le commit. La seconde doit
+recevoir NULL et une seule réservation valide demeure. Aucune temporisation
+n'autorise automatiquement le premier commit. La CI appelle cette même sonde
+après 026 dans Provider boundaries. Le test exact passe avec PostgreSQL 16.11
+local sur une copie jetable du schéma 026, et refuse une base hors suffixe
+`_test`. Actionlint passe, puis le serveur local est arrêté proprement.
+
+### C2-P7-11/C2-P7-12 et S01 — portée et historique de pratique libre
+
+Le choix direct conserve les créations et imports d'origine user. Les copies
+starter/catalogue, les autres paires et les suppressions ne sont pas proposées.
+Si une liste sélectionnée sort de cette portée, son lancement est désactivé.
+Les sources dues/en cours gardent leur portée habituelle indépendante.
+Les groupes étudiées/non étudiées n'apparaissent qu'après confirmation de
+l'historique. Pendant chargement ou erreur, les listes restent jouables sans
+statut inventé ; leur relance ne recharge pas la source des listes. Les noms
+accessibles des aperçus incluent la liste dans FR/EN/KO, sans changer le type S01.
+
+Les **quinze tests de feuille** passent avec analyse propre. Trois parcours
+localisés couvrent chargement, échec, relance, groupe confirmé et nouvelle
+erreur, liste personnelle/importée jouable, exclusion des origines catalogue,
+changement d'origine après sélection et arguments de quiz réellement transmis.
+La première assertion coréenne confondait le titre du groupe avec le même
+texte du choix « en cours » ; des clés stables ciblent maintenant les vrais
+en-têtes, sans relâcher l'absence de classification avant confirmation.
+
+### C2-P7-05/C2-P7-10 — compteurs légers et confirmés du plateau
+
+Le plateau combine catalogue de règles et progression grammaticale du compte,
+sans module de langue ni graphe de prérequis/exercices. Ses deux compteurs
+restent inconnus pendant chargement ou erreur ; la relance ne touche que la
+source en échec. Les entrées Leçons, Chemin et Listes restent utilisables.
+Seuls les IDs du curriculum actif participent aux compteurs ; les progressions
+étrangères ou d'anciennes règles ne les gonflent pas.
+
+Les **68 tests des neuf suites voisines** passent avec analyse propre, dont
+quatre nouvelles sondes. Les trois locales couvrent erreur catalogue, relance,
+zéro confirmé, nouvelle maîtrise, erreur de progression et navigation réelle
+pendant cette panne. SQLite confirme l'actualisation sur écran monté et zéro
+appel aux deux requêtes lourdes de prérequis/vocabulaire gradué. Les fixtures
+des montages Home fournissent désormais les deux sources réellement consommées ;
+les statuts encore utiles aux écrans de leçon sont conservés. Les autres
+tests ne sont pas assouplis pour faire disparaître une source manquante.
+
+### Validation commune après la passe 7
+
+Les **1 465 tests hôte** passent avec douze diagnostics positifs exclus sans
+opt-in et **77,9 %** de couverture (16 118 / 20 684 lignes). L'analyse Flutter
+complète est propre. La première suite globale relève un test de quota sans
+session courante correspondant au repository : il obtenait Permission plutôt
+que QuotaExceeded. La fixture reprend la session cohérente du cas voisin,
+sans modifier le code ou les assertions de quota/tombstone/renommage. Les
+vingt tests de ce fichier et son analyse passent, puis la suite complète
+est relancée avec succès. Les 25 diagnostics avec opt-in passent, et la sonde
+compilée en mode produit refuse toujours les diagnostics.
+
+Les 46 tests Edge et sept bundles, les dix tests Python E2E, vingt-sept tests
+du bot, cinq tests de déploiement, quatorze tests du garde, actionlint et
+les gardes de politique de l'index et de tout le diff passent. La nouvelle
+sonde de bail versionnée passe sur PostgreSQL local avec deux vraies
+transactions et refus hors base test. Les migrations sont inchangées ; les
+dix-sept suites SQL et les autres contentions seront rejouées par la CI du
+nouveau SHA, avec cette quatrième contention désormais exécutée aussi en CI.
+
+Le commit commun rassemble les 19 Important, S01, leurs cas voisins et les
+contrats actifs. Les nombres des suites ciblées se recouvrent et ne sont pas
+additionnés. Les huit checks du parent sont verts ; le nouveau commit doit
+obtenir ses propres checks, notamment iOS après modification du prévol.
+Aucun déploiement, appel fournisseur réel ou essai physique n'est effectué.
+La convergence repart à **0/2** ; prochaine passe **8/20**, relecture cumulée
+28, avec quatre nouvelles instances sur le même SHA avant toute correction.

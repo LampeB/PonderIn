@@ -21,6 +21,7 @@ import 'package:vocab_kr/core/errors/app_exception.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
 import 'package:vocab_kr/core/stt_simulator.dart';
+import 'package:vocab_kr/core/utils/list_mastery.dart';
 import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
@@ -317,10 +318,14 @@ class _FakeCaptureSession implements PcmCaptureSession {
 
 class _FakeWhisper implements WhisperSpeechService {
   int decodes = 0;
+  bool ready = true;
   Completer<String?>? pendingDecode;
 
   @override
-  bool get isReady => true;
+  bool get isReady => ready;
+
+  @override
+  Future<void> ensureModel() async {}
 
   @override
   bool get isListening => false;
@@ -348,11 +353,24 @@ class _FakeWhisper implements WhisperSpeechService {
 }
 
 class _FakeScribe implements ElevenLabsSpeechService {
+  final languages = <String>[];
+  String? transcript;
+
   @override
   bool get isListening => false;
 
   @override
   Future<void> stopListening() async {}
+
+  @override
+  Future<String?> transcribeSegment({
+    required Uint8List pcm16,
+    required String langCode,
+    required String expectedWord,
+  }) async {
+    languages.add(langCode);
+    return transcript;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -365,6 +383,8 @@ class _VoiceHarness {
     AudioPlayerService? promptAudio,
     bool verifyAudioHandoff = false,
     FutureOr<List<String>> Function()? checkConnectivity,
+    FutureOr<bool> Function(String locale)? localSystemSupport,
+    FutureOr<bool> Function()? startSystem,
     bool Function()? acceptSystemStop,
     Future<void>? systemRelease,
   }) : director = _TestDirector(promptAudio, verifyAudioHandoff) {
@@ -377,11 +397,17 @@ class _VoiceHarness {
     );
     messenger.setMockMethodCallHandler(_permissionsChannel, (_) async => true);
     messenger.setMockMethodCallHandler(_speech, (call) async {
-      if (call.method == 'supportsOnDeviceRecognition') return false;
+      if (call.method == 'supportsOnDeviceRecognition') {
+        final locale = call.arguments['locale'] as String;
+        systemProbes.add(locale);
+        return localSystemSupport == null
+            ? false
+            : await localSystemSupport(locale);
+      }
       if (call.method == 'listen') {
         systemSession = call.arguments['session'] as int;
         systemListens++;
-        return true;
+        return startSystem == null ? true : await startSystem();
       }
       if (call.method == 'stop') {
         systemStops++;
@@ -418,7 +444,9 @@ class _VoiceHarness {
   );
   final capture = _FakeCapture();
   final whisper = _FakeWhisper();
+  final scribe = _FakeScribe();
   final _TestDirector director;
+  final systemProbes = <String>[];
   int systemListens = 0;
   int systemStops = 0;
   int? systemSession;
@@ -507,6 +535,8 @@ class _FakeProgressRepo implements ProgressRepository {
     required String userId,
     required String listId,
     required QuizDirection direction,
+    String? langA,
+    String? langB,
     int limit = 20,
     bool includeScheduled = false,
   }) async {
@@ -777,6 +807,8 @@ void main() {
     PcmMicrophone? microphone,
     AudioDirector? director,
     bool grammar = false,
+    List<DrillWord>? grammarWords,
+    bool missingGrammarList = false,
     bool fromDailyReview = false,
     StateProvider<AppUser?>? account,
     _FakeAuthRepo? authRepo,
@@ -793,6 +825,7 @@ void main() {
     AppException? loadFailure,
     Future<void>? pendingInitialLoad,
     ConceptDao Function(AppDatabase)? quizConceptDao,
+    int initialTicks = 4,
   }) async {
     navigatedTo = null;
     final dueCards = <VariantProgress>[];
@@ -904,11 +937,31 @@ void main() {
         progressRepositoryProvider.overrideWithValue(progressRepo),
         if (grammar) ...[
           grammarRulesProvider.overrideWith((_, _) => koreanRules),
-          ruleDrillWordsProvider.overrideWith(
-            (_, _) async => const [
-              DrillWord(word: '학생', category: 'nom'),
-              DrillWord(word: '친구', category: 'nom'),
-            ],
+          grammarQuizPreparationProvider.overrideWithValue(
+            (_, _, _) async => (
+              words:
+                  grammarWords ??
+                  const [
+                    DrillWord(word: '학생', category: 'nom'),
+                    DrillWord(word: '친구', category: 'nom'),
+                    DrillWord(word: '학교', category: 'nom'),
+                    DrillWord(word: '고양이', category: 'nom'),
+                    DrillWord(word: '책', category: 'nom'),
+                  ],
+              prerequisites: (
+                progress: {
+                  if (!missingGrammarList)
+                    'starter-greetings': const PrerequisiteProgress(
+                      known: 5,
+                      total: 5,
+                    ),
+                },
+                names: const <String, String>{},
+                listIds: {
+                  if (!missingGrammarList) 'starter-greetings': 'greetings',
+                },
+              ),
+            ),
           ),
         ],
         if (audioFactory != null)
@@ -924,7 +977,7 @@ void main() {
                 : SharedPcmCapture(microphone: microphone),
           ),
           whisperSpeechProvider.overrideWithValue(voice.whisper),
-          elevenLabsSpeechProvider.overrideWithValue(_FakeScribe()),
+          elevenLabsSpeechProvider.overrideWithValue(voice.scribe),
         ],
         if (directorFactory != null)
           audioDirectorProvider.overrideWith(
@@ -952,6 +1005,16 @@ void main() {
         ),
       ],
       routes: [
+        if (grammar && importRemote == null) ...[
+          for (final path in ['/grammar', '/lists/greetings'])
+            GoRoute(
+              path: path,
+              builder: (_, _) {
+                navigatedTo = path;
+                return const Scaffold();
+              },
+            ),
+        ],
         if (importRemote != null) ...[
           ShellRoute(
             builder: (_, _, child) => ShellRouteVisibility(child: child),
@@ -1020,7 +1083,7 @@ void main() {
         find.byKey(ValueKey(WidgetKeys.homeReviewMode(mode.name))),
       );
     }
-    await tick(tester, times: 4); // loadCards + first frame
+    await tick(tester, times: initialTicks); // loadCards + first frame
   }
 
   testWidgets(
@@ -1086,6 +1149,34 @@ void main() {
     await tick(tester, times: 2);
     expect(navigatedTo, '/home');
   });
+
+  for (final listExists in [false, true]) {
+    testWidgets(
+      'blocked grammar opens the prerequisite route (list: $listExists)',
+      (tester) async {
+        await pump(
+          tester,
+          mode: QuizMode.flashcard,
+          words: [],
+          grammar: true,
+          grammarWords: const [DrillWord(word: '학생', category: 'nom')],
+          missingGrammarList: !listExists,
+          cardLimit: 1,
+        );
+        expect(
+          find.text('start_session.rule_not_enough_words'.tr()),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey(WidgetKeys.cartesCard)), findsNothing);
+        expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsNothing);
+        await tester.tap(find.byType(FilledButton));
+        await tick(tester, times: 4);
+        expect(navigatedTo, listExists ? '/lists/greetings' : '/grammar');
+        expect(progressRepo.saved, isEmpty);
+        await unmountScreen(tester);
+      },
+    );
+  }
 
   testWidgets('next grammar card enters centered after the previous exit', (
     tester,
@@ -1663,6 +1754,168 @@ void main() {
     await unmountScreen(tester);
     await tester.pump();
   });
+
+  for (final terminal in ['error_3', 'error_no_match', 'done']) {
+    testWidgets('system voice distinguishes terminal $terminal after release', (
+      tester,
+    ) async {
+      final release = Completer<void>();
+      final voice = _VoiceHarness(systemRelease: release.future);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      final mic = find.byKey(const ValueKey(WidgetKeys.micButton));
+      await tester.tap(mic);
+      await tick(tester, times: 2);
+      expect(voice.systemListens, 1);
+      if (terminal == 'done') {
+        await voice.systemFinalResult('개');
+        await voice.systemEvent('status', {'status': 'done'});
+      } else {
+        if (terminal == 'error_3') {
+          await voice.systemEvent('result', {
+            'isFinal': false,
+            'alternates': [
+              {'words': '개', 'confidence': .6},
+            ],
+          });
+          await tester.pump();
+          expect(find.text('개'), findsOneWidget);
+        }
+        await voice.systemEvent('error', {'message': terminal});
+      }
+      await tester.pump();
+      expect(voice.systemStops, 1);
+      expect(progressRepo.saved, isEmpty);
+      expect(voice.director.incorrectCues, 0);
+      release.complete();
+      await tester.pump();
+      if (terminal == 'done') {
+        expect(
+          find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+          findsOneWidget,
+        );
+        expect(progressRepo.saved.single.timesCorrect, 0);
+      } else {
+        final key = terminal == 'error_3'
+            ? 'quiz.voice_capture_interrupted'
+            : 'quiz.stt_not_recognised';
+        expect(find.text(key.tr()), findsOneWidget);
+        expect(progressRepo.saved, isEmpty);
+        expect(voice.director.incorrectCues, 0);
+        await tester.tap(mic);
+        await tick(tester, times: 2);
+        expect(voice.systemListens, 2);
+      }
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final online in [false, true]) {
+    testWidgets(
+      'voice Course preflights the answer locale (online: $online)',
+      (tester) async {
+        final voice = _VoiceHarness(
+          checkConnectivity: () => [online ? 'wifi' : 'none'],
+          localSystemSupport: (locale) => locale == 'fr-FR',
+        );
+        voice.whisper.ready = false;
+        voice.scribe.transcript = '고양이';
+        await pump(
+          tester,
+          mode: QuizMode.voice,
+          words: [('chat', '고양이')],
+          voice: voice,
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+        await tick(tester, times: 2);
+        expect(voice.systemProbes, ['ko-KR']);
+        expect(voice.systemListens, 0);
+        expect(voice.capture.opens, online ? 1 : 0);
+        expect(progressRepo.saved, isEmpty);
+        if (online) {
+          voice.capture.session!.answer();
+          await tester.pump();
+          expect(voice.scribe.languages, ['ko']);
+          expect(progressRepo.saved.single.timesCorrect, 1);
+        } else {
+          expect(voice.scribe.languages, isEmpty);
+        }
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      },
+      variant: TargetPlatformVariant({TargetPlatform.iOS}),
+    );
+  }
+
+  for (final (online, failure) in [
+    (true, 'decline'),
+    (true, 'language'),
+    (true, 'setup'),
+    (false, 'setup'),
+  ]) {
+    testWidgets(
+      'voice Course can change lane after startup fails ($failure, online: $online)',
+      (tester) async {
+        final release = Completer<void>();
+        final voice = _VoiceHarness(
+          checkConnectivity: () => [online ? 'wifi' : 'none'],
+          localSystemSupport: (_) => true,
+          startSystem: () => switch (failure) {
+            'decline' => false,
+            'language' => true,
+            _ => throw PlatformException(code: 'audioSetupFailed'),
+          },
+          systemRelease: release.future,
+        );
+        voice.whisper.ready = false;
+        voice.scribe.transcript = '고양이';
+        await pump(
+          tester,
+          mode: QuizMode.voice,
+          words: [('chat', '고양이')],
+          voice: voice,
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+        await tick(tester, times: 2);
+        expect(voice.systemListens, 1);
+        if (failure == 'language') {
+          await voice.systemEvent('error', {'message': 'error_12'});
+          await tester.pump();
+        }
+        expect(voice.systemStops, failure == 'decline' ? 0 : 1);
+        expect(voice.capture.opens, failure == 'decline' ? 1 : 0);
+        expect(progressRepo.saved, isEmpty);
+        release.complete();
+        await tick(tester, times: 2);
+        expect(voice.systemListens, 1);
+        expect(voice.capture.opens, online ? 1 : 0);
+        if (online) {
+          voice.capture.session!.answer();
+          await tester.pump();
+          expect(voice.scribe.languages, ['ko']);
+          expect(progressRepo.saved.single.timesCorrect, 1);
+        } else {
+          expect(voice.scribe.languages, isEmpty);
+          expect(find.text('quiz.voice_prepare_failed'.tr()), findsOneWidget);
+          expect(progressRepo.saved, isEmpty);
+        }
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      },
+      variant: TargetPlatformVariant({
+        failure == 'language' ? TargetPlatform.android : TargetPlatform.iOS,
+      }),
+    );
+  }
 
   testWidgets('voice microphone has a localized name and opens with Enter', (
     tester,
@@ -2450,7 +2703,10 @@ void main() {
         await tick(tester, times: 8);
         expect(audio.utterances, hasLength(index * 2 + 2));
         final (word, wordLang, wordDone) = audio.utterances.last;
-        expect(word, anyOf('은. 는. 학생', '은. 는. 친구'));
+        expect(
+          word,
+          anyOf('은. 는. 학생', '은. 는. 친구', '은. 는. 학교', '은. 는. 고양이', '은. 는. 책'),
+        );
         expect(wordLang, 'ko');
         expect(voice.director.cues, index);
         expect(voice.capture.opens, index);
@@ -2586,6 +2842,7 @@ void main() {
       words: [('chat', '고양이')],
       voice: voice,
       questionAudioPath: 'seed/v1/fr/chat.mp3',
+      initialTicks: 2,
     );
     expect(file.starts, 1);
     expect(file.releases, 1);

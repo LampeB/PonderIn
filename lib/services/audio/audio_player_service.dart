@@ -237,12 +237,21 @@ class AudioPlayerService {
         if (!isCurrent()) return;
         _fileNeedsRelease = true;
         // Failure to free a previous player did not test this clip.
-        if (error is _FilePlayerRetirementFailed) rethrow;
+        if (error is _FilePlayerRetirementFailed) {
+          if (requirePlayback) rethrow;
+          sttLog('[AUDIO] optional playback blocked by previous owner: $error');
+          return;
+        }
         sttLog('[TTS] cached playback failed: $error');
         _failedAudioPath = audioPath;
       }
     }
-    if (_fileNeedsRelease) await _releaseOwner();
+    if (_fileNeedsRelease) {
+      final release = _releaseOwner();
+      if (release != null && !await _confirmRelease(release, requirePlayback)) {
+        return;
+      }
+    }
     if (!isCurrent()) return;
     await _speakOnDevice(text, langCode, requirePlayback, isCurrent);
   }

@@ -5,6 +5,12 @@ import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.da
 /// All write calls succeed; all fetch calls return empty data.
 class FakeRemote implements VocabularyRemoteDataSource {
   @override
+  AudioProvisioningSession openAudioProvisioningSession(String ownerId) => (
+    isCurrent: () => true,
+    provision: (id) => provisionAudio(id, ownerId: ownerId),
+    close: () async {},
+  );
+
   Future<ProvisionedAudio?> provisionAudio(
     String variantId, {
     required String ownerId,

@@ -37,6 +37,10 @@ abstract final class WidgetKeys {
   static const dailyPathReview = 'daily_path.review';
   static const reviewDueRetry = 'review.due.retry';
   static const homeListsRetry = 'home.lists.retry';
+  static const homeLessonsRetry = 'home.lessons.retry';
+  static const practiceStudiedRetry = 'practice.studied.retry';
+  static String practiceStudyGroup(bool studied) =>
+      'practice.study_group.$studied';
   static const dailyPathLessons = 'daily_path.lessons';
   static const dailyPathPractice = 'daily_path.practice';
   static String homePair(String langA, String langB) =>

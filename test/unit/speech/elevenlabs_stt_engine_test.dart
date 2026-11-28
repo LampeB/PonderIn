@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vocab_kr/core/languages.dart';
 import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
 import 'package:vocab_kr/services/speech/elevenlabs_stt_engine.dart';
 import 'package:vocab_kr/services/speech/stt_engine.dart';
@@ -51,6 +52,40 @@ class _FakeCapture implements CloudSpeechCapture {
 }
 
 void main() {
+  test('only Edge proxy languages are eligible for Scribe', () {
+    final engine = ElevenLabsSttEngine(_FakeCapture());
+    expect(
+      Languages.supported.where(engine.supportsLanguage),
+      unorderedEquals(['fr', 'en', 'ko']),
+    );
+  });
+
+  test(
+    'direct calls cannot capture or submit an unsupported language',
+    () async {
+      final capture = _FakeCapture();
+      final engine = ElevenLabsSttEngine(capture);
+      expect(
+        await engine.start(
+          langCode: 'de',
+          promptHints: ['Hund'],
+          onHypothesis: (_) {},
+        ),
+        isFalse,
+      );
+      expect(
+        await engine.recognize(
+          PcmSegment(Uint8List(8), 1, 0),
+          langCode: 'de',
+          promptHints: ['Hund'],
+        ),
+        isNull,
+      );
+      expect(capture.lang, isNull);
+      expect(capture.segmentExpected, isNull);
+    },
+  );
+
   test(
     'adapts a Scribe transcript into a final high-confidence hypothesis',
     () async {

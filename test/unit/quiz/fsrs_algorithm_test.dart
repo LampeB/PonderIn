@@ -67,6 +67,30 @@ void main() {
       expect(c.scheduledDays, greaterThanOrEqualTo(1));
     });
 
+    test('recall uses elapsed time from the supplied review instant', () {
+      final original = reviewCard();
+      final lastReview = original.lastReview!;
+      final repeated = AppFsrs.schedule(
+        original,
+        FsrsRating.good,
+        lastReview.add(const Duration(hours: 19)),
+      );
+      final delayed = AppFsrs.schedule(original, FsrsRating.good, now);
+      final future = AppFsrs.schedule(
+        original.copyWith(lastReview: now.add(const Duration(days: 30))),
+        FsrsRating.good,
+        now,
+      );
+
+      expect(repeated.elapsedDays, 0);
+      expect(repeated.stability, original.stability);
+      expect(repeated.scheduledDays, 20);
+      expect(delayed.elapsedDays, 10);
+      expect(delayed.stability, closeTo(38.3154, 0.0001));
+      expect(future.elapsedDays, 0);
+      expect(future.stability, original.stability);
+    });
+
     test('easy schedules at least as far out as good', () {
       final good = AppFsrs.schedule(reviewCard(), FsrsRating.good, now);
       final easy = AppFsrs.schedule(reviewCard(), FsrsRating.easy, now);

@@ -80,7 +80,9 @@
               "fare|p1sg": "faccio", "fare|p2sg": "fai", "fare|p3sg": "fa",
               "venire|p1sg": "vengo", "venire|p2sg": "vieni", "venire|p3sg": "viene",
               "bere|p1sg": "bevo", "bere|p2sg": "bevi", "bere|p3sg": "beve",
-              "alzarsi|p1sg": "mi alzo", "alzarsi|p2sg": "ti alzi", "alzarsi|p3sg": "si alza"
+              "alzarsi|p1sg": "mi alzo", "alzarsi|p2sg": "ti alzi", "alzarsi|p3sg": "si alza",
+              "studiare|p2sg": "studi",
+              "mangiare|p2sg": "mangi"
             }
           }
         },
@@ -112,7 +114,10 @@
           { "input": "venire", "context": "p3sg", "expected": "viene" },
           { "input": "bere", "context": "p1sg", "expected": "bevo" },
           { "input": "alzarsi", "context": "p1sg", "expected": "mi alzo" },
-          { "input": "studiare", "context": "p3sg", "expected": "studia" }
+          { "input": "studiare", "context": "p3sg", "expected": "studia" },
+          { "input": "studiare", "context": "p2sg", "expected": "studi" },
+          { "input": "mangiare", "context": "p2sg", "expected": "mangi" },
+          { "input": "inviare", "context": "p2sg", "expected": "invii" }
         ]
       }
     },

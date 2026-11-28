@@ -132,7 +132,12 @@ private class SystemSpeechCapture {
 
   private func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     if call.method == "supportsOnDeviceRecognition" {
-      result(true) // Each requested locale is checked again before capture.
+      let args = call.arguments as? [String: Any]
+      guard let locale = args?["locale"] as? String else {
+        result(false)
+        return
+      }
+      result(availableRecognizer(locale: locale, onDevice: true) != nil)
       return
     }
     guard let args = call.arguments as? [String: Any], let id = args["session"] as? Int else {
@@ -163,11 +168,17 @@ private class SystemSpeechCapture {
     }
   }
 
-  private func start(_ id: Int, locale: String, onDevice: Bool) throws -> Bool {
-    guard active == nil,
-      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale)),
+  private func availableRecognizer(locale: String, onDevice: Bool) -> SFSpeechRecognizer? {
+    guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale)),
       recognizer.isAvailable,
       !onDevice || recognizer.supportsOnDeviceRecognition
+    else { return nil }
+    return recognizer
+  }
+
+  private func start(_ id: Int, locale: String, onDevice: Bool) throws -> Bool {
+    guard active == nil,
+      let recognizer = availableRecognizer(locale: locale, onDevice: onDevice)
     else { return false }
 
     let audio = AVAudioSession.sharedInstance()
@@ -196,6 +207,12 @@ private class SystemSpeechCapture {
         guard let self = self, let session = session,
           self.active === session, !session.releasing
         else { return }
+        if error != nil && result?.isFinal != true {
+          self.channel.invokeMethod("error", arguments: [
+            "session": id, "message": "error_recognition",
+          ])
+          return
+        }
         if let result = result {
           let alternatives = result.transcriptions.map { transcription -> [String: Any] in
             let segments = transcription.segments
@@ -210,10 +227,6 @@ private class SystemSpeechCapture {
           if result.isFinal {
             self.channel.invokeMethod("status", arguments: ["session": id, "status": "done"])
           }
-        } else if error != nil {
-          self.channel.invokeMethod("error", arguments: [
-            "session": id, "message": "error_recognition",
-          ])
         }
       }
     }

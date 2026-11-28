@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show DataClass;
 
 import '../../core/errors/app_exception.dart';
 import '../../core/errors/failure.dart';
+import '../../services/audio/audio_asset_path.dart';
 import '../datasources/local/app_database.dart';
 import '../datasources/local/daos/concept_dao.dart';
 import '../datasources/local/daos/progress_dao.dart';
@@ -53,7 +54,12 @@ class PushSync {
   final _listsToRetry = <String>{};
 
   static const _maxPendingAudio = 256;
-  final _pendingAudio = <(String localId, String wireId, String ownerId)>{};
+  final _pendingAudio =
+      <
+        (String localId, String wireId, String ownerId),
+        AudioProvisioningSession
+      >{};
+  final _audioSessions = <String, AudioProvisioningSession>{};
   bool _provisioningAudio = false;
 
   /// Pushes all unsynced rows in FK order (lists → concepts → variants →
@@ -355,7 +361,15 @@ class PushSync {
             variantIds: [r.id],
           ),
           afterAck: (row) {
-            if (row['is_deleted'] != true && row['audio_path'] != null) {
+            final path = row['audio_path'] as String?;
+            if (row['is_deleted'] != true &&
+                path != null &&
+                !(path.startsWith('seed/') &&
+                    path ==
+                        AudioAssetPath.seed(
+                          text: row['word'] as String,
+                          langCode: row['lang_code'] as String,
+                        ))) {
               _queueAudio(
                 r.id,
                 ids.wireId(SyncedVocabularyRow.variant, r.id),
@@ -523,33 +537,54 @@ class PushSync {
   }
 
   void _queueAudio(String localId, String wireId, String ownerId) {
+    var session = _audioSessions[ownerId];
+    if (session != null && !session.isCurrent()) {
+      final expired = _audioSessions.remove(ownerId)!;
+      _pendingAudio.removeWhere((_, scope) => scope == expired);
+      unawaited(expired.close());
+      session = null;
+    }
     if (_pendingAudio.length >= _maxPendingAudio) return;
-    _pendingAudio.add((localId, wireId, ownerId));
+    session ??= _remote.openAudioProvisioningSession(ownerId);
+    if (session == null) return;
+    _audioSessions[ownerId] = session;
+    _pendingAudio[(localId, wireId, ownerId)] = session;
     if (!_provisioningAudio) unawaited(_provisionAudio());
   }
 
   Future<void> _provisionAudio() async {
     _provisioningAudio = true;
-    while (_pendingAudio.isNotEmpty) {
-      final request = _pendingAudio.first;
-      _pendingAudio.remove(request);
-      final (localId, wireId, ownerId) = request;
-      try {
-        final audio = await _remote.provisionAudio(wireId, ownerId: ownerId);
-        if (audio != null) {
-          await _conceptDao.applyProvisionedAudio(
-            variantId: localId,
-            ownerId: ownerId,
-            word: audio.word,
-            langCode: audio.langCode,
-            path: audio.path,
-          );
+    try {
+      while (_pendingAudio.isNotEmpty) {
+        final request = _pendingAudio.keys.first;
+        final session = _pendingAudio.remove(request)!;
+        final (localId, wireId, ownerId) = request;
+        if (!session.isCurrent()) continue;
+        try {
+          final audio = await session.provision(wireId);
+          if (audio == null || !session.isCurrent()) continue;
+          await _conceptDao.transaction(() async {
+            if (!session.isCurrent()) return;
+            await _conceptDao.applyProvisionedAudio(
+              variantId: localId,
+              ownerId: ownerId,
+              word: audio.word,
+              langCode: audio.langCode,
+              path: audio.path,
+            );
+            if (!session.isCurrent()) throw const PermissionException();
+          });
+        } catch (_) {
+          // The durable metadata has already landed. Device TTS is available.
         }
-      } catch (_) {
-        // The durable metadata has already landed. Device TTS is available.
       }
+    } finally {
+      for (final session in _audioSessions.values) {
+        unawaited(session.close());
+      }
+      _audioSessions.clear();
+      _provisioningAudio = false;
     }
-    _provisioningAudio = false;
   }
 
   Future<void> _drain<R>(

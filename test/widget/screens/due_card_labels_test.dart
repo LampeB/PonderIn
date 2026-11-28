@@ -96,7 +96,8 @@ void main() {
                 createdAt: DateTime(2026),
               ),
             ),
-            ruleStatusesProvider.overrideWith((ref, lang) async => []),
+            grammarRulesProvider.overrideWith((_, _) async => const []),
+            grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
           ],
         );
         for (var i = 0; i < 20 && find.text(label).evaluate().isEmpty; i++) {

@@ -73,7 +73,10 @@ void main() {
                 dueCountForPairProvider.overrideWith(
                   (ref, pair) => Stream.value(3),
                 ),
-                ruleStatusesProvider.overrideWith((ref, lang) async => []),
+                grammarRulesProvider.overrideWith((_, _) async => const []),
+                grammarProgressProvider.overrideWith(
+                  (_) => Stream.value(const {}),
+                ),
               ],
               child: MaterialApp.router(
                 theme: AppTheme.light,

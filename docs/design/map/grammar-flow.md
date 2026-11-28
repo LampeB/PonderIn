@@ -42,9 +42,15 @@ les concepts vivants des copies catalogue du compte pour la langue cible.
 Les exercices résolvent ses concepts gradués dans cette langue puis les limitent
 aux copies de prérequis sélectionnées. Une écriture étrangère peut faire
 revérifier ces projections bornées sans modifier leurs résultats. Le graphe
-libère les abonnements après le départ du dernier consommateur ; le quiz en
-garde un uniquement pendant la préparation de ses cartes. Les seuils et minima
-pédagogiques restent ceux du contrat ci-dessous.
+libère les abonnements après le départ du dernier consommateur. À chaque
+lancement et relance, le quiz lit un instantané transactionnel des prérequis
+et du pool courant, puis applique la porte et le minimum d'éligibilité avant
+de générer. Il ne réutilise pas un statut d'interface possiblement ancien et
+ne garde aucun abonnement après préparation. Un blocage propose la liste
+requise ou les leçons, sans réponses ni maîtrise artificielles. Les seuils et
+minima pédagogiques restent ceux du contrat ci-dessous.
+Le plateau ne calcule pas ce graphe : ses compteurs utilisent seulement le
+catalogue des règles et la progression grammaticale du compte actif.
 
 ## Décidé (utilisateur, 2026-08-08, précisé le 2026-09-12) — porte hybride
 - La porte d'une règle se calcule sur l'ENSEMBLE de ses listes prérequises :
@@ -107,6 +113,15 @@ transformée, seuls les mots morphologiquement éligibles comptent. Au moins
 un mot transformable reste nécessaire pour lancer un exercice. L'attachement
 de la particule sujet utilise les formes contractées 제가, 내가, 네가 et 누가 ;
 les autres particules suivent leur règle ordinaire.
+Les comparaisons de formes écrites et parlées utilisent Unicode NFC : les
+représentations canoniquement équivalentes sont identiques, mais les accents,
+terminaisons et particules réellement différents restent significatifs.
+La bibliothèque de normalisation est `unorm_dart` 0.3.4, sous
+[licence MIT](https://pub.dev/packages/unorm_dart/license).
+Les formes lexicales italiennes `studi` et `mangi` sont dans les données de
+conjugaison. Elles ne justifient pas d'enlever systématiquement un `i` à tout
+verbe en `-iare` : le vecteur `inviare→invii` conserve cette distinction.
+[Référence Treccani](https://www.treccani.it/enciclopedia/verbi-in-iare_%28La-grammatica-italiana%29/).
 
 ## Proposé — pas encore vetté (Claude)
 - Répartition de la rampe : étapes 1-3 par règle (leçon courte →

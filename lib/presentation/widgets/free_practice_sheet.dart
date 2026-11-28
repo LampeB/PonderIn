@@ -57,14 +57,15 @@ class _FreePracticeSheetState extends ConsumerState<FreePracticeSheet> {
     ));
     final due = ref.watch(dueProvider);
     final dueCount = due.isLoading ? null : due.asData?.value;
-    final studied =
-        ref.watch(studiedListIdsProvider).valueOrNull ?? const <String>{};
+    final studyState = ref.watch(studiedListIdsProvider);
+    final studied = studyState.isLoading ? null : studyState.asData?.value;
     final lists =
-        (listState.valueOrNull ?? const <VocabularyList>[])
+        (listState.asData?.value ?? const <VocabularyList>[])
             .where(
               (list) =>
                   list.langA == widget.pair.$1 &&
                   list.langB == widget.pair.$2 &&
+                  list.origin == 'user' &&
                   !list.isDeleted,
             )
             .toList()
@@ -108,7 +109,9 @@ class _FreePracticeSheetState extends ConsumerState<FreePracticeSheet> {
           ),
         ),
         IconButton(
-          tooltip: 'common.preview'.tr(),
+          tooltip: 'free_practice.list_preview'.tr(
+            namedArgs: {'name': list.name},
+          ),
           onPressed: () => showListPreviewSheet(context, list),
           icon: const Icon(Icons.visibility_outlined),
         ),
@@ -201,25 +204,49 @@ class _FreePracticeSheetState extends ConsumerState<FreePracticeSheet> {
               ],
               if (listState.isLoading) const LinearProgressIndicator(),
               if (listState.hasError) Text('common.error'.tr()),
-              for (final group in [true, false])
-                if (lists.any(
-                  (list) => studied.contains(list.id) == group,
-                )) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      (group
-                              ? 'start_session.group_studying'
-                              : 'start_session.group_not_studied')
-                          .tr(),
-                      style: AppTextStyles.caption,
+              if (studied == null && lists.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    (studyState.isLoading
+                            ? 'free_practice.study_loading'
+                            : 'free_practice.study_error')
+                        .tr(),
+                  ),
+                ),
+                if (!studyState.isLoading && studyState.hasError)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: const ValueKey(WidgetKeys.practiceStudiedRetry),
+                      onPressed: () => ref.invalidate(studiedListIdsProvider),
+                      child: Text('common.retry'.tr()),
                     ),
                   ),
-                  for (final list in lists.where(
+                for (final list in lists) listChoice(list),
+              ],
+              if (studied != null)
+                for (final group in [true, false])
+                  if (lists.any(
                     (list) => studied.contains(list.id) == group,
-                  ))
-                    listChoice(list),
-                ],
+                  )) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        (group
+                                ? 'start_session.group_studying'
+                                : 'start_session.group_not_studied')
+                            .tr(),
+                        key: ValueKey(WidgetKeys.practiceStudyGroup(group)),
+                        style: AppTextStyles.caption,
+                      ),
+                    ),
+                    for (final list in lists.where(
+                      (list) => studied.contains(list.id) == group,
+                    ))
+                      listChoice(list),
+                  ],
               heading('quiz_setup.section_direction'.tr()),
               Wrap(
                 spacing: 8,
@@ -271,7 +298,10 @@ class _FreePracticeSheetState extends ConsumerState<FreePracticeSheet> {
               if (count == 0) Text('quiz.no_cards_available'.tr()),
               FilledButton(
                 key: const ValueKey('free-practice-start'),
-                onPressed: limit == null || limit == 0
+                onPressed:
+                    limit == null ||
+                        limit == 0 ||
+                        (_source == QuizSource.list && selected == null)
                     ? null
                     : () => Navigator.pop(
                         context,

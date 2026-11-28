@@ -9,6 +9,8 @@ const sttMicReleaseTimeout = Duration(seconds: 2);
 /// them, so several of them CAN run on one shared capture (true parallelism).
 enum SttCapture { ownsMicrophone, sharedPcm }
 
+enum SttSessionFailure { startRefused, interrupted }
+
 /// One recognition guess from an engine — partial or final. The race validates
 /// each guess's [candidates] against the quiz's accepted answers; since the
 /// answer is known, we don't fuse transcripts, we just take the first guess
@@ -74,11 +76,13 @@ abstract interface class SttEngine {
   /// a wrong answer would otherwise leave a dead mic for the rest of the
   /// race window; field log 2026-07-19). Continuous engines that listen until
   /// stopped never call it.
+  /// [onSessionFailure] reports a technical end instead of [onSessionEnd].
   Future<bool> start({
     required String langCode,
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
+    void Function(SttSessionFailure)? onSessionFailure,
   });
 
   /// Transcribes one utterance captured by the race's shared microphone

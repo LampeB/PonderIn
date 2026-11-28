@@ -161,7 +161,8 @@ Future<void> _pumpApp(
           seedStarterListsProvider.overrideWith((ref) async {}),
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
-          ruleStatusesProvider.overrideWith((ref, pair) async => []),
+          grammarRulesProvider.overrideWith((_, _) async => const []),
+          grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
           pushOnReconnectProvider.overrideWith((ref) {}),
           connectivityStreamProvider.overrideWith(
             (ref) => Stream.value([ConnectivityResult.wifi]),

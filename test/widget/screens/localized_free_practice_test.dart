@@ -61,7 +61,10 @@ void main() {
               quizAvailabilityProvider.overrideWith(
                 (ref, q) => Stream.value(0),
               ),
-              ruleStatusesProvider.overrideWith((ref, lang) async => []),
+              grammarRulesProvider.overrideWith((_, _) async => const []),
+              grammarProgressProvider.overrideWith(
+                (_) => Stream.value(const {}),
+              ),
             ],
             child: Builder(
               builder: (context) => MaterialApp.router(

@@ -171,25 +171,48 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   @override
   Stream<List<Concept>> watchConcepts(String listId) => _conceptDao
       .watchByList(listId, ownerId: _userId)
-      .map(
-        (rows) => rows
-            .map(
-              (r) => Concept(
-                id: r.id,
-                listId: r.listId,
-                category: r.category,
-                notes: r.notes,
-                imageUrl: r.imageUrl,
-                exampleFr: r.exampleFr,
-                exampleKo: r.exampleKo,
-                seedId: r.seedId,
-                createdAt: r.createdAt,
-                updatedAt: r.updatedAt,
-              ),
-            )
-            .toList(),
-      )
+      .map((rows) => rows.map(_toActiveConcept).toList())
       .distinct(listEquals);
+
+  static Concept _toActiveConcept(ConceptsTableData row) => Concept(
+    id: row.id,
+    listId: row.listId,
+    category: row.category,
+    notes: row.notes,
+    imageUrl: row.imageUrl,
+    exampleFr: row.exampleFr,
+    exampleKo: row.exampleKo,
+    seedId: row.seedId,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  );
+
+  @override
+  Stream<List<ListWord>> watchListWords(String listId) => _conceptDao
+      .watchListWords(listId, ownerId: _userId)
+      .map(
+        (rows) => <ListWord>[
+          for (final row in rows)
+            (
+              concept: _toActiveConcept(row.concept),
+              variants: [
+                for (final variant in row.variants)
+                  variant.toDomain().copyWith(isSynced: false),
+              ],
+            ),
+        ],
+      )
+      .distinct((previous, next) {
+        if (previous.length != next.length) return false;
+        for (final (index, word) in next.indexed) {
+          final before = previous[index];
+          if (before.concept != word.concept ||
+              !listEquals(before.variants, word.variants)) {
+            return false;
+          }
+        }
+        return true;
+      });
 
   @override
   Future<Result<Concept>> createConcept({

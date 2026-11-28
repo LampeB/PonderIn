@@ -40,6 +40,37 @@ export async function handleTranscription(req: Request): Promise<Response> {
   } catch {
     return invalidRequest();
   }
+  const { audio_base64, audio_format, language, expected_word } = body;
+  if (typeof audio_base64 !== "string" || audio_base64.length === 0) {
+    return Response.json(
+      { error: "Missing audio" },
+      { status: 400, headers: corsHeaders },
+    );
+  }
+  if (audio_base64.length > maxAudioBase64Chars) {
+    return Response.json(
+      { error: "Audio clip is too large" },
+      { status: 413, headers: corsHeaders },
+    );
+  }
+  const languageCode = typeof language === "string" &&
+      Object.hasOwn(languageCodes, language)
+    ? languageCodes[language]
+    : undefined;
+  if (!languageCode) {
+    return Response.json(
+      { error: "Unsupported language" },
+      { status: 400, headers: corsHeaders },
+    );
+  }
+  const rawPcm = audio_format === "pcm_s16le_16";
+  let binary: Uint8Array;
+  try {
+    binary = decodeSpeechAudio(audio_base64, rawPcm);
+  } catch {
+    return invalidRequest();
+  }
+  // Invalid input must not spend the shared hourly/daily speech quota.
   const permit = await acquireProviderPermit(req, "cloud_stt");
   const quota = permit.status;
   if (quota !== "allowed") {
@@ -69,31 +100,6 @@ export async function handleTranscription(req: Request): Promise<Response> {
       );
     }
 
-    const { audio_base64, audio_format, language, expected_word } = body;
-    if (typeof audio_base64 !== "string" || audio_base64.length === 0) {
-      return Response.json(
-        { error: "Missing audio" },
-        { status: 400, headers: corsHeaders },
-      );
-    }
-    if (audio_base64.length > maxAudioBase64Chars) {
-      return Response.json(
-        { error: "Audio clip is too large" },
-        { status: 413, headers: corsHeaders },
-      );
-    }
-    const languageCode = typeof language === "string"
-      ? languageCodes[language]
-      : undefined;
-    if (!languageCode) {
-      return Response.json(
-        { error: "Unsupported language" },
-        { status: 400, headers: corsHeaders },
-      );
-    }
-
-    const rawPcm = audio_format === "pcm_s16le_16";
-    const binary = decodeSpeechAudio(audio_base64, rawPcm);
     const formData = new FormData();
     formData.append(
       "file",

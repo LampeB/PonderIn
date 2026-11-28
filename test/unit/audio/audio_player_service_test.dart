@@ -145,6 +145,50 @@ void main() {
     filePlayer: player ?? _FakeFilePlayer(),
   );
 
+  for (final refused in [false, true]) {
+    testWidgets(
+      'optional clip recovery bounds native release (refused: $refused)',
+      (tester) async {
+        const asset = 'seed/v1/fr/bonjour.mp3';
+        final cache = _FakeCache(path: '/cache/bonjour.mp3');
+        final tts = _FakeTts();
+        final release = Completer<void>();
+        final player = _FakeFilePlayer()
+          ..rejectClip = true
+          ..refuseRelease = refused
+          ..releaseGate = release;
+        final director = AudioDirector(
+          service(premium: true, cache: cache, tts: tts, player: player),
+        );
+        var completed = false;
+        final optional = director
+            .speak('bonjour', 'fr', audioPath: asset)
+            .then((_) => completed = true);
+        await tester.pump();
+        expect(player.played, ['/cache/bonjour.mp3']);
+        expect(player.releases, 1);
+        expect(completed, refused);
+        if (!refused) await tester.pump(audioReleaseTimeout);
+        expect(completed, isTrue);
+        await optional;
+        expect(tts.spoken, isEmpty);
+        expect(cache.invalidated, isEmpty);
+
+        player.refuseRelease = false;
+        final next = director.speak('bonjour', 'fr', audioPath: asset);
+        await tester.pump();
+        expect(player.releases, refused ? 2 : 1);
+        expect(tts.spoken, isEmpty);
+        release.complete();
+        await tester.pump();
+        await next;
+        expect(cache.invalidated, [asset]);
+        expect(tts.spoken, ['bonjour|fr']);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   test('non-premium playback always uses the device voice', () async {
     final cache = _FakeCache(path: '/cache/bonjour.mp3');
     final tts = _FakeTts();

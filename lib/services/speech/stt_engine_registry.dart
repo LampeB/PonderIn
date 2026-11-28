@@ -33,10 +33,12 @@ class SttEngineRegistry {
     required bool online,
     int maxEngines = 3,
     bool rescue = false,
+    String? refusedEngineId,
   }) {
     final available = _engines
         .where(
           (e) =>
+              e.id != refusedEngineId &&
               e.isReady &&
               e.supportsLanguage(langCode) &&
               (online || !e.requiresNetwork),

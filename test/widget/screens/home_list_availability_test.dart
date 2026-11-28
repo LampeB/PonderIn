@@ -44,7 +44,8 @@ void main() {
             dueCountForPairProvider.overrideWith(
               (ref, pair) => Stream.value(3),
             ),
-            ruleStatusesProvider.overrideWith((ref, lang) async => []),
+            grammarRulesProvider.overrideWith((_, _) async => const []),
+            grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
           ],
           routes: [
             GoRoute(
@@ -123,7 +124,10 @@ void main() {
               dueCountForPairProvider.overrideWith(
                 (ref, pair) => Stream.value(0),
               ),
-              ruleStatusesProvider.overrideWith((ref, lang) async => []),
+              grammarRulesProvider.overrideWith((_, _) async => const []),
+              grammarProgressProvider.overrideWith(
+                (_) => Stream.value(const {}),
+              ),
             ],
             routes: [
               for (final path in ['/lists', '/grammar'])

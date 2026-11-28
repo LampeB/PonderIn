@@ -37,6 +37,8 @@ class _FakeProgressRepo implements ProgressRepository {
     required String userId,
     required String listId,
     required QuizDirection direction,
+    String? langA,
+    String? langB,
     int limit = 20,
     bool includeScheduled = false,
   }) async => throw UnimplementedError();

@@ -53,7 +53,8 @@ void main() {
         currentUserProvider.overrideWithValue(learner),
         myListsProvider.overrideWith((ref) => Stream.value([prerequisite])),
         dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
-        ruleStatusesProvider.overrideWith((ref, language) async => const []),
+        grammarRulesProvider.overrideWith((_, _) async => const []),
+        grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
       ],
       routes: [
         stub('/daily-path'),
