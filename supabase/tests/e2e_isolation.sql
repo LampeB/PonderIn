@@ -1,4 +1,4 @@
--- Disposable database only, after migration 028. All fixtures roll back.
+-- Disposable database only, after migration 029. All fixtures roll back.
 BEGIN;
 INSERT INTO auth.users(id,email,raw_user_meta_data,raw_app_meta_data) VALUES
  ('51000000-0000-0000-0000-000000000001','isolated@example.invalid','{"username":"isolated"}',
@@ -20,6 +20,11 @@ INSERT INTO public.word_variants(id,concept_id,word,lang_code) VALUES
  ('54000000-0000-0000-0000-000000000001','53000000-0000-0000-0000-000000000001','private','en'),
  ('54000000-0000-0000-0000-000000000002','53000000-0000-0000-0000-000000000002','public','en'),
  ('54000000-0000-0000-0000-000000000003','53000000-0000-0000-0000-000000000003','friends only','en');
+INSERT INTO public.review_events(id,user_id,variant_id,direction,mode,correct,rating) VALUES
+ ('55000000-0000-0000-0000-000000000001','51000000-0000-0000-0000-000000000001',
+  '54000000-0000-0000-0000-000000000001','en>fr','typing',true,'good'),
+ ('55000000-0000-0000-0000-000000000002','51000000-0000-0000-0000-000000000002',
+  '54000000-0000-0000-0000-000000000002','en>fr','typing',true,'good');
 INSERT INTO public.friendships(user_a_id,user_b_id) VALUES
  ('51000000-0000-0000-0000-000000000002','51000000-0000-0000-0000-000000000003');
 INSERT INTO storage.objects(bucket_id,name) VALUES
@@ -35,15 +40,25 @@ END $$;
 
 SET LOCAL ROLE anon;
 DO $$ BEGIN
-  IF public.e2e_patrol_contract() IS DISTINCT FROM 'study-catalog-v4' THEN
+  IF public.e2e_patrol_contract() IS DISTINCT FROM 'study-catalog-v5' THEN
     RAISE EXCEPTION 'CI cannot verify the installed Patrol schema';
   END IF;
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','51000000-0000-0000-0000-000000000001',true);
+SET LOCAL ROLE authenticated;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.review_events WHERE id='55000000-0000-0000-0000-000000000001')
+    OR EXISTS (SELECT 1 FROM public.review_events WHERE id='55000000-0000-0000-0000-000000000002') THEN
+    RAISE EXCEPTION 'A healthy Patrol schema did not isolate review history';
+  END IF;
+END $$;
+RESET ROLE;
 DO $$
 DECLARE
   change text;
+  disable_review_rls constant text := 'ALTER TABLE public.review_events DISABLE ROW LEVEL SECURITY';
+  weaken_review_owner constant text := 'ALTER POLICY review_events_own ON public.review_events USING (true)';
   weaken_consent text;
 BEGIN
   SELECT format('ALTER POLICY lists_friends ON public.vocabulary_lists USING (%s)',
@@ -62,6 +77,17 @@ BEGIN
      CREATE POLICY "vocab audio authenticated boundary" ON storage.objects
        AS RESTRICTIVE FOR UPDATE TO authenticated USING (false)',
     'ALTER TABLE storage.objects DISABLE ROW LEVEL SECURITY',
+    disable_review_rls,
+    weaken_review_owner,
+    'ALTER POLICY review_events_own ON public.review_events WITH CHECK (true)',
+    'ALTER POLICY review_events_own ON public.review_events TO PUBLIC',
+    'CREATE POLICY fixture_review_read ON public.review_events FOR SELECT TO authenticated USING (true)',
+    'CREATE POLICY fixture_review_delete ON public.review_events FOR DELETE TO authenticated USING (true)',
+    'CREATE POLICY fixture_review_all ON public.review_events FOR ALL TO PUBLIC USING (true)',
+    'GRANT SELECT (id) ON public.review_events TO anon',
+    'GRANT REFERENCES (id) ON public.review_events TO authenticated',
+    'REVOKE DELETE ON public.review_events FROM authenticated',
+    'ALTER ROLE authenticated BYPASSRLS',
     weaken_consent,
     'ALTER POLICY lists_friends ON public.vocabulary_lists TO anon',
     'DROP POLICY lists_friends ON public.vocabulary_lists;
@@ -89,6 +115,10 @@ BEGIN
         RAISE EXCEPTION 'Patrol reported ready after %', change;
       END IF;
       SET LOCAL ROLE authenticated;
+      IF change IN (disable_review_rls, weaken_review_owner)
+        AND NOT EXISTS (SELECT 1 FROM public.review_events WHERE id='55000000-0000-0000-0000-000000000002') THEN
+        RAISE EXCEPTION 'The review-history fixture did not reproduce weakened isolation after %', change;
+      END IF;
       IF change = weaken_consent THEN
         PERFORM set_config('request.jwt.claim.sub','51000000-0000-0000-0000-000000000002',true);
         IF NOT EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE id='52000000-0000-0000-0000-000000000003')
@@ -106,8 +136,11 @@ BEGIN
         PERFORM public.reset_e2e_account('isolation.a');
         RAISE EXCEPTION 'Reset accepted after %', change;
       EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+      RESET ROLE;
       IF NOT EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE id='52000000-0000-0000-0000-000000000001')
-        OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=auth.uid() AND display_name='Reset guard fixture') THEN
+        OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=auth.uid() AND display_name='Reset guard fixture')
+        OR (SELECT count(*) FROM public.review_events WHERE id IN
+          ('55000000-0000-0000-0000-000000000001', '55000000-0000-0000-0000-000000000002')) <> 2 THEN
         RAISE EXCEPTION 'Reset changed scenario data after %', change;
       END IF;
       RAISE SQLSTATE 'P9500'; -- Roll back the policy change and local role.
@@ -272,6 +305,9 @@ DECLARE
 BEGIN
   IF EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE owner_id=isolated)
     OR EXISTS (SELECT 1 FROM public.variant_progress WHERE user_id=isolated)
+    OR EXISTS (SELECT 1 FROM public.review_events WHERE user_id=isolated)
+    OR NOT EXISTS (SELECT 1 FROM public.review_events
+      WHERE id='55000000-0000-0000-0000-000000000002' AND user_id=requester)
     OR NOT EXISTS (SELECT 1 FROM public.vocabulary_lists WHERE owner_id=recipient
       AND id='52000000-0000-0000-0000-000000000002')
     OR NOT EXISTS (SELECT 1 FROM public.friend_requests

@@ -26,7 +26,7 @@ class PurchaseService {
   ({_PurchaseSession session, Future<void> work})? _association;
   Future<void> _nativeWork = Future.value();
   bool _configured = false;
-  _PurchaseSession? _refreshQueued;
+  ({_PurchaseSession session, Set<CustomerInfo> signals})? _pendingRefresh;
 
   Stream<SessionCustomerInfo?> get customerInfoStream => Stream.multi((sink) {
     sink.addSync(_info);
@@ -117,29 +117,43 @@ class PurchaseService {
   void _onCustomerInfoUpdated(CustomerInfo signal) {
     // The callback can replay an old account's info without naming the active
     // App User ID. Use it only as a request to reread the confirmed SDK user.
-    // Ignore echoes during a reread or after its verified result was published.
     final session = _nativeSession;
-    if (session == null ||
-        !_owns(session) ||
-        _refreshQueued == session ||
-        _info?.info == signal) {
+    if (session == null || !_owns(session)) return;
+    if (_pendingRefresh case (
+      session: final pending,
+      :final signals,
+    ) when pending == session) {
+      signals.add(signal);
       return;
     }
-    _refreshQueued = session;
-    unawaited(_refresh(session));
+    if (_info?.info == signal) return;
+    final signals = <CustomerInfo>{};
+    _pendingRefresh = (session: session, signals: signals);
+    unawaited(_refresh(session, signals));
   }
 
-  Future<void> _refresh(_PurchaseSession session) async {
+  Future<void> _refresh(
+    _PurchaseSession session,
+    Set<CustomerInfo> signals,
+  ) async {
     try {
-      await _withSession(
-        Purchases.getCustomerInfo,
-        forSession: session,
-        publishInfo: true,
-      );
+      do {
+        final confirmed = await _withSession(
+          () {
+            // The read covers signals already received. Retain new ones
+            // through the final account check, including when an echo follows.
+            signals.clear();
+            return Purchases.getCustomerInfo();
+          },
+          forSession: session,
+          publishInfo: true,
+        );
+        signals.remove(confirmed);
+      } while (signals.isNotEmpty && _owns(session));
     } catch (_) {
       // The existing snapshot still belongs to the same confirmed session.
     } finally {
-      if (_refreshQueued == session) _refreshQueued = null;
+      if (_pendingRefresh?.session == session) _pendingRefresh = null;
     }
   }
 

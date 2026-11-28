@@ -8,7 +8,9 @@ import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/semantics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
@@ -25,12 +27,14 @@ import 'package:vocab_kr/presentation/providers/quiz/quiz_availability_provider.
 import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
 import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
 import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
+import 'package:vocab_kr/presentation/navigation/shell_route_visibility.dart';
 
 import '../../helpers/pump_screen.dart';
 
 class _ControlledDueQueries implements ProgressDao {
   final requests = <(String, String, String)>[];
   final streams = <StreamController<int>>[];
+  int active = 0;
 
   @override
   Stream<int> watchDueCountForPair(
@@ -40,7 +44,10 @@ class _ControlledDueQueries implements ProgressDao {
     Duration refreshEvery = const Duration(minutes: 1),
   }) {
     requests.add((userId, langA, langB));
-    final stream = StreamController<int>();
+    final stream = StreamController<int>(
+      onListen: () => active++,
+      onCancel: () => active--,
+    );
     streams.add(stream);
     return stream.stream;
   }
@@ -51,6 +58,165 @@ class _ControlledDueQueries implements ProgressDao {
 
 void main() {
   setUpAll(initTestLocalization);
+
+  testWidgets('standalone My lists tile preserves the plateau on Back', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      settle: false,
+      screen: const V3HomeScreen(),
+      overrides: [
+        currentUserProvider.overrideWithValue(null),
+        myListsProvider.overrideWith((ref) => Stream.value([])),
+        dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
+        grammarRulesProvider.overrideWith((_, _) async => const []),
+        grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+      ],
+      routes: [GoRoute(path: '/lists', builder: (_, _) => const ListsScreen())],
+    );
+    final entry = find.text('v3.my_lists'.tr());
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(ListsScreen)));
+    expect(router.canPop(), isTrue);
+    router.pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(V3HomeScreen), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, '/');
+    await unmountScreen(tester);
+  });
+
+  testWidgets('pair picker announces selection after change and reopening', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(
+      tester,
+      settle: false,
+      screen: const V3HomeScreen(),
+      overrides: [
+        currentUserProvider.overrideWithValue(null),
+        myListsProvider.overrideWith((ref) => Stream.value([])),
+        dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
+        grammarRulesProvider.overrideWith((_, _) async => const []),
+        grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+      ],
+    );
+    Future<void> open() async {
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.homePairPicker)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    void check(String a, String b, bool selected) {
+      final option = find.byKey(ValueKey(WidgetKeys.homePair(a, b)));
+      final node = tester.getSemantics(option);
+      final flags = node.getSemanticsData().flagsCollection;
+      expect(flags.isButton, isTrue);
+      expect(flags.isSelected.toBoolOrNull(), selected);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(node.label, contains('→'));
+      expect(node.label, isNot(contains('🇫🇷')));
+    }
+
+    await open();
+    check('fr', 'ko', true);
+    check('ko', 'fr', false);
+    await tester.tap(find.byKey(ValueKey(WidgetKeys.homePair('ko', 'fr'))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await open();
+    check('fr', 'ko', false);
+    check('ko', 'fr', true);
+    semantics.dispose();
+    await unmountScreen(tester);
+  });
+
+  testWidgets('covered Home and Path release their shared due subscription', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final dao = _ControlledDueQueries();
+    final root = GlobalKey<NavigatorState>();
+    final router = GoRouter(
+      navigatorKey: root,
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (_, _, child) => ShellRouteVisibility(child: child),
+          routes: [
+            GoRoute(path: '/home', builder: (_, _) => const V3HomeScreen()),
+            GoRoute(
+              path: '/daily-path',
+              builder: (_, _) => const DailyPathScreen(),
+            ),
+          ],
+        ),
+        GoRoute(path: '/quiz', builder: (_, _) => const Scaffold()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(
+            AppUser(
+              id: 'u',
+              email: '',
+              username: 'u',
+              createdAt: DateTime(2026),
+            ),
+          ),
+          progressDaoProvider.overrideWithValue(dao),
+          myListsProvider.overrideWith((ref) => Stream.value([])),
+          grammarRulesProvider.overrideWith((_, _) async => const []),
+          grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pump();
+    expect(dao.active, 1);
+    dao.streams.last.add(3);
+    await tester.pump();
+    router.push('/daily-path');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(dao.active, 1);
+    expect(
+      dao.requests,
+      hasLength(1),
+      reason: 'visible consumers share one query',
+    );
+    router.push('/quiz');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(dao.active, 0);
+    await tester.pump(const Duration(minutes: 2));
+    expect(dao.active, 0);
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(dao.active, 1);
+    expect(dao.requests, hasLength(2));
+    dao.streams.last.add(2);
+    await tester.pump();
+    expect(find.byType(DailyPathScreen), findsOneWidget);
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(dao.active, 1);
+    expect(dao.requests, hasLength(2));
+    await unmountScreen(tester);
+    expect(dao.active, 0);
+    for (final stream in dao.streams) {
+      unawaited(stream.close());
+    }
+  });
 
   for (final unavailable in [false, true]) {
     testWidgets(
@@ -307,13 +473,18 @@ void main() {
           expect(destination, findsOneWidget);
           GoRouter.of(tester.element(destination)).pop();
           await tester.pumpAndSettle();
+          // With no visible subscriber the old query is released. A new
+          // visible surface starts unknown and can report a fresh failure.
+          expect(loading, findsOneWidget);
+          dao.streams.last.addError(StateError('read failed again on return'));
+          await tester.pumpAndSettle();
           expect(error, findsOneWidget);
         }
 
         await tester.ensureVisible(reviewRetry);
         await tester.tap(reviewRetry);
         await tester.pumpAndSettle();
-        expect(dao.requests, List.filled(2, ('u', 'fr', 'ko')));
+        expect(dao.requests, List.filled(4, ('u', 'fr', 'ko')));
         expect(loading, findsOneWidget);
         expect(noReviews, findsNothing);
         dao.streams.last.add(0);
@@ -334,7 +505,7 @@ void main() {
         expect(homeRecommendation, findsNothing);
         await tester.tap(reviewRetry);
         await tester.pumpAndSettle();
-        expect(dao.requests, List.filled(3, ('u', 'fr', 'ko')));
+        expect(dao.requests, List.filled(5, ('u', 'fr', 'ko')));
         expect(loading, findsOneWidget);
         expect(homeZeroLabel, findsNothing);
         dao.streams.last.add(3);

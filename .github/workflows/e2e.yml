@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   suites:
-    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v4'
+    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v5'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -44,7 +44,7 @@ jobs:
 
   e2e:
     needs: suites
-    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v4'
+    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v5'
     environment: patrol-e2e
     name: E2E (${{ matrix.target }})
     runs-on: ubuntu-latest

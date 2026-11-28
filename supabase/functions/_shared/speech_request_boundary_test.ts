@@ -1,5 +1,6 @@
 import { handleTranscription as elevenLabs } from "../elevenlabs-stt-proxy/handler.ts";
 import { handleTranscription as openAi } from "../whisper-proxy/handler.ts";
+import { redirectFixture } from "./redirect_fixture.ts";
 
 // Mono 16 kHz PCM16 WAVE containing one silent sample.
 const audio =
@@ -280,6 +281,50 @@ for (
         const previous = existing[index];
         if (previous === undefined) Deno.env.delete(name);
         else Deno.env.set(name, previous);
+      });
+    }
+  });
+
+  Deno.test(`${label} refuses to resend personal audio to a redirect`, async () => {
+    const previous = names.map((name) => Deno.env.get(name));
+    names.forEach((name) => Deno.env.set(name, "fixture"));
+    Deno.env.set("SUPABASE_URL", "https://supabase.invalid");
+    const originalFetch = globalThis.fetch;
+    const projectCalls: string[] = [];
+    const redirect = redirectFixture(
+      label === "OpenAI" ? 307 : 308,
+      (url) => url.hostname !== "supabase.invalid",
+      (url) => {
+        const path = new URL(String(url)).pathname;
+        projectCalls.push(path);
+        if (path === "/auth/v1/user") {
+          return Promise.resolve(Response.json({ id: "fixture-user" }));
+        }
+        return Promise.resolve(
+          Response.json({ allowed: true, lease: "fixture-lease" }),
+        );
+      },
+    );
+    globalThis.fetch = redirect.transport;
+    try {
+      const response = await handler(request("fixture"));
+      const sent = redirect.originalRequest();
+      const form = await sent.formData();
+      const key = label === "OpenAI"
+        ? sent.headers.get("Authorization") === "Bearer fixture"
+        : sent.headers.get("xi-api-key") === "fixture";
+      if (
+        response.ok || !key || !(form.get("file") instanceof File) ||
+        !String(form.get(field)).includes("fixture") ||
+        projectCalls.join() !==
+          "/auth/v1/user,/rest/v1/rpc/consume_provider_quota"
+      ) throw new Error("Unexpected redirect handling for speech");
+    } finally {
+      globalThis.fetch = originalFetch;
+      names.forEach((name, index) => {
+        const value = previous[index];
+        if (value === undefined) Deno.env.delete(name);
+        else Deno.env.set(name, value);
       });
     }
   });

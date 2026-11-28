@@ -160,9 +160,14 @@ void main() {
     );
   }
 
-  for (final waitingForZone in [false, true]) {
+  for (final (waitingForZone, switchAccount) in [
+    (false, false),
+    (true, false),
+    (false, true),
+    (true, true),
+  ]) {
     testWidgets(
-      'logout clears the real streak scheduling (pending: $waitingForZone)',
+      'auth clears the real streak scheduling (pending: $waitingForZone, switch: $switchAccount)',
       (tester) async {
         SharedPreferences.setMockInitialValues({'notif_daily_enabled': false});
         final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -216,6 +221,8 @@ void main() {
           ],
         );
         addTearDown(container.dispose);
+        container.read(localStudyDayProvider('studied').notifier).state =
+            civilNow;
         container.listen(
           authenticatedRemindersProvider(const Locale('fr')),
           (_, _) {},
@@ -226,7 +233,20 @@ void main() {
         expect(lookup, isTrue);
         expect(armed, !waitingForZone);
         final before = cancels;
-        container.read(profile.notifier).state = null;
+        container.read(profile.notifier).state = switchAccount
+            ? AppUser(
+                id: 'studied',
+                email: 'studied@example.test',
+                username: 'studied',
+                createdAt: DateTime(2026),
+                currentStreak: 4,
+                lastStudyDate: DateTime(
+                  civilNow.year,
+                  civilNow.month,
+                  civilNow.day - 1,
+                ),
+              )
+            : null;
         await tester.pump(const Duration(milliseconds: 1));
         expect(cancels, before + 1);
         expect(armed, isFalse);

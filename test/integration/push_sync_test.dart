@@ -37,6 +37,7 @@ import '../helpers/fake_remote.dart';
 
 class _OutboxPlans extends QueryInterceptor {
   final plans = <String, List<String>>{};
+  final rowCounts = <String, int>{};
   bool recording = false;
   String? failOnceWhen;
 
@@ -60,7 +61,15 @@ class _OutboxPlans extends QueryInterceptor {
       );
       plans[statement] = [for (final row in plan) row['detail'] as String];
     }
-    return super.runSelect(executor, statement, args);
+    final rows = await super.runSelect(executor, statement, args);
+    if (recording) {
+      rowCounts.update(
+        statement,
+        (count) => count + rows.length,
+        ifAbsent: () => rows.length,
+      );
+    }
+    return rows;
   }
 
   String planFor(String tableOrClause) => plans.entries
@@ -384,9 +393,11 @@ void main() {
   late _RecordingRemote remote;
   late VocabularyRepositoryImpl repo;
   late PushSync sync;
+  late _OutboxPlans probe;
 
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    probe = _OutboxPlans();
+    db = AppDatabase.forTesting(NativeDatabase.memory().interceptWith(probe));
     remote = _RecordingRemote();
     repo = VocabularyRepositoryImpl(
       db.vocabularyListDao,
@@ -404,6 +415,143 @@ void main() {
     );
   });
   tearDown(() => db.close());
+
+  test(
+    'a pending review checks its own parents with a 68000-variant draft held',
+    () async {
+      const user = 'owner';
+      final lists = db.vocabularyListDao;
+      await db.transaction(() async {
+        await db.customStatement('''
+        INSERT INTO vocabulary_lists
+          (id, owner_id, origin, seed_id, name, is_synced, created_at, updated_at)
+        VALUES ('draft', 'owner', 'starter', 'greetings', 'Draft', 1, 1, 1),
+          ('legacy', 'owner', 'user', NULL, 'Ambiguous share', 1, 1, 1),
+          ('ready', 'owner', 'user', NULL, 'Ready', 1, 1, 1)
+      ''');
+        await db.customStatement('''
+        WITH RECURSIVE ids(n) AS (
+          VALUES(0) UNION ALL SELECT n+1 FROM ids WHERE n < 33999
+        )
+        INSERT INTO concepts (id, list_id, is_synced, created_at, updated_at)
+        SELECT 'draft-' || n, 'draft', 1, 1, 1 FROM ids
+        UNION ALL SELECT 'legacy-card', 'legacy', 1, 1, 1
+        UNION ALL SELECT 'ready-card', 'ready', 1, 1, 1
+      ''');
+        await db.customStatement('''
+        INSERT INTO word_variants
+          (id, concept_id, word, lang_code, is_synced, is_deleted, created_at, updated_at)
+        SELECT id || '-fr', id, 'bonjour', 'fr', 1, id = 'draft-0', 1, 1
+        FROM concepts
+        UNION ALL
+        SELECT id || '-ko', id, '안녕하세요', 'ko', 1, 0, 1, 1 FROM concepts
+      ''');
+        await lists.holdStarterDraft('draft');
+        await lists.rememberLegacyShare('legacy', (
+          token: 'ambiguous',
+          edited: false,
+        ));
+      });
+      final now = DateTime.utc(2026);
+      Future<void> recordEvent(
+        String id,
+        String variantId, {
+        String? listId,
+        String userId = user,
+      }) => db.reviewEventDao.insertEvent(
+        ReviewEventsTableCompanion.insert(
+          id: id,
+          userId: userId,
+          variantId: variantId,
+          direction: 'fr>ko',
+          listId: Value(listId),
+          mode: 'flashcard',
+          correct: true,
+          rating: 'good',
+          createdAt: now,
+        ),
+      );
+      Future<void> recordProgress(String id, String variantId) =>
+          db.progressDao.upsert(
+            VariantProgressTableCompanion.insert(
+              id: id,
+              userId: user,
+              variantId: variantId,
+              direction: 'fr>ko',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      final queue = PushSync(
+        lists,
+        db.conceptDao,
+        db.progressDao,
+        db.reviewEventDao,
+        remote,
+        userId: user,
+      );
+      await recordEvent('ready-event', 'ready-card-fr');
+
+      probe.recording = true;
+      expect(await queue.pushAll(), 1);
+      probe.recording = false;
+      expect(remote.pushedEvents.map((row) => row['id']), ['ready-event']);
+      final parentRead = probe.rowCounts.entries.singleWhere(
+        (entry) => entry.key.startsWith('SELECT "word_variants"."id"'),
+      );
+      expect(parentRead.value, 1);
+      final plan = probe.plans[parentRead.key]!.join('\n');
+      expect(plan, contains('SEARCH word_variants USING INDEX'));
+      expect(plan, contains('SEARCH concepts USING INDEX'));
+
+      await recordEvent('by-list', 'missing-variant', listId: 'draft');
+      await recordEvent('by-variant', 'draft-0-fr', listId: 'ready');
+      await recordEvent('legacy-event', 'legacy-card-fr');
+      await recordEvent('other-account', 'ready-card-fr', userId: 'other');
+      await recordProgress('ready-progress', 'ready-card-fr');
+      await recordProgress('draft-progress', 'draft-0-ko');
+      await recordProgress('legacy-progress', 'legacy-card-fr');
+      expect(await queue.pushAll(), 1);
+      expect(remote.pushedEvents.map((row) => row['id']), ['ready-event']);
+      expect(remote.pushedProgress.map((row) => row['id']), ['ready-progress']);
+      expect(
+        (await db.reviewEventDao.getUnsynced(
+          userId: user,
+        )).map((row) => row.id),
+        unorderedEquals(['by-list', 'by-variant', 'legacy-event']),
+      );
+      expect(
+        (await db.progressDao.getUnsyncedProgress(
+          userId: user,
+        )).map((row) => row.id),
+        unorderedEquals(['draft-progress', 'legacy-progress']),
+      );
+
+      await lists.rememberLegacyShare('legacy', (
+        token: 'ambiguous',
+        edited: true,
+      ));
+      expect(await queue.pushAll(), 2);
+      expect(remote.pushedEvents.map((row) => row['id']), [
+        'ready-event',
+        'legacy-event',
+      ]);
+      expect(remote.pushedProgress.map((row) => row['id']), [
+        'ready-progress',
+        'legacy-progress',
+      ]);
+      expect(
+        (await db.reviewEventDao.getUnsynced(
+          userId: user,
+        )).map((row) => row.id),
+        unorderedEquals(['by-list', 'by-variant']),
+      );
+      expect(
+        (await db.reviewEventDao.getById('other-account'))!.isSynced,
+        isFalse,
+      );
+    },
+  );
 
   final owner = AppUser(
     id: 'u',
@@ -537,6 +685,51 @@ void main() {
         }
       },
     );
+  }
+
+  for (final (stage, query, contentsAcknowledged) in [
+    ('reading pending concepts', 'FROM "concepts" WHERE "is_synced"', false),
+    ('verifying acknowledged contents', 'AS pending', true),
+  ]) {
+    test('link sharing can be retried after a SQLite error $stage', () async {
+      final container = await sessionProviders(_ShareAuthRepository(owner));
+      final actions = container.read(listActionsProvider.notifier);
+      final calls = recordNativeShares();
+      final list = (await repo.createList(name: 'Retry share')).valueOrNull!;
+      final concept = (await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'bonjour',
+        wordB: '안녕하세요',
+      )).valueOrNull!;
+      Future<Result<String>> share() => actions.generateAndShareLink(
+        list.id,
+        list.name,
+        shareOrigin: () => const Rect.fromLTWH(10, 20, 30, 40),
+      );
+
+      probe.failOnceWhen = query;
+      expect((await share()).exceptionOrNull, isA<StorageException>());
+      expect(probe.failOnceWhen, isNull);
+      expect(calls, isEmpty);
+      final dao = db.vocabularyListDao;
+      final acknowledged = (await dao.getById(list.id))!;
+      expect(acknowledged.isSynced, isTrue);
+      expect(acknowledged.visibility, 'public');
+      expect(acknowledged.shareToken, remote.pushedLists.single['share_token']);
+      expect(await dao.hasPendingContents(list.id), !contentsAcknowledged);
+
+      final result = await share();
+      expect(result.isSuccess, isTrue);
+      expect(await dao.hasPendingContents(list.id), isFalse);
+      expect(remote.pushedConcepts.single['id'], concept.id);
+      expect(remote.pushedVariants, hasLength(2));
+      expect(calls.single.method, 'share');
+      expect((calls.single.arguments as Map)['text'], result.valueOrNull);
+      expect(
+        result.valueOrNull,
+        'vocabkr://import?token=${(await dao.getById(list.id))!.shareToken}',
+      );
+    });
   }
 
   for (final accountChanges in [false, true]) {

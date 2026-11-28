@@ -1,3 +1,4 @@
+import { fetchWithoutRedirects } from "./fetch_without_redirects.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 /** Bound all HTTP phases, including RPC, Storage and their response bodies. */
@@ -15,7 +16,7 @@ export function createAudioClient(
           ? AbortSignal.any([limit, init.signal])
           : limit;
         signal.throwIfAborted();
-        return fetch(input, { ...init, signal });
+        return fetchWithoutRedirects(input, { ...init, signal });
       },
     },
   });

@@ -21,6 +21,7 @@ class StarterDraftReconciliation {
   }) async {
     final lists = _db.vocabularyListDao;
     final drafts = await lists.heldStarterDrafts(ownerId: userId);
+    Set<String>? listsWithConflictingProgress;
     for (final draft in drafts) {
       final identities = remote
           .where(
@@ -33,17 +34,22 @@ class StarterDraftReconciliation {
           .toList();
       if (identities.any((list) => list.id == draft.id)) {
         if (conflictingProgressVariantIds.isNotEmpty) {
-          final variantIds = await _db.conceptDao.getVariantIdsByLists({
-            draft.id,
-          });
-          if (variantIds.any(conflictingProgressVariantIds.contains)) continue;
+          listsWithConflictingProgress ??=
+              (await _db.conceptDao.getListIdsByVariant(
+                conflictingProgressVariantIds,
+              )).values.toSet();
+          if (listsWithConflictingProgress.contains(draft.id)) continue;
         }
         await lists.establishStarterIdentity(draft.id);
       } else if (identities.isEmpty) {
         await lists.releaseStarterDraft(draft.id);
       } else if (identities.length == 1) {
         final canonical = await lists.getById(identities.single.id);
-        if (canonical != null) await _adopt(draft, canonical);
+        if (canonical != null) {
+          await _adopt(draft, canonical);
+          // Adoption can move a conflicting variant to a different list.
+          listsWithConflictingProgress = null;
+        }
       }
       // Ambiguous legacy identities remain available locally and held from
       // publication. Choosing one would overwrite or discard user data.

@@ -8,6 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/v3_colors.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/vocabulary_list.dart';
+import '../../navigation/shell_route_visibility.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
@@ -30,7 +31,10 @@ class V3HomeScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final lists = ref.watch(myListsProvider);
     final dueProvider = dueCountForPairProvider(pair);
-    final due = ref.watch(dueProvider);
+    final visible =
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
+    final due = visible ? ref.watch(dueProvider) : const AsyncLoading<int>();
     final rules = ref.watch(grammarRulesProvider(pair.$2));
     final progress = ref.watch(grammarProgressProvider);
     final AsyncValue<_LessonCounts> lessons;
@@ -303,7 +307,7 @@ class _V3HomeBody extends StatelessWidget {
                   title: 'v3.my_lists'.tr(),
                   meta: 'v3.see_words'.tr(),
                   accent: true,
-                  onTap: () => context.go('/lists'),
+                  onTap: () => context.push('/lists'),
                 ),
               ),
               const SizedBox(width: 9),
@@ -608,6 +612,9 @@ class _PathEntry extends StatelessWidget {
   );
 
   void _showPath(BuildContext context) {
+    // Opening a modal suspends the plateau's observations and may rebuild its
+    // tiles. The router outlives this particular tile's BuildContext.
+    final router = GoRouter.of(context);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -645,8 +652,8 @@ class _PathEntry extends StatelessWidget {
               onTap: () {
                 Navigator.pop(sheetContext);
                 firstList == null
-                    ? context.push('/lists')
-                    : context.push('/lists/${firstList!.id}');
+                    ? router.push('/lists')
+                    : router.push('/lists/${firstList!.id}');
               },
             ),
             const SizedBox(height: 7),
@@ -658,7 +665,7 @@ class _PathEntry extends StatelessWidget {
                     ),
               onTap: () {
                 Navigator.pop(sheetContext);
-                context.push('/grammar');
+                router.push('/grammar');
               },
             ),
           ],
@@ -909,12 +916,19 @@ class _PairOption extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => _SheetChoice(
-    key: ValueKey(WidgetKeys.homePair(pair.$1, pair.$2)),
-    label:
-        '${Languages.flagFor(pair.$1)}  ${Languages.autonym(pair.$1)} → ${Languages.autonym(pair.$2)}',
+  Widget build(BuildContext context) => Semantics(
+    button: true,
     selected: selected,
+    label: '${Languages.autonym(pair.$1)} → ${Languages.autonym(pair.$2)}',
     onTap: onTap,
+    excludeSemantics: true,
+    child: _SheetChoice(
+      key: ValueKey(WidgetKeys.homePair(pair.$1, pair.$2)),
+      label:
+          '${Languages.flagFor(pair.$1)}  ${Languages.autonym(pair.$1)} → ${Languages.autonym(pair.$2)}',
+      selected: selected,
+      onTap: onTap,
+    ),
   );
 }
 

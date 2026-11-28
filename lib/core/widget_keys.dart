@@ -142,6 +142,8 @@ abstract final class WidgetKeys {
   static String grammarPrerequisiteList(String token) =>
       'grammar.prerequisite.$token';
   static String startRule(String ruleId) => 'ss.rule.$ruleId';
+  static const startGrammarBlocked = 'ss.grammar.blocked';
+  static const startGrammarPrerequisite = 'ss.grammar.prerequisite';
   static const grammarLessonStart = 'grammar.lesson.start';
   static const grammarLessonPractice = 'grammar.lesson.practice';
   static const homeGrammar = 'home.grammar'; // Home card → grammar setup

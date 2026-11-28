@@ -15,25 +15,33 @@ int streakToProtect({
 }) {
   final day = civilDate(today);
   var last = lastStudyDate == null ? null : civilDate(lastStudyDate);
-  var days = currentStreak;
+  var first = last != null && currentStreak > 0
+      ? last.subtract(Duration(days: currentStreak - 1))
+      : null;
+  if (first == null || last!.isAfter(day)) {
+    first = null;
+    last = null;
+  }
   if (localStudyRun != null) {
     final firstLocal = civilDate(localStudyRun.first);
     final lastLocal = civilDate(localStudyRun.last);
-    if (!lastLocal.isAfter(day) &&
-        !firstLocal.isAfter(lastLocal) &&
-        (last == null ||
-            lastLocal.isAfter(last) ||
-            (lastLocal == last && days <= 0))) {
-      days =
-          last != null &&
-              days > 0 &&
-              !firstLocal.isAfter(last.add(const Duration(days: 1)))
-          ? days + lastLocal.difference(last).inDays
-          : lastLocal.difference(firstLocal).inDays + 1;
-      last = lastLocal;
+    if (!lastLocal.isAfter(day) && !firstLocal.isAfter(lastLocal)) {
+      if (last == null || first == null) {
+        first = firstLocal;
+        last = lastLocal;
+      } else if (!firstLocal.isAfter(last.add(const Duration(days: 1))) &&
+          !first.isAfter(lastLocal.add(const Duration(days: 1)))) {
+        if (firstLocal.isBefore(first)) first = firstLocal;
+        if (lastLocal.isAfter(last)) last = lastLocal;
+      } else if (lastLocal.isAfter(last)) {
+        first = firstLocal;
+        last = lastLocal;
+      }
     }
   }
-  return last == day.subtract(const Duration(days: 1)) && days > 0 ? days : 0;
+  return last == day.subtract(const Duration(days: 1)) && first != null
+      ? last!.difference(first).inDays + 1
+      : 0;
 }
 
 /// Outcome of a streak recomputation.

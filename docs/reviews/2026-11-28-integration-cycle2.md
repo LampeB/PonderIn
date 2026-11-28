@@ -1763,3 +1763,148 @@ nouvelle tête doit obtenir ses propres huit checks. Aucun essai physique,
 Store sandbox, rendu payant, déploiement ou purge CDN n'est revendiqué.
 La convergence repart à **0/2** ; prochaine passe **10/20**, relecture cumulée
 30, avec quatre instances fraîches et les quatre verdicts avant correction.
+
+## Passe 10 — `36e3931` — relecture cumulée 30
+
+Les quatre verdicts portent sur `36e3931942a735f5f88c85b018974769658f9f79`
+contre `179f9ae0b34fe7c469b73d59ee4d25ef61515f9e`. Ils sont réunis et
+archivés avant toute correction. Les huit checks de cette tête sont verts,
+avec provenance workflow, événement initial, PR, tête et base vérifiée.
+
+| Profil / instance | Verdict | Important | Suggestion |
+| --- | --- | --- | --- |
+| Produit — `/root/c2p10_product` | BLOQUÉ | 3 | 0 |
+| Qualité — `/root/c2p10_quality` | BLOQUÉ | 4 | 1 |
+| Correction — `/root/c2p10_correctness` | BLOQUÉ | 3 | 0 |
+| Sécurité — `/root/c2p10_security` | BLOQUÉ | 3 | 0 |
+
+Aucun Bloquant ; treize Important distincts et une Suggestion. Aucun constat
+n'est rétrogradé. La convergence reste **0/2**, dix passes consommées sur vingt.
+
+| Identifiant | Type | Constat |
+| --- | --- | --- |
+| C2-P10-01 | Important | Réservation import/seed chargeant tous les IDs étrangers |
+| C2-P10-02 | Important | Filtrage des retenues chargeant toutes leurs variantes |
+| C2-P10-03 | Important | Journée locale étudiée laissant un rappel global d'un autre compte |
+| C2-P10-04 | Important | Plateau/chemin masqués conservant compteur SQLite et minuteur |
+| C2-P10-05 | Important | Signal RevenueCat distinct perdu pendant la relecture |
+| C2-P10-06 | Important | Erreurs SQLite du partage explicite non converties en échec récupérable |
+| C2-P10-07 | Important | Fusion de série ignorant l'extension locale vers le passé |
+| C2-P10-08 | Important | Tuile autonome Mes listes perdant le retour contextuel |
+| C2-P10-09 | Important | Sélection de paire sans état accessible |
+| C2-P10-10 | Important | Exercice inéligible depuis le lecteur sans explication visible |
+| C2-P10-11 | Important | Prévol ne vérifiant pas RLS/politiques effectives de review_events |
+| C2-P10-12 | Important | Transports Edge suivant les redirections avec clés ou corps privés |
+| C2-P10-13 | Important | Recherche de voix acceptant les propriétés héritées JavaScript |
+| C2-P10-S01 | Suggestion | Renommage journalisé comme changement de contenu et rechargeant les enfants |
+
+### C2-P10-01/02 — travail proportionné aux candidats
+
+Import, seeding, pull et première progression réutilisent la même réservation
+par clés candidates indexées ; les imports regroupent leurs IDs. Une importation
+réelle sur 34 000 concepts/68 000 variantes étrangers ne lit que sept lignes de
+vocabulaire, dont quatre instantanés de base. Les collisions de liste, concept
+et variante ont leurs alias persistants, le non-conflit garde son ID et les
+lignes étrangères restent intactes.
+
+Le drain part des événements/progressions en attente et résout leurs parents
+par clé, y compris les tombstones. Le listId d'événement constitue sa propre
+retenue même sans variante locale. Un événement extérieur à un brouillon de
+68 000 variantes retourne une seule ligne par recherche indexée. Les retenues
+legacy avant/après édition et l'isolement du compte restent vérifiés. Le cas
+voisin de réconciliation starter partage ce helper ; son cache de parents est
+réinitialisé après adoption pouvant déplacer les variantes. Les 154 tests
+ciblés passent, avec analyse des sept fichiers et diff propres.
+
+### C2-P10-03/04/07/08/09 — cycle de vie et sens du retour
+
+Une journée confirmée localement annule explicitement l'identifiant natif
+commun aux comptes. Le vrai canal contrôlé couvre A→B directement, B déjà
+étudié, avec alarme A armée ou lecture de fuseau A encore en attente ; aucun
+réarmement tardif. Un refus natif peut être relancé. Les intervalles civils
+local/distant se réunissent par leurs deux extrémités s'ils se touchent ou se
+recouvrent. Même fin, extension vers le passé, intervalle distant plus long
+et trou réel gardent le bon nombre transmis au service.
+
+Plateau et chemin ne regardent le compteur que sur route locale et shell
+visibles. Les parcours imbriqués gardent un seul abonnement puis le ferment
+sous le quiz et le reprennent au retour. La vraie requête SQLite libère son
+minuteur : après fermeture, écriture de progression et plusieurs échéances
+n'effectuent plus de SELECT. Le nouveau consommateur affiche d'abord inconnu,
+pas une erreur périmée inventée. Les tests FR/EN/KO suivent cette sémantique.
+
+La tuile autonome Mes listes pousse la bibliothèque et Retour retrouve le
+plateau. Le test a révélé un cas voisin : une feuille pouvait garder le contexte
+d'une tuile reconstruite après suspension des observations. Ses actions
+capturent désormais le routeur avant ouverture. Le sélecteur de paire expose
+nom/action/rôle/sélection dans le même nœud ; changement et réouverture vérifient
+les états actif et inactif, sans annonce décorative du drapeau.
+
+### C2-P10-05/06/10 — droits confirmés et sortie récupérable
+
+RevenueCat retient les signaux distincts jusqu'au contrôle final du compte,
+relit de façon coalescée et absorbe les échos du résultat confirmé. Les deux
+directions octroi/retrait échouaient sur l'ancien code ; le vrai canal SDK
+contrôlé couvre aussi répétitions, écho, panne/reprise et A→B→A.
+Le partage convertit les erreurs SQLite de préparation/envoi/vérification en
+échec récupérable, conserve les écritures et ACK validés, interdit l'ouverture
+native avant confirmation puis réussit après relance. Les 121 tests de droits,
+sync et listes passent ; TEST_MODE passe six tests et exclut huit cas SDK.
+
+Le lecteur reste lisible ; le configurateur expose le motif d'inéligibilité
+près du lancement et ouvre la liste prérequise exacte ou le hub. Le vrai
+catalogue FR→KO donne Salutations 15/18 dont deux noms, lecteur déverrouillé
+mais exercice sous son minimum cinq. Le parcours réel hub→lecteur→setup→liste
+et ses retours passent FR/EN/KO à 320×568 et texte double. Il révèle aussi
+l'en-tête du hub dont le statut français occupait toute la ligne : titre et
+statut partagent désormais une colonne contrainte lisible. Les 22 tests de
+grammaire passent. Aucun seed ni seuil pédagogique ne change.
+
+### C2-P10-11/12/13 — frontières effectives
+
+029 restaure l'isolement propriétaire de l'historique puis établit le contrat
+Patrol v5. Le prévol et le reset vérifient RLS, rôles sans contournement, droits
+effectifs dont privilèges de colonne, portée et prédicat exacts, sans permissive
+supplémentaire. Les mutations négatives refusent le reset en conservant les
+données ; l'upgrade d'un vrai v4 avec RLS désactivée/politique élargie répare
+la frontière sans perdre l'événement existant. Tous les consommateurs exécutables
+exigent v5 ; les versions antérieures restent historiques.
+
+Les transports Fetch communs et SDK Supabase/Anthropic refusent les redirections.
+Les 307/308 contrôlés gardent clés factices et corps de test dans la seule
+requête initiale, pour RPC, STT, rendus utilisateur/seed et assistants. La voix
+est résolue par clé propre avant bail/quota ; toString/valueOf gardent le repli
+français d'une langue générique, comme de. Le vocab-assistant partageait cette
+cause : ses langues limitées refusent les propriétés héritées avant quota.
+
+Les 66 tests Edge et sept bundles gelés passent, ainsi que 18 suites PostgreSQL,
+upgrades 012/015/017, activation générée et quatre courses à deux connexions,
+dix tests Python E2E et actionlint. Le cluster jetable est arrêté. Aucun appel
+hébergé/payé, envoi de données privées ou essai physique n'est revendiqué.
+
+### Périmètre discuté après la passe 10
+
+Le lot commun passe **1 569 tests hôte**, douze diagnostics positifs exclus
+sans opt-in, et **78,7 %** de couverture (16 756 / 21 292 lignes). L'analyse
+Flutter globale est propre (15,2 secondes). Les 25 diagnostics avec opt-in et
+la sonde compilée en produit passent. Les 46 tests Python du dépôt et dix E2E
+passent ; une première invocation Python par modules a échoué à importer le
+script d'approbation, puis la commande discover correcte exécute ses 27 tests.
+Les dix-neuf autres tests de cette première commande avaient réussi.
+
+La première suite hôte complète a trouvé un oracle ancien recherchant un seul
+paramètre SQL de réservation. Il vérifie désormais le candidat et le vrai plan
+SQLite par clé primaire, en conservant alias, sortie d'une ligne et propriété
+étrangère intacte. Les 156 tests ciblés puis la suite complète passent. Les
+premiers essais de cycle de vie ont aussi adapté les fixtures de transitions
+modales et remplacé un nombre exact d'annulations par l'état effectivement
+désarmé ; les gardes natives et l'absence de réarmement restent vérifiées.
+
+L'utilisateur constate que l'écart de main fait porter le diff sur presque
+toute l'application et demande s'il vaut mieux fusionner avant de poursuivre
+les audits. Les nouvelles passes sont suspendues pour cette décision ; le lot
+déjà engagé est terminé et vérifié ensemble. La discussion seule ne vaut ni
+convergence, ni nouvelle exception de fusion : le sas existant reste applicable
+tant qu'une décision explicite ne le remplace pas. La Suggestion C2-P10-S01
+reste conservée comme optimisation non bloquante, sans migration de journal
+ajoutée à ce lot. Les rapports antérieurs et compteurs ne sont pas effacés.

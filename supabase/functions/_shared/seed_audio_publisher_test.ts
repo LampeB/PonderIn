@@ -1,4 +1,5 @@
 import { handleSeedAudioPublish } from "../seed-audio-publish/handler.ts";
+import { redirectFixture } from "./redirect_fixture.ts";
 
 function expect(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -398,5 +399,24 @@ Deno.test("a cancelled paid render keeps ownership against an immediate retry", 
     expect(
       server.rendered.length === 1 && server.uploads === 0,
       "Uncertain retry charged again",
+    );
+  }));
+
+Deno.test("seed publisher refuses redirects from the TTS provider", () =>
+  withPublisher(async (server) => {
+    const redirect = redirectFixture(
+      307,
+      (url) => url.hostname === "api.elevenlabs.io",
+      server.fetch,
+    );
+    globalThis.fetch = redirect.transport;
+    const result = await publish();
+    const sent = redirect.originalRequest();
+    expect(
+      sent.headers.get("xi-api-key") === "fixture-provider" &&
+        (await sent.json()).text === "bonjour" &&
+        result.generated === 0 && result.failed.length === 1 &&
+        server.uploads === 0 && server.manifests === 0 && server.releases === 0,
+      "A redirected render uploaded, published or released an uncertain lease",
     );
   }));

@@ -1,3 +1,5 @@
+import { fetchWithoutRedirects } from "./fetch_without_redirects.ts";
+
 export type GateResult = "allowed" | "unauthorized" | "limited" | "unavailable";
 type Metric =
   | "translate"
@@ -32,7 +34,7 @@ export async function acquireProviderPermit(
     return { status: "unavailable", release: noop };
   }
   try {
-    const userResponse = await fetch(`${url}/auth/v1/user`, {
+    const userResponse = await fetchWithoutRedirects(`${url}/auth/v1/user`, {
       headers: { apikey: publicKey, Authorization: authorization },
       signal: AbortSignal.timeout(10_000),
     });
@@ -46,12 +48,15 @@ export async function acquireProviderPermit(
       Authorization: `Bearer ${serverKey}`,
       "Content-Type": "application/json",
     };
-    const quota = await fetch(`${url}/rest/v1/rpc/consume_provider_quota`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ p_user_id: user.id, p_metric: metric }),
-      signal: AbortSignal.timeout(10_000),
-    });
+    const quota = await fetchWithoutRedirects(
+      `${url}/rest/v1/rpc/consume_provider_quota`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_user_id: user.id, p_metric: metric }),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
     if (!quota.ok) return { status: "unavailable", release: noop };
     const permit = await quota.json();
     if (permit.allowed !== true) return { status: "limited", release: noop };
@@ -59,12 +64,18 @@ export async function acquireProviderPermit(
       status: "allowed",
       release: metric !== "cloud_stt" ? noop : async () => {
         try {
-          await fetch(`${url}/rest/v1/rpc/release_provider_speech`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ p_user_id: user.id, p_token: permit.lease }),
-            signal: AbortSignal.timeout(10_000),
-          });
+          await fetchWithoutRedirects(
+            `${url}/rest/v1/rpc/release_provider_speech`,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                p_user_id: user.id,
+                p_token: permit.lease,
+              }),
+              signal: AbortSignal.timeout(10_000),
+            },
+          );
         } catch { /* The lease expires after a failed release. */ }
       },
     };

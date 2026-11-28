@@ -26,7 +26,6 @@ class VocabularySyncIds {
   final String _owner;
   final Map<SyncedVocabularyRow, Map<String, String>> _localByWire;
   final _wireByLocal = <SyncedVocabularyRow, Map<String, String>>{};
-  final _foreignIds = <SyncedVocabularyRow, Future<Set<String>>>{};
 
   static String _keyFor(String owner) => 'vocabulary-wire-ids:$owner';
 
@@ -52,53 +51,45 @@ class VocabularySyncIds {
       _wireByLocal[kind]?[localId] ?? localId;
 
   /// Allocate in the transaction that inserts a row using this ID.
-  Future<String> reserve(SyncedVocabularyRow kind, String wireId) =>
-      _reserve(kind, wireId, () async {
-        final foreign = await _foreignIds.putIfAbsent(
-          kind,
-          () => _ownedElsewhere(kind),
-        );
-        return foreign.contains(wireId);
-      });
+  Future<String> reserve(SyncedVocabularyRow kind, String wireId) async {
+    await reserveContents(kind, {wireId});
+    return localId(kind, wireId);
+  }
 
   /// One new review only needs the owner of its candidate primary key.
   Future<String> reserveProgress(String wireId) =>
-      _reserve(SyncedVocabularyRow.progress, wireId, () async {
-        final progress = _db.variantProgressTable;
-        final row =
-            await (_db.selectOnly(progress)
-                  ..addColumns([progress.userId])
-                  ..where(progress.id.equals(wireId)))
-                .getSingleOrNull();
-        return row != null && row.read(progress.userId) != _owner;
-      });
+      reserve(SyncedVocabularyRow.progress, wireId);
 
-  /// Look for ID collisions in the incoming page, including on a device
-  /// with a large cache belonging to a different account.
-  Future<void> reservePulledContents(
+  /// Reserve incoming content IDs using only their candidate primary keys.
+  Future<void> reserveContents(
     SyncedVocabularyRow kind,
     Set<String> wireIds,
   ) async {
-    final (row, source) = switch (kind) {
-      SyncedVocabularyRow.list => ('l', 'vocabulary_lists l'),
+    final (row, source, owner) = switch (kind) {
+      SyncedVocabularyRow.list => ('l', 'vocabulary_lists l', 'l.owner_id'),
       SyncedVocabularyRow.concept => (
         'c',
         'concepts c CROSS JOIN vocabulary_lists l ON l.id = c.list_id',
+        'l.owner_id',
       ),
       SyncedVocabularyRow.variant => (
         'w',
         'word_variants w CROSS JOIN concepts c ON c.id = w.concept_id '
             'CROSS JOIN vocabulary_lists l ON l.id = c.list_id',
+        'l.owner_id',
       ),
-      SyncedVocabularyRow.progress => throw ArgumentError.value(kind),
+      SyncedVocabularyRow.progress => ('p', 'variant_progress p', 'p.user_id'),
     };
     final unknown = wireIds.where((id) => !_hasWireAlias(kind, id)).toList();
     for (var offset = 0; offset < unknown.length; offset += 400) {
-      final batch = unknown.skip(offset).take(400).toList();
+      final batch = unknown.sublist(
+        offset,
+        (offset + 400).clamp(0, unknown.length),
+      );
       final foreign = await _db
           .customSelect(
             'SELECT $row.id FROM $source WHERE $row.id IN '
-            '(${List.filled(batch.length, '?').join(',')}) AND l.owner_id <> ?',
+            '(${List.filled(batch.length, '?').join(',')}) AND $owner <> ?',
             variables: [...batch.map(Variable.new), Variable(_owner)],
           )
           .get();
@@ -115,26 +106,11 @@ class VocabularySyncIds {
   bool _hasWireAlias(SyncedVocabularyRow kind, String id) =>
       _localByWire[kind]?.containsKey(id) == true;
 
-  Future<String> _reserve(
-    SyncedVocabularyRow kind,
-    String wireId,
-    Future<bool> Function() ownedElsewhere,
-  ) async {
-    final known = _localByWire[kind]?[wireId];
-    if (known != null) return known;
-    if (_wireByLocal[kind]?.containsKey(wireId) != true &&
-        !await ownedElsewhere()) {
-      return wireId;
-    }
-    return _rememberAlias(kind, wireId);
-  }
-
-  String _rememberAlias(SyncedVocabularyRow kind, String wireId) {
+  void _rememberAlias(SyncedVocabularyRow kind, String wireId) {
     final local = _uuid.v4();
     (_localByWire[kind] ??= {})[wireId] = local;
     (_wireByLocal[kind] ??= {})[local] = wireId;
     _dirty = true;
-    return local;
   }
 
   bool _dirty = false;
@@ -153,33 +129,6 @@ class VocabularySyncIds {
           ),
         );
     _dirty = false;
-  }
-
-  Future<Set<String>> _ownedElsewhere(SyncedVocabularyRow kind) async {
-    if (kind == SyncedVocabularyRow.concept ||
-        kind == SyncedVocabularyRow.variant) {
-      final otherLists = await _foreignIds.putIfAbsent(
-        SyncedVocabularyRow.list,
-        () => _ownedElsewhere(SyncedVocabularyRow.list),
-      );
-      if (otherLists.isEmpty) return {};
-    }
-    final sql = switch (kind) {
-      SyncedVocabularyRow.list =>
-        'SELECT id FROM vocabulary_lists WHERE owner_id <> ?',
-      SyncedVocabularyRow.concept =>
-        'SELECT c.id FROM vocabulary_lists l CROSS JOIN concepts c ON c.list_id = l.id '
-            'WHERE l.owner_id <> ?',
-      SyncedVocabularyRow.variant =>
-        'SELECT w.id FROM vocabulary_lists l CROSS JOIN concepts c ON c.list_id = l.id '
-            'CROSS JOIN word_variants w ON w.concept_id = c.id WHERE l.owner_id <> ?',
-      SyncedVocabularyRow.progress =>
-        'SELECT id FROM variant_progress WHERE user_id <> ?',
-    };
-    final rows = await _db
-        .customSelect(sql, variables: [Variable(_owner)])
-        .get();
-    return {for (final row in rows) row.read<String>('id')};
   }
 
   Map<String, dynamic> encode(

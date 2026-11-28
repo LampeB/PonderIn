@@ -48,7 +48,7 @@ class _ObservedDueDao extends ProgressDao {
               userId,
               langA,
               langB,
-              refreshEvery: refreshEvery,
+              refreshEvery: const Duration(milliseconds: 30),
             )
             .listen(controller.add, onError: controller.addError);
       },
@@ -63,6 +63,7 @@ class _ObservedDueDao extends ProgressDao {
 
 class _StudyReads extends QueryInterceptor {
   int reads = 0;
+  int allSelects = 0;
   List<String> plan = const [];
 
   @override
@@ -71,6 +72,7 @@ class _StudyReads extends QueryInterceptor {
     String statement,
     List<Object?> args,
   ) async {
+    allSelects++;
     if (statement.contains('SELECT l.id AS list_id FROM vocabulary_lists l')) {
       reads++;
       final explanation = await executor.runSelect(
@@ -442,6 +444,11 @@ void main() {
   test(
     'the pair counter releases its stream when its last listener leaves',
     () async {
+      final list = (await vocabRepo.createList(
+        name: 'Timer lifecycle',
+      )).valueOrNull!;
+      final variant = await seedWord(list, 'chat', '고양이');
+      await seedProgress(variant, state: 'review');
       final dao = _ObservedDueDao(db);
       final container = ProviderContainer(
         overrides: [
@@ -460,7 +467,10 @@ void main() {
       final counter = dueCountForPairProvider(('fr', 'ko'));
       final first = container.listen(counter, (_, _) {});
       final second = container.listen(counter, (_, _) {});
-      expect(await container.read(counter.future), 0);
+      expect(await container.read(counter.future), 1);
+      final initialReads = studyReads.allSelects;
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      expect(studyReads.allSelects, greaterThan(initialReads));
 
       first.close();
       await container.pump();
@@ -468,6 +478,15 @@ void main() {
       second.close();
       await container.pump();
       await dao.cancelled.future.timeout(const Duration(seconds: 1));
+      await seedProgress(variant, state: 'review', nextReview: _now);
+      final afterClose = studyReads.allSelects;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(
+        studyReads.allSelects,
+        afterClose,
+        reason:
+            'neither quiz writes nor timer ticks may reread a hidden counter',
+      );
     },
   );
 }

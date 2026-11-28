@@ -49,6 +49,11 @@ de générer. Il ne réutilise pas un statut d'interface possiblement ancien et
 ne garde aucun abonnement après préparation. Un blocage propose la liste
 requise ou les leçons, sans réponses ni maîtrise artificielles. Les seuils et
 minima pédagogiques restent ceux du contrat ci-dessous.
+Le lecteur reste accessible après sa porte de maîtrise, même si le minimum
+de mots éligibles à l'exercice n'est pas encore atteint. Dans le configurateur
+ouvert depuis ce lecteur, le motif reste visible près du lancement désactivé,
+même avec Règle repliée. Une action ouvre sa liste prérequise résolue, ou les
+leçons si aucune copie n'est disponible ; elle ne réduit aucun seuil.
 Le plateau ne calcule pas ce graphe : ses compteurs utilisent seulement le
 catalogue des règles et la progression grammaticale du compte actif.
 

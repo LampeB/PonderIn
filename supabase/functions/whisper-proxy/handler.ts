@@ -1,3 +1,4 @@
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
 import { acquireProviderPermit } from "../_shared/provider_gate.ts";
 import {
   decodeSpeechAudio,
@@ -111,7 +112,7 @@ export async function handleTranscription(req: Request): Promise<Response> {
     formData.append("response_format", "json");
 
     providerInFlight = true;
-    const openAiResponse = await fetch(
+    const openAiResponse = await fetchWithoutRedirects(
       "https://api.openai.com/v1/audio/transcriptions",
       {
         method: "POST",

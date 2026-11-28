@@ -199,7 +199,10 @@ final authenticatedRemindersProvider = FutureProvider.autoDispose
 
       final now = ref.read(notificationClockProvider)();
       if (_isToday(locallyStudied, now)) {
-        return; // quiz completion already cancelled
+        // The native warning ID is shared by accounts. A previous account may
+        // have armed it, or the quiz's first cancellation may have failed.
+        await service.cancelStreakWarning();
+        return;
       }
       if (!ref.read(notificationSettingsProvider).streakWarningEnabled ||
           _isToday(lastStudyDate, now)) {

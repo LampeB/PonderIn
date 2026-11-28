@@ -1,3 +1,4 @@
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
 import { createAudioClient } from "../_shared/audio_client.ts";
 import { boundedJson, boundedText } from "../_shared/request_limits.ts";
 import { storageObjectExists } from "../_shared/storage_presence.ts";
@@ -136,7 +137,7 @@ export async function handleSeedAudioPublish(
       deadline.throwIfAborted();
       paidWorkPending = true;
       const voiceId = voiceByLanguage[item.lang];
-      const tts = await fetch(
+      const tts = await fetchWithoutRedirects(
         `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_22050_32`,
         {
           method: "POST",

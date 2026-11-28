@@ -120,19 +120,24 @@ class _RuleCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  status.rule.title(uiLocaleCode(context)),
-                  style: AppTextStyles.fig(16, FontWeight.w700),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      status.rule.title(uiLocaleCode(context)),
+                      style: AppTextStyles.fig(16, FontWeight.w700),
+                    ),
+                    Text(
+                      (mastered
+                              ? 'grammar.status_mastered'
+                              : locked
+                              ? 'grammar.status_locked'
+                              : 'grammar.status_unlocked')
+                          .tr(),
+                      style: AppTextStyles.caption.copyWith(color: muted),
+                    ),
+                  ],
                 ),
-              ),
-              Text(
-                (mastered
-                        ? 'grammar.status_mastered'
-                        : locked
-                        ? 'grammar.status_locked'
-                        : 'grammar.status_unlocked')
-                    .tr(),
-                style: AppTextStyles.caption.copyWith(color: muted),
               ),
             ],
           ),

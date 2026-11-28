@@ -77,6 +77,14 @@ Relire le diff du verrou et repasser le script sans projet avant de commiter.
 
 ## Frontières des contenus et des audios
 
+Les transports Edge qui portent une clé ou un contenu privé refusent les
+redirections HTTP à la frontière Fetch, y compris les transports des SDK
+Supabase et Anthropic. Une réponse 307/308 ne transmet donc ni clé personnalisée
+ni corps à une autre origine. Les tests utilisent uniquement des clés factices.
+La voix configurée est résolue par clé propre avant bail ou débit ; une langue
+générique inconnue garde le repli français, sans lire le prototype JavaScript.
+Les assistants à langues limitées refusent ces clés héritées avant quota.
+
 - Les appels client d'assistance et de transcription capturent leur session
   et fixent son en-tête Authorization avant l'encodage asynchrone du SDK.
   Un renouvellement garde le même compte ; un changement de session écarte

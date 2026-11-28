@@ -12,7 +12,7 @@ class CheckActivationTest(unittest.TestCase):
             with self.subTest(key=key), patch('check_activation.build_opener') as build:
                 response = build.return_value.open.return_value.__enter__.return_value
                 response.status = 200
-                response.read.return_value = b'"study-catalog-v4"'
+                response.read.return_value = b'"study-catalog-v5"'
                 require_isolation_ready('https://project.invalid/', key)
                 request = build.return_value.open.call_args.args[0]
                 self.assertEqual(request.full_url, 'https://project.invalid/rest/v1/rpc/e2e_patrol_contract')
@@ -28,7 +28,7 @@ class CheckActivationTest(unittest.TestCase):
             (200, b'"challenge-boundaries-v1"'),
             (200, b'"friend-consent-v1"'), (200, b'"true"'), (200, b'{}'), (200, b'html'),
             (200, b'"study-catalog-v1"'), (200, b'"study-catalog-v2"'),
-            (200, b'"study-catalog-v3"'), (203, b'"study-catalog-v4"'),
+            (200, b'"study-catalog-v4"'), (203, b'"study-catalog-v5"'),
         ]:
             with self.subTest(status=status, body=body), patch('check_activation.build_opener') as build:
                 response = build.return_value.open.return_value.__enter__.return_value

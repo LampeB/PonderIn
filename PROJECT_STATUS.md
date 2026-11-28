@@ -99,16 +99,16 @@ de contenu avant bêta pédagogique.
 
 ## Tests et CI
 
-Dernière validation locale complète du 28 novembre : **1 552 tests hôte
+Dernière validation locale complète du 28 novembre : **1 569 tests hôte
 réussis**, douze diagnostics positifs exclus sans opt-in, couverture
-**78,6 %** (16 713 / 21 256 lignes ; seuil 47,5 %). L'analyse Flutter
+**78,7 %** (16 756 / 21 292 lignes ; seuil 47,5 %). L'analyse Flutter
 globale est propre. Les 25 diagnostics ciblés passent avec opt-in ; la sonde
 compilée en mode produit les refuse, même avec l'option fournie.
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
 workflows et les builds Android/iOS. Les huit checks du parent examiné
-`275cbbc` sont verts avec provenance workflow/événement/PR/tête/base vérifiée.
+`36e3931` sont verts avec provenance workflow/événement/PR/tête/base vérifiée.
 Les checks de chaque nouvelle tête sont suivis dans la PR ; un résultat
 antérieur ne satisfait jamais le sas du nouveau commit. Aucun APK/IPA n'est
 publié par ces contrôles.
@@ -116,9 +116,11 @@ publié par ces contrôles.
 La validation serveur locale passe **18 suites PostgreSQL** après migrations
 réelles, les upgrades historiques 012/015/017, l'activation générée et quatre
 courses à deux connexions (reset, purge, jour étudié, bail seed). Le contrat
-Patrol actuel est **`study-catalog-v4`**, après **028** : consentement vrai et
-politiques de contenu exactes, gardes Storage et portée complète des triggers.
-Les **55 tests Edge et sept bundles gelés**, 46 tests Python du dépôt, dix
+Patrol actuel est **`study-catalog-v5`**, après **029** : consentement vrai et
+politiques de contenu exactes, gardes Storage, portée complète des triggers et
+isolement effectif des événements privés. Les transports Edge refusent les
+redirections avec clés ou corps privés.
+Les **66 tests Edge et sept bundles gelés**, 46 tests Python du dépôt, dix
 tests Python E2E et le test Node de refus des redirections passent localement.
 Les workflows et les politiques de chemins/documentation sont vérifiés.
 Aucun projet hébergé n'est activé ; le cluster jetable est arrêté.
@@ -158,11 +160,15 @@ contrat, plutôt que par ancien passage de validation :
 Le premier cycle de vingt passes s'est arrêté sans convergence. L'utilisateur
 autorise le **cycle 2, vingt nouvelles passes au maximum**, le 28 novembre.
 Les relecteurs restent libres d'explorer ; les correcteurs cherchent cause,
-cas voisins, consommateurs et effets. Les neuf premières passes sont réunies
-par groupes de quatre verdicts avant correction. La passe 9 relève quatorze
-Important distincts et deux Suggestions, traités dans le même lot.
+cas voisins, consommateurs et effets. Les dix premières passes sont réunies
+par groupes de quatre verdicts avant correction. La passe 10 relève treize
+Important distincts, corrigés ensemble avec leurs cas voisins. Sa Suggestion
+sur le journal de métadonnées reste conservée comme optimisation non bloquante.
 
-Convergence collective **0/2** ; prochaine passe **10/20** (cumulée 30).
+Convergence collective **0/2** après **10/20** (cumulée 30).
+Les nouvelles passes sont suspendues : l'utilisateur demande si la remise à
+niveau de main doit être séparée de l'audit général de l'application. Aucune
+exception de fusion n'est encore décidée et le sas existant reste applicable.
 Deux passes collectives propres doivent porter sur le même SHA et le même
 cycle ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens

@@ -461,55 +461,57 @@ class ListActionsNotifier extends Notifier<void> {
     if (!isCurrent()) return const Failure(PermissionException());
     final push = ref.read(pushSyncProvider);
     final dao = ref.read(vocabularyListDaoProvider);
-    final result = await repo.generateShareLink(listId);
-    if (!isCurrent()) return const Failure(PermissionException());
-    if (result.isFailure) return result;
-    final canonical = (await repo.getListById(listId)).valueOrNull;
-    if (!isCurrent()) return const Failure(PermissionException());
-    if (canonical == null) {
-      return const Failure(NotFoundException('List not found'));
-    }
-    if (canonical.ownerId != userId) {
-      return const Failure(PermissionException());
-    }
-    // Wait for this list and its content to become remotely visible.
-    await push.pushList(canonical.id);
-    if (!isCurrent()) return const Failure(PermissionException());
-    final link = result.valueOrNull!;
-    final token = Uri.parse(link).queryParameters['token'];
-    final acknowledged = await dao.transaction(() async {
-      final list = await dao.getById(canonical.id);
-      return token != null &&
-          list != null &&
-          list.ownerId == userId &&
-          !list.isDeleted &&
-          list.isSynced &&
-          list.shareToken == token &&
-          list.visibility == 'public' &&
-          !await dao.hasPendingContents(canonical.id);
-    });
-    if (!isCurrent()) return const Failure(PermissionException());
-    if (!acknowledged) {
-      return const Failure(
-        NetworkException(
-          'The list must finish syncing before its link can be shared.',
-        ),
-      );
-    }
-    final origin = shareOrigin();
-    if (origin == null || origin.isEmpty || !origin.isFinite) {
-      return const Failure(PermissionException());
-    }
     try {
+      final result = await repo.generateShareLink(listId);
+      if (!isCurrent()) return const Failure(PermissionException());
+      if (result.isFailure) return result;
+      final canonical = (await repo.getListById(listId)).valueOrNull;
+      if (!isCurrent()) return const Failure(PermissionException());
+      if (canonical == null) {
+        return const Failure(NotFoundException('List not found'));
+      }
+      if (canonical.ownerId != userId) {
+        return const Failure(PermissionException());
+      }
+      // Wait for this list and its content to become remotely visible.
+      await push.pushList(canonical.id);
+      if (!isCurrent()) return const Failure(PermissionException());
+      final link = result.valueOrNull!;
+      final token = Uri.parse(link).queryParameters['token'];
+      final acknowledged = await dao.transaction(() async {
+        final list = await dao.getById(canonical.id);
+        return token != null &&
+            list != null &&
+            list.ownerId == userId &&
+            !list.isDeleted &&
+            list.isSynced &&
+            list.shareToken == token &&
+            list.visibility == 'public' &&
+            !await dao.hasPendingContents(canonical.id);
+      });
+      if (!isCurrent()) return const Failure(PermissionException());
+      if (!acknowledged) {
+        return const Failure(
+          NetworkException(
+            'The list must finish syncing before its link can be shared.',
+          ),
+        );
+      }
+      final origin = shareOrigin();
+      if (origin == null || origin.isEmpty || !origin.isFinite) {
+        return const Failure(PermissionException());
+      }
       await Share.share(
         link,
         subject: '$listName — Ponderin',
         sharePositionOrigin: origin,
       );
+      return result;
     } catch (_) {
-      return const Failure(StorageException());
+      return isCurrent()
+          ? const Failure(StorageException())
+          : const Failure(PermissionException());
     }
-    return result;
   }
 
   // Imports a publicly shared list by its share token (from a deep link).

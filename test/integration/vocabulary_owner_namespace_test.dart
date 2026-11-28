@@ -157,7 +157,7 @@ const _starter = {
 };
 
 class _ProgressReads extends QueryInterceptor {
-  final reads = <({String sql, List<Object?> args, int rows})>[];
+  final reads = <({List<Object?> args, int rows, String plan})>[];
 
   @override
   Future<List<Map<String, Object?>>> runSelect(
@@ -167,7 +167,15 @@ class _ProgressReads extends QueryInterceptor {
   ) async {
     final rows = await executor.runSelect(statement, args);
     if (statement.contains('variant_progress')) {
-      reads.add((sql: statement, args: args, rows: rows.length));
+      final plan = await executor.runSelect(
+        'EXPLAIN QUERY PLAN $statement',
+        args,
+      );
+      reads.add((
+        args: args,
+        rows: rows.length,
+        plan: plan.map((row) => row['detail']).join('\n'),
+      ));
     }
     return rows;
   }
@@ -229,9 +237,12 @@ void main() {
     )).valueOrNull!;
     final queries = List.of(reads.reads);
     final collisionLookup = queries.singleWhere(
-      (query) => query.args.length == 1 && query.args.single == expected.id,
+      (query) => query.args.contains(expected.id),
     );
-    expect(collisionLookup.sql, contains('WHERE "variant_progress"."id" = ?'));
+    expect(
+      collisionLookup.plan,
+      contains('USING INDEX sqlite_autoindex_variant_progress_1 (id=?)'),
+    );
     expect(collisionLookup.rows, 1);
     expect(
       queries.map((query) => query.rows),

@@ -112,14 +112,15 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
   @override
   Widget build(BuildContext context) {
     final listsAsync = ref.watch(myListsProvider);
+    RuleStatus? selectedRule;
     if (_grammar) {
-      final selected = ref
+      selectedRule = ref
           .watch(ruleStatusesProvider(_langB))
           .valueOrNull
           ?.where((status) => status.rule.id == _ruleId)
           .firstOrNull;
-      if (selected != null) {
-        _ruleTitle = selected.rule.title(uiLocaleCode(context));
+      if (selectedRule != null) {
+        _ruleTitle = selectedRule.rule.title(uiLocaleCode(context));
       }
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -329,36 +330,87 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
             ),
             child: Padding(
               padding: const EdgeInsets.all(6),
-              child: ElevatedButton.icon(
-                key: const ValueKey(WidgetKeys.startSessionStart),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(0, 52),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (selectedRule != null &&
+                      (selectedRule.availability == RuleAvailability.locked ||
+                          !selectedRule.enoughWords))
+                    _grammarBlock(selectedRule),
+                  ElevatedButton.icon(
+                    key: const ValueKey(WidgetKeys.startSessionStart),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      backgroundColor: V3Colors.terra,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                    onPressed: _canStart ? _start : null,
+                    icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                    label: Text(
+                      _count == null
+                          ? 'start_session.start'.tr()
+                          : 'start_session.start_with_count'.tr(
+                              namedArgs: {'count': _count.toString()},
+                            ),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.fig(15, FontWeight.w700),
+                    ),
                   ),
-                  backgroundColor: V3Colors.terra,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                ),
-                onPressed: _canStart ? _start : null,
-                icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                label: Text(
-                  _count == null
-                      ? 'start_session.start'.tr()
-                      : 'start_session.start_with_count'.tr(
-                          namedArgs: {'count': _count.toString()},
-                        ),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.fig(15, FontWeight.w700),
-                ),
+                ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _grammarBlock(RuleStatus status) {
+    final tokens = status.missingLists.isEmpty
+        ? status.rule.prerequisiteLists
+        : status.missingLists;
+    final listId = tokens
+        .map((token) => status.prereqListIds[token])
+        .whereType<String>()
+        .firstOrNull;
+    return Padding(
+      key: const ValueKey(WidgetKeys.startGrammarBlocked),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'start_session.rule_not_enough_words'.tr(),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          TextButton(
+            key: const ValueKey(WidgetKeys.startGrammarPrerequisite),
+            onPressed: () => context.push(
+              listId == null
+                  ? '/grammar'
+                  : '/lists/${Uri.encodeComponent(listId)}',
+            ),
+            child: Text(
+              (listId == null
+                      ? 'v3.see_lessons'
+                      : 'quiz.open_prerequisite_list')
+                  .tr(),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     );
   }

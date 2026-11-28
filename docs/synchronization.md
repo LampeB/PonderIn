@@ -37,6 +37,9 @@ L'application utilise SQLite comme source de lecture et les colonnes
   remplace seulement les anciens index de statut devenus redondants. Une note
   en attente ne rescane pas tout l'historique acquitté ni tous les enfants de
   listes synchronisées. Les retenues de partage historique restent appliquées.
+  Leur vérification part des variantes des progressions/événements en attente
+  puis résout leurs parents par clé ; l'identité de liste portée par un
+  événement constitue aussi une retenue indépendante, même sans variante locale.
 - Le shell déclenche un envoi après modification locale (regroupement de
   300 ms) lorsque le réseau est disponible, à la connexion et au retour du
   réseau. Une panne de transport interrompt la passe courante et laisse les
@@ -75,6 +78,8 @@ L'application utilise SQLite comme source de lecture et les colonnes
   identifiant distant, SQLite attribue un identifiant local distinct au
   second compte. La correspondance persiste pour le pull, les écrits,
   la progression, les événements et l'audio.
+  La réservation examine uniquement les clés candidates, groupées pour les
+  imports et le seeding ; le cache complet d'un autre compte n'est pas chargé.
 - La file envoie chaque liste avant ses concepts et variantes, puis envoie
   la progression et les événements. Après l'accusé d'une variante, le
   provisionnement audio s'exécute en arrière-plan, à raison d'une requête à
@@ -122,6 +127,10 @@ L'application utilise SQLite comme source de lecture et les colonnes
   Le partage natif reçoit aussi l'ancre valide du contrôle déclencheur,
   réévaluée après préparation. Un refus natif, dont le popover iPad, reste
   récupérable après publication ; il ne retire pas les données déjà validées.
+  Une erreur SQLite pendant la préparation, l'envoi ciblé ou la vérification
+  finale retourne également un échec récupérable. Elle conserve les écritures
+  et accusés déjà validés et n'ouvre pas le partage natif ; une relance reprend
+  depuis cette file durable.
 - La provenance d'import (`imported_from_share_token`) est distincte du jeton
   public unique. Elle est écrite atomiquement avec la copie et sert à la
   déduplication par compte. Les nouveaux imports utilisent un UUIDv5 dérivé

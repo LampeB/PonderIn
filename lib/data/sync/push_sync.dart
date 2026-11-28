@@ -206,16 +206,21 @@ class PushSync {
         heldLists.add(candidate.list.id);
       }
     }
-    final heldVariants = await _conceptDao.getVariantIdsByLists(heldLists);
+    if (heldLists.isEmpty) return (progress, events);
+    final parents = await _conceptDao.getListIdsByVariant({
+      for (final row in progress) row.variantId,
+      for (final row in events)
+        if (!heldLists.contains(row.listId)) row.variantId,
+    });
     return (
       [
         for (final row in progress)
-          if (!heldVariants.contains(row.variantId)) row,
+          if (!heldLists.contains(parents[row.variantId])) row,
       ],
       [
         for (final row in events)
           if (!heldLists.contains(row.listId) &&
-              !heldVariants.contains(row.variantId))
+              !heldLists.contains(parents[row.variantId]))
             row,
       ],
     );

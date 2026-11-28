@@ -747,6 +747,7 @@ class _RestoringAudioSettings extends AudioSettingsNotifier {
 
 class _FakeNotifService implements NotificationService {
   int cancelledStreaks = 0;
+  bool warningArmed = false;
   final scheduledStreaks = <int>[];
   @override
   Future<void> scheduleDailyReminder({
@@ -755,10 +756,17 @@ class _FakeNotifService implements NotificationService {
     Locale? locale,
   }) async {}
   @override
-  Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async =>
-      scheduledStreaks.add(streakDays);
+  Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async {
+    scheduledStreaks.add(streakDays);
+    warningArmed = true;
+  }
+
   @override
-  Future<void> cancelStreakWarning() async => cancelledStreaks++;
+  Future<void> cancelStreakWarning() async {
+    cancelledStreaks++;
+    warningArmed = false;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -3971,13 +3979,15 @@ void main() {
         reminders: reminders,
       );
       expect(reminders.scheduledStreaks, [6]);
+      expect(reminders.warningArmed, isTrue);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
       await tick(tester, times: 2);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
       await tick(tester, times: 3);
       expect(auth.streakUpdates, 1);
       expect(update.isCompleted, isFalse);
-      expect(reminders.cancelledStreaks, 1);
+      expect(reminders.cancelledStreaks, greaterThan(0));
+      expect(reminders.warningArmed, isFalse);
       expect(
         await db.quizSessionDao.getSessionsByUser(learner.id),
         hasLength(1),
@@ -4004,6 +4014,7 @@ void main() {
       await restarted.read(restored.future);
       expect(update.isCompleted, isFalse);
       expect(afterRestart.cancelledStreaks, 1);
+      expect(afterRestart.warningArmed, isFalse);
       expect(afterRestart.scheduledStreaks, isEmpty);
 
       restarted.read(user.notifier).state = learner.copyWith(id: 'other');

@@ -9,6 +9,7 @@ import '../../../core/widget_keys.dart';
 import '../../../domain/entities/vocabulary_list.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
+import '../../navigation/shell_route_visibility.dart';
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
@@ -24,7 +25,10 @@ class DailyPathScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pair = ref.watch(defaultPairProvider);
     final dueProvider = dueCountForPairProvider(pair);
-    final due = ref.watch(dueProvider);
+    final visible =
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
+    final due = visible ? ref.watch(dueProvider) : const AsyncLoading<int>();
     final lists = ref.watch(myListsProvider);
     final matching = lists.whenData(
       (items) =>

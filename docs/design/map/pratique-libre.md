@@ -68,6 +68,11 @@ l'entrée vit sur le plateau Parcours, dans « Choisir une activité ».
   historique. Les groupes n'apparaissent qu'après confirmation. Sa lecture
   s'arrête avec l'accordéon Liste fermé ou la route couverte, puis reprend
   à la réouverture. Plateau et feuille partagent leur compteur en deux sens.
+  Le plateau et le chemin observent ce compteur seulement si leur route et
+  celle du shell sont visibles. Au départ du dernier consommateur visible,
+  l'abonnement SQLite et son minuteur s'arrêtent ; le retour ouvre une nouvelle
+  lecture, inconnue jusqu'à confirmation. Deux surfaces visibles partagent
+  toujours la même requête.
 
 ## À trancher 🔴
 - (rien — bottom sheet tranché ; l'entrée en pastille sous le parcours

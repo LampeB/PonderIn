@@ -1,14 +1,19 @@
 // ignore_for_file: invalid_use_of_internal_member
 
+import 'dart:convert' show jsonEncode;
+
 import 'package:drift/drift.dart'
     show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:uuid/uuid.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/local/daos/vocabulary_list_dao.dart';
 import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
+import 'package:vocab_kr/data/seed/starter_identity.dart';
+import 'package:vocab_kr/data/sync/vocabulary_sync_ids.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import '../helpers/fake_remote.dart';
 
@@ -87,8 +92,8 @@ class _FakeRemote extends FakeRemote {
 // ---------------------------------------------------------------------------
 const _kUserId = 'test-user-abc123';
 
-class _ExportReads extends QueryInterceptor {
-  final statements = <String>[];
+class _VocabularyReads extends QueryInterceptor {
+  final reads = <({String sql, int rows, String plan})>[];
   bool recording = false;
 
   @override
@@ -96,11 +101,23 @@ class _ExportReads extends QueryInterceptor {
     QueryExecutor executor,
     String statement,
     List<Object?> args,
-  ) {
-    if (recording && statement.contains('word_variants')) {
-      statements.add(statement);
+  ) async {
+    final rows = await super.runSelect(executor, statement, args);
+    if (recording &&
+        RegExp(
+          r'\b(vocabulary_lists|concepts|word_variants)\b',
+        ).hasMatch(statement)) {
+      final plan = await executor.runSelect(
+        'EXPLAIN QUERY PLAN $statement',
+        args,
+      );
+      reads.add((
+        sql: statement,
+        rows: rows.length,
+        plan: plan.map((row) => row['detail']).join('\n'),
+      ));
     }
-    return super.runSelect(executor, statement, args);
+    return rows;
   }
 }
 
@@ -153,14 +170,12 @@ Map<String, dynamic> _makeJson({
 // ---------------------------------------------------------------------------
 void main() {
   late AppDatabase db;
-  late _ExportReads exportReads;
+  late _VocabularyReads probe;
   late VocabularyRepositoryImpl repo;
 
   setUp(() {
-    exportReads = _ExportReads();
-    db = AppDatabase.forTesting(
-      NativeDatabase.memory().interceptWith(exportReads),
-    );
+    probe = _VocabularyReads();
+    db = AppDatabase.forTesting(NativeDatabase.memory().interceptWith(probe));
     repo = VocabularyRepositoryImpl(
       db.vocabularyListDao,
       db.conceptDao,
@@ -175,6 +190,114 @@ void main() {
   // ── importFromJson ────────────────────────────────────────────────────────
 
   group('importFromJson', () {
+    test(
+      'a small starter import aliases only collisions in a large foreign cache',
+      () async {
+        const owner = _kUserId;
+        const seedList = 'greetings';
+        const seedConcept = 'hello';
+        final wireListId = const Uuid().v5(
+          Namespace.url.value,
+          jsonEncode(['ponderin', 'starter', owner, 'fr', 'ko', seedList]),
+        );
+        final wireConceptId = starterConceptId(wireListId, seedConcept);
+        final wireFrId = starterVariantId(wireConceptId, 'fr', 0, 0);
+        final wireKoId = starterVariantId(wireConceptId, 'ko', 0, 0);
+        await db.transaction(() async {
+          await db.customStatement(
+            '''
+          INSERT INTO vocabulary_lists (id, owner_id, name, is_synced, created_at, updated_at)
+          VALUES (?, 'foreign-owner', 'Foreign list', 1, 1, 1)
+          ''',
+            [wireListId],
+          );
+          await db.customStatement(
+            '''
+          WITH RECURSIVE ids(n) AS (
+            VALUES(0) UNION ALL SELECT n+1 FROM ids WHERE n < 33999
+          )
+          INSERT INTO concepts (id, list_id, notes, is_synced, created_at, updated_at)
+          SELECT CASE WHEN n = 0 THEN ? ELSE 'cached-' || n END, ?, 'Foreign note', 1, 1, 1
+          FROM ids
+          ''',
+            [wireConceptId, wireListId],
+          );
+          await db.customStatement(
+            '''
+          INSERT INTO word_variants (id, concept_id, word, lang_code, is_synced, created_at, updated_at)
+          SELECT CASE WHEN id = ? THEN ? ELSE id || '-fr' END, id, 'Foreign word', 'fr', 1, 1, 1
+          FROM concepts
+          UNION ALL
+          SELECT id || '-ko', id, 'Foreign word', 'ko', 1, 1, 1 FROM concepts
+          ''',
+            [wireConceptId, wireFrId],
+          );
+        });
+        final payload = {
+          'list': {
+            'name': 'Salutations',
+            'seed_id': seedList,
+            'concepts': [
+              {
+                'seed_id': seedConcept,
+                'variants': [
+                  {'lang_code': 'fr', 'word': 'bonjour'},
+                  {'lang_code': 'ko', 'word': '안녕하세요'},
+                ],
+              },
+            ],
+          },
+        };
+        probe.recording = true;
+        final result = await repo.importFromJson(payload, origin: 'starter');
+        probe.recording = false;
+        final list = result.valueOrNull!;
+        expect(list.ownerId, owner);
+        expect(list.id, isNot(wireListId));
+        final concept = (await db.conceptDao.getConceptsByList(list.id)).single;
+        expect(concept.id, isNot(wireConceptId));
+        final variants = await db.conceptDao.getVariantsByConcept(concept.id);
+        final fr = variants.singleWhere((row) => row.langCode == 'fr');
+        final ko = variants.singleWhere((row) => row.langCode == 'ko');
+        expect(fr.id, isNot(wireFrId));
+        expect(fr.word, 'bonjour');
+        expect(ko.id, wireKoId);
+        final aliases = await VocabularySyncIds.load(db, owner);
+        expect(aliases.wireId(SyncedVocabularyRow.list, list.id), wireListId);
+        expect(
+          aliases.wireId(SyncedVocabularyRow.concept, concept.id),
+          wireConceptId,
+        );
+        expect(aliases.wireId(SyncedVocabularyRow.variant, fr.id), wireFrId);
+        expect(
+          (await db.vocabularyListDao.getById(wireListId))!.ownerId,
+          'foreign-owner',
+        );
+        expect(
+          (await db.conceptDao.getById(wireConceptId))!.notes,
+          'Foreign note',
+        );
+        expect(
+          (await db.conceptDao.getVariantById(wireFrId))!.word,
+          'Foreign word',
+        );
+        expect(probe.reads.fold(0, (sum, read) => sum + read.rows), 7);
+        final variantsLookup = probe.reads
+            .where((read) => read.sql.contains('word_variants w CROSS JOIN'))
+            .single;
+        expect(variantsLookup.rows, 1);
+        expect(variantsLookup.plan, contains('SEARCH w USING INDEX'));
+        expect(variantsLookup.plan, contains('SEARCH c USING INDEX'));
+        expect(variantsLookup.plan, contains('SEARCH l USING INDEX'));
+        final repeated = await repo.importFromJson(payload, origin: 'starter');
+        expect(repeated.valueOrNull?.id, list.id);
+        expect(
+          (await db.conceptDao.getConceptsByList(list.id)).single.id,
+          concept.id,
+        );
+      },
+    );
+
     test('returns Success with correct name and wordCount', () async {
       final result = await repo.importFromJson(_makeJson(conceptCount: 5));
 
@@ -390,10 +513,13 @@ void main() {
       );
       expect((await foreign.exportToJson(list.id)).isFailure, isTrue);
 
-      exportReads.recording = true;
+      probe.recording = true;
       final json = (await repo.exportToJson('old-list-id')).valueOrNull!;
-      exportReads.recording = false;
-      expect(exportReads.statements, hasLength(1));
+      probe.recording = false;
+      expect(
+        probe.reads.where((read) => read.sql.contains('word_variants')),
+        hasLength(1),
+      );
       final exported = json['list'] as Map<String, dynamic>;
       expect(exported['langA'], 'ko');
       expect(exported['langB'], 'fr');

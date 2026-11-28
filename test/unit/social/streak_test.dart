@@ -7,6 +7,32 @@ import 'package:vocab_kr/core/utils/streak.dart';
 /// updateStreak). Pure → host-testable without Supabase.
 void main() {
   setUpAll(tzdata.initializeTimeZones);
+  test('warning unions overlapping civil ranges by both endpoints', () {
+    final today = DateTime(2026, 11, 30);
+    final sunday = DateTime(2026, 11, 29);
+    for (final scenario in [
+      (remoteDays: 1, first: 28, last: 29, expected: 2),
+      (remoteDays: 2, first: 26, last: 28, expected: 4),
+      (remoteDays: 5, first: 28, last: 29, expected: 5),
+      (remoteDays: 1, first: 27, last: 28, expected: 3),
+      (remoteDays: 1, first: 26, last: 27, expected: 1),
+      (remoteDays: 1, first: 29, last: 30, expected: 0),
+    ]) {
+      expect(
+        streakToProtect(
+          today: today,
+          currentStreak: scenario.remoteDays,
+          lastStudyDate: sunday,
+          localStudyRun: (
+            first: DateTime(2026, 11, scenario.first),
+            last: DateTime(2026, 11, scenario.last),
+          ),
+        ),
+        scenario.expected,
+        reason: '$scenario',
+      );
+    }
+  });
   test('a warning protects only a civil chain ending yesterday', () {
     final monday = DateTime(2026, 11, 30, 10);
     final friday = DateTime(2026, 11, 27);

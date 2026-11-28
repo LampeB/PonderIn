@@ -7,6 +7,7 @@
 //
 // Same security model as generate-grammar-exercises: ANTHROPIC_API_KEY is a
 // function secret, JWT verification is on, the app never ships a key.
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { authorizeAndConsume } from "../_shared/provider_gate.ts";
 import { boundedJson, boundedText } from "../_shared/request_limits.ts";
@@ -112,7 +113,8 @@ Deno.serve(async (req) => {
   if (
     !["translate", "suggest"].includes(mode) ||
     !boundedText(body.sourceLang, 8) || !boundedText(body.targetLang, 8) ||
-    !LANG_NAMES[body.sourceLang] || !LANG_NAMES[body.targetLang] ||
+    !Object.hasOwn(LANG_NAMES, body.sourceLang) ||
+    !Object.hasOwn(LANG_NAMES, body.targetLang) ||
     (mode === "translate" && !boundedText(body.word, 256)) ||
     (body.theme !== undefined && !boundedText(body.theme, 256, false)) ||
     (body.existingWords !== undefined && (!Array.isArray(body.existingWords) ||
@@ -155,6 +157,7 @@ Deno.serve(async (req) => {
       apiKey: Deno.env.get("ANTHROPIC_API_KEY"),
       timeout: 60_000,
       maxRetries: 0,
+      fetch: fetchWithoutRedirects,
     });
     if (mode === "translate") {
       const { word, sourceLang, targetLang, theme, existingWords } = body;

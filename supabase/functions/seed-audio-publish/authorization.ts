@@ -1,3 +1,5 @@
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
+
 export async function canPublishSeedAudio(
   headers: Headers,
   supabaseUrl: string,
@@ -20,11 +22,10 @@ export async function canPublishSeedAudio(
   }
 
   try {
-    const response = await fetch(
+    const response = await fetchWithoutRedirects(
       `${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`,
       {
         signal: AbortSignal.timeout(10_000),
-        redirect: "error",
         headers: credentials,
       },
     );

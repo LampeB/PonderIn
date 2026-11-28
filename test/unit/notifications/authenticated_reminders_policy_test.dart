@@ -14,11 +14,19 @@ import 'package:vocab_kr/services/notifications/notification_service.dart';
 class _Reminders implements NotificationService {
   final warnings = <(int, String?)>[];
   int cancelled = 0;
+  bool failNextCancel = false;
   @override
   Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async =>
       warnings.add((streakDays, locale?.languageCode));
   @override
-  Future<void> cancelStreakWarning() async => cancelled++;
+  Future<void> cancelStreakWarning() async {
+    cancelled++;
+    if (failNextCancel) {
+      failNextCancel = false;
+      throw StateError('temporary native cancellation failure');
+    }
+  }
+
   @override
   Future<void> cancelDailyReminder() async {}
   @override
@@ -43,7 +51,52 @@ void main() {
     }),
   );
 
+  test(
+    'a locally completed day retries a failed native cancellation',
+    () async {
+      final reminders = _Reminders()..failNextCancel = true;
+      final container = ProviderContainer(
+        overrides: [
+          notificationServiceProvider.overrideWithValue(reminders),
+          notificationClockProvider.overrideWithValue(() => monday),
+          currentUserProvider.overrideWithValue(
+            AppUser(
+              id: 'u',
+              email: '',
+              username: 'u',
+              createdAt: friday,
+              currentStreak: 1,
+              lastStudyDate: sunday,
+            ),
+          ),
+        ],
+      );
+      try {
+        container.read(localStudyDayProvider('u').notifier).state = monday;
+        final provider = authenticatedRemindersProvider(const Locale('fr'));
+        final listener = container.listen(provider, (_, _) {});
+        await expectLater(container.read(provider.future), throwsStateError);
+        expect(reminders.cancelled, 1);
+        container.invalidate(provider);
+        await container.read(provider.future);
+        expect(reminders.cancelled, 2);
+        expect(reminders.warnings, isEmpty);
+        listener.close();
+      } finally {
+        container.dispose();
+      }
+    },
+  );
+
   for (final scenario in [
+    (
+      label: 'local weekend extends a remote chain with the same end',
+      last: sunday,
+      streak: 1,
+      dates: ['2026-11-28', '2026-11-29'],
+      ack: true,
+      expected: 2,
+    ),
     (
       label: 'active remote chain',
       last: sunday,

@@ -1,3 +1,4 @@
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
 import { createAudioClient } from "../_shared/audio_client.ts";
 import { storageObjectExists } from "../_shared/storage_presence.ts";
 import {
@@ -91,8 +92,11 @@ export async function handleAudioProvision(
   if (!boundedText(text, 256) || !boundedText(lang, 8)) {
     return response({ error: "Invalid or oversized vocabulary text" }, 400);
   }
+  const voice = Object.hasOwn(voiceByLanguage, lang)
+    ? voiceByLanguage[lang]
+    : voiceByLanguage.fr;
+  if (!voice?.id) return response({ error: "TTS unavailable" }, 503);
   const textHash = await hash(text, lang);
-  const voice = voiceByLanguage[lang] ?? voiceByLanguage.fr;
   const objectExists = (db: typeof admin, path: string) =>
     storageObjectExists(db, bucket, path);
   const unavailable = () => response({ error: "Audio unavailable" }, 503);
@@ -178,7 +182,7 @@ export async function handleAudioProvision(
 
     deadline.throwIfAborted();
     paidWorkPending = true;
-    const tts = await fetch(
+    const tts = await fetchWithoutRedirects(
       `https://api.elevenlabs.io/v1/text-to-speech/${voice.id}?output_format=mp3_22050_32`,
       {
         method: "POST",

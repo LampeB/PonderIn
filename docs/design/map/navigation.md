@@ -58,6 +58,12 @@
   ouvrent la bibliothèque sur cette pile contextuelle, y compris lorsque la
   lecture locale des listes a échoué. Le retour revient au plateau. Le choix
   d'un onglet global conserve sa sémantique de changement d'onglet.
+  La tuile autonome « Mes listes » suit le même retour contextuel. Les actions
+  des feuilles utilisent le routeur capturé à leur ouverture ; elles ne
+  dépendent pas de la survie d'une tuile reconstruite derrière la feuille.
+- Le sélecteur de paire de l'en-tête expose nom, action, rôle et sélection
+  sur un même nœud accessible. La coche et le drapeau restent décoratifs ;
+  la sélection annoncée suit la paire persistée à la réouverture.
 - Sur mobile, le dispatcher `app_links` de l'application traite seul les
   callbacks Auth ; l'observateur automatique Supabase est désactivé sur cette
   plateforme. Un code PKCE n'est échangé qu'une fois, même lors du rejeu natif

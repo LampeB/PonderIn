@@ -1,4 +1,5 @@
 import { acquireProviderPermit } from "./provider_gate.ts";
+import { redirectFixture } from "./redirect_fixture.ts";
 
 const originalFetch = globalThis.fetch;
 const envNames = [
@@ -47,6 +48,10 @@ Deno.test("provider gate authenticates user and uses only server RPC credentials
     );
     await permit.release();
     assert(
+      requests.length === 3 &&
+        requests.every(({ init }) => init?.redirect === "error"),
+    );
+    assert(
       requests[2].init?.body ===
         JSON.stringify({ p_user_id: "auth-user", p_token: "lease-token" }),
     );
@@ -74,6 +79,37 @@ Deno.test("provider gate fails closed on unavailable Auth", async () => {
         "suggest",
       )).status === "unauthorized",
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+    envNames.forEach((name, i) =>
+      previous[i] === undefined
+        ? Deno.env.delete(name)
+        : Deno.env.set(name, previous[i]!)
+    );
+  }
+});
+
+Deno.test("provider gate refuses redirects that request quota with the server key", async () => {
+  const previous = envNames.map((name) => Deno.env.get(name));
+  envNames.forEach((name, i) =>
+    Deno.env.set(name, ["https://local.invalid", "public", "server-secret"][i])
+  );
+  const redirect = redirectFixture(
+    308,
+    (url) => url.pathname.endsWith("/consume_provider_quota"),
+    (url) => {
+      assert(String(url) === "https://local.invalid/auth/v1/user");
+      return Promise.resolve(Response.json({ id: "fixture-user" }));
+    },
+  );
+  globalThis.fetch = redirect.transport;
+  try {
+    const permit = await acquireProviderPermit(req(), "cloud_stt");
+    await permit.release();
+    const sent = redirect.originalRequest();
+    assert(permit.status === "unavailable");
+    assert(sent.headers.get("apikey") === "server-secret");
+    assert((await sent.json()).p_user_id === "fixture-user");
   } finally {
     globalThis.fetch = originalFetch;
     envNames.forEach((name, i) =>

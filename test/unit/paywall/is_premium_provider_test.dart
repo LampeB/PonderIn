@@ -108,6 +108,7 @@ class _RevenueCatChannel {
   String? nativeUser;
   late Future<bool> Function(String id, int attempt) login;
   FutureOr<bool> Function(String id)? customerInfo;
+  FutureOr<void> Function()? checkUser;
   FutureOr<void> Function(String id)? loadOfferings;
   bool restoredPremium = false;
 
@@ -136,6 +137,7 @@ class _RevenueCatChannel {
         case 'isAnonymous':
           return nativeUser == null;
         case 'getAppUserID':
+          await checkUser?.call();
           return nativeUser;
         case 'getCustomerInfo':
           final user = nativeUser!;
@@ -166,13 +168,13 @@ class _RevenueCatChannel {
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   }
 
-  Future<void> latePremiumCallback() async {
+  Future<void> customerInfoCallback({bool premiumActive = true}) async {
     await messenger.handlePlatformMessage(
       channel.name,
       const StandardMethodCodec().encodeMethodCall(
         MethodCall(
           'Purchases-CustomerInfoUpdated',
-          _customerJson(premiumActive: true),
+          _customerJson(premiumActive: premiumActive),
         ),
       ),
       (_) {},
@@ -324,7 +326,7 @@ void main() {
       await _until(
         () => providers.read(customerInfoProvider).valueOrNull?.userId == 'b',
       );
-      await native.latePremiumCallback();
+      await native.customerInfoCallback();
       await _until(() => native.reads.isNotEmpty);
       expect(native.reads.single, 'b');
       expect(providers.read(isPremiumProvider), isFalse);
@@ -475,7 +477,7 @@ void main() {
         ..loadOfferings = (_) => offersReply.future;
       native.customerInfo = (_) async {
         // Some SDK reads also emit customerInfo updates while answering.
-        await native.latePremiumCallback();
+        await native.customerInfoCallback();
         return true;
       };
       final providers = await realBilling(
@@ -487,20 +489,65 @@ void main() {
       );
       final offers = providers.read(purchaseServiceProvider).getOfferings();
       await _until(() => native.offerings.isNotEmpty);
-      await native.latePremiumCallback();
-      await native.latePremiumCallback();
+      await native.customerInfoCallback();
+      await native.customerInfoCallback();
       expect(native.reads, isEmpty);
       expect(providers.read(isPremiumProvider), isFalse);
       offersReply.complete();
       expect((await offers).current?.identifier, 'fixture');
       await _until(() => providers.read(isPremiumProvider));
       await _settle();
-      await native.latePremiumCallback();
+      await native.customerInfoCallback();
       await _settle();
       expect(native.reads, ['u']);
     },
     skip: testMode,
   );
+
+  for (final initialPremium in [false, true]) {
+    test('a distinct callback during final account verification '
+        '${initialPremium ? 'revokes' : 'grants'} premium access', () async {
+      final checking = Completer<void>();
+      final confirm = Completer<void>();
+      final native = _RevenueCatChannel()
+        ..login = (_, _) async => initialPremium;
+      native.customerInfo = (_) =>
+          native.reads.length == 1 ? initialPremium : !initialPremium;
+      native.checkUser = () async {
+        if (native.reads.length == 1 && !checking.isCompleted) {
+          checking.complete();
+          await confirm.future;
+        }
+      };
+      final providers = await realBilling(
+        native,
+        _BillingAuth(_user(SubscriptionType.free)),
+      );
+      await _until(
+        () => providers.read(customerInfoProvider).valueOrNull != null,
+      );
+      expect(providers.read(isPremiumProvider), initialPremium);
+
+      try {
+        await native.customerInfoCallback(premiumActive: !initialPremium);
+        await checking.future.timeout(const Duration(seconds: 2));
+        // The old read has returned, but its account check is still pending.
+        await native.customerInfoCallback(premiumActive: !initialPremium);
+        await native.customerInfoCallback(premiumActive: !initialPremium);
+        await native.customerInfoCallback(premiumActive: initialPremium);
+        expect(native.reads, ['u']);
+        expect(providers.read(isPremiumProvider), initialPremium);
+      } finally {
+        confirm.complete();
+      }
+
+      await _until(() => providers.read(isPremiumProvider) != initialPremium);
+      await native.customerInfoCallback(premiumActive: !initialPremium);
+      await _settle();
+      expect(native.reads, ['u', 'u']);
+      expect(providers.read(isPremiumProvider), !initialPremium);
+    }, skip: testMode);
+  }
 
   test(
     'a pending update cannot refresh a later session of the same account',
@@ -522,7 +569,7 @@ void main() {
         throwsA(isA<StateError>()),
       );
       await _until(() => native.offerings.isNotEmpty);
-      await native.latePremiumCallback();
+      await native.customerInfoCallback();
       auth.switchTo(user.copyWith(id: 'b'));
       auth.switchTo(user);
       offersReply.complete();
@@ -535,7 +582,7 @@ void main() {
       expect(native.logins, ['u', 'u']);
       expect(native.reads, isEmpty);
       expect(providers.read(isPremiumProvider), isFalse);
-      await native.latePremiumCallback();
+      await native.customerInfoCallback();
       await _until(() => providers.read(isPremiumProvider));
       expect(native.reads, ['u']);
     },

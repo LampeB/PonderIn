@@ -322,19 +322,29 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
     variables: [Variable(listId)],
   ).map((row) => row.read<bool>('synced')).getSingle();
 
-  Future<Set<String>> getVariantIdsByLists(Set<String> listIds) async {
-    if (listIds.isEmpty) return {};
-    final variants = selectOnly(wordVariantsTable)
-      ..addColumns([wordVariantsTable.id]);
-    final joined = variants.join([
-      innerJoin(
-        conceptsTable,
-        conceptsTable.id.equalsExp(wordVariantsTable.conceptId),
-        useColumns: false,
-      ),
-    ])..where(conceptsTable.listId.isIn(listIds));
-    return (await joined.map((row) => row.read(wordVariantsTable.id)!).get())
-        .toSet();
+  /// Resolve candidate variants through their local parent keys, including
+  /// tombstones that still carry review references.
+  Future<Map<String, String>> getListIdsByVariant(
+    Set<String> variantIds,
+  ) async {
+    final ids = variantIds.toList();
+    final result = <String, String>{};
+    final variants = wordVariantsTable;
+    final concepts = conceptsTable;
+    for (var offset = 0; offset < ids.length; offset += 400) {
+      final batch = ids.sublist(offset, (offset + 400).clamp(0, ids.length));
+      final query =
+          (selectOnly(variants)..addColumns([variants.id, concepts.listId]))
+              .join([crossJoin(concepts, useColumns: false)])
+            ..where(
+              variants.id.isIn(batch) &
+                  concepts.id.equalsExp(variants.conceptId),
+            );
+      for (final row in await query.get()) {
+        result[row.read(variants.id)!] = row.read(concepts.listId)!;
+      }
+    }
+    return result;
   }
 
   Future<void> refreshListWordCount(String listId) async {

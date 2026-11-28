@@ -7,6 +7,7 @@
 // The API key lives here, server-side (ANTHROPIC_API_KEY function secret);
 // the app never ships it. JWT verification is on (Supabase default), so only
 // authenticated users can call this.
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { authorizeAndConsume } from "../_shared/provider_gate.ts";
 import { boundedJson, boundedText } from "../_shared/request_limits.ts";
@@ -145,6 +146,7 @@ export async function handleGrammarExercises(req: Request) {
       apiKey: Deno.env.get("ANTHROPIC_API_KEY"),
       timeout: 60_000,
       maxRetries: 0,
+      fetch: fetchWithoutRedirects,
     });
     const response = await client.messages.create({
       model: "claude-haiku-4-5",

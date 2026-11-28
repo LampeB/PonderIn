@@ -1,4 +1,5 @@
 import { handleAudioProvision } from "../audio-provision/handler.ts";
+import { redirectFixture } from "./redirect_fixture.ts";
 
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -25,6 +26,7 @@ class AudioServer {
   word = "premier";
   lang = "fr";
   attached: string | null = null;
+  attachedVoice: string | null = null;
   seedManifest: Partial<typeof seedReceipt> | null = null;
   seedStorage: typeof seedReceipt | null = null;
   seedLookupStatus = 200;
@@ -42,6 +44,7 @@ class AudioServer {
     { path: string; signal: AbortSignal | null | undefined }
   > = [];
   readonly ttsCalls: string[] = [];
+  readonly ttsPaths: string[] = [];
   readonly leases: string[] = [];
   readonly activeLeases = new Map<string, string>();
   readonly released: string[] = [];
@@ -61,6 +64,7 @@ class AudioServer {
     if (url.hostname === "api.elevenlabs.io") {
       const { text } = JSON.parse(String(init?.body));
       this.ttsCalls.push(text);
+      this.ttsPaths.push(path);
       return await this.synthesize(text);
     }
     if (path === "/auth/v1/user") return Response.json({ id: owner });
@@ -107,7 +111,9 @@ class AudioServer {
         return Response.json([]);
       }
       if (!this.parentDeletedDuringUpdate) {
-        this.attached = JSON.parse(String(init?.body)).audio_path;
+        const patch = JSON.parse(String(init?.body));
+        this.attached = patch.audio_path;
+        this.attachedVoice = patch.audio_voice_id;
       }
       return Response.json([{
         id: variantId,
@@ -539,4 +545,58 @@ Deno.test("same-clip retries cannot reach the provider during an unconfirmed tim
       deadline.abort();
       await first;
     }
+  }));
+
+for (const lang of ["toString", "valueOf", "de"]) {
+  Deno.test(`provision uses the configured fallback for ${lang}`, () =>
+    withAudioServer(async (server) => {
+      server.lang = lang;
+      const result = await handleAudioProvision(request());
+      const body = await result.json();
+      expect(
+        result.status === 200 && body.lang_code === lang &&
+          server.ttsPaths.join() ===
+            "/v1/text-to-speech/XB0fDUnXU5powFXDhCwa" &&
+          server.attachedVoice === "Charlotte" && server.quotaCalls === 1,
+        "The fallback voice did not reach generation and attachment",
+      );
+    }));
+}
+
+Deno.test("audio client refuses a redirect from the server-role RPC", () =>
+  withAudioServer(async (server) => {
+    const redirect = redirectFixture(
+      307,
+      (url) => url.pathname.endsWith("/seed_audio_is_published"),
+      server.fetch,
+    );
+    globalThis.fetch = redirect.transport;
+    const result = await handleAudioProvision(request());
+    const sent = redirect.originalRequest();
+    expect(
+      result.status === 503 && sent.headers.get("apikey") === "fixture-admin" &&
+        sent.method === "POST" && server.storageCalls === 0 &&
+        server.quotaCalls === 0 && server.ttsCalls.length === 0,
+      "A redirected server RPC advanced to paid work",
+    );
+  }));
+
+Deno.test("provision refuses to resend vocabulary to a redirect", () =>
+  withAudioServer(async (server) => {
+    const redirect = redirectFixture(
+      308,
+      (url) => url.hostname === "api.elevenlabs.io",
+      server.fetch,
+    );
+    globalThis.fetch = redirect.transport;
+    const result = await handleAudioProvision(request());
+    const sent = redirect.originalRequest();
+    expect(
+      result.status === 502 &&
+        sent.headers.get("xi-api-key") === "fixture-provider" &&
+        (await sent.json()).text === server.word &&
+        server.quotaCalls === 1 && server.uploads.size === 0 &&
+        server.released.length === 0,
+      "A redirected render uploaded audio or released an uncertain lease",
+    );
   }));

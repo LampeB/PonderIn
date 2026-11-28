@@ -1,3 +1,4 @@
+import { fetchWithoutRedirects } from "../_shared/fetch_without_redirects.ts";
 import { acquireProviderPermit } from "../_shared/provider_gate.ts";
 import {
   decodeSpeechAudio,
@@ -119,7 +120,7 @@ export async function handleTranscription(req: Request): Promise<Response> {
     }
 
     providerInFlight = true;
-    const response = await fetch(
+    const response = await fetchWithoutRedirects(
       "https://api.elevenlabs.io/v1/speech-to-text",
       {
         method: "POST",

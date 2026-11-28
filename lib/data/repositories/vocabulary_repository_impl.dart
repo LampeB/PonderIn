@@ -644,7 +644,9 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
           );
         }
 
-        for (final (index, cData) in concepts.indexed) {
+        // Resolve the import's candidates in groups before writing children.
+        final contents = concepts.indexed.map((entry) {
+          final (index, cData) = entry;
           final seedId = _field<String>(cData, 'seedId', 'seed_id');
           final wireConceptId = starter
               ? starterConceptId(wireListId, seedId ?? index)
@@ -654,9 +656,63 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
                   jsonEncode(['concept', cData['id'] ?? index]),
                 )
               : _uuid.v4();
-          final conceptId = await ids.reserve(
+          final variants =
+              (_field<List>(
+                cData,
+                'variants',
+                'word_variants',
+              ))?.cast<Map<String, dynamic>>() ??
+              [];
+          final seenSlots = <(String, int), int>{};
+          final words = variants.indexed.map((entry) {
+            final (index, vData) = entry;
+            final langCode =
+                _field<String>(vData, 'langCode', 'lang_code') ?? langA;
+            final position = vData['position'] as int? ?? 0;
+            final occurrence = seenSlots.update(
+              (langCode, position),
+              (n) => n + 1,
+              ifAbsent: () => 0,
+            );
+            final wireId = starter
+                ? starterVariantId(
+                    wireConceptId,
+                    langCode,
+                    position,
+                    occurrence,
+                  )
+                : sharedListId != null
+                ? _uuid.v5(
+                    wireConceptId,
+                    jsonEncode(['variant', vData['id'] ?? index]),
+                  )
+                : _uuid.v4();
+            return (
+              data: vData,
+              wireId: wireId,
+              langCode: langCode,
+              position: position,
+            );
+          }).toList();
+          return (
+            data: cData,
+            seedId: seedId,
+            wireId: wireConceptId,
+            words: words,
+          );
+        }).toList();
+        await ids.reserveContents(SyncedVocabularyRow.concept, {
+          for (final concept in contents) concept.wireId,
+        });
+        await ids.reserveContents(SyncedVocabularyRow.variant, {
+          for (final concept in contents)
+            for (final word in concept.words) word.wireId,
+        });
+        for (final concept in contents) {
+          final cData = concept.data;
+          final conceptId = ids.localId(
             SyncedVocabularyRow.concept,
-            wireConceptId,
+            concept.wireId,
           );
           await _conceptDao.upsert(
             ConceptsTableCompanion(
@@ -670,7 +726,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
               exampleKo: Value(
                 _field<String>(cData, 'exampleKo', 'example_ko'),
               ),
-              seedId: Value(seedId),
+              seedId: Value(concept.seedId),
               isDeleted: const Value(false),
               createdAt: Value(now),
               updatedAt: Value(now),
@@ -683,41 +739,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
             );
           }
 
-          final variants =
-              (_field<List>(
-                cData,
-                'variants',
-                'word_variants',
-              ))?.cast<Map<String, dynamic>>() ??
-              [];
-          final seenSlots = <(String, int), int>{};
-          for (final (index, vData) in variants.indexed) {
+          for (final variant in concept.words) {
+            final vData = variant.data;
             final word = vData['word'] as String? ?? '';
-            final langCode =
-                _field<String>(vData, 'langCode', 'lang_code') ?? langA;
-            final position = vData['position'] as int? ?? 0;
-            final slot = (langCode, position);
-            final occurrence = seenSlots.update(
-              slot,
-              (n) => n + 1,
-              ifAbsent: () => 0,
-            );
-            final wireVariantId = starter
-                ? starterVariantId(
-                    wireConceptId,
-                    langCode,
-                    position,
-                    occurrence,
-                  )
-                : sharedListId != null
-                ? _uuid.v5(
-                    wireConceptId,
-                    jsonEncode(['variant', vData['id'] ?? index]),
-                  )
-                : _uuid.v4();
-            final variantId = await ids.reserve(
+            final langCode = variant.langCode;
+            final variantId = ids.localId(
               SyncedVocabularyRow.variant,
-              wireVariantId,
+              variant.wireId,
             );
             final audioPath = origin == 'starter'
                 ? AudioAssetPath.seed(text: word, langCode: langCode)
@@ -746,7 +774,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
                 isPrimary: Value(
                   _field<bool>(vData, 'isPrimary', 'is_primary') ?? false,
                 ),
-                position: Value(position),
+                position: Value(variant.position),
                 example: Value(vData['example'] as String?),
                 audioPath: Value(audioPath),
                 isDeleted: const Value(false),
@@ -1301,7 +1329,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       }
     }
     for (final MapEntry(key: kind, value: rows) in wireRows.entries) {
-      await ids.reservePulledContents(kind, rows.keys.toSet());
+      await ids.reserveContents(kind, rows.keys.toSet());
       final (keys, rowScope, branchScope) = switch (kind) {
         SyncedVocabularyRow.list => (
           listIds,

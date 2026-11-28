@@ -98,6 +98,11 @@ Au redémarrage, les dates civiles durables de SQLite, acquittées ou en attente
 confirment la journée étudiée et peuvent prolonger un profil encore ancien.
 La dernière plage contiguë ajuste le nombre annoncé ; un jour manquant rompt
 la chaîne. Les seuls timestamps des anciennes séances ne prouvent aucune date.
+Les plages locale et distante se réunissent par leurs deux bornes lorsqu'elles
+se recouvrent ou se touchent, même si elles finissent le même jour. Un jour
+localement étudié annule explicitement l'identifiant natif commun aux comptes :
+la bascule directe de compte et la reprise d'une annulation refusée sont
+couvertes, sans dépendre de l'annulation précédente du quiz.
 Les deux rappels utilisent les textes FR, EN ou KO de la langue d'interface,
 avec reprogrammation au changement de langue.
 
@@ -151,6 +156,12 @@ avec reprogrammation au changement de langue.
 | Paywall screen (features, loading/error/null offerings) | ✅ | widget |
 | **Purchase / restore flow (RevenueCat)** | 📵 | requires store sandbox — verify manually before each release |
 | isPremium fallback (RevenueCat OR Supabase-granted) | ✅ | unit: entitlement bound to the active session, student tier wins, neither → false; real SDK channel with controlled responses covers account switches, late callbacks, quota and TEST_MODE |
+
+Pendant une relecture RevenueCat, les signaux distincts reçus jusqu'à la
+vérification finale de l'identité déclenchent une nouvelle lecture coalescée.
+Les échos identiques au résultat confirmé sont absorbés. Le vrai canal SDK
+contrôlé couvre octroi et retrait pendant cette vérification, sans prétendre
+valider le Store sandbox.
 
 ## 11. Navigation & shell
 
