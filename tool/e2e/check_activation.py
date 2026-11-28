@@ -10,7 +10,7 @@ from urllib.request import Request, build_opener
 from supabase_http import NoRedirects, supabase_origin
 
 
-PATROL_CONTRACT = 'study-catalog-v2'
+PATROL_CONTRACT = 'study-catalog-v3'
 
 
 def require_isolation_ready(url, key):

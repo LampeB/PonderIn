@@ -31,6 +31,12 @@ L'application utilise SQLite comme source de lecture et les colonnes
 
 - Les repositories écrivent localement. `PushSync` est le seul responsable
   des envois de listes, concepts, variantes, progression et événements.
+- Le drain cherche d'abord les lignes en attente, puis leurs parents, avec
+  des index dédiés au statut et au compte. SQLite 15 installe les mêmes index
+  sur base neuve et après migration, conserve les index chronologiques et
+  remplace seulement les anciens index de statut devenus redondants. Une note
+  en attente ne rescane pas tout l'historique acquitté ni tous les enfants de
+  listes synchronisées. Les retenues de partage historique restent appliquées.
 - Le shell déclenche un envoi après modification locale (regroupement de
   300 ms) lorsque le réseau est disponible, à la connexion et au retour du
   réseau. Une panne de transport interrompt la passe courante et laisse les
@@ -113,6 +119,9 @@ L'application utilise SQLite comme source de lecture et les colonnes
   Un simple enrichissement du profil de la session courante ne l'annule pas.
   L'export JSON applique la même garde avant son ouverture dans le partage
   système ; chaque préparation dispose de son dossier temporaire séparé.
+  Le partage natif reçoit aussi l'ancre valide du contrôle déclencheur,
+  réévaluée après préparation. Un refus natif, dont le popover iPad, reste
+  récupérable après publication ; il ne retire pas les données déjà validées.
 - La provenance d'import (`imported_from_share_token`) est distincte du jeton
   public unique. Elle est écrite atomiquement avec la copie et sert à la
   déduplication par compte. Les nouveaux imports utilisent un UUIDv5 dérivé
@@ -256,9 +265,29 @@ L'application utilise SQLite comme source de lecture et les colonnes
   plus tard enrichit la session si elle est toujours active. Après un
   changement de compte ou une déconnexion, une ancienne réponse de profil
   ne peut plus restaurer l'identité précédente.
+  Les deux chemins de fin d'authentification partagent leur même chargement
+  initial ; un rafraîchissement explicite garde sa requête distincte. Une
+  réponse plus ancienne ne remplace pas le dernier profil du repository ou
+  une écriture plus récente dans cette session.
+  Un renouvellement de jeton ou une mise à jour Auth réussis déclenchent une
+  relecture neuve sans changer l'identité de session ; une panne transitoire
+  de renouvellement conserve le profil enrichi et n'ouvre pas cette lecture.
+  Le statut RevenueCat est invalidé dès la transition d'identité, avant
+  publication du nouveau profil. Une réponse native n'accorde des droits que
+  pour la session applicative capturée et le compte confirmé du SDK. Les
+  associations et opérations d'achat/restauration sont sérialisées ; un
+  callback sans compte sert de signal de relecture, jamais de preuve de droits.
+  A→B→A ne réactive pas une ancienne réponse. Le niveau accordé dans le profil
+  Supabase courant garde son rôle de source d'accès ; `TEST_MODE` n'appelle
+  pas un SDK d'achat non configuré. Les essais Store sandbox restent à faire.
 - Un lien ouvert au démarrage peut importer dès la restauration d'une session
   locale signée, même si le profil distant est encore en cours de chargement.
   Le repository exige un identifiant de compte avant toute création ou import.
+  La route capture aussi cette session et la revérifie au retour de l'import
+  puis à la consommation d'un résultat différé derrière une autre route.
+  Après changement de session, elle n'ouvre pas l'identifiant importé sous le
+  nouveau compte ; elle propose une sortie récupérable sans annuler la copie
+  déjà validée pour le compte d'origine.
 - Les créations de listes starter partagent une exécution en cours par
   compte et paire ordonnée. La session observe la paire dès sa restauration,
   y compris au démarrage par lien partagé et lors d'un changement dans
@@ -302,6 +331,12 @@ Les exports JSON et les liens partagés préservent `langA` et `langB`, ainsi qu
 les tags de contexte et l'exemple de chaque variante. Le chemin
 quotidien recommande uniquement une liste de la paire active ; sans liste
 correspondante, il propose d'en préparer une.
+L'export lit les mots par la même jointure groupée que le détail, dans une
+transaction unique ; son ordre historique aux positions égales est conservé.
+Le chargement d'une séance laisse sa sélection jouable en SQL, avec limite
+sur chaque étape due/nouvelle/planifiée ; il ne matérialise pas tous les IDs
+dans une clause `IN`. Les statistiques, resets et suppressions par liste
+suivent aussi leurs parents en SQL, y compris pour de grandes listes.
 Les compteurs et les sessions intelligentes utilisent la paire **ordonnée**
 de la liste et excluent les concepts/listes supprimés. Un compteur ouvert
 réévalue l'heure au moins une fois par minute et arrête son écoute quand le

@@ -25,6 +25,17 @@ explicitement signalée non décidée (2026-08-07).
   accepter, par exemple `안 좋아해요` pour `좋아하다`. Quand la leçon préfère
   un antonyme comme `맛없어요`, les deux réponses grammaticales
   (`맛없어요` et `안 맛있어요`) sont acceptées en saisie et en voix.
+- La consigne visuelle et parlée précise la forme effectivement attendue :
+  négation courte avec `안` au présent poli en coréen, ou exception enseignée ;
+  première personne du singulier au présent sans pronom sujet pour les
+  exercices espagnols, italiens et allemands actuels. Les consignes dédiées
+  françaises et anglaises conservent leur sujet facultatif et leurs formes
+  enseignées. Cette précision n'élargit pas les réponses acceptées à d'autres
+  personnes, registres ou constructions négatives.
+- Les entrées de morphologie et d'éligibilité sont composées en Unicode NFC
+  avant calcul de finale et recherche d'exception, comme les réponses de la
+  notation stricte. Un mot stocké en NFD doit générer la même forme que NFC ;
+  cela ne retire ni accents, ni terminaison, ni distinction de particule.
 - Le générateur actuel de pluriel français demande un mot isolé : les formes
   en `-s` muet sont donc évaluées à l'écrit. Les modes vocaux de cette règle
   restent indisponibles tant qu'un énoncé audible ne distingue pas la forme.

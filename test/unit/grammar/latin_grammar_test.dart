@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:vocab_kr/core/grammar/latin/latin_grammar_modules.dart';
+import 'package:vocab_kr/core/utils/answer_validator.dart';
 import 'package:vocab_kr/domain/entities/grammar_rule.dart';
 
 /// Vector-verifies every Latin-script curriculum: each authored test vector
@@ -76,12 +78,38 @@ void main() {
               variantKey: variantKey,
               tags: tags,
             );
+            final fromNfd = module.apply(
+              rule,
+              unorm.nfd(v.input),
+              variantKey: variantKey,
+              tags: tags,
+            );
             expect(
               answer.expected,
               v.expected,
               reason: '$lang/${rule.id}: ${v.input} (${v.context})',
             );
             expect(answer.accepted, contains(v.expected));
+            expect(
+              fromNfd.expected,
+              answer.expected,
+              reason: '${rule.id} ${v.input}',
+            );
+            expect(
+              fromNfd.accepted,
+              answer.accepted,
+              reason: '${rule.id} ${v.input}',
+            );
+            for (final alternative in answer.accepted) {
+              expect(
+                AnswerValidator.validate(
+                  userAnswer: unorm.nfd(alternative),
+                  acceptedAnswers: fromNfd.accepted,
+                  preserveGrammar: true,
+                ).type,
+                ValidationResultType.exact,
+              );
+            }
             checked++;
           }
         }

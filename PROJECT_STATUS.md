@@ -101,21 +101,22 @@ de contenu avant bêta pédagogique.
 
 - La suite hôte (unitaires, intégration Drift, widgets et seeds) est exécutée
   sur chaque push et pull request avec un seuil de couverture de **47,5 %**.
-- L'analyse Flutter est propre ; les **1 465 tests hôte passent**, avec **77,9 %**
+- L'analyse Flutter est propre ; les **1 511 tests hôte passent**, avec **78,3 %**
   de couverture sur le dernier lot du 28 novembre. Douze tests positifs du
   laboratoire sont exclus sans opt-in ; l'exécution diagnostic explicite
   réussit ses 25 tests ciblés. La sonde compilée en mode produit confirme le
   refus des diagnostics, même avec l'option fournie.
-- Sur `1591c38`, les huit checks sont verts avec provenance vérifiée, dont le
+- Sur `84e2281`, les huit checks sont verts avec provenance vérifiée, dont le
   push et les builds Android/iOS. La reprise SQLite vérifie le checkpoint
   durable avant réouverture. Le nouveau lot doit obtenir ses propres checks,
-  notamment la compilation du prévol vocal iOS. Le pont utilise le NDK 28.2 de
+  notamment le pont vocal iOS et la migration 027. Le pont utilise le NDK 28.2 de
   l'application. Le premier cycle a atteint son plafond de vingt passes sans
   convergence. Le 28 novembre, l'utilisateur autorise le cycle 2, avec vingt
   nouvelles passes au maximum,
   des relecteurs libres d'explorer et des correcteurs chargés de chercher la
-  cause, les cas voisins et les effets de leurs changements. Les sept premières
-  passes y relèvent huit, quatre, huit, dix, huit, neuf puis dix-neuf Important distincts, traités ensemble
+  cause, les cas voisins et les effets de leurs changements. Les huit premières
+  passes y relèvent huit, quatre, huit, dix, huit, neuf, dix-neuf puis dix-sept
+  Important distincts, traités ensemble
   après chaque collecte des quatre verdicts. Les ponts TTS mobiles ont compilé
   sur Android/iOS ; le cache partagé publie atomiquement des clips vérifiés et
   se replie sur l'appareil après libération du lecteur défaillant. Les anciens
@@ -166,9 +167,19 @@ de contenu avant bêta pédagogique.
   et le rappel FSRS conserve la stabilité avec l'instant fourni. Les erreurs
   matérielles vocales ne notent pas, et le refus de langue permet un secours
   éligible après libération du micro. Le proxy valide le clip avant quota ;
-  une sonde SQL à deux connexions est ajoutée à la CI du bail seed. La prochaine
-  passe est la huitième ; aucune validation physique ou hébergée n'est déduite
-  de ces corrections et preuves hôte.
+  une sonde SQL à deux connexions est ajoutée à la CI du bail seed.
+  La huitième passe laisse la sélection des grandes listes et la recherche
+  des écritures en attente en SQL indexé (SQLite 15), réutilise la jointure
+  d'export et protège import, partage iPad et droits Premium par session.
+  La paire guidée est atomique ; le configurateur complet redevient accessible
+  depuis une liste, le lecteur reste ouvert après maîtrise et les cartes
+  reportées affichent leur vraie position. Codes phonétiques vides, entrées
+  morphologiques NFC et consignes négatives sont vérifiés sur les six catalogues.
+  La migration 027 exige une preuve d'upload liée à la version Storage et le
+  prévol `study-catalog-v3` ; les objets historiques sans preuve restent en
+  place mais illisibles, avec secours TTS et sans régénération payante automatique.
+  Aucun projet hébergé n'est activé. La prochaine passe est la neuvième ; aucune
+  validation physique ou hébergée n'est déduite de ces corrections et preuves hôte.
   Le sas exige deux revues propres sur le commit final ; les verdicts et les
   checks du candidat courant sont consignés dans la PR d'intégration.
 - La CI de PR vérifie également la compilation native Android, les frontières

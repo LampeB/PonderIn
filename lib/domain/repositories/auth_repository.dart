@@ -32,3 +32,11 @@ abstract interface class AuthRepository {
   });
   Future<Result<void>> deleteAccount();
 }
+
+/// A login and its auth event can share the same profile initialization.
+abstract interface class AuthProfileHydrator {
+  Future<Result<AppUser>> hydrateProfile();
+
+  /// Marks events that require a fresh read even for an enriched session.
+  Stream<({AppUser? user, bool refreshProfile})> get profileSessionChanges;
+}

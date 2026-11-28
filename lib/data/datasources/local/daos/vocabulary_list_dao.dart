@@ -80,15 +80,41 @@ class VocabularyListDao extends DatabaseAccessor<AppDatabase>
             ..limit(1))
           .getSingleOrNull();
 
-  Future<List<String>> getPendingListIds({String? ownerId}) => customSelect(
-    'SELECT l.id FROM vocabulary_lists l '
-    'WHERE (? IS NULL OR l.owner_id = ?) AND (l.is_synced = 0 '
-    'OR EXISTS(SELECT 1 FROM shared_import_bootstrap b WHERE b.id = \'$_legacySharePrefix\' || l.id) '
-    'OR EXISTS(SELECT 1 FROM concepts c WHERE c.list_id = l.id AND c.is_synced = 0) '
-    'OR EXISTS(SELECT 1 FROM concepts c JOIN word_variants w ON w.concept_id = c.id '
-    'WHERE c.list_id = l.id AND w.is_synced = 0))',
-    variables: [Variable<String>(ownerId), Variable<String>(ownerId)],
-  ).map((row) => row.read<String>('id')).get();
+  Future<List<String>> getPendingListIds({String? ownerId}) {
+    final owner = ownerId == null ? '' : ' AND l.owner_id = ?';
+    final ownerArgs = [if (ownerId != null) Variable(ownerId)];
+    // Drive each branch from its pending index before looking up the parent.
+    return customSelect(
+      '''
+      SELECT id FROM (
+        SELECT l.id, l.rowid AS list_rowid FROM vocabulary_lists l
+        WHERE l.is_synced = 0 $owner
+        UNION
+        SELECT l.id, l.rowid FROM concepts c
+        CROSS JOIN vocabulary_lists l ON l.id = c.list_id
+        WHERE c.is_synced = 0 $owner
+        UNION
+        SELECT l.id, l.rowid FROM word_variants w
+        CROSS JOIN concepts c ON c.id = w.concept_id
+        CROSS JOIN vocabulary_lists l ON l.id = c.list_id
+        WHERE w.is_synced = 0 $owner
+        UNION
+        SELECT l.id, l.rowid FROM shared_import_bootstrap b
+        CROSS JOIN vocabulary_lists l
+          ON l.id = substr(b.id, ${_legacySharePrefix.length + 1})
+        WHERE b.id >= ? AND b.id < ? $owner
+      ) ORDER BY list_rowid
+      ''',
+      variables: [
+        ...ownerArgs,
+        ...ownerArgs,
+        ...ownerArgs,
+        const Variable(_legacySharePrefix),
+        Variable(_markerRangeEnd(_legacySharePrefix)),
+        ...ownerArgs,
+      ],
+    ).map((row) => row.read<String>('id')).get();
+  }
 
   /// The common base for a shared import until all of its edits are acknowledged.
   Future<void> rememberSharedImport(String id, DataClass row) =>
@@ -309,13 +335,7 @@ class VocabularyListDao extends DatabaseAccessor<AppDatabase>
   legacyShareLists({String? ownerId, String? token}) {
     final lists = vocabularyListsTable;
     final bootstrap = db.sharedImportBootstrapTable;
-    final query = select(lists).join([
-      innerJoin(
-        bootstrap,
-        bootstrap.id.equalsExp(const Constant(_legacySharePrefix) + lists.id),
-      ),
-    ]);
-    if (ownerId != null) query.where(lists.ownerId.equals(ownerId));
+    final query = _listsWithMarker(_legacySharePrefix, ownerId: ownerId);
     return query
         .map(
           (row) => (
@@ -431,16 +451,33 @@ class VocabularyListDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<VocabularyListsTableData>> heldStarterDrafts({String? ownerId}) {
-    final bootstrap = db.sharedImportBootstrapTable;
     final lists = vocabularyListsTable;
-    final query = select(lists).join([
-      innerJoin(
-        bootstrap,
-        bootstrap.id.equalsExp(const Constant(_starterDraftPrefix) + lists.id),
-      ),
-    ])..where(lists.origin.equals('starter') & lists.seedId.isNotNull());
-    if (ownerId != null) query.where(lists.ownerId.equals(ownerId));
+    final query = _listsWithMarker(_starterDraftPrefix, ownerId: ownerId)
+      ..where(lists.origin.equals('starter') & lists.seedId.isNotNull());
     return query.map((row) => row.readTable(lists)).get();
+  }
+
+  // The marker namespaces end in ':'; ';' is its successor under SQLite's
+  // binary collation. The prefix interval is a primary-key index range.
+  String _markerRangeEnd(String prefix) =>
+      '${prefix.substring(0, prefix.length - 1)};';
+
+  JoinedSelectStatement _listsWithMarker(String prefix, {String? ownerId}) {
+    final lists = vocabularyListsTable;
+    final bootstrap = db.sharedImportBootstrapTable;
+    final listId = FunctionCallExpression<String>('substr', [
+      bootstrap.id,
+      Constant(prefix.length + 1),
+    ]);
+    final query = select(bootstrap).join([crossJoin(lists)])
+      ..where(
+        bootstrap.id.isBiggerOrEqualValue(prefix) &
+            bootstrap.id.isSmallerThanValue(_markerRangeEnd(prefix)) &
+            lists.id.equalsExp(listId),
+      )
+      ..orderBy([OrderingTerm.asc(lists.rowId)]);
+    if (ownerId != null) query.where(lists.ownerId.equals(ownerId));
+    return query;
   }
 
   Future<List<VocabularyListsTableData>> getStarterLists(String ownerId) =>

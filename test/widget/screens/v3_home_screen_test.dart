@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:easy_localization/easy_localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
@@ -23,6 +24,7 @@ import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
 import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
+import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
 
 import '../../helpers/pump_screen.dart';
 
@@ -49,6 +51,64 @@ class _ControlledDueQueries implements ProgressDao {
 
 void main() {
   setUpAll(initTestLocalization);
+
+  for (final unavailable in [false, true]) {
+    testWidgets(
+      'Mon parcours preserves Back from the real library, unavailable=$unavailable',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await pumpScreen(
+          tester,
+          screen: const V3HomeScreen(),
+          settle: false,
+          overrides: [
+            currentUserProvider.overrideWithValue(null),
+            myListsProvider.overrideWith(
+              (ref) => unavailable
+                  ? Stream.error(StateError('local list read failed'))
+                  : Stream.value([]),
+            ),
+            dueCountForPairProvider.overrideWith(
+              (ref, pair) => Stream.value(0),
+            ),
+            grammarRulesProvider.overrideWith((ref, lang) async => const []),
+            grammarProgressProvider.overrideWith(
+              (ref) => Stream.value(const {}),
+            ),
+          ],
+          routes: [
+            GoRoute(path: '/lists', builder: (_, _) => const ListsScreen()),
+          ],
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey(WidgetKeys.homeGrammar)),
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.homeGrammar)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final entry = find
+            .text(unavailable ? 'v3.my_lists'.tr() : 'v3.create_list'.tr())
+            .last;
+        await tester.ensureVisible(entry);
+        await tester.pump();
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        expect(find.byType(ListsScreen), findsOneWidget);
+        final router = GoRouter.of(tester.element(find.byType(ListsScreen)));
+        expect(router.canPop(), isTrue);
+        await tester.pageBack();
+        // The pond resumes its perpetual animation on return.
+        for (var frame = 0; frame < 4; frame++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
+        expect(router.routeInformationProvider.value.uri.path, '/');
+        expect(find.byType(V3HomeScreen), findsOneWidget);
+        expect(find.byType(ListsScreen), findsNothing);
+        await unmountScreen(tester);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'header switch keeps shared bootstrap subscribed to the new pair',

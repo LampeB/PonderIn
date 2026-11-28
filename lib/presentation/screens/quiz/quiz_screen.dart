@@ -1423,7 +1423,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
 
     final failure = _hfFailureKey;
     return V3StudyScaffold(
-      remaining: (s.displayTotal - s.position + 1).clamp(1, s.displayTotal),
+      remaining: s.inReviewTail
+          ? s.total - s.currentIndex
+          : s.displayTotal - s.position + 1,
+      counterOverride: s.inReviewTail
+          ? 'quiz.review_tail'.tr(
+              namedArgs: {'n': '${s.reviewPosition}', 'm': '${s.reviewTotal}'},
+            )
+          : null,
       onQuit: _quit,
       child: _hfPaused
           ? _buildPausedHandsFree(foreground)

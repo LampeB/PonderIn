@@ -57,6 +57,11 @@ l'entrée vit sur le plateau Parcours, dans « Choisir une activité ».
   feuille prévue en août. Le configurateur complet reste disponible pour
   les parcours de leçon et les entrées existantes ; la pratique libre du
   plateau utilise la feuille à trois choix.
+- Depuis le détail d'une liste, l'action « Préparer la session » ouvre le
+  configurateur complet existant avec cette liste et sa paire, y compris
+  hors des trois paires mises en avant dans l'en-tête. Sens, mode et quantité
+  y restent réglables ; les raccourcis Cartes/Mains libres et le retour au
+  détail conservent leurs rôles.
 
 ## À trancher 🔴
 - (rien — bottom sheet tranché ; l'entrée en pastille sous le parcours

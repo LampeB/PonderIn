@@ -56,16 +56,20 @@ export async function handleSeedAudioPublish(
 
   const admin = createAudioClient(supabaseUrl, serviceRoleKey);
   const attest = async (client: typeof admin, path: string) => {
-    const { error } = await client.from("published_audio_assets").upsert({
-      path,
+    const { data, error } = await client.rpc("publish_seed_audio_asset", {
+      p_path: path,
     });
     if (error) throw error;
+    return data === true;
   };
   var generated = 0;
   var existing = 0;
   const failed: string[] = [];
   for (const item of items) {
-    if (!boundedText(item?.text, 256) || !voiceByLanguage[item.lang]) {
+    if (
+      !boundedText(item?.text, 256) || typeof item.lang !== "string" ||
+      !Object.hasOwn(voiceByLanguage, item.lang)
+    ) {
       failed.push("invalid item");
       continue;
     }
@@ -78,8 +82,8 @@ export async function handleSeedAudioPublish(
     }
     if (present) {
       try {
-        await attest(admin, path);
-        existing++;
+        if (await attest(admin, path)) existing++;
+        else failed.push(`${item.lang}:provenance`);
       } catch (_) {
         failed.push(`${item.lang}:manifest`);
       }
@@ -115,8 +119,18 @@ export async function handleSeedAudioPublish(
         continue;
       }
       if (presentAfterLock) {
-        await attest(leasedAdmin, path);
-        existing++;
+        if (await attest(leasedAdmin, path)) existing++;
+        else failed.push(`${item.lang}:provenance`);
+        continue;
+      }
+      // Persist the unpredictable lease token before the immutable upload.
+      // Storage commits the same token with the object, even if its ACK is lost.
+      const receipt = await leasedAdmin.rpc("prepare_seed_audio_upload", {
+        p_path: path,
+        p_token: lease,
+      });
+      if (receipt.error || receipt.data !== true) {
+        failed.push(`${item.lang}:provenance`);
         continue;
       }
       deadline.throwIfAborted();
@@ -147,14 +161,17 @@ export async function handleSeedAudioPublish(
             contentType: "audio/mpeg",
             cacheControl: "31536000",
             upsert: false,
+            metadata: { seed_upload_token: lease },
           },
         );
       deadline.throwIfAborted();
-      if (uploadError && !/already exists/i.test(uploadError.message)) {
-        throw uploadError;
+      // The database verifies the actual object for every result, including
+      // conflicts and an upload that committed without delivering its ACK.
+      if (!await attest(leasedAdmin, path)) {
+        failed.push(`${item.lang}:provenance`);
+        continue;
       }
       paidWorkPending = false;
-      await attest(leasedAdmin, path);
       if (uploadError) existing++;
       else generated++;
     } catch (_) {

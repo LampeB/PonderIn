@@ -1,9 +1,12 @@
 // ignore_for_file: invalid_use_of_internal_member
 
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:vocab_kr/data/datasources/local/daos/vocabulary_list_dao.dart';
 import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
@@ -84,6 +87,23 @@ class _FakeRemote extends FakeRemote {
 // ---------------------------------------------------------------------------
 const _kUserId = 'test-user-abc123';
 
+class _ExportReads extends QueryInterceptor {
+  final statements = <String>[];
+  bool recording = false;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (recording && statement.contains('word_variants')) {
+      statements.add(statement);
+    }
+    return super.runSelect(executor, statement, args);
+  }
+}
+
 Map<String, dynamic> _makeJson({
   int conceptCount = 3,
   int frVariantsPerConcept = 1,
@@ -133,10 +153,14 @@ Map<String, dynamic> _makeJson({
 // ---------------------------------------------------------------------------
 void main() {
   late AppDatabase db;
+  late _ExportReads exportReads;
   late VocabularyRepositoryImpl repo;
 
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    exportReads = _ExportReads();
+    db = AppDatabase.forTesting(
+      NativeDatabase.memory().interceptWith(exportReads),
+    );
     repo = VocabularyRepositoryImpl(
       db.vocabularyListDao,
       db.conceptDao,
@@ -313,6 +337,83 @@ void main() {
   // ── exportToJson ──────────────────────────────────────────────────────────
 
   group('exportToJson', () {
+    test('a 500-concept export reads the shared projection once', () async {
+      final list = (await repo.importFromJson({
+        'list': {
+          'name': 'Ordered export',
+          'langA': 'ko',
+          'langB': 'fr',
+          'concepts': [
+            for (var i = 0; i < 500; i++)
+              {
+                'notes': 'row $i',
+                'variants': [
+                  if (i != 499) ...[
+                    {'word': '단어 $i', 'langCode': 'ko', 'position': 0},
+                    {
+                      'word': 'mot $i',
+                      'langCode': 'fr',
+                      'position': 0,
+                      'contextTags': ['m'],
+                      'example': 'un mot',
+                    },
+                  ],
+                  if (i == 0)
+                    {'word': 'deleted', 'langCode': 'fr', 'position': 1},
+                ],
+              },
+          ],
+        },
+      })).valueOrNull!;
+      final rows = await db.conceptDao.getConceptsByList(list.id);
+      await db.conceptDao.softDelete(
+        rows.singleWhere((c) => c.notes == 'row 498').id,
+      );
+      final firstVariants = await db.conceptDao.getVariantsByConcept(
+        rows.first.id,
+      );
+      await db.conceptDao.softDeleteVariant(
+        firstVariants.singleWhere((v) => v.word == 'deleted').id,
+      );
+      await db.vocabularyListDao.rememberStarterAlias(
+        StarterAliasKind.list,
+        _kUserId,
+        'old-list-id',
+        list.id,
+      );
+      final foreign = VocabularyRepositoryImpl(
+        db.vocabularyListDao,
+        db.conceptDao,
+        _FakeRemote(),
+        'other-owner',
+        db,
+      );
+      expect((await foreign.exportToJson(list.id)).isFailure, isTrue);
+
+      exportReads.recording = true;
+      final json = (await repo.exportToJson('old-list-id')).valueOrNull!;
+      exportReads.recording = false;
+      expect(exportReads.statements, hasLength(1));
+      final exported = json['list'] as Map<String, dynamic>;
+      expect(exported['langA'], 'ko');
+      expect(exported['langB'], 'fr');
+      final concepts = (exported['concepts'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(concepts.map((c) => c['notes']), [
+        for (var i = 0; i < 500; i++)
+          if (i != 498) 'row $i',
+      ]);
+      final first = (concepts.first['variants'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(first.map((v) => v['word']), ['mot 0', '단어 0']);
+      expect(first.first['contextTags'], ['m']);
+      expect(first.first['example'], 'un mot');
+      expect(concepts.last['variants'], isEmpty);
+
+      final watched = await repo.watchListWords('old-list-id').first;
+      expect(watched.first.variants.map((v) => v.word), ['단어 0', 'mot 0']);
+    });
+
     test('returns Failure for unknown listId', () async {
       final result = await repo.exportToJson('no-such-id');
       expect(result, isA<Failure>());

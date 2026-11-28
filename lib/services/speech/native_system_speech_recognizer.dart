@@ -53,7 +53,13 @@ class _NativeSystemSpeechRecognizer implements SystemSpeechRecognizer {
       case 'status':
         _onStatus?.call(args['status'] as String);
       case 'error':
-        _onError?.call(args['message'] as String, false);
+        // Speech framework 1110 means no speech matched (including silence),
+        // as in the pinned speech_to_text adapter. Other native failures stay
+        // technical; the service still awaits this session's release event.
+        final message = args['iosErrorCode'] == 1110
+            ? 'error_no_match'
+            : args['message'] as String;
+        _onError?.call(message, false);
       case 'level':
         session.onSoundLevel((args['level'] as num).toDouble());
       case 'result':

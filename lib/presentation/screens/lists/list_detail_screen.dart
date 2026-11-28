@@ -15,6 +15,7 @@ import '../../../domain/entities/vocabulary_list.dart';
 import '../../../domain/entities/word_variant.dart';
 import '../../../domain/repositories/vocabulary_repository.dart';
 import '../../navigation/shell_route_visibility.dart';
+import '../../navigation/share_origin.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../widgets/scroll_affordance.dart';
 import '../../widgets/v3_pond.dart';
@@ -82,77 +83,99 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 ),
               ]
             : [
-                IconButton(
-                  icon: const Icon(Icons.ios_share_outlined, size: 22),
-                  tooltip: 'list_detail.tooltip_export'.tr(),
-                  onPressed: () =>
-                      _exportList(context, listAsync.valueOrNull?.name ?? ''),
+                Builder(
+                  builder: (trigger) => IconButton(
+                    icon: const Icon(Icons.ios_share_outlined, size: 22),
+                    tooltip: 'list_detail.tooltip_export'.tr(),
+                    onPressed: () =>
+                        _exportList(trigger, listAsync.valueOrNull?.name ?? ''),
+                  ),
                 ),
-                PopupMenuButton<String>(
-                  key: const ValueKey(WidgetKeys.listDetailMenu),
-                  icon: const Icon(Icons.more_vert),
-                  onSelected: (value) {
-                    if (value == 'edit') setState(() => _editMode = true);
-                    if (value == 'export') {
-                      _exportList(context, listAsync.valueOrNull?.name ?? '');
-                    }
-                    if (value == 'ai_suggest') {
-                      _showAiSuggestionsSheet(context);
-                    }
-                  },
-                  itemBuilder: (ctx) => [
-                    PopupMenuItem(
-                      key: const ValueKey(WidgetKeys.listDetailEditItem),
-                      enabled: list != null,
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.edit_outlined, size: 18),
-                          const SizedBox(width: 12),
-                          // Flexible: the popup caps its width (~256 on 360dp
-                          // screens) and long FR labels overflow otherwise.
-                          Flexible(
-                            child: Text(
-                              'list_detail.menu_edit'.tr(),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                Builder(
+                  builder: (trigger) => PopupMenuButton<String>(
+                    key: const ValueKey(WidgetKeys.listDetailMenu),
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (value) {
+                      if (value == 'edit') setState(() => _editMode = true);
+                      if (value == 'export') {
+                        _exportList(trigger, listAsync.valueOrNull?.name ?? '');
+                      }
+                      if (value == 'ai_suggest') {
+                        _showAiSuggestionsSheet(context);
+                      }
+                      if (value == 'configure' && list != null) {
+                        context.push(
+                          Uri(
+                            path: '/start-session',
+                            queryParameters: {
+                              'list': list.id,
+                              'langA': list.langA,
+                              'langB': list.langB,
+                            },
+                          ).toString(),
+                        );
+                      }
+                    },
+                    itemBuilder: (ctx) => [
+                      PopupMenuItem(
+                        key: const ValueKey(WidgetKeys.listDetailConfigure),
+                        enabled: list != null,
+                        value: 'configure',
+                        child: Text('quiz_setup.title'.tr()),
                       ),
-                    ),
-                    PopupMenuItem(
-                      key: const ValueKey(WidgetKeys.listDetailAiSuggestItem),
-                      enabled: list != null,
-                      value: 'ai_suggest',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.auto_awesome_rounded, size: 18),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Text(
-                              'list_detail.menu_ai_suggest'.tr(),
-                              overflow: TextOverflow.ellipsis,
+                      PopupMenuItem(
+                        key: const ValueKey(WidgetKeys.listDetailEditItem),
+                        enabled: list != null,
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.edit_outlined, size: 18),
+                            const SizedBox(width: 12),
+                            // Flexible: the popup caps its width (~256 on 360dp
+                            // screens) and long FR labels overflow otherwise.
+                            Flexible(
+                              child: Text(
+                                'list_detail.menu_edit'.tr(),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: 'export',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.ios_share_outlined, size: 18),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Text(
-                              'list_detail.menu_export'.tr(),
-                              overflow: TextOverflow.ellipsis,
+                      PopupMenuItem(
+                        key: const ValueKey(WidgetKeys.listDetailAiSuggestItem),
+                        enabled: list != null,
+                        value: 'ai_suggest',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.auto_awesome_rounded, size: 18),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                'list_detail.menu_ai_suggest'.tr(),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      PopupMenuItem(
+                        value: 'export',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.ios_share_outlined, size: 18),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                'list_detail.menu_export'.tr(),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
       ),
@@ -373,12 +396,20 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final listId = widget.listId;
     final repository = ref.read(vocabularyRepositoryProvider);
     final token = ref.read(authSessionIdentityProvider).token;
+    final origin = captureShareOrigin(context);
     final messenger = ScaffoldMessenger.of(context);
     final error = await ref
         .read(listActionsProvider.notifier)
-        .exportList(widget.listId, listName.isEmpty ? widget.listId : listName);
-    if (error != null && _isCurrentForm(listId, repository, token)) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+        .exportList(
+          listId,
+          listName.isEmpty ? listId : listName,
+          shareOrigin: () =>
+              _isCurrentForm(listId, repository, token) ? origin() : null,
+        );
+    if (error != null &&
+        _isCurrentForm(listId, repository, token) &&
+        origin() != null) {
+      messenger.showSnackBar(SnackBar(content: Text('common.error'.tr())));
     }
   }
 

@@ -4,7 +4,11 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:vocab_kr/services/audio/audio_asset_path.dart';
 import 'package:vocab_kr/services/audio/elevenlabs_service.dart';
 
@@ -18,6 +22,8 @@ class _TestPathProvider extends PathProviderPlatform {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory cacheDir;
 
   setUp(() async {
@@ -193,11 +199,18 @@ void main() {
   );
 
   test(
-    'a seed file cached before the publishing manifest is ignored',
+    'even checksummed seed files cached before provenance are ignored',
     () async {
       const asset = 'seed/v1/fr/unpublished.mp3';
-      final oldKey = md5.convert(asset.codeUnits);
-      await File('${cacheDir.path}/$oldKey.mp3').writeAsBytes([1]);
+      final v2Key = sha256.convert('v2\u0000\u0000$asset'.codeUnits);
+      await File(
+        '${cacheDir.path}/${md5.convert(asset.codeUnits)}.mp3',
+      ).writeAsBytes([1]);
+      final v2File = File('${cacheDir.path}/$v2Key.mp3');
+      await v2File.writeAsBytes([2]);
+      await File(
+        '${v2File.path}.sha256',
+      ).writeAsString(sha256.convert([2]).toString());
       var downloads = 0;
       final service = serviceWith((_) async {
         downloads++;
@@ -206,6 +219,65 @@ void main() {
 
       expect(await service.downloadAndCache(asset), isNull);
       expect(downloads, 1);
+    },
+  );
+
+  test(
+    'seed cache requires versioned publication before downloading',
+    () async {
+      final asset = AudioAssetPath.seed(text: 'bonjour', langCode: 'fr');
+      final requests = <String>[];
+      var manifestBody =
+          '{"code":"42703","message":"column storage_version does not exist"}';
+      var manifestStatus = 400;
+      SharedPreferences.setMockInitialValues({});
+      await sb.Supabase.initialize(
+        url: 'https://supabase.invalid',
+        publishableKey: 'fixture',
+        authOptions: const sb.FlutterAuthClientOptions(
+          autoRefreshToken: false,
+          localStorage: sb.EmptyLocalStorage(),
+          detectSessionInUri: false,
+        ),
+        httpClient: MockClient((request) async {
+          requests.add(request.url.path);
+          if (request.url.path == '/rest/v1/published_audio_assets') {
+            expect(request.url.queryParameters, {
+              'select': 'storage_version',
+              'path': 'eq.$asset',
+            });
+            return http.Response(
+              manifestBody,
+              manifestStatus,
+              request: request,
+            );
+          }
+          expect(request.url.queryParameters, {
+            'cacheNonce': 'version-fixture',
+          });
+          return http.Response.bytes([7, 8], 200, request: request);
+        }),
+      );
+      addTearDown(sb.Supabase.instance.dispose);
+      final service = ElevenLabsService(cacheDirectory: () async => cacheDir);
+
+      expect(await service.downloadAndCache(asset), isNull);
+      expect(requests, ['/rest/v1/published_audio_assets']);
+
+      manifestStatus = 200;
+      manifestBody = '[]';
+      expect(await service.downloadAndCache(asset), isNull);
+      expect(requests, List.filled(2, '/rest/v1/published_audio_assets'));
+
+      manifestBody = '[{"storage_version":"version-fixture"}]';
+      final path = (await service.downloadAndCache(asset))!;
+      expect(requests, [
+        ...List.filled(3, '/rest/v1/published_audio_assets'),
+        '/storage/v1/object/vocab-audio/$asset',
+      ]);
+      expect(await File(path).readAsBytes(), [7, 8]);
+      expect(await service.downloadAndCache(asset), path);
+      expect(requests, hasLength(4));
     },
   );
 
@@ -231,7 +303,7 @@ void main() {
       'an unverified legacy MP3 (${bytes.length} bytes) is discarded',
       () async {
         const asset = 'seed/v1/fr/legacy.mp3';
-        final key = sha256.convert('v2\u0000\u0000$asset'.codeUnits);
+        final key = sha256.convert('v3\u0000\u0000$asset'.codeUnits);
         final legacy = File('${cacheDir.path}/$key.mp3');
         await legacy.writeAsBytes(bytes);
 
@@ -298,7 +370,7 @@ void main() {
       expect(await empty.downloadAndCache(asset), isNull);
       expect(await cacheDir.list().toList(), isEmpty);
 
-      final key = sha256.convert('v2\u0000\u0000$asset'.codeUnits);
+      final key = sha256.convert('v3\u0000\u0000$asset'.codeUnits);
       final blocker = await Directory('${cacheDir.path}/$key.mp3').create();
       final service = serviceWith((_) async => Uint8List.fromList([3]));
       expect(await service.downloadAndCache(asset), isNull);

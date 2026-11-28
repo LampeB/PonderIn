@@ -76,6 +76,13 @@ et non toutes les combinaisons que le modèle de données pourrait composer.
 - **Interfaces livrées et vérifiées** : français, anglais et coréen.
 - **Paires d'étude proposées** : français → coréen, anglais → coréen,
   coréen → français.
+- La préférence de ce contexte guidé est enregistrée en une valeur atomique,
+  validée contre ces mêmes choix d'en-tête. Les deux anciennes clés sont
+  migrées uniquement si elles forment une paire proposée complète ; une
+  écriture historique interrompue (par exemple KO→KO) revient à FR→KO et ne
+  déclenche pas de seeding pour une paire invalide. Une sélection pendant la
+  restauration l'emporte ; les sélections concurrentes sont persistées dans
+  l'ordre. La préférence du formulaire de liste libre reste distincte.
 - **Public de la première bêta** : en priorité les élèves coréophones de
   français ; coréen → français est donc le parcours à valider en premier sur
   des apprenants réels.

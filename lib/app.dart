@@ -180,10 +180,7 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
             path: '/quiz',
             builder: (_, state) => QuizScreen(args: state.extra as QuizArgs),
           ),
-          GoRoute(
-            path: '/start-session',
-            builder: (_, _) => const StartSessionScreen(),
-          ),
+          vocabularySessionRoute(),
           // Grammar is a separate flow, never mixed into vocab setup.
           GoRoute(
             path: '/start-session-grammar',

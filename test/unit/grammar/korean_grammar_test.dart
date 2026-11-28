@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:vocab_kr/core/grammar/grammar_language_module.dart';
 import 'package:vocab_kr/core/grammar/korean/korean_morphology.dart';
+import 'package:vocab_kr/core/utils/answer_validator.dart';
 import 'package:vocab_kr/domain/entities/grammar_rule.dart';
 
 /// The Korean grammar engine, proven against the REAL rule content: every
@@ -62,10 +64,12 @@ void main() {
     var checked = 0;
     for (final rule in rules) {
       for (final v in rule.testVectors) {
-        final answer = module.apply(
+        final variant = variantFor(rule, v.context);
+        final answer = module.apply(rule, v.input, variantKey: variant);
+        final fromNfd = module.apply(
           rule,
-          v.input,
-          variantKey: variantFor(rule, v.context),
+          unorm.nfd(v.input),
+          variantKey: variant,
         );
         expect(
           answer.expected,
@@ -73,6 +77,26 @@ void main() {
           reason: '${rule.id}: ${v.input} (${v.context})',
         );
         expect(answer.accepted, contains(v.expected));
+        expect(
+          fromNfd.expected,
+          answer.expected,
+          reason: '${rule.id} ${v.input}',
+        );
+        expect(
+          fromNfd.accepted,
+          answer.accepted,
+          reason: '${rule.id} ${v.input}',
+        );
+        for (final alternative in answer.accepted) {
+          expect(
+            AnswerValidator.validate(
+              userAnswer: unorm.nfd(alternative),
+              acceptedAnswers: fromNfd.accepted,
+              preserveGrammar: true,
+            ).type,
+            ValidationResultType.exact,
+          );
+        }
         checked++;
       }
     }
@@ -131,6 +155,8 @@ void main() {
       );
       expect(topic('학생'), '학생은');
       expect(topic('친구'), '친구는');
+      expect(topic(unorm.nfd('밥')), '밥은');
+      expect(KoreanMorphology.hasBatchim(unorm.nfd('물')), isTrue);
       expect(KoreanMorphology.hasBatchim('물'), isTrue);
       expect(KoreanMorphology.hasBatchim('커피'), isFalse);
     });
@@ -146,7 +172,7 @@ void main() {
         }.entries) {
           expect(
             KoreanMorphology.attachParticle(
-              entry.key,
+              unorm.nfd(entry.key),
               afterConsonant: '이',
               afterVowel: '가',
             ),
@@ -184,7 +210,10 @@ void main() {
       expect(KoreanMorphology.negatePresent('공부하다'), '공부 안 해요');
       expect(KoreanMorphology.negatePresent('가다'), '안 가요');
       expect(
-        KoreanMorphology.negatePresent('좋아하다', irregulars: {'좋아하다': '안 좋아해요'}),
+        KoreanMorphology.negatePresent(
+          unorm.nfd('좋아하다'),
+          irregulars: {'좋아하다': '안 좋아해요'},
+        ),
         '안 좋아해요',
       );
     });

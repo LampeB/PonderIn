@@ -84,20 +84,136 @@ AppUser _user({int streak = 0}) => AppUser(
 );
 
 class _RestoredSessionRepository implements AuthRepository {
-  _RestoredSessionRepository({this.profile});
+  _RestoredSessionRepository({this.profile, this.events});
   final Future<Result<AppUser>>? profile;
+  final StreamController<AppUser?>? events;
   @override
-  AppUser get currentUser => _user();
+  AppUser? currentUser = _user();
   @override
-  Stream<AppUser?> get authStateChanges => const Stream.empty();
+  Stream<AppUser?> get authStateChanges =>
+      events?.stream ?? const Stream.empty();
   @override
-  Future<Result<AppUser>> reloadProfile() async => profile ?? Success(_user());
+  Future<Result<AppUser>> reloadProfile() async =>
+      profile ?? Success(currentUser!);
+  void authenticate(AppUser next) {
+    currentUser = next;
+    events!.add(next);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
   setUpAll(initTestLocalization);
+
+  for (final covered in [false, true]) {
+    for (final reconnect in [false, true]) {
+      testWidgets(
+        'stale link preserves its copy without opening detail ($covered, $reconnect)',
+        (tester) async {
+          final database = AppDatabase.forTesting(NativeDatabase.memory());
+          addTearDown(database.close);
+          final changes = StreamController<AppUser?>.broadcast(sync: true);
+          addTearDown(changes.close);
+          final remote = _PendingSharedLists();
+          final auth = _RestoredSessionRepository(events: changes);
+          final owner = _user();
+          final other = owner.copyWith(id: 'other');
+          final repos = {
+            for (final user in [owner, other])
+              user.id: VocabularyRepositoryImpl(
+                database.vocabularyListDao,
+                database.conceptDao,
+                remote,
+                user.id,
+                database,
+              ),
+          };
+          late GoRouter router;
+          await pumpScreen(
+            tester,
+            screen: Builder(
+              builder: (context) {
+                router = GoRouter.of(context);
+                return const Scaffold(body: Text('Entry'));
+              },
+            ),
+            overrides: [
+              authRepositoryProvider.overrideWithValue(auth),
+              vocabularyRepositoryProvider.overrideWith(
+                (ref) => repos[ref.watch(currentUserProvider)?.id]!,
+              ),
+            ],
+            routes: [
+              GoRoute(
+                path: '/import',
+                builder: (_, _) => const ImportFromLinkScreen(token: 'A'),
+              ),
+              GoRoute(
+                path: '/cover',
+                builder: (_, _) => const Scaffold(body: Text('Cover')),
+              ),
+              GoRoute(
+                path: '/lists/:id',
+                builder: (_, _) =>
+                    const Scaffold(body: Text('Imported detail')),
+              ),
+            ],
+          );
+          unawaited(router.push<void>('/import'));
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.byType(ImportFromLinkScreen), findsOneWidget);
+
+          Future<void> reply() async {
+            remote.replies['A']!.complete(
+              const Success({'name': 'List A', 'concepts': <Object>[]}),
+            );
+            for (var i = 0; i < 6; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+          }
+
+          if (covered) {
+            unawaited(router.push<void>('/cover'));
+            await tester.pumpAndSettle();
+            await reply();
+            expect(
+              await database.vocabularyListDao.getImportedCopy('A', owner.id),
+              isNotNull,
+            );
+          }
+
+          auth.authenticate(other);
+          if (reconnect) auth.authenticate(owner);
+          if (covered) {
+            await tester.pumpAndSettle();
+            expect(find.text('Cover'), findsOneWidget);
+            router.pop();
+          } else {
+            for (var i = 0; i < 6; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            expect(find.text('Entry'), findsOneWidget);
+            await reply();
+          }
+          await tester.pumpAndSettle();
+          expect(find.text('Entry'), findsOneWidget);
+          expect(find.text('Imported detail'), findsNothing);
+          expect(
+            await database.vocabularyListDao.getImportedCopy('A', owner.id),
+            isNotNull,
+          );
+          expect(
+            await database.vocabularyListDao.getImportedCopy('A', other.id),
+            isNull,
+          );
+          await unmountScreen(tester);
+        },
+      );
+    }
+  }
 
   for (final firstFails in [false, true]) {
     testWidgets(

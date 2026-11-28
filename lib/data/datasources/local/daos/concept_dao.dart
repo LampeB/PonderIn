@@ -7,6 +7,11 @@ import 'vocabulary_list_dao.dart';
 
 part 'concept_dao.g.dart';
 
+typedef ListWordRow = ({
+  ConceptsTableData concept,
+  List<WordVariantsTableData> variants,
+});
+
 @DriftAccessor(tables: [ConceptsTable, WordVariantsTable])
 class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
   ConceptDao(super.db);
@@ -57,44 +62,60 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
   }
 
   /// One reactive query supplies the rows and variants of the active list.
-  Stream<
-    List<({ConceptsTableData concept, List<WordVariantsTableData> variants})>
-  >
-  watchListWords(String listId, {required String ownerId}) {
+  Stream<List<ListWordRow>> watchListWords(
+    String listId, {
+    required String ownerId,
+  }) => _listWords(listId, ownerId: ownerId).watch().map(_groupListWords);
+
+  Future<List<ListWordRow>> getListWordsForExport(
+    String listId, {
+    required String ownerId,
+  }) async => _groupListWords(
+    await _listWords(listId, ownerId: ownerId, forExport: true).get(),
+  );
+
+  Selectable<TypedResult> _listWords(
+    String listId, {
+    required String ownerId,
+    bool forExport = false,
+  }) {
     final concepts = conceptsTable;
     final variants = wordVariantsTable;
-    final query =
-        select(concepts).join([
-            leftOuterJoin(
-              variants,
-              variants.conceptId.equalsExp(concepts.id) &
-                  variants.isDeleted.equals(false),
-            ),
-          ])
-          ..where(
-            concepts.isDeleted.equals(false) &
-                _belongsToLiveList(concepts.listId, listId, ownerId),
-          )
-          ..orderBy([
-            OrderingTerm.asc(concepts.createdAt),
-            OrderingTerm.asc(concepts.rowId),
-            OrderingTerm.asc(variants.position),
-            OrderingTerm.asc(variants.rowId),
-          ]);
-    return query.watch().map((rows) {
-      final words = <ConceptsTableData, List<WordVariantsTableData>>{};
-      for (final row in rows) {
-        final concept = row.readTable(concepts);
-        final siblings = words.putIfAbsent(concept, () => []);
-        if (row.readTableOrNull(variants) case final variant?) {
-          siblings.add(variant);
-        }
+    return select(concepts).join([
+        leftOuterJoin(
+          variants,
+          variants.conceptId.equalsExp(concepts.id) &
+              variants.isDeleted.equals(false),
+        ),
+      ])
+      ..where(
+        concepts.isDeleted.equals(false) &
+            _belongsToLiveList(concepts.listId, listId, ownerId),
+      )
+      ..orderBy([
+        OrderingTerm.asc(concepts.createdAt),
+        OrderingTerm.asc(concepts.rowId),
+        OrderingTerm.asc(variants.position),
+        // The export's previous per-concept query visits the
+        // (concept_id, lang_code) index before sorting by position.
+        if (forExport) OrderingTerm.asc(variants.langCode),
+        OrderingTerm.asc(variants.rowId),
+      ]);
+  }
+
+  List<ListWordRow> _groupListWords(List<TypedResult> rows) {
+    final words = <ConceptsTableData, List<WordVariantsTableData>>{};
+    for (final row in rows) {
+      final concept = row.readTable(conceptsTable);
+      final siblings = words.putIfAbsent(concept, () => []);
+      if (row.readTableOrNull(wordVariantsTable) case final variant?) {
+        siblings.add(variant);
       }
-      return [
-        for (final entry in words.entries)
-          (concept: entry.key, variants: entry.value),
-      ];
-    });
+    }
+    return [
+      for (final entry in words.entries)
+        (concept: entry.key, variants: entry.value),
+    ];
   }
 
   Future<ConceptsTableData?> getById(String id) =>
@@ -389,23 +410,73 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
   Future<int> acknowledgeVariant(WordVariantsTableData row) =>
       acknowledgeSyncSnapshot(this, wordVariantsTable, row);
 
+  /// Mark the active descendants of a local delete, leaving them pending.
+  /// The caller writes the list tombstone and deletes progress in the same
+  /// transaction.
+  Future<void> softDeleteListContents(String listId) async {
+    final concepts = conceptsTable;
+    final variants = wordVariantsTable;
+    final liveConcepts = selectOnly(concepts)
+      ..addColumns([concepts.id])
+      ..where(
+        concepts.listId.equals(listId) & concepts.isDeleted.equals(false),
+      );
+    final now = Value(DateTime.now());
+    await (update(variants)..where(
+          (v) =>
+              v.conceptId.isInQuery(liveConcepts) & v.isDeleted.equals(false),
+        ))
+        .write(
+          WordVariantsTableCompanion(
+            isDeleted: const Value(true),
+            isSynced: const Value(false),
+            updatedAt: now,
+          ),
+        );
+    await (update(
+      concepts,
+    )..where((c) => c.listId.equals(listId) & c.isDeleted.equals(false))).write(
+      ConceptsTableCompanion(
+        isDeleted: const Value(true),
+        isSynced: const Value(false),
+        updatedAt: now,
+      ),
+    );
+  }
+
   /// The caller applies the parent tombstone in the same transaction.
   Future<void> tombstoneListContents(String listId, String userId) async {
-    final ids =
-        await (selectOnly(conceptsTable)
-              ..addColumns([conceptsTable.id])
-              ..where(conceptsTable.listId.equals(listId)))
-            .map((row) => row.read(conceptsTable.id)!)
-            .get();
-    if (ids.isEmpty) return;
-    await (update(conceptsTable)..where((t) => t.id.isIn(ids))).write(
+    final concepts = conceptsTable;
+    final variants = wordVariantsTable;
+    final conceptIds = selectOnly(concepts)
+      ..addColumns([concepts.id])
+      ..where(concepts.listId.equals(listId));
+    final variantIds = selectOnly(variants)
+      ..addColumns([variants.id])
+      ..where(variants.conceptId.isInQuery(conceptIds));
+    await (update(concepts)..where((c) => c.listId.equals(listId))).write(
       const ConceptsTableCompanion(
         isDeleted: Value(true),
         isSynced: Value(true),
       ),
     );
-    await db.vocabularyListDao.forgetSharedImportBases(ids);
-    await tombstoneConceptContents(ids, userId);
+    await (update(
+      variants,
+    )..where((v) => v.conceptId.isInQuery(conceptIds))).write(
+      const WordVariantsTableCompanion(
+        isDeleted: Value(true),
+        isSynced: Value(true),
+      ),
+    );
+    await (delete(db.sharedImportBootstrapTable)..where(
+          (b) => b.id.isInQuery(conceptIds) | b.id.isInQuery(variantIds),
+        ))
+        .go();
+    await db.progressDao.deleteProgressForList(
+      userId: userId,
+      listId: listId,
+      includeDeleted: true,
+    );
   }
 
   Future<void> tombstoneConceptContents(

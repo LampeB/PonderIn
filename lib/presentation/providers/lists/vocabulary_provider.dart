@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File, FileSystemException;
+import 'dart:ui' show Rect;
 import 'package:file_picker/file_picker.dart';
 import 'dart:convert';
 
@@ -366,7 +367,11 @@ class ListActionsNotifier extends Notifier<void> {
   );
 
   // Returns an error message on failure, null on success.
-  Future<String?> exportList(String listId, String listName) async {
+  Future<String?> exportList(
+    String listId,
+    String listName, {
+    required Rect? Function() shareOrigin,
+  }) async {
     const cancelled = PermissionException();
     final userId = ref.read(currentUserProvider)?.id;
     final repo = _repo;
@@ -390,13 +395,19 @@ class ListActionsNotifier extends Notifier<void> {
       final file = File('${stagingDirectory.path}/${safeName}_vocabkr.json');
       await file.writeAsString(jsonStr);
       if (!isCurrent()) return cancelled.message;
+      final origin = shareOrigin();
+      if (origin == null || origin.isEmpty || !origin.isFinite) {
+        return cancelled.message;
+      }
       shareStarted = true;
-      await Share.shareXFiles([
-        XFile(file.path, mimeType: 'application/json'),
-      ], subject: '$listName — Ponderin Export');
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'application/json')],
+        subject: '$listName — Ponderin Export',
+        sharePositionOrigin: origin,
+      );
       return null;
-    } catch (e) {
-      return e.toString();
+    } catch (_) {
+      return 'Export failed';
     } finally {
       if (!shareStarted && stagingDirectory != null) {
         try {
@@ -440,8 +451,9 @@ class ListActionsNotifier extends Notifier<void> {
   // Generates a share token, saves it, and opens the native share sheet.
   Future<Result<String>> generateAndShareLink(
     String listId,
-    String listName,
-  ) async {
+    String listName, {
+    required Rect? Function() shareOrigin,
+  }) async {
     final userId = ref.read(currentUserProvider)?.id;
     final repo = _repo;
     final isCurrent = _captureSession(userId, repo);
@@ -483,11 +495,38 @@ class ListActionsNotifier extends Notifier<void> {
         ),
       );
     }
-    await Share.share(link, subject: '$listName — Ponderin');
+    final origin = shareOrigin();
+    if (origin == null || origin.isEmpty || !origin.isFinite) {
+      return const Failure(PermissionException());
+    }
+    try {
+      await Share.share(
+        link,
+        subject: '$listName — Ponderin',
+        sharePositionOrigin: origin,
+      );
+    } catch (_) {
+      return const Failure(StorageException());
+    }
     return result;
   }
 
   // Imports a publicly shared list by its share token (from a deep link).
-  Future<Result<VocabularyList>> importFromLink(String token) =>
-      _repo.importFromShareToken(token);
+  ({Future<Result<VocabularyList>> result, bool Function() isCurrent})
+  importFromLink(String token) {
+    final repo = _repo;
+    final userId = ref.read(currentUserProvider)?.id;
+    final isCurrent = _captureSession(userId, repo);
+    Future<Result<VocabularyList>> run() async {
+      if (!isCurrent()) return const Failure(PermissionException());
+      final result = await repo.importFromShareToken(token);
+      final list = result.valueOrNull;
+      if (!isCurrent() || (list != null && list.ownerId != userId)) {
+        return const Failure(PermissionException());
+      }
+      return result;
+    }
+
+    return (result: run(), isCurrent: isCurrent);
+  }
 }

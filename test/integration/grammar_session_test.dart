@@ -6,7 +6,12 @@ import 'dart:ui' show Locale;
 import 'package:audioplayers/audioplayers.dart' show PlayerState;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drift/drift.dart'
-    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
+    show
+        ApplyInterceptor,
+        BooleanExpressionOperators,
+        QueryExecutor,
+        QueryInterceptor,
+        Value;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 // ignore: implementation_imports
@@ -17,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
 import 'package:vocab_kr/core/grammar/rule_mastery.dart';
@@ -865,6 +871,179 @@ void main() {
       },
     );
   });
+
+  test(
+    'a decomposed Korean catalog word still takes the batchim particle',
+    () async {
+      final session = await masterCatalog('fr', 'ko');
+      final input = unorm.nfd('밥');
+      final rice = db.wordVariantsTable;
+      expect(
+        await (db.update(
+              rice,
+            )..where((row) => row.langCode.equals('ko') & row.word.equals('밥')))
+            .write(WordVariantsTableCompanion(word: Value(input))),
+        greaterThan(0),
+      );
+      final sub = session.listen(_quiz, (_, _) {});
+      addTearDown(sub.close);
+      final notifier = session.read(_quiz.notifier);
+      for (final (mode, expectedVerdict) in [
+        (QuizMode.typing, QuizAnswerState.correct),
+        (QuizMode.voice, QuizAnswerState.incorrect),
+        (QuizMode.voice, QuizAnswerState.correct),
+      ]) {
+        await notifier.loadCards(
+          QuizArgs(
+            source: QuizSource.grammar,
+            ruleId: 'particules-sujet-objet-i-ga-eul-reul',
+            mode: mode,
+            direction: QuizDirectionChoice.frToKo,
+            cardLimit: 40,
+          ),
+        );
+        final state = sub.read();
+        final index = state.cards.indexWhere(
+          (card) => card.grammarAudioPrompt!.word.endsWith(' $input'),
+        );
+        expect(index, isNonNegative);
+        for (var i = 0; i < index; i++) {
+          notifier.skipCurrentCard();
+        }
+        final exercise = sub.read().currentCard!;
+        final subject = exercise.progress.variantId.endsWith('|subject');
+        final (correct, wrong) = subject ? ('밥이', '밥가') : ('밥을', '밥를');
+        expect(exercise.answerWords, [correct]);
+        if (mode == QuizMode.typing) {
+          notifier.submitTextAnswer(correct);
+        } else {
+          final spoken = expectedVerdict == QuizAnswerState.correct
+              ? unorm.nfd(correct)
+              : wrong;
+          notifier.submitVoiceAnswer('$spoken.', isDrivingMode: true);
+        }
+        expect(sub.read().answerState, expectedVerdict);
+      }
+    },
+  );
+
+  for (final (target, rule, prompt, lemma, answers) in [
+    (
+      'ko',
+      'negation-an',
+      'negate_ko_short_polite',
+      '가다',
+      {'안 가요': true, '가지 않아요': false, '안 가': false},
+    ),
+    (
+      'es',
+      'es-negation-no',
+      'negate_first_person_no_subject',
+      'trabajar',
+      {'no trabajo': true, 'no trabaja': false, 'yo no trabajo': false},
+    ),
+    (
+      'it',
+      'it-negation-non',
+      'negate_first_person_no_subject',
+      'alzarsi',
+      {
+        'non mi alzo': true,
+        'non ti alzi': false,
+        'io non mi alzo': false,
+        'non alzo': false,
+      },
+    ),
+    (
+      'de',
+      'de-negation-nicht',
+      'negate_first_person_no_subject',
+      'aufstehen',
+      {
+        'stehe nicht auf': true,
+        'stehst nicht auf': false,
+        'ich stehe nicht auf': false,
+        'stehe auf nicht': false,
+      },
+    ),
+    (
+      'fr',
+      'fr-negation-ne-pas',
+      'negate_fr_first_person',
+      'travailler',
+      {
+        'ne travaille pas': true,
+        'je ne travaille pas': true,
+        'tu ne travailles pas': false,
+        'je travaille pas': false,
+      },
+    ),
+    (
+      'en',
+      'en-negation-dont',
+      'negate_en_first_person',
+      'to work',
+      {
+        "don't work": true,
+        'I do not work': true,
+        "he doesn't work": false,
+        "don't works": false,
+      },
+    ),
+  ]) {
+    test(
+      '$target catalog negation gives its expected form in each quiz locale',
+      () async {
+        final source = target == 'fr' ? 'ko' : 'fr';
+        final session = await masterCatalog(source, target);
+        final sub = session.listen(_quiz, (_, _) {});
+        addTearDown(sub.close);
+        addTearDown(initTestLocalization);
+        final notifier = session.read(_quiz.notifier);
+        for (final locale in ['fr', 'en', 'ko']) {
+          final strings = localeCopies[locale]!;
+          Localization.load(
+            Locale(locale),
+            translations: Translations(strings),
+            fallbackTranslations: Translations(localeCopies['fr']!),
+          );
+          await notifier.loadCards(
+            QuizArgs(
+              source: QuizSource.grammar,
+              ruleId: rule,
+              mode: QuizMode.handsFree,
+              direction: QuizDirectionChoice.frToKo,
+              cardLimit: 40,
+              langA: source,
+              langB: target,
+            ),
+            promptLocale: locale,
+          );
+          final template = strings['grammar.drill.$prompt'] as String;
+          expect(template, isNot(strings['grammar.drill.negate']));
+          final card = sub.read().cards.firstWhere(
+            (card) => card.grammarAudioPrompt?.word == lemma,
+          );
+          expect(card.questionWord, template.replaceAll('{word}', lemma));
+          expect(card.grammarAudioPrompt, (
+            instruction: template.replaceAll(
+              '{word}',
+              strings['grammar.drill.spoken_word'] as String,
+            ),
+            locale: locale,
+            word: lemma,
+          ));
+        }
+        await gradeCatalogAnswers(
+          session,
+          ruleId: rule,
+          sourceLang: source,
+          targetLang: target,
+          cases: {lemma: answers},
+        );
+      },
+    );
+  }
 
   test(
     'real Korean particle cards show and speak each selected form',

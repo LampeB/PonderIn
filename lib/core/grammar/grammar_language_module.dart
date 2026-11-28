@@ -1,3 +1,5 @@
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 import '../../domain/entities/grammar_rule.dart';
 import 'korean/korean_morphology.dart';
 
@@ -62,12 +64,16 @@ class KoreanGrammarModule extends GrammarLanguageModule {
   String get langCode => 'ko';
 
   @override
+  String get negationPromptKey => 'grammar.drill.negate_ko_short_polite';
+
+  @override
   GrammarAnswer apply(
     GrammarRule rule,
     String word, {
     String? variantKey,
     List<String> tags = const [],
   }) {
+    word = unorm.nfc(word);
     switch (rule.mechanics) {
       case ParticleMechanics(:final variants):
         final v = variantKey == null && variants.length == 1

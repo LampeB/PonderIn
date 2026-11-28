@@ -396,6 +396,8 @@
   "grammar.drill.particle_variant": "Ajoute la particule de {hint} à « {word} »",
   "grammar.drill.conjugate": "Conjugue « {word} » au présent poli",
   "grammar.drill.negate": "Mets « {word} » à la forme négative",
+  "grammar.drill.negate_ko_short_polite": "Mets « {word} » au présent poli à la forme négative courte avec 안, ou utilise l’exception apprise.",
+  "grammar.drill.negate_first_person_no_subject": "Donne la forme négative de « {word} » au présent à la première personne du singulier, sans pronom sujet.",
   "grammar.drill.negate_en_first_person": "Mets « {word} » au présent négatif à la première personne du singulier (je). Tu peux omettre « I ». Utilise don't ou do not. Avec be, utilise am not ou I'm not.",
   "grammar.drill.negate_fr_first_person": "Pour « {word} », donne la forme négative au présent à la première personne du singulier, avec ou sans « je ».",
   "grammar.drill.spoken_word": "le mot suivant",

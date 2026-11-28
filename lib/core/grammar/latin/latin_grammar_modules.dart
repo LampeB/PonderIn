@@ -1,3 +1,5 @@
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 import '../../../domain/entities/grammar_rule.dart';
 import '../grammar_language_module.dart';
 
@@ -16,12 +18,17 @@ abstract class LatinGrammarModule extends GrammarLanguageModule {
   final Map<String, String> conjugationIrregulars;
 
   @override
+  String get negationPromptKey =>
+      'grammar.drill.negate_first_person_no_subject';
+
+  @override
   GrammarAnswer apply(
     GrammarRule rule,
     String word, {
     String? variantKey,
     List<String> tags = const [],
   }) {
+    word = unorm.nfc(word);
     switch (rule.mechanics) {
       case ArticleMechanics(:final forms, :final overrides, :final gendered):
         final override = overrides[word];

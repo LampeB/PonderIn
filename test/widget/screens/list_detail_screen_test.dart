@@ -32,6 +32,7 @@ import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
 import 'package:vocab_kr/data/sync/push_sync.dart';
 import 'package:vocab_kr/data/datasources/remote/vocab_assistant_datasource.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocab_assistant_provider.dart';
+import 'package:vocab_kr/presentation/screens/quiz/start_session_screen.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
@@ -381,10 +382,12 @@ void main() {
       if (metadata != null)
         listInfoProvider.overrideWith((ref, _) => metadata()),
       isPremiumProvider.overrideWithValue(premium),
+      appDatabaseProvider.overrideWithValue(db),
       if (assistant != null)
         vocabAssistantProvider.overrideWithValue(assistant),
     ];
     final routes = [
+      vocabularySessionRoute(),
       GoRoute(
         path: '/paywall',
         pageBuilder: (_, state) {
@@ -612,6 +615,52 @@ void main() {
     expect(repo.listWordObservations, 1);
     await unmountScreen(tester);
   });
+
+  testWidgets(
+    'a French to Spanish list opens complete setup and returns to detail',
+    (tester) async {
+      await pump(
+        tester,
+        langA: 'fr',
+        langB: 'es',
+        wordA: 'chat',
+        wordB: 'gato',
+      );
+      await tester.tap(byKey(WidgetKeys.listDetailMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(byKey(WidgetKeys.listDetailConfigure));
+      await tester.pumpAndSettle();
+      final setup = tester.widget<StartSessionScreen>(
+        find.byType(StartSessionScreen),
+      );
+      expect(setup.initialListId, listId);
+      expect((setup.initialLangA, setup.initialLangB), ('fr', 'es'));
+      expect(find.text('Animaux'), findsOneWidget);
+      Future<void> select(String key) async {
+        final option = byKey(key);
+        await tester.ensureVisible(option);
+        await tester.tap(option);
+        await tester.pumpAndSettle();
+      }
+
+      await select(WidgetKeys.startQuizType(QuizMode.typing.name));
+      await select(WidgetKeys.startDirection(QuizDirectionChoice.koToFr.name));
+      await select(WidgetKeys.startCount(20));
+      await select(WidgetKeys.startSessionStart);
+      expect(launchedQuiz?.listId, listId);
+      expect((launchedQuiz?.langA, launchedQuiz?.langB), ('fr', 'es'));
+      expect(launchedQuiz?.mode, QuizMode.typing);
+      expect(launchedQuiz?.direction, QuizDirectionChoice.koToFr);
+      expect(launchedQuiz?.cardLimit, 20);
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+      router.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('common.back'.tr()));
+      await tester.pumpAndSettle();
+      expect(byKey(WidgetKeys.screenListDetail), findsOneWidget);
+      await unmountScreen(tester);
+    },
+  );
 
   testWidgets('detail and preview share one reactive variant query per list', (
     tester,

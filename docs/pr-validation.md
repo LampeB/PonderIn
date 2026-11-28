@@ -279,19 +279,26 @@ Il vérifie que `vocab-audio` reste fermé aux clients entre 007 et 012, puis
 exerce les lectures publiques, la confidentialité et l'immuabilité des clips
 malgré une règle Storage permissive préexistante. Les tests des outils admin
 vérifient le refus de HTTP et des redirections avec des clés factices. Le
-prévol Patrol et le reset exigent le contrat `study-catalog-v2`, disponible
-après 025 : jours d'étude et identité catalogue des purges de 022/023,
-protections Storage effectives et gardes d'upgrade 012/015 sont requis ensemble.
+prévol Patrol et le reset exigent le contrat `study-catalog-v3`, disponible
+après 027 : jours d'étude et identité catalogue des purges de 022/023,
+protections Storage effectives, preuve d'upload et gardes d'upgrade 012/015
+sont requis ensemble.
 Les suites SQL vérifient les vrais refus de reset avec données conservées
 à 009 et de 012 à 022, l'acceptation historique v1 après 023, puis le contrat v2
 après 025 sur les chemins neuf et historiques 012/015/017
 et le refus quand un garde d'isolation, de suppression, de référence privée ou
-d'écriture est désactivé. Les tests d'isolation E2E couvrent les écritures de
-relations et de progression par le rôle authentifié. Les réservations 026
+d'écriture est désactivé. Après 027, le prévol et le reset restent refusés si
+le nom de politique SELECT est conservé mais sa commande, ses rôles ou son
+prédicat changent. La sonde historique reproduit
+le faux positif v2 avant cette réparation. Les reçus seed sont privés ; les
+tests vérifient objets historiques non prouvés, version physique modifiée et
+reprise après upload sans ACK, sans fournisseur réel. Les tests d'isolation
+E2E couvrent les écritures de relations et de progression par le rôle
+authentifié. Les réservations 026
 vérifient aussi les ACL, namespaces, expiration, jetons périmés et une contention
 réelle à deux connexions pour le catalogue audio. La
 [sonde de bail seed](../supabase/tests/seed_audio_lease_concurrency.py), exécutée
-dans `PR / Provider boundaries` après 026, maintient la première transaction
+dans `PR / Provider boundaries` après les migrations 026/027, maintient la première transaction
 ouverte et observe la seconde dans `pg_blocking_pids` avant d'autoriser le
 commit. La seconde doit alors recevoir une réservation vide. La sonde refuse
 une base dont le nom ne finit pas par `_test`.

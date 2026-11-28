@@ -335,6 +335,8 @@ void main() {
       final container = ProviderScope.containerOf(tester.element(home));
       final original = container.read(currentUserProvider)!;
       final auth = sb.Supabase.instance.client.auth;
+      final sessionIdentity = container.read(authSessionIdentityProvider);
+      final sessionBeforeRefresh = sessionIdentity.token;
       final readsBeforeFailure = profileReads;
       expect(original.displayName, 'Chosen display name');
       expect(original.currentStreak, 6);
@@ -367,6 +369,8 @@ void main() {
       await auth.refreshSession();
       await tester.pump();
       expect(container.read(currentUserProvider)?.currentStreak, 7);
+      expect(profileReads, readsBeforeFailure + 1);
+      expect(sessionIdentity.token, same(sessionBeforeRefresh));
 
       refreshStatus = 400;
       await expectLater(

@@ -207,9 +207,10 @@ private class SystemSpeechCapture {
         guard let self = self, let session = session,
           self.active === session, !session.releasing
         else { return }
-        if error != nil && result?.isFinal != true {
+        if let error = error as NSError?, result?.isFinal != true {
           self.channel.invokeMethod("error", arguments: [
             "session": id, "message": "error_recognition",
+            "iosErrorCode": error.code,
           ])
           return
         }

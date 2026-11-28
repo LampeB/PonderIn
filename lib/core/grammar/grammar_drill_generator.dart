@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 import '../../domain/entities/grammar_rule.dart';
 import 'grammar_language_module.dart';
 
@@ -63,15 +65,15 @@ class GrammarDrillGenerator {
       _ => const <String, String>{},
     };
     return mastered
-        .where(
-          (w) =>
-              rule.appliesToCategories.contains(w.category) ||
-              _module.hasDrillException(rule, w.word),
-        )
+        .where((w) {
+          final lemma = unorm.nfc(w.word);
+          return (rule.appliesToCategories.contains(w.category) ||
+                  _module.hasDrillException(rule, lemma)) &&
+              articleOverrides[lemma] != lemma;
+        })
         // Compound display words ('riz / repas', 'mañana (parte del día)')
         // don't inflect as one token — keep them out of morphology drills.
         .where((w) => !w.word.contains('/') && !w.word.contains('('))
-        .where((w) => articleOverrides[w.word] != w.word)
         .where(
           (w) =>
               requiredTags.isEmpty ||

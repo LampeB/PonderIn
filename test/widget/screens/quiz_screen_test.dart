@@ -1755,7 +1755,13 @@ void main() {
     await tester.pump();
   });
 
-  for (final terminal in ['error_3', 'error_no_match', 'done']) {
+  for (final terminal in [
+    'error_3',
+    'error_no_match',
+    'ios1110',
+    'ios1101',
+    'done',
+  ]) {
     testWidgets('system voice distinguishes terminal $terminal after release', (
       tester,
     ) async {
@@ -1788,7 +1794,13 @@ void main() {
           await tester.pump();
           expect(find.text('개'), findsOneWidget);
         }
-        await voice.systemEvent('error', {'message': terminal});
+        await voice.systemEvent('error', {
+          'message': terminal.startsWith('ios')
+              ? 'error_recognition'
+              : terminal,
+          if (terminal.startsWith('ios'))
+            'iosErrorCode': int.parse(terminal.substring(3)),
+        });
       }
       await tester.pump();
       expect(voice.systemStops, 1);
@@ -1803,7 +1815,7 @@ void main() {
         );
         expect(progressRepo.saved.single.timesCorrect, 0);
       } else {
-        final key = terminal == 'error_3'
+        final key = terminal == 'error_3' || terminal == 'ios1101'
             ? 'quiz.voice_capture_interrupted'
             : 'quiz.stt_not_recognised';
         expect(find.text(key.tr()), findsOneWidget);
@@ -3772,6 +3784,76 @@ void main() {
       },
     );
   }
+
+  testWidgets('iOS silence retries hands-free only after native release', (
+    tester,
+  ) async {
+    final release = Completer<void>();
+    final voice = _VoiceHarness(systemRelease: release.future);
+    SharedPreferences.setMockInitialValues({
+      'settings_stt_engine_mode': 'system',
+    });
+    await pump(
+      tester,
+      mode: QuizMode.handsFree,
+      words: [('chat', '고양이')],
+      voice: voice,
+      machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+    );
+    await tick(tester, times: 8);
+    expect(voice.systemListens, 1);
+    await voice.systemEvent('error', {
+      'message': 'error_recognition',
+      'iosErrorCode': 1110,
+    });
+    await tester.pump();
+    expect(voice.systemStops, 1);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(voice.systemListens, 1);
+    expect(progressRepo.saved, isEmpty);
+    release.complete();
+    await tick(tester, times: 16);
+    expect(voice.systemListens, 2);
+    expect(progressRepo.saved, isEmpty);
+    expect(voice.director.incorrectCues, 0);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hands-free deferred cards show their actual retry position', (
+    tester,
+  ) async {
+    final voice = _VoiceHarness();
+    await pump(
+      tester,
+      mode: QuizMode.handsFree,
+      words: [('chat', '고양이'), ('chien', '개'), ('pomme', '사과')],
+      voice: voice,
+    );
+    await tick(tester, times: 8);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      await tick(tester, times: 8);
+    }
+    for (var i = 1; i <= 3; i++) {
+      expect(
+        find.text('quiz.review_tail'.tr(namedArgs: {'n': '$i', 'm': '3'})),
+        findsOneWidget,
+      );
+      expect(find.text('v3.stack_last'.tr()), findsNothing);
+      expect(
+        progressRepo.saved,
+        isEmpty,
+        reason: 'deferring never grades a card',
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      await tick(tester, times: 8);
+    }
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'hands-free skip stays on the card until the microphone releases',

@@ -1342,3 +1342,230 @@ obtenir ses propres checks, notamment iOS après modification du prévol.
 Aucun déploiement, appel fournisseur réel ou essai physique n'est effectué.
 La convergence repart à **0/2** ; prochaine passe **8/20**, relecture cumulée
 28, avec quatre nouvelles instances sur le même SHA avant toute correction.
+
+## Passe 8 — `84e2281` — relecture cumulée 28
+
+Les quatre rapports finaux portent sur
+`84e22817aa7b4a2cd1742878abc48cec53a179b1`, contre
+`179f9ae0b34fe7c469b73d59ee4d25ef61515f9e`. Ils sont archivés avant toute
+modification suivie. Les huit checks de cette tête sont verts avec provenance
+vérifiée, notamment Swift et la nouvelle contention du bail seed en CI.
+Les 18 signalements Important donnent **17 Important distincts** ; l'import
+par lien intercompte est commun à Qualité et Correction. Aucun Bloquant et
+deux Suggestions. La convergence reste **0/2**, après huit passes sur vingt.
+
+| Profil / instance | Verdict | Important | Suggestion |
+| --- | --- | --- | --- |
+| Produit — `/root/c2p8_product` | BLOQUÉ | 6 | 0 |
+| Qualité — `/root/c2p8_quality` | BLOQUÉ | 5 | 1 |
+| Correction — `/root/c2p8_correctness` | BLOQUÉ | 4 | 0 |
+| Sécurité — `/root/c2p8_security` | BLOQUÉ | 3 | 1 |
+
+| Identifiant | Type | Constat |
+| --- | --- | --- |
+| C2-P8-01 | Important | Codes phonétiques français vides pris pour une preuve de correspondance |
+| C2-P8-02 | Important | Mot NFD traité avant composition Hangul et recherche d'exception |
+| C2-P8-03 | Important | Silence iOS 1110 transformé en interruption technique |
+| C2-P8-04 | Important | Import par lien ouvrant sa copie sous une session remplacée ; doublon Qualité/Correction |
+| C2-P8-05 | Important | Grande liste matérialisée dans des clauses SQL IN non bornées |
+| C2-P8-06 | Important | Chargements initiaux de profil dupliqués et ancien résultat remplaçant le cache récent |
+| C2-P8-07 | Important | Drain rescannant l'historique et les enfants déjà acquittés |
+| C2-P8-08 | Important | Partage iPad sans ancre de popover et refus natif non récupéré |
+| C2-P8-09 | Important | Configurateur complet de vocabulaire sans entrée utilisateur réelle |
+| C2-P8-10 | Important | Préférence de paire guidée persistée en deux écritures |
+| C2-P8-11 | Important | Entrées Listes de Mon parcours perdant le retour au plateau |
+| C2-P8-12 | Important | Forme négative attendue plus précise que la consigne affichée/parlée |
+| C2-P8-13 | Important | Accès au lecteur retiré après maîtrise de la règle |
+| C2-P8-14 | Important | Première carte reportée déjà annoncée comme la dernière |
+| C2-P8-15 | Important | Présence d'un ancien objet seed confondue avec sa provenance approuvée |
+| C2-P8-16 | Important | Prévol v2 acceptant des prédicats de lecture Storage affaiblis |
+| C2-P8-17 | Important | Statut RevenueCat du compte précédent utilisable pendant le changement de session |
+| C2-P8-S01 | Suggestion | Une requête de variantes par concept pendant l'export |
+| C2-P8-S02 | Suggestion | Construction/appel Anthropic hors récupération d'erreur grammaticale |
+
+Les corrections sont réparties entre données, sessions/partage, frontières
+serveur et racine. Le correcteur des données reçoit ensuite le lot grammatical
+déjà amorcé, avec propriété explicite des fichiers. Tous conservent les edits
+voisins et retournent leurs preuves avant le commit commun.
+
+### C2-P8-03/10/11/13/14 — sémantiques natives et parcours réels
+
+Le pont iOS transmet le code Speech, puis l'adaptateur partagé distingue
+1110/no_match des autres erreurs techniques. Les cas Voix conservent la
+fermeture identifiée avant le message ou la relance ; le cas mains libres
+emploie une horloge contrôlée pour exercer la temporisation réelle de reprise
+après silence, sans FSRS ni signal d'erreur de réponse. Cela ne prouve pas
+une capture physique Apple ; la compilation Swift appartient à la CI suivante.
+
+La paire guidée utilise une seule valeur JSON validée contre les mêmes choix
+que l'en-tête. Les anciennes clés complètes sont migrées ; KO→KO interrompu,
+valeur malformée et paire non proposée reviennent au défaut représentable.
+Les écritures sont séquencées et une sélection pendant restauration gagne.
+Dix tests couvrent migration des trois paires, redémarrage, priorité de la
+nouvelle valeur, écritures concurrentes et refus avant mutation. La préférence
+générique du formulaire de liste libre n'est pas utilisée comme contexte guidé.
+
+Mon parcours pousse la vraie bibliothèque depuis vide confirmé ou erreur de
+lecture ; les deux tests ouvrent `ListsScreen`, utilisent son retour et
+vérifient la route racine. La maîtrise conserve le bouton du vrai lecteur :
+une règle seed ouvre son explication, sa popup d'exemple et le retour au hub.
+Les règles verrouillées gardent leur porte. Mains libres réutilise le libellé
+de reprise des autres modes ; trois cartes reportées affichent 1/3, 2/3, 3/3,
+sans annoncer prématurément la dernière et sans notation de Passer.
+Les **173 tests de six suites préférences/plateau/lecteur/quiz/feuilles/seeding**
+passent. Les premières sondes de navigation utilisaient un pompage insuffisant
+des transitions et la sonde de reprise une horloge murale ; elles utilisent
+maintenant les vraies routes terminées et l'horloge contrôlée de la machine,
+sans relâcher les assertions de retour ou de libération. L'analyse Flutter
+complète est propre.
+
+### C2-P8-01/02/12 — représentation et consigne avant verdict
+
+Les codes phonétiques vides ne contribuent plus au score : l'identité de deux
+chaînes vides de la bibliothèque de similarité ne prouve aucune proximité
+sonore. `est`/`des` échouent dans les deux sens, y compris en voix simulée ;
+un seul code vide, l'identité `est` et `mauvé`/`mauvais` restent distingués.
+La composition NFC précède finale Hangul, exceptions et éligibilité. Les
+**272 vecteurs réels des six catalogues** conservent attendu et alternatives
+avec entrée NFD et leur notation stricte accepte la réponse canoniquement
+équivalente. Le générateur produit `밥은` et refuse `밥는` ; une session réelle
+stockant NFD dans SQLite accepte aussi `밥이`/`밥을` selon le rôle. Sujet,
+antonymes et conjugaisons coréennes, élisions et lexique latin sont couverts.
+
+Les négations gardent exactement leurs formes enseignées, mais chaque consigne
+affichée et parlée nomme le registre, la construction et la personne attendus.
+La matrice passe par la vraie préparation Quiz : six règles × trois locales,
+avec acceptations/refus de personne, sujet, ordre séparable allemand et
+réfléchi italien, à l'écrit et en voix simulée. Les locales non V0 conservent
+leur fallback français existant pour les nouvelles clés. Aucun seed n'est
+modifié et aucune production TTS physique n'est revendiquée. Les **159 tests
+ciblés** passent avec analyse et diff propres.
+
+### C2-P8-05/07/S01 — sélection SQL et file proportionnée au travail restant
+
+La cause commune des grandes listes était une collection complète d'IDs
+réinjectée en paramètres. La sélection reste maintenant en SQL, avec le
+prédicat de jouabilité du compteur, priorités due/nouvelle/planifiée et limites
+à chaque étape. Les cas voisins stats, reset et suppressions locale/canonique
+utilisent aussi leurs parents SQL. La preuve réelle SQLite de 34 000 concepts
+compte 33 998 cartes jouables et charge les vingt attendues, avec variante
+secondaire et audio, puis préserve les données d'un autre compte pendant les
+resets et tombstones, y compris les bases d'import/progressions masquées.
+
+La file part des lignes en attente avant leurs parents. SQLite 15 crée les
+mêmes index composites sur neuf et upgrade, conserve l'historique et remplace
+les deux anciens index de statut couverts par leur préfixe. `EXPLAIN QUERY
+PLAN` exerce 100 000 événements et 12 000 concepts/variantes acquittés pour
+une seule note en attente et un autre compte : index de file utilisés, aucun
+scan corrélé. Les retenues de partage historique et l'ordre parent/enfant sont
+conservés. L'export réutilise la projection jointe dans sa transaction : 500
+concepts KO→FR, une lecture de variantes, mêmes JSON, alias, droits,
+tombstones et ordre historique aux positions égales.
+
+Les **205 tests de dix suites données/quiz/synchronisation** passent ; analyse
+ciblée et diff sans erreur. Le transport est simulé, SQLite réel.
+
+### C2-P8-04/06/08/09/17 — identité jusqu'au consommateur final
+
+L'import par lien capturait le repository mais pas la session consommant son
+résultat. La garde couvre désormais retour HTTP et navigation différée, avec
+signal de changement et fermeture récupérable de la route obsolète. Quatre
+entrelacements A→B/A→B→A aux deux frontières conservent la copie SQLite de A
+sans ouvrir son détail sous B.
+
+L'hydratation initiale du profil est partagée entre fin de connexion et
+événement Auth. Un refresh explicite conserve sa propre lecture ; les révisions
+de requête et de session empêchent un résultat tardif d'écraser une lecture
+ou une écriture plus récente. La suite globale a aussi détecté le cas voisin
+de renouvellement de jeton réussi : réutiliser le cache initial empêchait
+l'actualisation de la série de 6 à 7. Le signal applicatif distingue maintenant
+initialSession/signedIn (hydratation partagée) de tokenRefreshed/userUpdated
+(lecture neuve). Le SDK GoTrue réel sous HTTP contrôlé garde le profil 6 et
+la route après 503 sans nouvelle lecture, passe à 7 après 200 avec exactement
+une lecture et la même identité de session, puis déconnecte après révocation
+400. Un userUpdated récent conserve aussi cache/notifier 9 quand la vieille
+réponse tokenRefreshed arrive avec 7. Les assertions existantes sont conservées.
+
+Le statut RevenueCat est effacé au changement d'identité avant le profil B.
+Chaque résultat porte compte et session applicative ; le SDK confirme son
+compte actif au sein d'opérations natives sérialisées. Son callback sans
+compte demande une relecture contrôlée et n'est pas adopté comme un droit.
+La preuve passe par le vrai SDK Flutter et son canal à réponses contrôlées :
+Premium A→B gratuit pendant profil/facturation, quota réel de B, callback A,
+A→B→A et enrichissement sans reconnexion. Le mode test ne sollicite pas le
+SDK non configuré. Aucun achat Store réel n'est effectué.
+
+Export et lien calculent l'ancre visible du contrôle déclencheur au moment du
+partage, avec route et session encore actives. Les tests du canal exigent le
+Rect, puis exercent refus/réessai, recouvrement et contrôle sorti de l'écran.
+La copie ou publication acquittée n'est pas annulée par un refus du popover.
+Une fois remis au plugin, le partage natif ne peut pas être révoqué.
+Le menu du vrai détail FR→ES ouvre la configuration complète avec liste/paire
+confirmées ; le parcours choisit mode, sens inverse et quantité, ouvre le quiz
+et revient au détail. La feuille courte du plateau garde ses trois choix.
+
+Les **216 tests de onze suites** du premier lot sessions passent. La variante
+`TEST_MODE=true` passe six tests, avec deux scénarios SDK volontairement exclus
+dans ce mode. La reprise ciblée après le défaut de refresh passe **100 tests**
+auth/reminders/RevenueCat/jours/import ; analyse ciblée et diff sont propres.
+Les canaux contrôlés ne prouvent pas le rendu physique d'un popover iPad.
+
+### C2-P8-15/16/S02 — preuve d'upload et contrôle du schéma réel
+
+Le manifeste historique attestait un chemin, alors qu'une ancienne politique
+pouvait avoir autorisé son écriture par un client. La migration additive 027
+conserve ces objets et lignes mais ne leur donne aucune preuve. Une lecture
+seed exige désormais id et version physique Storage attestés. Avant l'upload
+immuable, le publieur garde un reçu privé lié au bail imprévisible ; les
+métadonnées de l'objet doivent porter ce reçu pour établir le manifeste.
+L'ACK perdu peut être repris au-delà du bail. Un objet présent inconnu échoue
+avant tout fournisseur ; son éventuelle restauration demande une opération
+délibérée sur des données approuvées, sans régénération automatique payante.
+
+027 réinstalle les deux gardes SELECT et vérifie commande, rôles et prédicats.
+Le prévol, le reset, les outils et les workflows exigent `study-catalog-v3`.
+La sonde historique reproduit le faux positif v2, puis les mutations avec
+noms de politiques inchangés font refuser v3 et le reset. Le cache seed v3
+écarte même un fichier v2 à empreinte valide ; un téléchargement exige la
+version attestée et l'utilise en `cacheNonce`. L'ordre est 027 puis Edge,
+prévol hébergé en lecture seule puis activation éventuelle de Patrol. Rien
+n'est déployé ici. Les anciens clients v2 et CDN restent une limite distincte.
+
+Le générateur grammatical récupère construction et appel du SDK Anthropic,
+avec réponse 503 générique. Le constructeur de `vocab-assistant` rejoint aussi
+son try existant. Les tests réels du SDK épinglé, à transport contrôlé,
+vérifient clé absente et HTTP 403 sans détail fournisseur.
+
+La reproduction locale du bloc CI passe sur PostgreSQL 16.11/psql natif :
+**18 suites après migration**, snapshots 012/015/017, activation générée et
+quatre courses à deux connexions. Les **50 tests Edge et sept bundles gelés**,
+106 tests audio/orchestration, dix tests Python E2E, cinq tests de déploiement
+et le test Node de redirection passent. Analyse Dart ciblée propre. Le cluster
+jetable est arrêté proprement ; aucun appel fournisseur réel, changement
+hébergé, purge CDN ou essai physique n'est revendiqué.
+
+### Validation commune après la passe 8
+
+Les **1 511 tests hôte** passent avec douze diagnostics positifs exclus sans
+opt-in et **78,3 %** de couverture (16 458 / 21 007 lignes). L'analyse Flutter
+globale après correction du refresh est propre (13,9 secondes). La première
+suite avait 1 509 réussites et l'échec réel du profil restant à 6 après un
+refresh réussi. La correction conserve l'assertion à 7, ajoute les preuves
+de nombre de lectures/identité inchangée et du userUpdated plus récent, puis
+les cent tests concernés et la suite complète sont relancés verts.
+
+Les 25 diagnostics ciblés avec opt-in passent ; la sonde compilée en produit
+confirme leur refus. Les 50 tests Edge et sept bundles gelés, les dix tests
+Python E2E, 27 tests du bot, cinq tests de déploiement et quatorze tests du
+garde passent. Actionlint et les gardes de politique de l'index (54 fichiers
+Dart) et de tout le diff (322) sont verts. Les 18 suites SQL, mises à niveau
+historiques, activation générée et quatre courses PostgreSQL réelles sont
+validées localement ; elles doivent aussi passer dans la CI du nouveau SHA.
+Les suites ciblées se recouvrent et ne sont pas additionnées.
+
+Le commit commun rassemble les 17 Important distincts et les deux Suggestions,
+leurs cas voisins et les contrats actifs. Les huit checks du parent examiné
+sont verts ; le nouveau candidat attend ses propres checks, dont Swift et
+027. Aucun déploiement ou test physique n'est déduit des preuves hôte.
+La convergence repart à **0/2** ; prochaine passe **9/20**, relecture cumulée
+29, avec quatre nouvelles instances sur le même SHA avant toute correction.

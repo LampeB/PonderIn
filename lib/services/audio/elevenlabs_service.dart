@@ -119,9 +119,12 @@ class ElevenLabsService implements AudioService, AudioAssetCache {
     final namespace = segments.first;
     if (namespace != 'seed' && namespace != 'users') return null;
     final ownerId = namespace == 'users' ? segments[1] : null;
-    // Ignore files cached before Storage required the seed publishing manifest.
+    // Seed files from the path-only manifest lack publisher provenance.
+    final cacheVersion = namespace == 'seed' ? 'v3' : 'v2';
     final key = sha256
-        .convert(utf8.encode('v2\u0000${ownerId ?? ''}\u0000$audioPath'))
+        .convert(
+          utf8.encode('$cacheVersion\u0000${ownerId ?? ''}\u0000$audioPath'),
+        )
         .toString();
     return (ownerId, key);
   }
@@ -263,12 +266,25 @@ class ElevenLabsService implements AudioService, AudioAssetCache {
     return File(p.normalize(p.absolute(dir.path, '$key.mp3')));
   }
 
-  static Future<Uint8List> _downloadFromStorage(String audioPath) => Supabase
-      .instance
-      .client
-      .storage
-      .from(AudioAssetPath.bucket)
-      .download(audioPath);
+  static Future<Uint8List> _downloadFromStorage(String audioPath) async {
+    final client = Supabase.instance.client;
+    final bucket = client.storage.from(AudioAssetPath.bucket);
+    if (audioPath.startsWith('seed/')) {
+      // An older server can still serve a legacy object at this same path.
+      // A versioned manifest is required before those bytes can enter v3.
+      final proof = await client
+          .from('published_audio_assets')
+          .select('storage_version')
+          .eq('path', audioPath)
+          .maybeSingle();
+      final version = proof?['storage_version'];
+      if (version is! String || version.isEmpty) {
+        throw StateError('Missing seed audio publication proof');
+      }
+      return bucket.download(audioPath, queryParams: {'cacheNonce': version});
+    }
+    return bucket.download(audioPath);
+  }
 
   static String? _authenticatedUserId() =>
       Supabase.instance.client.auth.currentUser?.id;

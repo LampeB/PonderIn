@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,11 +26,20 @@ class ImportFromLinkScreen extends ConsumerStatefulWidget {
 
 class _ImportFromLinkScreenState extends ConsumerState<ImportFromLinkScreen> {
   Result<VocabularyList>? _pendingResult;
+  bool Function()? _isImportCurrent;
+  StreamSubscription<void>? _sessionChanges;
+  bool _sessionEnded = false;
   bool _finishQueued = false;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _import());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_sessionChanges?.cancel());
+    super.dispose();
   }
 
   Future<void> _import() async {
@@ -40,11 +51,31 @@ class _ImportFromLinkScreenState extends ConsumerState<ImportFromLinkScreen> {
       _finish(const Failure(AuthException('Not signed in')));
       return;
     }
-    final result = await ref
+    final operation = ref
         .read(listActionsProvider.notifier)
         .importFromLink(widget.token);
-
+    _isImportCurrent = operation.isCurrent;
+    _sessionChanges = ref
+        .read(authSessionIdentityProvider)
+        .changes
+        .listen((_) => _checkSession());
+    final Result<VocabularyList> result;
+    try {
+      result = await operation.result;
+    } catch (_) {
+      if (mounted) _finish(const Failure(UnknownException()));
+      return;
+    }
+    if (!mounted) return;
+    _checkSession();
+    if (_sessionEnded) return;
     _finish(result);
+  }
+
+  void _checkSession() {
+    if (mounted && !_sessionEnded && _isImportCurrent?.call() == false) {
+      setState(() => _sessionEnded = true);
+    }
   }
 
   void _finish(Result<VocabularyList> result) {
@@ -55,6 +86,10 @@ class _ImportFromLinkScreenState extends ConsumerState<ImportFromLinkScreen> {
   void _consumeResult() {
     _finishQueued = false;
     if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+    if (_sessionEnded || _isImportCurrent?.call() == false) {
+      _leaveImport();
+      return;
+    }
     final result = _pendingResult;
     if (result == null) return;
     _pendingResult = null;
@@ -74,21 +109,26 @@ class _ImportFromLinkScreenState extends ConsumerState<ImportFromLinkScreen> {
               behavior: SnackBarBehavior.floating,
             ),
           );
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/lists');
-        }
+        _leaveImport();
       },
     );
   }
 
+  void _leaveImport() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/lists');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(currentUserProvider, (_, _) => _checkSession());
     // A later warm link can cover this import. Consume its result only when
     // its own route is current, without replacing or popping the newer route.
     if (ModalRoute.isCurrentOf(context) == true &&
-        _pendingResult != null &&
+        (_pendingResult != null || _sessionEnded) &&
         !_finishQueued) {
       _finishQueued = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _consumeResult());

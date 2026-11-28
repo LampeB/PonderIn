@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import '../../navigation/shell_route_visibility.dart';
+import '../../providers/auth/auth_provider.dart';
 import '../../providers/purchases/purchase_provider.dart';
 import '../../../services/purchases/purchase_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -218,15 +220,17 @@ class PaywallScreen extends ConsumerWidget {
     WidgetRef ref,
     Package package,
   ) async {
+    final canShowResult = _captureResultSurface(context, ref);
     final ok = await ref
         .read(purchaseNotifierProvider.notifier)
         .purchase(package);
-    if (ok && context.mounted) context.pop();
+    if (ok && context.mounted && canShowResult()) context.pop();
   }
 
   Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    final canShowResult = _captureResultSurface(context, ref);
     final info = await ref.read(purchaseNotifierProvider.notifier).restore();
-    if (!context.mounted) return;
+    if (!context.mounted || !canShowResult()) return;
     if (info == null) return;
     if (PurchaseService.hasPremium(info)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -244,6 +248,18 @@ class PaywallScreen extends ConsumerWidget {
         ),
       );
     }
+  }
+
+  bool Function() _captureResultSurface(BuildContext context, WidgetRef ref) {
+    final identity = ref.read(authSessionIdentityProvider);
+    final token = identity.token;
+    final route = ModalRoute.of(context);
+    final shell = ShellRouteVisibility.routeOf(context);
+    return () =>
+        context.mounted &&
+        route?.isCurrent == true &&
+        shell?.isCurrent != false &&
+        identical(identity.token, token);
   }
 }
 

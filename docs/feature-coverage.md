@@ -148,7 +148,7 @@ avec reprogrammation au changement de langue.
 | Quota gates (never reach repo when blocked; premium unlimited) | ✅ | integration + widget |
 | Paywall screen (features, loading/error/null offerings) | ✅ | widget |
 | **Purchase / restore flow (RevenueCat)** | 📵 | requires store sandbox — verify manually before each release |
-| isPremium fallback (RevenueCat OR Supabase-granted) | ✅ | unit: entitlement wins, student tier wins, neither → false (real CustomerInfo.fromJson) |
+| isPremium fallback (RevenueCat OR Supabase-granted) | ✅ | unit: entitlement bound to the active session, student tier wins, neither → false; real SDK channel with controlled responses covers account switches, late callbacks, quota and TEST_MODE |
 
 ## 11. Navigation & shell
 

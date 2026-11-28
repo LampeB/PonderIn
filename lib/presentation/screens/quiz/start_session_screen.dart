@@ -22,6 +22,15 @@ import '../../widgets/grammar_prerequisite_label.dart';
 import '../../widgets/quiz_mode_label.dart';
 import '../../providers/settings/default_pair_provider.dart';
 
+GoRoute vocabularySessionRoute() => GoRoute(
+  path: '/start-session',
+  builder: (_, state) => StartSessionScreen(
+    initialListId: state.uri.queryParameters['list'],
+    initialLangA: state.uri.queryParameters['langA'],
+    initialLangB: state.uri.queryParameters['langB'],
+  ),
+);
+
 /// Session setup (start-session-screen.md). An accordion: one section open
 /// at a time; selecting a value auto-advances to the next.
 ///
@@ -33,13 +42,14 @@ class StartSessionScreen extends ConsumerStatefulWidget {
   const StartSessionScreen({
     super.key,
     this.grammar = false,
+    this.initialListId,
     this.initialRuleId,
     this.initialLangA,
     this.initialLangB,
   });
 
   final bool grammar;
-  final String? initialRuleId, initialLangA, initialLangB;
+  final String? initialListId, initialRuleId, initialLangA, initialLangB;
 
   @override
   ConsumerState<StartSessionScreen> createState() => _StartSessionScreenState();
@@ -85,6 +95,14 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
       _langB = widget.initialLangB ?? pair.$2;
       _ruleId = widget.initialRuleId;
       if (_ruleId != null) _open = 1;
+    } else if (widget.initialListId != null &&
+        widget.initialLangA != null &&
+        widget.initialLangB != null) {
+      _listId = widget.initialListId;
+      _langA = widget.initialLangA!;
+      _langB = widget.initialLangB!;
+      _langChosen = true;
+      _open = 2;
     }
   }
 
@@ -188,7 +206,9 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
                                 ? 'start_session.section_rule'
                                 : 'start_session.section_list')
                             .tr(),
-                    value: _grammar ? _ruleTitle : _listName,
+                    value: _grammar
+                        ? _ruleTitle
+                        : _selectedList(listsAsync)?.name ?? _listName,
                     onHeaderTap: () => _select(iList),
                     child: _grammar
                         ? _ruleOptions()
@@ -694,7 +714,20 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
     }
     if (!_langChosen) return false; // vocab: language is the first choice
     if (_dir == null) return false;
-    return _source != QuizSource.list || _listId != null;
+    return _source != QuizSource.list ||
+        _selectedList(ref.read(myListsProvider)) != null;
+  }
+
+  VocabularyList? _selectedList(AsyncValue<List<VocabularyList>> lists) {
+    if (lists.isLoading) return null;
+    return lists.asData?.value
+        .where(
+          (list) =>
+              list.id == _listId &&
+              list.langA == _langA &&
+              list.langB == _langB,
+        )
+        .firstOrNull;
   }
 
   bool _modeAllowed(QuizMode mode) {

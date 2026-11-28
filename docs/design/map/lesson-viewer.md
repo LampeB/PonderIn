@@ -70,6 +70,9 @@ complément : `../../grammar-lessons-redesign.md`
 
 - La route de lecteur est ouverte depuis une règle déverrouillée et conserve
   la lecture séparée des exercices.
+- Une règle maîtrisée conserve le même accès au lecteur et à ses exemples.
+  Son badge de maîtrise ne masque pas le cours ; les commandes de pratique
+  restent dans le parcours dédié et le retour restitue le vrai point d'entrée.
 - Les exemples ouvrent une popup de contexte avec fermeture explicite ; la
   page reste en place dessous.
 - Le titre de l'exemple, sa traduction, ses détails éventuels et Fermer

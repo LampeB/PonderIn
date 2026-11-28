@@ -1,4 +1,4 @@
--- Disposable database only, after migration 025. All fixtures roll back.
+-- Disposable database only, after migration 027. All fixtures roll back.
 BEGIN;
 INSERT INTO auth.users(id,email,raw_user_meta_data,raw_app_meta_data) VALUES
  ('51000000-0000-0000-0000-000000000001','isolated@example.invalid','{"username":"isolated"}',
@@ -15,6 +15,8 @@ INSERT INTO public.concepts(id,list_id) VALUES
 INSERT INTO public.word_variants(id,concept_id,word,lang_code) VALUES
  ('54000000-0000-0000-0000-000000000001','53000000-0000-0000-0000-000000000001','private','en'),
  ('54000000-0000-0000-0000-000000000002','53000000-0000-0000-0000-000000000002','public','en');
+INSERT INTO storage.objects(bucket_id,name) VALUES
+ ('vocab-audio','users/51000000-0000-0000-0000-000000000002/private.mp3');
 DO $$ BEGIN
   IF has_schema_privilege('authenticated','e2e_private','USAGE')
     OR has_table_privilege('authenticated','e2e_private.accounts','SELECT')
@@ -26,7 +28,7 @@ END $$;
 
 SET LOCAL ROLE anon;
 DO $$ BEGIN
-  IF public.e2e_patrol_contract() IS DISTINCT FROM 'study-catalog-v2' THEN
+  IF public.e2e_patrol_contract() IS DISTINCT FROM 'study-catalog-v3' THEN
     RAISE EXCEPTION 'CI cannot verify the installed Patrol schema';
   END IF;
 END $$;
@@ -39,6 +41,13 @@ BEGIN
     'DROP POLICY "vocab audio client insert boundary" ON storage.objects',
     'ALTER POLICY "vocab audio client update boundary" ON storage.objects WITH CHECK (true)',
     'ALTER POLICY "vocab audio client delete boundary" ON storage.objects TO authenticated',
+    'ALTER POLICY "vocab audio anonymous boundary" ON storage.objects USING (true)',
+    'ALTER POLICY "vocab audio anonymous boundary" ON storage.objects TO authenticated',
+    'ALTER POLICY "vocab audio authenticated boundary" ON storage.objects USING (true)',
+    'ALTER POLICY "vocab audio authenticated boundary" ON storage.objects TO anon',
+    'DROP POLICY "vocab audio authenticated boundary" ON storage.objects;
+     CREATE POLICY "vocab audio authenticated boundary" ON storage.objects
+       AS RESTRICTIVE FOR UPDATE TO authenticated USING (false)',
     'ALTER TABLE storage.objects DISABLE ROW LEVEL SECURITY'
   ] LOOP
     BEGIN
@@ -48,6 +57,11 @@ BEGIN
         RAISE EXCEPTION 'Patrol reported ready after %', change;
       END IF;
       SET LOCAL ROLE authenticated;
+      IF change = 'ALTER POLICY "vocab audio authenticated boundary" ON storage.objects USING (true)'
+        AND NOT EXISTS (SELECT 1 FROM storage.objects
+          WHERE bucket_id = 'vocab-audio' AND name = 'users/51000000-0000-0000-0000-000000000002/private.mp3') THEN
+        RAISE EXCEPTION 'The permissive Storage fixture did not reproduce the read exposure';
+      END IF;
       BEGIN
         PERFORM public.reset_e2e_account('isolation.a');
         RAISE EXCEPTION 'Reset accepted after %', change;

@@ -324,9 +324,12 @@ abstract final class AnswerValidator {
     // French: also score in sound-space — STT errors are phonetic
     // ("Mauvi" for "mauvais" shares no bigrams but the same sounds).
     // Capped at 0.97 so only orthographic identity reaches the EXACT tier.
-    final phoneticScore = FrenchPhonetics.encode(
-      a,
-    ).similarityTo(FrenchPhonetics.encode(b)).clamp(0.0, 0.97);
+    final phoneticA = FrenchPhonetics.encode(a);
+    final phoneticB = FrenchPhonetics.encode(b);
+    // Empty encodings carry no evidence. The generic similarity library
+    // treats two empty strings as identical (e.g. est/des both lose endings).
+    if (phoneticA.isEmpty || phoneticB.isEmpty) return directScore;
+    final phoneticScore = phoneticA.similarityTo(phoneticB).clamp(0.0, 0.97);
     return directScore > phoneticScore ? directScore : phoneticScore;
   }
 

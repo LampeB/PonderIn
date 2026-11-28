@@ -17,7 +17,10 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authenticated, service_role;
 CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean,
   file_size_limit bigint, allowed_mime_types text[]);
-CREATE TABLE storage.objects(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text);
+CREATE TABLE storage.objects(
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text,
+  version text, user_metadata jsonb, UNIQUE (bucket_id, name)
+);
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO anon, authenticated, service_role;
 -- Model a pre-existing Storage policy that remains across the migrations.

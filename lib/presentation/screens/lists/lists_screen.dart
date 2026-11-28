@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../navigation/shell_route_visibility.dart';
+import '../../navigation/share_origin.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
@@ -81,6 +82,7 @@ class ListsScreen extends ConsumerWidget {
                     itemCount: lists.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, i) => _ListCard(
+                      key: ValueKey(lists[i].id),
                       list: lists[i],
                       accentColor: AppColors
                           .listPalette[i % AppColors.listPalette.length],
@@ -91,10 +93,10 @@ class ListsScreen extends ConsumerWidget {
                         lists[i].id,
                         lists[i].name,
                       ),
-                      onExport: () =>
-                          _exportList(ctx, ref, lists[i].id, lists[i].name),
-                      onShare: () => _generateAndShareLink(
-                        ctx,
+                      onExport: (trigger) =>
+                          _exportList(trigger, ref, lists[i].id, lists[i].name),
+                      onShare: (trigger) => _generateAndShareLink(
+                        trigger,
                         ref,
                         lists[i].id,
                         lists[i].name,
@@ -167,12 +169,13 @@ class ListsScreen extends ConsumerWidget {
     String listName,
   ) async {
     final isCurrent = _captureListSession(context, ref);
+    final origin = captureShareOrigin(context);
     final messenger = ScaffoldMessenger.of(context);
     final error = await ref
         .read(listActionsProvider.notifier)
-        .exportList(listId, listName);
-    if (error != null && isCurrent()) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+        .exportList(listId, listName, shareOrigin: origin);
+    if (error != null && isCurrent() && origin() != null) {
+      messenger.showSnackBar(SnackBar(content: Text('common.error'.tr())));
     }
   }
 
@@ -183,16 +186,18 @@ class ListsScreen extends ConsumerWidget {
     String listName,
   ) async {
     final isCurrent = _captureListSession(context, ref);
+    final origin = captureShareOrigin(context);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref
         .read(listActionsProvider.notifier)
-        .generateAndShareLink(listId, listName);
-    if (result.isFailure && isCurrent()) {
+        .generateAndShareLink(listId, listName, shareOrigin: origin);
+    if (result.isFailure && isCurrent() && origin() != null) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            result.exceptionOrNull?.message ??
-                'lists.share_link_error_fallback'.tr(),
+            result.exceptionOrNull is NetworkException
+                ? result.exceptionOrNull!.message
+                : 'lists.share_link_error_fallback'.tr(),
           ),
         ),
       );
@@ -287,6 +292,7 @@ class ListsScreen extends ConsumerWidget {
 
 class _ListCard extends StatelessWidget {
   const _ListCard({
+    super.key,
     required this.list,
     required this.accentColor,
     required this.onTap,
@@ -300,8 +306,8 @@ class _ListCard extends StatelessWidget {
   final Color accentColor;
   final VoidCallback onTap;
   final VoidCallback onRename;
-  final VoidCallback onExport;
-  final VoidCallback onShare;
+  final ValueChanged<BuildContext> onExport;
+  final ValueChanged<BuildContext> onShare;
   final VoidCallback onDelete;
 
   @override
@@ -351,44 +357,46 @@ class _ListCard extends StatelessWidget {
               ),
             ),
             // Kebab menu
-            PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert, color: faint, size: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+            Builder(
+              builder: (trigger) => PopupMenuButton<String>(
+                icon: Icon(Icons.more_vert, color: faint, size: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                itemBuilder: (ctx) => [
+                  _menuItem(
+                    ctx,
+                    'rename',
+                    Icons.edit_outlined,
+                    'lists.menu_rename'.tr(),
+                  ),
+                  _menuItem(
+                    ctx,
+                    'export',
+                    Icons.ios_share_outlined,
+                    'lists.menu_export'.tr(),
+                  ),
+                  _menuItem(
+                    ctx,
+                    'share',
+                    Icons.link_outlined,
+                    'lists.menu_share_link'.tr(),
+                  ),
+                  _menuItem(
+                    ctx,
+                    'delete',
+                    Icons.delete_outline,
+                    'lists.menu_delete'.tr(),
+                    isDestructive: true,
+                  ),
+                ],
+                onSelected: (v) {
+                  if (v == 'rename') onRename();
+                  if (v == 'export') onExport(trigger);
+                  if (v == 'share') onShare(trigger);
+                  if (v == 'delete') onDelete();
+                },
               ),
-              itemBuilder: (ctx) => [
-                _menuItem(
-                  ctx,
-                  'rename',
-                  Icons.edit_outlined,
-                  'lists.menu_rename'.tr(),
-                ),
-                _menuItem(
-                  ctx,
-                  'export',
-                  Icons.ios_share_outlined,
-                  'lists.menu_export'.tr(),
-                ),
-                _menuItem(
-                  ctx,
-                  'share',
-                  Icons.link_outlined,
-                  'lists.menu_share_link'.tr(),
-                ),
-                _menuItem(
-                  ctx,
-                  'delete',
-                  Icons.delete_outline,
-                  'lists.menu_delete'.tr(),
-                  isDestructive: true,
-                ),
-              ],
-              onSelected: (v) {
-                if (v == 'rename') onRename();
-                if (v == 'export') onExport();
-                if (v == 'share') onShare();
-                if (v == 'delete') onDelete();
-              },
             ),
           ],
         ),

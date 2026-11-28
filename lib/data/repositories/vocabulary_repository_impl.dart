@@ -127,22 +127,12 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     // Deleting a list frees a quota slot but the user LOSES its mastery
     // (product decision 2026-07-04): soft-delete the words so they vanish
     // from smart lists, and delete their progress rows outright.
-    final concepts = await _conceptDao.getConceptsByList(list.id);
-    final conceptIds = concepts.map((c) => c.id).toList();
-    final variantIds = await _database.progressDao.getVariantIdsForConcepts(
-      conceptIds,
+    await _database.progressDao.deleteProgressForList(
+      userId: _userId,
+      listId: listId,
     );
     await _listDao.softDelete(list.id);
-    for (final id in conceptIds) {
-      await _conceptDao.softDelete(id);
-    }
-    for (final id in variantIds) {
-      await _conceptDao.softDeleteVariant(id);
-    }
-    await _database.progressDao.deleteProgressForVariants(
-      userId: _userId,
-      variantIds: variantIds,
-    );
+    await _conceptDao.softDeleteListContents(list.id);
   });
 
   @override
@@ -511,11 +501,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     try {
       return await _database.transaction(() async {
         final listRow = await _requireList(listId);
-        final concepts = await _conceptDao.getConceptsByList(listRow.id);
+        final words = await _conceptDao.getListWordsForExport(
+          listId,
+          ownerId: _userId,
+        );
         final conceptsJson = <Map<String, dynamic>>[];
 
-        for (final c in concepts) {
-          final variants = await _conceptDao.getVariantsByConcept(c.id);
+        for (final (concept: c, :variants) in words) {
           conceptsJson.add({
             'category': c.category,
             'notes': c.notes,

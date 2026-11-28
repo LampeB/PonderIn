@@ -48,6 +48,15 @@ livraison et les validations qui manquent sont dans
 
 ## Flux mains-libres
 
+Les clips du catalogue exigent depuis la migration 027 une attestation liée
+à l'identifiant et à la version physique Storage. Les objets et manifestes
+historiques restent conservés mais ne sont pas adoptés sans preuve d'upload.
+Le cache seed v3 écarte les anciens fichiers v2 ; le téléchargement vérifie la
+version attestée et la transmet en `cacheNonce`. Sans cette preuve, le quiz
+garde la synthèse de l'appareil. Aucun appel payant ne répare automatiquement
+un ancien objet présent. Voir l'ordre d'installation et les limites des
+anciens clients/CDN dans [le contrat fournisseur](runbooks/provider-budget.md).
+
 ```text
 audio du prompt → vérification des moteurs → compte à rebours → signal d'ouverture → microphone → hypothèses STT
 → validation contrainte → feedback audio → carte suivante
@@ -151,6 +160,18 @@ interruptions techniques. Une partielle non validée suivie d'`error_3` ne
 devient pas une mauvaise réponse après fermeture. Les fins ordinaires et
 `error_no_match` gardent leur comportement ; une partielle valide peut gagner
 en vocabulaire, tandis qu'une partielle seule ne note pas la grammaire.
+Le pont iOS transmet le code Speech natif : 1110 conserve le sens
+`error_no_match` (y compris le silence), distinct d'une interruption technique.
+En mains libres, cette absence de correspondance peut relancer l'écoute sans
+notation, uniquement après la libération identifiée du micro précédent.
+Dans la reprise des cartes reportées, l'en-tête mains libres affiche leur
+position et leur nombre réels, comme Voix/Écrire ; il n'annonce pas « dernière
+carte » dès la première reprise. Le nombre de cartes planifiées utilisé au
+bilan n'est pas gonflé et Passer n'enregistre toujours aucune note.
+Le rapprochement phonétique de vocabulaire français utilise seulement des
+codes non vides des deux côtés. Deux mots dont l'encodage est vide ne
+constituent pas une correspondance sonore ; l'identité orthographique et les
+véritables rapprochements informatifs conservent leur comportement.
 Les lectures du quiz, y compris le premier prompt facultatif d'un nouveau
 quiz, consultent aussi les contrôleurs micro déjà instanciés. Elles rejoignent
 un arrêt en attente et ne démarrent pas si une capture possède encore le

@@ -66,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
       });
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -178,6 +178,14 @@ class AppDatabase extends _$AppDatabase {
       }
       // Older histories only have an instant, without the original civil day.
       if (from < 14) await m.createTable(quizStudyDaysTable);
+      if (from < 15) {
+        await _createIndexes();
+        // These older flags-only indexes are covered by the pending indexes.
+        await customStatement('DROP INDEX IF EXISTS idx_progress_unsynced');
+        await customStatement(
+          'DROP INDEX IF EXISTS idx_review_events_unsynced',
+        );
+      }
     },
   );
 
@@ -195,15 +203,32 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_progress_user_next ON variant_progress(user_id, next_review)',
     );
     await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_progress_unsynced ON variant_progress(is_synced)',
-    );
-    await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_sessions_user '
       'ON quiz_sessions(user_id, completed_at)',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_review_events_user '
       'ON review_events(user_id, created_at)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_lists_pending '
+      'ON vocabulary_lists(is_synced, owner_id, id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_concepts_pending '
+      'ON concepts(is_synced, list_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_variants_pending '
+      'ON word_variants(is_synced, concept_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_progress_pending '
+      'ON variant_progress(is_synced, user_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_review_events_pending '
+      'ON review_events(is_synced, user_id)',
     );
   }
 

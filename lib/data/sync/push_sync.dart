@@ -184,6 +184,9 @@ class PushSync {
 
   Future<(List<VariantProgressTableData>, List<ReviewEventsTableData>)>
   _pendingReviews() => _listDao.transaction(() async {
+    final progress = await _progressDao.getUnsyncedProgress(userId: _userId);
+    final events = await _reviewEventDao.getUnsynced(userId: _userId);
+    if (progress.isEmpty && events.isEmpty) return (progress, events);
     final heldLists = (await _listDao.heldStarterDrafts(
       ownerId: _userId,
     )).map((list) => list.id).toSet();
@@ -193,8 +196,6 @@ class PushSync {
       }
     }
     final heldVariants = await _conceptDao.getVariantIdsByLists(heldLists);
-    final progress = await _progressDao.getUnsyncedProgress(userId: _userId);
-    final events = await _reviewEventDao.getUnsynced(userId: _userId);
     return (
       [
         for (final row in progress)

@@ -14,12 +14,14 @@ class V3StudyScaffold extends StatelessWidget {
     required this.child,
     super.key,
     this.footer,
+    this.counterOverride,
   });
 
   final int remaining;
   final VoidCallback onQuit;
   final Widget child;
   final Widget? footer;
+  final String? counterOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +44,13 @@ class V3StudyScaffold extends StatelessWidget {
                     ),
                     Expanded(
                       child: Center(
-                        child: V3StackCounter(remaining: remaining),
+                        child: counterOverride == null
+                            ? V3StackCounter(remaining: remaining)
+                            : Text(
+                                counterOverride!,
+                                style: V3Text.body(14, color: foreground),
+                                textAlign: TextAlign.center,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 48),

@@ -24,12 +24,6 @@ typedef _LessonCounts = ({int read, int remaining, int total});
 class V3HomeScreen extends ConsumerWidget {
   const V3HomeScreen({super.key});
 
-  static const _pairs = <(String, String)>[
-    ('fr', 'ko'),
-    ('en', 'ko'),
-    ('ko', 'fr'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pair = ref.watch(defaultPairProvider);
@@ -129,7 +123,7 @@ class V3HomeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            for (final pair in _pairs) ...[
+            for (final pair in guidedLearningPairs) ...[
               _PairOption(
                 pair: pair,
                 selected: pair == active,
@@ -651,7 +645,7 @@ class _PathEntry extends StatelessWidget {
               onTap: () {
                 Navigator.pop(sheetContext);
                 firstList == null
-                    ? context.go('/lists')
+                    ? context.push('/lists')
                     : context.push('/lists/${firstList!.id}');
               },
             ),

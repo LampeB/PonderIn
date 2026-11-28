@@ -236,6 +236,136 @@ void main() {
     return container;
   }
 
+  test(
+    'a 34000-concept list loads a bounded playable deck and progress',
+    () async {
+      final container = liveQuizContainer();
+      final vocab = container.read(vocabularyRepositoryProvider);
+      final progress = container.read(progressRepositoryProvider);
+      final list = (await vocab.createList(
+        name: 'Large imported vocabulary',
+      )).valueOrNull!;
+      const cards = 34000;
+      await db.transaction(() async {
+        await db.customStatement(
+          '''
+        WITH RECURSIVE ids(n) AS (
+          VALUES(0) UNION ALL SELECT n+1 FROM ids WHERE n+1 < $cards
+        )
+        INSERT INTO concepts(id, list_id, is_deleted, created_at, updated_at)
+        SELECT 'concept-' || n, ?, n=1, unixepoch(), unixepoch() FROM ids
+      ''',
+          [list.id],
+        );
+        await db.customStatement(
+          '''
+        INSERT INTO word_variants
+          (id, concept_id, word, lang_code, is_primary, is_deleted, created_at, updated_at)
+        SELECT 'fr-' || id, id, 'mot ' || id, 'fr', 1, 0, unixepoch(), unixepoch()
+        FROM concepts WHERE list_id = ?
+        UNION ALL
+        SELECT 'ko-' || id, id,
+          CASE WHEN id = 'concept-0' THEN char(9, 32, 160) ELSE '단어 ' || id END,
+          'ko', 1, id = 'concept-2', unixepoch(), unixepoch()
+        FROM concepts WHERE list_id = ?
+      ''',
+          [list.id, list.id],
+        );
+        await db.customStatement('''
+        INSERT INTO word_variants(id, concept_id, word, lang_code, audio_path, created_at, updated_at)
+        VALUES('ko-secondary', 'concept-0', '남은 단어', 'ko', 'secondary.mp3', unixepoch(), unixepoch())
+      ''');
+        await db.customStatement(
+          '''
+        INSERT INTO variant_progress
+          (id, user_id, variant_id, direction, state, next_review, scheduled_days, created_at, updated_at)
+        SELECT 'p-' || id, 'u', 'fr-' || id, 'fr>ko', 'review',
+          CASE id
+            WHEN 'concept-0' THEN NULL
+            WHEN 'concept-4' THEN unixepoch() - 3600
+            ELSE 4102444800 + CAST(substr(id, 9) AS INTEGER)
+          END,
+          CASE id WHEN 'concept-4' THEN 21 ELSE 1 END, unixepoch(), unixepoch()
+        FROM concepts WHERE list_id = ? AND id <> 'concept-3'
+      ''',
+          [list.id],
+        );
+        await db.customStatement('''
+        INSERT INTO variant_progress(id, user_id, variant_id, direction, created_at, updated_at)
+        VALUES('other-progress', 'other', 'fr-concept-3', 'fr>ko', unixepoch(), unixepoch())
+      ''');
+      });
+
+      final availability = quizAvailabilityProvider((
+        source: QuizSource.list,
+        pair: ('fr', 'ko'),
+        direction: QuizDirectionChoice.frToKo,
+        listId: list.id,
+      ));
+      expect(await container.read(availability.future), cards - 2);
+      final quiz = container.listen(_quiz, (_, _) {});
+      addTearDown(quiz.close);
+      await container
+          .read(_quiz.notifier)
+          .loadCards(
+            QuizArgs(
+              listId: list.id,
+              mode: QuizMode.typing,
+              direction: QuizDirectionChoice.frToKo,
+              cardLimit: 20,
+              distinctCardsOnly: true,
+            ),
+          );
+      expect(quiz.read().errorMessage, isNull);
+      final deck = quiz.read().cards;
+      expect(deck.map((card) => card.progress.variantId), [
+        'fr-concept-0',
+        'fr-concept-4',
+        'fr-concept-3',
+        for (var i = 5; i < 22; i++) 'fr-concept-$i',
+      ]);
+      expect(deck.first.answerWords, ['남은 단어']);
+      expect(deck.first.answerAudioPath, 'secondary.mp3');
+      expect(deck[2].progress.state, CardState.newCard);
+      expect((await progress.getListStats(list.id)).valueOrNull, {
+        'total': cards - 1,
+        'mastered': 1,
+        'known': cards - 2,
+        'due': 2,
+      });
+      expect((await progress.resetProgress(list.id)).isSuccess, isTrue);
+      expect(await db.progressDao.getById('p-concept-33999'), isNull);
+      expect(await db.progressDao.getById('other-progress'), isNotNull);
+      expect((await vocab.deleteList(list.id)).isSuccess, isTrue);
+      final lastVariant = (await db.conceptDao.getVariantById(
+        'fr-concept-33999',
+      ))!;
+      expect(lastVariant.isDeleted, isTrue);
+      expect(lastVariant.isSynced, isFalse);
+
+      await db.vocabularyListDao.rememberSharedImport(
+        lastVariant.id,
+        lastVariant,
+      );
+      expect(await db.progressDao.getById('p-concept-1'), isNotNull);
+      await db.transaction(() async {
+        final deleted = (await db.vocabularyListDao.getById(list.id))!;
+        await db.vocabularyListDao.acknowledge(deleted);
+        await db.conceptDao.tombstoneListContents(list.id, 'u');
+      });
+      expect(await db.progressDao.getById('p-concept-1'), isNull);
+      expect(await db.progressDao.getById('other-progress'), isNotNull);
+      expect(
+        (await db.conceptDao.getVariantById(lastVariant.id))!.isSynced,
+        isTrue,
+      );
+      expect(
+        await db.vocabularyListDao.getSharedImportBase(lastVariant.id),
+        isNull,
+      );
+    },
+  );
+
   test('a changed ordered pair invalidates a pending list selection', () async {
     final container = liveQuizContainer();
     final repo = container.read(vocabularyRepositoryProvider);

@@ -105,7 +105,7 @@ jobs:
           done
           psql -v ON_ERROR_STOP=1 -f supabase/tests/audio_storage_before_activation.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/audio_storage_write_boundaries.sql
-          for migration in 008_e2e_reset 009_e2e_scenario_accounts 010_provider_quota_buckets 011_sync_identity 012_security_boundaries 013_e2e_isolation 014_vocabulary_tombstones 015_vocabulary_owner_namespace 016_vocabulary_write_order 017_vocabulary_pull_catchup 018_vocabulary_progress_boundaries 019_challenge_list_boundaries 020_vocabulary_physical_purges 021_friendship_consent 022_study_days 023_purge_catalog_identity 024_vocabulary_content_visibility 025_patrol_upgrade_readiness 026_seed_audio_generation add_subscription_type; do
+          for migration in 008_e2e_reset 009_e2e_scenario_accounts 010_provider_quota_buckets 011_sync_identity 012_security_boundaries 013_e2e_isolation 014_vocabulary_tombstones 015_vocabulary_owner_namespace 016_vocabulary_write_order 017_vocabulary_pull_catchup 018_vocabulary_progress_boundaries 019_challenge_list_boundaries 020_vocabulary_physical_purges 021_friendship_consent 022_study_days 023_purge_catalog_identity 024_vocabulary_content_visibility 025_patrol_upgrade_readiness 026_seed_audio_generation 027_seed_audio_provenance add_subscription_type; do
             psql -v ON_ERROR_STOP=1 -f "supabase/migrations/${migration}.sql"
             case "$migration" in
               009_*|01[2-9]_*|02[0-2]_*) psql -v ON_ERROR_STOP=1 -f supabase/tests/e2e_reset_before_activation.sql ;;
@@ -118,7 +118,7 @@ jobs:
               021_*) psql -v ON_ERROR_STOP=1 -f supabase/tests/study_days_before_upgrade.sql ;;
             esac
           done
-          for test in provider_quota security_boundaries review_event_privileges audio_storage_write_boundaries reset_e2e_account e2e_scenario_accounts e2e_isolation vocabulary_tombstones vocabulary_owner_namespace vocabulary_write_order vocabulary_pull_catchup vocabulary_progress_boundaries challenge_list_boundaries vocabulary_physical_purges friendship_consent study_days vocabulary_purge_catalog_identity; do
+          for test in provider_quota security_boundaries review_event_privileges audio_storage_write_boundaries reset_e2e_account e2e_scenario_accounts e2e_isolation vocabulary_tombstones vocabulary_owner_namespace vocabulary_write_order vocabulary_pull_catchup vocabulary_progress_boundaries challenge_list_boundaries vocabulary_physical_purges friendship_consent study_days vocabulary_purge_catalog_identity seed_audio_provenance; do
             if [[ "$test" == vocabulary_purge_catalog_identity ]]; then
               psql -XqAt -v ON_ERROR_STOP=1 -f "supabase/tests/${test}.sql" |
                 python3 -c 'import json, pathlib, sys; expected = json.loads(pathlib.Path("test/fixtures/starter_catalog_purge.json").read_text(encoding="utf-8")); sys.exit(0 if json.load(sys.stdin) == expected else "PostgreSQL catalogue purge payload differs from the Flutter fixture")'
@@ -135,7 +135,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c 'GRANT ALL ON public.review_events TO authenticated'
           psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/017_vocabulary_pull_catchup_round13.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/vocabulary_upgrade_017_setup.sql
-          for upgrade in 018_vocabulary_progress_boundaries 019_challenge_list_boundaries 020_vocabulary_physical_purges 021_friendship_consent 022_study_days 023_purge_catalog_identity 024_vocabulary_content_visibility 025_patrol_upgrade_readiness 026_seed_audio_generation add_subscription_type; do
+          for upgrade in 018_vocabulary_progress_boundaries 019_challenge_list_boundaries 020_vocabulary_physical_purges 021_friendship_consent 022_study_days 023_purge_catalog_identity 024_vocabulary_content_visibility 025_patrol_upgrade_readiness 026_seed_audio_generation 027_seed_audio_provenance add_subscription_type; do
             psql -v ON_ERROR_STOP=1 -f "supabase/migrations/${upgrade}.sql"
           done
           psql -v ON_ERROR_STOP=1 -f supabase/tests/vocabulary_upgrade_017_assert.sql
@@ -148,6 +148,7 @@ jobs:
             export PGDATABASE="ponderin_upgrade_${historical}_test"
             if [[ "$historical" == 012 ]]; then
               psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/90a8298/012_security_boundaries.sql
+              psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_audio_legacy_012_setup.sql
               for pending in 013_e2e_isolation 014_vocabulary_tombstones 015_vocabulary_owner_namespace; do
                 psql -v ON_ERROR_STOP=1 -f "supabase/migrations/${pending}.sql"
               done
@@ -155,13 +156,31 @@ jobs:
               psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/90a8298/015_vocabulary_owner_namespace.sql
             fi
             psql -v ON_ERROR_STOP=1 -c 'REVOKE EXECUTE ON FUNCTION public.reset_e2e_account(text) FROM PUBLIC, anon, authenticated'
-            for pending in 016_vocabulary_write_order 017_vocabulary_pull_catchup 018_vocabulary_progress_boundaries 019_challenge_list_boundaries 020_vocabulary_physical_purges 021_friendship_consent 022_study_days 023_purge_catalog_identity 024_vocabulary_content_visibility 025_patrol_upgrade_readiness 026_seed_audio_generation add_subscription_type; do
+            for pending in 016_vocabulary_write_order 017_vocabulary_pull_catchup 018_vocabulary_progress_boundaries 019_challenge_list_boundaries 020_vocabulary_physical_purges 021_friendship_consent 022_study_days 023_purge_catalog_identity 024_vocabulary_content_visibility 025_patrol_upgrade_readiness 026_seed_audio_generation 027_seed_audio_provenance add_subscription_type; do
               psql -v ON_ERROR_STOP=1 -f "supabase/migrations/${pending}.sql"
+              if [[ "$historical" == 012 && "$pending" == 026_seed_audio_generation ]]; then
+                psql -v ON_ERROR_STOP=1 -f supabase/tests/audio_storage_v2_preflight.sql
+              fi
             done
+            if [[ "$historical" == 012 ]]; then
+              psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_audio_legacy_012_assert.sql
+            fi
             for suite in audio_storage_write_boundaries review_event_privileges e2e_isolation; do
               psql -v ON_ERROR_STOP=1 -f "supabase/tests/${suite}.sql"
             done
           done
+
+          export PGDATABASE=ponderin_activation_bundle_test
+          psql -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE ponderin_activation_bundle_test TEMPLATE template0'
+          # Roles already exist in this cluster. The generated activation needs
+          # the same pre-existing migrations as the operator's runbook.
+          sed '/^CREATE ROLE /d' supabase/tests/security_bootstrap.sql | psql -v ON_ERROR_STOP=1
+          for baseline in 000_complete_setup 004_generic_language_pairs 005_list_origin 006_variant_examples_and_seed_ids 007_audio_storage 010_provider_quota_buckets 011_sync_identity add_subscription_type; do
+            psql -v ON_ERROR_STOP=1 -f "supabase/migrations/${baseline}.sql"
+          done
+          python3 tool/e2e/build_activation.py | psql -v ON_ERROR_STOP=1
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/e2e_isolation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_audio_provenance.sql
 
   android-build:
     name: PR / Android native build

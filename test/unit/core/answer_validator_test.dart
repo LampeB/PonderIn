@@ -146,6 +146,28 @@ void main() {
 
   group('phonetic pass (field bug 2026-07-10 — whisper garbles sounds)', () {
     for (final spoken in [false, true]) {
+      test('empty French phonetic codes yield no credit, spoken=$spoken', () {
+        for (final (given, expected, directScore) in [
+          ('des', 'est', 0.5),
+          ('est', 'des', 0.5),
+          ('chat', 'est', 0.0),
+          ('est', 'chat', 0.0),
+        ]) {
+          final result = validate(given, [expected], driving: spoken);
+          expect(result.isCorrect, isFalse, reason: '$given → $expected');
+          expect(result.score, directScore);
+        }
+        expect(
+          validate('est', ['est'], driving: spoken).type,
+          ValidationResultType.exact,
+        );
+        final phonetic = validate('mauvé', ['mauvais'], driving: spoken);
+        expect(phonetic.isCorrect, isTrue);
+        expect(phonetic.type, ValidationResultType.acceptable);
+      });
+    }
+
+    for (final spoken in [false, true]) {
       test('English cat and cap stay distinct (spoken: $spoken)', () {
         expect(
           validate('cap', ['cat'], langCode: 'en', driving: spoken).isCorrect,

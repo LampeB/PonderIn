@@ -3,11 +3,28 @@ BEGIN;
 INSERT INTO storage.buckets(id,name,public) VALUES ('other','other',false);
 SET LOCAL ROLE service_role;
 INSERT INTO storage.objects(bucket_id,name) VALUES
- ('vocab-audio','seed/v1/en/published.mp3'),
  ('vocab-audio','users/00000000-0000-0000-0000-000000000001/own.mp3');
-DO $$ BEGIN
-  IF to_regclass('public.published_audio_assets') IS NOT NULL THEN
-    INSERT INTO public.published_audio_assets(path) VALUES ('seed/v1/en/published.mp3');
+DO $$
+DECLARE
+  seed_path text := 'seed/v1/fr/' || encode(sha256(convert_to('v1|fr|salut', 'UTF8')), 'hex') || '.mp3';
+  lease uuid;
+BEGIN
+  IF to_regprocedure('public.publish_seed_audio_asset(text)') IS NOT NULL THEN
+    lease := public.acquire_seed_audio_generation(seed_path);
+    IF public.prepare_seed_audio_upload(seed_path, lease) IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'Could not prepare the published fixture';
+    END IF;
+    INSERT INTO storage.objects(bucket_id, name, version, user_metadata)
+      VALUES ('vocab-audio', seed_path, gen_random_uuid()::text,
+              jsonb_build_object('seed_upload_token', lease));
+    IF public.publish_seed_audio_asset(seed_path) IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'Could not attest the published fixture';
+    END IF;
+  ELSE
+    INSERT INTO storage.objects(bucket_id, name) VALUES ('vocab-audio', seed_path);
+    IF to_regclass('public.published_audio_assets') IS NOT NULL THEN
+      INSERT INTO public.published_audio_assets(path) VALUES (seed_path);
+    END IF;
   END IF;
 END $$;
 RESET ROLE;
@@ -40,7 +57,8 @@ END $$;
 
 DO $$ BEGIN
   IF (SELECT count(*) FROM storage.objects WHERE bucket_id='vocab-audio' AND name IN (
-    'seed/v1/en/published.mp3','users/00000000-0000-0000-0000-000000000001/own.mp3')) <> 2 THEN
+    'seed/v1/fr/' || encode(sha256(convert_to('v1|fr|salut', 'UTF8')), 'hex') || '.mp3',
+    'users/00000000-0000-0000-0000-000000000001/own.mp3')) <> 2 THEN
     RAISE EXCEPTION 'Client writes changed a published or owner-readable audio object';
   END IF;
 END $$;

@@ -98,6 +98,7 @@ abstract final class WidgetKeys {
   static const listDetailAddWord = 'list_detail.add_word'; // bottom add bar
   static const listDetailHandsFree = 'list_detail.hands_free';
   static const listDetailMenu = 'list_detail.menu'; // ⋮ menu
+  static const listDetailConfigure = 'list_detail.configure';
   static const listDetailEditItem = 'list_detail.menu.edit'; // → edit mode
   static const listDetailAiSuggestItem = 'list_detail.menu.ai_suggest';
   static const listDetailAiAddSelected = 'list_detail.ai.add_selected';

@@ -150,13 +150,12 @@ Deno.serve(async (req) => {
         : "Assistant unavailable",
     }, { status });
   }
-  const anthropic = new Anthropic({
-    apiKey: Deno.env.get("ANTHROPIC_API_KEY"),
-    timeout: 60_000,
-    maxRetries: 0,
-  });
-
   try {
+    const anthropic = new Anthropic({
+      apiKey: Deno.env.get("ANTHROPIC_API_KEY"),
+      timeout: 60_000,
+      maxRetries: 0,
+    });
     if (mode === "translate") {
       const { word, sourceLang, targetLang, theme, existingWords } = body;
       const msg = await anthropic.messages.create({

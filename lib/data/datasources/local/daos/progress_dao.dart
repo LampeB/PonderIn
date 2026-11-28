@@ -12,6 +12,13 @@ part 'progress_dao.g.dart';
 
 enum SmartQuizPool { due, inProgress }
 
+enum _ListQuizPool { due, newCards, scheduled }
+
+typedef ListQuizCardRow = ({
+  String variantId,
+  VariantProgressTableData? progress,
+});
+
 // String.trim() uses the Unicode White_Space property plus the BOM. SQLite's
 // default trim only strips ASCII spaces, so supply the quiz validator's set.
 const _quizWhitespace =
@@ -261,30 +268,6 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     return controller.stream.distinct();
   }
 
-  Future<List<VariantProgressTableData>> getDue({
-    required String userId,
-    required String direction,
-    required List<String> variantIds,
-    int limit = 20,
-  }) {
-    final now = DateTime.now();
-    return (select(variantProgressTable)
-          ..where(
-            (t) =>
-                t.userId.equals(userId) &
-                t.direction.equals(direction) &
-                t.variantId.isIn(variantIds) &
-                (t.nextReview.isNull() |
-                    t.nextReview.isSmallerOrEqualValue(now)),
-          )
-          ..orderBy([
-            (t) => OrderingTerm.asc(t.nextReview),
-            (t) => OrderingTerm.asc(t.reps),
-          ])
-          ..limit(limit))
-        .get();
-  }
-
   Future<List<VariantProgressTableData>> getDueAcrossLists({
     required String userId,
     required QuizDirection direction,
@@ -406,23 +389,91 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  Future<List<String>> getPlayableListVariantIds({
+  /// Fill only the requested places, in one content and progression snapshot.
+  Future<List<ListQuizCardRow>> getListQuizCards({
     required String userId,
     required String listId,
     required QuizDirection direction,
     String? langA,
     String? langB,
-  }) {
-    final id = wordVariantsTable.id;
-    final query = _listCards(
-      userId: userId,
-      listId: listId,
-      directions: [direction],
-      langA: langA,
-      langB: langB,
-    )..addColumns([id]);
-    return query.map((row) => row.read(id)!).get();
-  }
+    required DateTime now,
+    required int limit,
+    required bool includeScheduled,
+  }) => transaction(() async {
+    if (limit < 0) throw ArgumentError.value(limit, 'limit');
+    if (limit == 0) return const [];
+    final progress = variantProgressTable;
+    final variant = wordVariantsTable;
+    final match =
+        progress.variantId.equalsExp(variant.id) &
+        progress.userId.equals(userId) &
+        progress.direction.equals(direction.name);
+
+    Future<List<ListQuizCardRow>> load(_ListQuizPool pool, int remaining) {
+      final (predicate, orderBy) = switch (pool) {
+        _ListQuizPool.due => (
+          progress.nextReview.isNull() |
+              progress.nextReview.isSmallerOrEqualValue(now),
+          [
+            OrderingTerm.asc(progress.nextReview),
+            OrderingTerm.asc(progress.reps),
+            OrderingTerm.asc(progress.rowId),
+          ],
+        ),
+        _ListQuizPool.newCards => (
+          progress.id.isNull(),
+          [
+            OrderingTerm.asc(db.conceptsTable.rowId),
+            OrderingTerm.asc(variant.rowId),
+          ],
+        ),
+        _ListQuizPool.scheduled => (
+          progress.nextReview.isBiggerThanValue(now),
+          [
+            OrderingTerm.asc(progress.nextReview),
+            OrderingTerm.asc(progress.rowId),
+          ],
+        ),
+      };
+      final query =
+          _listCards(
+              userId: userId,
+              listId: listId,
+              directions: [direction],
+              langA: langA,
+              langB: langB,
+              progressJoin: pool == _ListQuizPool.newCards
+                  ? leftOuterJoin(progress, match, useColumns: false)
+                  : innerJoin(progress, match, useColumns: true),
+            )
+            ..where(predicate)
+            ..orderBy(orderBy)
+            ..limit(remaining)
+            ..addColumns([variant.id]);
+      return query
+          .map(
+            (row) => (
+              variantId: row.read(variant.id)!,
+              progress: pool == _ListQuizPool.newCards
+                  ? null
+                  : row.readTable(progress),
+            ),
+          )
+          .get();
+    }
+
+    final selected = await load(_ListQuizPool.due, limit);
+    if (selected.length == limit) return selected;
+    selected.addAll(
+      await load(_ListQuizPool.newCards, limit - selected.length),
+    );
+    if (selected.length < limit && (includeScheduled || selected.isEmpty)) {
+      selected.addAll(
+        await load(_ListQuizPool.scheduled, limit - selected.length),
+      );
+    }
+    return selected;
+  });
 
   Stream<int> watchListQuizCardCount({
     required String userId,
@@ -448,6 +499,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     required List<QuizDirection> directions,
     String? langA,
     String? langB,
+    Join? progressJoin,
   }) {
     final resolved = db.vocabularyListDao.starterIdExpression(
       StarterAliasKind.list,
@@ -458,7 +510,9 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       const Constant(false),
       (any, direction) => any | _playableDirection(direction),
     );
-    return selectOnly(wordVariantsTable).join(_contentJoins())..where(
+    return selectOnly(
+      wordVariantsTable,
+    ).join([..._contentJoins(), ?progressJoin])..where(
       db.vocabularyListsTable.id.equalsExp(resolved) &
           _liveContent(userId, langA: langA, langB: langB) &
           playable,
@@ -609,81 +663,101 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     variantProgressTable,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<List<String>> getExistingVariantIds({
+  Future<Map<String, int>> getListStats({
     required String userId,
-    required String direction,
-    required List<String> variantIds,
+    required String listId,
+    required DateTime now,
   }) {
-    return (selectOnly(variantProgressTable)
-          ..addColumns([variantProgressTable.variantId])
-          ..where(
-            variantProgressTable.userId.equals(userId) &
-                variantProgressTable.direction.equals(direction) &
-                variantProgressTable.variantId.isIn(variantIds),
-          ))
-        .map((row) => row.read(variantProgressTable.variantId)!)
-        .get();
-  }
-
-  /// Returns ALL progress rows for the given variants (ignores nextReview date).
-  /// Used as fallback when no cards are currently due — enables early review.
-  Future<List<VariantProgressTableData>> getScheduledByVariants({
-    required String userId,
-    required String direction,
-    required List<String> variantIds,
-    required int limit,
-  }) {
-    return (select(variantProgressTable)
-          ..where(
-            (t) =>
-                t.userId.equals(userId) &
-                t.direction.equals(direction) &
-                t.variantId.isIn(variantIds),
-          )
-          ..orderBy([(t) => OrderingTerm.asc(t.nextReview)])
-          ..limit(limit))
-        .get();
-  }
-
-  /// Progress rows (paired with their concept id) for every live variant of
-  /// the given concepts — the raw material for per-list stats. Aggregation
-  /// happens in the repository (lists are small; no SQL group-by needed).
-  Future<List<({String conceptId, VariantProgressTableData progress})>>
-  getProgressForConcepts({
-    required String userId,
-    required List<String> conceptIds,
-  }) {
+    final concepts = db.conceptsTable;
+    final lists = db.vocabularyListsTable;
+    final variants = wordVariantsTable;
+    final progress = variantProgressTable;
+    final resolved = db.vocabularyListDao.starterIdExpression(
+      StarterAliasKind.list,
+      userId,
+      listId,
+    );
+    final counts = {
+      'total': concepts.id.count(distinct: true),
+      'mastered': concepts.id.count(
+        distinct: true,
+        filter:
+            progress.state.equals('review') &
+            progress.scheduledDays.isBiggerOrEqualValue(kMasteryThresholdDays),
+      ),
+      'known': concepts.id.count(
+        distinct: true,
+        filter: progress.state.equals('learning').not(),
+      ),
+      'due': concepts.id.count(
+        distinct: true,
+        filter:
+            progress.id.isNotNull() &
+            (progress.nextReview.isNull() |
+                progress.nextReview.isSmallerOrEqualValue(now)),
+      ),
+    };
     final query =
-        select(variantProgressTable).join([
-          innerJoin(
-            wordVariantsTable,
-            wordVariantsTable.id.equalsExp(variantProgressTable.variantId),
-          ),
-        ])..where(
-          variantProgressTable.userId.equals(userId) &
-              wordVariantsTable.isDeleted.equals(false) &
-              wordVariantsTable.conceptId.isIn(conceptIds),
-        );
+        selectOnly(concepts).join([
+            innerJoin(
+              lists,
+              lists.id.equalsExp(concepts.listId),
+              useColumns: false,
+            ),
+            leftOuterJoin(
+              variants,
+              variants.conceptId.equalsExp(concepts.id) &
+                  variants.isDeleted.equals(false),
+              useColumns: false,
+            ),
+            leftOuterJoin(
+              progress,
+              progress.variantId.equalsExp(variants.id) &
+                  progress.userId.equals(userId),
+              useColumns: false,
+            ),
+          ])
+          ..where(
+            lists.id.equalsExp(resolved) &
+                lists.ownerId.equals(userId) &
+                lists.isDeleted.equals(false) &
+                concepts.isDeleted.equals(false),
+          )
+          ..addColumns(counts.values);
     return query
         .map(
-          (row) => (
-            conceptId: row.readTable(wordVariantsTable).conceptId,
-            progress: row.readTable(variantProgressTable),
-          ),
+          (row) => counts.map((key, count) => MapEntry(key, row.read(count)!)),
         )
-        .get();
+        .getSingle();
   }
 
-  /// All live variant ids belonging to the given concepts (any language).
-  Future<List<String>> getVariantIdsForConcepts(List<String> conceptIds) =>
-      (selectOnly(wordVariantsTable)
-            ..addColumns([wordVariantsTable.id])
-            ..where(
-              wordVariantsTable.conceptId.isIn(conceptIds) &
-                  wordVariantsTable.isDeleted.equals(false),
-            ))
-          .map((row) => row.read(wordVariantsTable.id)!)
-          .get();
+  Future<int> deleteProgressForList({
+    required String userId,
+    required String listId,
+    bool includeDeleted = false,
+  }) {
+    final variants = wordVariantsTable;
+    final lists = db.vocabularyListsTable;
+    // Canonical tombstones already name the stored list, including old
+    // identities. Learner-facing resets can start from a saved alias.
+    final resolved = includeDeleted
+        ? Variable(listId)
+        : db.vocabularyListDao.starterIdExpression(
+            StarterAliasKind.list,
+            userId,
+            listId,
+          );
+    final candidates = selectOnly(variants).join(_contentJoins())
+      ..addColumns([variants.id])
+      ..where(lists.id.equalsExp(resolved));
+    candidates.where(
+      includeDeleted ? lists.ownerId.equals(userId) : _liveContent(userId),
+    );
+    return (delete(variantProgressTable)..where(
+          (p) => p.userId.equals(userId) & p.variantId.isInQuery(candidates),
+        ))
+        .go();
+  }
 
   /// Deletes this user's progress for the given variants — the "reset list
   /// progress" action. Rows are deleted (not zeroed) so the words become

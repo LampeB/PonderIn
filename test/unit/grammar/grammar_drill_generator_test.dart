@@ -3,9 +3,11 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
 import 'package:vocab_kr/core/grammar/grammar_language_module.dart';
 import 'package:vocab_kr/core/grammar/latin/latin_grammar_modules.dart';
+import 'package:vocab_kr/core/utils/answer_validator.dart';
 import 'package:vocab_kr/domain/entities/grammar_rule.dart';
 
 /// Stage-2 drill generation: exercises are built at runtime from the rule +
@@ -79,6 +81,37 @@ void main() {
     for (final e in exercises) {
       expect(e.promptKey, 'grammar.drill.particle_variant');
       expect(e.promptParams['hint'], 'grammar.hint.${e.variantKey}');
+    }
+  });
+
+  test('topic drills grade both canonical spellings of 밥 with batchim', () {
+    final topic = rule('particule-theme');
+    final vector = topic.testVectors.singleWhere(
+      (vector) => vector.input == '밥',
+    );
+    for (final input in [vector.input, unorm.nfd(vector.input)]) {
+      final exercise = generator.generate(topic, [
+        DrillWord(word: input, category: 'nom'),
+      ], count: 1).single;
+      expect(exercise.expected, '밥은');
+      for (final spoken in [false, true]) {
+        for (final (answer, correct) in [
+          (vector.expected, true),
+          (unorm.nfd(vector.expected), true),
+          ('밥는', false),
+        ]) {
+          expect(
+            AnswerValidator.validate(
+              userAnswer: spoken ? '$answer.' : answer,
+              acceptedAnswers: exercise.accepted,
+              langCode: 'ko',
+              isDrivingMode: spoken,
+              preserveGrammar: true,
+            ).isCorrect,
+            correct,
+          );
+        }
+      }
     }
   });
 

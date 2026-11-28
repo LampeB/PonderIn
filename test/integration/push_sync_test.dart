@@ -3,7 +3,8 @@ import 'dart:async';
 import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +34,32 @@ import '../helpers/fake_remote.dart';
 /// Outbound sync: the isSynced flags are the queue. Rows written while the
 /// backend is down get pushed by the next drain, marked synced, and never
 /// pushed again; per-row failures stay queued for the next drain.
+
+class _OutboxPlans extends QueryInterceptor {
+  final plans = <String, List<String>>{};
+  bool recording = false;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (recording) {
+      final plan = await executor.runSelect(
+        'EXPLAIN QUERY PLAN $statement',
+        args,
+      );
+      plans[statement] = [for (final row in plan) row['detail'] as String];
+    }
+    return super.runSelect(executor, statement, args);
+  }
+
+  String planFor(String tableOrClause) => plans.entries
+      .firstWhere((query) => query.key.contains(tableOrClause))
+      .value
+      .join('\n');
+}
 
 /// Records every push; can fail everything or a specific table.
 class _RecordingRemote extends FakeRemote {
@@ -153,6 +180,144 @@ enum _ShareOutcome {
 }
 
 void main() {
+  for (final upgrade in [false, true]) {
+    test(
+      'outbox starts from pending indexes with 100000 events, upgrade=$upgrade',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'ponderin-outbox-',
+        );
+        addTearDown(() => directory.delete(recursive: true));
+        final file = File('${directory.path}/outbox.sqlite');
+        final prior = AppDatabase.forTesting(NativeDatabase(file));
+        const user = 'owner';
+        await prior.transaction(() async {
+          await prior.customStatement(
+            '''
+          INSERT INTO vocabulary_lists(id, owner_id, name, is_synced, created_at, updated_at)
+          VALUES('owned', ?, 'Large acknowledged list', 1, unixepoch(), unixepoch())
+        ''',
+            [user],
+          );
+          await prior.customStatement('''
+          WITH RECURSIVE ids(n) AS (
+            VALUES(0) UNION ALL SELECT n+1 FROM ids WHERE n < 11999
+          )
+          INSERT INTO concepts(id, list_id, is_synced, created_at, updated_at)
+          SELECT 'c' || n, 'owned', 1, unixepoch(), unixepoch() FROM ids
+        ''');
+          await prior.customStatement('''
+          INSERT INTO word_variants(id, concept_id, word, lang_code, is_synced, created_at, updated_at)
+          SELECT 'v-' || id, id, 'mot ' || id, 'fr', 1, unixepoch(), unixepoch() FROM concepts
+        ''');
+          await prior.customStatement(
+            '''
+          WITH RECURSIVE ids(n) AS (
+            VALUES(0) UNION ALL SELECT n+1 FROM ids WHERE n < 99999
+          )
+          INSERT INTO review_events
+            (id, user_id, variant_id, direction, list_id, mode, correct, rating, created_at, is_synced)
+          SELECT 'review-' || n, ?, 'v-c0', 'fr>ko', 'owned', 'flashcard', 1,
+            'good', unixepoch(), n <> 99999 FROM ids
+        ''',
+            [user],
+          );
+          await prior.customStatement('''
+          INSERT INTO review_events
+            (id, user_id, variant_id, direction, mode, correct, rating, created_at)
+          VALUES('other-review', 'another-owner', 'v-c0', 'fr>ko', 'typing', 1, 'good', unixepoch())
+        ''');
+          if (upgrade) {
+            for (final index in [
+              'lists',
+              'concepts',
+              'variants',
+              'progress',
+              'review_events',
+            ]) {
+              await prior.customStatement('DROP INDEX idx_${index}_pending');
+            }
+            await prior.customStatement(
+              'CREATE INDEX idx_progress_unsynced ON variant_progress(is_synced)',
+            );
+            await prior.customStatement(
+              'CREATE INDEX idx_review_events_unsynced ON review_events(is_synced)',
+            );
+            await prior.customStatement('PRAGMA user_version = 14');
+          }
+        });
+        await prior.close();
+
+        final probe = _OutboxPlans();
+        final database = AppDatabase.forTesting(
+          NativeDatabase(file).interceptWith(probe),
+        );
+        addTearDown(database.close);
+        final remote = _RecordingRemote();
+        final outbox = PushSync(
+          database.vocabularyListDao,
+          database.conceptDao,
+          database.progressDao,
+          database.reviewEventDao,
+          remote,
+          userId: user,
+        );
+        expect(
+          (await database.customSelect('PRAGMA user_version').getSingle())
+              .read<int>('user_version'),
+          15,
+        );
+        final eventIndexes = await database
+            .customSelect("PRAGMA index_list('review_events')")
+            .get();
+        expect(
+          eventIndexes.map((index) => index.read<String>('name')),
+          containsAll(['idx_review_events_user', 'idx_review_events_pending']),
+        );
+        expect(
+          eventIndexes.map((index) => index.read<String>('name')),
+          isNot(contains('idx_review_events_unsynced')),
+        );
+
+        probe.recording = true;
+        expect(await outbox.pushAll(), 1);
+        probe.recording = false;
+        expect(remote.pushedLists, isEmpty);
+        expect(remote.pushedConcepts, isEmpty);
+        expect(remote.pushedVariants, isEmpty);
+        expect(remote.pushedEvents.map((row) => row['id']), ['review-99999']);
+        expect(
+          (await database.reviewEventDao.getById('review-99999'))!.isSynced,
+          isTrue,
+        );
+        expect(
+          (await database.reviewEventDao.getById('other-review'))!.isSynced,
+          isFalse,
+        );
+
+        final vocabulary = probe.planFor('ORDER BY list_rowid');
+        for (final index in [
+          'idx_lists_pending',
+          'idx_concepts_pending',
+          'idx_variants_pending',
+        ]) {
+          expect(vocabulary, contains(index));
+        }
+        expect(vocabulary, isNot(contains('CORRELATED')));
+        final eventPlan = probe.planFor('FROM "review_events" WHERE');
+        expect(
+          eventPlan,
+          contains('idx_review_events_pending (is_synced=? AND user_id=?)'),
+        );
+        final progressPlan = probe.planFor('FROM "variant_progress" WHERE');
+        expect(
+          progressPlan,
+          contains('idx_progress_pending (is_synced=? AND user_id=?)'),
+        );
+      },
+    );
+  }
+
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late _RecordingRemote remote;
@@ -237,7 +402,11 @@ void main() {
 
         final sharing = container
             .read(listActionsProvider.notifier)
-            .generateAndShareLink(list.id, list.name);
+            .generateAndShareLink(
+              list.id,
+              list.name,
+              shareOrigin: () => const Rect.fromLTWH(10, 20, 30, 40),
+            );
         try {
           final publication = await submitted.future.timeout(
             const Duration(seconds: 2),
@@ -285,6 +454,10 @@ void main() {
             expect(call.arguments, {
               'text': 'vocabkr://import?token=${row.shareToken}',
               'subject': '${list.name} — Ponderin',
+              'originX': 10.0,
+              'originY': 20.0,
+              'originWidth': 30.0,
+              'originHeight': 40.0,
             });
           case _ShareOutcome.switchedAccount:
           case _ShareOutcome.signedBackIn:
@@ -326,7 +499,11 @@ void main() {
 
         final exporting = container
             .read(listActionsProvider.notifier)
-            .exportList(list.id, list.name);
+            .exportList(
+              list.id,
+              list.name,
+              shareOrigin: () => const Rect.fromLTWH(10, 20, 30, 40),
+            );
         try {
           await pathProvider.requested.future.timeout(
             const Duration(seconds: 2),
@@ -343,6 +520,8 @@ void main() {
         } else {
           expect(result, isNull);
           expect(calls.single.method, 'shareFiles');
+          expect(calls.single.arguments, containsPair('originWidth', 30.0));
+          expect(calls.single.arguments, containsPair('originHeight', 40.0));
           final paths = (calls.single.arguments as Map)['paths'] as List;
           final payload = jsonDecode(
             await File(paths.single as String).readAsString(),

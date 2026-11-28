@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:vocab_kr/core/errors/app_exception.dart';
@@ -8,6 +9,7 @@ import 'package:vocab_kr/data/datasources/remote/auth_remote_datasource.dart';
 import 'package:vocab_kr/data/repositories/auth_repository_impl.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
+import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 
 sb.User _user({
   String id = 'u1',
@@ -31,12 +33,14 @@ class _FakeAuthRemote implements AuthRemote {
     this.upsertResult,
     this.usernameExists = false,
     this.signsInOnSignUp = true,
+    this.events,
   }) : signInResult = signInResult ?? const Failure(AuthException('bad login')),
        signUpResult =
            signUpResult ?? const Failure(AuthException('bad sign up'));
 
   @override
   sb.User? currentUser;
+  final StreamController<sb.AuthState>? events;
   Result<sb.User> signInResult;
   Result<sb.User> signUpResult;
   Result<Map<String, dynamic>?> profileResult;
@@ -55,7 +59,8 @@ class _FakeAuthRemote implements AuthRemote {
   final streakUpdates = <(String, DateTime)>[];
 
   @override
-  Stream<sb.AuthState> get authStateChanges => const Stream.empty();
+  Stream<sb.AuthState> get authStateChanges =>
+      events?.stream ?? const Stream.empty();
 
   @override
   Future<bool> checkUsernameExists(String username) async => usernameExists;
@@ -78,7 +83,15 @@ class _FakeAuthRemote implements AuthRemote {
   @override
   Future<Result<sb.User>> signInWithEmail(String email, String password) async {
     signInCalls++;
-    if (signInResult.valueOrNull case final user?) currentUser = user;
+    if (signInResult.valueOrNull case final user?) {
+      currentUser = user;
+      events?.add(
+        sb.AuthState(
+          sb.AuthChangeEvent.signedIn,
+          sb.Session(accessToken: 'fixture', tokenType: 'bearer', user: user),
+        ),
+      );
+    }
     return signInResult;
   }
 
@@ -128,6 +141,128 @@ class _FakeAuthRemote implements AuthRemote {
 
 void main() {
   group('AuthRepositoryImpl', () {
+    test(
+      'sign-in shares its initial profile read and an explicit refresh wins',
+      () async {
+        final events = StreamController<sb.AuthState>.broadcast(sync: true);
+        addTearDown(events.close);
+        final first = Completer<Result<Map<String, dynamic>?>>();
+        final latest = Completer<Result<Map<String, dynamic>?>>();
+        final requested = Completer<void>();
+        final remote = _FakeAuthRemote(
+          events: events,
+          signInResult: Success(_user()),
+        );
+        remote.readProfile = (_) {
+          if (remote.profileReads.length == 1) {
+            requested.complete();
+            return first.future;
+          }
+          return latest.future;
+        };
+        final repo = AuthRepositoryImpl(remote);
+        final providers = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(providers.dispose);
+        await providers.read(authStateProvider.future);
+        final auth = providers.read(authStateProvider.notifier);
+        final signIn = auth.signIn('learner@example.com', 'password');
+        await requested.future;
+        await Future<void>.delayed(Duration.zero);
+        expect(providers.read(currentUserProvider)?.id, 'u1');
+        expect(remote.profileReads, ['u1']);
+
+        final refresh = auth.reloadProfile();
+        latest.complete(
+          const Success({'username': 'fresh', 'current_streak': 9}),
+        );
+        await refresh;
+        first.complete(const Success({'username': 'old', 'current_streak': 2}));
+        await signIn;
+
+        expect(remote.profileReads, ['u1', 'u1']);
+        expect(providers.read(currentUserProvider)?.currentStreak, 9);
+        expect(repo.currentUser?.currentStreak, 9);
+        expect(auth.useLocalSession()?.currentStreak, 9);
+        remote.readProfile = (_) async => const Failure(NetworkException());
+        await auth.reloadProfile();
+        expect(providers.read(currentUserProvider)?.currentStreak, 9);
+        expect(repo.currentUser?.currentStreak, 9);
+      },
+    );
+
+    test(
+      'a user update supersedes the pending token refresh profile',
+      () async {
+        final events = StreamController<sb.AuthState>.broadcast(sync: true);
+        addTearDown(events.close);
+        final oldProfile = Completer<Result<Map<String, dynamic>?>>();
+        final remote = _FakeAuthRemote(
+          events: events,
+          profileResult: const Success({'current_streak': 6}),
+        )..currentUser = _user();
+        final user = remote.currentUser!;
+        final repo = AuthRepositoryImpl(remote);
+        final providers = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(providers.dispose);
+        expect(
+          (await providers.read(authStateProvider.future))?.currentStreak,
+          6,
+        );
+
+        remote.readProfile = (_) => oldProfile.future;
+        events.add(
+          sb.AuthState(
+            sb.AuthChangeEvent.tokenRefreshed,
+            sb.Session(
+              accessToken: 'refreshed',
+              tokenType: 'bearer',
+              user: user,
+            ),
+          ),
+        );
+        expect(remote.profileReads, ['u1', 'u1']);
+
+        remote.readProfile = (_) async => const Success({'current_streak': 9});
+        events.add(
+          sb.AuthState(
+            sb.AuthChangeEvent.userUpdated,
+            sb.Session(accessToken: 'updated', tokenType: 'bearer', user: user),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(providers.read(currentUserProvider)?.currentStreak, 9);
+
+        oldProfile.complete(const Success({'current_streak': 7}));
+        await Future<void>.delayed(Duration.zero);
+        expect(remote.profileReads, ['u1', 'u1', 'u1']);
+        expect(providers.read(currentUserProvider)?.currentStreak, 9);
+        expect(repo.currentUser?.currentStreak, 9);
+      },
+    );
+
+    test('an older read cannot revert a saved profile or repair it', () async {
+      final reply = Completer<Result<Map<String, dynamic>?>>();
+      final remote =
+          _FakeAuthRemote(
+              upsertResult: const Success({'display_name': 'Saved'}),
+            )
+            ..currentUser = _user()
+            ..readProfile = (_) => reply.future;
+      final repo = AuthRepositoryImpl(remote);
+      final stale = repo.reloadProfile();
+      expect(
+        (await repo.updateProfile(displayName: 'Saved')).isSuccess,
+        isTrue,
+      );
+      reply.complete(const Success(null));
+      expect((await stale).valueOrNull?.displayName, 'Saved');
+      expect(remote.profileCreates, isEmpty);
+      expect(repo.currentUser?.displayName, 'Saved');
+    });
     test(
       'sign-in maps the server profile onto the authenticated user',
       () async {

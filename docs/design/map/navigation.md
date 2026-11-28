@@ -54,6 +54,10 @@
   onglet par défaut — probablement la même racine que le ticket Notion
   « Bug: system back exits the app from pushed routes » (routes
   poussées de façon incohérente), à vérifier ensemble côté code
+- Depuis « Mon parcours » sur le plateau, Créer une liste et Mes listes
+  ouvrent la bibliothèque sur cette pile contextuelle, y compris lorsque la
+  lecture locale des listes a échoué. Le retour revient au plateau. Le choix
+  d'un onglet global conserve sa sémantique de changement d'onglet.
 
 ## Décidé (utilisateur, 2026-09-11) — transition de navigation « plonger »
 - Ouvrir une destination depuis une tuile, une ligne ou un contrôle donne

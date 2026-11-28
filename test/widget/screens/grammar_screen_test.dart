@@ -13,6 +13,7 @@ import 'package:vocab_kr/domain/entities/grammar_rule.dart';
 import 'package:vocab_kr/data/seed/seed_catalog.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/screens/grammar/grammar_screen.dart';
+import 'package:vocab_kr/presentation/screens/grammar/grammar_lesson_screen.dart';
 import '../../helpers/pump_screen.dart';
 
 /// Grammar hub: every lesson with its unlock/mastery progress — locked rules
@@ -62,13 +63,16 @@ void main() {
             for (final list in catalog.lists) list.id: list.nameKey,
           },
         ),
+        grammarRulesProvider.overrideWith(
+          (ref, lang) async => statuses.map((s) => s.rule).toList(),
+        ),
       ],
       routes: [
         GoRoute(
           path: '/grammar/:ruleId',
           builder: (_, state) {
             navigatedTo = state.uri.toString();
-            return const Scaffold(body: SizedBox());
+            return GrammarLessonScreen(ruleId: state.pathParameters['ruleId']!);
           },
         ),
       ],
@@ -187,25 +191,54 @@ void main() {
     expect(navigatedTo, '/grammar/r2');
   });
 
-  testWidgets('a mastered rule shows the badge and no start button', (
-    tester,
-  ) async {
-    await pump(tester, [
-      RuleStatus(
-        rule: _rule('r3', 'La négation'),
-        availability: RuleAvailability.mastered,
-        missingLists: const [],
-        enoughWords: true,
-        correct: 10,
-      ),
-    ]);
+  testWidgets(
+    'a mastered rule keeps its reader, example popup and contextual Back',
+    (tester) async {
+      final raw = (await tester.runAsync(
+        () => rootBundle.loadString('assets/seed/grammar/ko/rules.json'),
+      ))!;
+      final actual = GrammarRule.fromJson(
+        ((jsonDecode(raw) as Map<String, dynamic>)['rules'] as List).first
+            as Map<String, dynamic>,
+      );
+      await pump(tester, [
+        RuleStatus(
+          rule: actual,
+          availability: RuleAvailability.mastered,
+          missingLists: const [],
+          enoughWords: true,
+          correct: 10,
+        ),
+      ]);
 
-    expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
-    expect(
-      find.byKey(ValueKey(WidgetKeys.grammarRuleOpenLesson('r3'))),
-      findsNothing,
-    );
-  });
+      expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
+      expect(
+        find.byKey(ValueKey(WidgetKeys.grammarRuleOpenLesson(actual.id))),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(ValueKey(WidgetKeys.grammarRuleOpenLesson(actual.id))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(GrammarLessonScreen), findsOneWidget);
+      final example = find.text(actual.workedExamples.first.target);
+      await tester.ensureVisible(example);
+      await tester.tap(example);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      await tester.tap(find.text('common.close'.tr()));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.grammarLessonPractice)),
+        findsOneWidget,
+      );
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(GrammarScreen), findsOneWidget);
+      expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
+    },
+  );
 
   group('RuleStatus.unlockFraction (unlock math)', () {
     test('no prerequisites → already 1.0', () {

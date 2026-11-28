@@ -1,4 +1,4 @@
--- Disposable database only, after production migrations including 012.
+-- Disposable database only, after production migrations including 027.
 BEGIN;
 INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('00000000-0000-0000-0000-000000000001','security_a@example.invalid','{"username":"security_a"}'),
@@ -17,10 +17,26 @@ INSERT INTO storage.buckets(id,name,public) VALUES ('other','other',false);
 INSERT INTO storage.objects(bucket_id,name) VALUES
  ('vocab-audio','users/00000000-0000-0000-0000-000000000001/private.mp3'),
  ('vocab-audio','users/00000000-0000-0000-0000-000000000002/own.mp3'),
- ('vocab-audio','seed/v1/en/published.mp3'),
  ('vocab-audio','seed/v1/en/legacy-private.mp3'),
  ('other','unrelated.mp3');
-INSERT INTO public.published_audio_assets VALUES ('seed/v1/en/published.mp3');
+DO $$
+DECLARE
+  asset_path text := 'seed/v1/fr/' || encode(sha256(convert_to('v1|fr|bonjour', 'UTF8')), 'hex') || '.mp3';
+  lease uuid;
+BEGIN
+  SET LOCAL ROLE service_role;
+  lease := public.acquire_seed_audio_generation(asset_path);
+  IF public.prepare_seed_audio_upload(asset_path, lease) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Publisher could not prepare a receipt for bonjour';
+  END IF;
+  INSERT INTO storage.objects(bucket_id, name, version, user_metadata)
+    VALUES ('vocab-audio', asset_path, gen_random_uuid()::text,
+            jsonb_build_object('seed_upload_token', lease));
+  IF public.publish_seed_audio_asset(asset_path) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Publisher could not verify bonjour upload';
+  END IF;
+END $$;
+RESET ROLE;
 SET LOCAL ROLE anon;
 DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='vocab-audio') THEN
@@ -45,7 +61,8 @@ DO $$ DECLARE changed integer; BEGIN
     RAISE EXCEPTION 'Forged variant path permits private audio theft';
   END IF;
   IF (SELECT count(*) FROM storage.objects WHERE bucket_id='vocab-audio' AND
-      name IN ('users/00000000-0000-0000-0000-000000000002/own.mp3','seed/v1/en/published.mp3')) <> 2 THEN
+      name IN ('users/00000000-0000-0000-0000-000000000002/own.mp3',
+        'seed/v1/fr/' || encode(sha256(convert_to('v1|fr|bonjour', 'UTF8')), 'hex') || '.mp3')) <> 2 THEN
     RAISE EXCEPTION 'Own/published audio inaccessible';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='other') THEN

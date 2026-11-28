@@ -122,16 +122,24 @@ Relire le diff du verrou et repasser le script sans projet avant de commiter.
   `tool/generate_seed_audio.mjs` envoie cette clé uniquement à l'origine HTTPS
   configurée du projet et refuse les redirections.
   [Authentification des routes administrateur Supabase](https://supabase.com/kb/troubleshooting/auth-error-401-unauthorized_missing_api_key-on-admin-endpoints-ac2afd).
-  La lecture partagée exige aussi une entrée dans `published_audio_assets`,
-  écrite uniquement par ce publieur. Après migration, republier le catalogue
-  pour établir ce manifeste : les anciens objets sous `seed/` non attestés
-  cessent d'être publics, y compris ceux qui auraient contenu un texte privé.
+  La lecture partagée exige une entrée de `published_audio_assets` attestée
+  par l'identifiant **et la version physique** de l'objet Storage. La migration
+  [027](../../supabase/migrations/027_seed_audio_provenance.sql) conserve les
+  anciens objets et lignes de manifeste mais ne leur attribue aucune preuve.
+  Ils restent illisibles : republier un chemin présent ne suffit plus à le
+  déclarer sûr. Leur éventuelle restauration exige une intervention opérateur
+  délibérée sur des données approuvées, sans rendu payant automatique.
   Le publieur utilise le même contrôle de présence Storage que le
   provisionnement utilisateur. Une absence explicitement confirmée par
   `NoSuchKey` permet le rendu ; une panne, un refus ou un `404` non qualifié
   marque l'entrée du lot en échec, sans rendu payant ni publication de manifeste.
-  Les autres entrées du lot peuvent avancer. Un objet présent est attesté
-  dans le manifeste sans être régénéré.
+  Les autres entrées du lot peuvent avancer. Un objet présent sans preuve
+  échoue avant tout appel payant. Pour un objet absent, le publieur conserve
+  un reçu privé lié au bail imprévisible avant l'upload immuable ; Storage
+  enregistre le même reçu dans les métadonnées de cet upload. Une RPC serveur
+  rapproche cette preuve et l'objet réel avant d'attester sa version. Un
+  upload dont l'ACK a été perdu est ainsi récupérable, même après expiration
+  du bail ; un ancien objet non vérifié n'est jamais adopté.
   La migration 026 ajoute `acquire_seed_audio_generation`, réservée au rôle
   serveur et aux chemins canoniques du catalogue. Elle partage le registre
   atomique des réservations de 90 secondes sans ouvrir le namespace utilisateur.
@@ -145,7 +153,16 @@ Relire le diff du verrou et repasser le script sans projet avant de commiter.
   audios publiés du catalogue restent lisibles aux utilisateurs authentifiés.
   Sur l'appareil, les accès aux clips privés vérifient également le propriétaire
   avant de consulter le disque ou les téléchargements en cours. Les noms du
-  cache écartent les anciens fichiers créés avant le manifeste de publication.
+  cache seed **v3** écartent aussi les fichiers v2 avec empreinte valide. Un
+  téléchargement seed exige une version attestée du manifeste et la transmet
+  dans `cacheNonce` ; un serveur sans 027 laisse le repli TTS de l'appareil.
+  Le cache privé conserve sa version et sa garde de propriétaire. Installer
+  **027 avant l'Edge corrigé** : l'ancien Edge perd l'écriture directe du
+  manifeste, et le nouveau dépend des RPC de preuve. Les clients encore en
+  v2 et les anciennes copies CDN demandent une validation distincte avant
+  diffusion ; aucun déploiement ou purge CDN n'est effectué par cette revue.
+  [Métadonnées atomiques de l'upload Storage](https://github.com/supabase/storage/blob/master/src/storage/uploader.ts) ·
+  [Comportement du cache CDN](https://supabase.com/docs/guides/storage/cdn/smart-cdn).
 - `review_events` limite les lectures, insertions, mises à jour et suppressions
   au propriétaire. Les rôles client n'ont aucun privilège de troncature.
 

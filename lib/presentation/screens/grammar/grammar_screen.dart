@@ -181,20 +181,16 @@ class _RuleCard extends StatelessWidget {
               fraction: (status.correct / ruleMasteryTarget).clamp(0.0, 1.0),
               color: mastered ? AppColors.teal : AppColors.clay,
             ),
-            if (!mastered) ...[
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  key: ValueKey(
-                    WidgetKeys.grammarRuleOpenLesson(status.rule.id),
-                  ),
-                  onPressed: () => context.push('/grammar/${status.rule.id}'),
-                  icon: const Icon(Icons.menu_book_rounded, size: 18),
-                  label: Text('grammar.open_lesson'.tr()),
-                ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                key: ValueKey(WidgetKeys.grammarRuleOpenLesson(status.rule.id)),
+                onPressed: () => context.push('/grammar/${status.rule.id}'),
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: Text('grammar.open_lesson'.tr()),
               ),
-            ],
+            ),
           ],
         ],
       ),

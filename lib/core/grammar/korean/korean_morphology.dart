@@ -1,3 +1,5 @@
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 /// Pure Korean morphology — the algorithmic heart of the Korean grammar
 /// module. Everything here is jamo arithmetic on Hangul syllables; no data
 /// files, no plugins. Lexical irregularity (ㄷ/ㅂ-class verbs etc.) is a
@@ -20,7 +22,11 @@ abstract final class KoreanMorphology {
   }
 
   /// Whether the word's final syllable has a final consonant (batchim).
-  static bool hasBatchim(String word) {
+  static bool hasBatchim(String word) =>
+      _composedWordHasBatchim(unorm.nfc(word));
+
+  static bool _composedWordHasBatchim(String word) {
+    if (word.isEmpty) return false;
     final ch = word[word.length - 1];
     if (!isSyllable(ch)) return false;
     return (ch.codeUnitAt(0) - _base) % _finalsCount != 0;
@@ -50,13 +56,14 @@ abstract final class KoreanMorphology {
     required String afterConsonant,
     required String afterVowel,
   }) {
+    word = unorm.nfc(word);
     if (afterConsonant == '이' && afterVowel == '가') {
       // Subject forms contract only for these standalone pronouns.
       const subjects = {'저': '제가', '나': '내가', '너': '네가', '누구': '누가'};
       final subject = subjects[word];
       if (subject != null) return subject;
     }
-    return word + (hasBatchim(word) ? afterConsonant : afterVowel);
+    return word + (_composedWordHasBatchim(word) ? afterConsonant : afterVowel);
   }
 
   /// Present polite (아요/어요) from the dictionary form (…다).
@@ -70,6 +77,7 @@ abstract final class KoreanMorphology {
     String dictionaryForm, {
     Map<String, String> irregulars = const {},
   }) {
+    dictionaryForm = unorm.nfc(dictionaryForm);
     final override = irregulars[dictionaryForm];
     if (override != null) return override;
 
@@ -133,6 +141,7 @@ abstract final class KoreanMorphology {
     Map<String, String> irregulars = const {},
     Map<String, String> conjugationIrregulars = const {},
   }) {
+    dictionaryForm = unorm.nfc(dictionaryForm);
     final override = irregulars[dictionaryForm];
     if (override != null) return override;
 

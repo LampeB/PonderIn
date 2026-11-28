@@ -7,16 +7,20 @@ function expect(value: unknown, message: string): asserts value {
 type StorageReply = { status: number; body?: object } | Error;
 
 class PublisherServer {
-  presence: StorageReply = { status: 200 };
+  presence: StorageReply = { status: 404, body: { code: "NoSuchKey" } };
   infoCalls = 0;
   uploads = 0;
   manifests = 0;
   rendered: string[] = [];
-  objects = new Set<string>();
+  objects = new Map<string, { token?: string }>();
+  receipts = new Map<string, string>();
+  proven = new Set<string>();
   activeLeases = new Map<string, string>();
   leaseCalls = 0;
   releases = 0;
   beforeAcquire = (_path: string): void => {};
+  beforeUpload = (_path: string): void => {};
+  afterUpload = (): void => {};
   synthesize = (
     _text: string,
     _signal?: AbortSignal | null,
@@ -48,7 +52,7 @@ class PublisherServer {
       this.leaseCalls++;
       this.beforeAcquire(p_path);
       if (this.activeLeases.has(p_path)) return Response.json(null);
-      const token = `seed-lease-${this.leaseCalls}`;
+      const token = crypto.randomUUID();
       this.activeLeases.set(p_path, token);
       return Response.json(token);
     }
@@ -62,6 +66,13 @@ class PublisherServer {
       this.releases++;
       return Response.json(null);
     }
+    if (url.pathname === "/rest/v1/rpc/prepare_seed_audio_upload") {
+      const { p_path, p_token } = JSON.parse(String(init?.body));
+      expect(this.activeLeases.get(p_path) === p_token, "Wrong receipt owner");
+      if (this.objects.has(p_path)) return Response.json(false);
+      this.receipts.set(p_path, p_token);
+      return Response.json(true);
+    }
     if (
       url.pathname.startsWith("/storage/v1/object/vocab-audio/") &&
       method === "POST"
@@ -71,18 +82,35 @@ class PublisherServer {
         "Publisher upload must remain immutable",
       );
       const path = url.pathname.split("/object/vocab-audio/")[1];
+      const metadata = new Headers(init?.headers).get("x-metadata");
+      expect(metadata, "Pinned Storage SDK omitted binary upload metadata");
+      const token = JSON.parse(atob(metadata)).seed_upload_token;
+      expect(
+        typeof token === "string" && this.receipts.get(path) === token,
+        "Storage metadata does not match the receipt saved before upload",
+      );
+      this.beforeUpload(path);
       if (this.objects.has(path)) {
         return Response.json({ message: "The resource already exists" }, {
           status: 409,
         });
       }
-      this.objects.add(path);
+      this.objects.set(path, { token });
       this.uploads++;
+      this.afterUpload();
       return Response.json({ Key: url.pathname });
     }
-    if (url.pathname === "/rest/v1/published_audio_assets") {
+    if (url.pathname === "/rest/v1/rpc/publish_seed_audio_asset") {
+      const { p_path } = JSON.parse(String(init?.body));
+      if (this.proven.has(p_path)) return Response.json(true);
+      const token = this.objects.get(p_path)?.token;
+      if (!token || this.receipts.get(p_path) !== token) {
+        return Response.json(false);
+      }
+      this.proven.add(p_path);
+      this.receipts.delete(p_path);
       this.manifests++;
-      return new Response(null, { status: 201 });
+      return Response.json(true);
     }
     throw new Error(`Unexpected publisher request: ${method} ${url}`);
   };
@@ -162,17 +190,18 @@ for (
     }));
 }
 
-Deno.test("seed publisher republishes an existing object's manifest without rendering", () =>
+Deno.test("an existing historical Storage object without a private receipt fails closed", () =>
   withPublisher(async (server) => {
+    server.presence = { status: 200 };
     const result = await publish();
     expect(
-      result.existing === 1 && result.failed.length === 0,
-      "Existing object lost",
+      result.existing === 0 && result.failed.join() === "fr:provenance",
+      "Unproven object reported as published",
     );
     expect(
-      server.manifests === 1 && server.uploads === 0 &&
-        server.rendered.length === 0,
-      "Existing immutable audio was regenerated",
+      server.manifests === 0 && server.uploads === 0 &&
+        server.rendered.length === 0 && server.leaseCalls === 0,
+      "Existing unproven audio was attested or regenerated",
     );
   }));
 
@@ -269,16 +298,57 @@ Deno.test("presence is rechecked under the acquired lease before rendering", () 
   withPublisher(async (server) => {
     server.presence = { status: 404, body: { code: "NoSuchKey" } };
     server.beforeAcquire = (path) => {
-      server.objects.add(path);
+      server.objects.set(path, { token: crypto.randomUUID() });
     };
     const result = await publish();
     expect(
-      result.existing === 1 && result.generated === 0,
-      "Completed racing publication was missed",
+      result.existing === 0 && result.failed.join() === "fr:provenance",
+      "Racing unproven object was published",
     );
     expect(
       server.rendered.length === 0 && server.releases === 1,
       "Cache recheck charged or leaked ownership",
+    );
+  }));
+
+Deno.test("a Storage conflict is not authority to publish a different upload", () =>
+  withPublisher(async (server) => {
+    server.beforeUpload = (path) => {
+      server.objects.set(path, { token: crypto.randomUUID() });
+    };
+    const result = await publish();
+    const retry = await publish();
+    expect(
+      result.failed.join() === "fr:provenance" &&
+        retry.failed.join() === "fr:provenance",
+      "Unexpected object was attested on conflict or retry",
+    );
+    expect(
+      server.rendered.length === 1 && server.manifests === 0 &&
+        server.uploads === 0,
+      "Retry rendered over an unproven object",
+    );
+  }));
+
+Deno.test("an immutable upload committed without ACK is published on retry", () =>
+  withPublisher(async (server) => {
+    const cancelled = new AbortController();
+    server.afterUpload = () => {
+      cancelled.abort(new DOMException("Lost upload ACK", "TimeoutError"));
+      throw cancelled.signal.reason;
+    };
+    const failed = await publish(["bonjour"], () => cancelled.signal);
+    expect(
+      failed.failed.length === 1 && server.activeLeases.size === 1 &&
+        server.manifests === 0 && server.uploads === 1,
+      "Upload was not left for durable verification",
+    );
+    const result = await publish();
+    expect(
+      result.existing === 1 && result.failed.length === 0 &&
+        server.rendered.length === 1 &&
+        server.proven.size === 1 && server.receipts.size === 0,
+      "Retry did not attest the real upload without rendering again",
     );
   }));
 

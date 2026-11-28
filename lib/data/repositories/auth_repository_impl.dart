@@ -6,12 +6,14 @@ import '../../core/errors/failure.dart';
 import '../../core/errors/app_exception.dart';
 import '../datasources/remote/auth_remote_datasource.dart';
 
-class AuthRepositoryImpl implements AuthRepository {
+class AuthRepositoryImpl implements AuthRepository, AuthProfileHydrator {
   AuthRepositoryImpl(this._remote);
   final AuthRemote _remote;
 
   String? _accountId;
   int _accountRevision = 0;
+  int _profileRevision = 0;
+  Future<Result<AppUser>>? _profileRead;
   AppUser? _lastProfile;
 
   static const _inactiveAccount = Failure<AppUser>(
@@ -20,22 +22,46 @@ class AuthRepositoryImpl implements AuthRepository {
 
   sb.User? get _activeUser {
     final user = _remote.currentUser;
-    if (user?.id != _accountId) {
-      _accountId = user?.id;
-      ++_accountRevision;
-      _lastProfile = null;
-    }
+    _observeAccount(user?.id);
     return user;
+  }
+
+  void _observeAccount(String? id) {
+    if (id == _accountId) return;
+    _accountId = id;
+    _resetProfile();
+  }
+
+  void _resetProfile() {
+    ++_accountRevision;
+    _lastProfile = null;
+    _profileRead = null;
   }
 
   bool _isActive(sb.User user, int revision) =>
       _activeUser?.id == user.id && _accountRevision == revision;
 
   @override
-  Stream<AppUser?> get authStateChanges => _remote.authStateChanges.map(
-    (state) =>
-        state.session?.user != null ? _mapUser(state.session!.user) : null,
-  );
+  Stream<AppUser?> get authStateChanges =>
+      profileSessionChanges.map((change) => change.user);
+
+  @override
+  Stream<({AppUser? user, bool refreshProfile})> get profileSessionChanges =>
+      _remote.authStateChanges.map((state) {
+        final user = state.event == sb.AuthChangeEvent.signedOut
+            ? null
+            : state.session?.user;
+        _observeAccount(user?.id);
+        return (
+          user: user == null ? null : _mapUser(user),
+          refreshProfile: switch (state.event) {
+            sb.AuthChangeEvent.initialSession ||
+            sb.AuthChangeEvent.signedIn ||
+            sb.AuthChangeEvent.signedOut => false,
+            _ => true,
+          },
+        );
+      });
 
   @override
   AppUser? get currentUser {
@@ -97,7 +123,7 @@ class AuthRepositoryImpl implements AuthRepository {
     String? fallbackUsername,
   }) async {
     final revision = _accountRevision;
-    final result = await _loadProfile(user, fallbackUsername: fallbackUsername);
+    final result = await _hydrate(user, fallbackUsername: fallbackUsername);
     if (!_isActive(user, revision)) return _inactiveAccount;
     // Valid credentials establish a local session even if the profile is
     // temporarily unavailable. Prefer any profile already read for it.
@@ -121,8 +147,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<void>> signOut() {
-    ++_accountRevision;
-    _lastProfile = null;
+    _resetProfile();
     return _remote.signOut();
   }
 
@@ -139,6 +164,8 @@ class AuthRepositoryImpl implements AuthRepository {
     final user = _activeUser;
     if (user == null) return const Failure(AuthException('Not signed in'));
     final revision = _accountRevision;
+    final profileRevision = ++_profileRevision;
+    _profileRead = null;
     final data = {
       'id': user.id,
       'display_name': ?displayName,
@@ -148,6 +175,10 @@ class AuthRepositoryImpl implements AuthRepository {
     };
     final result = await _remote.upsertProfile(data);
     if (!_isActive(user, revision)) return _inactiveAccount;
+    if (result.exceptionOrNull case final error?) return Failure(error);
+    if (_superseded(user, revision, profileRevision) case final stale?) {
+      return stale;
+    }
     return result.fold(
       onSuccess: (p) => Success(_lastProfile = _mapUserWithProfile(user, p)),
       onFailure: (e) => Failure(e),
@@ -158,16 +189,57 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<AppUser>> reloadProfile() async {
     final user = _activeUser;
     if (user == null) return const Failure(AuthException('Not signed in'));
-    return _loadProfile(user);
+    return _startProfileRead(user);
+  }
+
+  @override
+  Future<Result<AppUser>> hydrateProfile() async {
+    final user = _activeUser;
+    if (user == null) return const Failure(AuthException('Not signed in'));
+    return _hydrate(user);
+  }
+
+  Future<Result<AppUser>> _hydrate(sb.User user, {String? fallbackUsername}) {
+    if (_profileRead case final active?) return active;
+    if (_lastProfile != null) return Future.value(Success(currentUser!));
+    return _startProfileRead(user, fallbackUsername: fallbackUsername);
+  }
+
+  Future<Result<AppUser>> _startProfileRead(
+    sb.User user, {
+    String? fallbackUsername,
+  }) {
+    final account = _accountRevision;
+    final profile = ++_profileRevision;
+    return _profileRead =
+        _loadProfile(
+          user,
+          account,
+          profile,
+          fallbackUsername: fallbackUsername,
+        ).whenComplete(() {
+          if (account == _accountRevision && profile == _profileRevision) {
+            _profileRead = null;
+          }
+        });
+  }
+
+  Result<AppUser>? _superseded(sb.User user, int account, int profile) {
+    if (!_isActive(user, account)) return _inactiveAccount;
+    if (profile == _profileRevision) return null;
+    return _lastProfile == null
+        ? const Failure(AuthException('Profile request was superseded'))
+        : Success(currentUser!);
   }
 
   Future<Result<AppUser>> _loadProfile(
-    sb.User user, {
+    sb.User user,
+    int account,
+    int revision, {
     String? fallbackUsername,
   }) async {
-    final revision = _accountRevision;
     final fetched = await _remote.getProfile(user.id);
-    if (!_isActive(user, revision)) return _inactiveAccount;
+    if (_superseded(user, account, revision) case final stale?) return stale;
     if (fetched.exceptionOrNull case final error?) return Failure(error);
     var profile = fetched.valueOrNull;
     if (profile == null) {
@@ -180,13 +252,15 @@ class AuthRepositoryImpl implements AuthRepository {
         'username': username,
         'display_name': username,
       });
-      if (!_isActive(user, revision)) return _inactiveAccount;
+      if (_superseded(user, account, revision) case final stale?) return stale;
       if (created.exceptionOrNull case final error?) return Failure(error);
       profile = created.valueOrNull;
       if (profile == null) {
         // A concurrent writer won the insert. Read its profile as-is.
         final winner = await _remote.getProfile(user.id);
-        if (!_isActive(user, revision)) return _inactiveAccount;
+        if (_superseded(user, account, revision) case final stale?) {
+          return stale;
+        }
         if (winner.exceptionOrNull case final error?) return Failure(error);
         profile = winner.valueOrNull;
       }
@@ -206,10 +280,20 @@ class AuthRepositoryImpl implements AuthRepository {
     required String userId,
     required DateTime studyDate,
   }) async {
-    if (_remote.currentUser?.id != userId) {
+    final user = _activeUser;
+    if (user == null || user.id != userId) {
       return const Failure(AuthException('Study account is no longer active'));
     }
-    return _remote.updateStreak(userId: userId, studyDate: studyDate);
+    final account = _accountRevision;
+    final result = await _remote.updateStreak(
+      userId: userId,
+      studyDate: studyDate,
+    );
+    if (result.isSuccess && _isActive(user, account)) {
+      ++_profileRevision;
+      _profileRead = null;
+    }
+    return result;
   }
 
   @override
