@@ -65,7 +65,7 @@ def paged(path, page):
 
 
 class FakeGitHub(approval.GitHub):
-    def __init__(self, evidence=None):
+    def __init__(self, evidence=None, base=BASE):
         if evidence is None:
             evidence = clean_evidence()
         self.pull = {
@@ -73,10 +73,10 @@ class FakeGitHub(approval.GitHub):
             "state": "open",
             "draft": False,
             "head": {"sha": HEAD, "repo": {"full_name": REPOSITORY}},
-            "base": {"sha": BASE, "ref": "main", "repo": {"full_name": REPOSITORY}},
+            "base": {"sha": base, "ref": "main", "repo": {"full_name": REPOSITORY}},
             "body": evidence_body(json.dumps(evidence)),
         }
-        self.main = {"ref": "refs/heads/main", "object": {"type": "commit", "sha": BASE}}
+        self.main = {"ref": "refs/heads/main", "object": {"type": "commit", "sha": base}}
         self.latest_status = {
             "context": approval.REVIEW_CONTEXT,
             "creator": {"login": OWNER},
@@ -86,7 +86,7 @@ class FakeGitHub(approval.GitHub):
         self.pr_association = {
             "number": PULL,
             "head": {"sha": HEAD},
-            "base": {"sha": BASE, "ref": "main"},
+            "base": {"sha": base, "ref": "main"},
         }
         self.check_runs = []
         for index, name in enumerate(approval.REQUIRED_CHECKS, 1):
@@ -120,7 +120,7 @@ class FakeGitHub(approval.GitHub):
                 "event": "push" if run_id == PUSH_RUN else "pull_request",
                 "head_sha": HEAD,
                 "pull_requests": [] if run_id == PUSH_RUN else [copy.deepcopy(self.pr_association)],
-                "display_title": "Push title" if run_id == PUSH_RUN else f"PR #{PULL} {HEAD} against {BASE}",
+                "display_title": "Push title" if run_id == PUSH_RUN else f"PR #{PULL} {HEAD} against {base}",
             }
             self.action_runs[run_id] = run
             self.responses[f"/actions/runs/{run_id}"] = [(run, False)]
@@ -501,6 +501,121 @@ class ApprovalTest(unittest.TestCase):
                 with patch.object(approval, "GitHub") as client, patch("sys.stderr"):
                     self.assertEqual(approval.main(), 1)
                     client.assert_not_called()
+
+
+class IntegrationExceptionTest(unittest.TestCase):
+    def api(self):
+        evidence = {
+            "head_sha": HEAD,
+            "base_sha": approval.INTEGRATION_BASE,
+            "decision": approval.INTEGRATION_DECISION,
+            "known_findings_commit": approval.INTEGRATION_CORRECTIONS,
+            "known_findings_resolved": True,
+            "review_cycle": 2,
+            "completed_passes": 10,
+            "clean_rounds": 0,
+        }
+        api = FakeGitHub(base=approval.INTEGRATION_BASE)
+        api.evidence = evidence
+        self.set_evidence(api, evidence)
+        api.latest_status["description"] = approval.evidence_description(evidence, "integration-v1:")
+        for branch in (api.pull["head"], api.pull["base"]):
+            branch["repo"]["id"] = approval.INTEGRATION_REPOSITORY_ID
+        api.comparison = {
+            "status": "ahead",
+            "base_commit": {"sha": approval.INTEGRATION_CORRECTIONS},
+            "merge_base_commit": {"sha": approval.INTEGRATION_CORRECTIONS},
+        }
+        api.responses[f"/compare/{approval.INTEGRATION_CORRECTIONS}...{HEAD}"] = [(api.comparison, False)]
+        return api
+
+    def set_evidence(self, api, evidence):
+        api.pull["body"] = f"{approval.INTEGRATION_MARKER}\n{json.dumps(evidence)}\n-->"
+
+    def assert_refused(self, api):
+        with self.assertRaises(approval.ApprovalError):
+            approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
+        self.assertEqual(api.posts, [])
+
+    def test_authorized_exception_approves_without_claiming_clean_reviews(self):
+        api = self.api()
+        self.assertTrue(approval.approve(api, REPOSITORY, OWNER, PULL, HEAD))
+        body = api.posts[0][1]
+        self.assertEqual(body["commit_id"], HEAD)
+        self.assertIn("zero clean rounds", body["body"])
+        self.assertIn("no review convergence is claimed", body["body"])
+        self.assertNotIn("two consecutive clean rounds", body["body"])
+
+    def test_wrong_decision_fields_or_fabricated_clean_rounds_are_refused(self):
+        for field, value in (
+            ("head_sha", OLD), ("base_sha", BASE), ("decision", "other"),
+            ("known_findings_commit", OLD), ("known_findings_resolved", False),
+            ("known_findings_resolved", 1), ("review_cycle", True),
+            ("completed_passes", 20), ("clean_rounds", 2), ("extra", "field"),
+        ):
+            with self.subTest(field=field, value=value):
+                api = self.api()
+                self.set_evidence(api, {**api.evidence, field: value})
+                self.assert_refused(api)
+
+    def test_exception_is_not_reusable_for_another_pr_base_or_repository(self):
+        api = self.api()
+        api.pull["number"] = 3
+        api.responses["/pulls/3"] = [(api.pull, False)]
+        with self.assertRaises(approval.ApprovalError):
+            approval.approve(api, REPOSITORY, OWNER, 3, HEAD)
+        self.assertEqual(api.posts, [])
+        for branch in ("head", "base"):
+            api = self.api()
+            api.pull[branch]["repo"]["id"] = approval.INTEGRATION_REPOSITORY_ID + 1
+            self.assert_refused(api)
+        api = self.api()
+        api.main["object"]["sha"] = BASE
+        api.pull["base"]["sha"] = BASE
+        self.assert_refused(api)
+
+    def test_exception_rejects_mixed_duplicate_or_malformed_attestations(self):
+        for suffix in ("\n" + evidence_body(json.dumps(clean_evidence())),
+                       f"\n{approval.INTEGRATION_MARKER}\n{{}}\n-->"):
+            api = self.api()
+            api.pull["body"] += suffix
+            self.assert_refused(api)
+        for payload in ("{bad", '{"head_sha": "a", "head_sha": "b"}'):
+            api = self.api()
+            api.pull["body"] = f"{approval.INTEGRATION_MARKER}\n{payload}\n-->"
+            self.assert_refused(api)
+
+    def test_missing_known_corrections_or_divergent_history_is_refused(self):
+        for status in ("behind", "diverged"):
+            api = self.api()
+            api.comparison["status"] = status
+            self.assert_refused(api)
+        api = self.api()
+        api.comparison["merge_base_commit"]["sha"] = OLD
+        self.assert_refused(api)
+
+    def test_exception_still_requires_owner_attestation_and_all_real_checks(self):
+        for change in ("pending", "foreign-owner", "wrong-hash", "failed-check", "wrong-workflow"):
+            with self.subTest(change=change):
+                api = self.api()
+                if change == "pending":
+                    api.latest_status["state"] = "pending"
+                elif change == "foreign-owner":
+                    api.latest_status["creator"]["login"] = "other"
+                elif change == "wrong-hash":
+                    api.latest_status["description"] = "reviews-v2:" + "0" * 64
+                elif change == "failed-check":
+                    api.check_runs[0]["conclusion"] = "failure"
+                else:
+                    api.action_runs[PR_RUN]["path"] = PUSH_WORKFLOW
+                self.assert_refused(api)
+
+    def test_changed_attestation_during_verification_is_refused(self):
+        api = self.api()
+        changed = copy.deepcopy(api.pull)
+        changed["body"] = changed["body"].replace('"clean_rounds": 0', '"clean_rounds": 2')
+        api.responses[PULL_PATH] = [(api.pull, False), (changed, False)]
+        self.assert_refused(api)
 
 
 if __name__ == "__main__":

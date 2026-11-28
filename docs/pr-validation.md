@@ -5,6 +5,12 @@ Les contrôles mécaniques (CI) restent la source de vérité pour ce qui est
 déterministe ; les relecteurs agents recherchent les défauts de jugement que
 ces contrôles ne peuvent pas exprimer.
 
+**Exception décidée le 28 novembre :** la seule PR nº 2 de rattrapage suit
+la [décision d'intégration](decisions/2026-11-28-main-integration-exception.md).
+Son cycle 2 est clos après dix passes sans convergence. Les constats importants
+connus sont corrigés ; CI, conversations résolues, approbation et protection
+restent exigées. Les futures PR suivent les règles générales ci-dessous.
+
 ## Les quatre relecteurs
 
 Chaque relecteur est lancé sur le diff entre la branche de la PR et `main`.
@@ -169,7 +175,20 @@ une CI verte et une approbation externe seules ne satisfont pas la convergence.
 
 ### Preuve vérifiée par le bot
 
-Le corps de PR contient exactement un commentaire HTML commençant par
+Pour la seule exception d'intégration, utiliser un unique commentaire
+`<!-- ponderin-integration-exception ... -->`, sans commentaire de convergence.
+Son JSON contient exactement `head_sha`, `base_sha`, `decision`
+(`2026-11-28-main-integration-exception`), `known_findings_commit`
+(`46ec64202a4e88fda9f21c63167db7cf1232bdcf`), `known_findings_resolved`
+(`true`), `review_cycle` (2), `completed_passes` (10) et `clean_rounds` (0).
+Le statut requis conserve son nom GitHub mais son attestation distincte est
+`integration-v1:` suivi du même SHA-256 canonique que ci-dessous. Le succès
+atteste l'exception autorisée, jamais deux revues propres. Le bot exige la
+PR nº 2, l'identifiant de dépôt 1126028257, sa base d'origine exacte et
+l'ascendance du commit de corrections, puis les mêmes huit checks réels et
+contrôles de propriétaire/SHA. Cette voie ne s'étend à aucune autre PR ou base.
+
+Pour le protocole général, le corps de PR contient un commentaire HTML commençant par
 `<!-- ponderin-review-evidence` et terminé par `-->`. Son objet JSON possède
 exactement `head_sha`, `base_sha`, `review_cycle` et `reviewers`. `review_cycle`
 est un entier strictement positif, identifiant le cycle explicitement autorisé.
@@ -279,10 +298,11 @@ Il vérifie que `vocab-audio` reste fermé aux clients entre 007 et 012, puis
 exerce les lectures publiques, la confidentialité et l'immuabilité des clips
 malgré une règle Storage permissive préexistante. Les tests des outils admin
 vérifient le refus de HTTP et des redirections avec des clés factices. Le
-prévol Patrol et le reset exigent le contrat `study-catalog-v4`, disponible
-après 028 : jours d'étude et identité catalogue des purges de 022/023,
+prévol Patrol et le reset exigent le contrat `study-catalog-v5`, disponible
+après 029 : jours d'étude et identité catalogue des purges de 022/023,
 protections Storage effectives, preuve d'upload et gardes d'upgrade 012/015
-sont requis ensemble, avec consentement vrai pour les amis.
+sont requis ensemble, avec consentement vrai pour les amis et RLS/politiques
+effectives de l'historique privé.
 Les suites SQL vérifient les vrais refus de reset avec données conservées
 à 009 et de 012 à 022, l'acceptation historique v1 après 023, puis le contrat v2
 après 025 sur les chemins neuf et historiques 012/015/017

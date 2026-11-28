@@ -1908,3 +1908,21 @@ convergence, ni nouvelle exception de fusion : le sas existant reste applicable
 tant qu'une décision explicite ne le remplace pas. La Suggestion C2-P10-S01
 reste conservée comme optimisation non bloquante, sans migration de journal
 ajoutée à ce lot. Les rapports antérieurs et compteurs ne sont pas effacés.
+
+## Clôture autorisée — exception de rattrapage
+
+Thomas accepte ensuite explicitement l'exception pour cette intégration, puis
+les audits séparés. Le cycle 2 est donc clos à dix passes, **sans convergence
+(0/2)**, suivant la
+[décision](../decisions/2026-11-28-main-integration-exception.md). Les treize
+Important de la passe 10 sont traités dans `46ec642` ; la Suggestion du journal
+reste ouverte. Aucun constat historique ni verdict n'est réécrit.
+
+Le bot dispose d'une voie d'attestation integration-v1 limitée à PR nº 2,
+au dépôt identifié, à sa base d'origine et à l'ascendance du commit de
+corrections. Les 34 tests Python d'approbation passent, dont refus des autres
+PR/bases/dépôts, absence des corrections, preuve mixte/altérée, faux compteurs,
+statut non attesté, CI en échec ou de mauvaise provenance. L'approbation dit
+explicitement zéro passe propre et ne prétend pas à une revue convergée.
+Les huit checks, conversations résolues et protections restent exigés avant
+la fusion. Les futurs audits alimentent des PR ciblées avec le protocole normal.

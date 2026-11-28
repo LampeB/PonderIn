@@ -166,11 +166,14 @@ Important distincts, corrigés ensemble avec leurs cas voisins. Sa Suggestion
 sur le journal de métadonnées reste conservée comme optimisation non bloquante.
 
 Convergence collective **0/2** après **10/20** (cumulée 30).
-Les nouvelles passes sont suspendues : l'utilisateur demande si la remise à
-niveau de main doit être séparée de l'audit général de l'application. Aucune
-exception de fusion n'est encore décidée et le sas existant reste applicable.
+Le cycle 2 est clos : l'utilisateur accepte une
+[exception pour cette seule intégration](docs/decisions/2026-11-28-main-integration-exception.md).
+La fusion exige les constats Bloquant/Important connus traités, les huit checks
+CI verts sur la tête finale, les conversations résolues et l'approbation du
+bot. Son attestation distincte ne prétend pas à une convergence. Les audits
+généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Deux passes collectives propres doivent porter sur le même SHA et le même
-cycle ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+cycle pour les futures PR ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/reviews/2026-11-27-integration.md) et du
@@ -210,7 +213,9 @@ résultats sont conservés dans les registres du
   une approbation et la résolution des conversations, y compris pour l'admin.
   Le bot GitHub Actions choisi le 27 novembre formalise l'approbation après
   preuve des huit rapports propres et CI verte ; il n'est pas un relecteur
-  Copilot. La preuve de convergence et l'approbation portent sur le SHA exact
+  Copilot. Pour cette seule PR nº 2, la décision du 28 novembre remplace les
+  rapports propres par l'attestation d'exception integration-v1, en conservant
+  les protections et la CI. L'attestation et l'approbation portent sur le SHA exact
   de la PR ; la première activation et les garde-fous sont décrits dans
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.

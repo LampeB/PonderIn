@@ -29,6 +29,7 @@ Obsidian.
 - [Architecture et exploitation](02-architecture-et-exploitation.md)
 - [Pédagogie et contenu](03-pedagogie-et-contenu.md)
 - [Qualité et livraison](04-qualite-et-livraison.md)
+- [Exception de rattrapage de main et audits séparés](../decisions/2026-11-28-main-integration-exception.md)
 
 ## Règle de vérité
 

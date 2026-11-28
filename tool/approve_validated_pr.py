@@ -1,4 +1,4 @@
-"""Submit a GitHub Actions approval for owner-attested review convergence."""
+"""Approve verified convergence or the single authorized integration exception."""
 
 import hashlib
 import json
@@ -12,6 +12,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 MAIN = "main"
 REVIEW_CONTEXT = "PR / Independent agent reviews"
 EVIDENCE_MARKER = "<!-- ponderin-review-evidence"
+INTEGRATION_MARKER = "<!-- ponderin-integration-exception"
+INTEGRATION_BASE = "179f9ae0b34fe7c469b73d59ee4d25ef61515f9e"
+INTEGRATION_CORRECTIONS = "46ec64202a4e88fda9f21c63167db7cf1232bdcf"
+INTEGRATION_REPOSITORY_ID = 1126028257
+INTEGRATION_DECISION = "2026-11-28-main-integration-exception"
 ACTIONS_BOT = "github-actions[bot]"
 ACTIONS_APP = {"id": 15368, "slug": "github-actions"}
 REQUIRED_CHECKS = (
@@ -56,11 +61,11 @@ def unique_keys(pairs):
     return result
 
 
-def evidence_description(evidence):
+def evidence_description(evidence, prefix="reviews-v2:"):
     canonical = json.dumps(
         evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=True
     ).encode("utf-8")
-    return "reviews-v2:" + hashlib.sha256(canonical).hexdigest()
+    return prefix + hashlib.sha256(canonical).hexdigest()
 
 
 def validate_evidence(body, head, base):
@@ -130,6 +135,52 @@ def validate_evidence(body, head, base):
             convergence_rounds = rounds
         require(rounds == convergence_rounds, "Reviewer profiles did not complete the same iterations.")
     return evidence_description(evidence)
+
+
+def approval_evidence(api, pull, number, head, base):
+    body = pull.get("body")
+    if not isinstance(body, str) or INTEGRATION_MARKER not in body:
+        return validate_evidence(body, head, base)
+    require(
+        body.count(INTEGRATION_MARKER) == 1 and EVIDENCE_MARKER not in body,
+        "Expected one integration exception and no convergence evidence.",
+    )
+    require(number == 2 and base == INTEGRATION_BASE,
+            "Integration exception is only valid for PR #2 on its original main base.")
+    for branch in (pull["head"], pull["base"]):
+        repository_id = object_data(branch.get("repo")).get("id")
+        require(type(repository_id) is int and repository_id == INTEGRATION_REPOSITORY_ID,
+                "Integration exception is for a different repository.")
+    _, _, marked = body.partition(INTEGRATION_MARKER)
+    payload, end, _ = marked.partition("-->")
+    require(end, "Integration exception comment is missing its closing marker.")
+    try:
+        evidence = json.loads(payload, object_pairs_hook=unique_keys)
+    except (ValueError, RecursionError) as exc:
+        raise ApprovalError("Integration exception is not valid JSON.") from exc
+    expected = {
+        "head_sha": head,
+        "base_sha": INTEGRATION_BASE,
+        "decision": INTEGRATION_DECISION,
+        "known_findings_commit": INTEGRATION_CORRECTIONS,
+        "known_findings_resolved": True,
+        "review_cycle": 2,
+        "completed_passes": 10,
+        "clean_rounds": 0,
+    }
+    require(isinstance(evidence, dict) and evidence.keys() == expected.keys(),
+            "Integration exception has unexpected fields.")
+    require(all(type(evidence[key]) is type(value) and evidence[key] == value
+                for key, value in expected.items()),
+            "Integration exception does not match the authorized decision and current SHA.")
+    comparison = api.get(f"/compare/{INTEGRATION_CORRECTIONS}...{head}")
+    require(
+        comparison.get("status") in ("ahead", "identical")
+        and object_data(comparison.get("base_commit")).get("sha") == INTEGRATION_CORRECTIONS
+        and object_data(comparison.get("merge_base_commit")).get("sha") == INTEGRATION_CORRECTIONS,
+        "Integration head does not contain the known-findings correction commit.",
+    )
+    return evidence_description(evidence, "integration-v1:")
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -332,7 +383,7 @@ def approve(api, repository, owner, number, head):
     base = main_tip(api)
     pull = api.get(pull_path)
     validate_pull(pull, number, repository, head, base)
-    description = validate_evidence(pull.get("body"), head, base)
+    description = approval_evidence(api, pull, number, head, base)
     validate_status(api, owner, head, description)
     validate_checks(api, repository, number, head, base)
     if any(is_actions_approval(review, head) for review in api.pages(reviews_path)):
@@ -343,17 +394,24 @@ def approve(api, repository, owner, number, head):
     pull = api.get(pull_path)
     validate_pull(pull, number, repository, head, base)
     require(
-        validate_evidence(pull.get("body"), head, base) == description,
+        approval_evidence(api, pull, number, head, base) == description,
         "Review evidence changed while approval was being verified.",
+    )
+    attestation = (
+        "the owner's explicit one-time PR #2 integration exception and resolution of known "
+        "findings. Independent reviews stopped after cycle 2 pass 10 with zero clean rounds; "
+        "no review convergence is claimed"
+        if description.startswith("integration-v1:") else
+        "the repository owner's attestation of two consecutive clean rounds by all four "
+        "independent reviewer profiles"
     )
     review = api.post(
         reviews_path,
         {
             "event": "APPROVE",
             "commit_id": head,
-            "body": "GitHub Actions verified the required CI checks and the repository owner's "
-            "attestation of two consecutive clean rounds by all four independent reviewer "
-            f"profiles.\n\nEvidence: `{description}`.",
+            "body": f"GitHub Actions verified the required CI checks and {attestation}."
+            f"\n\nEvidence: `{description}`.",
         },
     )
     require(is_actions_approval(review, head), "GitHub did not confirm an Actions approval for the expected SHA.")

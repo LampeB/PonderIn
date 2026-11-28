@@ -9,6 +9,14 @@ Read [the validation specification](../../../docs/pr-validation.md) before
 starting. It is the source of truth for reviewer types, finding severities and
 the convergence rule.
 
+For the sole PR #2 baseline integration, the user's 28 November exception in
+[the decision](../../../docs/decisions/2026-11-28-main-integration-exception.md)
+closes cycle 2 after pass 10 without convergence. Follow its separate
+integration-v1 attestation and unchanged CI/approval/protection gates; do not
+start more integration review rounds or fabricate clean reports. All other
+PRs use the normal protocol below. General audits produce separate work items
+and focused correction PRs.
+
 ## Deterministic gate
 
 Run `tool/check-pr-policy.ps1 -BaseRef <base>` before review. The GitHub PR
