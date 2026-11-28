@@ -1,0 +1,194 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
+import 'package:vocab_kr/services/speech/speech_recognition_service.dart';
+import 'package:vocab_kr/services/speech/stt_engine.dart';
+import 'package:vocab_kr/services/speech/system_stt_engine.dart';
+
+class _FakeSystemCapture implements SystemSpeechCapture {
+  _FakeSystemCapture({this.initializeResult = true, this.supportsLocal = true});
+
+  bool initializeResult;
+  final bool supportsLocal;
+  int initializations = 0;
+  int stops = 0;
+  int disposals = 0;
+  String? language;
+  bool? onDevice;
+  void Function(String, List<String>)? finalHandler;
+  void Function(String, List<String>)? partialHandler;
+
+  @override
+  void Function()? onListeningDone;
+
+  @override
+  void dispose() => disposals++;
+
+  @override
+  Future<bool> initialize() async {
+    initializations++;
+    return initializeResult;
+  }
+
+  @override
+  Future<bool> supportsOnDeviceRecognition({String? langCode}) async =>
+      supportsLocal;
+
+  @override
+  Future<bool> startListening({
+    required String langCode,
+    bool onDevice = false,
+    required void Function(String primary, List<String> candidates) onResult,
+    void Function(String primary, List<String> candidates)? onPartial,
+    void Function(String message)? onSessionFailure,
+  }) async {
+    language = langCode;
+    this.onDevice = onDevice;
+    finalHandler = onResult;
+    partialHandler = onPartial;
+    return true;
+  }
+
+  @override
+  Future<void> stopListening() async => stops++;
+}
+
+void main() {
+  group('SystemSttEngine', () {
+    test('prepares and adapts final and partial platform hypotheses', () async {
+      final capture = _FakeSystemCapture();
+      final engine = SystemSttEngine(
+        capture,
+        onDevice: true,
+        languages: {'fr', 'ko'},
+      );
+      final hypotheses = <SttHypothesis>[];
+
+      expect(engine.id, 'system');
+      expect(engine.capture, SttCapture.ownsMicrophone);
+      expect(engine.isReady, isFalse);
+      expect(engine.supportsLanguage('fr'), isTrue);
+      expect(engine.supportsLanguage('en'), isFalse);
+      await engine.prepare();
+      expect(engine.isReady, isTrue);
+      expect(capture.initializations, 1);
+
+      await engine.start(
+        langCode: 'ko',
+        promptHints: const ['고양이'],
+        onHypothesis: hypotheses.add,
+      );
+      expect(capture.language, 'ko');
+      expect(capture.onDevice, isTrue);
+      capture.partialHandler!('고양', ['고양', '고양이']);
+      capture.finalHandler!('고양이', ['고양이', '고양']);
+
+      expect(hypotheses, hasLength(2));
+      expect(hypotheses.first.confidence, 0.5);
+      expect(hypotheses.first.isFinal, isFalse);
+      expect(hypotheses.last.transcript, '고양이');
+      expect(hypotheses.last.candidates, ['고양이', '고양']);
+      expect(hypotheses.last.confidence, 0.9);
+      expect(hypotheses.last.isFinal, isTrue);
+    });
+
+    test(
+      'restores the legacy done callback after stopping its own session',
+      () async {
+        final capture = _FakeSystemCapture();
+        var legacyCalls = 0;
+        capture.onListeningDone = () => legacyCalls++;
+        final engine = SystemSttEngine(capture, onDevice: false);
+        await engine.prepare();
+        var sessionEnds = 0;
+
+        await engine.start(
+          langCode: 'fr',
+          promptHints: const [],
+          onHypothesis: (_) {},
+          onSessionEnd: () => sessionEnds++,
+        );
+        capture.onListeningDone!();
+        expect(sessionEnds, 1);
+        await engine.stop();
+        expect(capture.stops, 1);
+        capture.onListeningDone!();
+        expect(legacyCalls, 1);
+      },
+    );
+
+    test('a stale stop cannot remove a newer session-end callback', () async {
+      final capture = _FakeSystemCapture();
+      final engine = SystemSttEngine(capture, onDevice: true);
+      await engine.prepare();
+      var latestSessionEnds = 0;
+
+      await engine.start(
+        langCode: 'fr',
+        promptHints: const [],
+        onHypothesis: (_) {},
+        onSessionEnd: () {},
+      );
+      // A newer race has installed its own callback before this old engine
+      // receives its trailing stop signal.
+      capture.onListeningDone = () => latestSessionEnds++;
+      await engine.stop();
+
+      capture.onListeningDone!();
+      expect(latestSessionEnds, 1);
+      expect(
+        await engine.recognize(
+          PcmSegment(Uint8List(8), 1, 0),
+          langCode: 'fr',
+          promptHints: const [],
+        ),
+        isNull,
+        reason: 'a mic owner is never fed shared audio',
+      );
+      expect(engine.requiresNetwork, isFalse);
+      engine.dispose();
+      expect(capture.disposals, 1);
+    });
+
+    test('keeps not-ready state when platform initialization fails', () async {
+      final capture = _FakeSystemCapture(initializeResult: false);
+      final engine = SystemSttEngine(capture, onDevice: true);
+
+      await engine.prepare();
+      expect(engine.isReady, isFalse);
+      expect(capture.initializations, 1);
+    });
+
+    test(
+      'unavailable local capability cannot open a default recognizer',
+      () async {
+        final capture = _FakeSystemCapture(supportsLocal: false);
+        final local = SystemSttEngine(capture, onDevice: true);
+        await local.prepare();
+        expect(local.isReady, isFalse);
+        expect(capture.initializations, 0);
+        expect(
+          await local.start(
+            langCode: 'ko',
+            promptHints: const [],
+            onHypothesis: (_) {},
+          ),
+          isFalse,
+        );
+        expect(capture.language, isNull);
+
+        final explicit = SystemSttEngine(capture, onDevice: false);
+        await explicit.prepare();
+        expect(explicit.isReady, isTrue);
+        expect(explicit.requiresNetwork, isTrue);
+        await explicit.start(
+          langCode: 'ko',
+          promptHints: const [],
+          onHypothesis: (_) {},
+        );
+        expect(capture.onDevice, isFalse);
+      },
+    );
+  });
+}

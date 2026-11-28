@@ -6,6 +6,29 @@ abstract interface class ProgressRepository {
     required String userId,
     required String listId,
     required QuizDirection direction,
+    String? langA,
+    String? langB,
+    int limit = 20,
+    bool includeScheduled = false,
+  });
+
+  /// Cross-list due cards — the "À réviser maintenant" smart list. Only
+  /// already-started cards scheduled at or before now (new words are not due).
+  Future<Result<List<VariantProgress>>> getAllDueCards({
+    required String userId,
+    required QuizDirection direction,
+    String? langA,
+    String? langB,
+    int limit = 20,
+  });
+
+  /// Cross-list started cards (FSRS state ≠ new), due or not — the
+  /// "En cours d'apprentissage" smart list.
+  Future<Result<List<VariantProgress>>> getInProgressCards({
+    required String userId,
+    required QuizDirection direction,
+    String? langA,
+    String? langB,
     int limit = 20,
   });
 
@@ -16,6 +39,13 @@ abstract interface class ProgressRepository {
 
   Future<Result<VariantProgress>> updateProgress(VariantProgress progress);
 
+  /// Applies [mutate] to the current card for this account in one transaction.
+  Future<Result<VariantProgress>> mutateProgress({
+    required String variantId,
+    required QuizDirection direction,
+    required VariantProgress Function(VariantProgress) mutate,
+  });
+
   Future<Result<Map<String, int>>> getListStats(String listId);
 
   Future<Result<void>> resetProgress(String listId);
@@ -23,7 +53,7 @@ abstract interface class ProgressRepository {
   Stream<int> watchDueCount(String userId);
 
   /// Returns all progress entries the user has mastered (FSRS review state,
-  /// scheduled ≥ [kMasteryThresholdDays] days). Used by the grammar exercise
-  /// feature to build personalised sentence exercises from known vocabulary.
+  /// scheduled ≥ [kMasteryThresholdDays] days) — the long-retention bar
+  /// shown in stats.
   Future<Result<List<VariantProgress>>> getMasteredVariants(String userId);
 }

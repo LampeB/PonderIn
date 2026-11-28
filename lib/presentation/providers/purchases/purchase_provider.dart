@@ -3,30 +3,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../../services/purchases/purchase_service.dart';
 import '../auth/auth_provider.dart';
+import 'purchase_service_provider.dart';
 
-final purchaseServiceProvider = Provider<PurchaseService>(
-  (_) => PurchaseService.instance,
-);
+export 'purchase_service_provider.dart';
 
 // Streams CustomerInfo: emits current state on first listen, then live updates.
-final customerInfoProvider = StreamProvider<CustomerInfo>((ref) async* {
-  final service = ref.watch(purchaseServiceProvider);
-  try {
-    yield await service.getCustomerInfo();
-  } catch (_) {}
-  yield* service.customerInfoStream;
-});
+final customerInfoProvider = StreamProvider<SessionCustomerInfo?>(
+  (ref) => ref.watch(purchaseServiceProvider).customerInfoStream,
+);
 
 // True if the user has premium access via RevenueCat (paid subscription)
 // OR via a Supabase-granted subscription type (student / manual premium).
 final isPremiumProvider = Provider<bool>((ref) {
-  final info = ref.watch(customerInfoProvider).valueOrNull;
-  if (info != null && PurchaseService.hasPremium(info)) return true;
-  return ref.watch(currentUserProvider)?.subscriptionType.hasAccess ?? false;
+  final user = ref.watch(currentUserProvider);
+  final session = ref.watch(authSessionIdentityProvider);
+  final customer = ref.watch(customerInfoProvider).asData?.value;
+  if (user == null || !session.matches(session.token, user.id)) return false;
+  if (customer != null &&
+      customer.userId == user.id &&
+      session.matches(customer.token, user.id) &&
+      PurchaseService.hasPremium(customer.info)) {
+    return true;
+  }
+  return user.subscriptionType.hasAccess;
 });
 
 // Loads available packages from RevenueCat (auto-dispose: only needed on paywall).
 final offeringsProvider = FutureProvider.autoDispose<Offerings?>((ref) async {
+  ref.watch(currentUserProvider.select((user) => user?.id));
+  ref.watch(customerInfoProvider.select((info) => info.asData?.value?.token));
   try {
     return await ref.watch(purchaseServiceProvider).getOfferings();
   } catch (_) {
@@ -36,7 +41,8 @@ final offeringsProvider = FutureProvider.autoDispose<Offerings?>((ref) async {
 
 final purchaseNotifierProvider =
     NotifierProvider.autoDispose<PurchaseNotifier, AsyncValue<void>>(
-        PurchaseNotifier.new);
+      PurchaseNotifier.new,
+    );
 
 class PurchaseNotifier extends AutoDisposeNotifier<AsyncValue<void>> {
   @override

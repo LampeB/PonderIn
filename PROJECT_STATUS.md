@@ -1,0 +1,245 @@
+# Ponderin — état actuel
+
+**Mis à jour : 28 novembre 2026**
+
+## Produit en une phrase
+
+Ponderin est une application Flutter d'apprentissage de vocabulaire et de
+grammaire, hors ligne d'abord, avec répétition espacée FSRS, listes libres,
+parcours guidé optionnel et révision vocale ou par flashcards.
+
+Les trois paires présentées dans la V0 sont **FR→KO**, **EN→KO** et **KO→FR**.
+Le modèle de données et les listes libres restent génériques pour d'autres
+langues.
+
+## Ce qui est réellement livré
+
+### Noyau pédagogique
+
+- Listes personnelles/importées étudiables immédiatement, sans cursus.
+- Décision du 27 novembre, après comparaison des deux maquettes : la pratique
+  libre du plateau utilise une feuille **Quoi → Sens → Mode**. Elle conserve
+  la paire de l'en-tête et lance directement le quiz. Les leçons gardent leur
+  configurateur complet ; le contrat est dans
+  [Pratique libre](docs/design/map/pratique-libre.md).
+- Quiz flashcards, saisie, voix et mains-libres ; FSRS et historique local.
+- Les flashcards de vocabulaire enregistrent good/again en FSRS, conformément
+  à la décision du 8 août ; les cartes de grammaire restent une pratique libre.
+- Pré-requis de leçon isolés de la pratique libre : 80 % pondéré de mots
+  gradués, avec au moins 70 % dans chaque liste requise.
+- Règles de grammaire, lecteur de leçon et drills issus des données seedées.
+- Drift/SQLite local, synchronisation Supabase et opérations hors ligne.
+- Les correctifs d'intégration unifient les envois dans la file durable,
+  protègent les éditions locales, propagent les suppressions et préservent
+  les paires lors des exports/imports. Leur contrat est dans
+  [la spécification de synchronisation](docs/synchronization.md).
+
+### Voix et audio
+
+- `VoiceTurnMachine` pilote les tours mains-libres ; `AudioDirector` séquence
+  les prompts, réponses et signaux.
+- La synthèse de l'appareil sur Android/iOS utilise des ponts de l'application
+  qui attendent l'arrêt natif identifié avant de permettre une autre lecture
+  ou le microphone. Le protocole et les limites de validation sont dans
+  [le contrat voix](docs/stt-improvement-plan.md).
+- `SttRace` valide une hypothèse contre la réponse attendue et coordonne les
+  moteurs système, Whisper et ElevenLabs selon leur disponibilité ; depuis
+  2026-10-02 les décodeurs PCM (Whisper, téléphone via le pont et ElevenLabs)
+  transcrivent la même capture partagée. Le reconnaisseur système exclusif
+  possède son propre micro en mode Système ou en secours de Course sans
+  décodeur local compatible. L'état de chaque moteur est affiché en direct.
+- Les enregistrements de corpus et le laboratoire STT permettent de comparer
+  les moteurs sur un appareil.
+- Les audios de quiz sont provisionnés à la création/publication puis téléchargés
+  en cache local ; un quiz ne génère pas de TTS ElevenLabs à chaque carte.
+
+### Slice V3 livrée
+
+Le flux visible suivant est implémenté et relié :
+
+```text
+splash/auth + seed → plateau → chemin du jour → liste/prérequis
+→ configurateur → flashcards ou mains-libres → bilan
+```
+
+La portée, les composants et les écarts de cette slice sont documentés dans
+[docs/design/v3-sentier-de-cartes.md](docs/design/v3-sentier-de-cartes.md).
+
+## Ce qui n'est pas terminé
+
+### V0 pédagogique
+
+La **définition de sortie complète** de `docs/v0-daily-loop-plan.md` n'est pas
+encore satisfaite. Il manque notamment : découverte réellement séquencée, écho
+non noté, plan quotidien figé/persistant, complétion, et validation physique
+sur les trois paires.
+
+Les pages et exemples de leçon rédigés et relus pour KO→FR restent un bloqueur
+de contenu avant bêta pédagogique.
+
+### Finition V3
+
+- Les entrées V3, le plateau, le chemin et les commandes de sortie utilisent
+  FR/EN/KO. L'audit des autres flux de révision reste à compléter.
+- Décider et créer les variantes claires du plateau, du chemin et du splash.
+- Les piles décoratives du plateau/chemin sont retirées et leur scroll est
+  signalé ; la généralisation des plongées reste à terminer.
+- Migrer les écrans non inclus : bibliothèque globale, leçons, voix/écrire,
+  profil, réglages, shell/navigation, social et paiement.
+
+### Validation avant bêta
+
+- Vérification visuelle V3 sur petits écrans, grandes polices, deux thèmes et
+  trois locales.
+- Tests réels microphone, latence réseau, cache audio, reprise arrière-plan et
+  synchronisation sur deux appareils.
+- Audit de la configuration Supabase/Edge Functions, secrets, JWT, limites et
+  coût ; les limites bêta sont décidées mais leur configuration opérationnelle
+  dans les tableaux de bord fournisseurs reste à vérifier.
+
+## Tests et CI
+
+Dernière validation locale complète du 28 novembre : **1 569 tests hôte
+réussis**, douze diagnostics positifs exclus sans opt-in, couverture
+**78,7 %** (16 756 / 21 292 lignes ; seuil 47,5 %). L'analyse Flutter
+globale est propre. Les 25 diagnostics ciblés passent avec opt-in ; la sonde
+compilée en mode produit les refuse, même avec l'option fournie.
+
+La CI obligatoire comprend les tests sur push, la qualité Flutter, les
+frontières fournisseurs, les secrets, les dépendances, la sécurité des
+workflows et les builds Android/iOS. Les huit checks du parent examiné
+`36e3931` sont verts avec provenance workflow/événement/PR/tête/base vérifiée.
+Les checks de chaque nouvelle tête sont suivis dans la PR ; un résultat
+antérieur ne satisfait jamais le sas du nouveau commit. Aucun APK/IPA n'est
+publié par ces contrôles.
+
+La validation serveur locale passe **18 suites PostgreSQL** après migrations
+réelles, les upgrades historiques 012/015/017, l'activation générée et quatre
+courses à deux connexions (reset, purge, jour étudié, bail seed). Le contrat
+Patrol actuel est **`study-catalog-v5`**, après **029** : consentement vrai et
+politiques de contenu exactes, gardes Storage, portée complète des triggers et
+isolement effectif des événements privés. Les transports Edge refusent les
+redirections avec clés ou corps privés.
+Les **66 tests Edge et sept bundles gelés**, 46 tests Python du dépôt, dix
+tests Python E2E et le test Node de refus des redirections passent localement.
+Les workflows et les politiques de chemins/documentation sont vérifiés.
+Aucun projet hébergé n'est activé ; le cluster jetable est arrêté.
+
+Les comportements actuellement livrés et leurs preuves sont regroupés par
+contrat, plutôt que par ancien passage de validation :
+
+- [Synchronisation](docs/synchronization.md) : file durable, identité qualifiée
+  par propriétaire, tombstones et purges, checkpoint rejouable. SQLite 16
+  remplace les instantanés complets du pull par des révisions ciblées, en
+  préservant édition/ACK et descendants modifiés. Le rattrapage à une ligne
+  est exercé sur 34 000 concepts et 68 000 variantes. Les historiques d'étude
+  et les compteurs se libèrent hors de leurs surfaces actives.
+- [Voix/audio](docs/stt-improvement-plan.md) : capture partagée ou système
+  exclusive, arrêt confirmé par session avant nouvelle lecture/micro/note,
+  refus et erreurs récupérables. Le pont iOS conserve 1110/no_match. Les
+  traces hôte et compilations natives ne constituent pas des essais physiques.
+- [Fournisseurs](docs/runbooks/provider-budget.md) : limites, baux, identité
+  de session et requêtes bornées. La preuve seed porte sur l'objet Storage
+  courant, y compris sous rôle serveur. Les anciens objets non prouvés restent
+  conservés mais illisibles ; secours appareil et cache privé utilisable.
+- [Pratique libre](docs/design/map/pratique-libre.md) : feuille Quoi/Sens/Mode,
+  cartes annoncées sans répétition de remplissage, inconnus distincts des
+  zéros. Le configurateur complet reste accessible depuis toute liste avec
+  sa paire, garde l'historique inconnu sélectionnable et son compteur lisible.
+- [Leçons et drills](docs/design/map/grammar-drills.md) : accès au lecteur
+  après maîtrise, prérequis relus au lancement, notation stricte après NFC,
+  consignes visibles/parlées cohérentes. Les 272 vecteurs des six catalogues
+  conservent leurs résultats avec entrée NFD. La règle anglaise a/an garde
+  Nourriture + Salutations et le seuil de cinq noms éligibles.
+- [Couverture fonctionnelle](docs/feature-coverage.md) : liens Auth mobiles
+  traités une seule fois, confirmation d'inscription sans faux bootstrap,
+  droits RevenueCat attachés au compte et récupérables après panne. Le rappel
+  de série ne protège qu'une chaîne civile encore active, avec jours locaux
+  durables acquittés ou en attente.
+
+Le premier cycle de vingt passes s'est arrêté sans convergence. L'utilisateur
+autorise le **cycle 2, vingt nouvelles passes au maximum**, le 28 novembre.
+Les relecteurs restent libres d'explorer ; les correcteurs cherchent cause,
+cas voisins, consommateurs et effets. Les dix premières passes sont réunies
+par groupes de quatre verdicts avant correction. La passe 10 relève treize
+Important distincts, corrigés ensemble avec leurs cas voisins. Sa Suggestion
+sur le journal de métadonnées reste conservée comme optimisation non bloquante.
+
+Convergence collective **0/2** après **10/20** (cumulée 30).
+Le cycle 2 est clos : l'utilisateur accepte une
+[exception pour cette seule intégration](docs/decisions/2026-11-28-main-integration-exception.md).
+La fusion exige les constats Bloquant/Important connus traités, les huit checks
+CI verts sur la tête finale, les conversations résolues et l'approbation du
+bot. Son attestation distincte ne prétend pas à une convergence. Les audits
+généraux suivants ont leur liste de travaux et des PR de correction ciblées.
+Deux passes collectives propres doivent porter sur le même SHA et le même
+cycle pour les futures PR ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
+résultats sont conservés dans les registres du
+[premier cycle](docs/reviews/2026-11-27-integration.md) et du
+[cycle 2](docs/reviews/2026-11-28-integration-cycle2.md), selon
+[le protocole de PR](docs/pr-validation.md).
+
+## Documentation et gouvernance
+
+- **Ponderin** est le nom de travail interne de l'application. Le renommage
+  visible peut avancer pendant le développement ; la disponibilité de marque,
+  domaine et stores reste à vérifier avant toute diffusion externe, et les
+  identifiants `vocab_kr` restent temporairement stables. Voir la
+  [décision](docs/decisions/2026-11-23-ponder-working-name.md).
+- Le nom retenu pour le dépôt GitHub est **PonderIn** (décision utilisateur du
+  26 novembre). L'opération distante suit la fusion de l'intégration dans `main`
+  et ne change pas les identifiants techniques Flutter.
+
+- La racine du dépôt est un vault Obsidian versionné. Son point d'entrée est
+  [`docs/knowledge-base/00-Accueil.md`](docs/knowledge-base/00-Accueil.md) ;
+  Git et Markdown, et non une base Obsidian séparée, restent la source de
+  vérité.
+- [`AGENTS.md`](AGENTS.md) oblige tout agent à consulter le portail et la
+  spécification active avant une décision matérielle, à demander une décision
+  absente ou ambiguë, puis à documenter la réponse.
+- Le hook versionné `.githooks/pre-commit`, installé par
+  `tool/install-git-hooks.ps1`, vérifie les liens Markdown et refuse un commit
+  de code/configuration sans mise à jour documentaire. Son usage et l'exception
+  rare sont documentés dans
+  [`docs/runbooks/documentation-et-commits.md`](docs/runbooks/documentation-et-commits.md).
+- Le protocole de validation des PR est décidé : quatre relecteurs agents
+  indépendants doivent converger sur deux passes propres consécutives, sans se
+  substituer à la CI ni à l'approbation formelle GitHub. Le skill, les quatre profils,
+  le hook et la CI sont implémentés sur la branche d'intégration ; l'activation
+  du Dependency Graph et des alertes Dependabot a été réalisée le 26 novembre
+  (la comparaison des dépendances répond désormais). La protection GitHub de
+  `main` est désormais active : huit checks CI, un statut de convergence,
+  une approbation et la résolution des conversations, y compris pour l'admin.
+  Le bot GitHub Actions choisi le 27 novembre formalise l'approbation après
+  preuve des huit rapports propres et CI verte ; il n'est pas un relecteur
+  Copilot. Pour cette seule PR nº 2, la décision du 28 novembre remplace les
+  rapports propres par l'attestation d'exception integration-v1, en conservant
+  les protections et la CI. L'attestation et l'approbation portent sur le SHA exact
+  de la PR ; la première activation et les garde-fous sont décrits dans
+  [`docs/pr-validation.md`](docs/pr-validation.md).
+- Le corpus vocal de travail reste local et interdit par le garde de PR.
+  Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
+  a explicitement accepté le reliquat des anciens objets GitHub pour cette
+  intégration. Aucun effacement de ces caches n'est revendiqué.
+- Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
+  éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+
+## Priorités recommandées
+
+1. Fermer les écarts V3 visibles : localisation, thème clair, plongée/scroll,
+   piles décoratives hors quiz.
+2. Finaliser une unité pédagogique V0 relue, incluant KO→FR, leçon, exemples et
+   écho non noté.
+3. Transformer le chemin quotidien de recommandation en plan persistant et
+   complétable, sans jamais bloquer la pratique libre.
+4. Valider sur appareil et sécuriser/configurer les services externes avant
+   ouverture bêta.
+
+## Références
+
+- [Portail documentaire](docs/README.md)
+- [Base de connaissances](docs/knowledge-base/00-Accueil.md)
+- [Décisions produit](docs/design/map/app-map.md)
+- [Couverture et stratégie de test](TESTS.md)
+- [Roadmap de contenu](docs/content-roadmap.md)
