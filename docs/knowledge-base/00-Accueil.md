@@ -14,6 +14,7 @@ Obsidian.
 
 | Besoin | Commencer par |
 | --- | --- |
+| Délimiter V1 hors ligne, V2 comptes/IA et V3 abonnements | [Roadmap de livraison](../release-roadmap.md) |
 | Savoir ce qui est réellement livré | [État du projet](../../PROJECT_STATUS.md) |
 | Comprendre le design à implémenter | [V3 — Sentier de cartes](../design/v3-sentier-de-cartes.md) |
 | Vérifier une décision produit | [Carte des décisions](../design/map/app-map.md) |

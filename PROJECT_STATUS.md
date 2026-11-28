@@ -2,6 +2,19 @@
 
 **Mis à jour : 28 novembre 2026**
 
+## Direction de livraison retenue
+
+La [roadmap produit](docs/release-roadmap.md) devient la référence de périmètre :
+**V1 100 % hors ligne**, sans IA, TTS, STT, exercices adaptatifs, social,
+abonnement ou compte/connexion ; **FSRS conservé**. La V2 réintroduit comptes
+et IA ; la V3 ajoute les niveaux d'abonnement. Le retour social n'est pas décidé.
+
+**Ce découplage n'est pas encore implémenté.** Le code livré ci-dessous reste
+celui audité sur main, avec ses dépendances Auth, cloud, voix et achats.
+La [décision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) et le
+[tri des 22 retours d'audit](docs/audits/2026-11-28-release-triage.md) distinguent
+les travaux V1 de ceux à traiter avant réintroduction des capacités reportées.
+
 ## Produit en une phrase
 
 Ponderin est une application Flutter d'apprentissage de vocabulaire et de
@@ -66,6 +79,10 @@ La portée, les composants et les écarts de cette slice sont documentés dans
 [docs/design/v3-sentier-de-cartes.md](docs/design/v3-sentier-de-cartes.md).
 
 ## Ce qui n'est pas terminé
+
+La cible V1 strictement hors ligne reste à réaliser. Les écarts V0/V3 suivants
+décrivent le périmètre historique plus large ; ils ne sont pas tous des
+conditions de sortie de la nouvelle V1.
 
 ### V0 pédagogique
 
@@ -227,14 +244,16 @@ résultats sont conservés dans les registres du
 
 ## Priorités recommandées
 
-1. Fermer les écarts V3 visibles : localisation, thème clair, plongée/scroll,
-   piles décoratives hors quiz.
-2. Finaliser une unité pédagogique V0 relue, incluant KO→FR, leçon, exemples et
-   écho non noté.
-3. Transformer le chemin quotidien de recommandation en plan persistant et
-   complétable, sans jamais bloquer la pratique libre.
-4. Valider sur appareil et sécuriser/configurer les services externes avant
-   ouverture bêta.
+1. Spécifier l'identité locale et la reprise des données, puis découpler le
+   démarrage, le seeding et la progression des comptes et services distants.
+2. Isoler les parcours et dépendances reportés ; embarquer les ressources et
+   vérifier une première ouverture réellement sans réseau.
+3. Corriger les retours V1 de sauvegarde FSRS, notation, import local,
+   navigation, accessibilité, statistiques et rappels conservés.
+4. Valider la persistance au redémarrage et les parcours locaux sur appareil ;
+   cadrer une sauvegarde de progression avant de la présenter comme complète.
+5. Préparer une réintroduction progressive des comptes/IA en V2, puis des
+   abonnements en V3, sans perdre les données locales.
 
 ## Références
 

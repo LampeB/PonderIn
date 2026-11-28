@@ -28,6 +28,8 @@ dans [`runbooks/`](runbooks/README.md).
 
 | Sujet | Document |
 | --- | --- |
+| Périmètre des livraisons V1 hors ligne, V2 comptes/IA, V3 abonnements | [release-roadmap.md](release-roadmap.md) |
+| Retours d'audit classés par livraison | [audit et tri](audits/2026-11-28-release-triage.md) |
 | Boucle V0 complète et critères de sortie | [v0-daily-loop-plan.md](v0-daily-loop-plan.md) |
 | Interaction : plongée, flashcards, popups, scroll | [interaction-language.md](design/map/interaction-language.md) |
 | Prérequis de leçons | [flux Leçons](design/map/grammar-flow.md) · [flux vocabulaire](design/map/vocab-flow.md) |
