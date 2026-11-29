@@ -2,7 +2,8 @@
   "lang": "ko",
   "_pending_native_review": [
     "starter-greetings examples added 2026-09-12",
-    "starter-numbers-time + 10 starter-food examples added 2026-11-29 (draft, cross-review pending)"
+    "starter-numbers-time + 10 starter-food examples added 2026-11-29 (draft, cross-review pending)",
+    "starter-daily-life + starter-getting-around examples added 2026-11-29 (draft, cross-review pending)"
   ],
   "entries": {
     "bonjour": {
@@ -783,6 +784,7 @@
           "position": 0
         }
       ],
+      "example": "우리 학교는 이 근처에 있어요.",
       "notes": {
         "fr": "hakgyo — école",
         "en": "hakgyo — school"
@@ -796,6 +798,7 @@
           "position": 0
         }
       ],
+      "example": "버스로 회사에 가요.",
       "notes": {
         "fr": "hoesa — entreprise, bureau (lieu de travail)",
         "en": "hoesa — company, office (place of work)"
@@ -823,6 +826,7 @@
           "position": 0
         }
       ],
+      "example": "내일 일찍 일어나요.",
       "notes": {
         "fr": "ireonada — se lever, se réveiller",
         "en": "ireonada — to get up, to wake up"
@@ -864,6 +868,7 @@
           "position": 0
         }
       ],
+      "example": "오늘 밤에 영화를 봐요.",
       "notes": {
         "fr": "boda — voir, regarder ; contraction 보 + 아요 → 봐요",
         "en": "boda — to see, to watch; contraction 보 + 아요 → 봐요"
@@ -877,6 +882,7 @@
           "position": 0
         }
       ],
+      "example": "주말에 뭐 해요?",
       "notes": {
         "fr": "hada — faire ; verbe irrégulier le plus fréquent : 하다 → 해요",
         "en": "hada — to do; the most frequent irregular verb: 하다 → 해요"
@@ -904,6 +910,7 @@
           "position": 0
         }
       ],
+      "example": "서울에서 일해요.",
       "notes": {
         "fr": "ilhada — travailler ; verbe en 하다, donc 일해요 au présent",
         "en": "ilhada — to work; a 하다 verb, so 일해요 in the present"
@@ -945,6 +952,7 @@
           "position": 0
         }
       ],
+      "example": "한국 음악을 들어요.",
       "notes": {
         "fr": "deutda — écouter, entendre ; irrégulier en ㄷ : 듣다 → 들어요",
         "en": "deutda — to listen, to hear; ㄷ-irregular: 듣다 → 들어요"
@@ -972,6 +980,7 @@
           "position": 0
         }
       ],
+      "example": "이 근처에 살아요.",
       "notes": {
         "fr": "salda — vivre, habiter ; irrégulier en ㄹ pour certaines formes, mais 살아요 au présent",
         "en": "salda — to live; ㄹ-irregular in some forms, but 살아요 in the present"
@@ -985,6 +994,7 @@
           "position": 0
         }
       ],
+      "example": "이 책은 재미있어요.",
       "notes": {
         "fr": "chaek — livre",
         "en": "chaek — book"
@@ -998,6 +1008,7 @@
           "position": 0
         }
       ],
+      "example": "핸드폰 배터리가 없어요.",
       "notes": {
         "fr": "haendeupon — téléphone portable (de l'anglais hand + phone)",
         "en": "haendeupon — cell phone (from English \"hand\" + \"phone\")"
@@ -1011,6 +1022,7 @@
           "position": 0
         }
       ],
+      "example": "저는 학생이에요.",
       "notes": {
         "fr": "haksaeng — étudiant, élève",
         "en": "haksaeng — student, pupil"
@@ -1052,6 +1064,7 @@
           "position": 0
         }
       ],
+      "example": "이 버스 역에 가요?",
       "notes": {
         "fr": "beoseu — bus (emprunt à l'anglais)",
         "en": "beoseu — bus (loanword from English)"
@@ -1065,6 +1078,7 @@
           "position": 0
         }
       ],
+      "example": "택시를 탈게요.",
       "notes": {
         "fr": "taeksi — taxi (emprunt à l'anglais)",
         "en": "taeksi — taxi (loanword from English)"
@@ -1078,6 +1092,7 @@
           "position": 0
         }
       ],
+      "example": "기차가 몇 시에 도착해요?",
       "notes": {
         "fr": "gicha — train",
         "en": "gicha — train"
@@ -1091,6 +1106,7 @@
           "position": 0
         }
       ],
+      "example": "길을 몰라요.",
       "notes": {
         "fr": "gil — rue, chemin",
         "en": "gil — street, way"
@@ -1104,6 +1120,7 @@
           "position": 0
         }
       ],
+      "example": "역이 어디예요?",
       "notes": {
         "fr": "yeok — gare, station de métro",
         "en": "yeok — train or subway station"
@@ -1117,6 +1134,7 @@
           "position": 0
         }
       ],
+      "example": "공항에 가요.",
       "notes": {
         "fr": "gonghang — aéroport",
         "en": "gonghang — airport"
@@ -1130,6 +1148,7 @@
           "position": 0
         }
       ],
+      "example": "이번 여름에 한국에 가요.",
       "notes": {
         "fr": "hanguk — Corée (du Sud)",
         "en": "hanguk — (South) Korea"
@@ -1143,6 +1162,7 @@
           "position": 0
         }
       ],
+      "example": "저는 프랑스에서 왔어요.",
       "notes": {
         "fr": "peurangseu — France",
         "en": "peurangseu — France"
@@ -1156,6 +1176,7 @@
           "position": 0
         }
       ],
+      "example": "서울은 큰 도시예요.",
       "notes": {
         "fr": "seoul — Séoul, capitale de la Corée du Sud",
         "en": "seoul — Seoul, capital of South Korea"
@@ -1169,6 +1190,7 @@
           "position": 0
         }
       ],
+      "example": "파리를 알아요?",
       "notes": {
         "fr": "pari — Paris",
         "en": "pari — Paris"
@@ -1196,6 +1218,7 @@
           "position": 0
         }
       ],
+      "example": "화장실은 저기에 있어요.",
       "notes": {
         "fr": "jeogi — là-bas (loin du locuteur et de l'interlocuteur)",
         "en": "jeogi — over there (far from both speaker and listener)"
@@ -1209,6 +1232,7 @@
           "position": 0
         }
       ],
+      "example": "지하철은 어디에 있어요?",
       "notes": {
         "fr": "eodi — où ; s'utilise comme un nom interrogatif",
         "en": "eodi — where; used like an interrogative noun"
@@ -1222,6 +1246,7 @@
           "position": 0
         }
       ],
+      "example": "시내에서 걷는 것을 좋아해요.",
       "notes": {
         "fr": "geotda — marcher ; irrégulier en ㄷ : 걷다 → 걸어요",
         "en": "geotda — to walk; ㄷ-irregular: 걷다 → 걸어요"
@@ -1249,6 +1274,7 @@
           "position": 0
         }
       ],
+      "example": "다음 정류장에서 내려요.",
       "notes": {
         "fr": "naerida — descendre (d'un transport)",
         "en": "naerida — to get off (transport)"
@@ -1262,6 +1288,7 @@
           "position": 0
         }
       ],
+      "example": "5분 후에 도착해요.",
       "notes": {
         "fr": "dochakhada — arriver ; verbe en 하다, donc 도착해요",
         "en": "dochakhada — to arrive; a 하다 verb, so 도착해요"
@@ -1275,6 +1302,7 @@
           "position": 0
         }
       ],
+      "example": "버스가 몇 시에 출발해요?",
       "notes": {
         "fr": "chulbalhada — partir, démarrer ; verbe en 하다, donc 출발해요",
         "en": "chulbalhada — to leave, to depart; a 하다 verb, so 출발해요"
@@ -1288,6 +1316,7 @@
           "position": 0
         }
       ],
+      "example": "좀 도와주시겠어요?",
       "notes": {
         "fr": "dopda — aider ; irrégulier en ㅂ : 돕다 → 도와요",
         "en": "dopda — to help; ㅂ-irregular: 돕다 → 도와요"

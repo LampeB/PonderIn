@@ -8,6 +8,14 @@
       ],
       "author": "claude",
       "status": "draft"
+    },
+    {
+      "id": "u3-examples-batch-2",
+      "scope": [
+        "assets/seed/vocab/lang/{fr,en,ko,de,es,it}.json: examples for the 11 starter-daily-life concepts and 17 starter-getting-around concepts (U3 batch 2)"
+      ],
+      "author": "claude",
+      "status": "draft"
     }
   ]
 }
