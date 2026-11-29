@@ -95,7 +95,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "The weather is nice today."
     },
     "avoir-faim": {
       "words": [
@@ -163,7 +164,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "There are five of us."
     },
     "comment-allez-vous": {
       "words": [
@@ -221,7 +223,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "See you tomorrow!"
     },
     "descendre-d-un-transport": {
       "words": [
@@ -239,7 +242,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "There are two of us."
     },
     "dix": {
       "words": [
@@ -248,7 +252,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "The train leaves at ten."
     },
     "donnez-moi-s-il-vous-plait": {
       "words": [
@@ -371,7 +376,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I like fruit."
     },
     "gare-station": {
       "words": [
@@ -389,7 +395,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Yesterday I ate kimchi."
     },
     "huit": {
       "words": [
@@ -398,7 +405,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I work eight hours a day."
     },
     "ici": {
       "words": [
@@ -427,7 +435,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Have a nice day!"
     },
     "kimchi": {
       "words": [
@@ -625,7 +634,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "With milk, please."
     },
     "legume": {
       "words": [
@@ -634,7 +644,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I eat vegetables every day."
     },
     "lire": {
       "words": [
@@ -662,7 +673,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I don't have time now."
     },
     "maison": {
       "words": [
@@ -700,7 +712,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I drink coffee in the morning."
     },
     "mauvais-au-gout": {
       "words": [
@@ -709,7 +722,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "This coffee tastes bad."
     },
     "merci": {
       "words": [
@@ -738,7 +752,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "The shop opens at nine."
     },
     "nom": {
       "words": [
@@ -786,7 +801,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I'd like some bread."
     },
     "pardon-excusez-moi": {
       "words": [
@@ -833,7 +849,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Is the fish fresh?"
     },
     "pomme": {
       "words": [
@@ -842,7 +859,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "This apple is delicious."
     },
     "prendre-un-transport": {
       "words": [
@@ -871,7 +889,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Four apples, please."
     },
     "restaurant": {
       "words": [
@@ -880,7 +899,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Is there a good restaurant near here?"
     },
     "riz-repas": {
       "words": [
@@ -926,7 +946,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Dinner is at seven."
     },
     "six": {
       "words": [
@@ -935,7 +956,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I get up at six."
     },
     "soir": {
       "words": [
@@ -944,7 +966,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "What are you doing this evening?"
     },
     "taxi": {
       "words": [
@@ -971,7 +994,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Do you have time tomorrow?"
     },
     "the": {
       "words": [
@@ -980,7 +1004,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "A tea, please."
     },
     "train": {
       "words": [
@@ -1007,7 +1032,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Three tickets, please."
     },
     "un": {
       "words": [
@@ -1016,7 +1042,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "One coffee, please."
     },
     "venir": {
       "words": [
@@ -1035,7 +1062,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "I don't eat meat."
     },
     "vivre-habiter": {
       "words": [

@@ -1,7 +1,8 @@
 {
   "lang": "ko",
   "_pending_native_review": [
-    "starter-greetings examples added 2026-09-12"
+    "starter-greetings examples added 2026-09-12",
+    "starter-numbers-time + 10 starter-food examples added 2026-11-29 (draft, cross-review pending)"
   ],
   "entries": {
     "bonjour": {
@@ -264,6 +265,7 @@
           "position": 0
         }
       ],
+      "example": "커피 하나 주세요.",
       "notes": {
         "fr": "hana — numéral coréen natif, pour compter des objets et des heures",
         "en": "hana — native Korean numeral, for counting objects and hours"
@@ -277,6 +279,7 @@
           "position": 0
         }
       ],
+      "example": "두 명이에요.",
       "notes": {
         "fr": "dul — numéral coréen natif",
         "en": "dul — native Korean numeral"
@@ -290,6 +293,7 @@
           "position": 0
         }
       ],
+      "example": "표 세 장 주세요.",
       "notes": {
         "fr": "set — numéral coréen natif",
         "en": "set — native Korean numeral"
@@ -303,6 +307,7 @@
           "position": 0
         }
       ],
+      "example": "사과 네 개 주세요.",
       "notes": {
         "fr": "net — numéral coréen natif",
         "en": "net — native Korean numeral"
@@ -316,6 +321,7 @@
           "position": 0
         }
       ],
+      "example": "다섯 명이에요.",
       "notes": {
         "fr": "daseot — numéral coréen natif",
         "en": "daseot — native Korean numeral"
@@ -329,6 +335,7 @@
           "position": 0
         }
       ],
+      "example": "여섯 시에 일어나요.",
       "notes": {
         "fr": "yeoseot — numéral coréen natif",
         "en": "yeoseot — native Korean numeral"
@@ -342,6 +349,7 @@
           "position": 0
         }
       ],
+      "example": "저녁은 일곱 시예요.",
       "notes": {
         "fr": "ilgop — numéral coréen natif",
         "en": "ilgop — native Korean numeral"
@@ -355,6 +363,7 @@
           "position": 0
         }
       ],
+      "example": "하루에 여덟 시간 일해요.",
       "notes": {
         "fr": "yeodeol — numéral coréen natif",
         "en": "yeodeol — native Korean numeral"
@@ -368,6 +377,7 @@
           "position": 0
         }
       ],
+      "example": "가게는 아홉 시에 열어요.",
       "notes": {
         "fr": "ahop — numéral coréen natif",
         "en": "ahop — native Korean numeral"
@@ -381,6 +391,7 @@
           "position": 0
         }
       ],
+      "example": "기차는 열 시에 출발해요.",
       "notes": {
         "fr": "yeol — numéral coréen natif",
         "en": "yeol — native Korean numeral"
@@ -394,6 +405,7 @@
           "position": 0
         }
       ],
+      "example": "오늘 날씨가 좋아요.",
       "notes": {
         "fr": "oneul — aujourd'hui ; s'emploie sans particule en début de phrase",
         "en": "oneul — today; used without a particle at the start of a sentence"
@@ -407,6 +419,7 @@
           "position": 0
         }
       ],
+      "example": "내일 봐요!",
       "notes": {
         "fr": "naeil — demain",
         "en": "naeil — tomorrow"
@@ -420,6 +433,7 @@
           "position": 0
         }
       ],
+      "example": "어제 김치를 먹었어요.",
       "notes": {
         "fr": "eoje — hier",
         "en": "eoje — yesterday"
@@ -433,6 +447,7 @@
           "position": 0
         }
       ],
+      "example": "지금 시간이 없어요.",
       "notes": {
         "fr": "jigeum — maintenant",
         "en": "jigeum — now"
@@ -446,6 +461,7 @@
           "position": 0
         }
       ],
+      "example": "내일 시간 있어요?",
       "notes": {
         "fr": "sigan — temps, durée ; aussi « heure » au sens de durée",
         "en": "sigan — time, duration; also \"hour\" in the duration sense"
@@ -459,6 +475,7 @@
           "position": 0
         }
       ],
+      "example": "아침에 커피를 마셔요.",
       "notes": {
         "fr": "achim — matin ; désigne aussi le petit-déjeuner",
         "en": "achim — morning; also means breakfast"
@@ -472,6 +489,7 @@
           "position": 0
         }
       ],
+      "example": "오늘 저녁에 뭐 해요?",
       "notes": {
         "fr": "jeonyeok — soir ; désigne aussi le dîner",
         "en": "jeonyeok — evening; also means dinner"
@@ -485,6 +503,7 @@
           "position": 0
         }
       ],
+      "example": "좋은 하루 보내세요!",
       "notes": {
         "fr": "haru — une journée entière",
         "en": "haru — a whole day"
@@ -540,6 +559,7 @@
           "position": 0
         }
       ],
+      "example": "저는 고기를 안 먹어요.",
       "notes": {
         "fr": "gogi — viande en général",
         "en": "gogi — meat in general"
@@ -553,6 +573,7 @@
           "position": 0
         }
       ],
+      "example": "저는 과일을 좋아해요.",
       "notes": {
         "fr": "gwail — fruit",
         "en": "gwail — fruit"
@@ -566,6 +587,7 @@
           "position": 0
         }
       ],
+      "example": "이 사과 정말 맛있어요.",
       "notes": {
         "fr": "sagwa — pomme ; signifie aussi « excuses » dans un autre contexte",
         "en": "sagwa — apple; also means \"apology\" in another context"
@@ -579,6 +601,7 @@
           "position": 0
         }
       ],
+      "example": "차 한 잔 주세요.",
       "notes": {
         "fr": "cha — thé, infusion",
         "en": "cha — tea, infusion"
@@ -606,6 +629,7 @@
           "position": 0
         }
       ],
+      "example": "우유 넣어 주세요.",
       "notes": {
         "fr": "uyu — lait",
         "en": "uyu — milk"
@@ -619,6 +643,7 @@
           "position": 0
         }
       ],
+      "example": "빵 주세요.",
       "notes": {
         "fr": "ppang — pain (emprunt ancien au portugais via le japonais)",
         "en": "ppang — bread (old loanword from Portuguese via Japanese)"
@@ -632,6 +657,7 @@
           "position": 0
         }
       ],
+      "example": "생선이 신선해요?",
       "notes": {
         "fr": "saengseon — poisson (comme aliment)",
         "en": "saengseon — fish (as food)"
@@ -645,6 +671,7 @@
           "position": 0
         }
       ],
+      "example": "매일 야채를 먹어요.",
       "notes": {
         "fr": "yachae — légume",
         "en": "yachae — vegetable"
@@ -700,6 +727,7 @@
           "position": 0
         }
       ],
+      "example": "이 커피는 맛없어요.",
       "notes": {
         "fr": "maseopda — mauvais au goût ; littéralement « ne pas avoir de goût »",
         "en": "maseopda — bad-tasting; literally \"to have no taste\""
@@ -727,6 +755,7 @@
           "position": 0
         }
       ],
+      "example": "이 근처에 좋은 식당 있어요?",
       "notes": {
         "fr": "sikdang — restaurant, cantine ; plutôt cuisine coréenne simple",
         "en": "sikdang — restaurant, canteen; usually simple Korean food"

@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "units": []
+  "units": [
+    {
+      "id": "u3-examples-batch-1",
+      "scope": [
+        "assets/seed/vocab/lang/{fr,en,ko,de,es,it}.json: examples for the 18 starter-numbers-time concepts and 10 starter-food concepts (U3 batch 1)"
+      ],
+      "author": "claude",
+      "status": "draft"
+    }
+  ]
 }
