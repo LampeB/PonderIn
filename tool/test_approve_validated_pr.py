@@ -637,6 +637,7 @@ FILES_PATH = f"/pulls/{PULL}/files"
 
 class LightPathTest(unittest.TestCase):
     def api(self, files=None, evidence=None):
+        explicit = evidence is not None
         evidence = light_evidence() if evidence is None else evidence
         api = FakeGitHub()
         api.pull["body"] = f"Cleanup\n\n{approval.LIGHT_MARKER}\n{json.dumps(evidence)}\n-->\n"
@@ -651,6 +652,10 @@ class LightPathTest(unittest.TestCase):
                 {"filename": "docs/archive/review.md", "status": "renamed",
                  "previous_filename": "docs/reviews/review.md"},
             ]
+        if not explicit and not any(approval.is_light_deletion(entry) for entry in files):
+            evidence["reviewer"]["profile"] = "pr_product_contract_reviewer"
+            api.pull["body"] = f"Cleanup\n\n{approval.LIGHT_MARKER}\n{json.dumps(evidence)}\n-->\n"
+            api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
         api.pull["changed_files"] = len(files)
         api.responses[paged(FILES_PATH, 1)] = [(files, False)]
         return api
@@ -705,6 +710,8 @@ class LightPathTest(unittest.TestCase):
             {"filename": "docs/_config.yml", "status": "added"},
             {"filename": "docs/_layouts/a.md", "status": "added"},
             {"filename": "docs/CODEOWNERS", "status": "added"},
+            {"filename": "docs/CNAME", "status": "removed"},
+            {"filename": "docs/.nojekyll", "status": "removed"},
             {"filename": "/docs/a.md", "status": "modified"},
             {"filename": "docs\\a.md", "status": "modified"},
             {"filename": "docs/./a.md", "status": "modified"},
@@ -713,6 +720,26 @@ class LightPathTest(unittest.TestCase):
         ):
             with self.subTest(entry=entry):
                 self.assert_refused(self.api(files=[entry]), "light path|renamed from outside")
+
+    def test_profile_must_match_the_file_list(self):
+        docs_only = [{"filename": "docs/README.md", "status": "modified"}]
+        with_deletion = docs_only + [{"filename": "test/old_test.dart", "status": "removed"}]
+        for files, profile, approved in (
+            (docs_only, "pr_product_contract_reviewer", True),
+            (docs_only, "pr_correctness_tests_reviewer", False),
+            (docs_only, "pr_code_quality_reviewer", False),
+            (with_deletion, "pr_correctness_tests_reviewer", True),
+            (with_deletion, "pr_product_contract_reviewer", False),
+            (with_deletion, "pr_security_delivery_reviewer", False),
+        ):
+            with self.subTest(profile=profile, deletion=len(files) > 1):
+                evidence = light_evidence()
+                evidence["reviewer"]["profile"] = profile
+                api = self.api(files=files, evidence=evidence)
+                if approved:
+                    self.assertTrue(self.approve(api))
+                else:
+                    self.assert_refused(api, f"must come from")
 
     def test_active_docs_formats_may_only_be_removed(self):
         for path in ("docs/x.html", "docs/diagram.svg", "docs/design/mockups/canvas/build_flow.py"):
@@ -726,7 +753,7 @@ class LightPathTest(unittest.TestCase):
             ([{"filename": "lib/main.dart", "status": "modified"}], False),
         ):
             with self.subTest(approved=approved):
-                api = self.api(files=first)
+                api = self.api(files=first, evidence=light_evidence())
                 api.pull["changed_files"] = 101
                 api.responses[paged(FILES_PATH, 1)] = [(first, True)]
                 api.responses[paged(FILES_PATH, 2)] = [(second, False)]
@@ -761,7 +788,7 @@ class LightPathTest(unittest.TestCase):
 
     def test_evidence_must_be_clean_bound_and_unique(self):
         for change in ("verdict", "important", "head", "base", "extra", "empty-id",
-                       "profile", "no-profile", "empty-text"):
+                       "profile", "list-profile", "no-profile", "empty-text"):
             with self.subTest(change=change):
                 evidence = light_evidence()
                 if change == "verdict":
@@ -776,6 +803,8 @@ class LightPathTest(unittest.TestCase):
                     evidence["scope"] = "docs"
                 elif change == "profile":
                     evidence["reviewer"]["profile"] = "someone"
+                elif change == "list-profile":
+                    evidence["reviewer"]["profile"] = []
                 elif change == "no-profile":
                     del evidence["reviewer"]["profile"]
                 elif change == "empty-text":

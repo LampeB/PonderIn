@@ -5,6 +5,7 @@ owners:
   - Thomas
 supersedes:
   - 2026-11-22-pr-validation-convergence.md # en partie : PR éligibles au chemin léger
+  - 2026-11-28-review-corrections-and-cycles.md # en partie : PR éligibles au chemin léger
 ---
 
 # Décision — chemin léger pour les PR de documentation et de suppression
@@ -31,8 +32,10 @@ chaque fichier modifié est :
   `.jpeg`, `.gif`, `.webp`) ; les autres formats (HTML, SVG, scripts) ne le sont
   qu'en suppression. Restent exclus, sans tenir compte de la casse :
   `docs/decisions/`, `docs/pr-validation.md`, tout fichier d'instructions
-  d'agent (`AGENTS*.md`, `CLAUDE*.md`, `GEMINI*.md`) où qu'il soit, `CODEOWNERS`
-  et tout chemin dont un segment commence par `_` (configuration Jekyll) ;
+  d'agent où qu'il soit (tout nom commençant par `agents`, `claude` ou
+  `gemini`, ce qui écarte aussi par prudence des noms voisins), `CODEOWNERS`,
+  `CNAME` et tout chemin dont un segment commence par `_` ou `.` (configuration
+  Jekyll et Pages) ;
 - ou une suppression pure sous `lib/`, `test/`, `patrol_test/` ou
   `test_data/`.
 
@@ -46,12 +49,15 @@ Le relecteur unique est `pr_product_contract_reviewer` pour une PR qui ne
 contient que de la documentation, et `pr_correctness_tests_reviewer` dès
 qu'une suppression sous `lib/`, `test/`, `patrol_test/` ou `test_data/` est
 présente ; il vérifie alors aussi la vérité de la documentation modifiée. Le
-profil employé est inscrit dans la preuve.
+profil employé est inscrit dans la preuve, et le bot refuse un profil qui ne
+correspond pas à la liste des fichiers.
 
 Cette décision remplace partiellement la
-[décision de convergence du 22 novembre](2026-11-22-pr-validation-convergence.md) :
-la règle des quatre profils et des deux passes consécutives ne s'applique plus
-aux PR éligibles au chemin léger. Elle reste entière pour toutes les autres.
+[décision de convergence du 22 novembre](2026-11-22-pr-validation-convergence.md)
+et la [décision du 28 novembre sur les corrections et cycles](2026-11-28-review-corrections-and-cycles.md) :
+la règle des quatre verdicts sur le même SHA et des deux passes propres
+consécutives ne s'applique plus aux PR éligibles au chemin léger. Elle reste
+entière pour toutes les autres.
 
 Tout autre changement (code modifié ou ajouté, configuration, CI, outillage,
 migrations, contenus seedés, profils d'agents, gouvernance) suit le sas
@@ -70,9 +76,16 @@ général.
   Le relecteur correction et tests doit donc confirmer, pour chaque test
   supprimé, que le comportement couvert a disparu avec le code supprimé ou
   reste couvert ailleurs ; sinon il rend un constat Important.
+- Risque accepté : des documents sous `docs/` que les profils de relecteurs ou
+  les skills citent comme référence (`docs/README.md`, `docs/writing-tests.md`,
+  `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) restent
+  éligibles. Une PR légère qui les modifie change donc les critères de revue
+  futurs ; le relecteur unique le signale comme Important s'il y voit un
+  changement de règle plutôt qu'une mise à jour factuelle.
 
 ## Références
 
 - [Validation des pull requests](../pr-validation.md)
 - [Convergence des revues](2026-11-22-pr-validation-convergence.md)
+- [Corrections et cycles de revue](2026-11-28-review-corrections-and-cycles.md)
 - `tool/approve_validated_pr.py`, `tool/test_approve_validated_pr.py`

@@ -245,9 +245,9 @@ Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
   `test_data/`.
 
 Sont toujours exclus, sans tenir compte de la casse : `docs/decisions/`, ce
-document, tout fichier d'instructions d'agent (`AGENTS*.md`, `CLAUDE*.md`,
-`GEMINI*.md`) à n'importe quel niveau, `CODEOWNERS` et tout chemin dont un
-segment commence par `_`.
+document, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
+(instructions d'agents) à n'importe quel niveau, `CODEOWNERS`, `CNAME` et tout
+chemin dont un segment commence par `_` ou `.`.
 
 Tout autre fichier rend la PR inéligible : elle suit alors la boucle générale.
 Le bot recalcule ce périmètre à partir de `/pulls/{n}/files`, exige que la
@@ -262,7 +262,8 @@ vérifie aussi la documentation modifiée et confirme, pour chaque test supprim�
 que le comportement couvert a disparu ou reste couvert ailleurs. Le corps de PR
 contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
 autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
-`reviewer`, ce dernier avec `profile` (un des quatre profils), `instance_id`,
+`reviewer`, ce dernier avec `profile` (le profil imposé ci-dessus ; le bot
+refuse tout autre profil pour cette liste de fichiers), `instance_id`,
 `verdict` (`PROPRE`), `bloquant` (0), `important` (0) et éventuellement
 `report_text`. Le propriétaire publie le statut
 requis avec la description `light-v1:` suivie du même SHA-256 canonique.

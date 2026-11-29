@@ -76,7 +76,7 @@ recomputes it. Run one fresh reviewer on the final SHA:
 present (it also checks the changed docs and that each deleted test's behavior
 is gone or covered elsewhere). If it is clean, put a single
 `<!-- ponderin-light-review ... -->` comment in the PR body with `head_sha`,
-`base_sha` and `reviewer` (including `profile`), and publish the required
+`base_sha` and `reviewer` (including `profile`, which the bot checks against the file list), and publish the required
 status with `light-v1:` plus the canonical SHA-256. Any other file means the
 full four-reviewer loop below.
 

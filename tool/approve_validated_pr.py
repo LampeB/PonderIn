@@ -165,8 +165,8 @@ def is_governed_doc(key):
     return (
         key.startswith(LIGHT_GOVERNANCE_PREFIXES)
         or name.startswith(LIGHT_AGENT_FILE_STEMS)
-        or name == "codeowners"
-        or any(part.startswith("_") for part in key.split("/"))
+        or name in ("codeowners", "cname")
+        or any(part.startswith(("_", ".")) for part in key.split("/"))
     )
 
 
@@ -196,10 +196,12 @@ def validate_light_files(api, pull, number):
         "Light path needs between 1 and 3000 changed files.",
     )
     count = 0
+    has_deletion = False
     for entry in api.pages(f"/pulls/{number}/files"):
         count += 1
         path = entry.get("filename")
         if is_light_deletion(entry):
+            has_deletion = True
             continue
         status = entry.get("status")
         require(
@@ -213,6 +215,7 @@ def validate_light_files(api, pull, number):
                 f"{path!s} is renamed from outside the documentation tree.",
             )
     require(count == changed, "Pull request file list is incomplete for the light path.")
+    return has_deletion
 
 
 def validate_light_evidence(api, pull, number, head, base):
@@ -242,7 +245,10 @@ def validate_light_evidence(api, pull, number, head, base):
         and report.keys() in (LIGHT_REVIEWER_FIELDS, LIGHT_REVIEWER_FIELDS | {"report_text"}),
         "Light review report has unexpected fields.",
     )
-    require(report["profile"] in REVIEWERS, "Light review profile is not a project reviewer.")
+    require(
+        isinstance(report["profile"], str) and report["profile"] in REVIEWERS,
+        "Light review profile is not a project reviewer.",
+    )
     require(report["verdict"] == "PROPRE", "Light review verdict is not PROPRE.")
     for severity in ("bloquant", "important"):
         count = report[severity]
@@ -255,7 +261,14 @@ def validate_light_evidence(api, pull, number, head, base):
     if "report_text" in report:
         text = report["report_text"]
         require(isinstance(text, str) and text.strip(), "Empty light review report text.")
-    validate_light_files(api, pull, number)
+    has_deletion = validate_light_files(api, pull, number)
+    expected_profile = (
+        "pr_correctness_tests_reviewer" if has_deletion else "pr_product_contract_reviewer"
+    )
+    require(
+        report["profile"] == expected_profile,
+        f"Light review must come from {expected_profile} for this file list.",
+    )
     # The file list follows the live PR head: confirm it did not move while
     # the list was paginated, so eligibility describes the approved commit.
     current = api.get(f"/pulls/{number}")
