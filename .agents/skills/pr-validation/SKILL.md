@@ -88,7 +88,7 @@ GitHub commit statuses. Keep it pending until all four reviewers have two
 consecutive clean verdicts on that exact SHA (or, on the light path, until the
 single reviewer is clean on that SHA). A new commit always starts
 pending; never reuse verdicts from a prior SHA or count interrupted runs.
-Record the four profiles, iteration counts and final verdicts in the PR body.
+Record the four profiles, iteration counts and final verdicts in the PR body (full path only; on the light path, record only the single `ponderin-light-review` comment with its profile, instance ID and verdict).
 Record the cycle as well: version-2 evidence binds its `review_cycle` to each
 report's `cycle`, and iterations remain 1–20 within that cycle. Only then
 publish success. Required CI and an eligible GitHub approval are

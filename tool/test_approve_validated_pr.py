@@ -723,6 +723,10 @@ class LightPathTest(unittest.TestCase):
             {"filename": "test/AGENTS.md", "status": "removed"},
             {"filename": "lib/.gitattributes", "status": "removed"},
             {"filename": "test/_helper.dart", "status": "removed"},
+            {"filename": "docs/nightly-e2e.md", "status": "modified"},
+            {"filename": "TE\u017fTS.md", "status": "modified"},
+            {"filename": "te\u017ft/x.dart", "status": "removed"},
+            {"filename": "docs/x.md", "status": "renamed", "previous_filename": "docs/x.html"},
         ):
             with self.subTest(entry=entry):
                 self.assert_refused(self.api(files=[entry]), "light path|renamed from outside")

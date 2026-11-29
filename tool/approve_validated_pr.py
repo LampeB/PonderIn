@@ -21,7 +21,9 @@ LIGHT_REVIEWER_FIELDS = {"profile", "instance_id", "verdict", "bloquant", "impor
 # four-reviewer path. Paths are compared case-insensitively because the
 # repository is also checked out on case-insensitive file systems.
 LIGHT_ROOT_DOCS = ("readme.md", "project_status.md", "tests.md")
-LIGHT_GOVERNANCE_PREFIXES = ("docs/decisions/", "docs/runbooks/", "docs/pr-validation.md")
+LIGHT_GOVERNANCE_PREFIXES = (
+    "docs/decisions/", "docs/runbooks/", "docs/pr-validation.md", "docs/nightly-e2e.md",
+)
 LIGHT_AGENT_FILE_STEMS = ("agents", "claude", "gemini")
 LIGHT_DOC_EXTENSIONS = (".md", ".png", ".jpg", ".jpeg", ".gif", ".webp")
 # patrol_test/ is excluded: E2E suites are wired by tool/e2e/matrix.py and
@@ -154,7 +156,10 @@ def validate_evidence(body, head, base):
 
 def light_path_key(path):
     """Return the case-folded path when it is a plain relative path, else None."""
-    if not isinstance(path, str) or not path or path.startswith("/") or "\\" in path:
+    if (
+        not isinstance(path, str) or not path or not path.isascii()
+        or path.startswith("/") or "\\" in path
+    ):
         return None
     parts = path.split("/")
     if any(part in ("", ".", "..") for part in parts):

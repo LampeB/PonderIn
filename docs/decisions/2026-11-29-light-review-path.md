@@ -31,7 +31,8 @@ chaque fichier modifié est :
   n'est éligible que pour du Markdown ou une image (`.md`, `.png`, `.jpg`,
   `.jpeg`, `.gif`, `.webp`) ; les autres formats (HTML, SVG, scripts) ne le sont
   qu'en suppression. Restent exclus, y compris en suppression et sans tenir
-  compte de la casse : `docs/decisions/`, `docs/runbooks/`, `docs/pr-validation.md`, tout fichier d'instructions
+  compte de la casse : `docs/decisions/`, `docs/runbooks/`, `docs/nightly-e2e.md`,
+  `docs/pr-validation.md`, tout chemin non ASCII, tout fichier d'instructions
   d'agent où qu'il soit (tout nom commençant par `agents`, `claude` ou
   `gemini`, ce qui écarte aussi par prudence des noms voisins), `CODEOWNERS`,
   `CNAME` et tout chemin dont un segment commence par `_` ou `.` (configuration
@@ -83,8 +84,9 @@ général.
   les skills citent comme référence (`docs/README.md`, `docs/writing-tests.md`,
   `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) restent
   éligibles. Une PR légère qui les modifie change donc les critères de revue
-  futurs ; le relecteur unique le signale comme Important s'il y voit un
-  changement de règle plutôt qu'une mise à jour factuelle.
+  futurs ; le relecteur unique, quel que soit son profil, le signale comme
+  Important s'il y voit un changement de règle plutôt qu'une mise à jour
+  factuelle.
 
 ## Références
 

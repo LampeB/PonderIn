@@ -246,8 +246,8 @@ Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
   vérification en PR.
 
 Sont toujours exclus, y compris en suppression et sans tenir compte de la
-casse : `docs/decisions/`, `docs/runbooks/` (procédures de secrets et de
-déploiement), ce document, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
+casse : `docs/decisions/`, `docs/runbooks/` et `docs/nightly-e2e.md`
+(procédures de secrets et de déploiement), ce document, tout chemin non ASCII, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
 (instructions d'agents) à n'importe quel niveau, `CODEOWNERS`, `CNAME` et tout
 chemin dont un segment commence par `_` ou `.`.
 
@@ -261,7 +261,11 @@ habituel : `pr_product_contract_reviewer` si la PR ne contient que de la
 documentation, `pr_correctness_tests_reviewer` dès qu'elle supprime un fichier
 sous `lib/`, `test/` ou `test_data/`. Dans ce second cas, il
 vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
-que le comportement couvert a disparu ou reste couvert ailleurs. Le corps de PR
+que le comportement couvert a disparu ou reste couvert ailleurs. Dans les deux
+cas, le relecteur rend un Important si un document que les profils ou les skills
+citent comme référence (`docs/README.md`, `docs/writing-tests.md`,
+`docs/seed-content-authoring.md`, `docs/content-roadmap.md`) change une règle
+au lieu de mettre à jour un fait. Le corps de PR
 contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
 autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
 `reviewer`, ce dernier avec `profile` (le profil imposé ci-dessus ; le bot
