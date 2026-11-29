@@ -79,32 +79,42 @@ que ces outils ne peuvent pas inférer du diff.
 
 ## Boucle de revue
 
-Une itération est atomique : les quatre relecteurs examinent **le même commit**
-et aucun correctif n'est fait avant que leurs quatre verdicts soient réunis.
-L'orchestrateur déduplique les observations, puis l'auteur traite tous les
-bloquants et importants de l'itération en une seule modification. La PR passe
-ensuite à l'itération suivante sur son nouveau commit.
+Une **passe** est atomique : les quatre relecteurs examinent **le même commit**,
+une fois sur Codex et une fois sur Claude, lancés en parallèle (voir
+« Revue Codex et Claude » plus bas), soit **huit verdicts**. Aucun correctif n'est
+fait avant que les huit verdicts soient réunis. L'orchestrateur déduplique les
+observations, puis l'auteur traite tous les bloquants et importants de la passe,
+quel que soit le moteur qui les a relevés, en une seule modification. La PR
+passe ensuite à la passe suivante sur son nouveau commit.
 
 ```text
 commit de PR
-  → quatre verdicts indépendants
+  → huit verdicts indépendants (quatre profils × Codex et Claude)
   → consolidation de toutes les remontées
   → correction unique de tous les bloquants/importants
-  → itération suivante
+  → passe suivante sur le nouveau commit
 ```
 
-Si les quatre verdicts ne contiennent aucun bloquant ni important, aucun code
-n'est modifié : l'itération suivante relit volontairement le **même commit**
-avec de nouvelles instances d'agents. Cette seconde lecture indépendante
-compense le caractère non déterministe de l'analyse par agent.
+Si les huit verdicts ne contiennent aucun bloquant ni important, aucun code
+n'est modifié et la convergence est atteinte. La lecture du second moteur tient
+lieu de seconde lecture indépendante du même commit : elle compense le caractère
+non déterministe de l'analyse par agent, sans relire deux fois avec le même
+moteur.
 
 La convergence est atteinte seulement lorsque chacun des quatre relecteurs a
-obtenu **deux verdicts propres consécutifs** sur le même commit final. Tout
-nouveau commit remet ces compteurs à zéro pour les quatre relecteurs : un
-correctif local peut avoir un effet de bord hors de sa zone apparente.
+obtenu, sur le même commit final, un verdict propre sur Codex **et** un sur
+Claude. Tout nouveau commit remet ces compteurs à zéro pour les quatre
+relecteurs : un correctif local peut avoir un effet de bord hors de sa zone
+apparente.
 
-Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**.
-Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
+**Numérotation.** Une passe consomme deux itérations du cycle, dans cet ordre :
+la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
+rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
+comporte un constat consomme ses deux itérations. Les numéros ne repartent pas
+à 1 sur un nouveau commit ; ils continuent dans le cycle.
+
+Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**,
+soit **10 passes** (10 commits relus). Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
 automatique et produit un rapport pour décision humaine. Seule une décision
 utilisateur peut ouvrir un nouveau cycle ; les anciens rapports et compteurs
 restent visibles. Une paire de verdicts propres appartient au même cycle et
@@ -145,24 +155,36 @@ leur traitement, les fichiers/commit corrigés, les commandes réellement
 exécutées, leurs résultats et les limites restantes. Les agents ne déclarent
 pas un constat résolu sur la seule description de leur modification. Après
 réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
-fait un commit commun et relance les quatre relecteurs vierges.
+fait un commit commun et relance une passe complète (Codex et Claude, relecteurs
+vierges) sur le nouveau commit.
 
-## Revue Claude obligatoire
+## Revue Codex et Claude
 
-Décision de Thomas du 30 novembre 2026 : **chaque PR est relue à la fois par
-Codex et par Claude**, et l'orchestrateur demande explicitement la partie Claude ;
-elle n'est jamais implicite.
+Décision de Thomas du 30 novembre 2026 (voir la
+[décision](decisions/2026-11-30-codex-and-claude-review.md)) : **chaque PR du
+protocole général est relue à la fois par Codex et par Claude**, et
+l'orchestrateur demande explicitement la partie Claude ; elle n'est jamais
+implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
 
-- **Deux itérations sur le même SHA, lancées en parallèle.** L'itération 1 est
-  celle des quatre profils sur Codex. L'itération 2 est celle des quatre mêmes
-  profils sur Claude : quatre instances vierges, en lecture seule, chacune
-  recevant les `developer_instructions` du profil lu sur le commit de base
-  (jamais celui de la PR). Aucun code ne change entre les deux : elles
-  comptent comme les deux verdicts consécutifs exigés plus bas, et leurs huit
-  instances sont distinctes.
-- **Claude dans la session.** Les instances Claude tournent avec les outils de la
+- **Une passe = huit verdicts en parallèle sur le même SHA.** Les quatre profils
+  sur Codex (rapports d'itération `2k-1`), puis les quatre mêmes profils sur
+  Claude (rapports d'itération `2k`), voir « Numérotation » plus haut. Les
+  instances Claude sont quatre instances vierges, chacune recevant, sans les
+  reformuler, les `developer_instructions` du profil lues sur le **commit de
+  base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
+  et les huit instances sont distinctes.
+- **Prérequis de l'orchestrateur.** La partie Claude exige une session capable de
+  lancer des sous-agents Claude (une session Claude Code). Une session Codex
+  n'en lance pas : elle ne peut pas obtenir seule les huit verdicts. Dans ce
+  cas, elle confie la partie Claude à une session Claude, ou laisse le statut
+  `pending` ; elle ne fabrique jamais un rapport et ne compte pas deux fois
+  Codex comme un verdict Claude.
+- **Dans la session.** Les instances Claude tournent avec les outils de la
   session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
-  shell : son authentification peut différer de celle de la session.
+  shell : son authentification peut différer de celle de la session. La lecture
+  seule repose sur la consigne donnée à l'instance, comme pour les profils
+  Codex ; utiliser, quand il existe, un type de sous-agent sans outils
+  d'écriture.
 - **Consolider avant de corriger.** Attendre les huit verdicts, dédupliquer, puis
   faire un seul lot de corrections : les deux moteurs relèvent souvent des
   constats complémentaires.
@@ -170,23 +192,39 @@ elle n'est jamais implicite.
   Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
   les Suggestions sont consignées. Un nouveau commit annule les huit rapports :
   tout repart sur le nouveau SHA.
-- **Trace.** Le corps de la PR consigne les huit rapports et leur moteur. Le
-  statut `PR / Independent agent reviews` n'est publié qu'une fois les huit
-  verdicts propres.
-- **S'applique à toutes les PR.**
+- **Où consigner le moteur.** Le JSON de preuve n'accepte aucun champ `engine`
+  (le bot refuse tout champ inconnu). Le moteur se consigne dans l'`instance_id`,
+  préfixé `codex/` ou `claude/`, et sur la première ligne de `report_text`
+  (`[codex]` ou `[claude]`). Ces deux champs sont dans le JSON : le condensat
+  `reviews-v2:` attesté par le propriétaire les couvre. Exemple, pour la
+  première passe (`k = 1`) du profil `pr_code_quality_reviewer` :
+
+  ```json
+  [
+    {"cycle": 1, "iteration": 1, "instance_id": "codex/pr42/ab12cd34e/iter1/pr_code_quality_reviewer",
+     "verdict": "PROPRE", "bloquant": 0, "important": 0, "report_text": "[codex]\n..."},
+    {"cycle": 1, "iteration": 2, "instance_id": "claude/pr42/ab12cd34e/iter2/pr_code_quality_reviewer",
+     "verdict": "PROPRE", "bloquant": 0, "important": 0, "report_text": "[claude]\n..."}
+  ]
+  ```
+- **Statut.** `PR / Independent agent reviews` reste `pending` pendant les
+  revues et les corrections ; il ne passe à `success` qu'une fois les huit
+  verdicts propres sur le SHA de tête courant.
 
 Limite connue : le bot vérifie huit rapports de quatre profils sur deux
-itérations, pas le moteur qui les a produits. Que l'itération 2 vienne bien de
-Claude est tenu par l'orchestrateur et n'est pas appliqué mécaniquement.
-L'imposer dans `tool/approve_validated_pr.py` est une décision distincte. Les
-instances Claude n'utilisent pas le modèle indiqué dans le profil Codex.
+itérations consécutives, pas le moteur qui les a produits. Que les rapports
+`2k` viennent bien de Claude est tenu par l'orchestrateur et n'est pas appliqué
+mécaniquement ; l'imposer dans `tool/approve_validated_pr.py` (et ses tests)
+est une décision distincte, à suivre. Les instances Claude n'utilisent pas le
+modèle indiqué dans le profil Codex.
 
 ## Conditions de fusion
 
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
-1. deux verdicts propres consécutifs des quatre relecteurs ;
+1. pour chacun des quatre relecteurs, un verdict propre sur Codex et un sur
+   Claude, sur le même commit (voir « Revue Codex et Claude ») ;
 2. toutes les validations CI obligatoires vertes ;
 3. les conversations de PR résolues ;
 4. une approbation GitHub admissible exigée par la protection de branche.
@@ -202,8 +240,9 @@ annulées au push ; le bot ne fusionne pas et ne modifie pas le code.
 
 L'orchestrateur publie le statut requis `PR / Independent agent reviews` sur
 le SHA de tête courant. Il reste `pending` pendant les revues/corrections et
-ne passe à `success` qu'après deux verdicts propres consécutifs des quatre
-profils sur ce même SHA. Les compteurs et rapports sont consignés dans la PR.
+ne passe à `success` qu'après les huit verdicts propres (quatre profils sur
+Codex et sur Claude) sur ce même SHA. Les compteurs et rapports sont consignés
+dans la PR.
 Tout nouveau SHA repart en attente. Ce statut s'ajoute aux huit checks CI :
 une CI verte et une approbation externe seules ne satisfont pas la convergence.
 

@@ -228,9 +228,11 @@ résultats sont conservés dans les registres du
   maquettes (≈770 Ko, cités par aucun document) sont supprimés ; le README des
   maquettes annonçait déjà un seul prototype conservé.
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
-  et par Claude. Les quatre profils passent une itération sur Codex et une sur
-  Claude, en parallèle sur le même SHA, puis les huit verdicts sont consolidés
-  avant tout correctif. Le bot ne vérifie pas le moteur ; voir
+  et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
+  parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
+  itérations `2k-1` et `2k`, soit 10 passes par cycle). Le bot ne vérifie pas le
+  moteur : l'imposer mécaniquement reste à décider ; voir
+  [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
   [`docs/pr-validation.md`](docs/pr-validation.md).
 
 ## Priorités recommandées
