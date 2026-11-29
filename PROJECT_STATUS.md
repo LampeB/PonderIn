@@ -224,6 +224,12 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T6) : le nom de travail Ponderin remplace « VocabKR » dans
+  les textes (profils d'agents `.codex`, skill de validation des PR, commentaire
+  d'en-tête de la migration 000, User-Agent du script E2E, description du
+  `pubspec.yaml`). Les identifiants techniques (`vocab_kr`,
+  `com.vocabkr.vocab_kr`, `vocabkr://`) ne changent pas, conformément à la
+  [décision du 23 novembre](docs/decisions/2026-11-23-ponder-working-name.md).
 
 ## Priorités recommandées
 

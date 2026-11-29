@@ -67,7 +67,7 @@ def provision(request, catalog, path):
 def admin_requests(url, key):
     origin = supabase_origin(url)
     opener = build_opener(NoRedirects())
-    headers = {'apikey': key, 'Content-Type': 'application/json', 'User-Agent': 'VocabKR-E2E-Provision/1.0'}
+    headers = {'apikey': key, 'Content-Type': 'application/json', 'User-Agent': 'Ponderin-E2E-Provision/1.0'}
     if key.startswith('eyJ'):
         headers['Authorization'] = 'Bearer ' + key
 
