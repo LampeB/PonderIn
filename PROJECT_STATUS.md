@@ -40,9 +40,12 @@ Ponderin est une application Flutter d'apprentissage de vocabulaire et de
 grammaire, hors ligne d'abord, avec répétition espacée FSRS, listes libres,
 parcours guidé optionnel et révision vocale ou par flashcards.
 
-Les trois paires présentées dans la V0 sont **FR→KO**, **EN→KO** et **KO→FR**.
-Le modèle de données et les listes libres restent génériques pour d'autres
-langues.
+Les trois paires présentées dans le code actuel sont **FR→KO**, **EN→KO** et
+**KO→FR**. La V1 en vise six (ajout de **KO→EN**, **FR→EN** et **EN→FR**), avec
+exercices fixes, leçons rédigées pour toutes les règles et Niveau 0 hangul sans
+audio ; voir la [décision de contenu V1](docs/decisions/2026-11-29-v1-content-scope.md).
+Ces ajouts ne sont pas encore implémentés. Le modèle de données et les listes
+libres restent génériques pour d'autres langues.
 
 ## Ce qui est réellement livré
 

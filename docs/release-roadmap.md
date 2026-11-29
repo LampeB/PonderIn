@@ -31,9 +31,13 @@ le socle existant compatible avec cette cible. Les leçons préécrites peuvent
 
 FSRS adapte les dates de révision localement ; cela reste autorisé. Les
 exercices adaptatifs sont exclus, même s'ils ne font pas appel à un serveur.
-Le périmètre éventuel des drills grammaticaux déterministes, générés localement
-à partir du vocabulaire connu, reste à préciser avant de les inclure en V1.
-Leur exécution locale ne suffit pas à les qualifier d'exercices fixes.
+Décision du 29 novembre : les drills de la V1 sont des **exercices fixes
+rédigés à l'avance**, avec corrigés et variantes déclarées ; les drills générés
+à partir du vocabulaire connu et tout exercice adaptatif arrivent en V2 avec
+l'IA. La V1 couvre **six directions** (FR→KO, EN→KO, KO→FR, KO→EN, FR→EN,
+EN→FR), le catalogue A1 actuel, des leçons rédigées pour toutes les règles et
+le Niveau 0 hangul sans audio. Voir la
+[décision de contenu V1](decisions/2026-11-29-v1-content-scope.md).
 
 Les imports/exports par fichier sont compatibles avec V1. Le partage par lien,
 la synchronisation distante et les téléchargements en cours d'usage ne le sont
@@ -80,7 +84,6 @@ associable à un compte sans repartir à zéro.
 ## Éléments à cadrer avant leurs lots d'implémentation
 
 - Modèle d'identité locale et reprise des données existantes.
-- Drills grammaticaux fixes ou déterministes éventuellement inclus en V1.
 - Sauvegarde locale exportable incluant la progression : recommandée, mais
   format, restauration et périmètre restent à spécifier. L'export de vocabulaire
   existant n'est pas présenté comme une sauvegarde complète de l'application.

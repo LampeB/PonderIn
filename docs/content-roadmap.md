@@ -21,6 +21,23 @@ or *"U5: generate the A2 grammar group for Spanish"*.
 | Lesson texts (viewer) | none (🔴 in map) | All levels, all languages |
 | Level tests | design only | Generated at runtime from vocab+rules — no seed content needed, but rules/lists must be level-tagged |
 
+## V1 content scope (decision 2026-11-29)
+
+Supersedes the V0 focus below for release scope. See the
+[V1 content decision](decisions/2026-11-29-v1-content-scope.md).
+
+- Six directions: fr→ko, en→ko, ko→fr, ko→en, fr→en, en→fr. No new concepts:
+  the current A1 catalogue (111 concepts) is the V1 volume.
+- Required before release: U3 (56 missing examples), Korean texts on the four
+  English rules, declared answer variants for strict typing (V1-09), U4 notes
+  on the fr and en layers, U7 `lesson_pages` plus fixed authored exercises for
+  all 13 A1 rules in both base languages (26 lessons, no per-line audio), and
+  U10 Niveau 0 hangul without audio (script mechanics first).
+- Review: cross-review by two different models (Codex and Claude), each unit
+  citing the reference curriculum point it covers (Sejong Institute for
+  Korean, CEFR A1 for French and English), with the review status recorded per
+  unit and checked by the content gate.
+
 ## V0 content focus (decision 2026-09-12)
 
 The V0 is deliberately narrower than the seed catalogue. Its shipped pairs
