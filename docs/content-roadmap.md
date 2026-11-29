@@ -37,6 +37,11 @@ Supersedes the V0 focus below for release scope. See the
   citing the reference curriculum point it covers (Sejong Institute for
   Korean, CEFR A1 for French and English), with the review status recorded per
   unit and checked by the content gate.
+- Gate: `test/seed/v1_content_matrix_test.dart` and its ratchet
+  `test/seed/v1_known_gaps.json` (381 gaps on 2026-11-29: 336 missing
+  examples, 16 Korean texts for English rules, 26 rule lessons, 3 directions
+  not offered). Contract in
+  [seed-content-authoring.md](seed-content-authoring.md#v1-direction-matrix-and-review-manifest-2026-11-29).
 
 ## V0 content focus (decision 2026-09-12)
 

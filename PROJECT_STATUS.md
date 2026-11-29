@@ -44,7 +44,10 @@ Les trois paires présentées dans le code actuel sont **FR→KO**, **EN→KO** 
 **KO→FR**. La V1 en vise six (ajout de **KO→EN**, **FR→EN** et **EN→FR**), avec
 exercices fixes, leçons rédigées pour toutes les règles et Niveau 0 hangul sans
 audio ; voir la [décision de contenu V1](docs/decisions/2026-11-29-v1-content-scope.md).
-Ces ajouts ne sont pas encore implémentés. Le modèle de données et les listes
+Ces ajouts ne sont pas encore implémentés ; le test
+`test/seed/v1_content_matrix_test.dart` mesure l'écart par direction (381
+manques le 29 novembre, liste à cliquet `test/seed/v1_known_gaps.json`) et
+sert de contrôle de sortie V1 avec `V1_RELEASE_GATE=true`. Le modèle de données et les listes
 libres restent génériques pour d'autres langues.
 
 ## Ce qui est réellement livré
