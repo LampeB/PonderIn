@@ -25,3 +25,7 @@ Passe 2 de Codex, une langue par passe : ko 50/6/0, fr 42/14/0, en 53/1/2, de 53
 
 - **Espaces avant ? et ! en français (14 phrases)** : tout le catalogue utilise une espace simple (U+0020). Le traitement typographique (espace fine insécable) relève de l'affichage, pas de chaque phrase ; à traiter globalement.
 - **mauvais-au-gout (en)** : le mot de liste « bad-tasting » n'apparaît pas dans « This coffee tastes bad. ». Décision demandée à Thomas : changer le mot de liste ou la phrase.
+
+## Décision de Thomas (29 novembre)
+
+- **mauvais-au-gout (en)** : le mot de liste anglais devient « tastes bad » (au lieu de « bad-tasting »), ce qui aligne le mot sur la phrase « This coffee tastes bad. ». La note coréenne anglaise reprend la même forme.
