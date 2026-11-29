@@ -7,7 +7,13 @@
         "assets/seed/vocab/lang/{fr,en,ko,de,es,it}.json: examples for the 18 starter-numbers-time concepts and 10 starter-food concepts (U3 batch 1)"
       ],
       "author": "claude",
-      "status": "draft"
+      "status": "reviewed",
+      "reviewer": "codex",
+      "references": [
+        "Institut Sejong, programme standard de coréen, débutant 1 (해요체, demandes polies)",
+        "CECRL A1, descripteurs d'interaction orale de base (fr, en)"
+      ],
+      "report": "docs/reviews/content/u3-examples-codex-review.md"
     },
     {
       "id": "u3-examples-batch-2",
@@ -15,7 +21,13 @@
         "assets/seed/vocab/lang/{fr,en,ko,de,es,it}.json: examples for the 11 starter-daily-life concepts and 17 starter-getting-around concepts (U3 batch 2)"
       ],
       "author": "claude",
-      "status": "draft"
+      "status": "reviewed",
+      "reviewer": "codex",
+      "references": [
+        "Institut Sejong, programme standard de coréen, débutant 1 (해요체, demandes polies)",
+        "CECRL A1, descripteurs d'interaction orale de base (fr, en)"
+      ],
+      "report": "docs/reviews/content/u3-examples-codex-review.md"
     }
   ]
 }
