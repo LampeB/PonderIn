@@ -227,6 +227,11 @@ résultats sont conservés dans les registres du
 - Nettoyage avant V1 (T1) : les 60 fichiers du dossier `canvas` des
   maquettes (≈770 Ko, cités par aucun document) sont supprimés ; le README des
   maquettes annonçait déjà un seul prototype conservé.
+- Nettoyage avant V1 (T3a) : les widgets `MasteryBar` et `StreakCounter`, présents
+  depuis le commit initial et sans aucune référence dans le code, les tests, la
+  CI ni les docs, sont supprimés. Le reste du code non importé est classé à part :
+  les capacités reportées à V2/V3 (comptes, STT) ne sont pas supprimées par le
+  nettoyage.
 
 ## Priorités recommandées
 
