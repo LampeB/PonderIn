@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate VocabKR pull-request validation when a branch is ready for review, including deterministic checks and four independent read-only reviews. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate VocabKR pull-request validation when a branch is ready for review, including deterministic checks and four independent read-only reviews, or the single-review light path for documentation and pure-deletion PRs. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
@@ -65,21 +65,27 @@ on the same SHA. The user authorized cycle 2 on 28 November 2026.
 
 ## Light path
 
-A PR whose every file is documentation (`docs/**` or a root `*.md`, except
-`docs/decisions/`, `docs/pr-validation.md` and `AGENTS.md`) or a pure deletion
-under `lib/`, `test/`, `patrol_test/` or `test_data/` may use the light path
-decided on 29 November 2026. Run one fresh reviewer on the final SHA (product
-contract for documentation, correctness and tests for deletions). If it is
-clean, put a single `<!-- ponderin-light-review ... -->` comment in the PR body
-with `head_sha`, `base_sha` and `reviewer`, and publish the required status
-with `light-v1:` plus the canonical SHA-256. Any other file means the full
-four-reviewer loop below. See `docs/pr-validation.md`.
+A PR whose every file is documentation outside governance, or a pure deletion
+under `lib/`, `test/`, `patrol_test/` or `test_data/`, may use the light path
+decided on 29 November 2026. The exact scope (root docs list, allowed formats
+under `docs/`, case-insensitive exclusions of governance and agent-instruction
+files) is in `docs/pr-validation.md`, section "Chemin léger"; the approval bot
+recomputes it. Run one fresh reviewer on the final SHA:
+`pr_product_contract_reviewer` for documentation only,
+`pr_correctness_tests_reviewer` as soon as a deletion under those folders is
+present (it also checks the changed docs and that each deleted test's behavior
+is gone or covered elsewhere). If it is clean, put a single
+`<!-- ponderin-light-review ... -->` comment in the PR body with `head_sha`,
+`base_sha` and `reviewer` (including `profile`), and publish the required
+status with `light-v1:` plus the canonical SHA-256. Any other file means the
+full four-reviewer loop below.
 
 ## Required convergence status
 
 Publish `PR / Independent agent reviews` on the current PR head SHA using
 GitHub commit statuses. Keep it pending until all four reviewers have two
-consecutive clean verdicts on that exact SHA. A new commit always starts
+consecutive clean verdicts on that exact SHA (or, on the light path, until the
+single reviewer is clean on that SHA). A new commit always starts
 pending; never reuse verdicts from a prior SHA or count interrupted runs.
 Record the four profiles, iteration counts and final verdicts in the PR body.
 Record the cycle as well: version-2 evidence binds its `review_cycle` to each

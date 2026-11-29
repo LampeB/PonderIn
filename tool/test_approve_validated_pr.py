@@ -623,6 +623,7 @@ def light_evidence():
         "head_sha": HEAD,
         "base_sha": BASE,
         "reviewer": {
+            "profile": "pr_correctness_tests_reviewer",
             "instance_id": "light:1",
             "verdict": "PROPRE",
             "bloquant": 0,
@@ -685,9 +686,66 @@ class LightPathTest(unittest.TestCase):
             {"filename": "docs/../lib/main.dart", "status": "modified"},
             {"filename": "docs/a.md", "status": "renamed", "previous_filename": "lib/a.dart"},
             {"filename": "docs/a.md", "status": "changed"},
+            {"filename": "docs/a.md", "status": "copied", "previous_filename": "docs/b.md"},
+            {"filename": "CLAUDE.md", "status": "added"},
+            {"filename": "AGENTS.override.md", "status": "added"},
+            {"filename": "agents.md", "status": "modified"},
+            {"filename": "docs/AGENTS.md", "status": "added"},
+            {"filename": "docs/design/CLAUDE.md", "status": "added"},
+            {"filename": "GEMINI.md", "status": "added"},
+            {"filename": "CONTRIBUTING.md", "status": "added"},
+            {"filename": "docs/Decisions/x.md", "status": "added"},
+            {"filename": "docs/PR-validation.md", "status": "modified"},
+            {"filename": "docs/decisions/old.md", "status": "removed"},
+            {"filename": "docs/archive/x.md", "status": "renamed",
+             "previous_filename": "docs/decisions/x.md"},
+            {"filename": "docs/x.html", "status": "added"},
+            {"filename": "docs/diagram.svg", "status": "modified"},
+            {"filename": "docs/tool.py", "status": "added"},
+            {"filename": "docs/_config.yml", "status": "added"},
+            {"filename": "docs/_layouts/a.md", "status": "added"},
+            {"filename": "docs/CODEOWNERS", "status": "added"},
+            {"filename": "/docs/a.md", "status": "modified"},
+            {"filename": "docs\\a.md", "status": "modified"},
+            {"filename": "docs/./a.md", "status": "modified"},
+            {"filename": "packages/ponderin_whisper/lib/a.dart", "status": "removed"},
+            {"filename": "Lib/a.dart", "status": "modified"},
         ):
             with self.subTest(entry=entry):
                 self.assert_refused(self.api(files=[entry]), "light path|renamed from outside")
+
+    def test_active_docs_formats_may_only_be_removed(self):
+        for path in ("docs/x.html", "docs/diagram.svg", "docs/design/mockups/canvas/build_flow.py"):
+            with self.subTest(path=path):
+                self.assertTrue(self.approve(self.api(files=[{"filename": path, "status": "removed"}])))
+
+    def test_paginated_file_list_is_checked_on_every_page(self):
+        first = [{"filename": f"docs/page-{index}.md", "status": "modified"} for index in range(100)]
+        for second, approved in (
+            ([{"filename": "test/old_test.dart", "status": "removed"}], True),
+            ([{"filename": "lib/main.dart", "status": "modified"}], False),
+        ):
+            with self.subTest(approved=approved):
+                api = self.api(files=first)
+                api.pull["changed_files"] = 101
+                api.responses[paged(FILES_PATH, 1)] = [(first, True)]
+                api.responses[paged(FILES_PATH, 2)] = [(second, False)]
+                if approved:
+                    self.assertTrue(self.approve(api))
+                else:
+                    self.assert_refused(api, "outside the light path")
+
+    def test_head_moving_during_file_listing_is_refused(self):
+        api = self.api()
+        moved = copy.deepcopy(api.pull)
+        moved["head"]["sha"] = OLD
+        api.responses[PULL_PATH] = [(api.pull, False), (moved, False)]
+        self.assert_refused(api, "changed while the light path")
+        api = self.api()
+        grown = copy.deepcopy(api.pull)
+        grown["changed_files"] += 1
+        api.responses[PULL_PATH] = [(api.pull, False), (grown, False)]
+        self.assert_refused(api, "changed while the light path")
 
     def test_incomplete_or_empty_file_list_is_refused(self):
         api = self.api()
@@ -695,9 +753,15 @@ class LightPathTest(unittest.TestCase):
         self.assert_refused(api, "incomplete")
         api = self.api(files=[])
         self.assert_refused(api, "between 1 and 3000")
+        for value in (3001, True, "6", None):
+            with self.subTest(changed_files=value):
+                api = self.api()
+                api.pull["changed_files"] = value
+                self.assert_refused(api, "between 1 and 3000")
 
     def test_evidence_must_be_clean_bound_and_unique(self):
-        for change in ("verdict", "important", "head", "base", "extra", "empty-id"):
+        for change in ("verdict", "important", "head", "base", "extra", "empty-id",
+                       "profile", "no-profile", "empty-text"):
             with self.subTest(change=change):
                 evidence = light_evidence()
                 if change == "verdict":
@@ -710,11 +774,20 @@ class LightPathTest(unittest.TestCase):
                     evidence["base_sha"] = OLD
                 elif change == "extra":
                     evidence["scope"] = "docs"
+                elif change == "profile":
+                    evidence["reviewer"]["profile"] = "someone"
+                elif change == "no-profile":
+                    del evidence["reviewer"]["profile"]
+                elif change == "empty-text":
+                    evidence["reviewer"]["report_text"] = " "
                 else:
                     evidence["reviewer"]["instance_id"] = " "
                 self.assert_refused(self.api(evidence=evidence))
         api = self.api()
         api.pull["body"] += f"\n{approval.EVIDENCE_MARKER}\n{{}}\n-->"
+        self.assert_refused(api, "unexpected fields")
+        api = self.api()
+        api.pull["body"] += f"\n{approval.INTEGRATION_MARKER}\n{{}}\n-->"
         self.assert_refused(api, "no other evidence")
 
     def test_light_path_still_requires_owner_status_and_checks(self):

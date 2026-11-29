@@ -14,11 +14,16 @@ REVIEW_CONTEXT = "PR / Independent agent reviews"
 EVIDENCE_MARKER = "<!-- ponderin-review-evidence"
 INTEGRATION_MARKER = "<!-- ponderin-integration-exception"
 LIGHT_MARKER = "<!-- ponderin-light-review"
-LIGHT_REVIEWER_FIELDS = {"instance_id", "verdict", "bloquant", "important"}
+LIGHT_REVIEWER_FIELDS = {"profile", "instance_id", "verdict", "bloquant", "important"}
 # Light path (decision 2026-11-29): documentation edits and pure deletions of
-# application code or tests. Governance documents and every executable,
-# configuration, content or delivery path stay on the full four-reviewer path.
-LIGHT_GOVERNANCE_DOCS = ("docs/decisions/", "docs/pr-validation.md", "AGENTS.md")
+# application code or tests. Governance documents, agent instruction files and
+# every executable, configuration, content or delivery path stay on the full
+# four-reviewer path. Paths are compared case-insensitively because the
+# repository is also checked out on case-insensitive file systems.
+LIGHT_ROOT_DOCS = ("readme.md", "project_status.md", "tests.md")
+LIGHT_GOVERNANCE_PREFIXES = ("docs/decisions/", "docs/pr-validation.md")
+LIGHT_AGENT_FILE_STEMS = ("agents", "claude", "gemini")
+LIGHT_DOC_EXTENSIONS = (".md", ".png", ".jpg", ".jpeg", ".gif", ".webp")
 LIGHT_DELETABLE_PREFIXES = ("lib/", "test/", "patrol_test/", "test_data/")
 LIGHT_MAX_FILES = 3000
 INTEGRATION_BASE = "179f9ae0b34fe7c469b73d59ee4d25ef61515f9e"
@@ -145,21 +150,42 @@ def validate_evidence(body, head, base):
     return evidence_description(evidence)
 
 
-def is_light_doc(path):
+def light_path_key(path):
+    """Return the case-folded path when it is a plain relative path, else None."""
     if not isinstance(path, str) or not path or path.startswith("/") or "\\" in path:
+        return None
+    parts = path.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return None
+    return path.casefold()
+
+
+def is_governed_doc(key):
+    name = key.rsplit("/", 1)[-1]
+    return (
+        key.startswith(LIGHT_GOVERNANCE_PREFIXES)
+        or name.startswith(LIGHT_AGENT_FILE_STEMS)
+        or name == "codeowners"
+        or any(part.startswith("_") for part in key.split("/"))
+    )
+
+
+def is_light_doc(path, removed=False):
+    """Documentation outside governance; active formats only when removed."""
+    key = light_path_key(path)
+    if key is None or is_governed_doc(key):
         return False
-    if ".." in path.split("/") or any(path == g or path.startswith(g) for g in LIGHT_GOVERNANCE_DOCS):
-        return False
-    return path.startswith("docs/") or ("/" not in path and path.endswith(".md"))
+    if "/" not in key:
+        return key in LIGHT_ROOT_DOCS
+    return key.startswith("docs/") and (removed or key.endswith(LIGHT_DOC_EXTENSIONS))
 
 
 def is_light_deletion(entry):
-    path = entry.get("filename")
+    key = light_path_key(entry.get("filename"))
     return (
         entry.get("status") == "removed"
-        and isinstance(path, str)
-        and ".." not in path.split("/")
-        and path.startswith(LIGHT_DELETABLE_PREFIXES)
+        and key is not None
+        and key.startswith(LIGHT_DELETABLE_PREFIXES)
     )
 
 
@@ -177,7 +203,8 @@ def validate_light_files(api, pull, number):
             continue
         status = entry.get("status")
         require(
-            status in ("added", "modified", "removed", "renamed") and is_light_doc(path),
+            status in ("added", "modified", "removed", "renamed")
+            and is_light_doc(path, removed=status == "removed"),
             f"{path!s} is outside the light path (documentation or pure deletion only).",
         )
         if status == "renamed":
@@ -215,6 +242,7 @@ def validate_light_evidence(api, pull, number, head, base):
         and report.keys() in (LIGHT_REVIEWER_FIELDS, LIGHT_REVIEWER_FIELDS | {"report_text"}),
         "Light review report has unexpected fields.",
     )
+    require(report["profile"] in REVIEWERS, "Light review profile is not a project reviewer.")
     require(report["verdict"] == "PROPRE", "Light review verdict is not PROPRE.")
     for severity in ("bloquant", "important"):
         count = report[severity]
@@ -228,12 +256,22 @@ def validate_light_evidence(api, pull, number, head, base):
         text = report["report_text"]
         require(isinstance(text, str) and text.strip(), "Empty light review report text.")
     validate_light_files(api, pull, number)
+    # The file list follows the live PR head: confirm it did not move while
+    # the list was paginated, so eligibility describes the approved commit.
+    current = api.get(f"/pulls/{number}")
+    require(
+        current.get("number") == number
+        and object_data(current.get("head")).get("sha") == head
+        and object_data(current.get("base")).get("sha") == base
+        and current.get("changed_files") == pull.get("changed_files"),
+        "Pull request files changed while the light path was being verified.",
+    )
     return evidence_description(evidence, "light-v1:")
 
 
 def approval_evidence(api, pull, number, head, base):
     body = pull.get("body")
-    if isinstance(body, str) and LIGHT_MARKER in body:
+    if isinstance(body, str) and LIGHT_MARKER in body and EVIDENCE_MARKER not in body:
         return validate_light_evidence(api, pull, number, head, base)
     if not isinstance(body, str) or INTEGRATION_MARKER not in body:
         return validate_evidence(body, head, base)

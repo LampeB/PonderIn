@@ -11,9 +11,9 @@ Son cycle 2 est clos après dix passes sans convergence. Les constats importants
 connus sont corrigés ; CI, conversations résolues, approbation et protection
 restent exigées. Les futures PR suivent les règles générales ci-dessous.
 
-**Chemin léger décidé le 29 novembre :** une PR qui ne modifie que de la
-documentation ou ne fait que supprimer du code ou des tests demande une seule
-relecture propre ; voir [Chemin léger](#chemin-léger) et la
+**Chemin léger décidé le 29 novembre :** une PR dont chaque fichier est de la
+documentation hors gouvernance ou une suppression pure sous `lib/`, `test/`,
+`patrol_test/` ou `test_data/` demande une seule relecture propre ; voir [Chemin léger](#chemin-léger) et la
 [décision](decisions/2026-11-29-light-review-path.md).
 
 ## Les quatre relecteurs
@@ -157,7 +157,9 @@ fait un commit commun et relance les quatre relecteurs vierges.
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
-1. deux verdicts propres consécutifs des quatre relecteurs ;
+1. deux verdicts propres consécutifs des quatre relecteurs, ou, pour une PR
+   éligible au [chemin léger](#chemin-léger), un verdict propre du relecteur
+   unique attesté `light-v1:` ;
 2. toutes les validations CI obligatoires vertes ;
 3. les conversations de PR résolues ;
 4. une approbation GitHub admissible exigée par la protection de branche.
@@ -174,7 +176,8 @@ annulées au push ; le bot ne fusionne pas et ne modifie pas le code.
 L'orchestrateur publie le statut requis `PR / Independent agent reviews` sur
 le SHA de tête courant. Il reste `pending` pendant les revues/corrections et
 ne passe à `success` qu'après deux verdicts propres consécutifs des quatre
-profils sur ce même SHA. Les compteurs et rapports sont consignés dans la PR.
+profils sur ce même SHA, ou après le verdict propre du relecteur unique pour
+une PR éligible au chemin léger. Les compteurs et rapports sont consignés dans la PR.
 Tout nouveau SHA repart en attente. Ce statut s'ajoute aux huit checks CI :
 une CI verte et une approbation externe seules ne satisfont pas la convergence.
 
@@ -233,23 +236,35 @@ même commit.
 
 Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
 
-- de la documentation : sous `docs/`, ou un `*.md` à la racine. Les documents
-  de gouvernance `docs/decisions/`, `docs/pr-validation.md` et `AGENTS.md` en
-  sont exclus ; un renommage doit partir et arriver dans ce périmètre ;
+- de la documentation : `README.md`, `PROJECT_STATUS.md` ou `TESTS.md` à la
+  racine, ou un fichier sous `docs/`. Ajout, modification ou renommage sous
+  `docs/` : seulement `.md`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp` ; les
+  autres formats (HTML, SVG, scripts) seulement en suppression. Un renommage
+  doit partir et arriver dans ce périmètre ;
 - ou une suppression pure (`removed`) sous `lib/`, `test/`, `patrol_test/` ou
   `test_data/`.
 
+Sont toujours exclus, sans tenir compte de la casse : `docs/decisions/`, ce
+document, tout fichier d'instructions d'agent (`AGENTS*.md`, `CLAUDE*.md`,
+`GEMINI*.md`) à n'importe quel niveau, `CODEOWNERS` et tout chemin dont un
+segment commence par `_`.
+
 Tout autre fichier rend la PR inéligible : elle suit alors la boucle générale.
-Le bot recalcule ce périmètre à partir de `/pulls/{n}/files` et exige que la
-liste soit complète (`changed_files`) ; la PR ne déclare pas son éligibilité.
+Le bot recalcule ce périmètre à partir de `/pulls/{n}/files`, exige que la
+liste soit complète (`changed_files`) et que la tête de PR n'ait pas bougé
+pendant la lecture ; la PR ne déclare pas son éligibilité.
 
 Un relecteur indépendant, lancé sur le commit final, rend un rapport au format
-habituel. Le relecteur choisi couvre la nature du diff : produit et contrat pour
-la documentation, correction et tests pour les suppressions. Le corps de PR
+habituel : `pr_product_contract_reviewer` si la PR ne contient que de la
+documentation, `pr_correctness_tests_reviewer` dès qu'elle supprime un fichier
+sous `lib/`, `test/`, `patrol_test/` ou `test_data/`. Dans ce second cas, il
+vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
+que le comportement couvert a disparu ou reste couvert ailleurs. Le corps de PR
 contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
 autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
-`reviewer`, ce dernier avec `instance_id`, `verdict` (`PROPRE`), `bloquant` (0),
-`important` (0) et éventuellement `report_text`. Le propriétaire publie le statut
+`reviewer`, ce dernier avec `profile` (un des quatre profils), `instance_id`,
+`verdict` (`PROPRE`), `bloquant` (0), `important` (0) et éventuellement
+`report_text`. Le propriétaire publie le statut
 requis avec la description `light-v1:` suivie du même SHA-256 canonique.
 
 Les huit checks CI, les conversations résolues, les contrôles de propriétaire,
