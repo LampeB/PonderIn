@@ -90,6 +90,8 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_approve_validated_pr.py'
       - name: Test path guards and the installed Unix Git hook
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
+      - name: Verify the seed-content skill copies have not diverged
+        run: python3 -m unittest discover -s tool -p 'test_seed_content_skill_mirror.py'
       - name: Test quotas, RLS and concurrent reset on disposable PostgreSQL
         env:
           PGPASSWORD: postgres-test-only

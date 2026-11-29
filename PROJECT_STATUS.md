@@ -224,6 +224,11 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T7) : le skill `seed-content` a une source éditable unique,
+  `.agents/skills/seed-content/SKILL.md`. La copie de `.claude/skills` reste un
+  vrai fichier (les liens symboliques Git ne sont pas suivis sur un poste Windows
+  par défaut) et un test de la validation des PR échoue si elle diverge. Voir
+  [`docs/seed-content-authoring.md`](docs/seed-content-authoring.md).
 
 ## Priorités recommandées
 
