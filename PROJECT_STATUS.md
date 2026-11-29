@@ -224,6 +224,12 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T8) : `build_release.ps1` et `run_tests.ps1` quittent la
+  racine pour `tool/` et se calent sur la racine du dépôt quel que soit le
+  dossier d'appel (`run_tests.ps1` pointait vers un ancien dépôt en dur). Ses
+  valeurs par défaut (fichier d'environnement `test.free.env.json` et trois
+  cibles Patrol historiques) restent à réviser : voir `TESTS.md` pour les
+  suites maintenues.
 
 ## Priorités recommandées
 

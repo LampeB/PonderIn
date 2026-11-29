@@ -161,7 +161,7 @@ class PolicyTest(unittest.TestCase):
             'packages/ponderin_whisper/android/src/main/kotlin/Bridge.kt',
             '.github/dependabot.yml', '.githooks/pre-push',
             '.codex/agents/reviewer.toml', '.agents/skills/review/SKILL.md',
-            'pubspec.lock', 'patrol.toml', 'build_release.ps1', '.gitignore',
+            'pubspec.lock', 'patrol.toml', 'tool/build_release.ps1', '.gitignore',
         )
         for number, path in enumerate(paths):
             with self.subTest(path=path):
