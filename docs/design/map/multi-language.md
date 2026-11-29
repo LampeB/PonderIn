@@ -110,7 +110,10 @@ Remplace la liste des paires proposées ci-dessus pour la V1. Voir la
 [décision de contenu V1](../../decisions/2026-11-29-v1-content-scope.md).
 
 - **Six directions V1** : FR→KO, EN→KO, KO→FR, KO→EN, FR→EN et EN→FR,
-  toutes conditions de sortie. Interfaces fr, en et ko inchangées.
+  toutes conditions de sortie. Interfaces fr, en et ko inchangées. Le
+  sélecteur d'en-tête (V3 et ancien accueil) et la préférence par défaut
+  utilisent cette seule liste `guidedLearningPairs` ; les feuilles de choix
+  défilent si les six options dépassent l'écran.
 - La règle 2 ci-dessus s'applique à chaque direction : KO→EN exige les
   textes coréens des règles anglaises ; le repli anglais reste refusé pour
   une base coréenne.

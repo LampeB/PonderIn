@@ -26,12 +26,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const _v0Pairs = <(String, String)>[
-    ('fr', 'ko'),
-    ('en', 'ko'),
-    ('ko', 'fr'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final syncAsync = ref.watch(
@@ -76,7 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -92,7 +86,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 style: AppTextStyles.caption,
               ),
               const SizedBox(height: 8),
-              for (final pair in _v0Pairs)
+              for (final pair in guidedLearningPairs)
                 ListTile(
                   key: ValueKey(WidgetKeys.homePair(pair.$1, pair.$2)),
                   selected: pair == activePair,
