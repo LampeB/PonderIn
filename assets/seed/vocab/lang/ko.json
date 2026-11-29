@@ -588,7 +588,7 @@
           "position": 0
         }
       ],
-      "example": "이 사과 정말 맛있어요.",
+      "example": "이 사과 맛있어요.",
       "notes": {
         "fr": "sagwa — pomme ; signifie aussi « excuses » dans un autre contexte",
         "en": "sagwa — apple; also means \"apology\" in another context"
@@ -1064,7 +1064,7 @@
           "position": 0
         }
       ],
-      "example": "이 버스 역에 가요?",
+      "example": "이 버스는 역에 가요?",
       "notes": {
         "fr": "beoseu — bus (emprunt à l'anglais)",
         "en": "beoseu — bus (loanword from English)"
@@ -1190,7 +1190,7 @@
           "position": 0
         }
       ],
-      "example": "파리를 알아요?",
+      "example": "파리를 아세요?",
       "notes": {
         "fr": "pari — Paris",
         "en": "pari — Paris"
