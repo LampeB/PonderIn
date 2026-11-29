@@ -4,6 +4,9 @@
 Cette page décrit la cible produit ; elle ne déclare pas le découplage livré.
 Voir la [décision](decisions/2026-11-28-offline-v1-and-release-phases.md) et
 [l'état du code](../PROJECT_STATUS.md).
+Le [plan de réalisation V1](plans/2026-11-29-offline-v1.md) détaille les lots,
+leurs prérequis et leurs critères de validation ; les tickets sont suivis dans
+Notion et les contrats restent dans Obsidian/Git.
 
 ## Les trois livraisons
 

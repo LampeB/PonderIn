@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 28 novembre 2026**
+**Mis à jour : 29 novembre 2026**
 
 ## Direction de livraison retenue
 
@@ -14,6 +14,12 @@ celui audité sur main, avec ses dépendances Auth, cloud, voix et achats.
 La [décision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) et le
 [tri des 22 retours d'audit](docs/audits/2026-11-28-release-triage.md) distinguent
 les travaux V1 de ceux à traiter avant réintroduction des capacités reportées.
+
+Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
+l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
+validation. Les fiches sont préparées ; aucun correctif V1 n'est encore livré.
+Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
+la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 
 ## Produit en une phrase
 
