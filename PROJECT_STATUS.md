@@ -151,7 +151,7 @@ contrat, plutôt que par ancien passage de validation :
   consignes visibles/parlées cohérentes. Les 272 vecteurs des six catalogues
   conservent leurs résultats avec entrée NFD. La règle anglaise a/an garde
   Nourriture + Salutations et le seuil de cinq noms éligibles.
-- [Couverture fonctionnelle](docs/feature-coverage.md) : liens Auth mobiles
+- [Couverture fonctionnelle](docs/tests/feature-coverage.md) : liens Auth mobiles
   traités une seule fois, confirmation d'inscription sans faux bootstrap,
   droits RevenueCat attachés au compte et récupérables après panne. Le rappel
   de série ne protège qu'une chaîne civile encore active, avec jours locaux
@@ -224,6 +224,11 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
+  [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,
+  `writing-tests.md`, `feature-coverage.md` et `test-scenarios.md` et décrit
+  comment vérifier un changement comme le fait la CI. `TESTS.md` reste à la
+  racine en renvoi d'une ligne, car `docs/pr-validation.md` le cite.
 
 ## Priorités recommandées
 
@@ -241,5 +246,5 @@ résultats sont conservés dans les registres du
 - [Portail documentaire](docs/README.md)
 - [Base de connaissances](docs/knowledge-base/00-Accueil.md)
 - [Décisions produit](docs/design/map/app-map.md)
-- [Couverture et stratégie de test](TESTS.md)
+- [Couverture et stratégie de test](docs/tests/README.md)
 - [Roadmap de contenu](docs/content-roadmap.md)

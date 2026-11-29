@@ -12,7 +12,7 @@ exécutable ; Git conserve l'historique des versions retirées.
    d'implémentation de la slice V3 et de ses limites actuelles.
 3. [Carte des décisions](design/map/app-map.md) — les décisions produit
    validées, proposées ou encore ouvertes.
-4. [Tests](../TESTS.md) et [guide d'écriture](writing-tests.md) — inventaire,
+4. [Tests](tests/README.md) et [guide d'écriture](tests/writing-tests.md) — inventaire,
    commandes et règles de test.
 
 ## Base de connaissances Obsidian
@@ -34,7 +34,7 @@ dans [`runbooks/`](runbooks/README.md).
 | Contenu et génération | [content-roadmap.md](content-roadmap.md) · [seed-content-authoring.md](seed-content-authoring.md) |
 | Architecture voix/audio | [stt-improvement-plan.md](stt-improvement-plan.md) |
 | Persistance et synchronisation | [synchronization.md](synchronization.md) |
-| Couverture fonctionnelle | [feature-coverage.md](feature-coverage.md) · [test-scenarios.md](test-scenarios.md) |
+| Couverture fonctionnelle | [feature-coverage.md](tests/feature-coverage.md) · [test-scenarios.md](tests/test-scenarios.md) |
 | Validation des pull requests | [pr-validation.md](pr-validation.md) |
 
 ## Règle d'entretien

@@ -20,7 +20,7 @@ Obsidian.
 | Connaître la boucle V0 attendue | [Plan de boucle quotidienne](../v0-daily-loop-plan.md) |
 | Travailler sur audio ou reconnaissance vocale | [Architecture STT/audio](../stt-improvement-plan.md) |
 | Ajouter du contenu pédagogique | [Roadmap de contenu](../content-roadmap.md) |
-| Écrire ou lancer des tests | [Inventaire des tests](../../TESTS.md) |
+| Écrire ou lancer des tests | [Inventaire des tests](../tests/README.md) |
 | Installer et utiliser le projet | [Runbooks](../runbooks/README.md) |
 
 ## Navigation par domaine
