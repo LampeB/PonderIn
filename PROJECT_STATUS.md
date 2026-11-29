@@ -224,6 +224,12 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T9) : huit dépendances sans aucun import sont retirées du
+  `pubspec.yaml` (`image_picker`, `cached_network_image`, `qr_flutter`,
+  `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,
+  `riverpod_generator`), avec le dossier d'assets vide `assets/animations/`.
+  Aucune permission caméra ou photos n'était déclarée. Les capacités reportées à
+  V2/V3 (Supabase, IA, TTS/STT, achats) gardent leurs dépendances.
 
 ## Priorités recommandées
 
