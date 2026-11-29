@@ -1,4 +1,27 @@
-# Ponderin (vocab_kr)
+# Ponderin
+
+> Offline-first language-learning app built with Flutter. **Side project in active development**, built solo with AI agents under strict quality gates.
+
+[![Tests (unit + widget + integration)](https://github.com/LampeB/PonderIn/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/LampeB/PonderIn/actions/workflows/test.yml)
+
+<!-- TODO: add 2-3 screenshots or a short GIF here, e.g. docs/media/home.png -->
+
+## At a glance
+
+Ponderin is a personal project by [Thomas Cathala](https://www.linkedin.com/in/thomascathala), Senior Quality Engineer. Beyond the product itself, it is a playground for **quality engineering on an AI-built codebase**.
+
+- **Product:** FSRS spaced repetition; flashcard, typed, voice and hands-free quizzes; an on-device speech-recognition race (system recognizer, Whisper, ElevenLabs) with TTS; a seeded curriculum and a per-language grammar engine; offline-first Drift/SQLite storage with Supabase sync. Current focus pairs: FR→KO, EN→KO and KO→FR.
+- **Test pyramid:** 1,569 host tests at the last full run (unit, widget, in-memory SQLite integration) with 78.7% line coverage, a seed-content validity gate, Android E2E suites with Patrol, and deterministic speech simulation so voice flows stay testable in CI.
+- **Quality gates:** host tests on every push and pull request; a pull-request validation gate (policy checks, static analysis, tests) plus four independent read-only AI reviewers (product & contract, code quality & architecture, correctness & tests, security & delivery) before anything reaches `main`; release-build validation and an E2E workflow on an Android emulator.
+- **AI-assisted, human-owned decisions:** Claude Code and Codex agents work under [`AGENTS.md`](AGENTS.md). Documentation is the contract, material decisions are asked rather than invented and recorded in [`docs/decisions/`](docs/decisions/), and a pre-commit guard rejects code changes that come without matching documentation.
+
+**Status:** the V3 slice is delivered (auth → daily path → lesson → flashcards or hands-free → summary); the V0 daily-loop exit criteria are still open. See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) (in French) for details.
+
+---
+
+## Developer guide
+
+Package name: `vocab_kr`.
 
 Multi-language vocabulary & grammar learning app (Flutter). Originally
 French↔Korean, now generalized: any ordered pair among **fr · en · it ·
@@ -25,8 +48,8 @@ locales) · fl_chart · Patrol (E2E).
 ## Getting started
 
 ```bash
-git clone --recurse-submodules https://github.com/LampeB/vocabulary_app.git
-cd vocabulary_app
+git clone --recurse-submodules https://github.com/LampeB/PonderIn.git
+cd PonderIn
 flutter pub get
 ```
 
