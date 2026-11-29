@@ -70,7 +70,7 @@
 | Behavior | Status | Verified by |
 |---|---|---|
 | Streak day-boundary rules (same-day, +1, reset) | ✅ | unit `streak_test` |
-| Streak display (home card, profile) | ✅ | widget |
+| Streak display (home card, profile) | ⚠️ | widget for the profile (`profile_stats_screen_test`). The active V3 home plateau's streak label has no dedicated widget test |
 | Mastery rule (review + ≥21 days) | ✅ | unit |
 | History list + mastered-over-time chart render | ✅ | widget (render) + integration (DAO write→read + mapping via the session-history test) |
 | Per-list stats (total/mastered/due) + reset progress | ✅ | integration `list_stats_test` (mastery/due semantics, cross-list isolation, reset) — implemented 2026-07-04, no longer stubs. Includes the pure `isListKnown` grammar-prerequisite gate |
@@ -130,7 +130,7 @@ avec reprogrammation au changement de langue.
 | Behavior | Status | Verified by |
 |---|---|---|
 | Theme switching (persist + restore) | ✅ | unit + widget |
-| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 14 screen fixtures, including the old `HomeScreen`, and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](design/v3-sentier-de-cartes.md). |
+| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 13 screen fixtures and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](design/v3-sentier-de-cartes.md). |
 | Audio prefs (rate/pitch) | ✅ | unit + widget |
 | Language picker | ⚠️ | dialog opens; actual locale switch is EasyLocalization-coupled (can't re-init in tests — documented) |
 | Subscription row (free vs premium, upgrade → paywall) | ✅ | widget |

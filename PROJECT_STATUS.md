@@ -232,6 +232,11 @@ résultats sont conservés dans les registres du
   CI ni les docs, sont supprimés. Le reste du code non importé est classé à part :
   les capacités reportées à V2/V3 (comptes, STT) ne sont pas supprimées par le
   nettoyage.
+- Nettoyage avant V1 (T3b) : l'ancien `HomeScreen`, remplacé par `V3HomeScreen`
+  dans le routeur, est supprimé avec son test et sa ligne de `theme_sweep_test`.
+  Le rappel de série reste couvert sur la vraie route `/home` par
+  `authenticated_reminders_test` ; l'affichage de la série sur le plateau V3 n'a
+  pas encore de test dédié (voir `docs/feature-coverage.md`).
 
 ## Priorités recommandées
 
