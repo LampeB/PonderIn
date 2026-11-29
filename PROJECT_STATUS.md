@@ -25,6 +25,13 @@ V1-09 est une correction indépendante prête à démarrer.
 Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
 la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 
+Les plans détaillés [V2 comptes/IA](docs/plans/2026-11-29-accounts-ai-v2.md)
+et [V3 abonnements](docs/plans/2026-11-29-subscriptions-v3.md) préparent aussi
+les phases suivantes : 18 et 13 sous-lots respectivement, à rattacher aux deux
+pilotages Notion existants. Les choix d'offre, de synchronisation, de retour
+voix et d'exercices restent ouverts ; aucun code ni service n'est réactivé.
+M01 est à corriger dans V2-04 avant consommation de droits, sans attendre V3.
+
 ## Produit en une phrase
 
 Ponderin est une application Flutter d'apprentissage de vocabulaire et de

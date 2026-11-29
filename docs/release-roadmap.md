@@ -4,7 +4,9 @@
 Cette page décrit la cible produit ; elle ne déclare pas le découplage livré.
 Voir la [décision](decisions/2026-11-28-offline-v1-and-release-phases.md) et
 [l'état du code](../PROJECT_STATUS.md).
-Le [plan de réalisation V1](plans/2026-11-29-offline-v1.md) détaille les lots,
+Les plans de réalisation [V1 hors ligne](plans/2026-11-29-offline-v1.md),
+[V2 comptes et IA](plans/2026-11-29-accounts-ai-v2.md) et
+[V3 abonnements](plans/2026-11-29-subscriptions-v3.md) détaillent les lots,
 leurs prérequis et leurs critères de validation ; les tickets sont suivis dans
 Notion et les contrats restent dans Obsidian/Git.
 
@@ -85,6 +87,14 @@ associable à un compte sans repartir à zéro.
 - Synchronisation et association d'un profil local au compte V2.
 - Ordre de retour des fonctions IA/voix et limites de coût techniques en V2,
   même avant l'arrivée des abonnements V3.
+
+Le retour des comptes et de l'IA ne décide pas à lui seul du retour de toute
+la synchronisation, du partage par lien, de la voix ou des exercices adaptatifs.
+Ces capacités ont des lots conditionnels dans le plan V2. Le budget actuel de
+test reste de 20 EUR/mois selon le [runbook fournisseurs](runbooks/provider-budget.md),
+jusqu'à une décision de révision ; ce n'est pas un tarif d'abonnement.
+M01, l'auto-attribution de droits, a pour propriétaire V2-04 avant toute
+consommation de ces droits ; V3-03 en vérifie la non-régression.
 
 ## Vérifications et priorités
 

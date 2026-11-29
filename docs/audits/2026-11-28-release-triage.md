@@ -88,6 +88,12 @@ Les sondes ont établi les défauts ; elles n'en constituent pas les correctifs.
 
 ## Première séquence proposée
 
+Les plans [V2](../plans/2026-11-29-accounts-ai-v2.md) et
+[V3](../plans/2026-11-29-subscriptions-v3.md) précisent désormais les porteurs :
+M01 → V2-04, avec non-régression V3-03 ; M07 → V2-05 ; M21 → V2-07
+si synchronisation retenue ; M05 → V2-16 avant retour du partage ;
+M06 → V3-04 ; M08 → V3-06. Ces rattachements ne déclarent aucune correction.
+
 1. Spécifier identité locale et reprise des données, puis découpler le démarrage.
 2. Isoler la V1 des capacités reportées et vérifier le premier lancement sans
    réseau, avec toutes les ressources nécessaires embarquées.
