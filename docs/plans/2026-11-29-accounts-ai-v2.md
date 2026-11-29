@@ -112,28 +112,30 @@ s'appliquent avant diffusion externe du livrable concerné.
 ## Pilotage et fiches
 
 Le [pilotage V2-01](https://app.notion.com/4277700fd0fb81a8919ae4308c982718) est réutilisé.
-18 nouveaux sous-lots sont préparés ci-dessous ; leurs liens Notion seront ajoutés après création.
+**18 sous-lots créés dans Notion**, soit 19 fiches avec ce pilotage,
+tous en attente à cette étape. Les critères et dépendances ont été vérifiés
+après enregistrement. Aucun lot applicatif n'est déclaré livré.
 
 | Lot | Priorité de travail | Prérequis techniques | Condition particulière |
 | --- | --- | --- | --- |
-| V2-02 — Décider le périmètre minimal des comptes et de l’IA V2 | High | Aucun lot technique | — |
-| V2-03 — Spécifier l’association du profil local et les conflits de données | High | V2-02, V1-02, V1-03 | — |
-| V2-04 — Fermer M01 et préparer le socle serveur privé | High | V2-02 | — |
-| V2-05 — Rétablir les comptes et terminer la récupération de mot de passe | High | V2-02, V2-04 | — |
-| V2-06 — Implémenter le rattachement des données V1 au compte choisi | High | V2-03, V2-04, V2-05 | — |
-| V2-07 — Réintroduire la synchronisation si son périmètre V2 est retenu | High | V2-03, V2-04, V2-06 | Inclusion explicite, sinon report |
-| V2-08 — Définir puis implémenter déconnexion et cycle de vie des données | High | V2-03, V2-05, V2-06 | — |
-| V2-09 — Raccorder l’IA retenue à une frontière serveur authentifiée | High | V2-02, V2-04 | — |
-| V2-10 — Réactiver les limites techniques et maîtriser le coût mono-testeur | High | V2-02, V2-09 | — |
-| V2-11 — Livrer les fonctions IA textuelles sélectionnées | High | V2-09, V2-10, V2-12 | — |
-| V2-12 — Préparer l’information sur les données et les traces cloud | High | V2-02, V2-09 | — |
-| V2-13 — Cadrer et réintroduire le TTS seulement s’il est retenu | Medium | V2-02, V2-09, V2-10, V2-12 | Inclusion explicite, sinon report |
-| V2-14 — Cadrer et réintroduire STT et Whisper local sans wrapper GPL | Medium | V2-02, V2-09, V2-10, V2-12 | Inclusion explicite, sinon report |
-| V2-15 — Décider puis réintroduire les exercices adaptatifs éventuels | Medium | V2-02, V2-06 | Dépendances conditionnelles : V2-09, V2-10, V2-12 |
-| V2-16 — Fiabiliser le partage par lien s’il revient en V2 | Medium | V2-02, V2-06, V2-07 | Inclusion explicite, sinon report |
-| V2-17 — Préparer l’activation contrôlée et le retour arrière des services | High | V2-04, V2-05, V2-09, V2-10, V2-12 | — |
-| V2-18 — Valider V1 vers V2 et les frontières compte-cloud | High | V2-06, V2-08, V2-11, V2-17 | Dépendances conditionnelles : V2-07, V2-13, V2-14, V2-15, V2-16 |
-| V2-19 — Recetter et clore la préparation de V2 | High | V1-22, V2-18 | — |
+| [V2-02 — Décider le périmètre minimal des comptes et de l’IA V2](https://app.notion.com/p/4277700fd0fb8192bc6edf80c096ccd7?pvs=204) | High | Aucun lot technique | — |
+| [V2-03 — Spécifier l’association du profil local et les conflits de données](https://app.notion.com/p/4277700fd0fb813a9581d881ce709f9f?pvs=204) | High | V2-02, V1-02, V1-03 | — |
+| [V2-04 — Fermer M01 et préparer le socle serveur privé](https://app.notion.com/p/4277700fd0fb8185ba28c58773fb49bc?pvs=204) | High | V2-02 | — |
+| [V2-05 — Rétablir les comptes et terminer la récupération de mot de passe](https://app.notion.com/p/4277700fd0fb8100971bfc1a137e4294?pvs=204) | High | V2-02, V2-04 | — |
+| [V2-06 — Implémenter le rattachement des données V1 au compte choisi](https://app.notion.com/p/4277700fd0fb818789fac3c6b725eeeb?pvs=204) | High | V2-03, V2-04, V2-05 | — |
+| [V2-07 — Réintroduire la synchronisation si son périmètre V2 est retenu](https://app.notion.com/p/4277700fd0fb81cda388eaf41b7b1752?pvs=204) | High | V2-03, V2-04, V2-06 | Inclusion explicite, sinon report |
+| [V2-08 — Définir puis implémenter déconnexion et cycle de vie des données](https://app.notion.com/p/4277700fd0fb81448a3fc55bd3010c19?pvs=204) | High | V2-03, V2-05, V2-06 | — |
+| [V2-09 — Raccorder l’IA retenue à une frontière serveur authentifiée](https://app.notion.com/p/4277700fd0fb81e59d59faa60eea0ef0?pvs=204) | High | V2-02, V2-04 | — |
+| [V2-10 — Réactiver les limites techniques et maîtriser le coût mono-testeur](https://app.notion.com/p/4277700fd0fb81dbbbf6fbe590717169?pvs=204) | High | V2-02, V2-09 | — |
+| [V2-11 — Livrer les fonctions IA textuelles sélectionnées](https://app.notion.com/p/4277700fd0fb810c9777ebf632b945e0?pvs=204) | High | V2-09, V2-10, V2-12 | — |
+| [V2-12 — Préparer l’information sur les données et les traces cloud](https://app.notion.com/p/4277700fd0fb8182891cef18adab0637?pvs=204) | High | V2-02, V2-09 | — |
+| [V2-13 — Cadrer et réintroduire le TTS seulement s’il est retenu](https://app.notion.com/p/4277700fd0fb819ab6d5ec02998468ad?pvs=204) | Medium | V2-02, V2-09, V2-10, V2-12 | Inclusion explicite, sinon report |
+| [V2-14 — Cadrer et réintroduire STT et Whisper local sans wrapper GPL](https://app.notion.com/p/4277700fd0fb818eb539d31f138ed2c2?pvs=204) | Medium | V2-02, V2-09, V2-10, V2-12 | Inclusion explicite, sinon report |
+| [V2-15 — Décider puis réintroduire les exercices adaptatifs éventuels](https://app.notion.com/p/4277700fd0fb81cfbe5af86e80841688?pvs=204) | Medium | V2-02, V2-06 | Dépendances conditionnelles : V2-09, V2-10, V2-12 |
+| [V2-16 — Fiabiliser le partage par lien s’il revient en V2](https://app.notion.com/p/4277700fd0fb81739481d9973fc53b81?pvs=204) | Medium | V2-02, V2-06, V2-07 | Inclusion explicite, sinon report |
+| [V2-17 — Préparer l’activation contrôlée et le retour arrière des services](https://app.notion.com/p/4277700fd0fb818b9681e5af4cbacb90?pvs=204) | High | V2-04, V2-05, V2-09, V2-10, V2-12 | — |
+| [V2-18 — Valider V1 vers V2 et les frontières compte-cloud](https://app.notion.com/p/4277700fd0fb81429468e2bbf4db427a?pvs=204) | High | V2-06, V2-08, V2-11, V2-17 | Dépendances conditionnelles : V2-07, V2-13, V2-14, V2-15, V2-16 |
+| [V2-19 — Recetter et clore la préparation de V2](https://app.notion.com/p/4277700fd0fb81c792f6c8a512108187?pvs=204) | High | V1-22, V2-18 | — |
 
 ### V2-02 Décider le périmètre minimal des comptes et de l’IA V2
 

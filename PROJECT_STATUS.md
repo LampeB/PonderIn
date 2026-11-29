@@ -27,8 +27,10 @@ la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 
 Les plans détaillés [V2 comptes/IA](docs/plans/2026-11-29-accounts-ai-v2.md)
 et [V3 abonnements](docs/plans/2026-11-29-subscriptions-v3.md) préparent aussi
-les phases suivantes : 18 et 13 sous-lots respectivement, à rattacher aux deux
-pilotages Notion existants. Les choix d'offre, de synchronisation, de retour
+les phases suivantes : **31 sous-lots supplémentaires sont créés dans Notion**,
+rattachés aux deux pilotages existants : 18 pour V2, 13 pour V3. Les liens sont
+dans les plans et leurs pilotages ; tous sont OnHold à la création.
+Les choix d'offre, de synchronisation, de retour
 voix et d'exercices restent ouverts ; aucun code ni service n'est réactivé.
 M01 est à corriger dans V2-04 avant consommation de droits, sans attendre V3.
 

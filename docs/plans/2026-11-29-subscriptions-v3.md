@@ -106,23 +106,25 @@ s'appliquent avant diffusion externe du livrable concerné.
 ## Pilotage et fiches
 
 Le [pilotage V3-01](https://app.notion.com/4277700fd0fb810ebb82efeb0e607aa3) est réutilisé.
-13 nouveaux sous-lots sont préparés ci-dessous ; leurs liens Notion seront ajoutés après création.
+**13 sous-lots créés dans Notion**, soit 14 fiches avec ce pilotage,
+tous en attente à cette étape. Les critères et dépendances ont été vérifiés
+après enregistrement. Aucun lot applicatif n'est déclaré livré.
 
 | Lot | Priorité de travail | Prérequis techniques | Condition particulière |
 | --- | --- | --- | --- |
-| V3-02 — Décider les offres et les règles d’abonnement | High | Aucun lot technique | — |
-| V3-03 — Spécifier la source de vérité des droits et les attributions serveur | High | V3-02, V2-04 | — |
-| V3-04 — Fiabiliser l’association RevenueCat et la reprise des droits | High | V3-03, V3-11 | — |
-| V3-05 — Raccorder la confirmation serveur des achats et révocations | High | V3-03 | — |
-| V3-06 — Appliquer les quotas commerciaux sur tous les chemins | High | V3-02, V3-03, V3-05 | — |
-| V3-07 — Construire les écrans d’offre et gérer les états d’achat | High | V3-02, V3-04 | — |
-| V3-08 — Préparer produits Store et environnements de test | High | V3-02, V3-03 | — |
-| V3-09 — Gérer changements de niveau et fin de droits sans perte | High | V3-04, V3-05, V3-06 | — |
-| V3-10 — Relier offres, consommation IA et budget d’exploitation | High | V2-10, V3-03, V3-06 | — |
-| V3-11 — Sécuriser le lien entre compte applicatif et compte d’achat | High | V2-06, V3-03 | — |
-| V3-12 — Couvrir les droits et achats dans la CI | High | V3-04, V3-05, V3-06, V3-07, V3-09, V3-10 | — |
-| V3-13 — Recetter les achats et restaurations en sandbox sur appareil | High | V3-08, V3-12 | — |
-| V3-14 — Clore la préparation commerciale et documentaire de V3 | High | V2-19, V3-13 | — |
+| [V3-02 — Décider les offres et les règles d’abonnement](https://app.notion.com/p/4277700fd0fb81b79f89f64920bde00e?pvs=204) | High | Aucun lot technique | — |
+| [V3-03 — Spécifier la source de vérité des droits et les attributions serveur](https://app.notion.com/p/4277700fd0fb819fbf06fd5efdf7f7c6?pvs=204) | High | V3-02, V2-04 | — |
+| [V3-04 — Fiabiliser l’association RevenueCat et la reprise des droits](https://app.notion.com/p/4277700fd0fb8143b545fab6bd1f6acd?pvs=204) | High | V3-03, V3-11 | — |
+| [V3-05 — Raccorder la confirmation serveur des achats et révocations](https://app.notion.com/p/4277700fd0fb81fdba9ce913b1c7d672?pvs=204) | High | V3-03 | — |
+| [V3-06 — Appliquer les quotas commerciaux sur tous les chemins](https://app.notion.com/p/4277700fd0fb818da0fce53ca134dbe6?pvs=204) | High | V3-02, V3-03, V3-05 | — |
+| [V3-07 — Construire les écrans d’offre et gérer les états d’achat](https://app.notion.com/p/4277700fd0fb8112b9fbfbef5b2a3a7d?pvs=204) | High | V3-02, V3-04 | — |
+| [V3-08 — Préparer produits Store et environnements de test](https://app.notion.com/p/4277700fd0fb8108b9d3dfc866e68634?pvs=204) | High | V3-02, V3-03 | — |
+| [V3-09 — Gérer changements de niveau et fin de droits sans perte](https://app.notion.com/p/4277700fd0fb81788e21f468ad8878fb?pvs=204) | High | V3-04, V3-05, V3-06 | — |
+| [V3-10 — Relier offres, consommation IA et budget d’exploitation](https://app.notion.com/p/4277700fd0fb81f6b4dff7674aba6e1c?pvs=204) | High | V2-10, V3-03, V3-06 | — |
+| [V3-11 — Sécuriser le lien entre compte applicatif et compte d’achat](https://app.notion.com/p/4277700fd0fb813e910ad2a120997559?pvs=204) | High | V2-06, V3-03 | — |
+| [V3-12 — Couvrir les droits et achats dans la CI](https://app.notion.com/p/4277700fd0fb81eb9527fc400357ce84?pvs=204) | High | V3-04, V3-05, V3-06, V3-07, V3-09, V3-10 | — |
+| [V3-13 — Recetter les achats et restaurations en sandbox sur appareil](https://app.notion.com/p/4277700fd0fb816a8dc6d7843e3750b5?pvs=204) | High | V3-08, V3-12 | — |
+| [V3-14 — Clore la préparation commerciale et documentaire de V3](https://app.notion.com/p/4277700fd0fb81dbad96c6fc2686aea9?pvs=204) | High | V2-19, V3-13 | — |
 
 ### V3-02 Décider les offres et les règles d’abonnement
 
