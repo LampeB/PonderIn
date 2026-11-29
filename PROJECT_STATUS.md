@@ -176,8 +176,8 @@ Deux passes collectives propres doivent porter sur le même SHA et le même
 cycle pour les futures PR ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
-[premier cycle](docs/reviews/2026-11-27-integration.md) et du
-[cycle 2](docs/reviews/2026-11-28-integration-cycle2.md), selon
+[premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
+[cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), selon
 [le protocole de PR](docs/pr-validation.md).
 
 ## Documentation et gouvernance
@@ -224,6 +224,11 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2
+  (≈3 000 lignes) quittent `docs/reviews/` pour
+  [`docs/archive/reviews/`](docs/archive/reviews/2026-11-27-integration.md),
+  dossier d'historique jamais normatif. Seuls les chemins changent ; aucune
+  décision acceptée n'est réécrite.
 
 ## Priorités recommandées
 

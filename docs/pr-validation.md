@@ -387,4 +387,4 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
-- [Lot de correction de la revue d'intégration du 27 novembre](reviews/2026-11-27-integration.md)
+- [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)
