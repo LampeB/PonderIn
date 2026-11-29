@@ -30,14 +30,15 @@ chaque fichier modifié est :
   racine, ou un fichier sous `docs/`. Un ajout ou une modification sous `docs/`
   n'est éligible que pour du Markdown ou une image (`.md`, `.png`, `.jpg`,
   `.jpeg`, `.gif`, `.webp`) ; les autres formats (HTML, SVG, scripts) ne le sont
-  qu'en suppression. Restent exclus, sans tenir compte de la casse :
-  `docs/decisions/`, `docs/pr-validation.md`, tout fichier d'instructions
+  qu'en suppression. Restent exclus, y compris en suppression et sans tenir
+  compte de la casse : `docs/decisions/`, `docs/runbooks/`, `docs/pr-validation.md`, tout fichier d'instructions
   d'agent où qu'il soit (tout nom commençant par `agents`, `claude` ou
   `gemini`, ce qui écarte aussi par prudence des noms voisins), `CODEOWNERS`,
   `CNAME` et tout chemin dont un segment commence par `_` ou `.` (configuration
   Jekyll et Pages) ;
-- ou une suppression pure sous `lib/`, `test/`, `patrol_test/` ou
-  `test_data/`.
+- ou une suppression pure sous `lib/`, `test/` ou `test_data/`. `patrol_test/`
+  reste au sas général, car ses suites sont câblées par `tool/e2e/` sans
+  vérification en PR.
 
 Une telle PR demande **une seule relecture indépendante propre** au lieu de
 quatre profils et deux passes. Les huit checks CI obligatoires, les
@@ -47,10 +48,12 @@ déclare pas son éligibilité.
 
 Le relecteur unique est `pr_product_contract_reviewer` pour une PR qui ne
 contient que de la documentation, et `pr_correctness_tests_reviewer` dès
-qu'une suppression sous `lib/`, `test/`, `patrol_test/` ou `test_data/` est
+qu'une suppression sous `lib/`, `test/` ou `test_data/` est
 présente ; il vérifie alors aussi la vérité de la documentation modifiée. Le
 profil employé est inscrit dans la preuve, et le bot refuse un profil qui ne
-correspond pas à la liste des fichiers.
+correspond pas à la liste des fichiers. Ces missions sont écrites dans les
+profils versionnés `.codex/agents/pr-correctness-tests-reviewer.toml` et
+`.codex/agents/pr-product-contract-reviewer.toml`.
 
 Cette décision remplace partiellement la
 [décision de convergence du 22 novembre](2026-11-22-pr-validation-convergence.md)
@@ -71,7 +74,7 @@ général.
 - Une PR de ménage qui doit aussi modifier une ligne de code (un import, une
   route) n'est pas éligible : la séparer, ou passer par le sas général.
 - Cette PR, qui change l'outillage du sas, suit elle-même le sas général.
-- Risque accepté : supprimer un test sous `test/` ou `patrol_test/` ne casse
+- Risque accepté : supprimer un test sous `test/` ne casse
   la CI que si un workflow le cite ou si la couverture passe sous son plancher.
   Le relecteur correction et tests doit donc confirmer, pour chaque test
   supprimé, que le comportement couvert a disparu avec le code supprimé ou

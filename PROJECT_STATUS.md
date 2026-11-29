@@ -220,7 +220,7 @@ résultats sont conservés dans les registres du
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Depuis le 29 novembre, un chemin léger couvre les PR dont chaque fichier est
   de la documentation hors gouvernance ou une suppression pure sous `lib/`,
-  `test/`, `patrol_test/` ou `test_data/` : une seule relecture propre, attestée `light-v1:`, avec la même CI et la même
+  `test/` ou `test_data/` : une seule relecture propre, attestée `light-v1:`, avec la même CI et la même
   approbation. Le bot recalcule l'éligibilité depuis la liste des fichiers.
   Voir la [décision](docs/decisions/2026-11-29-light-review-path.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.

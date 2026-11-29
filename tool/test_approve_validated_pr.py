@@ -717,6 +717,12 @@ class LightPathTest(unittest.TestCase):
             {"filename": "docs/./a.md", "status": "modified"},
             {"filename": "packages/ponderin_whisper/lib/a.dart", "status": "removed"},
             {"filename": "Lib/a.dart", "status": "modified"},
+            {"filename": "docs/runbooks/e2e-account.md", "status": "modified"},
+            {"filename": "docs/Runbooks/new.md", "status": "added"},
+            {"filename": "patrol_test/daily_path_test.dart", "status": "removed"},
+            {"filename": "test/AGENTS.md", "status": "removed"},
+            {"filename": "lib/.gitattributes", "status": "removed"},
+            {"filename": "test/_helper.dart", "status": "removed"},
         ):
             with self.subTest(entry=entry):
                 self.assert_refused(self.api(files=[entry]), "light path|renamed from outside")
@@ -817,7 +823,7 @@ class LightPathTest(unittest.TestCase):
         self.assert_refused(api, "unexpected fields")
         api = self.api()
         api.pull["body"] += f"\n{approval.INTEGRATION_MARKER}\n{{}}\n-->"
-        self.assert_refused(api, "no other evidence")
+        self.assert_refused(api, "no integration exception")
 
     def test_light_path_still_requires_owner_status_and_checks(self):
         api = self.api()

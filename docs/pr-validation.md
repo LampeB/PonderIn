@@ -12,8 +12,8 @@ connus sont corrigés ; CI, conversations résolues, approbation et protection
 restent exigées. Les futures PR suivent les règles générales ci-dessous.
 
 **Chemin léger décidé le 29 novembre :** une PR dont chaque fichier est de la
-documentation hors gouvernance ou une suppression pure sous `lib/`, `test/`,
-`patrol_test/` ou `test_data/` demande une seule relecture propre ; voir [Chemin léger](#chemin-léger) et la
+documentation hors gouvernance ou une suppression pure sous `lib/`, `test/` ou
+`test_data/` demande une seule relecture propre ; voir [Chemin léger](#chemin-léger) et la
 [décision](decisions/2026-11-29-light-review-path.md).
 
 ## Les quatre relecteurs
@@ -241,11 +241,13 @@ Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
   `docs/` : seulement `.md`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp` ; les
   autres formats (HTML, SVG, scripts) seulement en suppression. Un renommage
   doit partir et arriver dans ce périmètre ;
-- ou une suppression pure (`removed`) sous `lib/`, `test/`, `patrol_test/` ou
-  `test_data/`.
+- ou une suppression pure (`removed`) sous `lib/`, `test/` ou `test_data/`.
+  `patrol_test/` en est exclu : ses suites sont câblées par `tool/e2e/` sans
+  vérification en PR.
 
-Sont toujours exclus, sans tenir compte de la casse : `docs/decisions/`, ce
-document, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
+Sont toujours exclus, y compris en suppression et sans tenir compte de la
+casse : `docs/decisions/`, `docs/runbooks/` (procédures de secrets et de
+déploiement), ce document, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
 (instructions d'agents) à n'importe quel niveau, `CODEOWNERS`, `CNAME` et tout
 chemin dont un segment commence par `_` ou `.`.
 
@@ -257,7 +259,7 @@ pendant la lecture ; la PR ne déclare pas son éligibilité.
 Un relecteur indépendant, lancé sur le commit final, rend un rapport au format
 habituel : `pr_product_contract_reviewer` si la PR ne contient que de la
 documentation, `pr_correctness_tests_reviewer` dès qu'elle supprime un fichier
-sous `lib/`, `test/`, `patrol_test/` ou `test_data/`. Dans ce second cas, il
+sous `lib/`, `test/` ou `test_data/`. Dans ce second cas, il
 vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
 que le comportement couvert a disparu ou reste couvert ailleurs. Le corps de PR
 contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans

@@ -21,10 +21,12 @@ LIGHT_REVIEWER_FIELDS = {"profile", "instance_id", "verdict", "bloquant", "impor
 # four-reviewer path. Paths are compared case-insensitively because the
 # repository is also checked out on case-insensitive file systems.
 LIGHT_ROOT_DOCS = ("readme.md", "project_status.md", "tests.md")
-LIGHT_GOVERNANCE_PREFIXES = ("docs/decisions/", "docs/pr-validation.md")
+LIGHT_GOVERNANCE_PREFIXES = ("docs/decisions/", "docs/runbooks/", "docs/pr-validation.md")
 LIGHT_AGENT_FILE_STEMS = ("agents", "claude", "gemini")
 LIGHT_DOC_EXTENSIONS = (".md", ".png", ".jpg", ".jpeg", ".gif", ".webp")
-LIGHT_DELETABLE_PREFIXES = ("lib/", "test/", "patrol_test/", "test_data/")
+# patrol_test/ is excluded: E2E suites are wired by tool/e2e/matrix.py and
+# scenarios.json, which no pull-request check verifies.
+LIGHT_DELETABLE_PREFIXES = ("lib/", "test/", "test_data/")
 LIGHT_MAX_FILES = 3000
 INTEGRATION_BASE = "179f9ae0b34fe7c469b73d59ee4d25ef61515f9e"
 INTEGRATION_CORRECTIONS = "46ec64202a4e88fda9f21c63167db7cf1232bdcf"
@@ -186,6 +188,7 @@ def is_light_deletion(entry):
         entry.get("status") == "removed"
         and key is not None
         and key.startswith(LIGHT_DELETABLE_PREFIXES)
+        and not is_governed_doc(key)
     )
 
 
@@ -221,10 +224,8 @@ def validate_light_files(api, pull, number):
 def validate_light_evidence(api, pull, number, head, base):
     body = pull.get("body")
     require(
-        body.count(LIGHT_MARKER) == 1
-        and EVIDENCE_MARKER not in body
-        and INTEGRATION_MARKER not in body,
-        "Expected exactly one light review marker and no other evidence.",
+        body.count(LIGHT_MARKER) == 1 and INTEGRATION_MARKER not in body,
+        "Expected exactly one light review marker and no integration exception.",
     )
     _, _, marked = body.partition(LIGHT_MARKER)
     payload, end, _ = marked.partition("-->")

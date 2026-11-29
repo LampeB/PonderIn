@@ -66,15 +66,16 @@ on the same SHA. The user authorized cycle 2 on 28 November 2026.
 ## Light path
 
 A PR whose every file is documentation outside governance, or a pure deletion
-under `lib/`, `test/`, `patrol_test/` or `test_data/`, may use the light path
+under `lib/`, `test/` or `test_data/`, may use the light path
 decided on 29 November 2026. The exact scope (root docs list, allowed formats
 under `docs/`, case-insensitive exclusions of governance and agent-instruction
 files) is in `docs/pr-validation.md`, section "Chemin léger"; the approval bot
 recomputes it. Run one fresh reviewer on the final SHA:
 `pr_product_contract_reviewer` for documentation only,
 `pr_correctness_tests_reviewer` as soon as a deletion under those folders is
-present (it also checks the changed docs and that each deleted test's behavior
-is gone or covered elsewhere). If it is clean, put a single
+present. Give the reviewer its versioned profile, whose light-path mission
+(checking the changed docs and that each deleted test's behavior is gone or
+covered elsewhere) is part of the prompt. If it is clean, put a single
 `<!-- ponderin-light-review ... -->` comment in the PR body with `head_sha`,
 `base_sha` and `reviewer` (including `profile`, which the bot checks against the file list), and publish the required
 status with `light-v1:` plus the canonical SHA-256. Any other file means the
