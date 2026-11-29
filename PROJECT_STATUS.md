@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 28 novembre 2026**
+**Mis à jour : 29 novembre 2026**
 
 ## Produit en une phrase
 
@@ -218,6 +218,11 @@ résultats sont conservés dans les registres du
   les protections et la CI. L'attestation et l'approbation portent sur le SHA exact
   de la PR ; la première activation et les garde-fous sont décrits dans
   [`docs/pr-validation.md`](docs/pr-validation.md).
+- Depuis le 29 novembre, un chemin léger couvre les PR qui ne modifient que de
+  la documentation ou ne font que supprimer du code ou des tests : une seule
+  relecture propre, attestée `light-v1:`, avec la même CI et la même
+  approbation. Le bot recalcule l'éligibilité depuis la liste des fichiers.
+  Voir la [décision](docs/decisions/2026-11-29-light-review-path.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette

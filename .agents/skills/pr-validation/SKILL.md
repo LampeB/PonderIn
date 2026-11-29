@@ -63,6 +63,18 @@ their findings visible; do not silently renumber them. A final clean result
 requires two consecutive clean rounds in the same cycle for all four reviewers
 on the same SHA. The user authorized cycle 2 on 28 November 2026.
 
+## Light path
+
+A PR whose every file is documentation (`docs/**` or a root `*.md`, except
+`docs/decisions/`, `docs/pr-validation.md` and `AGENTS.md`) or a pure deletion
+under `lib/`, `test/`, `patrol_test/` or `test_data/` may use the light path
+decided on 29 November 2026. Run one fresh reviewer on the final SHA (product
+contract for documentation, correctness and tests for deletions). If it is
+clean, put a single `<!-- ponderin-light-review ... -->` comment in the PR body
+with `head_sha`, `base_sha` and `reviewer`, and publish the required status
+with `light-v1:` plus the canonical SHA-256. Any other file means the full
+four-reviewer loop below. See `docs/pr-validation.md`.
+
 ## Required convergence status
 
 Publish `PR / Independent agent reviews` on the current PR head SHA using

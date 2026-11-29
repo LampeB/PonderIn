@@ -11,6 +11,11 @@ Son cycle 2 est clos après dix passes sans convergence. Les constats importants
 connus sont corrigés ; CI, conversations résolues, approbation et protection
 restent exigées. Les futures PR suivent les règles générales ci-dessous.
 
+**Chemin léger décidé le 29 novembre :** une PR qui ne modifie que de la
+documentation ou ne fait que supprimer du code ou des tests demande une seule
+relecture propre ; voir [Chemin léger](#chemin-léger) et la
+[décision](decisions/2026-11-29-light-review-path.md).
+
 ## Les quatre relecteurs
 
 Chaque relecteur est lancé sur le diff entre la branche de la PR et `main`.
@@ -223,6 +228,34 @@ du bot restent obligatoires.
 Le workflow manuel [d'approbation](../.github/workflows/approve-validated-pr.yml)
 s'exécute sur `main` à la demande du propriétaire et charge le script de ce
 même commit.
+
+### Chemin léger
+
+Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
+
+- de la documentation : sous `docs/`, ou un `*.md` à la racine. Les documents
+  de gouvernance `docs/decisions/`, `docs/pr-validation.md` et `AGENTS.md` en
+  sont exclus ; un renommage doit partir et arriver dans ce périmètre ;
+- ou une suppression pure (`removed`) sous `lib/`, `test/`, `patrol_test/` ou
+  `test_data/`.
+
+Tout autre fichier rend la PR inéligible : elle suit alors la boucle générale.
+Le bot recalcule ce périmètre à partir de `/pulls/{n}/files` et exige que la
+liste soit complète (`changed_files`) ; la PR ne déclare pas son éligibilité.
+
+Un relecteur indépendant, lancé sur le commit final, rend un rapport au format
+habituel. Le relecteur choisi couvre la nature du diff : produit et contrat pour
+la documentation, correction et tests pour les suppressions. Le corps de PR
+contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
+autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
+`reviewer`, ce dernier avec `instance_id`, `verdict` (`PROPRE`), `bloquant` (0),
+`important` (0) et éventuellement `report_text`. Le propriétaire publie le statut
+requis avec la description `light-v1:` suivie du même SHA-256 canonique.
+
+Les huit checks CI, les conversations résolues, les contrôles de propriétaire,
+de SHA et de provenance restent identiques. Un constat Bloquant ou Important
+est corrigé, puis une nouvelle relecture vierge est lancée sur le nouveau
+commit.
 
 ### Première activation
 

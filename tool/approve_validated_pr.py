@@ -1,4 +1,4 @@
-"""Approve verified convergence or the single authorized integration exception."""
+"""Approve verified convergence, a light-path review, or the single integration exception."""
 
 import hashlib
 import json
@@ -13,6 +13,14 @@ MAIN = "main"
 REVIEW_CONTEXT = "PR / Independent agent reviews"
 EVIDENCE_MARKER = "<!-- ponderin-review-evidence"
 INTEGRATION_MARKER = "<!-- ponderin-integration-exception"
+LIGHT_MARKER = "<!-- ponderin-light-review"
+LIGHT_REVIEWER_FIELDS = {"instance_id", "verdict", "bloquant", "important"}
+# Light path (decision 2026-11-29): documentation edits and pure deletions of
+# application code or tests. Governance documents and every executable,
+# configuration, content or delivery path stay on the full four-reviewer path.
+LIGHT_GOVERNANCE_DOCS = ("docs/decisions/", "docs/pr-validation.md", "AGENTS.md")
+LIGHT_DELETABLE_PREFIXES = ("lib/", "test/", "patrol_test/", "test_data/")
+LIGHT_MAX_FILES = 3000
 INTEGRATION_BASE = "179f9ae0b34fe7c469b73d59ee4d25ef61515f9e"
 INTEGRATION_CORRECTIONS = "46ec64202a4e88fda9f21c63167db7cf1232bdcf"
 INTEGRATION_REPOSITORY_ID = 1126028257
@@ -137,8 +145,96 @@ def validate_evidence(body, head, base):
     return evidence_description(evidence)
 
 
+def is_light_doc(path):
+    if not isinstance(path, str) or not path or path.startswith("/") or "\\" in path:
+        return False
+    if ".." in path.split("/") or any(path == g or path.startswith(g) for g in LIGHT_GOVERNANCE_DOCS):
+        return False
+    return path.startswith("docs/") or ("/" not in path and path.endswith(".md"))
+
+
+def is_light_deletion(entry):
+    path = entry.get("filename")
+    return (
+        entry.get("status") == "removed"
+        and isinstance(path, str)
+        and ".." not in path.split("/")
+        and path.startswith(LIGHT_DELETABLE_PREFIXES)
+    )
+
+
+def validate_light_files(api, pull, number):
+    changed = pull.get("changed_files")
+    require(
+        type(changed) is int and 0 < changed <= LIGHT_MAX_FILES,
+        "Light path needs between 1 and 3000 changed files.",
+    )
+    count = 0
+    for entry in api.pages(f"/pulls/{number}/files"):
+        count += 1
+        path = entry.get("filename")
+        if is_light_deletion(entry):
+            continue
+        status = entry.get("status")
+        require(
+            status in ("added", "modified", "removed", "renamed") and is_light_doc(path),
+            f"{path!s} is outside the light path (documentation or pure deletion only).",
+        )
+        if status == "renamed":
+            require(
+                is_light_doc(entry.get("previous_filename")),
+                f"{path!s} is renamed from outside the documentation tree.",
+            )
+    require(count == changed, "Pull request file list is incomplete for the light path.")
+
+
+def validate_light_evidence(api, pull, number, head, base):
+    body = pull.get("body")
+    require(
+        body.count(LIGHT_MARKER) == 1
+        and EVIDENCE_MARKER not in body
+        and INTEGRATION_MARKER not in body,
+        "Expected exactly one light review marker and no other evidence.",
+    )
+    _, _, marked = body.partition(LIGHT_MARKER)
+    payload, end, _ = marked.partition("-->")
+    require(end, "Light review comment is missing its closing marker.")
+    try:
+        evidence = json.loads(payload, object_pairs_hook=unique_keys)
+    except (ValueError, RecursionError) as exc:
+        raise ApprovalError("Light review comment is not valid JSON.") from exc
+    require(
+        isinstance(evidence, dict) and evidence.keys() == {"head_sha", "base_sha", "reviewer"},
+        "Light review evidence has unexpected fields.",
+    )
+    require(evidence["head_sha"] == head, "Light review evidence is for a different head SHA.")
+    require(evidence["base_sha"] == base, "Light review evidence is for a different base SHA.")
+    report = evidence["reviewer"]
+    require(
+        isinstance(report, dict)
+        and report.keys() in (LIGHT_REVIEWER_FIELDS, LIGHT_REVIEWER_FIELDS | {"report_text"}),
+        "Light review report has unexpected fields.",
+    )
+    require(report["verdict"] == "PROPRE", "Light review verdict is not PROPRE.")
+    for severity in ("bloquant", "important"):
+        count = report[severity]
+        require(type(count) is int and count == 0, "Light review has nonzero or invalid findings.")
+    instance_id = report["instance_id"]
+    require(
+        isinstance(instance_id, str) and instance_id and instance_id == instance_id.strip(),
+        "Light review report has an invalid instance ID.",
+    )
+    if "report_text" in report:
+        text = report["report_text"]
+        require(isinstance(text, str) and text.strip(), "Empty light review report text.")
+    validate_light_files(api, pull, number)
+    return evidence_description(evidence, "light-v1:")
+
+
 def approval_evidence(api, pull, number, head, base):
     body = pull.get("body")
+    if isinstance(body, str) and LIGHT_MARKER in body:
+        return validate_light_evidence(api, pull, number, head, base)
     if not isinstance(body, str) or INTEGRATION_MARKER not in body:
         return validate_evidence(body, head, base)
     require(
@@ -397,14 +493,23 @@ def approve(api, repository, owner, number, head):
         approval_evidence(api, pull, number, head, base) == description,
         "Review evidence changed while approval was being verified.",
     )
-    attestation = (
-        "the owner's explicit one-time PR #2 integration exception and resolution of known "
-        "findings. Independent reviews stopped after cycle 2 pass 10 with zero clean rounds; "
-        "no review convergence is claimed"
-        if description.startswith("integration-v1:") else
-        "the repository owner's attestation of two consecutive clean rounds by all four "
-        "independent reviewer profiles"
-    )
+    if description.startswith("integration-v1:"):
+        attestation = (
+            "the owner's explicit one-time PR #2 integration exception and resolution of known "
+            "findings. Independent reviews stopped after cycle 2 pass 10 with zero clean rounds; "
+            "no review convergence is claimed"
+        )
+    elif description.startswith("light-v1:"):
+        attestation = (
+            "that every changed file is documentation or a pure deletion of application code "
+            "or tests, and the repository owner's attestation of one clean independent review. "
+            "No four-reviewer convergence is claimed"
+        )
+    else:
+        attestation = (
+            "the repository owner's attestation of two consecutive clean rounds by all four "
+            "independent reviewer profiles"
+        )
     review = api.post(
         reviews_path,
         {
