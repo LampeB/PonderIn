@@ -149,29 +149,37 @@ fait un commit commun et relance les quatre relecteurs vierges.
 
 ## Revue Claude obligatoire
 
-Décision de Thomas du 30 novembre 2026 : en plus des quatre relecteurs Codex,
-**chaque PR passe aussi une revue Claude**. L'orchestrateur la demande
-explicitement ; elle n'est jamais implicite.
+Décision de Thomas du 30 novembre 2026 : **chaque PR est relue à la fois par
+Codex et par Claude**, et l'orchestrateur demande explicitement la partie Claude ;
+elle n'est jamais implicite.
 
-- **Outil.** Le skill `code-review` de Claude Code, au niveau `high`, lancé dans
-  la session sur la PR et son SHA de tête courant. Ne pas lancer un processus
-  `claude` séparé depuis un shell : son authentification peut différer de celle
-  de la session.
-- **Quand.** Sur le SHA qui a obtenu les deux verdicts propres consécutifs des
-  quatre profils. Un nouveau commit, y compris de correction, annule aussi la
-  revue Claude : tout repart sur le nouveau SHA.
-- **Verdict.** Mêmes types que les relecteurs : `Bloquant`, `Important`,
-  `Suggestion`. Un Bloquant ou un Important empêche la fusion ; les
-  Suggestions sont consignées.
-- **Trace.** Le corps de la PR indique le SHA, le niveau, le verdict et un
-  résumé des constats. Le statut `PR / Independent agent reviews` n'est publié
-  qu'une fois cette revue propre.
-- **S'applique à toutes les PR**, chemin léger compris.
+- **Deux itérations sur le même SHA, lancées en parallèle.** L'itération 1 est
+  celle des quatre profils sur Codex. L'itération 2 est celle des quatre mêmes
+  profils sur Claude : quatre instances vierges, en lecture seule, chacune
+  recevant les `developer_instructions` du profil lu sur le commit de base
+  (jamais celui de la PR). Aucun code ne change entre les deux : elles
+  comptent comme les deux verdicts consécutifs exigés plus bas, et leurs huit
+  instances sont distinctes.
+- **Claude dans la session.** Les instances Claude tournent avec les outils de la
+  session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
+  shell : son authentification peut différer de celle de la session.
+- **Consolider avant de corriger.** Attendre les huit verdicts, dédupliquer, puis
+  faire un seul lot de corrections : les deux moteurs relèvent souvent des
+  constats complémentaires.
+- **Verdict.** Mêmes types que partout : `Bloquant`, `Important`, `Suggestion`.
+  Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
+  les Suggestions sont consignées. Un nouveau commit annule les huit rapports :
+  tout repart sur le nouveau SHA.
+- **Trace.** Le corps de la PR consigne les huit rapports et leur moteur. Le
+  statut `PR / Independent agent reviews` n'est publié qu'une fois les huit
+  verdicts propres.
+- **S'applique à toutes les PR.**
 
-Limite connue : la preuve vérifiée par le bot (huit rapports Codex) ne contient
-pas la revue Claude. Cette condition est tenue par l'orchestrateur et n'est pas
-appliquée mécaniquement. La rendre bloquante dans `tool/approve_validated_pr.py`
-est une décision distincte.
+Limite connue : le bot vérifie huit rapports de quatre profils sur deux
+itérations, pas le moteur qui les a produits. Que l'itération 2 vienne bien de
+Claude est tenu par l'orchestrateur et n'est pas appliqué mécaniquement.
+L'imposer dans `tool/approve_validated_pr.py` est une décision distincte. Les
+instances Claude n'utilisent pas le modèle indiqué dans le profil Codex.
 
 ## Conditions de fusion
 
