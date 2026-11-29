@@ -1,4 +1,6 @@
-# Ponderin
+<p align="center">
+  <img src="docs/media/ponderin-banner.jpg" alt="Ponderin" width="100%">
+</p>
 
 > Offline-first language-learning app built with Flutter. **Side project in active development**, built solo with AI agents under strict quality gates.
 
