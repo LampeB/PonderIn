@@ -24,6 +24,19 @@ workflow also runs formatting on changed first-party Dart files, Flutter
 analysis, tests with coverage, dependency review, secret scanning and workflow
 linting. Do not claim the PR is ready when a mandatory check is red.
 
+## Claude review (required, request it explicitly)
+
+Every PR also gets a Claude review, in addition to the four reviewers below
+(decision of 30 November 2026, see the "Revue Claude obligatoire" section of
+[the specification](../../../docs/pr-validation.md)). Run the `code-review`
+skill at level `high` in your own session on the exact head SHA that already has
+two consecutive clean verdicts from the four profiles; do not spawn a separate
+`claude` process from a shell. `Bloquant` and `Important` findings block the
+merge, a new commit restarts everything, and the PR body records SHA, level and
+verdict. Do not publish the convergence status before this review is clean. It
+is not part of the bot's proof, so nothing enforces it mechanically: do not skip
+it.
+
 ## Review round
 
 For one fixed head commit, start one fresh, read-only instance of each project

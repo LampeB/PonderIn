@@ -227,6 +227,10 @@ résultats sont conservés dans les registres du
 - Nettoyage avant V1 (T1) : les 60 fichiers du dossier `canvas` des
   maquettes (≈770 Ko, cités par aucun document) sont supprimés ; le README des
   maquettes annonçait déjà un seul prototype conservé.
+- Validation des PR (décision du 30 novembre) : toute PR passe aussi une revue
+  Claude, demandée explicitement, en plus des quatre relecteurs Codex. Elle est
+  tenue par l'orchestrateur et n'est pas encore bloquante côté bot ; voir
+  [`docs/pr-validation.md`](docs/pr-validation.md).
 
 ## Priorités recommandées
 

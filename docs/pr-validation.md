@@ -147,6 +147,32 @@ pas un constat résolu sur la seule description de leur modification. Après
 réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
 fait un commit commun et relance les quatre relecteurs vierges.
 
+## Revue Claude obligatoire
+
+Décision de Thomas du 30 novembre 2026 : en plus des quatre relecteurs Codex,
+**chaque PR passe aussi une revue Claude**. L'orchestrateur la demande
+explicitement ; elle n'est jamais implicite.
+
+- **Outil.** Le skill `code-review` de Claude Code, au niveau `high`, lancé dans
+  la session sur la PR et son SHA de tête courant. Ne pas lancer un processus
+  `claude` séparé depuis un shell : son authentification peut différer de celle
+  de la session.
+- **Quand.** Sur le SHA qui a obtenu les deux verdicts propres consécutifs des
+  quatre profils. Un nouveau commit, y compris de correction, annule aussi la
+  revue Claude : tout repart sur le nouveau SHA.
+- **Verdict.** Mêmes types que les relecteurs : `Bloquant`, `Important`,
+  `Suggestion`. Un Bloquant ou un Important empêche la fusion ; les
+  Suggestions sont consignées.
+- **Trace.** Le corps de la PR indique le SHA, le niveau, le verdict et un
+  résumé des constats. Le statut `PR / Independent agent reviews` n'est publié
+  qu'une fois cette revue propre.
+- **S'applique à toutes les PR**, chemin léger compris.
+
+Limite connue : la preuve vérifiée par le bot (huit rapports Codex) ne contient
+pas la revue Claude. Cette condition est tenue par l'orchestrateur et n'est pas
+appliquée mécaniquement. La rendre bloquante dans `tool/approve_validated_pr.py`
+est une décision distincte.
+
 ## Conditions de fusion
 
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
