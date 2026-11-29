@@ -224,6 +224,9 @@ résultats sont conservés dans les registres du
   intégration. Aucun effacement de ces caches n'est revendiqué.
 - Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
   éviter les sources concurrentes ; leur historique reste récupérable dans Git.
+- Nettoyage avant V1 (T1) : les 60 fichiers du dossier `canvas` des
+  maquettes (≈770 Ko, cités par aucun document) sont supprimés ; le README des
+  maquettes annonçait déjà un seul prototype conservé.
 
 ## Priorités recommandées
 
