@@ -17,7 +17,11 @@ les travaux V1 de ceux à traiter avant réintroduction des capacités reportée
 
 Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
 l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
-validation. Les fiches sont préparées ; aucun correctif V1 n'est encore livré.
+validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et trois
+fiches de suite. Aucun correctif V1 n'est encore livré. Le
+[pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
+relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
+V1-09 est une correction indépendante prête à démarrer.
 Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
 la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 
