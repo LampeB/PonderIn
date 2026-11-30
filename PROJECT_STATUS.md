@@ -146,7 +146,7 @@ de contenu avant bêta pédagogique.
 
 Dernière validation locale complète du 28 novembre : **1 569 tests hôte
 réussis**, douze diagnostics positifs exclus sans opt-in, couverture
-**78,7 %** (16 756 / 21 292 lignes ; seuil 47,5 %). L'analyse Flutter
+**78,7 %** (16 756 / 21 292 lignes). L'analyse Flutter
 globale est propre. Les 25 diagnostics ciblés passent avec opt-in ; la sonde
 compilée en mode produit les refuse, même avec l'option fournie.
 
@@ -154,7 +154,9 @@ La pyramide de tests est formalisée en six étages (Unit, Widget, Data, Flow,
 Device E2E, Golden) dans le [guide d'écriture](docs/tests/writing-tests.md#1-the-test-pyramid).
 Les étages Flow et Golden et l'E2E hors ligne sont **planifiés, pas livrés** :
 le [plan de tests](docs/plans/2026-11-30-test-pyramid.md) vise 90 % de
-couverture hors code généré, lot par lot.
+couverture hors code généré, lot par lot. Mesure du 30 novembre : **88,5 %**
+hors code généré (`*.g.dart`, `*.freezed.dart` ; 78,5 % en le comptant), avec
+un plancher CI de **88 %** sur ce chiffre.
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des

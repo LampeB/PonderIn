@@ -47,7 +47,8 @@ Rules:
   how a handful of key screens look and never replaces a Widget test. Do not add
   a golden without a reason stated in the PR.
 - **Coverage floor.** Layers 1–4 count toward one global line-coverage floor,
-  measured without generated code (`*.g.dart`, `*.freezed.dart`, Drift tables).
+  measured without generated code (`*.g.dart`, `*.freezed.dart`) by
+  `tool/check-coverage.ps1`.
   The floor only goes up. For layers 4–6 the floor is a **list** of journeys or
   screens: removing one must be said in the PR.
 

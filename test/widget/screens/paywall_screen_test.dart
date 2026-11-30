@@ -12,7 +12,7 @@ import '../../helpers/pump_screen.dart';
 /// (loading skeleton, error/empty fallback). Building real RevenueCat
 /// Package/Offerings objects to exercise the purchase buttons is
 /// disproportionate — the purchase flow itself is device/mock-only by
-/// decision (see docs/test-coverage-roadmap.md).
+/// decision.
 ///
 /// The screen has a permanently animating waveform, so every pump uses
 /// settle: false.

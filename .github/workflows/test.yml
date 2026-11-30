@@ -41,19 +41,11 @@ jobs:
             test/widget/screens/settings_screen_test.dart \
             test/widget/screens/stt_diagnostics_navigation_test.dart
 
-      # Coverage floor (Phases 5+8 of docs/test-coverage-roadmap.md). Measured
-      # 49.7% on 2026-07-03 after the Phase 8 push; the floor leaves ~2 points
-      # of slack so unrelated work isn't blocked, while a test-deleting PR
-      # fails. Raise the floor when coverage grows; never lower it to pass.
-      - name: Report coverage (floor 47.5%)
-        run: |
-          pct=$(LC_ALL=C awk -F, '/^DA:/ {t++; if ($2 > 0) h++} END {printf "%.1f", 100 * h / t}' coverage/lcov.info)
-          echo "Total line coverage: ${pct}%"
-          echo "### Line coverage: ${pct}%" >> "$GITHUB_STEP_SUMMARY"
-          if LC_ALL=C awk "BEGIN {exit !($pct < 47.5)}"; then
-            echo "::error::Line coverage ${pct}% fell below the 47.5% floor (see docs/test-coverage-roadmap.md Phase 5)"
-            exit 1
-          fi
+      # Coverage floor, without generated code: see tool/check-coverage.ps1
+      # and docs/plans/2026-11-30-test-pyramid.md. Same script as the PR
+      # validation workflow, so both gates enforce one number.
+      - name: Enforce coverage floor
+        run: pwsh -NoProfile -File tool/check-coverage.ps1
 
       - name: Upload lcov report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -41,8 +41,10 @@ pwsh -NoProfile -File tool/check-coverage.ps1
 The workflow adds one step between the tests and the coverage floor: a
 `--dart-define=STT_DIAGNOSTICS=true` run of four STT diagnostics test files and
 a release-gate executable. Copy it from the workflow when you touch speech
-code. The coverage floor is enforced by `tool/check-coverage.ps1` (47.5 % of
-lines). CI also builds the debug APK and an iOS simulator build, and runs the
+code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
+this workflow and `test.yml`: 88 % of lines without generated code
+(`*.g.dart`, `*.freezed.dart`), measured at 88.5 % on 30 November 2026. The
+script also prints the total including generated code, for information only. CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
 ## E2E tests — Patrol (real device)
