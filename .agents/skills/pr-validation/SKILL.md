@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate VocabKR pull-request validation when a branch is ready for review, including deterministic checks and four independent read-only reviews, or the single-review light path for documentation and pure-deletion PRs. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and four independent read-only reviews, or the single-review light path for documentation and pure-deletion PRs. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
