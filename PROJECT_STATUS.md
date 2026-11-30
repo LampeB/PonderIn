@@ -173,7 +173,7 @@ CI verts sur la tête finale, les conversations résolues et l'approbation du
 bot. Son attestation distincte ne prétend pas à une convergence. Les audits
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Deux passes collectives propres doivent porter sur le même SHA et le même
-cycle pour les futures PR ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+cycle pour les futures PR hors chemin léger ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/reviews/2026-11-27-integration.md) et du

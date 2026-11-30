@@ -243,7 +243,8 @@ Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
   doit partir et arriver dans ce périmètre ;
 - ou une suppression pure (`removed`) sous `lib/`, `test/` ou `test_data/`.
   `patrol_test/` en est exclu : ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR.
+  vérification en PR. `test/seed/` aussi : il porte la barrière de validité
+  des contenus seedés.
 
 Sont toujours exclus, y compris en suppression et sans tenir compte de la
 casse : `docs/decisions/`, `docs/runbooks/` et `docs/nightly-e2e.md`
@@ -263,9 +264,15 @@ sous `lib/`, `test/` ou `test_data/`. Dans ce second cas, il
 vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
 que le comportement couvert a disparu ou reste couvert ailleurs. Dans les deux
 cas, le relecteur rend un Important si un document que les profils ou les skills
-citent comme référence (`docs/README.md`, `docs/writing-tests.md`,
+citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
+`README.md`, `docs/README.md`, `docs/writing-tests.md`,
 `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) change une règle
-au lieu de mettre à jour un fait. Le corps de PR
+au lieu de mettre à jour un fait. Le garde de documentation de la CI ne relit
+que les Markdown modifiés : le relecteur cherche donc dans tout le dépôt
+(`git grep`), gouvernance comprise, les liens et chemins cités qui visent
+chaque fichier supprimé ou renommé, et rend un Important s'il en reste. Une
+référence dans un document exclu du chemin léger se corrige d'abord par une
+PR au sas général. Le corps de PR
 contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
 autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
 `reviewer`, ce dernier avec `profile` (le profil imposé ci-dessus ; le bot
@@ -277,7 +284,9 @@ requis avec la description `light-v1:` suivie du même SHA-256 canonique.
 Les huit checks CI, les conversations résolues, les contrôles de propriétaire,
 de SHA et de provenance restent identiques. Un constat Bloquant ou Important
 est corrigé, puis une nouvelle relecture vierge est lancée sur le nouveau
-commit.
+commit. Le plafond de vingt relectures par cycle et l'arrêt pour décision
+humaine s'appliquent ; chaque relecture non propre est citée dans le corps de
+PR, hors du commentaire de preuve.
 
 ### Première activation
 

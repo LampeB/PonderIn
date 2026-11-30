@@ -720,6 +720,8 @@ class LightPathTest(unittest.TestCase):
             {"filename": "docs/runbooks/e2e-account.md", "status": "modified"},
             {"filename": "docs/Runbooks/new.md", "status": "added"},
             {"filename": "patrol_test/daily_path_test.dart", "status": "removed"},
+            {"filename": "test/seed/seed_catalog_validity_test.dart", "status": "removed"},
+            {"filename": "Test/Seed/x_test.dart", "status": "removed"},
             {"filename": "test/AGENTS.md", "status": "removed"},
             {"filename": "lib/.gitattributes", "status": "removed"},
             {"filename": "test/_helper.dart", "status": "removed"},

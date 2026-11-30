@@ -18,8 +18,8 @@ fichiers Dart morts supprimés. Le sas général de
 [validation des PR](../pr-validation.md) exige quatre relecteurs et deux
 passes propres consécutives sur le même commit. La PR nº 2 n'a pas convergé en
 dix passes. Appliquer ce sas à chaque PR de ménage coûte beaucoup pour un
-risque faible, que la CI couvre déjà (analyse, tests, liens, politique de
-chemins).
+risque faible, que la CI couvre en partie : analyse, tests, politique de
+chemins et liens des seuls fichiers Markdown modifiés.
 
 ## Décision
 
@@ -39,7 +39,8 @@ chaque fichier modifié est :
   Jekyll et Pages) ;
 - ou une suppression pure sous `lib/`, `test/` ou `test_data/`. `patrol_test/`
   reste au sas général, car ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR.
+  vérification en PR ; `test/seed/` aussi, car il porte la barrière de
+  validité des contenus seedés, qu'aucun workflow ne cite.
 
 Une telle PR demande **une seule relecture indépendante propre** au lieu de
 quatre profils et deux passes. Les huit checks CI obligatoires, les
@@ -52,7 +53,14 @@ contient que de la documentation, et `pr_correctness_tests_reviewer` dès
 qu'une suppression sous `lib/`, `test/` ou `test_data/` est
 présente ; il vérifie alors aussi la vérité de la documentation modifiée. Le
 profil employé est inscrit dans la preuve, et le bot refuse un profil qui ne
-correspond pas à la liste des fichiers. Ces missions sont écrites dans les
+correspond pas à la liste des fichiers. Quel que soit son profil, il cherche
+dans tout le dépôt (`git grep`), y compris dans les documents de gouvernance,
+les liens et chemins cités qui visent chaque fichier supprimé ou renommé, et
+rend un Important s'il en reste ; une référence dans un document exclu du
+chemin léger se corrige d'abord par une PR au sas général. Le plafond de
+vingt relectures par cycle et l'arrêt pour décision humaine s'appliquent
+aussi ; chaque relecture non propre est citée dans le corps de PR, hors du
+commentaire de preuve. Ces missions sont écrites dans les
 profils versionnés `.codex/agents/pr-correctness-tests-reviewer.toml` et
 `.codex/agents/pr-product-contract-reviewer.toml`.
 
@@ -81,12 +89,17 @@ général.
   supprimé, que le comportement couvert a disparu avec le code supprimé ou
   reste couvert ailleurs ; sinon il rend un constat Important.
 - Risque accepté : des documents sous `docs/` que les profils de relecteurs ou
-  les skills citent comme référence (`docs/README.md`, `docs/writing-tests.md`,
+  les skills citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
+  `README.md`, `docs/README.md`, `docs/writing-tests.md`,
   `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) restent
   éligibles. Une PR légère qui les modifie change donc les critères de revue
   futurs ; le relecteur unique, quel que soit son profil, le signale comme
   Important s'il y voit un changement de règle plutôt qu'une mise à jour
   factuelle.
+- Risque accepté : le garde de documentation de la CI ne relit que les
+  Markdown modifiés ; un lien entrant vers un fichier supprimé ou renommé,
+  depuis un document inchangé, ne casse aucun check. Seule la recherche du
+  relecteur unique le détecte.
 
 ## Références
 

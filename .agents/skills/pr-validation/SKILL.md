@@ -74,8 +74,11 @@ recomputes it. Run one fresh reviewer on the final SHA:
 `pr_product_contract_reviewer` for documentation only,
 `pr_correctness_tests_reviewer` as soon as a deletion under those folders is
 present. Give the reviewer its versioned profile, whose light-path mission
-(checking the changed docs and that each deleted test's behavior is gone or
-covered elsewhere) is part of the prompt. If it is clean, put a single
+(checking the changed docs, that each deleted test's behavior is gone or
+covered elsewhere, and that no tracked file still links to or cites a deleted
+or renamed path) is part of the prompt. The 20-review cap per cycle and the
+stop for a human decision apply; cite each non-clean review in the PR body,
+outside the evidence comment. If it is clean, put a single
 `<!-- ponderin-light-review ... -->` comment in the PR body with `head_sha`,
 `base_sha` and `reviewer` (including `profile`, which the bot checks against the file list), and publish the required
 status with `light-v1:` plus the canonical SHA-256. Any other file means the
