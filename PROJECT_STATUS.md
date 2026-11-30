@@ -265,6 +265,11 @@ résultats sont conservés dans les registres du
   `pubspec.yaml`). Les identifiants techniques (`vocab_kr`,
   `com.vocabkr.vocab_kr`, `vocabkr://`) ne changent pas, conformément à la
   [décision du 23 novembre](docs/decisions/2026-11-23-ponder-working-name.md).
+- Nettoyage avant V1 (T7) : le skill `seed-content` a une source éditable unique,
+  `.agents/skills/seed-content/SKILL.md`. La copie de `.claude/skills` reste un
+  vrai fichier (les liens symboliques Git ne sont pas suivis sur un poste Windows
+  par défaut) et un test de la validation des PR échoue si elle diverge. Voir
+  [`docs/seed-content-authoring.md`](docs/seed-content-authoring.md).
 
 ## Priorités recommandées
 

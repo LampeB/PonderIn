@@ -24,6 +24,15 @@ assets/seed/vocab/lang/<code>.json   one per studyable language (fr en it de es 
 (fr/ko converted from the legacy fr→ko asset; en/it/de/es LLM-generated
 2026-08-08, **pending native review**; English ko-note fallbacks likewise).
 
+### The `seed-content` skill
+
+The single editable source is `.agents/skills/seed-content/SKILL.md`, read by
+Codex and Claude Code. `.claude/skills/seed-content/SKILL.md` is a mirror kept
+as a real file: Git symlinks are not followed on Windows checkouts that leave
+`core.symlinks` off. Edit the `.agents` file, then copy it over the `.claude`
+one; `tool/test_seed_content_skill_mirror.py` (run in PR validation) fails when
+the two differ.
+
 ## Format contract
 
 Enforced by `test/seed/seed_catalog_validity_test.dart` (CI):
