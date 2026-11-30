@@ -17,7 +17,7 @@ déplacée ou marquée historique, maquettes et journaux de revue retirés,
 fichiers Dart morts supprimés. Le sas général de
 [validation des PR](../pr-validation.md) exige quatre relecteurs et deux
 passes propres consécutives sur le même commit. La PR nº 2 n'a pas convergé en
-dix passes. Appliquer ce sas à chaque PR de ménage coûte beaucoup pour un
+trente passes (deux cycles, le second clos après dix passes). Appliquer ce sas à chaque PR de ménage coûte beaucoup pour un
 risque faible, que la CI couvre en partie : analyse, tests, politique de
 chemins et liens des seuls fichiers Markdown modifiés.
 
@@ -39,8 +39,9 @@ chaque fichier modifié est :
   Jekyll et Pages) ;
 - ou une suppression pure sous `lib/`, `test/` ou `test_data/`. `patrol_test/`
   reste au sas général, car ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR ; `test/seed/` aussi, car il porte la barrière de
-  validité des contenus seedés, qu'aucun workflow ne cite.
+  vérification en PR ; les tests de la barrière de validité des contenus seedés (`test/seed/`,
+  `test/unit/grammar/`, `test/integration/seed_starter_lists_test.dart`, voir le
+  skill seed-content), `test/fixtures/` et `test/helpers/` aussi.
 
 Une telle PR demande **une seule relecture indépendante propre** au lieu de
 quatre profils et deux passes. Les huit checks CI obligatoires, les
@@ -60,7 +61,12 @@ rend un Important s'il en reste ; une référence dans un document exclu du
 chemin léger se corrige d'abord par une PR au sas général. Le plafond de
 vingt relectures par cycle et l'arrêt pour décision humaine s'appliquent
 aussi ; chaque relecture non propre est citée dans le corps de PR, hors du
-commentaire de preuve. Ces missions sont écrites dans les
+commentaire de preuve ; le bot ne vérifie pas ce plafond, qui repose sur
+l'attestation du propriétaire. Le relecteur lit `AGENTS.md`, `PROJECT_STATUS.md`
+et les documents de référence dans leur version de base (`origin/main`) ; leur
+version de tête n'est que le diff sous revue. Il rend un Important pour toute
+modification d'instructions sur les secrets, les fichiers d'environnement, les
+identifiants ou le build de release, quel que soit le fichier. Ces missions sont écrites dans les
 profils versionnés `.codex/agents/pr-correctness-tests-reviewer.toml` et
 `.codex/agents/pr-product-contract-reviewer.toml`.
 

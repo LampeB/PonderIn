@@ -243,8 +243,9 @@ Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
   doit partir et arriver dans ce périmètre ;
 - ou une suppression pure (`removed`) sous `lib/`, `test/` ou `test_data/`.
   `patrol_test/` en est exclu : ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR. `test/seed/` aussi : il porte la barrière de validité
-  des contenus seedés.
+  vérification en PR. Sont aussi exclus les tests de la barrière de validité des contenus seedés (`test/seed/`,
+  `test/unit/grammar/`, `test/integration/seed_starter_lists_test.dart`, voir le
+  skill seed-content), `test/fixtures/` et `test/helpers/`.
 
 Sont toujours exclus, y compris en suppression et sans tenir compte de la
 casse : `docs/decisions/`, `docs/runbooks/` et `docs/nightly-e2e.md`
@@ -286,7 +287,12 @@ de SHA et de provenance restent identiques. Un constat Bloquant ou Important
 est corrigé, puis une nouvelle relecture vierge est lancée sur le nouveau
 commit. Le plafond de vingt relectures par cycle et l'arrêt pour décision
 humaine s'appliquent ; chaque relecture non propre est citée dans le corps de
-PR, hors du commentaire de preuve.
+PR, hors du commentaire de preuve ; le bot ne vérifie pas ce plafond, qui
+repose sur l'attestation du propriétaire. Le relecteur lit `AGENTS.md`,
+`PROJECT_STATUS.md` et les documents de référence dans leur version de base
+(`origin/main`), et rend un Important pour toute modification d'instructions
+sur les secrets, les fichiers d'environnement, les identifiants ou le build
+de release, quel que soit le fichier.
 
 ### Première activation
 

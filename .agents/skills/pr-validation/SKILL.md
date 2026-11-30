@@ -69,7 +69,8 @@ A PR whose every file is documentation outside governance, or a pure deletion
 under `lib/`, `test/` or `test_data/`, may use the light path
 decided on 29 November 2026. The exact scope (root docs list, allowed formats
 under `docs/`, case-insensitive exclusions of governance and agent-instruction
-files) is in `docs/pr-validation.md`, section "Chemin léger"; the approval bot
+files, seed-content gate tests, `test/fixtures/` and `test/helpers/`) is in
+`docs/pr-validation.md`, section "Chemin léger"; the approval bot
 recomputes it. Run one fresh reviewer on the final SHA:
 `pr_product_contract_reviewer` for documentation only,
 `pr_correctness_tests_reviewer` as soon as a deletion under those folders is
@@ -78,7 +79,10 @@ present. Give the reviewer its versioned profile, whose light-path mission
 covered elsewhere, and that no tracked file still links to or cites a deleted
 or renamed path) is part of the prompt. The 20-review cap per cycle and the
 stop for a human decision apply; cite each non-clean review in the PR body,
-outside the evidence comment. If it is clean, put a single
+outside the evidence comment (the bot does not check this cap). The reviewer
+reads `AGENTS.md`, `PROJECT_STATUS.md` and reference documents from the base
+branch, and reports an Important for any change to secrets, environment,
+credential or release-build instructions. If it is clean, put a single
 `<!-- ponderin-light-review ... -->` comment in the PR body with `head_sha`,
 `base_sha` and `reviewer` (including `profile`, which the bot checks against the file list), and publish the required
 status with `light-v1:` plus the canonical SHA-256. Any other file means the
@@ -91,7 +95,7 @@ GitHub commit statuses. Keep it pending until all four reviewers have two
 consecutive clean verdicts on that exact SHA (or, on the light path, until the
 single reviewer is clean on that SHA). A new commit always starts
 pending; never reuse verdicts from a prior SHA or count interrupted runs.
-Record the four profiles, iteration counts and final verdicts in the PR body (full path only; on the light path, record only the single `ponderin-light-review` comment with its profile, instance ID and verdict).
+Record the four profiles, iteration counts and final verdicts in the PR body (full path only; on the light path, the evidence is the single `ponderin-light-review` comment with its profile, instance ID and verdict, and non-clean reviews are still cited outside it).
 Record the cycle as well: version-2 evidence binds its `review_cycle` to each
 report's `cycle`, and iterations remain 1–20 within that cycle. Only then
 publish success. Required CI and an eligible GitHub approval are

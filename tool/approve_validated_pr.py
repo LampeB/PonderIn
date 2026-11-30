@@ -27,9 +27,16 @@ LIGHT_GOVERNANCE_PREFIXES = (
 LIGHT_AGENT_FILE_STEMS = ("agents", "claude", "gemini")
 LIGHT_DOC_EXTENSIONS = (".md", ".png", ".jpg", ".jpeg", ".gif", ".webp")
 # patrol_test/ is excluded: E2E suites are wired by tool/e2e/matrix.py and
-# scenarios.json, which no pull-request check verifies. test/seed/ holds the
-# seed-content validity gate, which no workflow names explicitly.
-LIGHT_PROTECTED_PREFIXES = ("test/seed/",)
+# scenarios.json, which no pull-request check verifies. The seed-content
+# validity gate (listed in .agents/skills/seed-content/SKILL.md) and the shared
+# test fixtures and helpers also keep the full gate.
+LIGHT_PROTECTED_PREFIXES = (
+    "test/seed/",
+    "test/unit/grammar/",
+    "test/integration/seed_starter_lists_test.dart",
+    "test/fixtures/",
+    "test/helpers/",
+)
 LIGHT_DELETABLE_PREFIXES = ("lib/", "test/", "test_data/")
 LIGHT_MAX_FILES = 3000
 INTEGRATION_BASE = "179f9ae0b34fe7c469b73d59ee4d25ef61515f9e"
