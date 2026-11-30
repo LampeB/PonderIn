@@ -69,4 +69,4 @@ téléphone.
 - [Plan V1](../plans/2026-11-29-offline-v1.md), lot V1-23.
 - [Contrat voix](../stt-improvement-plan.md).
 - Tests : `patrol_test/quiz_test.dart` (mains libres auto → 100 %),
-  scénarios 3.11 et 4.3.13 de [test-scenarios](../test-scenarios.md).
+  scénarios 3.11 et 4.3.13 de [test-scenarios](../tests/test-scenarios.md).
