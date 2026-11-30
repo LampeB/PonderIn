@@ -339,7 +339,7 @@ vérifie aussi la documentation modifiée et confirme, pour chaque test supprim�
 que le comportement couvert a disparu ou reste couvert ailleurs. Dans les deux
 cas, le relecteur rend un Important si un document que les profils ou les skills
 citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
-`README.md`, `docs/README.md`, `docs/writing-tests.md`,
+`README.md`, `docs/README.md`, `docs/tests/writing-tests.md`,
 `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) change une règle
 au lieu de mettre à jour un fait. Le garde de documentation de la CI ne relit
 que les Markdown modifiés : le relecteur cherche donc dans tout le dépôt

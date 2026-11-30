@@ -105,7 +105,7 @@ M06 → V3-04 ; M08 → V3-06. Ces rattachements ne déclarent aucune correction
 
 - [État actuel](../../PROJECT_STATUS.md)
 - [Décision des trois versions](../decisions/2026-11-28-offline-v1-and-release-phases.md)
-- [Registres d'intégration](../reviews/2026-11-28-integration-cycle2.md)
+- [Registres d'intégration](../archive/reviews/2026-11-28-integration-cycle2.md)
 - [Notation et persistance du quiz](../../lib/presentation/providers/quiz/quiz_provider.dart)
 - [Import et données](../../lib/data/repositories/vocabulary_repository_impl.dart)
 - [Notifications](../../lib/services/notifications/notification_service.dart)

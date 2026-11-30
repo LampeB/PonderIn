@@ -96,7 +96,7 @@ général.
   reste couvert ailleurs ; sinon il rend un constat Important.
 - Risque accepté : des documents sous `docs/` que les profils de relecteurs ou
   les skills citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
-  `README.md`, `docs/README.md`, `docs/writing-tests.md`,
+  `README.md`, `docs/README.md`, `docs/tests/writing-tests.md`,
   `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) restent
   éligibles. Une PR légère qui les modifie change donc les critères de revue
   futurs ; le relecteur unique, quel que soit son profil, le signale comme

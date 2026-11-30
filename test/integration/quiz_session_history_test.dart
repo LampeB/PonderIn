@@ -43,7 +43,7 @@ final _quiz = quizProvider(Object());
 
 /// The studying → stats bridge: completing a session records a quiz_sessions
 /// row (name, score, mode), and quizHistoryProvider maps it back for the
-/// stats screen. This was the top gap in docs/feature-coverage.md — nothing
+/// stats screen. This was the top gap in docs/tests/feature-coverage.md — nothing
 /// verified that a finished quiz actually produces history.
 
 final _now = DateTime(2026, 7, 3);
