@@ -270,6 +270,12 @@ résultats sont conservés dans les registres du
   vrai fichier (les liens symboliques Git ne sont pas suivis sur un poste Windows
   par défaut) et un test de la validation des PR échoue si elle diverge. Voir
   [`docs/seed-content-authoring.md`](docs/seed-content-authoring.md).
+- Nettoyage avant V1 (T8) : `build_release.ps1` et `run_tests.ps1` quittent la
+  racine pour `tool/` et se calent sur la racine du dépôt quel que soit le
+  dossier d'appel (`run_tests.ps1` pointait vers un ancien dépôt en dur). Ses
+  valeurs par défaut (fichier d'environnement `test.free.env.json` et trois
+  cibles Patrol historiques) restent à réviser : voir `TESTS.md` pour les
+  suites maintenues.
 
 ## Priorités recommandées
 
