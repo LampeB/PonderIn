@@ -13,13 +13,48 @@
 
 ---
 
-## 1. Pick the right layer
+## 1. The test pyramid
 
-Decide the **cheapest layer that can prove the behaviour**. Most behaviour is
-provable below E2E; reserve E2E for true cross-screen user journeys.
+Ponderin has **six named layers**, from the cheapest at the bottom to the
+heaviest at the top. Decide the **lowest layer that can prove the behaviour**:
+most behaviour is provable well below a device. Each layer has a short code,
+used in [test-scenarios.md](test-scenarios.md) and in the first comment line of
+each test file (`// Layer U — …`).
 
-| Layer | Proves | Runs on | Folder | Speed |
-|------|--------|---------|--------|-------|
+| # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Floor |
+|---|---|---|---|---|---|---|
+| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | global line-coverage floor |
+| 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | global line-coverage floor |
+| 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | global line-coverage floor |
+| 4 | **Flow** (`F`) — *planned* | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | the list of mandatory V1 journeys: each one keeps its test |
+| 5 | **Device E2E** (`E`) | a real journey on an Android emulator, offline for V1 | device/emulator | `patrol_test/` | nightly + on demand | 2–3 critical journeys, green three nights in a row |
+| 6 | **Golden** (`G`) — *planned* | the rendered image of a few key screens matches a reference capture | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | the key screens keep their capture |
+
+*Planned* layers do not exist yet; the
+[test plan](../plans/2026-11-30-test-pyramid.md) delivers them one PR at a time.
+The current Patrol suites still depend on Supabase accounts and are paused; the
+offline Device E2E layer replaces them for V1.
+
+Rules:
+
+- **Lowest layer first.** Scoring/validation/FSRS/serialization → **U**.
+  "Saving X then reading it back returns Y", streams, soft-delete, cascade →
+  **D**. "This screen shows the right label/state/button" → **W**. "The learner
+  picks a direction, studies, sees the result and the history" → **F**.
+- **One V1 journey = one Flow test.** Only the most critical journeys also get a
+  **Device E2E** test.
+- **Golden is the top and stays small.** It is heavy and fragile: it only checks
+  how a handful of key screens look and never replaces a Widget test. Do not add
+  a golden without a reason stated in the PR.
+- **Coverage floor.** Layers 1–4 count toward one global line-coverage floor,
+  measured without generated code (`*.g.dart`, `*.freezed.dart`, Drift tables).
+  The floor only goes up. For layers 4–6 the floor is a **list** of journeys or
+  screens: removing one must be said in the PR.
+
+A spec usually decomposes into **several** tests across layers. Prefer many
+small U/W/D tests, one Flow test per journey, and very few E2E and golden tests.
+
+------|--------|---------|--------|-------|
 | **Unit** | one class/usecase in isolation (logic, math, validation, serialization) | host (Dart VM) | `test/unit/` | ms |
 | **Integration** | a repository/DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | 10s–100s of ms |
 | **Widget** | one widget renders/behaves correctly (colors, icons, callbacks) | host | `test/widget/` | ms |
@@ -261,7 +296,7 @@ class _FakeRepo implements SomeRepository {
 }
 ```
 
-## 4. Integration tests
+## 4. Data tests (`test/integration/`)
 
 Pattern (see [`test/integration/vocabulary_repository_test.dart`](../../test/integration/vocabulary_repository_test.dart)):
 

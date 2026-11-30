@@ -2,12 +2,26 @@
 
 Single entry point for testing in this repository.
 
-- [Writing tests](writing-tests.md) — layers, fixtures and rules for each kind of test.
+- [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
 - [Functional coverage](feature-coverage.md) — what is verified, partly verified
   or still a gap.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.
+
+## Test pyramid
+
+Six named layers, bottom to top. Rules and examples live in
+[writing-tests.md §1](writing-tests.md#1-the-test-pyramid).
+
+| # | Layer | Folder | CI |
+|---|---|---|---|
+| 1 | Unit (`U`) | `test/unit/`, `test/seed/` | every PR |
+| 2 | Widget (`W`) | `test/widget/` | every PR |
+| 3 | Data (`D`) | `test/integration/` | every PR |
+| 4 | Flow (`F`) — planned | `test/flows/` | every PR |
+| 5 | Device E2E (`E`) | `patrol_test/` | nightly + on demand (paused until the offline suite lands) |
+| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand |
 
 ## Verify a change before opening a PR
 

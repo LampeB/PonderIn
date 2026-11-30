@@ -150,6 +150,12 @@ réussis**, douze diagnostics positifs exclus sans opt-in, couverture
 globale est propre. Les 25 diagnostics ciblés passent avec opt-in ; la sonde
 compilée en mode produit les refuse, même avec l'option fournie.
 
+La pyramide de tests est formalisée en six étages (Unit, Widget, Data, Flow,
+Device E2E, Golden) dans le [guide d'écriture](docs/tests/writing-tests.md#1-the-test-pyramid).
+Les étages Flow et Golden et l'E2E hors ligne sont **planifiés, pas livrés** :
+le [plan de tests](docs/plans/2026-11-30-test-pyramid.md) vise 90 % de
+couverture hors code généré, lot par lot.
+
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
 workflows et les builds Android/iOS. Les huit checks du parent examiné
