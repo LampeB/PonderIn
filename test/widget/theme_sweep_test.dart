@@ -28,7 +28,6 @@ import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart
 import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
 import 'package:vocab_kr/presentation/providers/social/social_provider.dart';
-import 'package:vocab_kr/presentation/screens/home/home_screen.dart';
 import 'package:vocab_kr/presentation/screens/lists/list_detail_screen.dart';
 import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
 import 'package:vocab_kr/presentation/screens/notifications/notification_settings_screen.dart';
@@ -228,7 +227,6 @@ void main() {
   ];
 
   final specs = <_ScreenSpec>[
-    _ScreenSpec('HomeScreen', () => const HomeScreen(), settle: false),
     _ScreenSpec('ListsScreen', () => const ListsScreen()),
     _ScreenSpec(
       'ListDetailScreen',

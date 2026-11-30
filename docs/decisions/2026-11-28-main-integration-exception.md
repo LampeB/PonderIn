@@ -49,5 +49,5 @@ du cycle de cette intégration ; les règles générales des futures PR restent.
 ## Références
 
 - [Protocole de validation](../pr-validation.md)
-- [Cycle 2 et corrections](../reviews/2026-11-28-integration-cycle2.md)
+- [Cycle 2 et corrections](../archive/reviews/2026-11-28-integration-cycle2.md)
 - [État du projet](../../PROJECT_STATUS.md)

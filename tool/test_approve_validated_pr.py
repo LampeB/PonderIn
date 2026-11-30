@@ -618,5 +618,234 @@ class IntegrationExceptionTest(unittest.TestCase):
         self.assert_refused(api)
 
 
+def light_evidence():
+    return {
+        "head_sha": HEAD,
+        "base_sha": BASE,
+        "reviewer": {
+            "profile": "pr_correctness_tests_reviewer",
+            "instance_id": "light:1",
+            "verdict": "PROPRE",
+            "bloquant": 0,
+            "important": 0,
+        },
+    }
+
+
+FILES_PATH = f"/pulls/{PULL}/files"
+
+
+class LightPathTest(unittest.TestCase):
+    def api(self, files=None, evidence=None):
+        explicit = evidence is not None
+        evidence = light_evidence() if evidence is None else evidence
+        api = FakeGitHub()
+        api.pull["body"] = f"Cleanup\n\n{approval.LIGHT_MARKER}\n{json.dumps(evidence)}\n-->\n"
+        api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
+        if files is None:
+            files = [
+                {"filename": "docs/README.md", "status": "modified"},
+                {"filename": "PROJECT_STATUS.md", "status": "modified"},
+                {"filename": "docs/design/mockups/canvas/Amis.dc.html", "status": "removed"},
+                {"filename": "lib/presentation/widgets/mastery_bar.dart", "status": "removed"},
+                {"filename": "test/unit/old_test.dart", "status": "removed"},
+                {"filename": "docs/archive/review.md", "status": "renamed",
+                 "previous_filename": "docs/reviews/review.md"},
+            ]
+        if not explicit and not any(approval.is_light_deletion(entry) for entry in files):
+            evidence["reviewer"]["profile"] = "pr_product_contract_reviewer"
+            api.pull["body"] = f"Cleanup\n\n{approval.LIGHT_MARKER}\n{json.dumps(evidence)}\n-->\n"
+            api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
+        api.pull["changed_files"] = len(files)
+        api.responses[paged(FILES_PATH, 1)] = [(files, False)]
+        return api
+
+    def approve(self, api):
+        return approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
+
+    def assert_refused(self, api, message=""):
+        with self.assertRaisesRegex(approval.ApprovalError, message):
+            self.approve(api)
+        self.assertEqual(api.posts, [])
+
+    def test_docs_and_pure_deletions_are_approved_with_light_attestation(self):
+        api = self.api()
+        self.assertTrue(self.approve(api))
+        body = api.posts[0][1]["body"]
+        self.assertIn("light-v1:", body)
+        self.assertIn("No four-reviewer convergence is claimed", body)
+
+    def test_code_config_and_governance_changes_are_refused(self):
+        for entry in (
+            {"filename": "lib/main.dart", "status": "modified"},
+            {"filename": "lib/new.dart", "status": "added"},
+            {"filename": "pubspec.yaml", "status": "modified"},
+            {"filename": ".github/workflows/test.yml", "status": "removed"},
+            {"filename": "tool/approve_validated_pr.py", "status": "removed"},
+            {"filename": "supabase/migrations/001_initial_schema.sql", "status": "removed"},
+            {"filename": "assets/seed/vocab/a.json", "status": "removed"},
+            {"filename": "AGENTS.md", "status": "modified"},
+            {"filename": "docs/pr-validation.md", "status": "modified"},
+            {"filename": "docs/decisions/2026-11-29-x.md", "status": "added"},
+            {"filename": ".agents/skills/pr-validation/SKILL.md", "status": "modified"},
+            {"filename": "docs/../lib/main.dart", "status": "modified"},
+            {"filename": "docs/a.md", "status": "renamed", "previous_filename": "lib/a.dart"},
+            {"filename": "docs/a.md", "status": "changed"},
+            {"filename": "docs/a.md", "status": "copied", "previous_filename": "docs/b.md"},
+            {"filename": "CLAUDE.md", "status": "added"},
+            {"filename": "AGENTS.override.md", "status": "added"},
+            {"filename": "agents.md", "status": "modified"},
+            {"filename": "docs/AGENTS.md", "status": "added"},
+            {"filename": "docs/design/CLAUDE.md", "status": "added"},
+            {"filename": "GEMINI.md", "status": "added"},
+            {"filename": "CONTRIBUTING.md", "status": "added"},
+            {"filename": "docs/Decisions/x.md", "status": "added"},
+            {"filename": "docs/PR-validation.md", "status": "modified"},
+            {"filename": "docs/decisions/old.md", "status": "removed"},
+            {"filename": "docs/archive/x.md", "status": "renamed",
+             "previous_filename": "docs/decisions/x.md"},
+            {"filename": "docs/x.html", "status": "added"},
+            {"filename": "docs/diagram.svg", "status": "modified"},
+            {"filename": "docs/tool.py", "status": "added"},
+            {"filename": "docs/_config.yml", "status": "added"},
+            {"filename": "docs/_layouts/a.md", "status": "added"},
+            {"filename": "docs/CODEOWNERS", "status": "added"},
+            {"filename": "docs/CNAME", "status": "removed"},
+            {"filename": "docs/.nojekyll", "status": "removed"},
+            {"filename": "/docs/a.md", "status": "modified"},
+            {"filename": "docs\\a.md", "status": "modified"},
+            {"filename": "docs/./a.md", "status": "modified"},
+            {"filename": "packages/ponderin_whisper/lib/a.dart", "status": "removed"},
+            {"filename": "Lib/a.dart", "status": "modified"},
+            {"filename": "docs/runbooks/e2e-account.md", "status": "modified"},
+            {"filename": "docs/Runbooks/new.md", "status": "added"},
+            {"filename": "patrol_test/daily_path_test.dart", "status": "removed"},
+            {"filename": "test/seed/seed_catalog_validity_test.dart", "status": "removed"},
+            {"filename": "Test/Seed/x_test.dart", "status": "removed"},
+            {"filename": "test/unit/grammar/latin_grammar_test.dart", "status": "removed"},
+            {"filename": "test/integration/seed_starter_lists_test.dart", "status": "removed"},
+            {"filename": "test/fixtures/starter_catalog_purge.json", "status": "removed"},
+            {"filename": "test/helpers/pump_screen.dart", "status": "removed"},
+            {"filename": "test/AGENTS.md", "status": "removed"},
+            {"filename": "lib/.gitattributes", "status": "removed"},
+            {"filename": "test/_helper.dart", "status": "removed"},
+            {"filename": "docs/nightly-e2e.md", "status": "modified"},
+            {"filename": "TE\u017fTS.md", "status": "modified"},
+            {"filename": "te\u017ft/x.dart", "status": "removed"},
+            {"filename": "docs/x.md", "status": "renamed", "previous_filename": "docs/x.html"},
+        ):
+            with self.subTest(entry=entry):
+                self.assert_refused(self.api(files=[entry]), "light path|renamed from outside")
+
+    def test_profile_must_match_the_file_list(self):
+        docs_only = [{"filename": "docs/README.md", "status": "modified"}]
+        with_deletion = docs_only + [{"filename": "test/old_test.dart", "status": "removed"}]
+        for files, profile, approved in (
+            (docs_only, "pr_product_contract_reviewer", True),
+            (docs_only, "pr_correctness_tests_reviewer", False),
+            (docs_only, "pr_code_quality_reviewer", False),
+            (with_deletion, "pr_correctness_tests_reviewer", True),
+            (with_deletion, "pr_product_contract_reviewer", False),
+            (with_deletion, "pr_security_delivery_reviewer", False),
+        ):
+            with self.subTest(profile=profile, deletion=len(files) > 1):
+                evidence = light_evidence()
+                evidence["reviewer"]["profile"] = profile
+                api = self.api(files=files, evidence=evidence)
+                if approved:
+                    self.assertTrue(self.approve(api))
+                else:
+                    self.assert_refused(api, f"must come from")
+
+    def test_active_docs_formats_may_only_be_removed(self):
+        for path in ("docs/x.html", "docs/diagram.svg", "docs/design/mockups/canvas/build_flow.py"):
+            with self.subTest(path=path):
+                self.assertTrue(self.approve(self.api(files=[{"filename": path, "status": "removed"}])))
+
+    def test_paginated_file_list_is_checked_on_every_page(self):
+        first = [{"filename": f"docs/page-{index}.md", "status": "modified"} for index in range(100)]
+        for second, approved in (
+            ([{"filename": "test/old_test.dart", "status": "removed"}], True),
+            ([{"filename": "lib/main.dart", "status": "modified"}], False),
+        ):
+            with self.subTest(approved=approved):
+                api = self.api(files=first, evidence=light_evidence())
+                api.pull["changed_files"] = 101
+                api.responses[paged(FILES_PATH, 1)] = [(first, True)]
+                api.responses[paged(FILES_PATH, 2)] = [(second, False)]
+                if approved:
+                    self.assertTrue(self.approve(api))
+                else:
+                    self.assert_refused(api, "outside the light path")
+
+    def test_head_moving_during_file_listing_is_refused(self):
+        api = self.api()
+        moved = copy.deepcopy(api.pull)
+        moved["head"]["sha"] = OLD
+        api.responses[PULL_PATH] = [(api.pull, False), (moved, False)]
+        self.assert_refused(api, "changed while the light path")
+        api = self.api()
+        grown = copy.deepcopy(api.pull)
+        grown["changed_files"] += 1
+        api.responses[PULL_PATH] = [(api.pull, False), (grown, False)]
+        self.assert_refused(api, "changed while the light path")
+
+    def test_incomplete_or_empty_file_list_is_refused(self):
+        api = self.api()
+        api.pull["changed_files"] += 1
+        self.assert_refused(api, "incomplete")
+        api = self.api(files=[])
+        self.assert_refused(api, "between 1 and 3000")
+        for value in (3001, True, "6", None):
+            with self.subTest(changed_files=value):
+                api = self.api()
+                api.pull["changed_files"] = value
+                self.assert_refused(api, "between 1 and 3000")
+
+    def test_evidence_must_be_clean_bound_and_unique(self):
+        for change in ("verdict", "important", "head", "base", "extra", "empty-id",
+                       "profile", "list-profile", "no-profile", "empty-text"):
+            with self.subTest(change=change):
+                evidence = light_evidence()
+                if change == "verdict":
+                    evidence["reviewer"]["verdict"] = "BLOQUÉ"
+                elif change == "important":
+                    evidence["reviewer"]["important"] = 1
+                elif change == "head":
+                    evidence["head_sha"] = OLD
+                elif change == "base":
+                    evidence["base_sha"] = OLD
+                elif change == "extra":
+                    evidence["scope"] = "docs"
+                elif change == "profile":
+                    evidence["reviewer"]["profile"] = "someone"
+                elif change == "list-profile":
+                    evidence["reviewer"]["profile"] = []
+                elif change == "no-profile":
+                    del evidence["reviewer"]["profile"]
+                elif change == "empty-text":
+                    evidence["reviewer"]["report_text"] = " "
+                else:
+                    evidence["reviewer"]["instance_id"] = " "
+                self.assert_refused(self.api(evidence=evidence))
+        api = self.api()
+        api.pull["body"] += f"\n{approval.EVIDENCE_MARKER}\n{{}}\n-->"
+        self.assert_refused(api, "unexpected fields")
+        api = self.api()
+        api.pull["body"] += f"\n{approval.INTEGRATION_MARKER}\n{{}}\n-->"
+        self.assert_refused(api, "no integration exception")
+
+    def test_light_path_still_requires_owner_status_and_checks(self):
+        api = self.api()
+        api.latest_status["description"] = approval.evidence_description(light_evidence())
+        self.assert_refused(api, "does not attest")
+        api = self.api()
+        api.latest_status["creator"]["login"] = "other"
+        self.assert_refused(api, "not from the repository owner")
+        api = self.api()
+        api.check_runs[0]["conclusion"] = "failure"
+        self.assert_refused(api, "no successful latest check run")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,8 +4,8 @@
 
 L'utilisateur demande de mettre en place les corrections renforcées tout en
 conservant la liberté des relecteurs, puis de relancer un cycle de vingt
-passes. La [décision](../decisions/2026-11-28-review-corrections-and-cycles.md)
-et la [spécification](../pr-validation.md) en fixent les limites.
+passes. La [décision](../../decisions/2026-11-28-review-corrections-and-cycles.md)
+et la [spécification](../../pr-validation.md) en fixent les limites.
 
 Le [premier cycle](2026-11-27-integration.md) reste conservé avec ses vingt
 passes non convergées. Ses derniers constats sont corrigés dans
@@ -1914,7 +1914,7 @@ ajoutée à ce lot. Les rapports antérieurs et compteurs ne sont pas effacés.
 Thomas accepte ensuite explicitement l'exception pour cette intégration, puis
 les audits séparés. Le cycle 2 est donc clos à dix passes, **sans convergence
 (0/2)**, suivant la
-[décision](../decisions/2026-11-28-main-integration-exception.md). Les treize
+[décision](../../decisions/2026-11-28-main-integration-exception.md). Les treize
 Important de la passe 10 sont traités dans `46ec642` ; la Suggestion du journal
 reste ouverte. Aucun constat historique ni verdict n'est réécrit.
 

@@ -1,0 +1,244 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart'
+    show guidedLearningPairs;
+
+/// V1 content gate (decision 2026-11-29,
+/// docs/decisions/2026-11-29-v1-content-scope.md).
+///
+/// 1. **Direction matrix** — for each of the six V1 directions, the content a
+///    learner meets must exist in the base (explanation) language. Missing
+///    items are listed in `test/seed/v1_known_gaps.json`. That file is a
+///    RATCHET: a new gap fails, and a gap that has been filled fails too until
+///    it is removed from the file, so the list can only shrink.
+///    With `--dart-define=V1_RELEASE_GATE=true` the list must be empty.
+/// 2. **Text hygiene** — every shipped seed and UI string is NFC-normalised
+///    and has no double spaces; seed strings also have no outer whitespace.
+/// 3. **Interface parity** — fr, en and ko UI translations carry the same keys.
+/// 4. **Review manifest** — `docs/reviews/content/manifest.json` follows the
+///    cross-review contract (two different models per reviewed unit).
+void main() {
+  const releaseGate = bool.fromEnvironment('V1_RELEASE_GATE');
+
+  /// The six V1 directions as (base, target): "je parle base, j'apprends target".
+  const v1Directions = <(String, String)>[
+    ('fr', 'ko'),
+    ('en', 'ko'),
+    ('ko', 'fr'),
+    ('ko', 'en'),
+    ('fr', 'en'),
+    ('en', 'fr'),
+  ];
+
+  Map<String, dynamic> readJson(String path) =>
+      jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+
+  final registry = readJson('assets/seed/vocab/registry.json');
+  final lists = (registry['lists'] as List).cast<Map<String, dynamic>>();
+
+  Map<String, dynamic> layer(String lang) =>
+      readJson('assets/seed/vocab/lang/$lang.json')['entries']
+          as Map<String, dynamic>;
+
+  List<Map<String, dynamic>> rules(String lang) =>
+      (readJson('assets/seed/grammar/$lang/rules.json')['rules'] as List)
+          .map(
+            (r) => (r as Map<String, dynamic>)['rule'] as Map<String, dynamic>,
+          )
+          .toList();
+
+  bool hasText(Object? localized, String locale) {
+    if (localized is! Map) return false;
+    final v = localized[locale];
+    return v is String && v.trim().isNotEmpty;
+  }
+
+  List<String> currentGaps() {
+    final gaps = <String>[];
+    for (final (base, target) in v1Directions) {
+      final dir = '$base->$target';
+      if (!guidedLearningPairs.contains((base, target))) {
+        gaps.add('$dir not-offered');
+      }
+
+      final targetLayer = layer(target);
+      final baseLayer = layer(base);
+      for (final list in lists) {
+        final scoped = (list['target_langs'] as List?)?.cast<String>();
+        if (scoped != null && !scoped.contains(target)) continue;
+        for (final id in (list['concepts'] as List).cast<String>()) {
+          final t = targetLayer[id] as Map<String, dynamic>?;
+          final b = baseLayer[id] as Map<String, dynamic>?;
+          final ok =
+              (t?['example'] as String?)?.trim().isNotEmpty == true &&
+              (b?['example'] as String?)?.trim().isNotEmpty == true;
+          if (!ok) gaps.add('$dir example $id');
+        }
+      }
+
+      for (final rule in rules(target)) {
+        final id = rule['id'] as String;
+        for (final field in const ['title', 'description', 'explanation']) {
+          if (!hasText(rule[field], base)) {
+            gaps.add('$dir grammar-text $id $field');
+          }
+        }
+        final examples = (rule['worked_examples'] as List? ?? const [])
+            .cast<Map>();
+        if (examples.any((e) => !hasText(e['translations'], base))) {
+          gaps.add('$dir grammar-text $id worked_examples');
+        }
+        final pages = (rule['lesson_pages'] as List? ?? const []).cast<Map>();
+        final pagesOk =
+            pages.isNotEmpty &&
+            pages.every((p) {
+              if (!hasText(p['text'], base)) return false;
+              final ex = p['example'];
+              if (ex is! Map) return true;
+              return hasText(ex['translations'], base) &&
+                  (ex['detail'] == null || hasText(ex['detail'], base));
+            });
+        if (!pagesOk) gaps.add('$dir lesson-pages $id');
+      }
+    }
+    return gaps..sort();
+  }
+
+  test('V1 direction matrix only shrinks (ratchet on known gaps)', () {
+    final known =
+        ((jsonDecode(File('test/seed/v1_known_gaps.json').readAsStringSync())
+                    as Map<String, dynamic>)['gaps']
+                as List)
+            .cast<String>()
+            .toSet();
+    final current = currentGaps().toSet();
+
+    final introduced = current.difference(known).toList()..sort();
+    final filled = known.difference(current).toList()..sort();
+    final snapshot = const JsonEncoder.withIndent(
+      '  ',
+    ).convert({'gaps': current.toList()..sort()});
+
+    expect(
+      introduced,
+      isEmpty,
+      reason:
+          'New V1 content gaps. Complete the content in the base '
+          'language instead of listing it as known. Current list:\n$snapshot',
+    );
+    expect(
+      filled,
+      isEmpty,
+      reason:
+          'These gaps are now filled: remove them from '
+          'test/seed/v1_known_gaps.json. Current list:\n$snapshot',
+    );
+    if (releaseGate) {
+      expect(
+        current,
+        isEmpty,
+        reason: 'V1 release gate: every direction must be complete.',
+      );
+    }
+  });
+
+  group('text hygiene of shipped strings', () {
+    Iterable<(String, String)> strings(Object? node, String path) sync* {
+      if (node is String) {
+        yield (path, node);
+      } else if (node is Map) {
+        for (final e in node.entries) {
+          yield* strings(e.value, '$path.${e.key}');
+        }
+      } else if (node is List) {
+        for (var i = 0; i < node.length; i++) {
+          yield* strings(node[i], '$path[$i]');
+        }
+      }
+    }
+
+    final files = [
+      'assets/seed/vocab/registry.json',
+      ...Directory(
+        'assets/seed/vocab/lang',
+      ).listSync().whereType<File>().map((f) => f.path),
+      ...Directory('assets/seed/grammar')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .map((f) => f.path),
+      ...Directory(
+        'assets/translations',
+      ).listSync().whereType<File>().map((f) => f.path),
+    ]..sort();
+
+    for (final path in files) {
+      test(path, () {
+        final problems = <String>[];
+        for (final (where, s) in strings(readJson(path), r'$')) {
+          if (unorm.nfc(s) != s) problems.add('$where is not NFC');
+          // UI prefixes such as "Réponse : " end with a deliberate space.
+          final isUi = path.startsWith('assets/translations/');
+          if (!isUi && s != s.trim()) {
+            problems.add('$where has outer whitespace');
+          }
+          if (s.contains('  ')) problems.add('$where has a double space');
+        }
+        expect(problems, isEmpty);
+      });
+    }
+  });
+
+  test('fr, en and ko interfaces carry the same translation keys', () {
+    Set<String> keys(Object? node, [String prefix = '']) => {
+      if (node is Map)
+        for (final e in node.entries)
+          ...(e.value is Map
+              ? keys(e.value, '$prefix${e.key}.')
+              : {'$prefix${e.key}'}),
+    };
+    final fr = keys(readJson('assets/translations/fr.json'));
+    for (final lang in const ['en', 'ko']) {
+      final other = keys(readJson('assets/translations/$lang.json'));
+      expect(other.difference(fr), isEmpty, reason: '$lang has keys fr lacks');
+      expect(fr.difference(other), isEmpty, reason: '$lang lacks keys of fr');
+    }
+  });
+
+  test('content review manifest follows the cross-review contract', () {
+    const models = {'claude', 'codex'};
+    const statuses = {'draft', 'reviewed', 'disputed'};
+    final manifest = readJson('docs/reviews/content/manifest.json');
+    expect(manifest['version'], 1);
+    final units = (manifest['units'] as List).cast<Map<String, dynamic>>();
+    final ids = units.map((u) => u['id']).toList();
+    expect(ids.toSet().length, ids.length, reason: 'unit ids must be unique');
+    for (final u in units) {
+      final id = u['id'];
+      expect(statuses, contains(u['status']), reason: '$id status');
+      expect(models, contains(u['author']), reason: '$id author');
+      expect((u['scope'] as List?)?.isNotEmpty, isTrue, reason: '$id scope');
+      if (u['status'] == 'draft') continue;
+      expect(models, contains(u['reviewer']), reason: '$id reviewer');
+      expect(
+        u['reviewer'],
+        isNot(u['author']),
+        reason: '$id must be reviewed by the other model',
+      );
+      expect(
+        (u['references'] as List?)?.isNotEmpty,
+        isTrue,
+        reason: '$id must cite its reference curriculum',
+      );
+      final report = u['report'] as String?;
+      expect(
+        report != null && File(report).existsSync(),
+        isTrue,
+        reason: '$id report file must exist',
+      );
+    }
+  });
+}

@@ -6,6 +6,12 @@ de · es · ko**, with FSRS spaced repetition, voice quizzes (on-device
 STT race + TTS), a seeded starter curriculum and a per-language grammar
 engine.
 
+**Release direction:** V1 targets a fully offline app, without AI, speech,
+accounts, social features or subscriptions; FSRS stays. This separation is
+not implemented yet. See the [release roadmap](docs/release-roadmap.md) and
+[V1 execution plan](docs/plans/2026-11-29-offline-v1.md). The setup below
+describes the current, broader implementation.
+
 **Stack:** Flutter/Dart · Riverpod · go_router · Drift (SQLite) ·
 Supabase (auth, sync, edge functions) · easy_localization (7 UI
 locales) · fl_chart · Patrol (E2E).
@@ -25,8 +31,8 @@ locales) · fl_chart · Patrol (E2E).
 ## Getting started
 
 ```bash
-git clone --recurse-submodules https://github.com/LampeB/vocabulary_app.git
-cd vocabulary_app
+git clone --recurse-submodules https://github.com/LampeB/PonderIn.git
+cd PonderIn
 flutter pub get
 ```
 
@@ -109,7 +115,10 @@ committing — never chain test+build+commit blindly.
   content pipeline (orderable units U1-U9, format contracts). Content
   is generated via the `seed-content` skill / `seed-content-author`
   agent (`.agents/skills/seed-content`), one unit per run, gate green.
-- Task tracking lives on the Notion board **“VocabApp — Tasks”**.
+- Task tracking lives on [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9).
+  Documentation stays in the repository-root Obsidian vault (Markdown + Git);
+  GitHub hosts code, pull requests and CI. Do not duplicate this backlog as
+  GitHub issues.
 
 ## House rules
 

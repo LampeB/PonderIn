@@ -24,6 +24,15 @@ assets/seed/vocab/lang/<code>.json   one per studyable language (fr en it de es 
 (fr/ko converted from the legacy fr→ko asset; en/it/de/es LLM-generated
 2026-08-08, **pending native review**; English ko-note fallbacks likewise).
 
+### The `seed-content` skill
+
+The single editable source is `.agents/skills/seed-content/SKILL.md`, read by
+Codex and Claude Code. `.claude/skills/seed-content/SKILL.md` is a mirror kept
+as a real file: Git symlinks are not followed on Windows checkouts that leave
+`core.symlinks` off. Edit the `.agents` file, then copy it over the `.claude`
+one; `tool/test_seed_content_skill_mirror.py` (run in PR validation) fails when
+the two differ.
+
 ## Format contract
 
 Enforced by `test/seed/seed_catalog_validity_test.dart` (CI):
@@ -140,6 +149,53 @@ present, its `target` is in the studied language; `translations` is shown on
 the page and `detail` is the short, localized copy for its contextual popup.
 For V0, every displayed page and example must include fr, en and ko: never
 fall back to English for the Korean → French learner path.
+
+## V1 direction matrix and review manifest (2026-11-29)
+
+`test/seed/v1_content_matrix_test.dart` checks the six V1 directions of the
+[V1 content decision](decisions/2026-11-29-v1-content-scope.md). For each
+(base, target) direction it requires: the direction offered in
+`guidedLearningPairs`; an example in both layers for every concept of the
+target's lists; `title`, `description`, `explanation` and every worked-example
+translation in the base locale for every rule of the target; and non-empty
+`lesson_pages` whose text, example translations and details carry the base
+locale.
+
+Missing items live in `test/seed/v1_known_gaps.json`. The file is a ratchet: a
+new gap fails, and a filled gap fails until its line is removed, so the list
+only shrinks. A content PR removes the lines it fills (the failure message
+prints the current list). `flutter test --dart-define=V1_RELEASE_GATE=true
+test/seed/v1_content_matrix_test.dart` requires the list to be empty and is the
+V1 release check. Fixed exercises, answer variants and Niveau 0 join the matrix
+when their schema lands.
+
+The same test checks that every seed and UI string is NFC-normalised without
+double spaces (seed strings also without outer whitespace), that fr/en/ko UI
+translations carry identical keys, and the review manifest below.
+
+`docs/reviews/content/manifest.json` records cross-review per content unit:
+
+```json
+{
+  "version": 1,
+  "units": [
+    {
+      "id": "u3-examples-batch-1",
+      "scope": ["assets/seed/vocab/lang/*.json: starter-food examples"],
+      "author": "claude",
+      "reviewer": "codex",
+      "references": ["Sejong Institute curriculum, beginner 1, unit …"],
+      "status": "reviewed",
+      "report": "docs/reviews/content/u3-examples-batch-1.md"
+    }
+  ]
+}
+```
+
+`author`/`reviewer` ∈ {claude, codex}; `status` ∈ {draft, reviewed,
+disputed}. A non-draft unit needs a reviewer different from its author, at
+least one cited reference and an existing report file. A disputed unit is
+escalated to Thomas before integration.
 
 ## Generation prompt (for LLM-drafted layers)
 

@@ -1,6 +1,40 @@
 # Ponderin — état actuel
 
-**Mis à jour : 28 novembre 2026**
+**Mis à jour : 30 novembre 2026**
+
+## Direction de livraison retenue
+
+La [roadmap produit](docs/release-roadmap.md) devient la référence de périmètre :
+**V1 100 % hors ligne**, sans IA, TTS/STT distants, exercices adaptatifs, social,
+abonnement ou compte/connexion ; **FSRS conservé**. Le **mode quiz mains
+libres** reste en V1 avec la voix et la reconnaissance du téléphone et Whisper
+sur l'appareil ([décision du 30 novembre](docs/decisions/2026-11-30-v1-hands-free-quiz.md), lot V1-23). La V2 réintroduit comptes
+et IA ; la V3 ajoute les niveaux d'abonnement. Le retour social n'est pas décidé.
+
+**Ce découplage n'est pas encore implémenté.** Le code livré ci-dessous reste
+celui audité sur main, avec ses dépendances Auth, cloud, voix et achats.
+La [décision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) et le
+[tri des 22 retours d'audit](docs/audits/2026-11-28-release-triage.md) distinguent
+les travaux V1 de ceux à traiter avant réintroduction des capacités reportées.
+
+Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
+l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
+validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et trois
+fiches de suite. Aucun correctif V1 n'est encore livré. Le
+[pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
+relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
+V1-09 est une correction indépendante prête à démarrer.
+Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
+la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
+
+Les plans détaillés [V2 comptes/IA](docs/plans/2026-11-29-accounts-ai-v2.md)
+et [V3 abonnements](docs/plans/2026-11-29-subscriptions-v3.md) préparent aussi
+les phases suivantes : **31 sous-lots supplémentaires sont créés dans Notion**,
+rattachés aux deux pilotages existants : 18 pour V2, 13 pour V3. Les liens sont
+dans les plans et leurs pilotages ; tous sont OnHold à la création.
+Les choix d'offre, de synchronisation, de retour
+voix et d'exercices restent ouverts ; aucun code ni service n'est réactivé.
+M01 est à corriger dans V2-04 avant consommation de droits, sans attendre V3.
 
 ## Produit en une phrase
 
@@ -8,9 +42,16 @@ Ponderin est une application Flutter d'apprentissage de vocabulaire et de
 grammaire, hors ligne d'abord, avec répétition espacée FSRS, listes libres,
 parcours guidé optionnel et révision vocale ou par flashcards.
 
-Les trois paires présentées dans la V0 sont **FR→KO**, **EN→KO** et **KO→FR**.
-Le modèle de données et les listes libres restent génériques pour d'autres
-langues.
+Le sélecteur de paire propose les **six directions V1** : FR→KO, EN→KO, KO→FR,
+KO→EN, FR→EN et EN→FR (depuis le 29 novembre, `guidedLearningPairs`). Leur
+contenu reste incomplet : exercices fixes, leçons rédigées pour toutes les
+règles et Niveau 0 hangul sans audio ne sont pas encore livrés ; voir la
+[décision de contenu V1](docs/decisions/2026-11-29-v1-content-scope.md). Le test
+`test/seed/v1_content_matrix_test.dart` mesure l'écart par direction (381
+manques le 29 novembre, 42 après l'ouverture des six directions et l'ajout des
+56 exemples manquants ; liste à cliquet `test/seed/v1_known_gaps.json`) et
+sert de contrôle de sortie V1 avec `V1_RELEASE_GATE=true`. Le modèle de données et les listes
+libres restent génériques pour d'autres langues.
 
 ## Ce qui est réellement livré
 
@@ -66,6 +107,10 @@ La portée, les composants et les écarts de cette slice sont documentés dans
 [docs/design/v3-sentier-de-cartes.md](docs/design/v3-sentier-de-cartes.md).
 
 ## Ce qui n'est pas terminé
+
+La cible V1 strictement hors ligne reste à réaliser. Les écarts V0/V3 suivants
+décrivent le périmètre historique plus large ; ils ne sont pas tous des
+conditions de sortie de la nouvelle V1.
 
 ### V0 pédagogique
 
@@ -151,7 +196,7 @@ contrat, plutôt que par ancien passage de validation :
   consignes visibles/parlées cohérentes. Les 272 vecteurs des six catalogues
   conservent leurs résultats avec entrée NFD. La règle anglaise a/an garde
   Nourriture + Salutations et le seuil de cinq noms éligibles.
-- [Couverture fonctionnelle](docs/feature-coverage.md) : liens Auth mobiles
+- [Couverture fonctionnelle](docs/tests/feature-coverage.md) : liens Auth mobiles
   traités une seule fois, confirmation d'inscription sans faux bootstrap,
   droits RevenueCat attachés au compte et récupérables après panne. Le rappel
   de série ne protège qu'une chaîne civile encore active, avec jours locaux
@@ -173,11 +218,11 @@ CI verts sur la tête finale, les conversations résolues et l'approbation du
 bot. Son attestation distincte ne prétend pas à une convergence. Les audits
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Deux passes collectives propres doivent porter sur le même SHA et le même
-cycle pour les futures PR ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+cycle pour les futures PR hors chemin léger ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
-[premier cycle](docs/reviews/2026-11-27-integration.md) et du
-[cycle 2](docs/reviews/2026-11-28-integration-cycle2.md), selon
+[premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
+[cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), selon
 [le protocole de PR](docs/pr-validation.md).
 
 ## Documentation et gouvernance
@@ -218,6 +263,11 @@ résultats sont conservés dans les registres du
   les protections et la CI. L'attestation et l'approbation portent sur le SHA exact
   de la PR ; la première activation et les garde-fous sont décrits dans
   [`docs/pr-validation.md`](docs/pr-validation.md).
+- Depuis le 29 novembre, un chemin léger couvre les PR dont chaque fichier est
+  de la documentation hors gouvernance ou une suppression pure sous `lib/`,
+  `test/` ou `test_data/` : une seule relecture propre, attestée `light-v1:`, avec la même CI et la même
+  approbation. Le bot recalcule l'éligibilité depuis la liste des fichiers.
+  Voir la [décision](docs/decisions/2026-11-29-light-review-path.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette
@@ -232,22 +282,69 @@ résultats sont conservés dans les registres du
   CI ni les docs, sont supprimés. Le reste du code non importé est classé à part :
   les capacités reportées à V2/V3 (comptes, STT) ne sont pas supprimées par le
   nettoyage.
+- Nettoyage avant V1 (T3b) : l'ancien `HomeScreen`, remplacé par `V3HomeScreen`
+  dans le routeur, est supprimé avec son test et sa ligne de `theme_sweep_test`.
+  Le rappel de série reste couvert sur la vraie route `/home` par
+  `authenticated_reminders_test` ; aucun test ne vérifie la valeur de série
+  affichée, ni sur le plateau V3 ni sur le profil (voir `docs/tests/feature-coverage.md`).
+- Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
+  et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
+  parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
+  itérations `2k-1` et `2k`, soit 10 passes par cycle). Le bot ne vérifie pas le
+  moteur : l'imposer mécaniquement reste à décider ; voir
+  [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
+  [`docs/pr-validation.md`](docs/pr-validation.md).
+- Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
+  [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,
+  `writing-tests.md`, `feature-coverage.md` et `test-scenarios.md` et décrit
+  comment vérifier un changement comme le fait la CI. `TESTS.md` reste à la
+  racine en renvoi d'une ligne, car `docs/pr-validation.md` le cite.
+- Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2
+  (≈3 000 lignes) quittent `docs/reviews/` pour
+  [`docs/archive/reviews/`](docs/archive/reviews/2026-11-27-integration.md),
+  dossier d'historique jamais normatif. Seuls les chemins changent ; aucune
+  décision acceptée n'est réécrite.
+- Nettoyage avant V1 (T6) : le nom de travail Ponderin remplace « VocabKR » dans
+  les textes (profils d'agents `.codex`, skill de validation des PR, commentaire
+  d'en-tête de la migration 000, User-Agent du script E2E, description du
+  `pubspec.yaml`). Les identifiants techniques (`vocab_kr`,
+  `com.vocabkr.vocab_kr`, `vocabkr://`) ne changent pas, conformément à la
+  [décision du 23 novembre](docs/decisions/2026-11-23-ponder-working-name.md).
+- Nettoyage avant V1 (T7) : le skill `seed-content` a une source éditable unique,
+  `.agents/skills/seed-content/SKILL.md`. La copie de `.claude/skills` reste un
+  vrai fichier (les liens symboliques Git ne sont pas suivis sur un poste Windows
+  par défaut) et un test de la validation des PR échoue si elle diverge. Voir
+  [`docs/seed-content-authoring.md`](docs/seed-content-authoring.md).
+- Nettoyage avant V1 (T8) : `build_release.ps1` et `run_tests.ps1` quittent la
+  racine pour `tool/` et se calent sur la racine du dépôt quel que soit le
+  dossier d'appel (`run_tests.ps1` pointait vers un ancien dépôt en dur). Ses
+  valeurs par défaut (fichier d'environnement `test.free.env.json` et trois
+  cibles Patrol historiques) restent à réviser : voir `TESTS.md` pour les
+  suites maintenues.
+- Nettoyage avant V1 (T9) : huit dépendances sans aucun import sont retirées du
+  `pubspec.yaml` (`image_picker`, `cached_network_image`, `qr_flutter`,
+  `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,
+  `riverpod_generator`), avec le dossier d'assets vide `assets/animations/`.
+  Aucune permission caméra ou photos n'était déclarée. Les capacités reportées à
+  V2/V3 (Supabase, IA, TTS/STT, achats) gardent leurs dépendances.
 
 ## Priorités recommandées
 
-1. Fermer les écarts V3 visibles : localisation, thème clair, plongée/scroll,
-   piles décoratives hors quiz.
-2. Finaliser une unité pédagogique V0 relue, incluant KO→FR, leçon, exemples et
-   écho non noté.
-3. Transformer le chemin quotidien de recommandation en plan persistant et
-   complétable, sans jamais bloquer la pratique libre.
-4. Valider sur appareil et sécuriser/configurer les services externes avant
-   ouverture bêta.
+1. Spécifier l'identité locale et la reprise des données, puis découpler le
+   démarrage, le seeding et la progression des comptes et services distants.
+2. Isoler les parcours et dépendances reportés ; embarquer les ressources et
+   vérifier une première ouverture réellement sans réseau.
+3. Corriger les retours V1 de sauvegarde FSRS, notation, import local,
+   navigation, accessibilité, statistiques et rappels conservés.
+4. Valider la persistance au redémarrage et les parcours locaux sur appareil ;
+   cadrer une sauvegarde de progression avant de la présenter comme complète.
+5. Préparer une réintroduction progressive des comptes/IA en V2, puis des
+   abonnements en V3, sans perdre les données locales.
 
 ## Références
 
 - [Portail documentaire](docs/README.md)
 - [Base de connaissances](docs/knowledge-base/00-Accueil.md)
 - [Décisions produit](docs/design/map/app-map.md)
-- [Couverture et stratégie de test](TESTS.md)
+- [Couverture et stratégie de test](docs/tests/README.md)
 - [Roadmap de contenu](docs/content-roadmap.md)

@@ -11,6 +11,11 @@ Son cycle 2 est clos après dix passes sans convergence. Les constats importants
 connus sont corrigés ; CI, conversations résolues, approbation et protection
 restent exigées. Les futures PR suivent les règles générales ci-dessous.
 
+**Chemin léger décidé le 29 novembre :** une PR dont chaque fichier est de la
+documentation hors gouvernance ou une suppression pure sous `lib/`, `test/` ou
+`test_data/` demande une seule relecture propre ; voir [Chemin léger](#chemin-léger) et la
+[décision](decisions/2026-11-29-light-review-path.md).
+
 ## Les quatre relecteurs
 
 Chaque relecteur est lancé sur le diff entre la branche de la PR et `main`.
@@ -79,32 +84,42 @@ que ces outils ne peuvent pas inférer du diff.
 
 ## Boucle de revue
 
-Une itération est atomique : les quatre relecteurs examinent **le même commit**
-et aucun correctif n'est fait avant que leurs quatre verdicts soient réunis.
-L'orchestrateur déduplique les observations, puis l'auteur traite tous les
-bloquants et importants de l'itération en une seule modification. La PR passe
-ensuite à l'itération suivante sur son nouveau commit.
+Une **passe** est atomique : les quatre relecteurs examinent **le même commit**,
+une fois sur Codex et une fois sur Claude, lancés en parallèle (voir
+« Revue Codex et Claude » plus bas), soit **huit verdicts**. Aucun correctif n'est
+fait avant que les huit verdicts soient réunis. L'orchestrateur déduplique les
+observations, puis l'auteur traite tous les bloquants et importants de la passe,
+quel que soit le moteur qui les a relevés, en une seule modification. La PR
+passe ensuite à la passe suivante sur son nouveau commit.
 
 ```text
 commit de PR
-  → quatre verdicts indépendants
+  → huit verdicts indépendants (quatre profils × Codex et Claude)
   → consolidation de toutes les remontées
   → correction unique de tous les bloquants/importants
-  → itération suivante
+  → passe suivante sur le nouveau commit
 ```
 
-Si les quatre verdicts ne contiennent aucun bloquant ni important, aucun code
-n'est modifié : l'itération suivante relit volontairement le **même commit**
-avec de nouvelles instances d'agents. Cette seconde lecture indépendante
-compense le caractère non déterministe de l'analyse par agent.
+Si les huit verdicts ne contiennent aucun bloquant ni important, aucun code
+n'est modifié et la convergence est atteinte. La lecture du second moteur tient
+lieu de seconde lecture indépendante du même commit : elle compense le caractère
+non déterministe de l'analyse par agent, sans relire deux fois avec le même
+moteur.
 
 La convergence est atteinte seulement lorsque chacun des quatre relecteurs a
-obtenu **deux verdicts propres consécutifs** sur le même commit final. Tout
-nouveau commit remet ces compteurs à zéro pour les quatre relecteurs : un
-correctif local peut avoir un effet de bord hors de sa zone apparente.
+obtenu, sur le même commit final, un verdict propre sur Codex **et** un sur
+Claude. Tout nouveau commit remet ces compteurs à zéro pour les quatre
+relecteurs : un correctif local peut avoir un effet de bord hors de sa zone
+apparente.
 
-Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**.
-Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
+**Numérotation.** Une passe consomme deux itérations du cycle, dans cet ordre :
+la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
+rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
+comporte un constat consomme ses deux itérations. Les numéros ne repartent pas
+à 1 sur un nouveau commit ; ils continuent dans le cycle.
+
+Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**,
+soit **10 passes** (10 commits relus). Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
 automatique et produit un rapport pour décision humaine. Seule une décision
 utilisateur peut ouvrir un nouveau cycle ; les anciens rapports et compteurs
 restent visibles. Une paire de verdicts propres appartient au même cycle et
@@ -145,14 +160,78 @@ leur traitement, les fichiers/commit corrigés, les commandes réellement
 exécutées, leurs résultats et les limites restantes. Les agents ne déclarent
 pas un constat résolu sur la seule description de leur modification. Après
 réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
-fait un commit commun et relance les quatre relecteurs vierges.
+fait un commit commun et relance une passe complète (Codex et Claude, relecteurs
+vierges) sur le nouveau commit.
+
+## Revue Codex et Claude
+
+Décision de Thomas du 30 novembre 2026 (voir la
+[décision](decisions/2026-11-30-codex-and-claude-review.md)) : **chaque PR du
+protocole général est relue à la fois par Codex et par Claude**, et
+l'orchestrateur demande explicitement la partie Claude ; elle n'est jamais
+implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
+
+- **Une passe = huit verdicts en parallèle sur le même SHA.** Les quatre profils
+  sur Codex (rapports d'itération `2k-1`), puis les quatre mêmes profils sur
+  Claude (rapports d'itération `2k`), voir « Numérotation » plus haut. Les
+  instances Claude sont quatre instances vierges, chacune recevant, sans les
+  reformuler, les `developer_instructions` du profil lues sur le **commit de
+  base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
+  et les huit instances sont distinctes.
+- **Prérequis de l'orchestrateur.** La partie Claude exige une session capable de
+  lancer des sous-agents Claude (une session Claude Code). Une session Codex
+  n'en lance pas : elle ne peut pas obtenir seule les huit verdicts. Dans ce
+  cas, elle confie la partie Claude à une session Claude, ou laisse le statut
+  `pending` ; elle ne fabrique jamais un rapport et ne compte pas deux fois
+  Codex comme un verdict Claude.
+- **Dans la session.** Les instances Claude tournent avec les outils de la
+  session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
+  shell : son authentification peut différer de celle de la session. La lecture
+  seule repose sur la consigne donnée à l'instance, comme pour les profils
+  Codex ; utiliser, quand il existe, un type de sous-agent sans outils
+  d'écriture.
+- **Consolider avant de corriger.** Attendre les huit verdicts, dédupliquer, puis
+  faire un seul lot de corrections : les deux moteurs relèvent souvent des
+  constats complémentaires.
+- **Verdict.** Mêmes types que partout : `Bloquant`, `Important`, `Suggestion`.
+  Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
+  les Suggestions sont consignées. Un nouveau commit annule les huit rapports :
+  tout repart sur le nouveau SHA.
+- **Où consigner le moteur.** Le JSON de preuve n'accepte aucun champ `engine`
+  (le bot refuse tout champ inconnu). Le moteur se consigne dans l'`instance_id`,
+  préfixé `codex/` ou `claude/`, et sur la première ligne de `report_text`
+  (`[codex]` ou `[claude]`). Ces deux champs sont dans le JSON : le condensat
+  `reviews-v2:` attesté par le propriétaire les couvre. Exemple, pour la
+  première passe (`k = 1`) du profil `pr_code_quality_reviewer` :
+
+  ```json
+  [
+    {"cycle": 1, "iteration": 1, "instance_id": "codex/pr42/ab12cd34e/iter1/pr_code_quality_reviewer",
+     "verdict": "PROPRE", "bloquant": 0, "important": 0, "report_text": "[codex]\n..."},
+    {"cycle": 1, "iteration": 2, "instance_id": "claude/pr42/ab12cd34e/iter2/pr_code_quality_reviewer",
+     "verdict": "PROPRE", "bloquant": 0, "important": 0, "report_text": "[claude]\n..."}
+  ]
+  ```
+- **Statut.** `PR / Independent agent reviews` reste `pending` pendant les
+  revues et les corrections ; il ne passe à `success` qu'une fois les huit
+  verdicts propres sur le SHA de tête courant.
+
+Limite connue : le bot vérifie huit rapports de quatre profils sur deux
+itérations consécutives, pas le moteur qui les a produits. Que les rapports
+`2k` viennent bien de Claude est tenu par l'orchestrateur et n'est pas appliqué
+mécaniquement ; l'imposer dans `tool/approve_validated_pr.py` (et ses tests)
+est une décision distincte, à suivre. Les instances Claude n'utilisent pas le
+modèle indiqué dans le profil Codex.
 
 ## Conditions de fusion
 
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
-1. deux verdicts propres consécutifs des quatre relecteurs ;
+1. pour chacun des quatre relecteurs, un verdict propre sur Codex et un sur
+   Claude, sur le même commit (voir « Revue Codex et Claude »), ou, pour une PR
+   éligible au [chemin léger](#chemin-léger), un verdict propre du relecteur
+   unique attesté `light-v1:` ;
 2. toutes les validations CI obligatoires vertes ;
 3. les conversations de PR résolues ;
 4. une approbation GitHub admissible exigée par la protection de branche.
@@ -168,8 +247,10 @@ annulées au push ; le bot ne fusionne pas et ne modifie pas le code.
 
 L'orchestrateur publie le statut requis `PR / Independent agent reviews` sur
 le SHA de tête courant. Il reste `pending` pendant les revues/corrections et
-ne passe à `success` qu'après deux verdicts propres consécutifs des quatre
-profils sur ce même SHA. Les compteurs et rapports sont consignés dans la PR.
+ne passe à `success` qu'après les huit verdicts propres (quatre profils sur
+Codex et sur Claude) sur ce même SHA, ou après le verdict propre du relecteur
+unique pour une PR éligible au chemin léger. Les compteurs et rapports sont
+consignés dans la PR.
 Tout nouveau SHA repart en attente. Ce statut s'ajoute aux huit checks CI :
 une CI verte et une approbation externe seules ne satisfont pas la convergence.
 
@@ -223,6 +304,68 @@ du bot restent obligatoires.
 Le workflow manuel [d'approbation](../.github/workflows/approve-validated-pr.yml)
 s'exécute sur `main` à la demande du propriétaire et charge le script de ce
 même commit.
+
+### Chemin léger
+
+Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
+
+- de la documentation : `README.md`, `PROJECT_STATUS.md` ou `TESTS.md` à la
+  racine, ou un fichier sous `docs/`. Ajout, modification ou renommage sous
+  `docs/` : seulement `.md`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp` ; les
+  autres formats (HTML, SVG, scripts) seulement en suppression. Un renommage
+  doit partir et arriver dans ce périmètre ;
+- ou une suppression pure (`removed`) sous `lib/`, `test/` ou `test_data/`.
+  `patrol_test/` en est exclu : ses suites sont câblées par `tool/e2e/` sans
+  vérification en PR. Sont aussi exclus les tests de la barrière de validité des contenus seedés (`test/seed/`,
+  `test/unit/grammar/`, `test/integration/seed_starter_lists_test.dart`, voir le
+  skill seed-content), `test/fixtures/` et `test/helpers/`.
+
+Sont toujours exclus, y compris en suppression et sans tenir compte de la
+casse : `docs/decisions/`, `docs/runbooks/` et `docs/nightly-e2e.md`
+(procédures de secrets et de déploiement), ce document, tout chemin non ASCII, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
+(instructions d'agents) à n'importe quel niveau, `CODEOWNERS`, `CNAME` et tout
+chemin dont un segment commence par `_` ou `.`.
+
+Tout autre fichier rend la PR inéligible : elle suit alors la boucle générale.
+Le bot recalcule ce périmètre à partir de `/pulls/{n}/files`, exige que la
+liste soit complète (`changed_files`) et que la tête de PR n'ait pas bougé
+pendant la lecture ; la PR ne déclare pas son éligibilité.
+
+Un relecteur indépendant, lancé sur le commit final, rend un rapport au format
+habituel : `pr_product_contract_reviewer` si la PR ne contient que de la
+documentation, `pr_correctness_tests_reviewer` dès qu'elle supprime un fichier
+sous `lib/`, `test/` ou `test_data/`. Dans ce second cas, il
+vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
+que le comportement couvert a disparu ou reste couvert ailleurs. Dans les deux
+cas, le relecteur rend un Important si un document que les profils ou les skills
+citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
+`README.md`, `docs/README.md`, `docs/tests/writing-tests.md`,
+`docs/seed-content-authoring.md`, `docs/content-roadmap.md`) change une règle
+au lieu de mettre à jour un fait. Le garde de documentation de la CI ne relit
+que les Markdown modifiés : le relecteur cherche donc dans tout le dépôt
+(`git grep`), gouvernance comprise, les liens et chemins cités qui visent
+chaque fichier supprimé ou renommé, et rend un Important s'il en reste. Une
+référence dans un document exclu du chemin léger se corrige d'abord par une
+PR au sas général. Le corps de PR
+contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
+autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
+`reviewer`, ce dernier avec `profile` (le profil imposé ci-dessus ; le bot
+refuse tout autre profil pour cette liste de fichiers), `instance_id`,
+`verdict` (`PROPRE`), `bloquant` (0), `important` (0) et éventuellement
+`report_text`. Le propriétaire publie le statut
+requis avec la description `light-v1:` suivie du même SHA-256 canonique.
+
+Les huit checks CI, les conversations résolues, les contrôles de propriétaire,
+de SHA et de provenance restent identiques. Un constat Bloquant ou Important
+est corrigé, puis une nouvelle relecture vierge est lancée sur le nouveau
+commit. Le plafond de vingt relectures par cycle et l'arrêt pour décision
+humaine s'appliquent ; chaque relecture non propre est citée dans le corps de
+PR, hors du commentaire de preuve ; le bot ne vérifie pas ce plafond, qui
+repose sur l'attestation du propriétaire. Le relecteur lit `AGENTS.md`,
+`PROJECT_STATUS.md` et les documents de référence dans leur version de base
+(`origin/main`), et rend un Important pour toute modification d'instructions
+sur les secrets, les fichiers d'environnement, les identifiants ou le build
+de release, quel que soit le fichier.
 
 ### Première activation
 
@@ -387,4 +530,4 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
-- [Lot de correction de la revue d'intégration du 27 novembre](reviews/2026-11-27-integration.md)
+- [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)

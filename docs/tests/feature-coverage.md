@@ -2,8 +2,8 @@
 
 > **Current status (2026-11-27).** The tables below began as a 2026-07-03
 > inventory and retain useful feature-level detail, but their test counts and
-> E2E wording are historical. [PROJECT_STATUS.md](../PROJECT_STATUS.md) records
-> the current validation results; [TESTS.md](../TESTS.md) describes how to run
+> E2E wording are historical. [PROJECT_STATUS.md](../../PROJECT_STATUS.md) records
+> the current validation results; [TESTS.md](README.md) describes how to run
 > the suites. The maintained Patrol configuration is the nine-suite
 > manual workflow in `.github/workflows/e2e.yml`, not a PR gate.
 >
@@ -70,7 +70,7 @@
 | Behavior | Status | Verified by |
 |---|---|---|
 | Streak day-boundary rules (same-day, +1, reset) | ✅ | unit `streak_test` |
-| Streak display (home card, profile) | ✅ | widget |
+| Streak display (home card, profile) | ❌ | No widget test asserts a displayed streak value. The active V3 home plateau's streak label (`v3.streak_days`) has none, and `profile_stats_screen_test` injects a streak of 4 but only asserts the profile identity, the navigation tiles and the Stats screen's presence and history entry, not the profile's streak counter |
 | Mastery rule (review + ≥21 days) | ✅ | unit |
 | History list + mastered-over-time chart render | ✅ | widget (render) + integration (DAO write→read + mapping via the session-history test) |
 | Per-list stats (total/mastered/due) + reset progress | ✅ | integration `list_stats_test` (mastery/due semantics, cross-list isolation, reset) — implemented 2026-07-04, no longer stubs. Includes the pure `isListKnown` grammar-prerequisite gate |
@@ -130,7 +130,7 @@ avec reprogrammation au changement de langue.
 | Behavior | Status | Verified by |
 |---|---|---|
 | Theme switching (persist + restore) | ✅ | unit + widget |
-| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 14 screen fixtures, including the old `HomeScreen`, and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](design/v3-sentier-de-cartes.md). |
+| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 13 screen fixtures and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](../design/v3-sentier-de-cartes.md). |
 | Audio prefs (rate/pitch) | ✅ | unit + widget |
 | Language picker | ⚠️ | dialog opens; actual locale switch is EasyLocalization-coupled (can't re-init in tests — documented) |
 | Subscription row (free vs premium, upgrade → paywall) | ✅ | widget |

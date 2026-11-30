@@ -104,6 +104,25 @@ Conséquences d'exécution :
    montrée à ses élèves, particulièrement registre, progression et consignes
    en coréen.
 
+## Décidé — périmètre linguistique de la V1 (utilisateur, 2026-11-29)
+
+Remplace la liste des paires proposées ci-dessus pour la V1. Voir la
+[décision de contenu V1](../../decisions/2026-11-29-v1-content-scope.md).
+
+- **Six directions V1** : FR→KO, EN→KO, KO→FR, KO→EN, FR→EN et EN→FR,
+  toutes conditions de sortie. Interfaces fr, en et ko inchangées. Le
+  sélecteur d'en-tête (V3 et ancien accueil) et la préférence par défaut
+  utilisent cette seule liste `guidedLearningPairs` ; les feuilles de choix
+  défilent si les six options dépassent l'écran.
+- La règle 2 ci-dessus s'applique à chaque direction : KO→EN exige les
+  textes coréens des règles anglaises ; le repli anglais reste refusé pour
+  une base coréenne.
+- La règle 3 (relecture par la professeure) est remplacée pour la V1 par une
+  relecture croisée Codex + Claude adossée aux référentiels (Institut Sejong
+  pour le coréen, CECRL A1 pour le français et l'anglais) et enregistrée par
+  unité. Un passage humain sur le coréen reste souhaitable, sans être une
+  condition de sortie.
+
 ## Proposé — pas encore vetté (Claude)
 - Tagging systématique par paire (drapeaux) sur toute donnée scopée
 - Scripts via le resolver existant (Hangul → Noto Sans KR, à étendre)

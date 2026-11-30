@@ -353,7 +353,7 @@ Le corpus de travail `tool/stt_corpus/` et ses résultats restent privés,
 ignorés par Git et interdits par le garde de PR. Les anciennes captures ont
 été retirées des deux historiques de branches publiques avec sauvegarde locale.
 Le reliquat des anciens objets GitHub a été explicitement accepté pour cette
-intégration ; voir [la décision de conservation historique](reviews/2026-11-27-integration.md#purge-et-décision-de-conservation-historique).
+intégration ; voir [la décision de conservation historique](archive/reviews/2026-11-27-integration.md#purge-et-décision-de-conservation-historique).
 
 ## Décisions encore ouvertes
 

@@ -1,4 +1,4 @@
--- Complete VocabKR schema setup.
+-- Complete Ponderin schema setup.
 -- Run this on a fresh Supabase project. Safe to re-run (IF NOT EXISTS everywhere).
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
