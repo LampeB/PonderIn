@@ -70,7 +70,7 @@
 | Behavior | Status | Verified by |
 |---|---|---|
 | Streak day-boundary rules (same-day, +1, reset) | ✅ | unit `streak_test` |
-| Streak display (home card, profile) | ⚠️ | widget for the profile (`profile_stats_screen_test`). The active V3 home plateau's streak label has no dedicated widget test |
+| Streak display (home card, profile) | ❌ | No widget test asserts a displayed streak value. The active V3 home plateau's streak label (`v3.streak_days`) has none, and `profile_stats_screen_test` injects a streak of 4 but only asserts the profile identity, the navigation tiles and the Stats screen's presence and history entry, not the profile's streak counter |
 | Mastery rule (review + ≥21 days) | ✅ | unit |
 | History list + mastered-over-time chart render | ✅ | widget (render) + integration (DAO write→read + mapping via the session-history test) |
 | Per-list stats (total/mastered/due) + reset progress | ✅ | integration `list_stats_test` (mastery/due semantics, cross-list isolation, reset) — implemented 2026-07-04, no longer stubs. Includes the pure `isListKnown` grammar-prerequisite gate |
