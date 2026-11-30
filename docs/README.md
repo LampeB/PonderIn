@@ -40,6 +40,7 @@ et décrivent les lots à exécuter et les décisions encore ouvertes.
 | Lots V1, dépendances, décisions ouvertes et critères de validation | [Plan de réalisation V1](plans/2026-11-29-offline-v1.md) |
 | Retour des comptes et de l'IA, options de synchronisation/voix et coût | [Plan de réalisation V2](plans/2026-11-29-accounts-ai-v2.md) |
 | Offres, droits, achats, quotas et recette sandbox | [Plan de réalisation V3](plans/2026-11-29-subscriptions-v3.md) |
+| Pyramide de tests, cible 90 % et paliers du plancher CI | [Plan de tests](plans/2026-11-30-test-pyramid.md) |
 | Retours d'audit classés par livraison | [audit et tri](audits/2026-11-28-release-triage.md) |
 | Boucle V0 complète et critères de sortie | [v0-daily-loop-plan.md](v0-daily-loop-plan.md) |
 | Interaction : plongée, flashcards, popups, scroll | [interaction-language.md](design/map/interaction-language.md) |

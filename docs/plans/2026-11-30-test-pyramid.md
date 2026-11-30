@@ -1,0 +1,119 @@
+# Plan — tests à 90 % et pyramide complète
+
+**Validé par Thomas le 30 novembre 2026.** Une PR par lot, dans l'ordre ; chaque
+lot ne démarre qu'après la fusion du précédent et l'accord de Thomas.
+Base : `main` à `643ad01`. La règle de la pyramide est tenue à jour dans
+[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramid), qui fait foi ;
+noms anglais des étages : Unit, Widget, Data, Flow, Device E2E, Golden.
+
+## Où on en est
+
+| Étage (nom actuel) | Aujourd'hui | Manque |
+|---|---|---|
+| Unitaires (`test/unit`) | 61 fichiers | Rien de gros |
+| Widget (`test/widget`) | 37 fichiers | Rappels (permission, bouton test) |
+| Intégration (`test/integration`) | 24 fichiers, mais seulement base Drift + repositories | Aucun test qui lance **l'app entière** et enchaîne plusieurs écrans |
+| E2E sur appareil (`patrol_test`) | 13 fichiers, **0 qui tourne** depuis le 27/11 | Tout : dépend de comptes Supabase, hors périmètre V1 |
+
+Couverture : 78,7 % au total, **89,3 % hors code généré** (`*.g.dart`, tables Drift). Plancher CI : 47,5 %.
+
+## La pyramide, formalisée
+
+**Ce qui existe déjà** : `docs/tests/writing-tests.md` (§1) décrit 4 couches en anglais : *Unit*, *Integration*, *Widget*, *E2E (Patrol)*. Mais « Integration » y veut dire seulement base de données + repositories, il n'y a aucune couche « app entière sans appareil », aucun plancher par étage, et rien ne dit quand chaque étage tourne en CI.
+
+**Proposition : 6 étages nommés**, du bas vers le haut. Le Rendu (golden) est au sommet : lourd et fragile, donc très peu de tests.
+
+| # | Étage (nom court) | Ce qu'il prouve | Où il vit | Quand en CI | Plancher |
+|---|---|---|---|---|---|
+| 1 | **Unitaire** (`U`) | Une classe seule : calcul, FSRS, validation, conversion | `test/unit/` | Chaque PR | Plancher global de couverture |
+| 2 | **Widget** (`W`) | Un écran ou un composant seul : affichage, boutons, états | `test/widget/` | Chaque PR | Plancher global de couverture |
+| 3 | **Données** (`D`) | Repository / DAO contre une vraie base SQLite en mémoire | `test/integration/` (dossier inchangé) | Chaque PR | Plancher global de couverture |
+| 4 | **Parcours** (`P`) — nouveau | L'app entière, sans appareil ni réseau, sur plusieurs écrans | `test/flows/` | Chaque PR | Liste des parcours V1 obligatoires : chacun doit avoir son test |
+| 5 | **E2E appareil** (`E`) | Un vrai parcours sur émulateur Android, hors ligne | `patrol_test/` | Chaque nuit + à la demande | 2 ou 3 parcours critiques, verts 3 nuits de suite |
+| 6 | **Rendu** (`R`, golden) — nouveau, sommet | L'image de quelques écrans clés est identique à une capture de référence | `test/golden/` (+ captures dans `test/golden/goldens/`) | Chaque nuit + à la demande sur une PR qui touche l'interface | Les 4 écrans clés gardent leur capture |
+
+Règles simples :
+- On teste toujours à **l'étage le plus bas** qui peut prouver le comportement.
+- Un parcours utilisateur V1 = **un test Parcours** ; seuls les plus critiques montent aussi en **E2E**.
+- Le **Rendu** ne remplace pas un test Widget : il vérifie seulement l'apparence de quelques écrans clés. On n'en ajoute pas sans raison.
+- Le **plancher de couverture** est global (étages 1 à 4, hors code généré). Pour les étages 4, 5 et 6, le plancher est la **liste de parcours ou d'écrans** : on ne peut pas en retirer un sans le dire dans la PR.
+- Chaque fichier de test commence par un commentaire d'une ligne qui donne son étage et ce qu'il prouve.
+
+**Où ça s'insère** : nouveau **lot 0**, documentation seule, en tête. Il réécrit le §1 de `writing-tests.md` avec ces étages et ajoute un tableau « étage → dossier → CI → plancher » dans `docs/tests/README.md`. Les lots suivants s'y réfèrent ; le lot 6 met les chiffres à jour à la fin.
+
+## Ce que veut dire « 90 % »
+
+Je propose de viser **90 % hors code généré**. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré, et on est déjà à 89,3 %.
+
+## Les paliers du plancher CI
+
+Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge contre les petites variations). On ne le baisse jamais.
+
+| Après lot | Plancher visé |
+|---|---|
+| 1 | ~88,5 % (hors généré) |
+| 2 | ~89,5 % |
+| 3 | **90 %** |
+| 4, 5 et 6 | 90 % maintenu (les goldens ne bougent pas la couverture) |
+
+Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut faire baisser la couverture de quelques dixièmes. Si elle passe avant, on remesure avant de fixer le palier.
+
+## Les lots (une PR à la fois, dans cet ordre)
+
+### Lot 0 — Formaliser la pyramide (doc seule)
+- **But** : écrire noir sur blanc les 6 étages, leurs noms, leurs dossiers, quand ils tournent et leurs planchers.
+- **Fichiers** : `docs/tests/writing-tests.md` (§1), `docs/tests/README.md`.
+- **Fin** : doc relue par Thomas, liens vérifiés, aucun code touché.
+
+### Lot 1 — Plancher CI honnête
+- **But** : que la CI mesure le bon chiffre et bloque une vraie baisse.
+- **Fichiers** : `.github/workflows/test.yml`, `tool/check-coverage.ps1` (exclure `*.g.dart`, `*.freezed.dart`, `lib/data/**/tables/`), retirer la référence au roadmap disparu.
+- **Fin** : CI verte, le résumé CI affiche la couverture hors généré, plancher ~88,5 %.
+
+### Lot 2 — Tests V1 manquants (unitaires et widget)
+- **But** : boucher les trous V1 de l'audit.
+- **Fichiers** : nouveaux tests seulement, pas de code produit. Rappels (`notification_service`, `notification_settings_screen` : permission Android 13, alarmes exactes, bouton « test »), `quiz_session_dao` (remappage vers la liste canonique), redirections de `app.dart`.
+- **Fin** : CI verte, couverture ≥ 90 % hors généré, plancher remonté à ~89,5 %.
+
+### Lot 3 — Nouvel étage « parcours » (intégration app entière)
+- **But** : combler le vide au milieu de la pyramide, sans appareil. On lance l'app réelle sur l'hôte avec une base Drift en mémoire et des faux services (pas de réseau), et on enchaîne de vrais parcours V1.
+- **Fichiers** : nouveau dossier `test/flows/` + un petit outil de démarrage commun dans `test/helpers/`.
+- **Parcours visés** (4) : premier lancement → choix d'une des six directions → première session ; session de quiz complète → résultat → historique ; leçon de grammaire ; réglage d'un rappel.
+- **Fin** : 4 parcours verts dans la CI normale (ils comptent dans la couverture), plancher à **90 %**.
+
+### Lot 4 — E2E hors ligne sur émulateur
+- **But** : remettre un étage E2E qui tourne vraiment, sur un vrai Android.
+- **Fichiers** : 2 ou 3 tests Patrol hors ligne (repris des parcours du lot 3), `.github/workflows/e2e.yml` simplifié (plus de secret Supabase, plus de variable d'activation), nightly réactivé. On met de côté (sans supprimer) les suites Supabase et on retire les cibles orphelines (`auth_test`, `vocab_list_test`, `sign_up_test`, `quiz_all_test`).
+- **Fin** : le nightly E2E passe 3 nuits de suite.
+
+### Lot 5 — Tests de rendu (golden), sommet de la pyramide
+- **But** : détecter une régression visuelle (mise en page cassée, couleur, texte coupé, hangul mal affiché) en comparant chaque écran à une capture de référence.
+- **Existant** : aucun golden aujourd'hui dans le dépôt.
+- **Outil** : le `matchesGoldenFile` natif de Flutter, sans paquet en plus. `golden_toolkit` n'est plus maintenu. `alchemist` remplace le texte par des blocs en CI, donc il ne vérifierait pas le hangul, qui est justement ce qu'on veut voir.
+- **Écarts Windows / Linux / CI** :
+  - **Linux est la seule référence.** Les captures sont générées par un workflow GitHub lancé à la main (« mettre à jour les goldens »), jamais sur un PC Windows. En local sous Windows, les tests golden sont sautés par défaut (tag `golden`).
+  - **Polices embarquées** : l'app utilise `google_fonts`, qui télécharge les polices à l'exécution. Pour les tests, on met les fichiers de police (police de l'app + Noto Sans KR pour le hangul) dans les assets de test, on coupe le téléchargement, et on les charge dans `test/flutter_test_config.dart`. Sinon le texte sort en carrés.
+  - **Tolérance** : un petit comparateur qui accepte un écart de quelques pixels (≈0,5 %) pour absorber l'anticrénelage.
+  - Taille d'écran, densité et langue fixées dans un helper commun.
+- **Écrans capturés, volontairement peu** (5 captures) : accueil, quiz en mode cartes (clair et sombre), résultat de session, Niveau 0 hangul. Ce sont les écrans les plus vus et celui où le hangul compte le plus.
+- **Quand ils tournent** : chaque nuit avec l'E2E, et à la demande sur une PR qui touche l'interface ou le thème. Pas sur chaque PR, pour ne pas bloquer le travail sur un faux écart.
+- **Mise à jour** : quand un changement visuel est voulu, on lance le workflow, il produit les nouvelles captures, on les regarde dans la PR (GitHub affiche l'avant/après des images) et on les valide avec la PR.
+- **Fichiers** : `test/golden/`, `test/flutter_test_config.dart`, polices de test, un workflow `.github/workflows/update-goldens.yml` et ajout au nightly. Exclus de `flutter test` par défaut (tag `golden`).
+- **Fin** : 5 captures vertes dans le nightly, workflow de mise à jour testé une fois, règle écrite dans `docs/tests/`.
+
+### Lot 6 — Doc de tests à jour
+- **But** : que `docs/tests/` décrive la pyramide réelle (6 étages, chiffres justes, comment lancer chaque étage).
+- **Fichiers** : `docs/tests/README.md`, `feature-coverage.md`.
+- **Fin** : comptes justes, plus aucun lien mort.
+
+## Le choix à faire sur l'E2E
+
+| Option | Pour | Contre |
+|---|---|---|
+| **A. E2E hors ligne (recommandé)** | Teste exactement la V1. Aucun compte, aucun secret, rien à casser côté Supabase. Rapide à remettre en route. | Les suites comptes/synchro restent en pause jusqu'à la V2. |
+| B. Réparer Patrol + Supabase | Garde les 9 suites existantes. | Teste surtout comptes et synchro, qui sont hors V1. Préparation fragile (c'est elle qui a cassé). Secrets à gérer. |
+
+Ma recommandation : **A**. Les suites Supabase reviendront avec la V2, quand les comptes reviendront.
+
+## Hors plan
+Synchro, achats, social, STT : pas de tests en plus maintenant, ils reviennent avec la V2/V3.

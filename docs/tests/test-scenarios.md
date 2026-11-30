@@ -24,7 +24,7 @@
 | 🔧 | Proposed, but needs a new step / `WidgetKeys` constant / seed helper first (see §7). |
 | 🖐️ | Device/manual only — not a CI scenario (real STT, real purchase, real audio, permissions). |
 
-Layer abbreviations: **U**=unit (`test/unit/`), **I**=integration (`test/integration/`), **W**=widget (`test/widget/`), **E**=E2E Patrol (`patrol_test/`).
+Layer codes follow the [test pyramid](writing-tests.md#1-the-test-pyramid): **U**=Unit (`test/unit/`), **W**=Widget (`test/widget/`), **D**=Data (`test/integration/`), **F**=Flow (`test/flows/`), **E**=Device E2E (`patrol_test/`), **G**=Golden (`test/golden/`).
 
 ---
 
@@ -136,52 +136,52 @@ a **>1s** wait (second-precision column).
 
 | # | Behaviour | Layer | Status |
 |---|-----------|-------|--------|
-| 2.1.1 | Create → read back; `watchMyLists` emits it | I | ✅ |
-| 2.1.2 | Update name bumps `updatedAt`; reorders `watchMyLists` (DESC by updatedAt) | I | ✅ |
-| 2.1.3 | Delete is **soft** (`isDeleted=true` in raw row); disappears from stream | I | ✅ |
-| 2.1.4 | `wordCount` reflects concepts added/removed | I | ✅ |
-| 2.1.5 | Deleting a list does **not** cascade-delete its concepts (rows remain) | I | ✅ |
+| 2.1.1 | Create → read back; `watchMyLists` emits it | D | ✅ |
+| 2.1.2 | Update name bumps `updatedAt`; reorders `watchMyLists` (DESC by updatedAt) | D | ✅ |
+| 2.1.3 | Delete is **soft** (`isDeleted=true` in raw row); disappears from stream | D | ✅ |
+| 2.1.4 | `wordCount` reflects concepts added/removed | D | ✅ |
+| 2.1.5 | Deleting a list does **not** cascade-delete its concepts (rows remain) | D | ✅ |
 
 ### 2.2 Concept + variant repository — `concept_variant_test.dart`
 
 | # | Behaviour | Layer | Status |
 |---|-----------|-------|--------|
-| 2.2.1 | `addConceptWithVariants` inserts concept + 2 variants atomically | I | ✅ |
-| 2.2.2 | Variant `langCode` is fr/ko; one per language | I | ✅ |
-| 2.2.3 | Update / soft-delete concept; variants not cascade-deleted | I | ✅ |
-| 2.2.4 | `watchConcepts(listId)` emits live updates | I | ✅ |
-| 2.2.5 | Owning list `wordCount` tracks concept add/delete | I | ✅ |
+| 2.2.1 | `addConceptWithVariants` inserts concept + 2 variants atomically | D | ✅ |
+| 2.2.2 | Variant `langCode` is fr/ko; one per language | D | ✅ |
+| 2.2.3 | Update / soft-delete concept; variants not cascade-deleted | D | ✅ |
+| 2.2.4 | `watchConcepts(listId)` emits live updates | D | ✅ |
+| 2.2.5 | Owning list `wordCount` tracks concept add/delete | D | ✅ |
 
 ### 2.3 Progress repository — `progress_repository_test.dart` (26 tests)
 
 | # | Behaviour | Layer | Status |
 |---|-----------|-------|--------|
-| 2.3.1 | `getProgress` returns sensible defaults for an unseen variant | I | ✅ |
-| 2.3.2 | `updateProgress` persists FSRS fields; resets `isSynced` | I | ✅ |
-| 2.3.3 | `getDueCards`: new cards (no progress row) selected up to limit | I | ✅ |
-| 2.3.4 | `getDueCards`: due cards (`nextReview <= now`) selected | I | ✅ |
-| 2.3.5 | `getDueCards`: future-scheduled cards excluded from due **and** not treated as new | I | ✅ |
-| 2.3.6 | `getDueCards`: early-review fallback returns scheduled cards when nothing due/new (never an empty quiz) | I | ✅ |
-| 2.3.7 | `watchDueCount` emits the count and updates after a submit | I | ✅ |
-| 2.3.8 | FR→KO and KO→FR progress rows are **isolated** (one direction’s answer doesn’t move the other) | I | ✅ |
-| 2.3.9 | **New-cards-per-day cap = 10 (free)**: `getDueCards` introduces ≤10 brand-new cards in a day | I | 🆕 (verify the cap lives in repo/usecase, else move to U on the usecase) |
-| 2.3.10 | `getMasteredVariants` returns only `state==review && scheduledDays>=21` rows | I | 🆕 |
+| 2.3.1 | `getProgress` returns sensible defaults for an unseen variant | D | ✅ |
+| 2.3.2 | `updateProgress` persists FSRS fields; resets `isSynced` | D | ✅ |
+| 2.3.3 | `getDueCards`: new cards (no progress row) selected up to limit | D | ✅ |
+| 2.3.4 | `getDueCards`: due cards (`nextReview <= now`) selected | D | ✅ |
+| 2.3.5 | `getDueCards`: future-scheduled cards excluded from due **and** not treated as new | D | ✅ |
+| 2.3.6 | `getDueCards`: early-review fallback returns scheduled cards when nothing due/new (never an empty quiz) | D | ✅ |
+| 2.3.7 | `watchDueCount` emits the count and updates after a submit | D | ✅ |
+| 2.3.8 | FR→KO and KO→FR progress rows are **isolated** (one direction’s answer doesn’t move the other) | D | ✅ |
+| 2.3.9 | **New-cards-per-day cap = 10 (free)**: `getDueCards` introduces ≤10 brand-new cards in a day | D | 🆕 (verify the cap lives in repo/usecase, else move to U on the usecase) |
+| 2.3.10 | `getMasteredVariants` returns only `state==review && scheduledDays>=21` rows | D | 🆕 |
 
 ### 2.4 Sync queue & isSynced — `sync_queue` table + remote datasource
 
 | # | Behaviour | Layer | Status |
 |---|-----------|-------|--------|
-| 2.4.1 | A local create/update/delete enqueues a `sync_queue` row (tableName, rowId, operation, payload) | I | 🆕 |
-| 2.4.2 | After a successful remote push (fake remote returns Success) the entity flips `isSynced=true` and the queue row is consumed | I | 🆕 |
-| 2.4.3 | Remote failure → `retryCount` increments, entity stays `isSynced=false`, queue row retained | I | 🆕 |
+| 2.4.1 | A local create/update/delete enqueues a `sync_queue` row (tableName, rowId, operation, payload) | D | 🆕 |
+| 2.4.2 | After a successful remote push (fake remote returns Success) the entity flips `isSynced=true` and the queue row is consumed | D | 🆕 |
+| 2.4.3 | Remote failure → `retryCount` increments, entity stays `isSynced=false`, queue row retained | D | 🆕 |
 
 ### 2.5 Import / export / share — `import_export_usecase.dart`, repo
 
 | # | Behaviour | Layer | Status |
 |---|-----------|-------|--------|
-| 2.5.1 | Export a list → JSON; import that JSON into a fresh list → identical concepts/variants (roundtrip) | I | 🆕 |
-| 2.5.2 | `generateShareLink` produces a `shareToken`; `importFromShareToken` reconstructs the list (against fake remote) | I | 🆕 |
-| 2.5.3 | Importing assigns new local ids / new ownerId (no id collision with source) | I | 🆕 |
+| 2.5.1 | Export a list → JSON; import that JSON into a fresh list → identical concepts/variants (roundtrip) | D | 🆕 |
+| 2.5.2 | `generateShareLink` produces a `shareToken`; `importFromShareToken` reconstructs the list (against fake remote) | D | 🆕 |
+| 2.5.3 | Importing assigns new local ids / new ownerId (no id collision with source) | D | 🆕 |
 
 ---
 
