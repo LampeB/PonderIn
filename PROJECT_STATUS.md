@@ -242,6 +242,13 @@ résultats sont conservés dans les registres du
   Le rappel de série reste couvert sur la vraie route `/home` par
   `authenticated_reminders_test` ; aucun test ne vérifie la valeur de série
   affichée, ni sur le plateau V3 ni sur le profil (voir `docs/feature-coverage.md`).
+- Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
+  et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
+  parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
+  itérations `2k-1` et `2k`, soit 10 passes par cycle). Le bot ne vérifie pas le
+  moteur : l'imposer mécaniquement reste à décider ; voir
+  [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
+  [`docs/pr-validation.md`](docs/pr-validation.md).
 
 ## Priorités recommandées
 
