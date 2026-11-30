@@ -45,4 +45,4 @@ et protections normales de `main`. La branche d'intégration reste unique.
 
 - [Spécification de validation](../pr-validation.md)
 - [Décision initiale](2026-11-22-pr-validation-convergence.md)
-- [Registre du premier cycle](../reviews/2026-11-27-integration.md)
+- [Registre du premier cycle](../archive/reviews/2026-11-27-integration.md)
