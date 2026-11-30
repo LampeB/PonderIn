@@ -223,8 +223,9 @@ La fusion exige les constats Bloquant/Important connus traités, les huit checks
 CI verts sur la tête finale, les conversations résolues et l'approbation du
 bot. Son attestation distincte ne prétend pas à une convergence. Les audits
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
-Deux passes collectives propres doivent porter sur le même SHA et le même
-cycle pour les futures PR hors chemin léger ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+Pour les PR suivantes, une passe propre de huit verdicts (quatre profils sur
+Codex et sur Claude) doit porter sur le même SHA et le même cycle ; tout commit
+remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
@@ -254,8 +255,8 @@ résultats sont conservés dans les registres du
   de code/configuration sans mise à jour documentaire. Son usage et l'exception
   rare sont documentés dans
   [`docs/runbooks/documentation-et-commits.md`](docs/runbooks/documentation-et-commits.md).
-- Le protocole de validation des PR est décidé : quatre relecteurs agents
-  indépendants doivent converger sur deux passes propres consécutives, sans se
+- Le protocole de validation des PR est décidé : quatre profils de relecteurs,
+  chacun sur Codex et sur Claude, doivent être propres sur le même commit, sans se
   substituer à la CI ni à l'approbation formelle GitHub. Le skill, les quatre profils,
   le hook et la CI sont implémentés sur la branche d'intégration ; l'activation
   du Dependency Graph et des alertes Dependabot a été réalisée le 26 novembre
@@ -269,11 +270,10 @@ résultats sont conservés dans les registres du
   les protections et la CI. L'attestation et l'approbation portent sur le SHA exact
   de la PR ; la première activation et les garde-fous sont décrits dans
   [`docs/pr-validation.md`](docs/pr-validation.md).
-- Depuis le 29 novembre, un chemin léger couvre les PR dont chaque fichier est
-  de la documentation hors gouvernance ou une suppression pure sous `lib/`,
-  `test/` ou `test_data/` : une seule relecture propre, attestée `light-v1:`, avec la même CI et la même
-  approbation. Le bot recalcule l'éligibilité depuis la liste des fichiers.
-  Voir la [décision](docs/decisions/2026-11-29-light-review-path.md).
+- Le chemin léger du 29 novembre, une relecture unique pour la documentation et
+  les suppressions pures, était temporaire : il est retiré. Toute PR suit la
+  boucle générale. Voir la
+  [décision](docs/decisions/2026-11-30-remove-light-review-path.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette

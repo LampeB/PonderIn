@@ -1,4 +1,4 @@
-"""Approve verified convergence, a light-path review, or the single integration exception."""
+"""Approve verified convergence or the single authorized integration exception."""
 
 import hashlib
 import json
@@ -13,32 +13,6 @@ MAIN = "main"
 REVIEW_CONTEXT = "PR / Independent agent reviews"
 EVIDENCE_MARKER = "<!-- ponderin-review-evidence"
 INTEGRATION_MARKER = "<!-- ponderin-integration-exception"
-LIGHT_MARKER = "<!-- ponderin-light-review"
-LIGHT_REVIEWER_FIELDS = {"profile", "instance_id", "verdict", "bloquant", "important"}
-# Light path (decision 2026-11-29): documentation edits and pure deletions of
-# application code or tests. Governance documents, agent instruction files and
-# every executable, configuration, content or delivery path stay on the full
-# four-reviewer path. Paths are compared case-insensitively because the
-# repository is also checked out on case-insensitive file systems.
-LIGHT_ROOT_DOCS = ("readme.md", "project_status.md", "tests.md")
-LIGHT_GOVERNANCE_PREFIXES = (
-    "docs/decisions/", "docs/runbooks/", "docs/pr-validation.md", "docs/nightly-e2e.md",
-)
-LIGHT_AGENT_FILE_STEMS = ("agents", "claude", "gemini")
-LIGHT_DOC_EXTENSIONS = (".md", ".png", ".jpg", ".jpeg", ".gif", ".webp")
-# patrol_test/ is excluded: E2E suites are wired by tool/e2e/matrix.py and
-# scenarios.json, which no pull-request check verifies. The seed-content
-# validity gate (listed in .agents/skills/seed-content/SKILL.md) and the shared
-# test fixtures and helpers also keep the full gate.
-LIGHT_PROTECTED_PREFIXES = (
-    "test/seed/",
-    "test/unit/grammar/",
-    "test/integration/seed_starter_lists_test.dart",
-    "test/fixtures/",
-    "test/helpers/",
-)
-LIGHT_DELETABLE_PREFIXES = ("lib/", "test/", "test_data/")
-LIGHT_MAX_FILES = 3000
 INTEGRATION_BASE = "179f9ae0b34fe7c469b73d59ee4d25ef61515f9e"
 INTEGRATION_CORRECTIONS = "46ec64202a4e88fda9f21c63167db7cf1232bdcf"
 INTEGRATION_REPOSITORY_ID = 1126028257
@@ -163,150 +137,8 @@ def validate_evidence(body, head, base):
     return evidence_description(evidence)
 
 
-def light_path_key(path):
-    """Return the case-folded path when it is a plain relative path, else None."""
-    if (
-        not isinstance(path, str) or not path or not path.isascii()
-        or path.startswith("/") or "\\" in path
-    ):
-        return None
-    parts = path.split("/")
-    if any(part in ("", ".", "..") for part in parts):
-        return None
-    return path.casefold()
-
-
-def is_governed_doc(key):
-    """Return True for any light-path key that must keep the full gate.
-
-    Applies to documentation and to deletions alike: governance documents,
-    agent-instruction files, CODEOWNERS/CNAME and dot or underscore segments.
-    """
-    name = key.rsplit("/", 1)[-1]
-    return (
-        key.startswith(LIGHT_GOVERNANCE_PREFIXES)
-        or name.startswith(LIGHT_AGENT_FILE_STEMS)
-        or name in ("codeowners", "cname")
-        or any(part.startswith(("_", ".")) for part in key.split("/"))
-    )
-
-
-def is_light_doc(path, removed=False):
-    """Documentation outside governance; active formats only when removed."""
-    key = light_path_key(path)
-    if key is None or is_governed_doc(key):
-        return False
-    if "/" not in key:
-        return key in LIGHT_ROOT_DOCS
-    return key.startswith("docs/") and (removed or key.endswith(LIGHT_DOC_EXTENSIONS))
-
-
-def is_light_deletion(entry):
-    key = light_path_key(entry.get("filename"))
-    return (
-        entry.get("status") == "removed"
-        and key is not None
-        and key.startswith(LIGHT_DELETABLE_PREFIXES)
-        and not key.startswith(LIGHT_PROTECTED_PREFIXES)
-        and not is_governed_doc(key)
-    )
-
-
-def validate_light_files(api, pull, number):
-    changed = pull.get("changed_files")
-    require(
-        type(changed) is int and 0 < changed <= LIGHT_MAX_FILES,
-        "Light path needs between 1 and 3000 changed files.",
-    )
-    count = 0
-    has_deletion = False
-    for entry in api.pages(f"/pulls/{number}/files"):
-        count += 1
-        path = entry.get("filename")
-        if is_light_deletion(entry):
-            has_deletion = True
-            continue
-        status = entry.get("status")
-        require(
-            status in ("added", "modified", "removed", "renamed")
-            and is_light_doc(path, removed=status == "removed"),
-            f"{path!s} is outside the light path (documentation or pure deletion only).",
-        )
-        if status == "renamed":
-            require(
-                is_light_doc(entry.get("previous_filename")),
-                f"{path!s} is renamed from outside the documentation tree.",
-            )
-    require(count == changed, "Pull request file list is incomplete for the light path.")
-    return has_deletion
-
-
-def validate_light_evidence(api, pull, number, head, base):
-    body = pull.get("body")
-    require(
-        body.count(LIGHT_MARKER) == 1 and INTEGRATION_MARKER not in body,
-        "Expected exactly one light review marker and no integration exception.",
-    )
-    _, _, marked = body.partition(LIGHT_MARKER)
-    payload, end, _ = marked.partition("-->")
-    require(end, "Light review comment is missing its closing marker.")
-    try:
-        evidence = json.loads(payload, object_pairs_hook=unique_keys)
-    except (ValueError, RecursionError) as exc:
-        raise ApprovalError("Light review comment is not valid JSON.") from exc
-    require(
-        isinstance(evidence, dict) and evidence.keys() == {"head_sha", "base_sha", "reviewer"},
-        "Light review evidence has unexpected fields.",
-    )
-    require(evidence["head_sha"] == head, "Light review evidence is for a different head SHA.")
-    require(evidence["base_sha"] == base, "Light review evidence is for a different base SHA.")
-    report = evidence["reviewer"]
-    require(
-        isinstance(report, dict)
-        and report.keys() in (LIGHT_REVIEWER_FIELDS, LIGHT_REVIEWER_FIELDS | {"report_text"}),
-        "Light review report has unexpected fields.",
-    )
-    require(
-        isinstance(report["profile"], str) and report["profile"] in REVIEWERS,
-        "Light review profile is not a project reviewer.",
-    )
-    require(report["verdict"] == "PROPRE", "Light review verdict is not PROPRE.")
-    for severity in ("bloquant", "important"):
-        count = report[severity]
-        require(type(count) is int and count == 0, "Light review has nonzero or invalid findings.")
-    instance_id = report["instance_id"]
-    require(
-        isinstance(instance_id, str) and instance_id and instance_id == instance_id.strip(),
-        "Light review report has an invalid instance ID.",
-    )
-    if "report_text" in report:
-        text = report["report_text"]
-        require(isinstance(text, str) and text.strip(), "Empty light review report text.")
-    has_deletion = validate_light_files(api, pull, number)
-    expected_profile = (
-        "pr_correctness_tests_reviewer" if has_deletion else "pr_product_contract_reviewer"
-    )
-    require(
-        report["profile"] == expected_profile,
-        f"Light review must come from {expected_profile} for this file list.",
-    )
-    # The file list follows the live PR head: confirm it did not move while
-    # the list was paginated, so eligibility describes the approved commit.
-    current = api.get(f"/pulls/{number}")
-    require(
-        current.get("number") == number
-        and object_data(current.get("head")).get("sha") == head
-        and object_data(current.get("base")).get("sha") == base
-        and current.get("changed_files") == pull.get("changed_files"),
-        "Pull request files changed while the light path was being verified.",
-    )
-    return evidence_description(evidence, "light-v1:")
-
-
 def approval_evidence(api, pull, number, head, base):
     body = pull.get("body")
-    if isinstance(body, str) and LIGHT_MARKER in body and EVIDENCE_MARKER not in body:
-        return validate_light_evidence(api, pull, number, head, base)
     if not isinstance(body, str) or INTEGRATION_MARKER not in body:
         return validate_evidence(body, head, base)
     require(
@@ -565,23 +397,14 @@ def approve(api, repository, owner, number, head):
         approval_evidence(api, pull, number, head, base) == description,
         "Review evidence changed while approval was being verified.",
     )
-    if description.startswith("integration-v1:"):
-        attestation = (
-            "the owner's explicit one-time PR #2 integration exception and resolution of known "
-            "findings. Independent reviews stopped after cycle 2 pass 10 with zero clean rounds; "
-            "no review convergence is claimed"
-        )
-    elif description.startswith("light-v1:"):
-        attestation = (
-            "that every changed file is documentation or a pure deletion of application code "
-            "or tests, and the repository owner's attestation of one clean independent review. "
-            "No four-reviewer convergence is claimed"
-        )
-    else:
-        attestation = (
-            "the repository owner's attestation of two consecutive clean rounds by all four "
-            "independent reviewer profiles"
-        )
+    attestation = (
+        "the owner's explicit one-time PR #2 integration exception and resolution of known "
+        "findings. Independent reviews stopped after cycle 2 pass 10 with zero clean rounds; "
+        "no review convergence is claimed"
+        if description.startswith("integration-v1:") else
+        "the repository owner's attestation of two consecutive clean rounds by all four "
+        "independent reviewer profiles"
+    )
     review = api.post(
         reviews_path,
         {

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-29
 owners:
   - Thomas
@@ -9,6 +9,10 @@ supersedes:
 ---
 
 # Décision — chemin léger pour les PR de documentation et de suppression
+
+> **Historique.** Cette décision est remplacée par le
+> [retrait du chemin léger](2026-11-30-remove-light-review-path.md). Elle ne
+> s'applique plus à aucune PR.
 
 ## Contexte
 
