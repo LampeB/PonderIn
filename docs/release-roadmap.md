@@ -14,13 +14,13 @@ Notion et les contrats restent dans Obsidian/Git.
 
 | Version | Périmètre décidé |
 | --- | --- |
-| **V1** | Application 100 % hors ligne ; sans IA, TTS, STT, exercices adaptatifs, social, abonnement, compte ou connexion. Répétition espacée FSRS conservée. |
+| **V1** | Application 100 % hors ligne ; mode quiz mains libres avec voix et reconnaissance sur l'appareil ; sans IA, TTS/STT distants, exercices adaptatifs, social, abonnement, compte ou connexion. Répétition espacée FSRS conservée. |
 | **V2** | Retour des comptes et de l'IA, par ajouts au socle local. |
 | **V3** | Ajout des niveaux d'abonnement. Prix, niveaux et plafonds à définir ultérieurement. |
 
 Ces versions produit sont distinctes de la DA V3 et des noms des anciennes
 maquettes. Le social reste hors V1 ; son éventuel retour n'est pas planifié.
-La réintroduction précise de TTS, STT et des exercices adaptatifs est à cadrer.
+Le mode quiz mains libres est retenu en V1 ([décision du 30 novembre](decisions/2026-11-30-v1-hands-free-quiz.md)). Le retour des services vocaux distants et des exercices adaptatifs est à cadrer.
 
 ## Socle local de la V1
 
@@ -54,8 +54,9 @@ avec le réseau indisponible :
 - catalogue, traductions, polices et ressources requises embarqués ;
 - seeding, création/import fichier, étude, FSRS, bilan et statistiques locaux ;
 - conservation après fermeture et redémarrage, y compris sur échec d'écriture ;
-- aucun SDK de compte, achat, IA, TTS ou STT initialisé par le parcours V1 ;
-- aucune capture micro, récupération de modèle ou requête fournisseur ;
+- aucun SDK de compte, achat, IA ou voix distante initialisé par le parcours V1 ;
+- aucune requête fournisseur ; capture micro seulement dans un quiz mains
+  libres lancé, modèle Whisper téléchargé seulement après accord ;
 - absence de menus, paywalls et quotas d'offre conduisant vers une fonction
   reportée, avec navigation et textes cohérents.
 

@@ -1,12 +1,14 @@
 # Ponderin — état actuel
 
-**Mis à jour : 29 novembre 2026**
+**Mis à jour : 30 novembre 2026**
 
 ## Direction de livraison retenue
 
 La [roadmap produit](docs/release-roadmap.md) devient la référence de périmètre :
-**V1 100 % hors ligne**, sans IA, TTS, STT, exercices adaptatifs, social,
-abonnement ou compte/connexion ; **FSRS conservé**. La V2 réintroduit comptes
+**V1 100 % hors ligne**, sans IA, TTS/STT distants, exercices adaptatifs, social,
+abonnement ou compte/connexion ; **FSRS conservé**. Le **mode quiz mains
+libres** reste en V1 avec la voix et la reconnaissance du téléphone et Whisper
+sur l'appareil ([décision du 30 novembre](docs/decisions/2026-11-30-v1-hands-free-quiz.md), lot V1-23). La V2 réintroduit comptes
 et IA ; la V3 ajoute les niveaux d'abonnement. Le retour social n'est pas décidé.
 
 **Ce découplage n'est pas encore implémenté.** Le code livré ci-dessous reste
