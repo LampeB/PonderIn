@@ -1,7 +1,9 @@
 {
   "lang": "it",
   "_pending_native_review": [
-    "starter-greetings examples added 2026-09-12"
+    "starter-greetings examples added 2026-09-12",
+    "starter-numbers-time + 10 starter-food examples added 2026-11-29 (draft, cross-review pending)",
+    "starter-daily-life + starter-getting-around examples added 2026-11-29 (draft, cross-review pending)"
   ],
   "entries": {
     "acheter": {
@@ -24,7 +26,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Vado all'aeroporto."
     },
     "aider": {
       "words": [
@@ -33,7 +36,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Mi può aiutare?"
     },
     "aimer-apprecier": {
       "words": [
@@ -75,7 +79,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Arrivo tra cinque minuti."
     },
     "au-revoir-a-celui-qui-part": {
       "words": [
@@ -104,7 +109,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Oggi fa bel tempo."
     },
     "avoir-faim": {
       "words": [
@@ -156,7 +162,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Questo autobus va alla stazione?"
     },
     "cafe-boisson": {
       "words": [
@@ -178,7 +185,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Siamo in cinque."
     },
     "comment-allez-vous": {
       "words": [
@@ -197,7 +205,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Quest'estate vado in Corea."
     },
     "d-accord-compris": {
       "words": [
@@ -236,7 +245,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "A domani!"
     },
     "descendre-d-un-transport": {
       "words": [
@@ -245,7 +255,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Scendo alla prossima fermata."
     },
     "deux": {
       "words": [
@@ -254,7 +265,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Siamo in due."
     },
     "dix": {
       "words": [
@@ -263,7 +275,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Il treno parte alle dieci."
     },
     "donnez-moi-s-il-vous-plait": {
       "words": [
@@ -308,7 +321,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "La mia scuola è qui vicino."
     },
     "ecouter": {
       "words": [
@@ -317,7 +331,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Ascolto musica coreana."
     },
     "enchante-e": {
       "words": [
@@ -339,7 +354,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Vado in ufficio in autobus."
     },
     "etre-occupe": {
       "words": [
@@ -361,7 +377,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Sono studente."
     },
     "etudier": {
       "words": [
@@ -380,7 +397,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Cosa fa nel fine settimana?"
     },
     "france": {
       "words": [
@@ -389,7 +407,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Vengo dalla Francia."
     },
     "fruit": {
       "words": [
@@ -401,7 +420,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Mi piace la frutta."
     },
     "gare-station": {
       "words": [
@@ -413,7 +433,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Dov'è la stazione?"
     },
     "hier": {
       "words": [
@@ -422,7 +443,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Ieri ho mangiato il kimchi."
     },
     "huit": {
       "words": [
@@ -431,7 +453,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Lavoro otto ore al giorno."
     },
     "ici": {
       "words": [
@@ -463,7 +486,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Buona giornata!"
     },
     "kimchi": {
       "words": [
@@ -655,7 +679,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Il bagno è laggiù."
     },
     "lait": {
       "words": [
@@ -667,7 +692,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Con il latte, per favore."
     },
     "legume": {
       "words": [
@@ -679,7 +705,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Mangio verdura tutti i giorni."
     },
     "lire": {
       "words": [
@@ -701,7 +728,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Questo libro è interessante."
     },
     "maintenant": {
       "words": [
@@ -710,7 +738,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Adesso non ho tempo."
     },
     "maison": {
       "words": [
@@ -742,7 +771,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Mi piace camminare in città."
     },
     "matin": {
       "words": [
@@ -754,7 +784,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "La mattina bevo il caffè."
     },
     "mauvais-au-gout": {
       "words": [
@@ -763,7 +794,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Questo caffè è cattivo."
     },
     "merci": {
       "words": [
@@ -795,7 +827,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Il negozio apre alle nove."
     },
     "nom": {
       "words": [
@@ -827,7 +860,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Dove si trova la metropolitana?"
     },
     "oui": {
       "words": [
@@ -849,7 +883,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Vorrei del pane."
     },
     "pardon-excusez-moi": {
       "words": [
@@ -868,7 +903,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Conosce Parigi?"
     },
     "partir": {
       "words": [
@@ -877,7 +913,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "A che ora parte l'autobus?"
     },
     "personne": {
       "words": [
@@ -902,7 +939,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Il pesce è fresco?"
     },
     "pomme": {
       "words": [
@@ -914,7 +952,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Questa mela è buonissima."
     },
     "prendre-un-transport": {
       "words": [
@@ -946,7 +985,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Quattro mele, per favore."
     },
     "restaurant": {
       "words": [
@@ -958,7 +998,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "C'è un buon ristorante qui vicino?"
     },
     "riz-repas": {
       "words": [
@@ -983,7 +1024,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Non conosco la strada."
     },
     "se-lever": {
       "words": [
@@ -992,7 +1034,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Domani mi alzo presto."
     },
     "seoul": {
       "words": [
@@ -1001,7 +1044,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Seul è una grande città."
     },
     "sept": {
       "words": [
@@ -1010,7 +1054,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "La cena è alle sette."
     },
     "six": {
       "words": [
@@ -1019,7 +1064,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Mi alzo alle sei."
     },
     "soir": {
       "words": [
@@ -1031,7 +1077,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Cosa fa questa sera?"
     },
     "taxi": {
       "words": [
@@ -1043,7 +1090,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Prendo un taxi."
     },
     "telephone-portable": {
       "words": [
@@ -1055,7 +1103,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Il mio cellulare è scarico."
     },
     "temps-heure-duree": {
       "words": [
@@ -1067,7 +1116,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Ha tempo domani?"
     },
     "the": {
       "words": [
@@ -1079,7 +1129,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Un tè, per favore."
     },
     "train": {
       "words": [
@@ -1091,7 +1142,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "A che ora arriva il treno?"
     },
     "travailler": {
       "words": [
@@ -1100,7 +1152,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Lavoro a Seul."
     },
     "trois": {
       "words": [
@@ -1109,7 +1162,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Tre biglietti, per favore."
     },
     "un": {
       "words": [
@@ -1118,7 +1172,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Un caffè, per favore."
     },
     "venir": {
       "words": [
@@ -1140,7 +1195,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Non mangio carne."
     },
     "vivre-habiter": {
       "words": [
@@ -1149,7 +1205,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Abito qui vicino."
     },
     "voir-regarder": {
       "words": [
@@ -1158,7 +1215,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Stasera guardo un film."
     }
   }
 }

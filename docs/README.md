@@ -24,10 +24,23 @@ documentation. Les décisions durables sont consignées dans
 [`decisions/`](decisions/README.md) ; les procédures de poste et de livraison
 dans [`runbooks/`](runbooks/README.md).
 
+Les tickets et leur avancement restent dans le tableau
+[Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9).
+Obsidian/Git portent les spécifications ; GitHub porte le code, les PR et la CI.
+Les plans [V1](plans/2026-11-29-offline-v1.md),
+[V2](plans/2026-11-29-accounts-ai-v2.md) et
+[V3](plans/2026-11-29-subscriptions-v3.md) relient ces sources
+et décrivent les lots à exécuter et les décisions encore ouvertes.
+
 ## Spécifications actives
 
 | Sujet | Document |
 | --- | --- |
+| Périmètre des livraisons V1 hors ligne, V2 comptes/IA, V3 abonnements | [release-roadmap.md](release-roadmap.md) |
+| Lots V1, dépendances, décisions ouvertes et critères de validation | [Plan de réalisation V1](plans/2026-11-29-offline-v1.md) |
+| Retour des comptes et de l'IA, options de synchronisation/voix et coût | [Plan de réalisation V2](plans/2026-11-29-accounts-ai-v2.md) |
+| Offres, droits, achats, quotas et recette sandbox | [Plan de réalisation V3](plans/2026-11-29-subscriptions-v3.md) |
+| Retours d'audit classés par livraison | [audit et tri](audits/2026-11-28-release-triage.md) |
 | Boucle V0 complète et critères de sortie | [v0-daily-loop-plan.md](v0-daily-loop-plan.md) |
 | Interaction : plongée, flashcards, popups, scroll | [interaction-language.md](design/map/interaction-language.md) |
 | Prérequis de leçons | [flux Leçons](design/map/grammar-flow.md) · [flux vocabulaire](design/map/vocab-flow.md) |

@@ -7,11 +7,16 @@ const _keyLangA = 'settings_default_lang_a';
 const _keyLangB = 'settings_default_lang_b';
 const _keyPair = 'settings_default_pair_v2';
 
-/// Guided V0 choices. Free-list creation keeps its separate, generic pair.
+/// Guided V1 directions (decision 2026-11-29,
+/// docs/decisions/2026-11-29-v1-content-scope.md). Free-list creation keeps
+/// its separate, generic pair.
 const guidedLearningPairs = <(String, String)>[
   ('fr', 'ko'),
   ('en', 'ko'),
   ('ko', 'fr'),
+  ('ko', 'en'),
+  ('fr', 'en'),
+  ('en', 'fr'),
 ];
 
 /// The user's global learning pair — "je parle [a] / j'apprends [b]".

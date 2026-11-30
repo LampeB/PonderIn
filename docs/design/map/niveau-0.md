@@ -4,6 +4,17 @@
 décisions 2026-08-13 · concerne les langues à script nouveau
 (coréen d'abord ; cf. [[parcours-home]] — Niveau 0 optionnel par langue)
 
+## Décidé — périmètre V1 (utilisateur, 2026-11-29)
+- Le Niveau 0 hangul est **inclus en V1, sans audio** (la V1 n'a ni TTS ni
+  STT ni audio embarqué pour ce parcours). Formats V1 : QCM
+  romanisation→hangeul et hangeul→romanisation, assemblage de syllabes par
+  chips de jamo, mini test de lecture sans audio.
+- Reportés en V2 avec la voix : audio→hangeul, discrimination audio
+  (가/카/까) et lecture à voix haute des mots.
+- Le reste de la structure ci-dessous (clusters, estompage de la
+  romanisation, « Je sais déjà lire ») s'applique. Voir la
+  [décision de contenu V1](../../decisions/2026-11-29-v1-content-scope.md).
+
 ## Décidé (utilisateur, 2026-08-13)
 - Le hangul s'apprend par RECONNAISSANCE, deux ponts :
   **romanisation ↔ hangeul** (les deux sens) et **audio ↔ hangeul**

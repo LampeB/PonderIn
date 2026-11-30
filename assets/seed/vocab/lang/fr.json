@@ -200,7 +200,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Un café, s'il vous plaît."
     },
     "deux": {
       "words": [
@@ -209,7 +210,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Nous sommes deux."
     },
     "trois": {
       "words": [
@@ -218,7 +220,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Trois billets, s'il vous plaît."
     },
     "quatre": {
       "words": [
@@ -227,7 +230,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Quatre pommes, s'il vous plaît."
     },
     "cinq": {
       "words": [
@@ -236,7 +240,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Nous sommes cinq."
     },
     "six": {
       "words": [
@@ -245,7 +250,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je me lève à six heures."
     },
     "sept": {
       "words": [
@@ -254,7 +260,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Le dîner est à sept heures."
     },
     "huit": {
       "words": [
@@ -263,7 +270,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je travaille huit heures par jour."
     },
     "neuf": {
       "words": [
@@ -272,7 +280,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Le magasin ouvre à neuf heures."
     },
     "dix": {
       "words": [
@@ -281,7 +290,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Le train part à dix heures."
     },
     "aujourd-hui": {
       "words": [
@@ -290,7 +300,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Il fait beau aujourd'hui."
     },
     "demain": {
       "words": [
@@ -299,7 +310,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "À demain !"
     },
     "hier": {
       "words": [
@@ -308,7 +320,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Hier, j'ai mangé du kimchi."
     },
     "maintenant": {
       "words": [
@@ -317,7 +330,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je n'ai pas le temps maintenant."
     },
     "temps-heure-duree": {
       "words": [
@@ -329,7 +343,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Vous avez le temps demain ?"
     },
     "matin": {
       "words": [
@@ -341,7 +356,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Je bois du café le matin."
     },
     "soir": {
       "words": [
@@ -353,7 +369,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Qu'est-ce que vous faites ce soir ?"
     },
     "journee": {
       "words": [
@@ -365,7 +382,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Bonne journée !"
     },
     "riz-repas": {
       "words": [
@@ -416,7 +434,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Je ne mange pas de viande."
     },
     "fruit": {
       "words": [
@@ -428,7 +447,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "J'aime les fruits."
     },
     "pomme": {
       "words": [
@@ -440,7 +460,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Cette pomme est délicieuse."
     },
     "the": {
       "words": [
@@ -452,7 +473,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Un thé, s'il vous plaît."
     },
     "cafe-boisson": {
       "words": [
@@ -477,7 +499,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Avec du lait, s'il vous plaît."
     },
     "pain": {
       "words": [
@@ -489,7 +512,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Je voudrais du pain."
     },
     "poisson-aliment": {
       "words": [
@@ -501,7 +525,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Le poisson est frais ?"
     },
     "legume": {
       "words": [
@@ -513,7 +538,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Je mange des légumes tous les jours."
     },
     "manger": {
       "words": [
@@ -552,7 +578,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Ce café est mauvais."
     },
     "avoir-faim": {
       "words": [
@@ -574,7 +601,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Il y a un bon restaurant près d'ici ?"
     },
     "maison": {
       "words": [
@@ -599,7 +627,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Mon école est près d'ici."
     },
     "entreprise-bureau": {
       "words": [
@@ -611,7 +640,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Je vais au bureau en bus."
     },
     "dormir": {
       "words": [
@@ -630,7 +660,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Demain, je me lève tôt."
     },
     "aller": {
       "words": [
@@ -659,7 +690,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je regarde un film ce soir."
     },
     "faire": {
       "words": [
@@ -668,7 +700,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Qu'est-ce que vous faites le week-end ?"
     },
     "etudier": {
       "words": [
@@ -687,7 +720,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je travaille à Séoul."
     },
     "lire": {
       "words": [
@@ -716,7 +750,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "J'écoute de la musique coréenne."
     },
     "aimer-apprecier": {
       "words": [
@@ -735,7 +770,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "J'habite près d'ici."
     },
     "livre": {
       "words": [
@@ -747,7 +783,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Ce livre est intéressant."
     },
     "telephone-portable": {
       "words": [
@@ -759,7 +796,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Mon téléphone n'a plus de batterie."
     },
     "etudiant": {
       "words": [
@@ -771,7 +809,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Je suis étudiant."
     },
     "etre-occupe": {
       "words": [
@@ -806,7 +845,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Ce bus va à la gare ?"
     },
     "taxi": {
       "words": [
@@ -818,7 +858,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Je prends un taxi."
     },
     "train": {
       "words": [
@@ -830,7 +871,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Le train arrive à quelle heure ?"
     },
     "rue-chemin": {
       "words": [
@@ -842,7 +884,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Je ne connais pas le chemin."
     },
     "gare-station": {
       "words": [
@@ -854,7 +897,8 @@
             "f"
           ]
         }
-      ]
+      ],
+      "example": "Où est la gare ?"
     },
     "aeroport": {
       "words": [
@@ -866,7 +910,8 @@
             "m"
           ]
         }
-      ]
+      ],
+      "example": "Je vais à l'aéroport."
     },
     "coree": {
       "words": [
@@ -875,7 +920,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je vais en Corée cet été."
     },
     "france": {
       "words": [
@@ -884,7 +930,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je viens de France."
     },
     "seoul": {
       "words": [
@@ -893,7 +940,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Séoul est une grande ville."
     },
     "paris": {
       "words": [
@@ -902,7 +950,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Vous connaissez Paris ?"
     },
     "ici": {
       "words": [
@@ -921,7 +970,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Les toilettes sont là-bas."
     },
     "ou": {
       "words": [
@@ -930,7 +980,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Où est le métro ?"
     },
     "marcher": {
       "words": [
@@ -939,7 +990,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "J'aime marcher en ville."
     },
     "prendre-un-transport": {
       "words": [
@@ -958,7 +1010,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Je descends au prochain arrêt."
     },
     "arriver": {
       "words": [
@@ -967,7 +1020,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "J'arrive dans cinq minutes."
     },
     "partir": {
       "words": [
@@ -976,7 +1030,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Le bus part à quelle heure ?"
     },
     "aider": {
       "words": [
@@ -985,7 +1040,8 @@
           "is_primary": true,
           "position": 0
         }
-      ]
+      ],
+      "example": "Vous pouvez m'aider ?"
     },
     "ko-particule-de-theme-apres-consonne": {
       "words": [

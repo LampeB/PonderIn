@@ -2,15 +2,54 @@
 
 **Mis à jour : 29 novembre 2026**
 
+## Direction de livraison retenue
+
+La [roadmap produit](docs/release-roadmap.md) devient la référence de périmètre :
+**V1 100 % hors ligne**, sans IA, TTS, STT, exercices adaptatifs, social,
+abonnement ou compte/connexion ; **FSRS conservé**. La V2 réintroduit comptes
+et IA ; la V3 ajoute les niveaux d'abonnement. Le retour social n'est pas décidé.
+
+**Ce découplage n'est pas encore implémenté.** Le code livré ci-dessous reste
+celui audité sur main, avec ses dépendances Auth, cloud, voix et achats.
+La [décision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) et le
+[tri des 22 retours d'audit](docs/audits/2026-11-28-release-triage.md) distinguent
+les travaux V1 de ceux à traiter avant réintroduction des capacités reportées.
+
+Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
+l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
+validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et trois
+fiches de suite. Aucun correctif V1 n'est encore livré. Le
+[pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
+relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
+V1-09 est une correction indépendante prête à démarrer.
+Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
+la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
+
+Les plans détaillés [V2 comptes/IA](docs/plans/2026-11-29-accounts-ai-v2.md)
+et [V3 abonnements](docs/plans/2026-11-29-subscriptions-v3.md) préparent aussi
+les phases suivantes : **31 sous-lots supplémentaires sont créés dans Notion**,
+rattachés aux deux pilotages existants : 18 pour V2, 13 pour V3. Les liens sont
+dans les plans et leurs pilotages ; tous sont OnHold à la création.
+Les choix d'offre, de synchronisation, de retour
+voix et d'exercices restent ouverts ; aucun code ni service n'est réactivé.
+M01 est à corriger dans V2-04 avant consommation de droits, sans attendre V3.
+
 ## Produit en une phrase
 
 Ponderin est une application Flutter d'apprentissage de vocabulaire et de
 grammaire, hors ligne d'abord, avec répétition espacée FSRS, listes libres,
 parcours guidé optionnel et révision vocale ou par flashcards.
 
-Les trois paires présentées dans la V0 sont **FR→KO**, **EN→KO** et **KO→FR**.
-Le modèle de données et les listes libres restent génériques pour d'autres
-langues.
+Le sélecteur de paire propose les **six directions V1** : FR→KO, EN→KO, KO→FR,
+KO→EN, FR→EN et EN→FR (depuis le 29 novembre, `guidedLearningPairs`). Leur
+contenu reste incomplet : exercices fixes, leçons rédigées pour toutes les
+règles et Niveau 0 hangul sans audio ne sont pas encore livrés ; voir la
+[décision de contenu V1](docs/decisions/2026-11-29-v1-content-scope.md). Le test
+`test/seed/v1_content_matrix_test.dart` mesure l'écart par direction (381
+manques le 29 novembre, 42 après l'ouverture des six directions et l'ajout des
+56 exemples manquants ; liste à cliquet `test/seed/v1_known_gaps.json`) et
+sert de contrôle de sortie V1 avec `V1_RELEASE_GATE=true`. Le modèle de données et les listes
+libres restent génériques pour d'autres langues.
 
 ## Ce qui est réellement livré
 
@@ -66,6 +105,10 @@ La portée, les composants et les écarts de cette slice sont documentés dans
 [docs/design/v3-sentier-de-cartes.md](docs/design/v3-sentier-de-cartes.md).
 
 ## Ce qui n'est pas terminé
+
+La cible V1 strictement hors ligne reste à réaliser. Les écarts V0/V3 suivants
+décrivent le périmètre historique plus large ; ils ne sont pas tous des
+conditions de sortie de la nouvelle V1.
 
 ### V0 pédagogique
 
@@ -285,14 +328,16 @@ résultats sont conservés dans les registres du
 
 ## Priorités recommandées
 
-1. Fermer les écarts V3 visibles : localisation, thème clair, plongée/scroll,
-   piles décoratives hors quiz.
-2. Finaliser une unité pédagogique V0 relue, incluant KO→FR, leçon, exemples et
-   écho non noté.
-3. Transformer le chemin quotidien de recommandation en plan persistant et
-   complétable, sans jamais bloquer la pratique libre.
-4. Valider sur appareil et sécuriser/configurer les services externes avant
-   ouverture bêta.
+1. Spécifier l'identité locale et la reprise des données, puis découpler le
+   démarrage, le seeding et la progression des comptes et services distants.
+2. Isoler les parcours et dépendances reportés ; embarquer les ressources et
+   vérifier une première ouverture réellement sans réseau.
+3. Corriger les retours V1 de sauvegarde FSRS, notation, import local,
+   navigation, accessibilité, statistiques et rappels conservés.
+4. Valider la persistance au redémarrage et les parcours locaux sur appareil ;
+   cadrer une sauvegarde de progression avant de la présenter comme complète.
+5. Préparer une réintroduction progressive des comptes/IA en V2, puis des
+   abonnements en V3, sans perdre les données locales.
 
 ## Références
 

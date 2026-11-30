@@ -1,5 +1,11 @@
 # V0 — daily learning loop
 
+> **Delivery scope superseded on 28 November 2026.** The current first release
+> is the [fully offline V1](release-roadmap.md), with FSRS but without AI, TTS,
+> STT, adaptive exercises, social, subscriptions or accounts. This document
+> retains the broader historical learning-loop target and its implementation
+> evidence; it is no longer the first release's definition of done.
+
 **Status:** target V0; the visual/interaction slice is delivered, the complete
 learning loop is not.
 **Last updated:** 2026-11-27

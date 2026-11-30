@@ -1060,11 +1060,11 @@ void main() {
         }
       }
       expect(totalConcepts, 111);
-      // 55 of the 111 concepts ship an example pair today (the complete
-      // starter-greetings list included); every one survives in both languages.
+      // Every one of the 111 concepts ships an example pair since the U3
+      // backfill (2026-11-29); each survives in both languages.
       expect(
         examplesSeen,
-        110,
+        222,
         reason: 'per-variant example sentences must survive composition',
       );
     },

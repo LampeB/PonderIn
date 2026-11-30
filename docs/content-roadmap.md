@@ -15,11 +15,33 @@ or *"U5: generate the A2 grammar group for Spanish"*.
 |---|---|---|
 | Vocab lists | 5 universal A1 lists + 1 ko particles list (111 concepts) | Everything A2→C2 |
 | Language layers | 6 (fr en it de es ko), 111/111 entries each | New languages; native review of en/it/de/es (LLM-drafted) |
-| Example sentences | 55/111 concepts across all 6 layers, including all 18 starter-greetings entries | 56 concepts bare; native review of added examples remains pending |
+| Example sentences | 111/111 concepts across all 6 layers (56 added 2026-11-29 as U3 batches 1–2) | Codex cross-review of the U3 batches; native review of earlier added examples |
 | Teaching notes | ko: 111/111 (fr+en) | de/en/es/fr/it: 0 notes |
 | Grammar rules | A1: 4/lang (latin), 5 (ko), texts fr+en; four French A1 rule cards also have Korean teaching text | A2→C2 groups; native review of Korean French-rule text; other locale coverage |
 | Lesson texts (viewer) | none (🔴 in map) | All levels, all languages |
 | Level tests | design only | Generated at runtime from vocab+rules — no seed content needed, but rules/lists must be level-tagged |
+
+## V1 content scope (decision 2026-11-29)
+
+Supersedes the V0 focus below for release scope. See the
+[V1 content decision](decisions/2026-11-29-v1-content-scope.md).
+
+- Six directions: fr→ko, en→ko, ko→fr, ko→en, fr→en, en→fr. No new concepts:
+  the current A1 catalogue (111 concepts) is the V1 volume.
+- Required before release: U3 (56 missing examples), Korean texts on the four
+  English rules, declared answer variants for strict typing (V1-09), U4 notes
+  on the fr and en layers, U7 `lesson_pages` plus fixed authored exercises for
+  all 13 A1 rules in both base languages (26 lessons, no per-line audio), and
+  U10 Niveau 0 hangul without audio (script mechanics first).
+- Review: cross-review by two different models (Codex and Claude), each unit
+  citing the reference curriculum point it covers (Sejong Institute for
+  Korean, CEFR A1 for French and English), with the review status recorded per
+  unit and checked by the content gate.
+- Gate: `test/seed/v1_content_matrix_test.dart` and its ratchet
+  `test/seed/v1_known_gaps.json` (381 gaps on 2026-11-29: 336 missing
+  examples, 16 Korean texts for English rules, 26 rule lessons, 3 directions
+  not offered; 42 left after the six directions and U3 landed the same day). Contract in
+  [seed-content-authoring.md](seed-content-authoring.md#v1-direction-matrix-and-review-manifest-2026-11-29).
 
 ## V0 content focus (decision 2026-09-12)
 

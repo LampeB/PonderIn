@@ -135,6 +135,48 @@ void main() {
     await unmountScreen(tester);
   });
 
+  testWidgets('pair picker offers the six V1 directions, each selectable', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpScreen(
+      tester,
+      settle: false,
+      screen: const V3HomeScreen(),
+      overrides: [
+        currentUserProvider.overrideWithValue(null),
+        myListsProvider.overrideWith((ref) => Stream.value([])),
+        dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
+        grammarRulesProvider.overrideWith((_, _) async => const []),
+        grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+      ],
+    );
+    expect(guidedLearningPairs, const [
+      ('fr', 'ko'),
+      ('en', 'ko'),
+      ('ko', 'fr'),
+      ('ko', 'en'),
+      ('fr', 'en'),
+      ('en', 'fr'),
+    ]);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(V3HomeScreen)),
+    );
+    for (final (a, b) in guidedLearningPairs.reversed) {
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.homePairPicker)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final option = find.byKey(ValueKey(WidgetKeys.homePair(a, b)));
+      await tester.ensureVisible(option);
+      await tester.pump();
+      await tester.tap(option);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(container.read(defaultPairProvider), (a, b));
+    }
+    await unmountScreen(tester);
+  });
+
   testWidgets('covered Home and Path release their shared due subscription', (
     tester,
   ) async {
