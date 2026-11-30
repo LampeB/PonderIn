@@ -8,10 +8,10 @@ tags:
 
 ## Sources actives
 
-- [Inventaire des tests et commandes](../../TESTS.md)
+- [Inventaire des tests et commandes](../tests/README.md)
 - [État du projet](../../PROJECT_STATUS.md)
-- [Couverture fonctionnelle](../feature-coverage.md)
-- [Scénarios de test](../test-scenarios.md)
+- [Couverture fonctionnelle](../tests/feature-coverage.md)
+- [Scénarios de test](../tests/test-scenarios.md)
 - [Validation des pull requests](../pr-validation.md)
 - [Documentation et hooks Git](../runbooks/documentation-et-commits.md)
 

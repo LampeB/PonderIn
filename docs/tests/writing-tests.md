@@ -2,7 +2,7 @@
 
 > **Audience:** a developer *or an LLM agent* that turns a feature spec (Notion
 > ticket, design doc) + the codebase into runnable tests. This is the *how-to*.
-> For the current inventory of what already exists, see [`TESTS.md`](../TESTS.md).
+> For the current inventory of what already exists, see [`TESTS.md`](README.md).
 >
 > **Golden rule for the generating agent:** produce tests that read like the spec.
 > Express behaviour in **given / when / then** steps and **stable widget keys** —
@@ -41,7 +41,7 @@ unit/integration tests + **one** representative E2E happy-path per journey.
 ### 2.1 Anatomy of a scenario
 
 Every scenario is one `isolatedPatrolTest(...)` with three readable phases. Example
-([`patrol_test/quiz_test.dart`](../patrol_test/quiz_test.dart)):
+([`patrol_test/quiz_test.dart`](../../patrol_test/quiz_test.dart)):
 
 ```dart
 // One-line description of the behaviour being proven.
@@ -86,7 +86,7 @@ Rules:
 
 ### 2.2 The step library — your vocabulary
 
-All steps live in [`patrol_test/helpers/steps.dart`](../patrol_test/helpers/steps.dart),
+All steps live in [`patrol_test/helpers/steps.dart`](../../patrol_test/helpers/steps.dart),
 grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 
 **given (preconditions)**
@@ -126,7 +126,7 @@ grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 
 ### 2.3 Widget keys — your selectors
 
-Defined once in [`lib/core/widget_keys.dart`](../lib/core/widget_keys.dart) and
+Defined once in [`lib/core/widget_keys.dart`](../../lib/core/widget_keys.dart) and
 referenced by both the app and the steps. **Select by these, never by text**
 (text is localized and changes). In the app a widget gets one via
 `key: const ValueKey(WidgetKeys.xxx)`; in a step via
@@ -150,7 +150,7 @@ referenced by both the app and the steps. **Select by these, never by text**
 
 ### 2.4 STT simulation — deterministic voice
 
-Real microphones don't exist in CI. [`SttSimulator`](../lib/core/stt_simulator.dart)
+Real microphones don't exist in CI. [`SttSimulator`](../../lib/core/stt_simulator.dart)
 makes voice/hands-free deterministic. Because Patrol runs the test and the app in
 the **same isolate**, a step sets the outcome at runtime:
 `given.theLearnerWillAnswerCorrectly()` sets `SttSimulator.mode = 'correct'`.
@@ -173,7 +173,7 @@ the **same isolate**, a step sets the outcome at runtime:
 | `TEST_CARD_LIMIT` | shrinks a session to N cards in CI (prod default 20) so a one-word list pads to just a few cards |
 
 Locally these come from a gitignored `test.accounts.env.json`; in CI from
-[`.github/workflows/e2e.yml`](../.github/workflows/e2e.yml) (built from repo secrets).
+[`.github/workflows/e2e.yml`](../../.github/workflows/e2e.yml) (built from repo secrets).
 
 ### 2.6 Extending the library (do this, don't inline)
 
@@ -217,13 +217,13 @@ patrol test --target patrol_test/quiz_test.dart \
 # Cloud (no device): GitHub Actions → "E2E (emulator)" workflow_dispatch.
 ```
 New scenario files must be added to the target list in
-[`tool/e2e/matrix.py`](../tool/e2e/matrix.py) to run in CI.
+[`tool/e2e/matrix.py`](../../tool/e2e/matrix.py) to run in CI.
 
 ### 2.9 Test data isolation & cleanup
 
 Each scenario reuses its own permanent, dedicated account, but never inherits its state.
 Pass an explicit stable `scenarioId` to `isolatedPatrolTest` and register it in
-[`tool/e2e/scenarios.json`](../tool/e2e/scenarios.json). Renaming a description
+[`tool/e2e/scenarios.json`](../../tool/e2e/scenarios.json). Renaming a description
 must not change this ID. Run provisioning to add credentials for a new scenario.
 Duplicate accounts and missing credentials fail validation; there is no shared fallback.
 `isolatedPatrolTest` performs an authorized transactional server reset and a
@@ -231,7 +231,7 @@ verified SQLite/preferences reset **before app startup**. Any preparation error
 fails the scenario. `given.*` then constructs and checks the requested state.
 Teardown is best-effort and does not replace preparation.
 
-See [the account runbook](runbooks/e2e-account.md) for the administrator allowlist,
+See [the account runbook](../runbooks/e2e-account.md) for the administrator allowlist,
 reset scope, activation, nightly schedule and concurrency restrictions. Local
 runs must not overlap CI runs. The existing `given.aCleanSlate()` remains a
 strict list-only helper for a scenario; it is not a full-account reset.
@@ -240,7 +240,7 @@ strict list-only helper for a scenario; it is not a full-account reset.
 
 ## 3. Unit tests
 
-Pattern (see [`test/unit/quiz/submit_answer_usecase_test.dart`](../test/unit/quiz/submit_answer_usecase_test.dart)):
+Pattern (see [`test/unit/quiz/submit_answer_usecase_test.dart`](../../test/unit/quiz/submit_answer_usecase_test.dart)):
 
 - **Hand-write a minimal fake** implementing the dependency interface; capture the
   value passed in (`captured`), stub the rest with `UnimplementedError()`. No mock
@@ -263,7 +263,7 @@ class _FakeRepo implements SomeRepository {
 
 ## 4. Integration tests
 
-Pattern (see [`test/integration/vocabulary_repository_test.dart`](../test/integration/vocabulary_repository_test.dart)):
+Pattern (see [`test/integration/vocabulary_repository_test.dart`](../../test/integration/vocabulary_repository_test.dart)):
 
 - Real DB, **in-memory**: `AppDatabase(NativeDatabase.memory())` in `setUp`,
   `db.close()` in `tearDown`.
@@ -280,7 +280,7 @@ Pattern (see [`test/integration/vocabulary_repository_test.dart`](../test/integr
 
 ## 5. Widget tests
 
-Pattern (see [`test/widget/study_feedback_flood_test.dart`](../test/widget/study_feedback_flood_test.dart)):
+Pattern (see [`test/widget/study_feedback_flood_test.dart`](../../test/widget/study_feedback_flood_test.dart)):
 
 - `tester.pumpWidget(MaterialApp(home: widget))`.
 - Find by **type/icon/key/text**; read rendered properties via

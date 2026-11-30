@@ -2,13 +2,13 @@
 
 > **Statut : catalogue de travail, mis à jour au fil des campagnes.** Vérifier
 > sa date et son état avant de l'utiliser comme vérité de couverture ;
-> [`TESTS.md`](../TESTS.md) et les workflows CI restent l'inventaire exécutable
+> [`TESTS.md`](README.md) et les workflows CI restent l'inventaire exécutable
 > de référence.
 
 > A **scenario catalogue** for thoroughly validating the app, derived from the
 > Notion functional + domain docs and the live codebase. This is the *what to
 > prove* list. For *how to write each test* see [`writing-tests.md`](./writing-tests.md);
-> for *what already exists* see [`../TESTS.md`](../TESTS.md).
+> for *what already exists* see [`../TESTS.md`](README.md).
 >
 > **How to use it:** each row is one provable behaviour at its cheapest layer
 > (§1 of the how-to). Pick an unchecked 🆕 row, implement it in the indicated
@@ -211,9 +211,9 @@ for deterministic rest states. Find by key/type/icon, read rendered properties.
 Reserve for true cross-screen journeys. **Body = only `given/when/then` Steps
 calls; select by keys.** Always `addTearDown(deleteListsByName(...))`. Keep card
 counts small (`TEST_CARD_LIMIT`). Register a new independent suite in the
-[CI matrix](../tool/e2e/matrix.py) and its scenario/account entries in
-[the non-secret catalogue](../tool/e2e/scenarios.json). Import it in
-[the local umbrella](../patrol_test/quiz_all_test.dart) when it belongs to that
+[CI matrix](../../tool/e2e/matrix.py) and its scenario/account entries in
+[the non-secret catalogue](../../tool/e2e/scenarios.json). Import it in
+[the local umbrella](../../patrol_test/quiz_all_test.dart) when it belongs to that
 subset; the umbrella is not the list of all CI jobs.
 
 **Executable inventory, 27 November 2026.** The matrix selects nine suites:
@@ -222,12 +222,12 @@ subset; the umbrella is not the list of all CI jobs.
 calls five of them: `quiz`, `quiz_ecrire`, `navigation`, `user_flows`, and
 `auth_flows`. Presence in this inventory describes maintained executable
 scenarios, not a successful hosted run of the current commit. The
-[current delivery state](../PROJECT_STATUS.md) and
-[activation runbook](runbooks/e2e-account.md) track the separate hosted gate.
+[current delivery state](../../PROJECT_STATUS.md) and
+[activation runbook](../runbooks/e2e-account.md) track the separate hosted gate.
 
 ### 4.0 Navigation graph — `navigation_test.dart`
 
-[The maintained file](../patrol_test/navigation_test.dart) defines four
+[The maintained file](../../patrol_test/navigation_test.dart) defines four
 scenarios. It is imported and called by the umbrella and is one of the nine
 independent CI targets. Assertions use **screen-root keys**
 (`WidgetKeys.screen*`), not translated text.
@@ -241,7 +241,7 @@ independent CI targets. Assertions use **screen-root keys**
 
 The old Social tab and Home-bell scenario (former row 4.0.3) are not part of
 these four maintained journeys. Profile sign-out is covered by
-[`auth_flows_test.dart`](../patrol_test/auth_flows_test.dart), not by this net.
+[`auth_flows_test.dart`](../../patrol_test/auth_flows_test.dart), not by this net.
 The Paywall, import-link and Android-back ideas formerly listed here are
 additional catalogue work; the four navigation scenarios do not prove them.
 
