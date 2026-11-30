@@ -377,16 +377,24 @@ def is_actions_approval(review, head):
     return isinstance(user, dict) and user.get("login") == ACTIONS_BOT and user.get("type") == "Bot"
 
 
-def approve(api, repository, owner, number, head):
+def approve(api, repository, owner, number, head, validator):
     pull_path = f"/pulls/{number}"
     reviews_path = f"{pull_path}/reviews"
     base = main_tip(api)
+    # Re-running an old workflow run checks out its original commit: never let
+    # a validator older than main apply rules that main has since withdrawn.
+    require(validator == base, "The running validator is not the current main tip.")
     pull = api.get(pull_path)
     validate_pull(pull, number, repository, head, base)
     description = approval_evidence(api, pull, number, head, base)
     validate_status(api, owner, head, description)
     validate_checks(api, repository, number, head, base)
-    if any(is_actions_approval(review, head) for review in api.pages(reviews_path)):
+    # Only an approval bound to the current evidence counts: one left by a
+    # withdrawn or replaced proof must not stand in for this one.
+    if any(
+        is_actions_approval(review, head) and f"`{description}`" in str(review.get("body") or "")
+        for review in api.pages(reviews_path)
+    ):
         return False
 
     require(main_tip(api) == base, "Main advanced while approval was being verified.")
@@ -433,7 +441,9 @@ def main():
         )
         require(re.fullmatch(r"[1-9][0-9]{0,9}", number), "Expected a positive pull request number.")
         require(SHA.fullmatch(head), "Expected a full 40-character head SHA.")
-        submitted = approve(GitHub(token, repository), repository, owner, int(number), head)
+        validator = os.environ.get("APPROVAL_VALIDATOR_SHA", "")
+        require(SHA.fullmatch(validator), "Expected the full validator commit SHA.")
+        submitted = approve(GitHub(token, repository), repository, owner, int(number), head, validator)
     except ApprovalError as exc:
         print(f"Approval failed: {exc}", file=sys.stderr)
         return 1

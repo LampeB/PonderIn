@@ -45,4 +45,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           APPROVAL_PULL_NUMBER: ${{ inputs.pull_number }}
           APPROVAL_EXPECTED_HEAD: ${{ inputs.expected_head }}
+          APPROVAL_VALIDATOR_SHA: ${{ github.sha }}
         run: python3 tool/approve_validated_pr.py

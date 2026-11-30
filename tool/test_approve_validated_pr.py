@@ -51,8 +51,11 @@ def evidence_body(payload):
     return f"Deliverable\n\n{approval.EVIDENCE_MARKER}\n{payload}\n-->\n"
 
 
-def actions_review(head=HEAD, state="APPROVED"):
+def actions_review(head=HEAD, state="APPROVED", description=None):
+    if description is None:
+        description = approval.evidence_description(clean_evidence())
     return {
+        "body": f"Evidence: `{description}`.",
         "commit_id": head,
         "state": state,
         "user": {"login": approval.ACTIONS_BOT, "type": "Bot"},
@@ -141,8 +144,8 @@ class FakeGitHub(approval.GitHub):
 
 
 class ApprovalTest(unittest.TestCase):
-    def approve(self, api):
-        return approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
+    def approve(self, api, validator=BASE):
+        return approval.approve(api, REPOSITORY, OWNER, PULL, HEAD, validator)
 
     def assert_refused(self, api, message):
         with self.assertRaisesRegex(approval.ApprovalError, message):
@@ -189,6 +192,9 @@ class ApprovalTest(unittest.TestCase):
     def test_deduplicates_only_undismissed_actions_approval_for_head(self):
         cases = (
             (actions_review(), False),
+            (actions_review(description="light-v1:" + "0" * 64), True),
+            (actions_review(description="reviews-v2:" + "0" * 64), True),
+            ({**actions_review(), "body": None}, True),
             (actions_review(OLD), True),
             (actions_review(state="DISMISSED"), True),
             ({**actions_review(), "user": {"login": OWNER, "type": "User"}}, True),
@@ -200,6 +206,31 @@ class ApprovalTest(unittest.TestCase):
                 api.responses[paged(REVIEWS_PATH, 2)] = [([review], False)]
                 self.assertEqual(self.approve(api), submits)
                 self.assertEqual(len(api.posts), int(submits))
+
+    def test_withdrawn_light_review_evidence_is_refused(self):
+        # The evidence the withdrawn light path accepted, with its matching
+        # owner status and green checks, must never approve again.
+        evidence = {
+            "head_sha": HEAD,
+            "base_sha": BASE,
+            "reviewer": {
+                "profile": "pr_product_contract_reviewer",
+                "instance_id": "light-instance",
+                "verdict": "PROPRE",
+                "bloquant": 0,
+                "important": 0,
+            },
+        }
+        api = FakeGitHub()
+        api.pull["body"] = f"<!-- ponderin-light-review\n{json.dumps(evidence)}\n-->\n"
+        api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
+        self.assert_refused(api, "Expected exactly one review evidence marker")
+
+    def test_validator_older_than_main_is_refused(self):
+        api = FakeGitHub()
+        with self.assertRaisesRegex(approval.ApprovalError, "not the current main tip"):
+            self.approve(api, validator=OLD)
+        self.assertEqual(api.posts, [])
 
     def test_rejects_closed_draft_fork_wrong_ref_head_and_base(self):
         for field, value, reason in (
@@ -488,8 +519,11 @@ class ApprovalTest(unittest.TestCase):
             "GITHUB_REPOSITORY_OWNER": OWNER,
             "APPROVAL_PULL_NUMBER": str(PULL),
             "APPROVAL_EXPECTED_HEAD": HEAD,
+            "APPROVAL_VALIDATOR_SHA": BASE,
         }
         for change in (
+            {"APPROVAL_VALIDATOR_SHA": ""},
+            {"APPROVAL_VALIDATOR_SHA": BASE[:39]},
             {"GITHUB_TOKEN": ""},
             {"GITHUB_REPOSITORY": "../path"},
             {"GITHUB_REPOSITORY_OWNER": "other-owner"},
@@ -534,12 +568,12 @@ class IntegrationExceptionTest(unittest.TestCase):
 
     def assert_refused(self, api):
         with self.assertRaises(approval.ApprovalError):
-            approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
+            approval.approve(api, REPOSITORY, OWNER, PULL, HEAD, approval.INTEGRATION_BASE)
         self.assertEqual(api.posts, [])
 
     def test_authorized_exception_approves_without_claiming_clean_reviews(self):
         api = self.api()
-        self.assertTrue(approval.approve(api, REPOSITORY, OWNER, PULL, HEAD))
+        self.assertTrue(approval.approve(api, REPOSITORY, OWNER, PULL, HEAD, approval.INTEGRATION_BASE))
         body = api.posts[0][1]
         self.assertEqual(body["commit_id"], HEAD)
         self.assertIn("zero clean rounds", body["body"])
@@ -563,7 +597,7 @@ class IntegrationExceptionTest(unittest.TestCase):
         api.pull["number"] = 3
         api.responses["/pulls/3"] = [(api.pull, False)]
         with self.assertRaises(approval.ApprovalError):
-            approval.approve(api, REPOSITORY, OWNER, 3, HEAD)
+            approval.approve(api, REPOSITORY, OWNER, 3, HEAD, approval.INTEGRATION_BASE)
         self.assertEqual(api.posts, [])
         for branch in ("head", "base"):
             api = self.api()

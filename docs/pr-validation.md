@@ -295,7 +295,15 @@ du bot restent obligatoires.
 
 Le workflow manuel [d'approbation](../.github/workflows/approve-validated-pr.yml)
 s'exécute sur `main` à la demande du propriétaire et charge le script de ce
-même commit.
+même commit. Le bot refuse si ce commit n'est plus la tête de `main` (relance
+d'une ancienne exécution, par exemple) : il faut lancer une nouvelle exécution.
+Il ne tient une approbation Actions existante pour acquise que si elle porte
+l'empreinte de la preuve courante.
+
+Seule la boucle générale ouvre une approbation, hors exception propre à la PR
+nº 2. Le chemin léger est retiré ; toute dérogation demande une
+contre-indication explicite de Thomas, consignée par une nouvelle décision (voir
+le [retrait du chemin léger](decisions/2026-11-30-remove-light-review-path.md)).
 
 ### Première activation
 
@@ -460,4 +468,5 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
+- [Retrait du chemin léger](decisions/2026-11-30-remove-light-review-path.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)
