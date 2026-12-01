@@ -386,6 +386,132 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
+  group('permission request', () {
+    // The exact-alarm answer is ignored: a refusal still reports a grant.
+    // Known defect M12, fixed by V1-14: tighten the last case then.
+    for (final (notify, exact, expected) in [
+      (true, true, true),
+      (false, true, false),
+      (null, true, false),
+      (true, false, true),
+    ]) {
+      testWidgets('Android asks for notifications then exact alarms '
+          '(notifications: $notify, exact alarms: $exact)', (tester) async {
+        final calls = <String>[];
+        final service = await _mockNotifications(
+          tester,
+          timeZone: _zoneBeforeCutoff,
+          onNotification: (call) {
+            calls.add(call.method);
+            if (call.method == 'requestNotificationsPermission') {
+              return notify;
+            }
+            if (call.method == 'requestExactAlarmsPermission') return exact;
+            return null;
+          },
+        );
+
+        expect(await service.requestPermissions(), expected);
+        expect(calls, [
+          'requestNotificationsPermission',
+          'requestExactAlarmsPermission',
+        ]);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
+
+    for (final granted in [true, false]) {
+      testWidgets(
+        'iOS asks for alert, badge and sound (granted: $granted)',
+        (tester) async {
+          const notifications = MethodChannel(
+            'dexterous.com/flutter/local_notifications',
+          );
+          final messenger = tester.binding.defaultBinaryMessenger;
+          IOSFlutterLocalNotificationsPlugin.registerWith();
+          addTearDown(AndroidFlutterLocalNotificationsPlugin.registerWith);
+          final requests = <Object?>[];
+          messenger.setMockMethodCallHandler(notifications, (call) async {
+            if (call.method == 'requestPermissions') {
+              requests.add(call.arguments);
+              return granted;
+            }
+            return true;
+          });
+          addTearDown(
+            () => messenger.setMockMethodCallHandler(notifications, null),
+          );
+
+          expect(
+            await NotificationService.instance.requestPermissions(),
+            granted,
+          );
+          expect(requests, [
+            allOf(
+              containsPair('alert', true),
+              containsPair('badge', true),
+              containsPair('sound', true),
+            ),
+          ]);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      );
+    }
+  });
+
+  testWidgets(
+    // Known defect M12, fixed by V1-14: the reminder is dropped without a
+    // fallback. Tighten this test when V1-14 lands.
+    'a refused exact alarm drops both reminders without failing',
+    (tester) async {
+      final attempts = <int>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: _zoneBeforeCutoff,
+        onNotification: (call) {
+          if (call.method == 'zonedSchedule') {
+            attempts.add(call.arguments['id'] as int);
+            throw PlatformException(code: 'exact_alarms_not_permitted');
+          }
+          return null;
+        },
+      );
+
+      await service.scheduleDailyReminder();
+      await service.scheduleStreakWarning(3);
+
+      expect(attempts, [1, 2]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  for (final (label, Object? Function() reply) in [
+    ('a platform error', () => throw PlatformException(code: 'unavailable')),
+    ('an unknown zone name', () => 'Mars/Olympus_Mons'),
+  ]) {
+    testWidgets(
+      'the reminder still schedules when the device zone gives $label',
+      (tester) async {
+        final schedules = <Map<Object?, Object?>>[];
+        final service = await _mockNotifications(
+          tester,
+          timeZone: () => reply() as String,
+          onNotification: (call) {
+            if (call.method == 'zonedSchedule') {
+              schedules.add(call.arguments as Map<Object?, Object?>);
+            }
+            return null;
+          },
+        );
+
+        await service.scheduleDailyReminder();
+
+        expect(schedules.single['timeZoneName'], tz.local.name);
+        expect(schedules.single['scheduledDateTime'], endsWith('T09:00:00'));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  }
+
   group('nextDailyReminder', () {
     test("today's slot when the time is still ahead", () {
       final now = tz.TZDateTime(tz.UTC, 2026, 7, 2, 8, 0);

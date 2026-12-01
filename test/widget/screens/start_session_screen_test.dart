@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:vocab_kr/core/languages.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import 'package:vocab_kr/domain/entities/grammar_rule.dart';
 import 'package:vocab_kr/domain/usecases/quiz/get_due_cards_usecase.dart'
@@ -98,6 +99,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     List<VocabularyList>? lists,
+    Stream<List<VocabularyList>> Function()? listsQuery,
     Set<String> studied = const {},
     Stream<int> Function()? dueQuery,
     bool grammar = false,
@@ -120,7 +122,9 @@ void main() {
       ),
       overrides: [
         myListsProvider.overrideWith(
-          (ref) => Stream.value(lists ?? [_list('l1', 'Animaux')]),
+          (ref) =>
+              listsQuery?.call() ??
+              Stream.value(lists ?? [_list('l1', 'Animaux')]),
         ),
         dueCountProvider.overrideWith((ref) => Stream.value(4)),
         dueCountForPairProvider.overrideWith(
@@ -612,6 +616,47 @@ void main() {
     expect(find.text('PAS ENCORE ÉTUDIÉES'), findsOneWidget);
     expect(find.text('Voyage'), findsOneWidget);
     expect(find.text('Cuisine'), findsOneWidget);
+  });
+
+  testWidgets('a failed list query shows an error instead of languages', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      listsQuery: () => Stream.error(StateError('database closed')),
+    );
+
+    await tapKey(tester, WidgetKeys.startSection(0));
+
+    expect(find.text('common.error'.tr()), findsOneWidget);
+    expect(byKey(WidgetKeys.startLanguage('ko')), findsNothing);
+  });
+
+  testWidgets('each language pair is offered once, sorted by language name', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      lists: [
+        _list('l1', 'Animaux'),
+        _list('l2', 'Voyage', langB: 'en'),
+        _list('l3', 'Cuisine'),
+      ],
+    );
+
+    await tapKey(tester, WidgetKeys.startSection(0));
+
+    final english = byKey(WidgetKeys.startLanguage('en'));
+    final korean = byKey(WidgetKeys.startLanguage('ko'));
+    expect(english, findsOneWidget);
+    expect(korean, findsOneWidget);
+    final names = [Languages.displayName('en'), Languages.displayName('ko')]
+      ..sort();
+    final englishFirst = names.first == Languages.displayName('en');
+    expect(
+      tester.getTopLeft(english).dy < tester.getTopLeft(korean).dy,
+      englishFirst,
+    );
   });
 
   testWidgets('empty lists: no language to pick and the CTA stays disabled', (
