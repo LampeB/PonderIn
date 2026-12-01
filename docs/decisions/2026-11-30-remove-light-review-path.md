@@ -79,15 +79,21 @@ bascule, puis consigner la date et les résultats dans la PR de remplacement.
   restent dans l'historique GitHub.
 
 À la bascule, vérifier qu'aucun ancien lancement ne vise une PR encore ouverte
-et qu'aucune PR ouverte ne porte une preuve ou approbation allégée. Sinon,
-suspendre la bascule jusqu'au traitement des éléments concernés.
+et qu'aucune PR ouverte ne porte une preuve ou approbation allégée. Pour chaque
+PR ouverte, relever aussi le dernier statut `PR / Independent agent reviews`
+sur le SHA courant. Si ce statut est un succès `light-v1:`, suspendre la
+bascule même si la preuve a disparu. Le propriétaire publie alors un
+`pending` dans le même contexte sur ce SHA. Relire le statut effectif et
+consigner le SHA, les statuts et le traitement avant de reprendre.
 
 ## Protection de main et approbation automatisée
 
-Thomas a confirmé pour PON-1 que le mainteneur unique ne peut pas approuver sa
-propre PR. Le seuil GitHub reste à zéro. La fusion exige la revue Codex et
-Claude, la CI, l'attestation de convergence et l'approbation automatisée sur la
-tête courante. Le format `reviews-v2:` du bot vérifie huit rapports et
+Le 1er décembre 2026, pour la reprise de PON-1, Thomas a retenu un circuit sans
+approbation humaine puisque le mainteneur unique ne peut pas approuver sa
+propre PR. Cette décision précise la règle d'approbation du 27 novembre :
+la fusion exige la revue Codex et Claude, la CI, l'attestation de convergence
+et l'approbation automatisée sur la tête courante. Le seuil distant constaté
+est zéro. Le format `reviews-v2:` du bot vérifie huit rapports et
 l'attestation du propriétaire.
 
 Le ruleset actif `28388365` exige le contexte `PR / Independent agent reviews`
@@ -95,17 +101,25 @@ avec `integration_id: null`. GitHub accepte donc ce contexte de toute source
 autorisée à écrire des statuts. Le seuil d'approbations n'oblige pas GitHub à
 attendre la revue du bot.
 
-Modification distante proposée, soumise à validation. Le propriétaire atteste
+### Modification distante proposée
+
+Cette proposition reste à valider séparément. Le propriétaire atteste
 dans `PR / Independent agent reviews`, que lit le bot. Une GitHub App dédiée
 publie dans un contexte distinct, `PR / Validated agent reviews`, après avoir
 vérifié la preuve, la CI et l'approbation du workflow permanent pour la tête
 et la base courantes. Remplacer dans le ruleset l'entrée du premier contexte
 par le second, avec l'identifiant numérique de l'App comme `integration_id`.
-L'identité de publication doit rester hors de portée des workflows de PR.
+L'identité de publication doit rester hors de portée des workflows de PR. Pour
+prouver la provenance de l'approbation, l'App doit la relier à une exécution
+réussie du workflow permanent, déclenchée par le propriétaire sur `main`
+pour le numéro de PR et le SHA examinés, avec le validateur de la base
+courante. L'auteur GitHub Actions et le corps de la revue seuls sont
+insuffisants.
 
 Avant activation, vérifier sur une branche de validation qu'un succès homonyme
 d'une autre identité laisse la fusion bloquée et que le succès de l'App la
-débloque après l'approbation. Vérifier également la relance du bot, le retrait
+débloque après l'approbation. Vérifier aussi qu'une revue homonyme d'un autre
+workflow ne permet pas de publier le succès de l'App. Vérifier la relance du bot, le retrait
 du succès si la preuve change ou si l'approbation est annulée, et le blocage
 quand la tête ou la base avance. Voir les
 [règles GitHub de statut requis](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).

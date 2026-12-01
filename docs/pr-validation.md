@@ -228,9 +228,10 @@ fusion exige, sur le commit final :
 2. toutes les validations CI obligatoires vertes ;
 3. les conversations de PR résolues ;
 4. une approbation automatisée GitHub Actions liée à l'empreinte de la preuve
-   sur ce commit. Le mainteneur unique ne peut pas approuver sa propre PR.
-   Le seuil d'approbations de GitHub est donc de zéro ; l'approbation du bot
-   reste une condition de fusion.
+   sur ce commit. Lors de la reprise de PON-1, Thomas a choisi un circuit
+   sans approbation humaine dans ce dépôt à mainteneur unique. La protection
+   vérifiée impose un seuil de zéro approbation. La procédure exige
+   l'approbation du bot avant la fusion.
 
 Décision utilisateur du 27 novembre 2026 : un bot GitHub Actions peut fournir
 l'approbation formelle après les quatre profils indépendants et la CI. Il ne
