@@ -15,7 +15,8 @@ noms anglais des étages : Unit, Widget, Data, Flow, Device E2E, Golden.
 | Intégration (`test/integration`) | 24 fichiers, mais seulement base Drift + repositories | Aucun test qui lance **l'app entière** et enchaîne plusieurs écrans |
 | E2E sur appareil (`patrol_test`) | 13 fichiers, **0 qui tourne** depuis le 27/11 | Tout : dépend de comptes Supabase, hors périmètre V1 |
 
-Couverture : 78,7 % au total, **89,3 % hors code généré** (`*.g.dart`, tables Drift). Plancher CI : 47,5 %.
+Couverture au départ : 78,7 % au total, 89,3 % hors `*.g.dart` et tables Drift (audit). Plancher CI : 47,5 %.
+Le lot 1 n'exclut finalement que `*.g.dart` et `*.freezed.dart` : les tables Drift sont écrites à la main, elles restent comptées. Mesure du lot 1 : **88,5 %**.
 
 ## La pyramide, formalisée
 
@@ -43,7 +44,7 @@ Règles simples :
 
 ## Ce que veut dire « 90 % »
 
-Je propose de viser **90 % hors code généré**. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré, et on est déjà à 89,3 %.
+Je propose de viser **90 % hors code généré**. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré, et on est déjà à 88,5 %.
 
 ## Les paliers du plancher CI
 
@@ -51,7 +52,7 @@ Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge 
 
 | Après lot | Plancher visé |
 |---|---|
-| 1 | ~88,5 % (hors généré) |
+| 1 | **88 %** (fait : mesuré 88,5 % hors `*.g.dart` et `*.freezed.dart`) |
 | 2 | ~89,5 % |
 | 3 | **90 %** |
 | 4, 5 et 6 | 90 % maintenu (les goldens ne bougent pas la couverture) |
@@ -67,7 +68,7 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 
 ### Lot 1 — Plancher CI honnête
 - **But** : que la CI mesure le bon chiffre et bloque une vraie baisse.
-- **Fichiers** : `.github/workflows/test.yml`, `tool/check-coverage.ps1` (exclure `*.g.dart`, `*.freezed.dart`, `lib/data/**/tables/`), retirer la référence au roadmap disparu.
+- **Fichiers** : `.github/workflows/test.yml`, `tool/check-coverage.ps1` (exclure `*.g.dart` et `*.freezed.dart` ; les tables Drift, écrites à la main, restent comptées), un seul script pour les deux workflows, retirer les références au roadmap disparu.
 - **Fin** : CI verte, le résumé CI affiche la couverture hors généré, plancher ~88,5 %.
 
 ### Lot 2 — Tests V1 manquants (unitaires et widget)

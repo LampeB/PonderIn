@@ -75,7 +75,7 @@ node inject_audio.js corpus/noise_babble.wav 0.5   # optional gain arg
   vary slightly run-to-run. Treat this as a lab, not a deterministic CI
   gate — if it ever goes to CI, use pass-rates over N runs in a separate,
   non-gating workflow (emulator audio has a history of destabilizing our
-  E2E; see docs/test-coverage-roadmap.md).
+  E2E).
 - It tests Google's engine, not Samsung's (the S22 default). Pipeline
   logic generalizes; engine quirks may not. Field evidence comes from the
   on-device STT log: `adb pull /sdcard/Android/data/com.vocabkr.vocab_kr.debug/files/stt_logs`.

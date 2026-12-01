@@ -5,8 +5,7 @@ import 'helpers/test_helpers.dart';
 // The Écrire (typing) half of the quiz suite — split from quiz_test.dart so no
 // single patrol invocation runs more than ~6 tests: each per-test app spawn has
 // a small chance of dying silently on the CI emulator, and shorter suites make
-// a clean attempt (and cheap retries) far more likely. See
-// docs/test-coverage-roadmap.md "umbrella run-level flakiness".
+// a clean attempt (and cheap retries) far more likely.
 
 const _list = 'E2E Quiz Test List';
 const _fr = 'Bonjour';
