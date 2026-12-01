@@ -51,8 +51,11 @@ def evidence_body(payload):
     return f"Deliverable\n\n{approval.EVIDENCE_MARKER}\n{payload}\n-->\n"
 
 
-def actions_review(head=HEAD, state="APPROVED"):
+def actions_review(head=HEAD, state="APPROVED", description=None):
+    if description is None:
+        description = approval.evidence_description(clean_evidence())
     return {
+        "body": f"Evidence: `{description}`.",
         "commit_id": head,
         "state": state,
         "user": {"login": approval.ACTIONS_BOT, "type": "Bot"},
@@ -141,8 +144,8 @@ class FakeGitHub(approval.GitHub):
 
 
 class ApprovalTest(unittest.TestCase):
-    def approve(self, api):
-        return approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
+    def approve(self, api, validator=BASE):
+        return approval.approve(api, REPOSITORY, OWNER, PULL, HEAD, validator)
 
     def assert_refused(self, api, message):
         with self.assertRaisesRegex(approval.ApprovalError, message):
@@ -158,6 +161,9 @@ class ApprovalTest(unittest.TestCase):
         self.assertEqual(body["commit_id"], HEAD)
         self.assertEqual(body["event"], "APPROVE")
         self.assertIn(api.latest_status["description"], body["body"])
+        self.assertIn("Codex and Claude review protocol", body["body"])
+        self.assertIn("the owner attests to the reviewer engines", body["body"])
+        self.assertNotIn("two consecutive clean rounds", body["body"])
         self.assertEqual(api.requests[-2:], [PULL_PATH, REVIEWS_PATH])
 
     def test_approves_consecutive_iterations_one_and_two_of_cycle_two(self):
@@ -189,6 +195,9 @@ class ApprovalTest(unittest.TestCase):
     def test_deduplicates_only_undismissed_actions_approval_for_head(self):
         cases = (
             (actions_review(), False),
+            (actions_review(description="light-v1:" + "0" * 64), True),
+            (actions_review(description="reviews-v2:" + "0" * 64), True),
+            ({**actions_review(), "body": None}, True),
             (actions_review(OLD), True),
             (actions_review(state="DISMISSED"), True),
             ({**actions_review(), "user": {"login": OWNER, "type": "User"}}, True),
@@ -200,6 +209,31 @@ class ApprovalTest(unittest.TestCase):
                 api.responses[paged(REVIEWS_PATH, 2)] = [([review], False)]
                 self.assertEqual(self.approve(api), submits)
                 self.assertEqual(len(api.posts), int(submits))
+
+    def test_withdrawn_light_review_evidence_is_refused(self):
+        # The evidence the withdrawn light path accepted, with its matching
+        # owner status and green checks, must never approve again.
+        evidence = {
+            "head_sha": HEAD,
+            "base_sha": BASE,
+            "reviewer": {
+                "profile": "pr_product_contract_reviewer",
+                "instance_id": "light-instance",
+                "verdict": "PROPRE",
+                "bloquant": 0,
+                "important": 0,
+            },
+        }
+        api = FakeGitHub()
+        api.pull["body"] = f"<!-- ponderin-light-review\n{json.dumps(evidence)}\n-->\n"
+        api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
+        self.assert_refused(api, "Expected exactly one review evidence marker")
+
+    def test_validator_older_than_main_is_refused(self):
+        api = FakeGitHub()
+        with self.assertRaisesRegex(approval.ApprovalError, "not the current main tip"):
+            self.approve(api, validator=OLD)
+        self.assertEqual(api.posts, [])
 
     def test_rejects_closed_draft_fork_wrong_ref_head_and_base(self):
         for field, value, reason in (
@@ -488,8 +522,11 @@ class ApprovalTest(unittest.TestCase):
             "GITHUB_REPOSITORY_OWNER": OWNER,
             "APPROVAL_PULL_NUMBER": str(PULL),
             "APPROVAL_EXPECTED_HEAD": HEAD,
+            "APPROVAL_VALIDATOR_SHA": BASE,
         }
         for change in (
+            {"APPROVAL_VALIDATOR_SHA": ""},
+            {"APPROVAL_VALIDATOR_SHA": BASE[:39]},
             {"GITHUB_TOKEN": ""},
             {"GITHUB_REPOSITORY": "../path"},
             {"GITHUB_REPOSITORY_OWNER": "other-owner"},
@@ -534,12 +571,12 @@ class IntegrationExceptionTest(unittest.TestCase):
 
     def assert_refused(self, api):
         with self.assertRaises(approval.ApprovalError):
-            approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
+            approval.approve(api, REPOSITORY, OWNER, PULL, HEAD, approval.INTEGRATION_BASE)
         self.assertEqual(api.posts, [])
 
     def test_authorized_exception_approves_without_claiming_clean_reviews(self):
         api = self.api()
-        self.assertTrue(approval.approve(api, REPOSITORY, OWNER, PULL, HEAD))
+        self.assertTrue(approval.approve(api, REPOSITORY, OWNER, PULL, HEAD, approval.INTEGRATION_BASE))
         body = api.posts[0][1]
         self.assertEqual(body["commit_id"], HEAD)
         self.assertIn("zero clean rounds", body["body"])
@@ -563,7 +600,7 @@ class IntegrationExceptionTest(unittest.TestCase):
         api.pull["number"] = 3
         api.responses["/pulls/3"] = [(api.pull, False)]
         with self.assertRaises(approval.ApprovalError):
-            approval.approve(api, REPOSITORY, OWNER, 3, HEAD)
+            approval.approve(api, REPOSITORY, OWNER, 3, HEAD, approval.INTEGRATION_BASE)
         self.assertEqual(api.posts, [])
         for branch in ("head", "base"):
             api = self.api()
@@ -616,235 +653,6 @@ class IntegrationExceptionTest(unittest.TestCase):
         changed["body"] = changed["body"].replace('"clean_rounds": 0', '"clean_rounds": 2')
         api.responses[PULL_PATH] = [(api.pull, False), (changed, False)]
         self.assert_refused(api)
-
-
-def light_evidence():
-    return {
-        "head_sha": HEAD,
-        "base_sha": BASE,
-        "reviewer": {
-            "profile": "pr_correctness_tests_reviewer",
-            "instance_id": "light:1",
-            "verdict": "PROPRE",
-            "bloquant": 0,
-            "important": 0,
-        },
-    }
-
-
-FILES_PATH = f"/pulls/{PULL}/files"
-
-
-class LightPathTest(unittest.TestCase):
-    def api(self, files=None, evidence=None):
-        explicit = evidence is not None
-        evidence = light_evidence() if evidence is None else evidence
-        api = FakeGitHub()
-        api.pull["body"] = f"Cleanup\n\n{approval.LIGHT_MARKER}\n{json.dumps(evidence)}\n-->\n"
-        api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
-        if files is None:
-            files = [
-                {"filename": "docs/README.md", "status": "modified"},
-                {"filename": "PROJECT_STATUS.md", "status": "modified"},
-                {"filename": "docs/design/mockups/canvas/Amis.dc.html", "status": "removed"},
-                {"filename": "lib/presentation/widgets/mastery_bar.dart", "status": "removed"},
-                {"filename": "test/unit/old_test.dart", "status": "removed"},
-                {"filename": "docs/archive/review.md", "status": "renamed",
-                 "previous_filename": "docs/reviews/review.md"},
-            ]
-        if not explicit and not any(approval.is_light_deletion(entry) for entry in files):
-            evidence["reviewer"]["profile"] = "pr_product_contract_reviewer"
-            api.pull["body"] = f"Cleanup\n\n{approval.LIGHT_MARKER}\n{json.dumps(evidence)}\n-->\n"
-            api.latest_status["description"] = approval.evidence_description(evidence, "light-v1:")
-        api.pull["changed_files"] = len(files)
-        api.responses[paged(FILES_PATH, 1)] = [(files, False)]
-        return api
-
-    def approve(self, api):
-        return approval.approve(api, REPOSITORY, OWNER, PULL, HEAD)
-
-    def assert_refused(self, api, message=""):
-        with self.assertRaisesRegex(approval.ApprovalError, message):
-            self.approve(api)
-        self.assertEqual(api.posts, [])
-
-    def test_docs_and_pure_deletions_are_approved_with_light_attestation(self):
-        api = self.api()
-        self.assertTrue(self.approve(api))
-        body = api.posts[0][1]["body"]
-        self.assertIn("light-v1:", body)
-        self.assertIn("No four-reviewer convergence is claimed", body)
-
-    def test_code_config_and_governance_changes_are_refused(self):
-        for entry in (
-            {"filename": "lib/main.dart", "status": "modified"},
-            {"filename": "lib/new.dart", "status": "added"},
-            {"filename": "pubspec.yaml", "status": "modified"},
-            {"filename": ".github/workflows/test.yml", "status": "removed"},
-            {"filename": "tool/approve_validated_pr.py", "status": "removed"},
-            {"filename": "supabase/migrations/001_initial_schema.sql", "status": "removed"},
-            {"filename": "assets/seed/vocab/a.json", "status": "removed"},
-            {"filename": "AGENTS.md", "status": "modified"},
-            {"filename": "docs/pr-validation.md", "status": "modified"},
-            {"filename": "docs/decisions/2026-11-29-x.md", "status": "added"},
-            {"filename": ".agents/skills/pr-validation/SKILL.md", "status": "modified"},
-            {"filename": "docs/../lib/main.dart", "status": "modified"},
-            {"filename": "docs/a.md", "status": "renamed", "previous_filename": "lib/a.dart"},
-            {"filename": "docs/a.md", "status": "changed"},
-            {"filename": "docs/a.md", "status": "copied", "previous_filename": "docs/b.md"},
-            {"filename": "CLAUDE.md", "status": "added"},
-            {"filename": "AGENTS.override.md", "status": "added"},
-            {"filename": "agents.md", "status": "modified"},
-            {"filename": "docs/AGENTS.md", "status": "added"},
-            {"filename": "docs/design/CLAUDE.md", "status": "added"},
-            {"filename": "GEMINI.md", "status": "added"},
-            {"filename": "CONTRIBUTING.md", "status": "added"},
-            {"filename": "docs/Decisions/x.md", "status": "added"},
-            {"filename": "docs/PR-validation.md", "status": "modified"},
-            {"filename": "docs/decisions/old.md", "status": "removed"},
-            {"filename": "docs/archive/x.md", "status": "renamed",
-             "previous_filename": "docs/decisions/x.md"},
-            {"filename": "docs/x.html", "status": "added"},
-            {"filename": "docs/diagram.svg", "status": "modified"},
-            {"filename": "docs/tool.py", "status": "added"},
-            {"filename": "docs/_config.yml", "status": "added"},
-            {"filename": "docs/_layouts/a.md", "status": "added"},
-            {"filename": "docs/CODEOWNERS", "status": "added"},
-            {"filename": "docs/CNAME", "status": "removed"},
-            {"filename": "docs/.nojekyll", "status": "removed"},
-            {"filename": "/docs/a.md", "status": "modified"},
-            {"filename": "docs\\a.md", "status": "modified"},
-            {"filename": "docs/./a.md", "status": "modified"},
-            {"filename": "packages/ponderin_whisper/lib/a.dart", "status": "removed"},
-            {"filename": "Lib/a.dart", "status": "modified"},
-            {"filename": "docs/runbooks/e2e-account.md", "status": "modified"},
-            {"filename": "docs/Runbooks/new.md", "status": "added"},
-            {"filename": "patrol_test/daily_path_test.dart", "status": "removed"},
-            {"filename": "test/seed/seed_catalog_validity_test.dart", "status": "removed"},
-            {"filename": "Test/Seed/x_test.dart", "status": "removed"},
-            {"filename": "test/unit/grammar/latin_grammar_test.dart", "status": "removed"},
-            {"filename": "test/integration/seed_starter_lists_test.dart", "status": "removed"},
-            {"filename": "test/fixtures/starter_catalog_purge.json", "status": "removed"},
-            {"filename": "test/helpers/pump_screen.dart", "status": "removed"},
-            {"filename": "test/AGENTS.md", "status": "removed"},
-            {"filename": "lib/.gitattributes", "status": "removed"},
-            {"filename": "test/_helper.dart", "status": "removed"},
-            {"filename": "docs/nightly-e2e.md", "status": "modified"},
-            {"filename": "TE\u017fTS.md", "status": "modified"},
-            {"filename": "te\u017ft/x.dart", "status": "removed"},
-            {"filename": "docs/x.md", "status": "renamed", "previous_filename": "docs/x.html"},
-        ):
-            with self.subTest(entry=entry):
-                self.assert_refused(self.api(files=[entry]), "light path|renamed from outside")
-
-    def test_profile_must_match_the_file_list(self):
-        docs_only = [{"filename": "docs/README.md", "status": "modified"}]
-        with_deletion = docs_only + [{"filename": "test/old_test.dart", "status": "removed"}]
-        for files, profile, approved in (
-            (docs_only, "pr_product_contract_reviewer", True),
-            (docs_only, "pr_correctness_tests_reviewer", False),
-            (docs_only, "pr_code_quality_reviewer", False),
-            (with_deletion, "pr_correctness_tests_reviewer", True),
-            (with_deletion, "pr_product_contract_reviewer", False),
-            (with_deletion, "pr_security_delivery_reviewer", False),
-        ):
-            with self.subTest(profile=profile, deletion=len(files) > 1):
-                evidence = light_evidence()
-                evidence["reviewer"]["profile"] = profile
-                api = self.api(files=files, evidence=evidence)
-                if approved:
-                    self.assertTrue(self.approve(api))
-                else:
-                    self.assert_refused(api, f"must come from")
-
-    def test_active_docs_formats_may_only_be_removed(self):
-        for path in ("docs/x.html", "docs/diagram.svg", "docs/design/mockups/canvas/build_flow.py"):
-            with self.subTest(path=path):
-                self.assertTrue(self.approve(self.api(files=[{"filename": path, "status": "removed"}])))
-
-    def test_paginated_file_list_is_checked_on_every_page(self):
-        first = [{"filename": f"docs/page-{index}.md", "status": "modified"} for index in range(100)]
-        for second, approved in (
-            ([{"filename": "test/old_test.dart", "status": "removed"}], True),
-            ([{"filename": "lib/main.dart", "status": "modified"}], False),
-        ):
-            with self.subTest(approved=approved):
-                api = self.api(files=first, evidence=light_evidence())
-                api.pull["changed_files"] = 101
-                api.responses[paged(FILES_PATH, 1)] = [(first, True)]
-                api.responses[paged(FILES_PATH, 2)] = [(second, False)]
-                if approved:
-                    self.assertTrue(self.approve(api))
-                else:
-                    self.assert_refused(api, "outside the light path")
-
-    def test_head_moving_during_file_listing_is_refused(self):
-        api = self.api()
-        moved = copy.deepcopy(api.pull)
-        moved["head"]["sha"] = OLD
-        api.responses[PULL_PATH] = [(api.pull, False), (moved, False)]
-        self.assert_refused(api, "changed while the light path")
-        api = self.api()
-        grown = copy.deepcopy(api.pull)
-        grown["changed_files"] += 1
-        api.responses[PULL_PATH] = [(api.pull, False), (grown, False)]
-        self.assert_refused(api, "changed while the light path")
-
-    def test_incomplete_or_empty_file_list_is_refused(self):
-        api = self.api()
-        api.pull["changed_files"] += 1
-        self.assert_refused(api, "incomplete")
-        api = self.api(files=[])
-        self.assert_refused(api, "between 1 and 3000")
-        for value in (3001, True, "6", None):
-            with self.subTest(changed_files=value):
-                api = self.api()
-                api.pull["changed_files"] = value
-                self.assert_refused(api, "between 1 and 3000")
-
-    def test_evidence_must_be_clean_bound_and_unique(self):
-        for change in ("verdict", "important", "head", "base", "extra", "empty-id",
-                       "profile", "list-profile", "no-profile", "empty-text"):
-            with self.subTest(change=change):
-                evidence = light_evidence()
-                if change == "verdict":
-                    evidence["reviewer"]["verdict"] = "BLOQUÉ"
-                elif change == "important":
-                    evidence["reviewer"]["important"] = 1
-                elif change == "head":
-                    evidence["head_sha"] = OLD
-                elif change == "base":
-                    evidence["base_sha"] = OLD
-                elif change == "extra":
-                    evidence["scope"] = "docs"
-                elif change == "profile":
-                    evidence["reviewer"]["profile"] = "someone"
-                elif change == "list-profile":
-                    evidence["reviewer"]["profile"] = []
-                elif change == "no-profile":
-                    del evidence["reviewer"]["profile"]
-                elif change == "empty-text":
-                    evidence["reviewer"]["report_text"] = " "
-                else:
-                    evidence["reviewer"]["instance_id"] = " "
-                self.assert_refused(self.api(evidence=evidence))
-        api = self.api()
-        api.pull["body"] += f"\n{approval.EVIDENCE_MARKER}\n{{}}\n-->"
-        self.assert_refused(api, "unexpected fields")
-        api = self.api()
-        api.pull["body"] += f"\n{approval.INTEGRATION_MARKER}\n{{}}\n-->"
-        self.assert_refused(api, "no integration exception")
-
-    def test_light_path_still_requires_owner_status_and_checks(self):
-        api = self.api()
-        api.latest_status["description"] = approval.evidence_description(light_evidence())
-        self.assert_refused(api, "does not attest")
-        api = self.api()
-        api.latest_status["creator"]["login"] = "other"
-        self.assert_refused(api, "not from the repository owner")
-        api = self.api()
-        api.check_runs[0]["conclusion"] = "failure"
-        self.assert_refused(api, "no successful latest check run")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,108 @@
+---
+status: accepted
+date: 2026-11-30
+owners:
+  - Thomas
+supersedes:
+  - 2026-11-29-light-review-path.md
+---
+
+# Décision — retrait du chemin léger de revue
+
+## Contexte
+
+Le chemin léger du 29 novembre permettait une relecture unique pour une PR de
+documentation ou de suppression pure. Thomas le voulait **temporaire**, pour le
+nettoyage avant la V1. Il est arrivé sur `main` avec la PR nº 9 sans aucune date
+de fin : le bot l'acceptait pour toute PR éligible.
+
+## Décision
+
+Le chemin léger est retiré dès maintenant. Toute PR suit la boucle générale :
+huit verdicts propres (les quatre profils sur Codex et sur Claude), sauf
+contre-indication explicite de Thomas, consignée par une nouvelle décision.
+L'exception propre à la PR nº 2 reste régie par sa décision.
+
+## Conséquences
+
+- `tool/approve_validated_pr.py` ne connaît plus la preuve
+  `ponderin-light-review` ni l'attestation `light-v1:` : elles ne peuvent plus
+  autoriser une approbation, et un test le vérifie.
+- Le nouveau script compare son SHA à la tête de `main` au début de la
+  validation et revérifie la tête avant de publier une approbation. Il ne
+  réutilise qu'une approbation Actions liée au même SHA et à l'empreinte de la
+  preuve courante. Une relance antérieure charge son propre script.
+- La consigne de classer Important toute modification d'instructions sur les
+  secrets, les fichiers d'environnement, les identifiants ou le build de release
+  était propre au relecteur unique, qui couvrait seul tous les sujets. Dans la
+  boucle générale, le profil `pr_security_delivery_reviewer` couvre les secrets,
+  les permissions, le build et la livraison, avec la sévérité que justifie le
+  risque.
+- La spécification, le skill `pr-validation` et les deux profils de relecteurs
+  concernés ne décrivent plus ce chemin.
+- Les règles des 22 et 28 novembre que cette décision de chemin léger
+  remplaçait en partie s'appliquent de nouveau à toutes les PR, telles que
+  complétées par la
+  [relecture Codex et Claude](2026-11-30-codex-and-claude-review.md). La mention
+  de cette dernière selon laquelle la PR nº 9 n'était pas fusionnée décrit
+  l'état au moment de sa rédaction.
+- Pour le réintroduire, il faudra une nouvelle décision, qui traite aussi les
+  suppressions de code utilisé par les suites E2E, que la CI de PR ne lance pas,
+  et la liste des documents de référence protégés.
+
+## Vérification de transition pour PON-1
+
+Inventaire contrôlé via l'API GitHub sur `main` à
+`193a77dfd45146a0dd838b22e708c3ce52def616`. À actualiser juste avant la
+bascule, puis consigner la date et les résultats dans la PR de remplacement.
+
+- Les PR ouvertes vers `main` étaient les nº 4, 32 et 33. Leur description ne
+  portait aucun marqueur de preuve reconnu. Aucune revue GitHub ni aucun
+  statut de commit n'était présent sur leurs têtes. Les deux SHA de la
+  PR nº 33 ont été contrôlés pour les statuts.
+- Le [lancement 46324868222](https://github.com/LampeB/PonderIn/actions/runs/46324868222)
+  visait la PR nº 22 à `6f78d11f0310ec10adeb3de69d30c82e53929101`.
+  Le [lancement 46327378748](https://github.com/LampeB/PonderIn/actions/runs/46327378748)
+  visait la PR nº 20 à `d8de7509c7bae173f88434c88e096421e63b75f5`.
+  Les deux PR sont fusionnées. Pour chacune, le statut réussi `reviews-v2:`
+  et l'approbation Actions portent la même empreinte.
+- Le [bootstrap 46167058677](https://github.com/LampeB/PonderIn/actions/runs/46167058677)
+  visait la PR nº 2 à `45115d9e85842c6c5d2454cffced2bf5a524bf82`. Elle
+  est fusionnée, son statut réussi `integration-v1:` et son approbation
+  concordent et son ref de bootstrap a été supprimé.
+- Pour ces trois relances historiques, le contrôle d'ouverture de la PR du
+  script d'origine reste applicable. Le nouveau garde est exécuté seulement
+  lorsque le nouveau script est chargé. Les anciens statuts et approbations
+  restent dans l'historique GitHub.
+
+## Protection de main et approbation automatisée
+
+Thomas a confirmé pour PON-1 que le mainteneur unique ne peut pas approuver sa
+propre PR. Le seuil GitHub reste à zéro. La fusion exige la revue Codex et
+Claude, la CI, l'attestation de convergence et l'approbation automatisée sur la
+tête courante. Pour cette PR de remplacement, le ticket exige deux passes
+complètes, soit seize verdicts sur la même tête, conservés dans le registre de
+revue. Le format `reviews-v2:` du bot vérifie huit rapports et l'attestation
+du propriétaire.
+
+Le ruleset actif `28388365` exige le contexte `PR / Independent agent reviews`
+avec `integration_id: null`. GitHub accepte donc ce contexte de toute source
+autorisée à écrire des statuts. Le seuil d'approbations n'oblige pas GitHub à
+attendre la revue du bot.
+
+Modification distante proposée, à valider avant application : remplacer
+seulement l'`integration_id` de ce contexte par l'identifiant d'une GitHub App
+dédiée. Cette App doit publier le succès uniquement après vérification de la
+preuve, de la CI et de l'approbation Actions correspondante, sur le même SHA et
+la base courante. Héberger l'identité de publication hors de la portée des
+workflows de PR. Le seuil d'approbations, les autres checks et les protections
+existantes restent ceux de la décision. Avant activation sur `main`, vérifier
+sur une branche de validation qu'un succès homonyme d'une autre identité
+laisse la fusion bloquée et que le succès de l'App dédiée débloque la règle
+après l'approbation. Voir les
+[règles GitHub de statut requis](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
+
+## Références
+
+- [Validation des pull requests](../pr-validation.md)
+- [Décision remplacée](2026-11-29-light-review-path.md)

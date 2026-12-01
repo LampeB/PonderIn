@@ -11,11 +11,6 @@ Son cycle 2 est clos après dix passes sans convergence. Les constats importants
 connus sont corrigés ; CI, conversations résolues, approbation et protection
 restent exigées. Les futures PR suivent les règles générales ci-dessous.
 
-**Chemin léger décidé le 29 novembre :** une PR dont chaque fichier est de la
-documentation hors gouvernance ou une suppression pure sous `lib/`, `test/` ou
-`test_data/` demande une seule relecture propre ; voir [Chemin léger](#chemin-léger) et la
-[décision](decisions/2026-11-29-light-review-path.md).
-
 ## Les quatre relecteurs
 
 Chaque relecteur est lancé sur le diff entre la branche de la PR et `main`.
@@ -229,12 +224,13 @@ La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
 1. pour chacun des quatre relecteurs, un verdict propre sur Codex et un sur
-   Claude, sur le même commit (voir « Revue Codex et Claude »), ou, pour une PR
-   éligible au [chemin léger](#chemin-léger), un verdict propre du relecteur
-   unique attesté `light-v1:` ;
+   Claude, sur le même commit (voir « Revue Codex et Claude ») ;
 2. toutes les validations CI obligatoires vertes ;
 3. les conversations de PR résolues ;
-4. une approbation GitHub admissible exigée par la protection de branche.
+4. une approbation automatisée GitHub Actions liée à l'empreinte de la preuve
+   sur ce commit. Le mainteneur unique ne peut pas approuver sa propre PR.
+   Le seuil d'approbations de GitHub est donc de zéro ; l'approbation du bot
+   reste une condition de fusion.
 
 Décision utilisateur du 27 novembre 2026 : un bot GitHub Actions peut fournir
 l'approbation formelle après les quatre profils indépendants et la CI. Il ne
@@ -248,8 +244,7 @@ annulées au push ; le bot ne fusionne pas et ne modifie pas le code.
 L'orchestrateur publie le statut requis `PR / Independent agent reviews` sur
 le SHA de tête courant. Il reste `pending` pendant les revues/corrections et
 ne passe à `success` qu'après les huit verdicts propres (quatre profils sur
-Codex et sur Claude) sur ce même SHA, ou après le verdict propre du relecteur
-unique pour une PR éligible au chemin léger. Les compteurs et rapports sont
+Codex et sur Claude) sur ce même SHA. Les compteurs et rapports sont
 consignés dans la PR.
 Tout nouveau SHA repart en attente. Ce statut s'ajoute aux huit checks CI :
 une CI verte et une approbation externe seules ne satisfont pas la convergence.
@@ -303,71 +298,34 @@ du bot restent obligatoires.
 
 Le workflow manuel [d'approbation](../.github/workflows/approve-validated-pr.yml)
 s'exécute sur `main` à la demande du propriétaire et charge le script de ce
-même commit.
+même commit. Les exécutions qui chargent le nouveau script refusent un SHA de
+validateur différent de la tête de `main`, puis revérifient cette tête avant
+l'approbation. Une relance qui précède le déploiement du nouveau script recharge
+son ancien YAML et son ancien Python. Le nouvel examen du SHA ne s'y applique
+donc pas. Le bot réutilise une approbation Actions du même commit uniquement
+si elle porte l'empreinte de la preuve courante. Il ne révoque pas les anciennes
+approbations ni les statuts déjà publiés.
 
-### Chemin léger
+Le ruleset actif de `main` exige le contexte `PR / Independent agent reviews`
+mais son origine est actuellement libre (`integration_id: null`). Un compte
+qui peut écrire des statuts peut satisfaire ce contexte sans approbation du
+bot. Le contrôle par le bot de l'auteur et de l'empreinte du statut encadre
+son approbation ; il ne rend pas cette approbation obligatoire pour GitHub.
+Le [registre de transition](decisions/2026-11-30-remove-light-review-path.md)
+décrit le verrou proposé et les vérifications préalables à son activation.
 
-Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
+Seule la boucle générale ouvre une approbation, hors exception propre à la PR
+nº 2. Le chemin léger est retiré ; toute dérogation demande une
+contre-indication explicite de Thomas, consignée par une nouvelle décision (voir
+le [retrait du chemin léger](decisions/2026-11-30-remove-light-review-path.md)).
 
-- de la documentation : `README.md`, `PROJECT_STATUS.md` ou `TESTS.md` à la
-  racine, ou un fichier sous `docs/`. Ajout, modification ou renommage sous
-  `docs/` : seulement `.md`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp` ; les
-  autres formats (HTML, SVG, scripts) seulement en suppression. Un renommage
-  doit partir et arriver dans ce périmètre ;
-- ou une suppression pure (`removed`) sous `lib/`, `test/` ou `test_data/`.
-  `patrol_test/` en est exclu : ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR. Sont aussi exclus les tests de la barrière de validité des contenus seedés (`test/seed/`,
-  `test/unit/grammar/`, `test/integration/seed_starter_lists_test.dart`, voir le
-  skill seed-content), `test/fixtures/` et `test/helpers/`.
+### Première activation (historique)
 
-Sont toujours exclus, y compris en suppression et sans tenir compte de la
-casse : `docs/decisions/`, `docs/runbooks/` et `docs/nightly-e2e.md`
-(procédures de secrets et de déploiement), ce document, tout chemin non ASCII, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
-(instructions d'agents) à n'importe quel niveau, `CODEOWNERS`, `CNAME` et tout
-chemin dont un segment commence par `_` ou `.`.
-
-Tout autre fichier rend la PR inéligible : elle suit alors la boucle générale.
-Le bot recalcule ce périmètre à partir de `/pulls/{n}/files`, exige que la
-liste soit complète (`changed_files`) et que la tête de PR n'ait pas bougé
-pendant la lecture ; la PR ne déclare pas son éligibilité.
-
-Un relecteur indépendant, lancé sur le commit final, rend un rapport au format
-habituel : `pr_product_contract_reviewer` si la PR ne contient que de la
-documentation, `pr_correctness_tests_reviewer` dès qu'elle supprime un fichier
-sous `lib/`, `test/` ou `test_data/`. Dans ce second cas, il
-vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
-que le comportement couvert a disparu ou reste couvert ailleurs. Dans les deux
-cas, le relecteur rend un Important si un document que les profils ou les skills
-citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
-`README.md`, `docs/README.md`, `docs/tests/writing-tests.md`,
-`docs/seed-content-authoring.md`, `docs/content-roadmap.md`) change une règle
-au lieu de mettre à jour un fait. Le garde de documentation de la CI ne relit
-que les Markdown modifiés : le relecteur cherche donc dans tout le dépôt
-(`git grep`), gouvernance comprise, les liens et chemins cités qui visent
-chaque fichier supprimé ou renommé, et rend un Important s'il en reste. Une
-référence dans un document exclu du chemin léger se corrige d'abord par une
-PR au sas général. Le corps de PR
-contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
-autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
-`reviewer`, ce dernier avec `profile` (le profil imposé ci-dessus ; le bot
-refuse tout autre profil pour cette liste de fichiers), `instance_id`,
-`verdict` (`PROPRE`), `bloquant` (0), `important` (0) et éventuellement
-`report_text`. Le propriétaire publie le statut
-requis avec la description `light-v1:` suivie du même SHA-256 canonique.
-
-Les huit checks CI, les conversations résolues, les contrôles de propriétaire,
-de SHA et de provenance restent identiques. Un constat Bloquant ou Important
-est corrigé, puis une nouvelle relecture vierge est lancée sur le nouveau
-commit. Le plafond de vingt relectures par cycle et l'arrêt pour décision
-humaine s'appliquent ; chaque relecture non propre est citée dans le corps de
-PR, hors du commentaire de preuve ; le bot ne vérifie pas ce plafond, qui
-repose sur l'attestation du propriétaire. Le relecteur lit `AGENTS.md`,
-`PROJECT_STATUS.md` et les documents de référence dans leur version de base
-(`origin/main`), et rend un Important pour toute modification d'instructions
-sur les secrets, les fichiers d'environnement, les identifiants ou le build
-de release, quel que soit le fichier.
-
-### Première activation
+Cette procédure a servi à la seule intégration de la PR nº 2, le 28 novembre.
+Le [journal de lancement](https://github.com/LampeB/PonderIn/actions/runs/46167058677)
+identifie le commit d'exploitation et l'approbation. Pour les PR actuelles,
+lancer le workflow permanent sur `main` après validation du SHA final. La
+branche temporaire de première activation a été supprimée.
 
 Avant la première fusion, le workflow permanent et son script revu sont absents
 de `main`. Ce workflow exige `refs/heads/main` et charge le script de son propre
@@ -530,4 +488,5 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
+- [Retrait du chemin léger](decisions/2026-11-30-remove-light-review-path.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)

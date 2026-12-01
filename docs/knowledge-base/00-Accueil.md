@@ -35,7 +35,7 @@ Obsidian.
 - [Pédagogie et contenu](03-pedagogie-et-contenu.md)
 - [Qualité et livraison](04-qualite-et-livraison.md)
 - [Exception de rattrapage de main et audits séparés](../decisions/2026-11-28-main-integration-exception.md)
-- [Chemin léger pour les PR de documentation et de suppression](../decisions/2026-11-29-light-review-path.md)
+- [Retrait du chemin léger de revue](../decisions/2026-11-30-remove-light-review-path.md)
 - [Périmètre de contenu V1 : six directions, exercices fixes, Niveau 0](../decisions/2026-11-29-v1-content-scope.md)
 - [Mode quiz mains libres réintégré en V1](../decisions/2026-11-30-v1-hands-free-quiz.md)
 
