@@ -228,7 +228,9 @@ huit checks CI, une branche à jour, des commits signés et des conversations
 résolues ; elle interdit le force-push et la suppression. Aucune approbation
 n'est requise. Le point 1 est tenu par la session qui prépare la PR : elle
 n'ouvre la PR pour fusion (ou n'active l'auto-merge) qu'une fois la boucle
-convergée sur le commit final. Tout nouveau commit relance la boucle.
+convergée sur le commit final. Tout nouveau commit relance la boucle : la
+session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
+`main` comprise, et ne le réactive qu'après convergence sur la nouvelle tête.
 
 ### Compte rendu dans la PR
 

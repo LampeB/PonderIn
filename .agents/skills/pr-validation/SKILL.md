@@ -105,5 +105,7 @@ Once the loop has converged on the final head SHA, write the report in the PR
 body in plain text: head and base SHA, and for each profile the engine,
 iteration and verdict (or "Codex non lancé"), plus earlier Bloquants and
 Importants with their fix and the Suggestions kept for a human decision. Then
-enable auto-merge. A new commit always restarts the loop; never reuse
+enable auto-merge. A new commit always restarts the loop: disable auto-merge
+before pushing any commit, including an update from `main`, and re-enable it
+only after convergence on the new head. Never reuse
 verdicts from a prior SHA or count interrupted runs.

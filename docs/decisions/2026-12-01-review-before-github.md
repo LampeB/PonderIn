@@ -8,6 +8,7 @@ supersedes:
   - 2026-11-29-light-review-path.md
   - 2026-11-28-review-corrections-and-cycles.md # en partie : approbation admissible
   - 2026-11-30-codex-and-claude-review.md # en partie : statut pending, Codex obligatoire
+  - 2026-11-28-main-integration-exception.md # en partie : approbation des PR suivantes
 ---
 
 # Décision — revue par agents avant GitHub, CI seule sur `main`
@@ -62,7 +63,12 @@ Le 1er décembre 2026, Thomas décide :
   Thomas doit rétablir une séparation (approbation requise ou CODEOWNERS sur
   `.github/`, `tool/`, `.codex/` et `.agents/`, par exemple).
 - Les règles de la boucle (quatre profils, types de constats, passes, plafond
-  par cycle) restent celles de la spécification.
+  par cycle) restent celles de la spécification. La numérotation `2k-1`/`2k`
+  est gardée, itération Codex vide comprise, pour garder le plafond de dix
+  passes par cycle.
+- L'auto-merge est désactivé avant de pousser tout nouveau commit, mise à jour
+  depuis `main` comprise, et réactivé seulement après convergence sur la
+  nouvelle tête.
 
 ## Références
 
