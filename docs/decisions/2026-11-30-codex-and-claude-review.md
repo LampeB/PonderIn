@@ -8,6 +8,12 @@ supersedes: []
 
 # Décision — chaque PR est relue par Codex et par Claude
 
+> **Remplacée en partie** le 1er décembre 2026 par la
+> [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `pending` et le bot
+> d'approbation sont retirés, et une PR peut fusionner sur une relecture Claude
+> seule quand Codex n'est pas lancé. Le suivi « imposer le moteur dans le bot »
+> est sans objet.
+
 ## Contexte
 
 Le protocole de validation exigeait quatre relecteurs Codex et **deux verdicts
@@ -45,7 +51,7 @@ correction unique et renforcée) restent en vigueur.
 - `docs/pr-validation.md` et le skill `pr-validation` décrivent ce protocole.
 - Le bot d'approbation vérifie huit rapports sur deux itérations consécutives,
   pas le moteur : l'exigence Claude est tenue par l'orchestrateur et n'est pas
-  appliquée mécaniquement. L'imposer dans `tool/approve_validated_pr.py`, avec
+  appliquée mécaniquement. L'imposer dans `tool/approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md)), avec
   ses tests, est un suivi à décider séparément.
 - Les instances Claude ne reprennent pas le modèle indiqué dans le profil Codex ;
   leur lecture seule repose sur la consigne.

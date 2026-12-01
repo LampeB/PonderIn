@@ -9,6 +9,11 @@ supersedes:
 
 # Exception de rattrapage de main et audits séparés
 
+> **Remplacée en partie** le 1er décembre 2026 par la
+> [revue avant GitHub](2026-12-01-review-before-github.md) : la PR nº 2 est
+> fusionnée ; l'attestation integration-v1, le bot et l'approbation exigée
+> pour les PR suivantes sont retirés.
+
 ## Contexte
 
 La PR nº 2 contient presque toute l'évolution de l'application depuis main.
