@@ -127,7 +127,7 @@ Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**
 soit **10 passes** (10 commits relus). Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
 automatique et produit un rapport pour décision humaine. Seule une décision
 utilisateur peut ouvrir un nouveau cycle ; les anciens rapports et compteurs
-restent visibles. Une paire de verdicts propres appartient au même cycle et
+restent visibles. Les verdicts propres d'une passe appartiennent au même cycle et
 au même SHA. Aucun verdict d'un cycle antérieur ne remplit le nouveau compteur.
 
 Le 28 novembre 2026, après les vingt passes du premier cycle, l'utilisateur
@@ -165,8 +165,8 @@ leur traitement, les fichiers/commit corrigés, les commandes réellement
 exécutées, leurs résultats et les limites restantes. Les agents ne déclarent
 pas un constat résolu sur la seule description de leur modification. Après
 réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
-fait un commit commun et relance une passe complète (Codex et Claude, relecteurs
-vierges) sur le nouveau commit.
+fait un commit commun et relance une passe complète (sur chaque moteur lancé,
+relecteurs vierges) sur le nouveau commit.
 
 ## Revue Codex et Claude
 
@@ -175,7 +175,7 @@ Décision de Thomas du 30 novembre 2026 (voir la
 protocole général est relue par Codex et par Claude**, et l'orchestrateur
 demande explicitement la partie Claude ; elle n'est jamais implicite. Depuis
 le 1er décembre, une session Claude seule peut faire fusionner sur la partie
-Claude ([décision](decisions/2026-12-01-review-before-github.md)). La voie d'exception de la PR nº 2 reste régie par sa décision.
+Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 a été fusionnée selon sa décision d'exception.
 
 - **Une passe = huit verdicts en parallèle sur le même SHA** (quatre quand Codex
   n'est pas lancé). Les quatre profils
@@ -184,7 +184,7 @@ Claude ([décision](decisions/2026-12-01-review-before-github.md)). La voie d'ex
   instances Claude sont quatre instances vierges, chacune recevant, sans les
   reformuler, les `developer_instructions` du profil lues sur le **commit de
   base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
-  et les huit instances sont distinctes.
+  et les instances de la passe sont distinctes.
 - **Prérequis de l'orchestrateur.** La partie Claude exige une session capable de
   lancer des sous-agents Claude (une session Claude Code). Une session Codex
   n'en lance pas : elle ne peut pas obtenir seule les huit verdicts. Dans ce

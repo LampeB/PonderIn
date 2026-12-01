@@ -88,7 +88,7 @@ général.
 
 ## Conséquences
 
-- `tool/approve_validated_pr.py` accepte une preuve `ponderin-light-review`
+- `tool/approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md)) accepte une preuve `ponderin-light-review`
   attestée par un statut `light-v1:` et refuse toute PR dont un fichier sort
   du périmètre.
 - Une PR de ménage qui doit aussi modifier une ligne de code (un import, une
@@ -117,4 +117,4 @@ général.
 - [Validation des pull requests](../pr-validation.md)
 - [Convergence des revues](2026-11-22-pr-validation-convergence.md)
 - [Corrections et cycles de revue](2026-11-28-review-corrections-and-cycles.md)
-- `tool/approve_validated_pr.py`, `tool/test_approve_validated_pr.py`
+- `tool/approve_validated_pr.py`, `tool/test_approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md))

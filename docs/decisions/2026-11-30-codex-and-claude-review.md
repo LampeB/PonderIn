@@ -51,7 +51,7 @@ correction unique et renforcée) restent en vigueur.
 - `docs/pr-validation.md` et le skill `pr-validation` décrivent ce protocole.
 - Le bot d'approbation vérifie huit rapports sur deux itérations consécutives,
   pas le moteur : l'exigence Claude est tenue par l'orchestrateur et n'est pas
-  appliquée mécaniquement. L'imposer dans `tool/approve_validated_pr.py`, avec
+  appliquée mécaniquement. L'imposer dans `tool/approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md)), avec
   ses tests, est un suivi à décider séparément.
 - Les instances Claude ne reprennent pas le modèle indiqué dans le profil Codex ;
   leur lecture seule repose sur la consigne.

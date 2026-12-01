@@ -58,8 +58,9 @@ Pour vérifier une branche entière avant d'ouvrir une PR :
 powershell -NoProfile -ExecutionPolicy Bypass -File tool/check-pr-policy.ps1 -BaseRef origin/main
 ```
 
-L'accès habituel en écriture du dépôt est réservé à LampeB. Depuis le
-1er décembre, `main` n'exige aucune approbation : la CI est le seul verrou, et
+L'accès habituel en écriture du dépôt est réservé à LampeB. `main`
+n'exige aucune approbation et, depuis le 1er décembre, aucun statut de revue :
+la CI est le seul verrou, et
 une PR peut modifier cette CI. Avant d'étendre l'accès en écriture ou de
 confier un jeton à un autre compte, rétablir une séparation entre auteur et
 relecteur (approbation requise ou CODEOWNERS sur `.github/`, `tool/`,

@@ -10,7 +10,8 @@ supersedes: []
 
 > **Remplacée en partie** le 1er décembre 2026 par la
 > [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `PR / Independent agent reviews`,
-> l'approbation du bot et l'approbation GitHub exigée sont retirés.
+> et le bot d'approbation sont retirés ; la protection de `main` n'exige
+> aucune approbation.
 
 ## Contexte
 
