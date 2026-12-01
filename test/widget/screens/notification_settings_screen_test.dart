@@ -158,13 +158,11 @@ void main() {
     });
   }
 
-  // Records the current behaviour, which has two known defects listed in
-  // docs/plans/2026-11-30-test-pyramid.md ("Défauts trouvés"): the minute
-  // wraps without moving the hour, so at HH:59 the "test" lands on HH:00 and
-  // is pushed to tomorrow; and it reuses the daily reminder slot, replacing
-  // the learner's daily reminder until the settings reapply it. Fix the
-  // screen first, then tighten this test (next minute with hour rollover,
-  // separate one-off notification).
+  // Records the current behaviour, known defect M11 fixed by V1-14 (see
+  // docs/plans/2026-11-29-offline-v1.md and the "Défauts connus" section of
+  // docs/plans/2026-11-30-test-pyramid.md): the minute wraps without moving
+  // the hour, so at HH:59 the test lands tomorrow, and it reuses the
+  // repeating daily slot. Tighten this test when V1-14 lands.
   testWidgets('the test tile schedules the daily slot at the current hour and '
       'the next minute (known defects)', (tester) async {
     await pump(tester);

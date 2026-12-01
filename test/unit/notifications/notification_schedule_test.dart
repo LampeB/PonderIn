@@ -387,13 +387,16 @@ void main() {
   );
 
   group('permission request', () {
-    for (final (notify, expected) in [
-      (true, true),
-      (false, false),
-      (null, false),
+    // The exact-alarm answer is ignored: a refusal still reports a grant.
+    // Known defect M12, fixed by V1-14: tighten the last case then.
+    for (final (notify, exact, expected) in [
+      (true, true, true),
+      (false, true, false),
+      (null, true, false),
+      (true, false, true),
     ]) {
       testWidgets('Android asks for notifications then exact alarms '
-          '(notifications: $notify)', (tester) async {
+          '(notifications: $notify, exact alarms: $exact)', (tester) async {
         final calls = <String>[];
         final service = await _mockNotifications(
           tester,
@@ -403,7 +406,7 @@ void main() {
             if (call.method == 'requestNotificationsPermission') {
               return notify;
             }
-            if (call.method == 'requestExactAlarmsPermission') return true;
+            if (call.method == 'requestExactAlarmsPermission') return exact;
             return null;
           },
         );
@@ -456,8 +459,8 @@ void main() {
   });
 
   testWidgets(
-    // The reminder is dropped, not retried inexactly: a known gap listed in
-    // docs/plans/2026-11-30-test-pyramid.md ("Défauts trouvés").
+    // Known defect M12, fixed by V1-14: the reminder is dropped without a
+    // fallback. Tighten this test when V1-14 lands.
     'a refused exact alarm drops both reminders without failing',
     (tester) async {
       final attempts = <int>[];
@@ -488,19 +491,22 @@ void main() {
     testWidgets(
       'the reminder still schedules when the device zone gives $label',
       (tester) async {
-        final schedules = <String>[];
+        final schedules = <Map<Object?, Object?>>[];
         final service = await _mockNotifications(
           tester,
           timeZone: () => reply() as String,
           onNotification: (call) {
-            if (call.method == 'zonedSchedule') schedules.add(call.method);
+            if (call.method == 'zonedSchedule') {
+              schedules.add(call.arguments as Map<Object?, Object?>);
+            }
             return null;
           },
         );
 
         await service.scheduleDailyReminder();
 
-        expect(schedules, hasLength(1));
+        expect(schedules.single['timeZoneName'], tz.local.name);
+        expect(schedules.single['scheduledDateTime'], endsWith('T09:00:00'));
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
     );

@@ -16,7 +16,7 @@ noms anglais des étages : Unit, Widget, Data, Flow, Device E2E, Golden.
 | E2E sur appareil (`patrol_test`) | 13 fichiers, **0 qui tourne** depuis le 27/11 | Tout : dépend de comptes Supabase, hors périmètre V1 |
 
 Couverture au départ : 78,7 % au total, 89,3 % hors `*.g.dart` et tables Drift (audit). Plancher CI : 47,5 %.
-Le lot 1 n'excluait que `*.g.dart` et `*.freezed.dart` (mesure : **88,5 %**). Le lot 2 exclut aussi les classes de tables Drift, jamais exécutées (mesure : **89,6 %**).
+Le lot 1 n'excluait que `*.g.dart` et `*.freezed.dart` (mesure : **88,5 %**). Le lot 2 exclut aussi les classes de tables Drift, jamais exécutées (mesure : **89,6 %**). À périmètre constant, la comparaison honnête est 89,3 % (audit, même base) → 89,6 % (lot 2) ; avec la règle du lot 1, le même rapport donnerait 88,8 %. Les tests du lot 2 apportent donc environ 0,3 point, l'exclusion des tables environ 0,8.
 
 ## La pyramide, formalisée
 
@@ -44,7 +44,7 @@ Règles simples :
 
 ## Ce que veut dire « 90 % »
 
-Je propose de viser **90 % hors code généré**. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré. Les fichiers qu'aucun test n'importe (`main.dart`, par exemple) n'apparaissent pas du tout dans le rapport ; l'étage Parcours, qui charge l'app entière, réduit cet angle mort.
+Je propose de viser **90 % hors code généré** ; depuis le lot 2, la base exclut aussi les classes de tables Drift, qui ne s'exécutent jamais. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré. Les fichiers qu'aucun test n'importe (`main.dart`, par exemple) n'apparaissent pas du tout dans le rapport ; l'étage Parcours, qui charge l'app entière, réduit cet angle mort.
 
 ## Les paliers du plancher CI
 
@@ -108,12 +108,12 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 - **Fichiers** : `docs/tests/README.md`, `feature-coverage.md`.
 - **Fin** : comptes justes, plus aucun lien mort.
 
-## Défauts trouvés en écrivant les tests
+## Défauts connus enregistrés par les tests
 
-Notés ici, pas corrigés : les lots de tests ne changent pas le code produit. Chaque correction demande l'accord de Thomas et sa propre PR.
+Ces défauts sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28-release-triage.md) (M11, M12) et leur correction est planifiée dans le lot **V1-14** du [plan V1](2026-11-29-offline-v1.md). Les lots de tests ne changent pas le code produit : leurs tests enregistrent le comportement actuel, renvoient à V1-14 et seront durcis quand V1-14 sera livré.
 
-- **Bouton « notification de test »** (`notification_settings_screen.dart`) : la minute repasse à 0 sans avancer l'heure, donc à HH:59 le test est programmé à HH:00 et part le lendemain. Il réutilise aussi le créneau du rappel quotidien et le remplace jusqu'à ce que les réglages le réappliquent. Le test du lot 2 enregistre ce comportement et sera durci après la correction.
-- **Alarme exacte refusée** (Android 12+, `notification_service.dart`) : le rappel est abandonné sans repli vers une alarme inexacte ni message à l'apprenant.
+- **M11, bouton « notification de test »** : la minute repasse à 0 sans avancer l'heure (à HH:59, le test part le lendemain). Il réutilise le créneau du rappel quotidien avec répétition quotidienne : il remplace le rappel de l'apprenant, ou en réactive un qu'il avait désactivé, jusqu'à la prochaine réapplication des réglages.
+- **M12, alarme exacte refusée** : `requestPermissions()` ignore la réponse de la demande d'alarme exacte, donc un refus s'affiche comme « autorisation accordée » ; à la programmation, le rappel est ensuite abandonné sans secours (la tolérance d'un rappel inexact reste une question ouverte de V1-14).
 
 ## Le choix à faire sur l'E2E
 

@@ -9,8 +9,8 @@ param(
 # lib/data/datasources/local/tables/ are only read by the generator (their
 # getters never run, so they are always 0 %). Both are reported but excluded
 # from the floor. tables/ must only hold Drift table declarations: the script
-# fails if any of its lines is ever executed, so logic placed there cannot
-# leave the floor silently. The floor compares the exact ratio; only the
+# fails as soon as a test executes any line there, so tested logic placed there
+# cannot hide from the floor (untested logic would still be excluded). The floor compares the exact ratio; only the
 # display is rounded. Files no test imports are absent from lcov, so they do
 # not count at all; the planned Flow layer (lot 3, test/flows/) will load the
 # whole app to narrow that gap. Raise the floor as coverage grows; never lower it to pass (see
