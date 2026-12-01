@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 30 novembre 2026**
+**Mis à jour : 1er décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -221,12 +221,14 @@ sur le journal de métadonnées reste conservée comme optimisation non bloquant
 Convergence collective **0/2** après **10/20** (cumulée 30).
 Le cycle 2 est clos : l'utilisateur accepte une
 [exception pour cette seule intégration](docs/decisions/2026-11-28-main-integration-exception.md).
-La fusion exige les constats Bloquant/Important connus traités, les huit checks
-CI verts sur la tête finale, les conversations résolues et l'approbation du
-bot. Son attestation distincte ne prétend pas à une convergence. Les audits
+Elle a été fusionnée avec les constats Bloquant/Important connus traités, les
+huit checks CI verts sur la tête finale, les conversations résolues et
+l'approbation du bot de l'époque. Son attestation distincte ne prétend pas à une convergence. Les audits
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
-Deux passes collectives propres doivent porter sur le même SHA et le même
-cycle pour les futures PR hors chemin léger ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+Pour les PR suivantes, la convergence suit
+[`docs/pr-validation.md`](docs/pr-validation.md) : les quatre profils propres
+sur le même SHA, sur Codex et Claude ou sur Claude seul quand Codex n'est pas
+lancé ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
@@ -257,25 +259,21 @@ résultats sont conservés dans les registres du
   rare sont documentés dans
   [`docs/runbooks/documentation-et-commits.md`](docs/runbooks/documentation-et-commits.md).
 - Le protocole de validation des PR est décidé : quatre relecteurs agents
-  indépendants doivent converger sur deux passes propres consécutives, sans se
-  substituer à la CI ni à l'approbation formelle GitHub. Le skill, les quatre profils,
-  le hook et la CI sont implémentés sur la branche d'intégration ; l'activation
+  indépendants doivent converger avant la fusion, sans se substituer à la CI.
+  Le skill, les quatre profils, le hook et la CI sont en place ; l'activation
   du Dependency Graph et des alertes Dependabot a été réalisée le 26 novembre
   (la comparaison des dépendances répond désormais). La protection GitHub de
-  `main` est désormais active : huit checks CI, un statut de convergence,
-  une approbation et la résolution des conversations, y compris pour l'admin.
-  Le bot GitHub Actions choisi le 27 novembre formalise l'approbation après
-  preuve des huit rapports propres et CI verte ; il n'est pas un relecteur
-  Copilot. Pour cette seule PR nº 2, la décision du 28 novembre remplace les
-  rapports propres par l'attestation d'exception integration-v1, en conservant
-  les protections et la CI. L'attestation et l'approbation portent sur le SHA exact
-  de la PR ; la première activation et les garde-fous sont décrits dans
+  `main` exige huit checks CI, une branche à jour, des commits signés et la
+  résolution des conversations, y compris pour l'admin, sans approbation. La
+  PR nº 2 a été fusionnée avec l'attestation d'exception du 28 novembre et
+  le bot d'approbation de l'époque, retiré depuis ; voir
   [`docs/pr-validation.md`](docs/pr-validation.md).
-- Depuis le 29 novembre, un chemin léger couvre les PR dont chaque fichier est
-  de la documentation hors gouvernance ou une suppression pure sous `lib/`,
-  `test/` ou `test_data/` : une seule relecture propre, attestée `light-v1:`, avec la même CI et la même
-  approbation. Le bot recalcule l'éligibilité depuis la liste des fichiers.
-  Voir la [décision](docs/decisions/2026-11-29-light-review-path.md).
+- Depuis le 1er décembre, la revue par agents se fait avant GitHub et GitHub
+  ne vérifie que la CI : le statut `PR / Independent agent reviews` n'est plus
+  requis sur `main`, et le bot d'approbation, son workflow et le chemin léger
+  sont retirés. Le compte rendu des relecteurs est écrit dans la PR, puis
+  l'auto-merge fusionne dès que les huit checks sont verts. Voir la
+  [décision](docs/decisions/2026-12-01-review-before-github.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette
@@ -298,8 +296,8 @@ résultats sont conservés dans les registres du
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
-  itérations `2k-1` et `2k`, soit 10 passes par cycle). Le bot ne vérifie pas le
-  moteur : l'imposer mécaniquement reste à décider ; voir
+  itérations `2k-1` et `2k`, soit 10 passes par cycle). Une session Claude
+  seule écrit « Codex non lancé » dans la PR ; voir
   [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,

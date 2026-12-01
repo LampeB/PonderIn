@@ -8,6 +8,11 @@ supersedes: []
 
 # Décision — convergence des relecteurs de PR
 
+> **Remplacée en partie** le 1er décembre 2026 par la
+> [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `PR / Independent agent reviews`,
+> et le bot d'approbation sont retirés ; la protection de `main` n'exige
+> aucune approbation.
+
 ## Contexte
 
 Les validations déterministes ne suffisent pas à détecter toutes les

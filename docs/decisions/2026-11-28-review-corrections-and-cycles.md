@@ -9,6 +9,10 @@ supersedes:
 
 # Décision — relectures ouvertes, corrections renforcées et nouveau cycle
 
+> **Remplacée en partie** le 1er décembre 2026 par la
+> [revue avant GitHub](2026-12-01-review-before-github.md) : aucune approbation n'est plus
+> exigée pour fusionner.
+
 ## Contexte
 
 Les vingt passes du premier cycle n'ont pas convergé. Leur rétrospective

@@ -36,8 +36,7 @@ La CI Ubuntu installe le hook dans un dépôt jetable et vérifie qu'un vrai
    mise à jour documentaire, dans l'index comme dans le diff de PR. Les fichiers
    supprimés ne sont pas soumis au formatage ; supprimer une ancienne donnée
    privée de la base n'est pas une nouvelle introduction de cette donnée.
-   Le même contrat couvre les outils `tool/` (approbation, déploiement et
-   validations), le pont applicatif `packages/ponderin_whisper/`, les hooks,
+   Le même contrat couvre les outils `tool/` (déploiement et validations), le pont applicatif `packages/ponderin_whisper/`, les hooks,
    profils et skills versionnés, toute la configuration GitHub, ainsi que
    les fichiers racine de dépendances, build, Patrol et configuration Git.
    Une modification isolée de ces contrôles ne peut pas éviter la documentation.
@@ -59,9 +58,14 @@ Pour vérifier une branche entière avant d'ouvrir une PR :
 powershell -NoProfile -ExecutionPolicy Bypass -File tool/check-pr-policy.ps1 -BaseRef origin/main
 ```
 
-L'accès habituel en écriture du dépôt est réservé à LampeB. Avant de l'étendre,
-attribuer l'approbation formelle et l'attestation de convergence
-à une identité dédiée qui ne sert pas à proposer de modifications.
+L'accès habituel en écriture du dépôt est réservé à LampeB. `main`
+n'exige aucune approbation et, depuis le 1er décembre, aucun statut de revue :
+la CI est le seul verrou, et
+une PR peut modifier cette CI. Avant d'étendre l'accès en écriture ou de
+confier un jeton à un autre compte, rétablir une séparation entre auteur et
+relecteur (approbation requise ou CODEOWNERS sur `.github/`, `tool/`,
+`.codex/` et `.agents/`). Voir la
+[décision](../decisions/2026-12-01-review-before-github.md).
 
 ## Exemption rare
 

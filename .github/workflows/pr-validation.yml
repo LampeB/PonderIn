@@ -86,8 +86,6 @@ jobs:
         run: python3 -m unittest discover -s tool/e2e -p 'test_*.py'
       - name: Verify the seed publisher stops at redirects
         run: node --test tool/test_generate_seed_audio.mjs
-      - name: Test validated PR approval gates
-        run: python3 -m unittest discover -s tool -p 'test_approve_validated_pr.py'
       - name: Test path guards and the installed Unix Git hook
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
       - name: Verify the seed-content skill copies have not diverged

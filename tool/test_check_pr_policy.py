@@ -157,7 +157,7 @@ class PolicyTest(unittest.TestCase):
 
     def test_delivery_and_first_party_bridge_require_docs(self):
         paths = (
-            'tool/approve_validated_pr.py', 'tool/deploy-edge-functions.py',
+            'tool/check-native-link-handling.py', 'tool/deploy-edge-functions.py',
             'packages/ponderin_whisper/android/src/main/kotlin/Bridge.kt',
             '.github/dependabot.yml', '.githooks/pre-push',
             '.codex/agents/reviewer.toml', '.agents/skills/review/SKILL.md',
