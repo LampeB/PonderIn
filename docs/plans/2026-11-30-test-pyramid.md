@@ -16,7 +16,7 @@ noms anglais des étages : Unit, Widget, Data, Flow, Device E2E, Golden.
 | E2E sur appareil (`patrol_test`) | 13 fichiers, **0 qui tourne** depuis le 27/11 | Tout : dépend de comptes Supabase, hors périmètre V1 |
 
 Couverture au départ : 78,7 % au total, 89,3 % hors `*.g.dart` et tables Drift (audit). Plancher CI : 47,5 %.
-Le lot 1 n'exclut finalement que `*.g.dart` et `*.freezed.dart` : les tables Drift sont écrites à la main, elles restent comptées. Mesure du lot 1 : **88,5 %**.
+Le lot 1 n'excluait que `*.g.dart` et `*.freezed.dart` (mesure : **88,5 %**). Le lot 2 exclut aussi les classes de tables Drift, jamais exécutées (mesure : **89,6 %**).
 
 ## La pyramide, formalisée
 
@@ -44,7 +44,7 @@ Règles simples :
 
 ## Ce que veut dire « 90 % »
 
-Je propose de viser **90 % hors code généré**. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré, et on est déjà à 88,5 %.
+Je propose de viser **90 % hors code généré**. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré. Les fichiers qu'aucun test n'importe (`main.dart`, par exemple) n'apparaissent pas du tout dans le rapport ; l'étage Parcours, qui charge l'app entière, réduit cet angle mort.
 
 ## Les paliers du plancher CI
 
@@ -53,7 +53,7 @@ Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge 
 | Après lot | Plancher visé |
 |---|---|
 | 1 | **88 %** (fait : mesuré 88,5 % hors `*.g.dart` et `*.freezed.dart`) |
-| 2 | ~89,5 % |
+| 2 | **89,1 %** (fait : mesuré 89,6 %, tables Drift exclues) |
 | 3 | **90 %** |
 | 4, 5 et 6 | 90 % maintenu (les goldens ne bougent pas la couverture) |
 
@@ -69,12 +69,13 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 ### Lot 1 — Plancher CI honnête
 - **But** : que la CI mesure le bon chiffre et bloque une vraie baisse.
 - **Fichiers** : `.github/workflows/test.yml`, `tool/check-coverage.ps1` (exclure `*.g.dart` et `*.freezed.dart` ; les tables Drift, écrites à la main, restent comptées), un seul script pour les deux workflows, retirer les références au roadmap disparu.
-- **Fin** : CI verte, le résumé CI affiche la couverture hors généré, plancher ~88,5 %.
+- **Fin** : CI verte, le résumé CI affiche la couverture hors généré, plancher 88 % (mesure 88,5 % − 0,5).
 
 ### Lot 2 — Tests V1 manquants (unitaires et widget)
 - **But** : boucher les trous V1 de l'audit.
-- **Fichiers** : nouveaux tests seulement, pas de code produit. Rappels (`notification_service`, `notification_settings_screen` : permission Android 13, alarmes exactes, bouton « test »), `quiz_session_dao` (remappage vers la liste canonique), redirections de `app.dart`.
-- **Fin** : CI verte, couverture ≥ 90 % hors généré, plancher remonté à ~89,5 %.
+- **Fichiers** : tests, plus le script de couverture. Rappels (`notification_service`, `notification_settings_screen` : permission Android 13, alarmes exactes, bouton « test »), `quiz_session_dao` (remappage vers la liste canonique), états d'erreur du lancement de session, de la leçon et de la création de liste.
+- **Fait autrement que prévu** : les routes de `app.dart` ne se testent qu'en lançant l'app entière ; elles passent au lot 3. Les classes de tables Drift sont finalement exclues de la mesure : leurs getters ne servent qu'au générateur et ne s'exécutent jamais (0 % partout), elles ne pouvaient donc pas être couvertes. Le script compare maintenant le chiffre exact au plancher, et la CI garde le rapport lcov même en cas d'échec (suggestions de la revue du lot 1).
+- **Fin** : CI verte, couverture 89,6 %, plancher 89,1 %.
 
 ### Lot 3 — Nouvel étage « parcours » (intégration app entière)
 - **But** : combler le vide au milieu de la pyramide, sans appareil. On lance l'app réelle sur l'hôte avec une base Drift en mémoire et des faux services (pas de réseau), et on enchaîne de vrais parcours V1.

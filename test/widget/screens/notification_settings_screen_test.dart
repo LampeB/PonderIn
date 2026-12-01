@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,14 @@ import '../../helpers/pump_screen.dart';
 
 class _RecordingNotifService implements NotificationService {
   final calls = <String>[];
+  bool grantPermission = true;
+
+  @override
+  Future<bool> requestPermissions() async {
+    calls.add('requestPermissions');
+    return grantPermission;
+  }
+
   @override
   Future<void> scheduleDailyReminder({
     int hour = 9,
@@ -115,5 +124,66 @@ void main() {
       svc.calls.where((c) => c.startsWith('schedule:')).length,
       greaterThanOrEqualTo(2),
     ); // initial apply + reschedule
+  });
+
+  Future<void> tapTile(WidgetTester tester, String labelKey) async {
+    final tile = find.text(labelKey.tr());
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+  }
+
+  for (final granted in [true, false]) {
+    testWidgets('the permission tile asks the OS and reports '
+        '${granted ? 'a grant' : 'a refusal'}', (tester) async {
+      svc.grantPermission = granted;
+      await pump(tester);
+
+      await tapTile(tester, 'notifications.permission_label');
+
+      expect(svc.calls, contains('requestPermissions'));
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(
+            (granted
+                    ? 'notifications.permission_granted'
+                    : 'notifications.permission_denied')
+                .tr(),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('the test tile schedules a reminder about a minute ahead', (
+    tester,
+  ) async {
+    await pump(tester);
+    svc.calls.clear();
+    final before = DateTime.now();
+
+    await tapTile(tester, 'notifications.test_label');
+
+    final schedules = svc.calls.where((c) => c.startsWith('schedule:'));
+    expect(schedules, hasLength(1));
+    final [_, hour, minute] = schedules.single.split(':');
+    final after = DateTime.now();
+    // Hour and minute are read at tap time; accept either side of a minute
+    // boundary crossed during the test.
+    expect(int.parse(hour), anyOf(before.hour, after.hour));
+    expect(
+      int.parse(minute),
+      anyOf((before.minute + 1) % 60, (after.minute + 1) % 60),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('notifications.test_scheduled'.tr()),
+      ),
+      findsOneWidget,
+    );
   });
 }

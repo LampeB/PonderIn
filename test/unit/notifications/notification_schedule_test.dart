@@ -386,6 +386,124 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
+  group('permission request', () {
+    for (final (notify, expected) in [
+      (true, true),
+      (false, false),
+      (null, false),
+    ]) {
+      testWidgets('Android asks for notifications then exact alarms '
+          '(notifications: $notify)', (tester) async {
+        final calls = <String>[];
+        final service = await _mockNotifications(
+          tester,
+          timeZone: _zoneBeforeCutoff,
+          onNotification: (call) {
+            calls.add(call.method);
+            if (call.method == 'requestNotificationsPermission') {
+              return notify;
+            }
+            if (call.method == 'requestExactAlarmsPermission') return true;
+            return null;
+          },
+        );
+
+        expect(await service.requestPermissions(), expected);
+        expect(calls, [
+          'requestNotificationsPermission',
+          'requestExactAlarmsPermission',
+        ]);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
+
+    for (final granted in [true, false]) {
+      testWidgets(
+        'iOS asks for alert, badge and sound (granted: $granted)',
+        (tester) async {
+          const notifications = MethodChannel(
+            'dexterous.com/flutter/local_notifications',
+          );
+          final messenger = tester.binding.defaultBinaryMessenger;
+          IOSFlutterLocalNotificationsPlugin.registerWith();
+          addTearDown(AndroidFlutterLocalNotificationsPlugin.registerWith);
+          final requests = <Object?>[];
+          messenger.setMockMethodCallHandler(notifications, (call) async {
+            if (call.method == 'requestPermissions') {
+              requests.add(call.arguments);
+              return granted;
+            }
+            return true;
+          });
+          addTearDown(
+            () => messenger.setMockMethodCallHandler(notifications, null),
+          );
+
+          expect(
+            await NotificationService.instance.requestPermissions(),
+            granted,
+          );
+          expect(requests, [
+            allOf(
+              containsPair('alert', true),
+              containsPair('badge', true),
+              containsPair('sound', true),
+            ),
+          ]);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      );
+    }
+  });
+
+  testWidgets(
+    'a refused exact alarm does not fail either schedule',
+    (tester) async {
+      final attempts = <int>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: _zoneBeforeCutoff,
+        onNotification: (call) {
+          if (call.method == 'zonedSchedule') {
+            attempts.add(call.arguments['id'] as int);
+            throw PlatformException(code: 'exact_alarms_not_permitted');
+          }
+          return null;
+        },
+      );
+
+      await service.scheduleDailyReminder();
+      await service.scheduleStreakWarning(3);
+
+      expect(attempts, [1, 2]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  for (final (label, Object? Function() reply) in [
+    ('a platform error', () => throw PlatformException(code: 'unavailable')),
+    ('an unknown zone name', () => 'Mars/Olympus_Mons'),
+  ]) {
+    testWidgets(
+      'the reminder still schedules when the device zone gives $label',
+      (tester) async {
+        final schedules = <String>[];
+        final service = await _mockNotifications(
+          tester,
+          timeZone: () => reply() as String,
+          onNotification: (call) {
+            if (call.method == 'zonedSchedule') schedules.add(call.method);
+            return null;
+          },
+        );
+
+        await service.scheduleDailyReminder();
+
+        expect(schedules, hasLength(1));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  }
+
   group('nextDailyReminder', () {
     test("today's slot when the time is still ahead", () {
       final now = tz.TZDateTime(tz.UTC, 2026, 7, 2, 8, 0);

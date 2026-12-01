@@ -17,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/core/languages.dart';
+import 'package:vocab_kr/core/errors/app_exception.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/seed/starter_seeder.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
@@ -48,6 +49,7 @@ class _PendingListRepository extends VocabularyRepositoryImpl {
 
   Completer<void>? finishCreate;
   bool committed = false;
+  AppException? createError;
 
   @override
   Future<Result<VocabularyList>> createList({
@@ -56,6 +58,7 @@ class _PendingListRepository extends VocabularyRepositoryImpl {
     String langA = 'fr',
     String langB = 'ko',
   }) async {
+    if (createError case final error?) return Failure(error);
     final result = await super.createList(
       name: name,
       description: description,
@@ -354,6 +357,38 @@ void main() {
       () => db.vocabularyListDao.getUnsyncedLists(),
     ); // freshly created lists are unsynced
     expect(rows!.map((r) => r.name), contains('Voyage'));
+    await unmountScreen(tester);
+  });
+
+  testWidgets('a failed creation keeps the dialog open and explains why', (
+    tester,
+  ) async {
+    await pump(tester);
+    repo.createError = const StorageException('Espace de stockage plein');
+
+    await tester.tap(byKey(WidgetKeys.listsFab));
+    await tester.pumpAndSettle();
+    await tester.enterText(byKey(WidgetKeys.listNameField), 'Voyage');
+    await tester.tap(byKey(WidgetKeys.listNameConfirm));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('Espace de stockage plein'),
+      ),
+      findsOneWidget,
+    );
+    // The dialog is usable again for a retry.
+    expect(byKey(WidgetKeys.listNameField), findsOneWidget);
+    final confirm = tester.widget<ButtonStyleButton>(
+      byKey(WidgetKeys.listNameConfirm),
+    );
+    expect(confirm.onPressed, isNotNull);
+    final rows = await tester.runAsync(
+      () => db.vocabularyListDao.getUnsyncedLists(),
+    );
+    expect(rows!.map((r) => r.name), isNot(contains('Voyage')));
     await unmountScreen(tester);
   });
 

@@ -347,6 +347,27 @@ void main() {
     });
   }
 
+  for (final (label, Future<List<GrammarRule>> Function() load) in [
+    ('a rule id missing from the catalog', () async => [_rule]),
+    (
+      'a catalog that fails to load',
+      () => Future<List<GrammarRule>>.error(StateError('asset missing')),
+    ),
+  ]) {
+    testWidgets('$label shows the unavailable-lesson message', (tester) async {
+      await pumpScreen(
+        tester,
+        screen: const GrammarLessonScreen(ruleId: 'ko-unknown'),
+        overrides: [grammarRulesProvider.overrideWith((ref, lang) => load())],
+        settle: false,
+      );
+      await tester.pump();
+
+      expect(find.text('lesson.not_found'.tr()), findsOneWidget);
+      expect(find.text(_rule.explanation('fr')), findsNothing);
+    });
+  }
+
   testWidgets('opens contextual example details without leaving the lesson', (
     tester,
   ) async {
