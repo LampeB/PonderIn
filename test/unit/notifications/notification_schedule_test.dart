@@ -456,7 +456,9 @@ void main() {
   });
 
   testWidgets(
-    'a refused exact alarm does not fail either schedule',
+    // The reminder is dropped, not retried inexactly: a known gap listed in
+    // docs/plans/2026-11-30-test-pyramid.md ("Défauts trouvés").
+    'a refused exact alarm drops both reminders without failing',
     (tester) async {
       final attempts = <int>[];
       final service = await _mockNotifications(

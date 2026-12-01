@@ -108,6 +108,13 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 - **Fichiers** : `docs/tests/README.md`, `feature-coverage.md`.
 - **Fin** : comptes justes, plus aucun lien mort.
 
+## Défauts trouvés en écrivant les tests
+
+Notés ici, pas corrigés : les lots de tests ne changent pas le code produit. Chaque correction demande l'accord de Thomas et sa propre PR.
+
+- **Bouton « notification de test »** (`notification_settings_screen.dart`) : la minute repasse à 0 sans avancer l'heure, donc à HH:59 le test est programmé à HH:00 et part le lendemain. Il réutilise aussi le créneau du rappel quotidien et le remplace jusqu'à ce que les réglages le réappliquent. Le test du lot 2 enregistre ce comportement et sera durci après la correction.
+- **Alarme exacte refusée** (Android 12+, `notification_service.dart`) : le rappel est abandonné sans repli vers une alarme inexacte ni message à l'apprenant.
+
 ## Le choix à faire sur l'E2E
 
 | Option | Pour | Contre |

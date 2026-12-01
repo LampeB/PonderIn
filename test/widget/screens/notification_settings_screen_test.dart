@@ -158,9 +158,15 @@ void main() {
     });
   }
 
-  testWidgets('the test tile schedules a reminder about a minute ahead', (
-    tester,
-  ) async {
+  // Records the current behaviour, which has two known defects listed in
+  // docs/plans/2026-11-30-test-pyramid.md ("Défauts trouvés"): the minute
+  // wraps without moving the hour, so at HH:59 the "test" lands on HH:00 and
+  // is pushed to tomorrow; and it reuses the daily reminder slot, replacing
+  // the learner's daily reminder until the settings reapply it. Fix the
+  // screen first, then tighten this test (next minute with hour rollover,
+  // separate one-off notification).
+  testWidgets('the test tile schedules the daily slot at the current hour and '
+      'the next minute (known defects)', (tester) async {
     await pump(tester);
     svc.calls.clear();
     final before = DateTime.now();
