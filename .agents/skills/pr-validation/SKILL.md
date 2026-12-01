@@ -9,12 +9,10 @@ Read [the validation specification](../../../docs/pr-validation.md) before
 starting. It is the source of truth for reviewer types, finding severities and
 the convergence rule.
 
-For the sole PR #2 baseline integration, the user's 28 November exception in
-[the decision](../../../docs/decisions/2026-11-28-main-integration-exception.md)
-closes cycle 2 after pass 10 without convergence. Follow its separate
-integration-v1 attestation (now retired with the approval bot); do not
-start more integration review rounds or fabricate clean reports. All other
-PRs use the normal protocol below. General audits produce separate work items
+PR #2, the baseline integration, was merged under the 28 November exception in
+[the decision](../../../docs/decisions/2026-11-28-main-integration-exception.md);
+its attestation was retired with the approval bot. All PRs now use the normal
+protocol below. General audits produce separate work items
 and focused correction PRs.
 
 ## Deterministic gate
@@ -39,7 +37,8 @@ a shell.
 Requirement on the orchestrator: the Claude half needs a session that can spawn
 Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude half
 to a Claude session. A Claude-only session cannot launch Codex: it writes
-"Codex non lancé" in the PR, and Thomas runs the Codex half if he wants it.
+"Codex non lancé" in the PR, and the PR may merge on four clean Claude
+verdicts. Thomas runs the Codex half if he wants it.
 Never fabricate a report or count one engine twice.
 
 Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
@@ -85,7 +84,8 @@ reviewer in one explicitly numbered cycle. Stop without convergence and ask
 for a human decision before starting another cycle. Keep earlier cycles and
 their findings visible; do not silently renumber them. A final clean result
 requires, in the same cycle and on the same SHA, a clean Codex verdict and a
-clean Claude verdict from each of the four profiles. The user authorized cycle 2
+clean Claude verdict from each of the four profiles, or a clean Claude verdict
+from each when Codex was not run. The user authorized cycle 2
 on 28 November 2026.
 
 ## Review before GitHub, then merge on CI

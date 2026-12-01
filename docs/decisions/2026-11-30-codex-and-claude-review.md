@@ -8,6 +8,12 @@ supersedes: []
 
 # Décision — chaque PR est relue par Codex et par Claude
 
+> **Remplacée en partie** le 1er décembre 2026 par la
+> [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `pending` et le bot
+> d'approbation sont retirés, et une PR peut fusionner sur une relecture Claude
+> seule quand Codex n'est pas lancé. Le suivi « imposer le moteur dans le bot »
+> est sans objet.
+
 ## Contexte
 
 Le protocole de validation exigeait quatre relecteurs Codex et **deux verdicts

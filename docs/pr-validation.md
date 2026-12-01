@@ -8,8 +8,9 @@ ces contrôles ne peuvent pas exprimer.
 **Exception décidée le 28 novembre :** la seule PR nº 2 de rattrapage suit
 la [décision d'intégration](decisions/2026-11-28-main-integration-exception.md).
 Son cycle 2 est clos après dix passes sans convergence. Les constats importants
-connus sont corrigés ; CI, conversations résolues, approbation et protection
-restent exigées. Les futures PR suivent les règles générales ci-dessous.
+connus ont été corrigés et elle a été fusionnée avec la CI, les conversations
+résolues et l'approbation du bot de l'époque, retiré depuis. Les PR suivantes
+suivent les règles générales ci-dessous.
 
 **Revue avant GitHub, décidée le 1er décembre :** la boucle des relecteurs
 se fait dans la session qui prépare la PR, avant GitHub ; GitHub ne vérifie
@@ -183,8 +184,9 @@ implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
   lancer des sous-agents Claude (une session Claude Code). Une session Codex
   n'en lance pas : elle ne peut pas obtenir seule les huit verdicts. Dans ce
   cas, elle confie la partie Claude à une session Claude. Une session Claude
-  seule ne lance pas Codex : elle écrit « Codex non lancé » dans la PR, et
-  Thomas lance la partie Codex s'il le souhaite. Aucune session ne fabrique
+  seule ne lance pas Codex : elle écrit « Codex non lancé » dans la PR, et la
+  PR peut fusionner sur les quatre verdicts Claude propres. Thomas lance la
+  partie Codex s'il le souhaite. Aucune session ne fabrique
   un rapport ni ne compte deux fois le même moteur.
 - **Dans la session.** Les instances Claude tournent avec les outils de la
   session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
@@ -208,8 +210,9 @@ implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
-1. pour chacun des quatre relecteurs, un verdict propre sur le même commit
-   (Codex et Claude, voir « Revue Codex et Claude »), écrit dans la PR ;
+1. pour chacun des quatre relecteurs, un verdict propre sur le même commit,
+   écrit dans la PR : sur Codex et sur Claude, ou sur Claude seul quand Codex
+   n'est pas lancé (voir « Revue Codex et Claude ») ;
 2. toutes les validations CI obligatoires vertes, sur une branche à jour ;
 3. les conversations de PR résolues.
 

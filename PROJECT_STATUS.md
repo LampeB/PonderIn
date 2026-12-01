@@ -221,9 +221,9 @@ sur le journal de métadonnées reste conservée comme optimisation non bloquant
 Convergence collective **0/2** après **10/20** (cumulée 30).
 Le cycle 2 est clos : l'utilisateur accepte une
 [exception pour cette seule intégration](docs/decisions/2026-11-28-main-integration-exception.md).
-La fusion exige les constats Bloquant/Important connus traités, les huit checks
-CI verts sur la tête finale, les conversations résolues et l'approbation du
-bot. Son attestation distincte ne prétend pas à une convergence. Les audits
+Elle a été fusionnée avec les constats Bloquant/Important connus traités, les
+huit checks CI verts sur la tête finale, les conversations résolues et
+l'approbation du bot de l'époque. Son attestation distincte ne prétend pas à une convergence. Les audits
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Deux passes collectives propres doivent porter sur le même SHA et le même
 cycle pour les futures PR ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle

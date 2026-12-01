@@ -6,6 +6,8 @@ owners:
 supersedes:
   - 2026-11-22-pr-validation-convergence.md # en partie : statut de convergence et approbation du bot
   - 2026-11-29-light-review-path.md
+  - 2026-11-28-review-corrections-and-cycles.md # en partie : approbation admissible
+  - 2026-11-30-codex-and-claude-review.md # en partie : statut pending, Codex obligatoire
 ---
 
 # Décision — revue par agents avant GitHub, CI seule sur `main`
@@ -41,7 +43,9 @@ Le 1er décembre 2026, Thomas décide :
   supprimés**, avec le chemin léger et les attestations `reviews-v2:`,
   `light-v1:` et `integration-v1:`.
 - Une session Claude seule ne peut pas lancer Codex : elle l'écrit dans la PR
-  (« Codex non lancé »). La partie Codex est faite quand Thomas la lance.
+  (« Codex non lancé ») et la PR peut fusionner sur les quatre verdicts Claude
+  propres, comme la PR #32. Thomas lance la partie Codex quand il le souhaite ;
+  ses constats Bloquants ou Importants empêchent alors la fusion.
 
 ## Conséquences
 
@@ -49,6 +53,12 @@ Le 1er décembre 2026, Thomas décide :
   l'auto-merge activé par la session.
 - Rien ne vérifie mécaniquement que la revue a eu lieu : la garantie repose sur
   la session qui prépare la PR et sur le compte rendu écrit dans la PR.
+- Les checks requis viennent de `pr-validation.yml` et des scripts `tool/` tels
+  que la PR les modifie. Sans approbation requise, tout compte ou jeton en
+  écriture peut donc fusionner une PR qui affaiblit ses propres checks en les
+  gardant verts. Seul LampeB a l'accès en écriture ; avant de l'étendre,
+  Thomas doit rétablir une séparation (approbation requise ou CODEOWNERS sur
+  `.github/`, `tool/`, `.codex/` et `.agents/`, par exemple).
 - Les règles de la boucle (quatre profils, types de constats, passes, plafond
   par cycle) restent celles de la spécification.
 
