@@ -98,7 +98,8 @@ pending; never reuse verdicts from a prior SHA or count interrupted runs.
 Record the four profiles, iteration counts and final verdicts in the PR body.
 Record the cycle as well: version-2 evidence binds its `review_cycle` to each
 report's `cycle`, and iterations remain 1–20 within that cycle. Only then
-publish success. Required CI and an eligible GitHub approval are
-separate gates. The validated-PR GitHub Actions bot may formalize the approval
+publish success. GitHub requires the CI checks and the convergence status.
+The merge procedure also requires an automated approval for the current SHA
+and evidence digest. The validated-PR GitHub Actions bot may issue that approval
 only after checking the owner-attested convergence evidence and required CI
 for the exact current SHA. It performs no extra Copilot code review.

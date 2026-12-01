@@ -31,7 +31,8 @@ L'exception propre à la PR nº 2 reste régie par sa décision.
 - Le nouveau script compare son SHA à la tête de `main` au début de la
   validation et revérifie la tête avant de publier une approbation. Il ne
   réutilise qu'une approbation Actions liée au même SHA et à l'empreinte de la
-  preuve courante. Une relance antérieure charge son propre script.
+  preuve courante, après les contrôles finaux de fraîcheur. Une relance charge
+  le script de son lancement initial, même après la bascule.
 - La consigne de classer Important toute modification d'instructions sur les
   secrets, les fichiers d'environnement, les identifiants ou le build de release
   était propre au relecteur unique, qui couvrait seul tous les sujets. Dans la
@@ -52,11 +53,12 @@ L'exception propre à la PR nº 2 reste régie par sa décision.
 
 ## Vérification de transition pour PON-1
 
-Inventaire contrôlé via l'API GitHub sur `main` à
+Inventaire contrôlé le 1er décembre 2026 via l'API GitHub sur `main` à
 `193a77dfd45146a0dd838b22e708c3ce52def616`. À actualiser juste avant la
 bascule, puis consigner la date et les résultats dans la PR de remplacement.
 
-- Les PR ouvertes vers `main` étaient les nº 4, 32 et 33. Leur description ne
+- Les PR ouvertes vers `main` étaient les nº 4 (`a856900`), 32 (`97ab44e`),
+  33 (`c67b403`) et 34 (`5f9021c`). Leur description ne
   portait aucun marqueur de preuve reconnu. Aucune revue GitHub ni aucun
   statut de commit n'était présent sur leurs têtes. Les deux SHA de la
   PR nº 33 ont été contrôlés pour les statuts.
@@ -65,41 +67,47 @@ bascule, puis consigner la date et les résultats dans la PR de remplacement.
   Le [lancement 46327378748](https://github.com/LampeB/PonderIn/actions/runs/46327378748)
   visait la PR nº 20 à `d8de7509c7bae173f88434c88e096421e63b75f5`.
   Les deux PR sont fusionnées. Pour chacune, le statut réussi `reviews-v2:`
-  et l'approbation Actions portent la même empreinte.
+  et l'approbation Actions portent la même empreinte. Ce sont les deux seuls
+  lancements du workflow permanent. Leurs scripts précèdent le chemin léger.
 - Le [bootstrap 46167058677](https://github.com/LampeB/PonderIn/actions/runs/46167058677)
   visait la PR nº 2 à `45115d9e85842c6c5d2454cffced2bf5a524bf82`. Elle
   est fusionnée, son statut réussi `integration-v1:` et son approbation
   concordent et son ref de bootstrap a été supprimé.
-- Pour ces trois relances historiques, le contrôle d'ouverture de la PR du
+- Si l'un de ces trois lancements est relancé, le contrôle d'ouverture de la PR du
   script d'origine reste applicable. Le nouveau garde est exécuté seulement
   lorsque le nouveau script est chargé. Les anciens statuts et approbations
   restent dans l'historique GitHub.
+
+À la bascule, vérifier qu'aucun ancien lancement ne vise une PR encore ouverte
+et qu'aucune PR ouverte ne porte une preuve ou approbation allégée. Sinon,
+suspendre la bascule jusqu'au traitement des éléments concernés.
 
 ## Protection de main et approbation automatisée
 
 Thomas a confirmé pour PON-1 que le mainteneur unique ne peut pas approuver sa
 propre PR. Le seuil GitHub reste à zéro. La fusion exige la revue Codex et
 Claude, la CI, l'attestation de convergence et l'approbation automatisée sur la
-tête courante. Pour cette PR de remplacement, le ticket exige deux passes
-complètes, soit seize verdicts sur la même tête, conservés dans le registre de
-revue. Le format `reviews-v2:` du bot vérifie huit rapports et l'attestation
-du propriétaire.
+tête courante. Le format `reviews-v2:` du bot vérifie huit rapports et
+l'attestation du propriétaire.
 
 Le ruleset actif `28388365` exige le contexte `PR / Independent agent reviews`
 avec `integration_id: null`. GitHub accepte donc ce contexte de toute source
 autorisée à écrire des statuts. Le seuil d'approbations n'oblige pas GitHub à
 attendre la revue du bot.
 
-Modification distante proposée, à valider avant application : remplacer
-seulement l'`integration_id` de ce contexte par l'identifiant d'une GitHub App
-dédiée. Cette App doit publier le succès uniquement après vérification de la
-preuve, de la CI et de l'approbation Actions correspondante, sur le même SHA et
-la base courante. Héberger l'identité de publication hors de la portée des
-workflows de PR. Le seuil d'approbations, les autres checks et les protections
-existantes restent ceux de la décision. Avant activation sur `main`, vérifier
-sur une branche de validation qu'un succès homonyme d'une autre identité
-laisse la fusion bloquée et que le succès de l'App dédiée débloque la règle
-après l'approbation. Voir les
+Modification distante proposée, soumise à validation. Le propriétaire atteste
+dans `PR / Independent agent reviews`, que lit le bot. Une GitHub App dédiée
+publie dans un contexte distinct, `PR / Validated agent reviews`, après avoir
+vérifié la preuve, la CI et l'approbation du workflow permanent pour la tête
+et la base courantes. Remplacer dans le ruleset l'entrée du premier contexte
+par le second, avec l'identifiant numérique de l'App comme `integration_id`.
+L'identité de publication doit rester hors de portée des workflows de PR.
+
+Avant activation, vérifier sur une branche de validation qu'un succès homonyme
+d'une autre identité laisse la fusion bloquée et que le succès de l'App la
+débloque après l'approbation. Vérifier également la relance du bot, le retrait
+du succès si la preuve change ou si l'approbation est annulée, et le blocage
+quand la tête ou la base avance. Voir les
 [règles GitHub de statut requis](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
 
 ## Références

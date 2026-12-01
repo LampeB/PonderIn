@@ -300,10 +300,11 @@ Le workflow manuel [d'approbation](../.github/workflows/approve-validated-pr.yml
 s'exécute sur `main` à la demande du propriétaire et charge le script de ce
 même commit. Les exécutions qui chargent le nouveau script refusent un SHA de
 validateur différent de la tête de `main`, puis revérifient cette tête avant
-l'approbation. Une relance qui précède le déploiement du nouveau script recharge
-son ancien YAML et son ancien Python. Le nouvel examen du SHA ne s'y applique
-donc pas. Le bot réutilise une approbation Actions du même commit uniquement
-si elle porte l'empreinte de la preuve courante. Il ne révoque pas les anciennes
+l'approbation. Une exécution lancée avant la bascule recharge son YAML et son
+Python d'origine à chaque relance, même après la bascule. Le garde du SHA
+s'applique lorsque la relance charge le nouveau script. Le bot réutilise
+une approbation Actions si elle porte le SHA et l'empreinte courants et si
+les contrôles finaux de fraîcheur passent. Il ne révoque pas les anciennes
 approbations ni les statuts déjà publiés.
 
 Le ruleset actif de `main` exige le contexte `PR / Independent agent reviews`
@@ -327,34 +328,10 @@ identifie le commit d'exploitation et l'approbation. Pour les PR actuelles,
 lancer le workflow permanent sur `main` après validation du SHA final. La
 branche temporaire de première activation a été supprimée.
 
-Avant la première fusion, le workflow permanent et son script revu sont absents
-de `main`. Ce workflow exige `refs/heads/main` et charge le script de son propre
-commit ; le lancer depuis l'intégration ne satisfait pas ce garde. Pour ce premier
-passage uniquement, utiliser le chemin du
-[workflow E2E existant](../.github/workflows/e2e.yml), déjà enregistré dans
-GitHub Actions, sur une branche d'exploitation temporaire. Les étapes ci-dessous
-bornent cette exception au commit d'exploitation explicitement vérifié.
-
-1. Créer `ops/bootstrap-pr-approval` depuis le SHA exact de `main` attesté dans
-   la preuve. Ce commit d'exploitation contient uniquement le script
-   `tool/approve_validated_pr.py` revu et le remplacement temporaire de
-   `.github/workflows/e2e.yml` par le workflow d'approbation revu adapté à cette
-   référence. Vérifier le parent, le diff des deux fichiers et le SHA complet
-   avant de publier cette branche.
-2. Sur cette branche, activer uniquement `workflow_dispatch` avec `pull_number`,
-   `expected_head` et `expected_ops_sha`. Reprendre les permissions limitées du
-   workflow d'approbation. Restreindre le job à
-   `refs/heads/ops/bootstrap-pr-approval`, au propriétaire en tant qu'acteur et
-   acteur déclencheur, et à `github.sha == inputs.expected_ops_sha`. Vérifier le
-   ref d'exploitation dans le job et charger le script au `github.sha` de ce job
-   avec `persist-credentials: false`. Vérifier le SHA du checkout avant de lancer
-   le script.
-3. Une fois la convergence réelle attestée et la CI verte, le propriétaire
-   vérifie que la branche publiée pointe vers le SHA d'exploitation revu et
-   déclenche `e2e.yml` avec la branche et les trois valeurs exactes. La preuve,
-   le statut de convergence et la CI font l'objet des mêmes contrôles que dans
-   le workflow permanent. Après confirmation de l'approbation sur la tête de
-   PR attendue, supprimer la branche temporaire.
+Avant la fusion de la PR nº 2, le workflow permanent était absent de `main`.
+Le propriétaire avait utilisé le workflow E2E sur une branche d'exploitation
+temporaire pour charger le script historique et approuver la tête attestée.
+Le validateur actuel exige la tête de `main`. Ce bootstrap est archivé.
 
 ## Garde-fous exécutables
 
@@ -474,8 +451,10 @@ accessible. Le résultat du check reste à revérifier sur chaque commit final.
 
 Les profils des quatre relecteurs sont versionnés dans `.codex/agents/` et le
 skill d'orchestration dans `.agents/skills/pr-validation/`. Ils n'accordent
-jamais eux-mêmes une fusion : l'approbation GitHub admissible, la convergence
-publiée et les checks obligatoires restent le verrou effectif.
+jamais eux-mêmes une fusion. GitHub impose les checks CI, le statut de
+convergence d'origine libre, les signatures et les conversations résolues.
+La procédure exige aussi l'approbation Actions liée au SHA et à l'empreinte
+courants. L'origine du statut reste à verrouiller.
 
 Copilot n'est pas une dépendance du sas. Son éventuelle activation future
 nécessitera une licence éligible et les réglages décrits dans la

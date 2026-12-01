@@ -162,7 +162,7 @@ class ApprovalTest(unittest.TestCase):
         self.assertEqual(body["event"], "APPROVE")
         self.assertIn(api.latest_status["description"], body["body"])
         self.assertIn("Codex and Claude review protocol", body["body"])
-        self.assertIn("the owner attests to the reviewer engines", body["body"])
+        self.assertIn("This workflow does not verify the reviewer engines", body["body"])
         self.assertNotIn("two consecutive clean rounds", body["body"])
         self.assertEqual(api.requests[-2:], [PULL_PATH, REVIEWS_PATH])
 
@@ -496,24 +496,30 @@ class ApprovalTest(unittest.TestCase):
             ("body", "Review evidence changed"),
             ("status", "status is not successful"),
         ):
-            with self.subTest(race=race):
-                api = FakeGitHub()
-                new_pull = copy.deepcopy(api.pull)
-                if race == "head":
-                    new_pull["head"]["sha"] = OLD
-                elif race == "base":
-                    new_main = copy.deepcopy(api.main)
-                    new_main["object"]["sha"] = OLD
-                    api.responses[MAIN_PATH] = [(api.main, False), (new_main, False)]
-                elif race == "body":
-                    new_evidence = clean_evidence()
-                    next(iter(new_evidence["reviewers"].values()))[0]["report_text"] = "Changed evidence."
-                    new_pull["body"] = evidence_body(json.dumps(new_evidence))
-                else:
-                    new_status = {**api.latest_status, "state": "pending"}
-                    api.responses[paged(STATUSES_PATH, 1)] = [([api.latest_status], False), ([new_status], False)]
-                api.responses[PULL_PATH] = [(api.pull, False), (new_pull, False)]
-                self.assert_refused(api, reason)
+            for existing_approval in (False, True):
+                with self.subTest(race=race, existing_approval=existing_approval):
+                    self.assert_race_refused(race, reason, existing_approval)
+
+    def assert_race_refused(self, race, reason, existing_approval):
+        api = FakeGitHub()
+        if existing_approval:
+            api.responses[paged(REVIEWS_PATH, 1)] = [([actions_review()], False)]
+        new_pull = copy.deepcopy(api.pull)
+        if race == "head":
+            new_pull["head"]["sha"] = OLD
+        elif race == "base":
+            new_main = copy.deepcopy(api.main)
+            new_main["object"]["sha"] = OLD
+            api.responses[MAIN_PATH] = [(api.main, False), (new_main, False)]
+        elif race == "body":
+            new_evidence = clean_evidence()
+            next(iter(new_evidence["reviewers"].values()))[0]["report_text"] = "Changed evidence."
+            new_pull["body"] = evidence_body(json.dumps(new_evidence))
+        else:
+            new_status = {**api.latest_status, "state": "pending"}
+            api.responses[paged(STATUSES_PATH, 1)] = [([api.latest_status], False), ([new_status], False)]
+        api.responses[PULL_PATH] = [(api.pull, False), (new_pull, False)]
+        self.assert_refused(api, reason)
 
     def test_bad_inputs_do_not_construct_api_client(self):
         valid = {

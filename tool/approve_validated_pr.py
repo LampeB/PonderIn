@@ -391,11 +391,11 @@ def approve(api, repository, owner, number, head, validator):
     validate_checks(api, repository, number, head, base)
     # Only an approval bound to the current evidence counts: one left by a
     # withdrawn or replaced proof must not stand in for this one.
-    if any(
-        is_actions_approval(review, head) and f"`{description}`" in str(review.get("body") or "")
+    evidence_marker = f"Evidence: `{description}`."
+    matching_approval = any(
+        is_actions_approval(review, head) and evidence_marker in str(review.get("body") or "").splitlines()
         for review in api.pages(reviews_path)
-    ):
-        return False
+    )
 
     require(main_tip(api) == base, "Main advanced while approval was being verified.")
     validate_status(api, owner, head, description)
@@ -405,6 +405,9 @@ def approve(api, repository, owner, number, head, validator):
         approval_evidence(api, pull, number, head, base) == description,
         "Review evidence changed while approval was being verified.",
     )
+    if matching_approval:
+        return False
+
     attestation = (
         "the owner's explicit one-time PR #2 integration exception and resolution of known "
         "findings. Independent reviews stopped after cycle 2 pass 10 with zero clean rounds; "
@@ -412,7 +415,7 @@ def approve(api, repository, owner, number, head, validator):
         if description.startswith("integration-v1:") else
         "the repository owner's convergence attestation for the four independent profiles "
         "under the Codex and Claude review protocol. The attestation contains eight clean "
-        "reports; the owner attests to the reviewer engines"
+        "reports. This workflow does not verify the reviewer engines"
     )
     review = api.post(
         reviews_path,
@@ -420,7 +423,7 @@ def approve(api, repository, owner, number, head, validator):
             "event": "APPROVE",
             "commit_id": head,
             "body": f"GitHub Actions verified the required CI checks and {attestation}."
-            f"\n\nEvidence: `{description}`.",
+            f"\n\n{evidence_marker}",
         },
     )
     require(is_actions_approval(review, head), "GitHub did not confirm an Actions approval for the expected SHA.")
