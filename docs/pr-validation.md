@@ -11,10 +11,11 @@ Son cycle 2 est clos après dix passes sans convergence. Les constats importants
 connus sont corrigés ; CI, conversations résolues, approbation et protection
 restent exigées. Les futures PR suivent les règles générales ci-dessous.
 
-**Chemin léger décidé le 29 novembre :** une PR dont chaque fichier est de la
-documentation hors gouvernance ou une suppression pure sous `lib/`, `test/` ou
-`test_data/` demande une seule relecture propre ; voir [Chemin léger](#chemin-léger) et la
-[décision](decisions/2026-11-29-light-review-path.md).
+**Revue avant GitHub, décidée le 1er décembre :** la boucle des relecteurs
+se fait dans la session qui prépare la PR, avant GitHub ; GitHub ne vérifie
+que la CI. Le statut de convergence, le bot d'approbation et le chemin léger
+sont retirés. Voir [Conditions de fusion](#conditions-de-fusion) et la
+[décision](decisions/2026-12-01-review-before-github.md).
 
 ## Les quatre relecteurs
 
@@ -181,9 +182,10 @@ implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
 - **Prérequis de l'orchestrateur.** La partie Claude exige une session capable de
   lancer des sous-agents Claude (une session Claude Code). Une session Codex
   n'en lance pas : elle ne peut pas obtenir seule les huit verdicts. Dans ce
-  cas, elle confie la partie Claude à une session Claude, ou laisse le statut
-  `pending` ; elle ne fabrique jamais un rapport et ne compte pas deux fois
-  Codex comme un verdict Claude.
+  cas, elle confie la partie Claude à une session Claude. Une session Claude
+  seule ne lance pas Codex : elle écrit « Codex non lancé » dans la PR, et
+  Thomas lance la partie Codex s'il le souhaite. Aucune session ne fabrique
+  un rapport ni ne compte deux fois le même moteur.
 - **Dans la session.** Les instances Claude tournent avec les outils de la
   session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
   shell : son authentification peut différer de celle de la session. La lecture
@@ -197,206 +199,39 @@ implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
   Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
   les Suggestions sont consignées. Un nouveau commit annule les huit rapports :
   tout repart sur le nouveau SHA.
-- **Où consigner le moteur.** Le JSON de preuve n'accepte aucun champ `engine`
-  (le bot refuse tout champ inconnu). Le moteur se consigne dans l'`instance_id`,
-  préfixé `codex/` ou `claude/`, et sur la première ligne de `report_text`
-  (`[codex]` ou `[claude]`). Ces deux champs sont dans le JSON : le condensat
-  `reviews-v2:` attesté par le propriétaire les couvre. Exemple, pour la
-  première passe (`k = 1`) du profil `pr_code_quality_reviewer` :
-
-  ```json
-  [
-    {"cycle": 1, "iteration": 1, "instance_id": "codex/pr42/ab12cd34e/iter1/pr_code_quality_reviewer",
-     "verdict": "PROPRE", "bloquant": 0, "important": 0, "report_text": "[codex]\n..."},
-    {"cycle": 1, "iteration": 2, "instance_id": "claude/pr42/ab12cd34e/iter2/pr_code_quality_reviewer",
-     "verdict": "PROPRE", "bloquant": 0, "important": 0, "report_text": "[claude]\n..."}
-  ]
-  ```
-- **Statut.** `PR / Independent agent reviews` reste `pending` pendant les
-  revues et les corrections ; il ne passe à `success` qu'une fois les huit
-  verdicts propres sur le SHA de tête courant.
-
-Limite connue : le bot vérifie huit rapports de quatre profils sur deux
-itérations consécutives, pas le moteur qui les a produits. Que les rapports
-`2k` viennent bien de Claude est tenu par l'orchestrateur et n'est pas appliqué
-mécaniquement ; l'imposer dans `tool/approve_validated_pr.py` (et ses tests)
-est une décision distincte, à suivre. Les instances Claude n'utilisent pas le
-modèle indiqué dans le profil Codex.
+- **Où consigner le moteur.** Dans le compte rendu de la PR (voir plus bas),
+  chaque verdict indique son moteur (Codex ou Claude), son profil, son
+  itération et le commit relu.
 
 ## Conditions de fusion
 
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
-1. pour chacun des quatre relecteurs, un verdict propre sur Codex et un sur
-   Claude, sur le même commit (voir « Revue Codex et Claude »), ou, pour une PR
-   éligible au [chemin léger](#chemin-léger), un verdict propre du relecteur
-   unique attesté `light-v1:` ;
-2. toutes les validations CI obligatoires vertes ;
-3. les conversations de PR résolues ;
-4. une approbation GitHub admissible exigée par la protection de branche.
+1. pour chacun des quatre relecteurs, un verdict propre sur le même commit
+   (Codex et Claude, voir « Revue Codex et Claude »), écrit dans la PR ;
+2. toutes les validations CI obligatoires vertes, sur une branche à jour ;
+3. les conversations de PR résolues.
 
-Décision utilisateur du 27 novembre 2026 : un bot GitHub Actions peut fournir
-l'approbation formelle après les quatre profils indépendants et la CI. Il ne
-fait pas de nouvelle analyse de code et ne prétend pas être Copilot. Le compte
-utilisé n'est actuellement pas éligible à la revue Copilot ; aucune licence
-n'est achetée et aucune approbation Copilot n'est simulée. Le bot vérifie le
-SHA, la preuve de convergence attestée par le propriétaire et les huit checks
-CI avant de publier une review `APPROVED`. Les approbations périmées sont
-annulées au push ; le bot ne fusionne pas et ne modifie pas le code.
+GitHub ne vérifie que les points 2 et 3 : la protection de `main` exige les
+huit checks CI, une branche à jour, des commits signés et des conversations
+résolues ; elle interdit le force-push et la suppression. Aucune approbation
+n'est requise. Le point 1 est tenu par la session qui prépare la PR : elle
+n'ouvre la PR pour fusion (ou n'active l'auto-merge) qu'une fois la boucle
+convergée sur le commit final. Tout nouveau commit relance la boucle.
 
-L'orchestrateur publie le statut requis `PR / Independent agent reviews` sur
-le SHA de tête courant. Il reste `pending` pendant les revues/corrections et
-ne passe à `success` qu'après les huit verdicts propres (quatre profils sur
-Codex et sur Claude) sur ce même SHA, ou après le verdict propre du relecteur
-unique pour une PR éligible au chemin léger. Les compteurs et rapports sont
-consignés dans la PR.
-Tout nouveau SHA repart en attente. Ce statut s'ajoute aux huit checks CI :
-une CI verte et une approbation externe seules ne satisfont pas la convergence.
+### Compte rendu dans la PR
 
-### Preuve vérifiée par le bot
+Le corps de la PR contient, en clair :
 
-Pour la seule exception d'intégration, utiliser un unique commentaire
-`<!-- ponderin-integration-exception ... -->`, sans commentaire de convergence.
-Son JSON contient exactement `head_sha`, `base_sha`, `decision`
-(`2026-11-28-main-integration-exception`), `known_findings_commit`
-(`46ec64202a4e88fda9f21c63167db7cf1232bdcf`), `known_findings_resolved`
-(`true`), `review_cycle` (2), `completed_passes` (10) et `clean_rounds` (0).
-Le statut requis conserve son nom GitHub mais son attestation distincte est
-`integration-v1:` suivi du même SHA-256 canonique que ci-dessous. Le succès
-atteste l'exception autorisée, jamais deux revues propres. Le bot exige la
-PR nº 2, l'identifiant de dépôt 1126028257, sa base d'origine exacte et
-l'ascendance du commit de corrections, puis les mêmes huit checks réels et
-contrôles de propriétaire/SHA. Cette voie ne s'étend à aucune autre PR ou base.
+- le commit relu (SHA complet) et sa base ;
+- pour chaque profil, le moteur, l'itération et le verdict (`PROPRE` ou
+  `BLOQUÉ`), ou « Codex non lancé » ;
+- les constats Bloquants et Importants des passes précédentes et leur
+  correction, puis les Suggestions conservées pour décision humaine.
 
-Pour le protocole général, le corps de PR contient un commentaire HTML commençant par
-`<!-- ponderin-review-evidence` et terminé par `-->`. Son objet JSON possède
-exactement `head_sha`, `base_sha`, `review_cycle` et `reviewers`. `review_cycle`
-est un entier strictement positif, identifiant le cycle explicitement autorisé.
-L'objet `reviewers` associe les quatre
-noms de profils `.codex/agents/` à deux rapports : `iteration` (1–20),
-`cycle` (égal à `review_cycle`), `instance_id`, `verdict` (`PROPRE`),
-`bloquant` (0), `important` (0), et
-éventuellement `report_text`. Les deux itérations sont consécutives et communes
-aux quatre profils dans le même cycle ; les huit identifiants d'instances sont
-distincts. Les anciennes preuves sans cycle sont refusées ; l'identité du cycle
-fait partie de l'attestation du propriétaire.
-
-Le propriétaire atteste cette preuve avec le statut de convergence dont la
-description est `reviews-v2:` suivi du SHA-256 du JSON canonique (clés triées,
-séparateurs `,`/`:`, `ensure_ascii=True`, encodage UTF-8). Le bot refuse une
-preuve altérée, un statut d'un autre auteur, une CI périmée ou issue d'une
-autre application, un fork, un brouillon ou une nouvelle tête/base. Il relie
-les sept checks de PR au workflow `.github/workflows/pr-validation.yml`, à
-l'événement `pull_request`, au numéro de la PR et aux SHA exacts de tête et de
-base. Le check `test` doit provenir d'un `push` sur la même tête dans
-`.github/workflows/test.yml`. Le bot vérifie aussi que chaque check provient
-de la suite associée à l'exécution GitHub Actions correspondante. Le titre
-de l'exécution PR conserve les valeurs de l'événement d'origine, même si
-GitHub affiche ensuite les références courantes dans `pull_requests`.
-
-Dans `test.yml`, le nom requis `test` est réservé à l'événement `push`.
-Une exécution manuelle publie `Manual / test` : son résultat ne remplace pas
-celui du push pour la protection de branche ou l'approbation, même si elle
-est plus récente et porte sur le même SHA. Les vérifications de provenance
-du bot restent obligatoires.
-
-Le workflow manuel [d'approbation](../.github/workflows/approve-validated-pr.yml)
-s'exécute sur `main` à la demande du propriétaire et charge le script de ce
-même commit.
-
-### Chemin léger
-
-Une PR est éligible lorsque **chaque** fichier de sa liste GitHub est :
-
-- de la documentation : `README.md`, `PROJECT_STATUS.md` ou `TESTS.md` à la
-  racine, ou un fichier sous `docs/`. Ajout, modification ou renommage sous
-  `docs/` : seulement `.md`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp` ; les
-  autres formats (HTML, SVG, scripts) seulement en suppression. Un renommage
-  doit partir et arriver dans ce périmètre ;
-- ou une suppression pure (`removed`) sous `lib/`, `test/` ou `test_data/`.
-  `patrol_test/` en est exclu : ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR. Sont aussi exclus les tests de la barrière de validité des contenus seedés (`test/seed/`,
-  `test/unit/grammar/`, `test/integration/seed_starter_lists_test.dart`, voir le
-  skill seed-content), `test/fixtures/` et `test/helpers/`.
-
-Sont toujours exclus, y compris en suppression et sans tenir compte de la
-casse : `docs/decisions/`, `docs/runbooks/` et `docs/nightly-e2e.md`
-(procédures de secrets et de déploiement), ce document, tout chemin non ASCII, tout fichier dont le nom commence par `agents`, `claude` ou `gemini`
-(instructions d'agents) à n'importe quel niveau, `CODEOWNERS`, `CNAME` et tout
-chemin dont un segment commence par `_` ou `.`.
-
-Tout autre fichier rend la PR inéligible : elle suit alors la boucle générale.
-Le bot recalcule ce périmètre à partir de `/pulls/{n}/files`, exige que la
-liste soit complète (`changed_files`) et que la tête de PR n'ait pas bougé
-pendant la lecture ; la PR ne déclare pas son éligibilité.
-
-Un relecteur indépendant, lancé sur le commit final, rend un rapport au format
-habituel : `pr_product_contract_reviewer` si la PR ne contient que de la
-documentation, `pr_correctness_tests_reviewer` dès qu'elle supprime un fichier
-sous `lib/`, `test/` ou `test_data/`. Dans ce second cas, il
-vérifie aussi la documentation modifiée et confirme, pour chaque test supprimé,
-que le comportement couvert a disparu ou reste couvert ailleurs. Dans les deux
-cas, le relecteur rend un Important si un document que les profils ou les skills
-citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
-`README.md`, `docs/README.md`, `docs/tests/writing-tests.md`,
-`docs/seed-content-authoring.md`, `docs/content-roadmap.md`) change une règle
-au lieu de mettre à jour un fait. Le garde de documentation de la CI ne relit
-que les Markdown modifiés : le relecteur cherche donc dans tout le dépôt
-(`git grep`), gouvernance comprise, les liens et chemins cités qui visent
-chaque fichier supprimé ou renommé, et rend un Important s'il en reste. Une
-référence dans un document exclu du chemin léger se corrige d'abord par une
-PR au sas général. Le corps de PR
-contient alors un unique commentaire `<!-- ponderin-light-review ... -->`, sans
-autre preuve. Son JSON contient exactement `head_sha`, `base_sha` et
-`reviewer`, ce dernier avec `profile` (le profil imposé ci-dessus ; le bot
-refuse tout autre profil pour cette liste de fichiers), `instance_id`,
-`verdict` (`PROPRE`), `bloquant` (0), `important` (0) et éventuellement
-`report_text`. Le propriétaire publie le statut
-requis avec la description `light-v1:` suivie du même SHA-256 canonique.
-
-Les huit checks CI, les conversations résolues, les contrôles de propriétaire,
-de SHA et de provenance restent identiques. Un constat Bloquant ou Important
-est corrigé, puis une nouvelle relecture vierge est lancée sur le nouveau
-commit. Le plafond de vingt relectures par cycle et l'arrêt pour décision
-humaine s'appliquent ; chaque relecture non propre est citée dans le corps de
-PR, hors du commentaire de preuve ; le bot ne vérifie pas ce plafond, qui
-repose sur l'attestation du propriétaire. Le relecteur lit `AGENTS.md`,
-`PROJECT_STATUS.md` et les documents de référence dans leur version de base
-(`origin/main`), et rend un Important pour toute modification d'instructions
-sur les secrets, les fichiers d'environnement, les identifiants ou le build
-de release, quel que soit le fichier.
-
-### Première activation
-
-Avant la première fusion, le workflow permanent et son script revu sont absents
-de `main`. Ce workflow exige `refs/heads/main` et charge le script de son propre
-commit ; le lancer depuis l'intégration ne satisfait pas ce garde. Pour ce premier
-passage uniquement, utiliser le chemin du
-[workflow E2E existant](../.github/workflows/e2e.yml), déjà enregistré dans
-GitHub Actions, sur une branche d'exploitation temporaire. Les étapes ci-dessous
-bornent cette exception au commit d'exploitation explicitement vérifié.
-
-1. Créer `ops/bootstrap-pr-approval` depuis le SHA exact de `main` attesté dans
-   la preuve. Ce commit d'exploitation contient uniquement le script
-   `tool/approve_validated_pr.py` revu et le remplacement temporaire de
-   `.github/workflows/e2e.yml` par le workflow d'approbation revu adapté à cette
-   référence. Vérifier le parent, le diff des deux fichiers et le SHA complet
-   avant de publier cette branche.
-2. Sur cette branche, activer uniquement `workflow_dispatch` avec `pull_number`,
-   `expected_head` et `expected_ops_sha`. Reprendre les permissions limitées du
-   workflow d'approbation. Restreindre le job à
-   `refs/heads/ops/bootstrap-pr-approval`, au propriétaire en tant qu'acteur et
-   acteur déclencheur, et à `github.sha == inputs.expected_ops_sha`. Vérifier le
-   ref d'exploitation dans le job et charger le script au `github.sha` de ce job
-   avec `persist-credentials: false`. Vérifier le SHA du checkout avant de lancer
-   le script.
-3. Une fois la convergence réelle attestée et la CI verte, le propriétaire
-   vérifie que la branche publiée pointe vers le SHA d'exploitation revu et
-   déclenche `e2e.yml` avec la branche et les trois valeurs exactes. La preuve,
-   le statut de convergence et la CI font l'objet des mêmes contrôles que dans
-   le workflow permanent. Après confirmation de l'approbation sur la tête de
-   PR attendue, supprimer la branche temporaire.
+Ce compte rendu n'est pas vérifié par une machine. Il ne remplace ni la CI,
+ni les conversations résolues.
 
 ## Garde-fous exécutables
 
@@ -516,8 +351,8 @@ accessible. Le résultat du check reste à revérifier sur chaque commit final.
 
 Les profils des quatre relecteurs sont versionnés dans `.codex/agents/` et le
 skill d'orchestration dans `.agents/skills/pr-validation/`. Ils n'accordent
-jamais eux-mêmes une fusion : l'approbation GitHub admissible, la convergence
-publiée et les checks obligatoires restent le verrou effectif.
+jamais eux-mêmes une fusion : les checks obligatoires de GitHub restent le
+seul verrou mécanique.
 
 Copilot n'est pas une dépendance du sas. Son éventuelle activation future
 nécessitera une licence éligible et les réglages décrits dans la
@@ -529,5 +364,6 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Tests et stratégie](../TESTS.md)
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
+- [Revue avant GitHub](decisions/2026-12-01-review-before-github.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-29
 owners:
   - Thomas
@@ -9,6 +9,11 @@ supersedes:
 ---
 
 # Décision — chemin léger pour les PR de documentation et de suppression
+
+> **Historique.** Cette décision est remplacée par la
+> [revue avant GitHub](2026-12-01-review-before-github.md) du 1er décembre :
+> le chemin léger et le bot qui le vérifiait sont retirés. Elle ne s'applique
+> plus à aucune PR.
 
 ## Contexte
 
