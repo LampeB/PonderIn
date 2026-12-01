@@ -60,8 +60,8 @@ bascule, puis consigner la date et les résultats dans la PR de remplacement.
 - Les PR ouvertes vers `main` étaient les nº 4 (`a856900`), 32 (`97ab44e`),
   33 (`c67b403`) et 34 (`5f9021c`). Leur description ne
   portait aucun marqueur de preuve reconnu. Aucune revue GitHub ni aucun
-  statut de commit n'était présent sur leurs têtes. Les deux SHA de la
-  PR nº 33 ont été contrôlés pour les statuts.
+  statut de commit n'était présent sur leurs têtes. Aucun statut n'était
+  présent non plus sur le premier SHA de la PR nº 33, `6db3fb4`.
 - Le [lancement 46324868222](https://github.com/LampeB/PonderIn/actions/runs/46324868222)
   visait la PR nº 22 à `6f78d11f0310ec10adeb3de69d30c82e53929101`.
   Le [lancement 46327378748](https://github.com/LampeB/PonderIn/actions/runs/46327378748)
@@ -78,13 +78,22 @@ bascule, puis consigner la date et les résultats dans la PR de remplacement.
   lorsque le nouveau script est chargé. Les anciens statuts et approbations
   restent dans l'historique GitHub.
 
-À la bascule, vérifier qu'aucun ancien lancement ne vise une PR encore ouverte
-et qu'aucune PR ouverte ne porte une preuve ou approbation allégée. Pour chaque
-PR ouverte, relever aussi le dernier statut `PR / Independent agent reviews`
-sur le SHA courant. Si ce statut est un succès `light-v1:`, suspendre la
-bascule même si la preuve a disparu. Le propriétaire publie alors un
-`pending` dans le même contexte sur ce SHA. Relire le statut effectif et
-consigner le SHA, les statuts et le traitement avant de reprendre.
+Avant la fusion de la PR nº 34, le workflow permanent charge le script de
+l'ancien `main`. Consigner l'identifiant et la tentative du lancement qui
+l'approuve, les SHA complets de tête et de base et l'empreinte `reviews-v2:`
+de la preuve complète. Vérifier que le lancement a réussi et que son
+approbation correspond à cette tête et à cette empreinte.
+
+Suspendre la bascule si un autre lancement ancien, y compris en file ou en
+cours, vise une PR ouverte, ou si une PR ouverte conserve une preuve ou une
+approbation allégée. Faire retirer la preuve ou annuler l'approbation par le
+propriétaire, puis consigner le traitement. Pour chaque PR ouverte, relever
+aussi le dernier statut `PR / Independent agent reviews` sur le SHA courant.
+Si ce statut est un succès `light-v1:`, suspendre la bascule même si la preuve
+a disparu. Le propriétaire publie un `pending` dans le même contexte sur ce
+SHA. Relire le statut effectif et consigner le traitement avant de reprendre.
+Après fusion, confirmer que la PR nº 34 est fusionnée et répéter l'inventaire
+des anciens lancements, preuves, statuts et approbations des PR ouvertes.
 
 ## Protection de main et approbation automatisée
 
