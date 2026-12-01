@@ -44,8 +44,10 @@ Le 1er décembre 2026, Thomas décide :
   `light-v1:` et `integration-v1:`.
 - Une session Claude seule ne peut pas lancer Codex : elle l'écrit dans la PR
   (« Codex non lancé ») et la PR peut fusionner sur les quatre verdicts Claude
-  propres, comme la PR #32. Thomas lance la partie Codex quand il le souhaite ;
-  ses constats Bloquants ou Importants empêchent alors la fusion.
+  propres, comme la PR #32. Cette passe renonce à la seconde lecture par un
+  autre moteur. Thomas lance la partie Codex quand il le souhaite : s'il
+  l'annonce avant la fusion, l'auto-merge attend ses verdicts ; des constats
+  Codex arrivés après la fusion donnent une PR de correction ciblée.
 
 ## Conséquences
 

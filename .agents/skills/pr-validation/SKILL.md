@@ -28,8 +28,8 @@ Every PR under the general protocol is reviewed by both Codex and Claude
 (decision of 30 November 2026, see the "Revue Codex et Claude" section of
 [the specification](../../../docs/pr-validation.md) and its
 [decision](../../../docs/decisions/2026-11-30-codex-and-claude-review.md)). A
-**pass** is eight verdicts on one head SHA, launched in parallel: the four
-profiles on Codex, then the same four on Claude as fresh read-only sub-agents of
+**pass** is eight verdicts on one head SHA (four when Codex is not run), launched
+in parallel: the four profiles on Codex, then the same four on Claude as fresh read-only sub-agents of
 your own session, each given the profile's `developer_instructions` read from
 the base commit without rewording. Do not spawn a separate `claude` process from
 a shell.
@@ -38,12 +38,16 @@ Requirement on the orchestrator: the Claude half needs a session that can spawn
 Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude half
 to a Claude session. A Claude-only session cannot launch Codex: it writes
 "Codex non lancé" in the PR, and the PR may merge on four clean Claude
-verdicts. Thomas runs the Codex half if he wants it.
+verdicts. Thomas runs the Codex half if he wants it: if he announces it before
+merge, do not enable auto-merge until its verdicts are in; Codex findings that
+arrive after merge become a focused correction PR.
 Never fabricate a report or count one engine twice.
 
 Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
 the Claude reports, identical for the four profiles, and numbers continue across
-commits within the cycle (at most 20 iterations, so 10 passes). Record the
+commits within the cycle (at most 20 iterations, so 10 passes). A Claude-only
+pass still consumes both numbers: `2k-1` stays empty ("Codex non lancé") and
+the Claude reports use `2k`. Record the
 engine of each verdict in the PR report. Nothing on GitHub checks the reviews,
 so do not skip any half you can run.
 
@@ -57,14 +61,14 @@ reviewer on each engine (see above):
 - `pr_correctness_tests_reviewer`
 - `pr_security_delivery_reviewer`
 
-Collect all eight verdicts before changing code. Preserve the required finding type:
+Collect all verdicts of the pass before changing code. Preserve the required finding type:
 `Bloquant`, `Important` or `Suggestion`. Deduplicate equivalent findings but
 never silently downgrade a Bloquant or Important.
 
 Keep reviewers free to follow unexpected evidence within their broad roles.
 Attention points are non-exhaustive and may evolve between rounds. Ask for a
 short account of examined areas and limits, not a checklist that implies an
-exhaustive review. Freeze instructions during each eight-verdict pass.
+exhaustive review. Freeze instructions during each pass.
 
 ## Correction batch
 
@@ -78,7 +82,7 @@ product decisions or unrelated rewrites. Preserve findings, related cases,
 fixes, actual validation and remaining limits in the review ledger.
 
 Correct all Bloquants and Importants together, from either engine, make one new
-commit, then begin a new pass. If all eight verdicts are clean, do not change
+commit, then begin a new pass. If all verdicts of the pass are clean, do not change
 code: the pass has converged. Count at most twenty iterations (ten passes) per
 reviewer in one explicitly numbered cycle. Stop without convergence and ask
 for a human decision before starting another cycle. Keep earlier cycles and

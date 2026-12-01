@@ -86,39 +86,42 @@ que ces outils ne peuvent pas inférer du diff.
 
 ## Boucle de revue
 
-Une **passe** est atomique : les quatre relecteurs examinent **le même commit**,
-une fois sur Codex et une fois sur Claude, lancés en parallèle (voir
-« Revue Codex et Claude » plus bas), soit **huit verdicts**. Aucun correctif n'est
-fait avant que les huit verdicts soient réunis. L'orchestrateur déduplique les
+Une **passe** est atomique : les quatre relecteurs examinent **le même commit**
+sur chaque moteur lancé, en parallèle (voir « Revue Codex et Claude » plus bas) :
+**huit verdicts** quand Codex et Claude sont lancés, **quatre verdicts Claude**
+quand Codex n'est pas lancé. Aucun correctif n'est fait avant que tous les
+verdicts de la passe soient réunis. L'orchestrateur déduplique les
 observations, puis l'auteur traite tous les bloquants et importants de la passe,
 quel que soit le moteur qui les a relevés, en une seule modification. La PR
 passe ensuite à la passe suivante sur son nouveau commit.
 
 ```text
 commit de PR
-  → huit verdicts indépendants (quatre profils × Codex et Claude)
+  → huit verdicts indépendants (quatre profils × Codex et Claude), ou quatre sur Claude seul
   → consolidation de toutes les remontées
   → correction unique de tous les bloquants/importants
   → passe suivante sur le nouveau commit
 ```
 
-Si les huit verdicts ne contiennent aucun bloquant ni important, aucun code
-n'est modifié et la convergence est atteinte. La lecture du second moteur tient
-lieu de seconde lecture indépendante du même commit : elle compense le caractère
-non déterministe de l'analyse par agent, sans relire deux fois avec le même
-moteur.
+Si les verdicts de la passe ne contiennent aucun bloquant ni important, aucun
+code n'est modifié et la convergence est atteinte. La lecture du second moteur
+tient lieu de seconde lecture indépendante du même commit : elle compense le
+caractère non déterministe de l'analyse par agent, sans relire deux fois avec le
+même moteur. Une passe Claude seule renonce à cette seconde lecture.
 
-La convergence est atteinte seulement lorsque chacun des quatre relecteurs a
-obtenu, sur le même commit final, un verdict propre sur Codex **et** un sur
-Claude. Tout nouveau commit remet ces compteurs à zéro pour les quatre
+La convergence est atteinte lorsque chacun des quatre relecteurs a obtenu, sur
+le même commit final, un verdict propre sur Codex **et** un sur Claude, ou un
+verdict propre sur Claude quand Codex n'est pas lancé. Tout nouveau commit remet ces compteurs à zéro pour les quatre
 relecteurs : un correctif local peut avoir un effet de bord hors de sa zone
 apparente.
 
 **Numérotation.** Une passe consomme deux itérations du cycle, dans cet ordre :
 la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
 rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
-comporte un constat consomme ses deux itérations. Les numéros ne repartent pas
-à 1 sur un nouveau commit ; ils continuent dans le cycle.
+comporte un constat consomme ses deux itérations. Une passe Claude seule
+consomme aussi les deux : l'itération `2k-1` reste vide (« Codex non lancé »)
+et les rapports Claude portent `2k`. Les numéros ne repartent pas à 1 sur un
+nouveau commit ; ils continuent dans le cycle.
 
 Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**,
 soit **10 passes** (10 commits relus). Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
@@ -169,11 +172,13 @@ vierges) sur le nouveau commit.
 
 Décision de Thomas du 30 novembre 2026 (voir la
 [décision](decisions/2026-11-30-codex-and-claude-review.md)) : **chaque PR du
-protocole général est relue à la fois par Codex et par Claude**, et
-l'orchestrateur demande explicitement la partie Claude ; elle n'est jamais
-implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
+protocole général est relue par Codex et par Claude**, et l'orchestrateur
+demande explicitement la partie Claude ; elle n'est jamais implicite. Depuis
+le 1er décembre, une session Claude seule peut faire fusionner sur la partie
+Claude ([décision](decisions/2026-12-01-review-before-github.md)). La voie d'exception de la PR nº 2 reste régie par sa décision.
 
-- **Une passe = huit verdicts en parallèle sur le même SHA.** Les quatre profils
+- **Une passe = huit verdicts en parallèle sur le même SHA** (quatre quand Codex
+  n'est pas lancé). Les quatre profils
   sur Codex (rapports d'itération `2k-1`), puis les quatre mêmes profils sur
   Claude (rapports d'itération `2k`), voir « Numérotation » plus haut. Les
   instances Claude sont quatre instances vierges, chacune recevant, sans les
@@ -186,7 +191,9 @@ implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
   cas, elle confie la partie Claude à une session Claude. Une session Claude
   seule ne lance pas Codex : elle écrit « Codex non lancé » dans la PR, et la
   PR peut fusionner sur les quatre verdicts Claude propres. Thomas lance la
-  partie Codex s'il le souhaite. Aucune session ne fabrique
+  partie Codex s'il le souhaite : s'il l'annonce avant la fusion, la session
+  n'active pas l'auto-merge avant ses verdicts ; des constats Codex arrivés
+  après la fusion donnent une PR de correction ciblée. Aucune session ne fabrique
   un rapport ni ne compte deux fois le même moteur.
 - **Dans la session.** Les instances Claude tournent avec les outils de la
   session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
@@ -194,12 +201,12 @@ implicite. La voie d'exception de la PR nº 2 reste régie par sa décision.
   seule repose sur la consigne donnée à l'instance, comme pour les profils
   Codex ; utiliser, quand il existe, un type de sous-agent sans outils
   d'écriture.
-- **Consolider avant de corriger.** Attendre les huit verdicts, dédupliquer, puis
+- **Consolider avant de corriger.** Attendre tous les verdicts de la passe, dédupliquer, puis
   faire un seul lot de corrections : les deux moteurs relèvent souvent des
   constats complémentaires.
 - **Verdict.** Mêmes types que partout : `Bloquant`, `Important`, `Suggestion`.
   Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
-  les Suggestions sont consignées. Un nouveau commit annule les huit rapports :
+  les Suggestions sont consignées. Un nouveau commit annule les rapports :
   tout repart sur le nouveau SHA.
 - **Où consigner le moteur.** Dans le compte rendu de la PR (voir plus bas),
   chaque verdict indique son moteur (Codex ou Claude), son profil, son
