@@ -186,9 +186,13 @@ Future<FlowApp> launchFlowApp(
   final translations = <String, Map<String, dynamic>>{};
   await tester.runAsync(() async {
     await EasyLocalization.ensureInitialized();
-    translations['fr'] =
-        jsonDecode(await rootBundle.loadString('assets/translations/fr.json'))
-            as Map<String, dynamic>;
+    for (final code in ['fr', 'en']) {
+      translations[code] =
+          jsonDecode(
+                await rootBundle.loadString('assets/translations/$code.json'),
+              )
+              as Map<String, dynamic>;
+    }
     await sb.Supabase.initialize(
       url: 'https://offline.example.test',
       publishableKey: 'flow-test',
@@ -217,7 +221,7 @@ Future<FlowApp> launchFlowApp(
   final audio = FlowAudio();
   await tester.pumpWidget(
     EasyLocalization(
-      supportedLocales: const [Locale('fr')],
+      supportedLocales: const [Locale('fr'), Locale('en')],
       fallbackLocale: const Locale('fr'),
       startLocale: const Locale('fr'),
       path: 'assets/translations',

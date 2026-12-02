@@ -42,9 +42,9 @@ The workflow adds one step between the tests and the coverage floor: a
 `--dart-define=STT_DIAGNOSTICS=true` run of four STT diagnostics test files and
 a release-gate executable. Copy it from the workflow when you touch speech
 code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
-this workflow and `test.yml`: 89.1 % of lines without generated code
-(`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 89.6 % on
-1 December 2026. The script also prints the total including generated code,
+this workflow and `test.yml`: 89.5 % of lines without generated code
+(`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.0 % on
+2 December 2026. The script also prints the total including generated code,
 for information only. CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
@@ -276,7 +276,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (13 tests)
+### `test/flows/` — Flow layer (14 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database, real bundled seed content, no network. Supabase gets
 a local fake HTTP client and a restored session, because the app still routes
@@ -293,6 +293,10 @@ scheduler are recording fakes.
   toward rule mastery
 - `reminder_flow_test.dart`: from the profile, the daily reminder is moved,
   turned off and allowed; each choice reaches the scheduler and is saved
+- `own_list_flow_test.dart`: a new list gets two typed words and is studied
+  at once
+- `settings_flow_test.dart`: the theme and the app language change the whole
+  app from the settings
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 
