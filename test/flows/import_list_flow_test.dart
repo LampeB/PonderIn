@@ -111,6 +111,10 @@ void main() {
       (imported.ownerId, imported.langA, imported.langB, imported.wordCount),
       (flowUserId, 'fr', 'ko', 2),
     );
+    final words = await (app.db.select(
+      app.db.wordVariantsTable,
+    )).get().then((rows) => rows.map((row) => row.word).toSet());
+    expect(words, containsAll(['pomme', '사과', 'poire', '배']));
     final listCount =
         (await app.db.select(app.db.vocabularyListsTable).get()).length;
 
