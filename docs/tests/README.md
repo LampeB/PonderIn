@@ -42,7 +42,7 @@ The workflow adds one step between the tests and the coverage floor: a
 `--dart-define=STT_DIAGNOSTICS=true` run of four STT diagnostics test files and
 a release-gate executable. Copy it from the workflow when you touch speech
 code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
-this workflow and `test.yml`: 89.5 % of lines without generated code
+this workflow and `test.yml`: 90 % of lines without generated code
 (`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.0 % on
 2 December 2026. The script also prints the total including generated code,
 for information only. CI also builds the debug APK and an iOS simulator build, and runs the

@@ -1,5 +1,5 @@
 param(
-  [double]$Minimum = 89.5,
+  [double]$Minimum = 90,
   [string]$LcovPath = 'coverage/lcov.info'
 )
 

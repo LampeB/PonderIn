@@ -156,7 +156,7 @@ L'étage Flow est livré (`test/flows/`, l'app entière sur l'hôte, sur un comp
 le [plan de tests](docs/plans/2026-11-30-test-pyramid.md) visait 90 % de
 couverture hors code généré ; l'objectif est atteint au lot 3. Mesure du 2 décembre : **90,0 %**
 hors code généré et classes de tables Drift (79,1 % en comptant tout), avec
-un plancher CI de **89,5 %** sur ce chiffre.
+un plancher CI de **90 %** sur ce chiffre.
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des

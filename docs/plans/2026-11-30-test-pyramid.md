@@ -48,14 +48,14 @@ Je propose de viser **90 % hors code généré** ; depuis le lot 2, la base excl
 
 ## Les paliers du plancher CI
 
-Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge contre les petites variations). On ne le baisse jamais.
+Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge contre les petites variations). On ne le baisse jamais. À partir du lot 3, le plancher reste à 90 % minimum (décision de Thomas).
 
 | Après lot | Plancher visé |
 |---|---|
 | 1 | **88 %** (fait : mesuré 88,5 % hors `*.g.dart` et `*.freezed.dart`) |
 | 2 | **89,1 %** (fait : mesuré 89,6 %, tables Drift exclues) |
-| 3 | **89,5 %** (fait : mesuré 90,0 %, objectif 90 % atteint ; plancher = mesure − 0,5) |
-| 4, 5 et 6 | 89,5 % maintenu (couverture visée 90 %, atteinte au lot 3 ; les goldens ne bougent pas la couverture) |
+| 3 | **90 %** (fait : mesuré 90,0 % ; Thomas a fixé le plancher à 90 %, sans la marge de 0,5) |
+| 4, 5 et 6 | 90 % maintenu (couverture visée 90 %, atteinte au lot 3 ; les goldens ne bougent pas la couverture) |
 
 Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut faire baisser la couverture de quelques dixièmes. Si elle passe avant, on remesure avant de fixer le palier.
 
@@ -82,8 +82,8 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 - **Fichiers** : nouveau dossier `test/flows/` + un petit outil de démarrage commun dans `test/helpers/`.
 - **Parcours visés** (4) : premier lancement → choix d'une des six directions → première session ; session de quiz complète → résultat → historique ; leçon de grammaire ; réglage d'un rappel.
 - **Fin prévue** : 4 parcours verts dans la CI normale (ils comptent dans la couverture), plancher à **90 %** (voir la fin réelle ci-dessous).
-- **Fait autrement que prévu** : l'app actuelle route encore sur un compte connecté (l'identité locale arrive avec V1-03/V1-04). L'outil commun `test/helpers/flow_app.dart` démarre donc Supabase contre un faux client HTTP local avec une session restaurée : aucun réseau, mais un « premier lancement » de compte connecté plutôt que sans compte. Il faudra l'adapter quand V1-04 livrera le démarrage sans compte. `test/widget/screens/authenticated_reminders_test.dart` garde sa propre copie de ce démarrage : la faire passer par `flow_app.dart` à ce moment-là. Les quatre parcours sont livrés, avec deux de plus pour atteindre 90 % : créer sa liste et l'étudier, changer le thème et la langue. Les routes de `app.dart` (déconnecté renvoyé vers l'accueil, adresse inconnue) sont dans `navigation_flow_test.dart`. Le palier suit la règle « mesure − 0,5 » : 89,5 % pour 90,0 % mesuré.
-- **Fin réelle** : 14 tests Parcours verts, couverture 90,0 %, plancher 89,5 %.
+- **Fait autrement que prévu** : l'app actuelle route encore sur un compte connecté (l'identité locale arrive avec V1-03/V1-04). L'outil commun `test/helpers/flow_app.dart` démarre donc Supabase contre un faux client HTTP local avec une session restaurée : aucun réseau, mais un « premier lancement » de compte connecté plutôt que sans compte. Il faudra l'adapter quand V1-04 livrera le démarrage sans compte. `test/widget/screens/authenticated_reminders_test.dart` garde sa propre copie de ce démarrage : la faire passer par `flow_app.dart` à ce moment-là. Les quatre parcours sont livrés, avec deux de plus pour atteindre 90 % : créer sa liste et l'étudier, changer le thème et la langue. Les routes de `app.dart` (déconnecté renvoyé vers l'accueil, adresse inconnue) sont dans `navigation_flow_test.dart`. Le plancher est fixé à 90 % et non à « mesure − 0,5 » (89,5 %) : choix de Thomas, qui ne veut pas descendre sous 90 %.
+- **Fin réelle** : 14 tests Parcours verts, couverture 90,0 %, plancher 90 %.
 
 ### Lot 4 — E2E hors ligne sur émulateur
 - **But** : remettre un étage E2E qui tourne vraiment, sur un vrai Android.
