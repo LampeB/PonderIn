@@ -34,7 +34,7 @@ each test file (`// Layer U — …`).
 [test plan](../plans/2026-11-30-test-pyramid.md) delivers them one PR at a time.
 Flow tests launch the whole app through `test/helpers/flow_app.dart`
 (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
-[the tests README](README.md#testflows--flow-layer-14-tests).
+[the tests README](README.md#testflows--flow-layer-15-tests).
 The current Patrol suites still depend on Supabase accounts and are paused; the
 offline Device E2E layer replaces them for V1.
 

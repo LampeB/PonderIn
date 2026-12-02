@@ -225,4 +225,57 @@ void main() {
     expect(answer.expected, '맛없어요'); // the antonym, per the authored content
     expect(answer.accepted, contains('안 맛있어요')); // grammatical form accepted
   });
+
+  group('rules the module refuses', () {
+    GrammarRule rule(String id, GrammarMechanics mechanics) => GrammarRule(
+      id: id,
+      titles: const {},
+      descriptions: const {},
+      explanations: const {},
+      workedExamples: const [],
+      prerequisiteLists: const [],
+      appliesToCategories: const [],
+      minKnownWords: const {},
+      mechanics: mechanics,
+      testVectors: const [],
+    );
+
+    test('a particle with several forms needs a known variant key', () {
+      final topic = rule(
+        'two-forms',
+        const ParticleMechanics(
+          variants: [
+            ParticleVariant(
+              key: 'subject',
+              afterConsonant: '이',
+              afterVowel: '가',
+            ),
+            ParticleVariant(
+              key: 'object',
+              afterConsonant: '을',
+              afterVowel: '를',
+            ),
+          ],
+        ),
+      );
+      expect(module.apply(topic, '책', variantKey: 'object').expected, '책을');
+      expect(() => module.apply(topic, '책'), throwsArgumentError);
+      expect(
+        () => module.apply(topic, '책', variantKey: 'topic'),
+        throwsArgumentError,
+      );
+    });
+
+    test('mechanics outside the Korean curriculum are refused', () {
+      for (final mechanics in [
+        const UnsupportedMechanics(),
+        const PluralMechanics(irregulars: {}),
+      ]) {
+        expect(
+          () => module.apply(rule('foreign', mechanics), '책'),
+          throwsStateError,
+        );
+      }
+    });
+  });
 }
