@@ -54,7 +54,7 @@ Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge 
 |---|---|
 | 1 | **88 %** (fait : mesuré 88,5 % hors `*.g.dart` et `*.freezed.dart`) |
 | 2 | **89,1 %** (fait : mesuré 89,6 %, tables Drift exclues) |
-| 3 | **90 %** (fait : mesuré 90,0 % ; Thomas a fixé le plancher à 90 %, sans la marge de 0,5) |
+| 3 | **90 %** (fait : mesuré 90,1 % en CI, 90,2 % en local ; Thomas a fixé le plancher à 90 %, sans la marge de 0,5) |
 | 4, 5 et 6 | 90 % maintenu (couverture visée 90 %, atteinte au lot 3 ; les goldens ne bougent pas la couverture) |
 
 Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut faire baisser la couverture de quelques dixièmes. Si elle passe avant, on remesure avant de fixer le palier.
@@ -83,7 +83,7 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 - **Parcours visés** (4) : premier lancement → choix d'une des six directions → première session ; session de quiz complète → résultat → historique ; leçon de grammaire ; réglage d'un rappel.
 - **Fin prévue** : 4 parcours verts dans la CI normale (ils comptent dans la couverture), plancher à **90 %** (voir la fin réelle ci-dessous).
 - **Fait autrement que prévu** : l'app actuelle route encore sur un compte connecté (l'identité locale arrive avec V1-03/V1-04). L'outil commun `test/helpers/flow_app.dart` démarre donc Supabase contre un faux client HTTP local avec une session restaurée : aucun réseau, mais un « premier lancement » de compte connecté plutôt que sans compte. Il faudra l'adapter quand V1-04 livrera le démarrage sans compte. `test/widget/screens/authenticated_reminders_test.dart` garde sa propre copie de ce démarrage : la faire passer par `flow_app.dart` à ce moment-là. Les quatre parcours sont livrés, avec deux de plus pour atteindre 90 % : créer sa liste et l'étudier, changer le thème et la langue. Les routes de `app.dart` (déconnecté renvoyé vers l'accueil, adresse inconnue) sont dans `navigation_flow_test.dart`. Le plancher est fixé à 90 % et non à « mesure − 0,5 » (89,5 %) : choix de Thomas, qui ne veut pas descendre sous 90 %.
-- **Fin réelle** : 14 tests Parcours verts, couverture 90,0 %, plancher 90 %.
+- **Fin réelle** : 14 tests Parcours verts, couverture 90,1 % en CI, plancher 90 %. La CI couvre 8 lignes de moins que le local : un test du dépôt social a été ajouté pour passer le plancher en CI.
 
 ### Lot 4 — E2E hors ligne sur émulateur
 - **But** : remettre un étage E2E qui tourne vraiment, sur un vrai Android.
@@ -112,7 +112,7 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 
 ## Défauts connus enregistrés par les tests
 
-Ces défauts sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28-release-triage.md) (M11, M12) et leur correction est planifiée dans le lot **V1-14** du [plan V1](2026-11-29-offline-v1.md). Les lots de tests ne changent pas le code produit : leurs tests enregistrent le comportement actuel, renvoient à V1-14 et seront durcis quand V1-14 sera livré.
+M11 et M12 sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28-release-triage.md) et leur correction est planifiée dans le lot **V1-14** du [plan V1](2026-11-29-offline-v1.md). La page introuvable a été relevée au lot 3 et relève de **V1-06**. Les lots de tests ne changent pas le code produit : leurs tests enregistrent le comportement actuel, renvoient au lot V1 qui corrigera le défaut et seront durcis quand ce lot sera livré.
 
 - **M11, bouton « notification de test »** : la minute repasse à 0 sans avancer l'heure (à HH:59, le test part le lendemain). Il réutilise le créneau du rappel quotidien avec répétition quotidienne : il remplace le rappel de l'apprenant, ou en réactive un qu'il avait désactivé, jusqu'à la prochaine réapplication des réglages.
 - **M12, alarme exacte refusée** : `requestPermissions()` ignore la réponse de la demande d'alarme exacte, donc un refus s'affiche comme « autorisation accordée » ; à la programmation, le rappel est ensuite abandonné sans secours (la tolérance d'un rappel inexact reste une question ouverte de V1-14).

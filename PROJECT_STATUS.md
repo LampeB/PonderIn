@@ -154,8 +154,8 @@ La pyramide de tests est formalisée en six étages (Unit, Widget, Data, Flow,
 Device E2E, Golden) dans le [guide d'écriture](docs/tests/writing-tests.md#1-the-test-pyramid).
 L'étage Flow est livré (`test/flows/`, l'app entière sur l'hôte, sur un compte connecté simulé à adapter avec V1-04) ; l'étage Golden et l'E2E hors ligne sont **planifiés, pas livrés** :
 le [plan de tests](docs/plans/2026-11-30-test-pyramid.md) visait 90 % de
-couverture hors code généré ; l'objectif est atteint au lot 3. Mesure du 2 décembre : **90,0 %**
-hors code généré et classes de tables Drift (79,1 % en comptant tout), avec
+couverture hors code généré ; l'objectif est atteint au lot 3. Mesure du 2 décembre en CI : **90,1 %**
+hors code généré et classes de tables Drift (90,2 % en local, 79,2 % en comptant tout), avec
 un plancher CI de **90 %** sur ce chiffre.
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les

@@ -43,8 +43,9 @@ The workflow adds one step between the tests and the coverage floor: a
 a release-gate executable. Copy it from the workflow when you touch speech
 code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
 this workflow and `test.yml`: 90 % of lines without generated code
-(`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.0 % on
-2 December 2026. The script also prints the total including generated code,
+(`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.1 % in CI
+(90.2 % locally) on 2 December 2026. CI covers a few lines fewer than a local
+run, so check the CI summary, not only the local figure, when near the floor. The script also prints the total including generated code,
 for information only. CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
