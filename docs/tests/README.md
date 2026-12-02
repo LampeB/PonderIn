@@ -19,7 +19,7 @@ Six named layers, bottom to top. Rules and examples live in
 | 1 | Unit (`U`) | `test/unit/`, `test/seed/` | every PR |
 | 2 | Widget (`W`) | `test/widget/` | every PR |
 | 3 | Data (`D`) | `test/integration/` | every PR |
-| 4 | Flow (`F`) — planned | `test/flows/` | every PR |
+| 4 | Flow (`F`) | `test/flows/` | every PR |
 | 5 | Device E2E (`E`) | `patrol_test/` | nightly + on demand (paused until the offline suite lands) |
 | 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand |
 
@@ -42,9 +42,10 @@ The workflow adds one step between the tests and the coverage floor: a
 `--dart-define=STT_DIAGNOSTICS=true` run of four STT diagnostics test files and
 a release-gate executable. Copy it from the workflow when you touch speech
 code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
-this workflow and `test.yml`: 89.1 % of lines without generated code
-(`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 89.6 % on
-1 December 2026. The script also prints the total including generated code,
+this workflow and `test.yml`: 90 % of lines without generated code
+(`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.2 % in CI
+(14684 of 16280 lines, 8 fewer than locally) on 2 December 2026. CI covers a few lines fewer than a local
+run, so check the CI summary, not only the local figure, when near the floor. The script also prints the total including generated code,
 for information only. CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
@@ -275,6 +276,32 @@ Progress/FSRS layer over in-memory DB.
 - watchDueCount: 0 when empty, 1 after null nextReview, 0 after future nextReview
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
+
+### `test/flows/` — Flow layer (15 tests)
+The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
+in-memory Drift database, real bundled seed content, no network. Supabase gets
+a local fake HTTP client and a restored session, because the app still routes
+on a signed-in account until V1-03/V1-04; device voice and the OS reminder
+scheduler are recording fakes.
+
+- `first_launch_flow_test.dart`: first launch seeds the French → Korean
+  starter lists offline; for each of the six V1 directions, choosing it seeds
+  its lists and a first flashcard session completes and is recorded
+- `quiz_history_flow_test.dart`: a session with mistakes shows its score, then
+  appears with that score in the Progress history
+- `grammar_lesson_flow_test.dart`: a locked lesson leads to its vocabulary;
+  once that vocabulary is known, the lesson opens and its typed drill counts
+  toward rule mastery
+- `reminder_flow_test.dart`: from the profile, the daily reminder is moved,
+  turned off and allowed; each choice reaches the scheduler and is saved
+- `own_list_flow_test.dart`: a new list gets two typed words and is studied
+  at once
+- `import_list_flow_test.dart`: an exported list file is imported from the
+  lists menu; a damaged file is refused and adds nothing
+- `settings_flow_test.dart`: the theme and the app language change the whole
+  app from the settings
+- `navigation_flow_test.dart`: the app router keeps a signed-out learner on
+  Welcome and shows a page for an unknown address
 
 ### `test/widget_test.dart` (1 test)
 - placeholder

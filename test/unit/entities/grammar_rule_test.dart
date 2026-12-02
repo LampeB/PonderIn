@@ -66,4 +66,45 @@ void main() {
 
     expect(rule.lessonPages, isEmpty);
   });
+
+  test('reads the legacy French to Korean payload of the exercise cache', () {
+    final rule = GrammarRule.fromJson({
+      'rule': {
+        'id': 'ko-legacy',
+        'title_fr': 'Particule sujet',
+        'description_fr': 'Marque le sujet',
+        'explanation_fr': 'Après consonne : 이',
+        'worked_examples': [
+          {'ko': '책이 있어요', 'fr': 'Il y a un livre'},
+        ],
+        'prerequisite_lists': const [],
+        'applies_to_categories': const [],
+        'mechanics': <String, dynamic>{'type': 'from-a-newer-app'},
+      },
+    });
+
+    // Every locale falls back to the only text there is.
+    expect(rule.title('en'), 'Particule sujet');
+    expect(rule.description('ko'), 'Marque le sujet');
+    expect(rule.explanation('en'), 'Après consonne : 이');
+    final example = rule.workedExamples.single;
+    expect(example.target, '책이 있어요');
+    expect(example.translation('en'), 'Il y a un livre');
+    // An unknown mechanics type is kept as unsupported, not a crash.
+    expect(rule.mechanics, isA<UnsupportedMechanics>());
+    expect(rule.minKnownWords, isEmpty);
+  });
+
+  test('a worked example prefers the locale, then English, then nothing', () {
+    const example = WorkedExample(
+      target: '안녕하세요',
+      translations: {'en': 'Hello', 'fr': 'Bonjour'},
+    );
+    expect(example.translation('fr'), 'Bonjour');
+    expect(example.translation('ko'), 'Hello');
+    expect(
+      const WorkedExample(target: '네', translations: {}).translation('fr'),
+      isEmpty,
+    );
+  });
 }

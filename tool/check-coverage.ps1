@@ -1,5 +1,5 @@
 param(
-  [double]$Minimum = 89.1,
+  [double]$Minimum = 90,
   [string]$LcovPath = 'coverage/lcov.info'
 )
 
@@ -12,8 +12,8 @@ param(
 # fails as soon as a test executes any line there, so tested logic placed there
 # cannot hide from the floor (untested logic would still be excluded). The floor compares the exact ratio; only the
 # display is rounded. Files no test imports are absent from lcov, so they do
-# not count at all; the planned Flow layer (lot 3, test/flows/) will load the
-# whole app to narrow that gap. Raise the floor as coverage grows; never lower it to pass (see
+# not count at all; the Flow layer (test/flows/) loads the whole app, which
+# narrows that gap. Raise the floor as coverage grows; never lower it to pass (see
 # docs/plans/2026-11-30-test-pyramid.md).
 
 $ErrorActionPreference = 'Stop'
