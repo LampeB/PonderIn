@@ -21,34 +21,41 @@ synchronisation, partage par lien, laboratoire STT.
 - **F** faible : confort.
 
 **Statut** (le premier symbole de la colonne compte, la parenthèse est une note) :
-- ✅ vérifié : un test contrôle le résultat attendu, à l'étage le plus bas qui peut le prouver ;
+- ✅ vérifié : les tests cités contrôlent tout le résultat écrit dans la ligne, là où la ligne le place (un écran, une note enregistrée, une relance). Une chaîne de tests compte si chaque maillon est prouvé ; un test sur une règle pure ne suffit pas pour un résultat affiché ou enregistré ;
 - 🟡 partiel : une partie seulement est vérifiée, la note dit ce qui manque ;
 - 🐞 défaut connu : un test enregistre le comportement actuel, qui est faux, et renvoie au lot V1 qui le corrigera ;
 - ❌ non testé (cherché, rien trouvé). Un défaut probable sans test qui l'enregistre reste ❌, avec une note ;
-- 📵 appareil seulement : impossible à prouver sur l'hôte, renvoyé à l'E2E ou à la recette physique V1-20 ;
-- ⏳ pas encore livré : le test arrive avec la fonction.
+- 📵 appareil seulement : impossible à prouver sur l'hôte ; la note dit où il sera prouvé (E2E du lot E ou recette physique V1-20) ;
+- ⏳ pas encore livré : le test arrive avec la fonction ; la note dit laquelle.
 
 **Preuve** : une ou plusieurs références `dossier/fichier#fragment`.
 `dossier/fichier` est le chemin sous `test/`, sans `_test.dart`. Le fragment est
-un morceau littéral du titre du test dans le source (un titre coupé en deux
-chaînes Dart se cite par l'un de ses morceaux). Un test peut prouver plusieurs
+un morceau littéral du titre d'un appel `test`, `testWidgets` ou `group` (un
+titre coupé sur deux lignes se lit d'un seul tenant ; une interpolation
+`$x` reste telle quelle, donc on cite un morceau sans elle). Un test peut prouver plusieurs
 comportements ; on ne renomme pas les tests.
 
 ## Le contrôle en CI
 
 `tool/check-behaviours.ps1` lit ce fichier à chaque PR et à chaque push sur
 `main`. Il échoue si :
-- une référence de preuve ne trouve pas son fichier ou son fragment ;
+- une référence de preuve ne trouve pas son fichier ou aucun titre de test ne contient son fragment ;
 - une ligne ✅, 🟡 ou 🐞 n'a aucune preuve, ou une ligne ❌ ou ⏳ en a une ;
-- un identifiant est en double, ou un statut est inconnu ;
+- une ligne 📵 ou ⏳ n'a pas de note entre parenthèses ;
+- une ligne de tableau n'a pas d'identifiant valide, un identifiant est en double, ou un statut est inconnu ;
 - le nombre de comportements **E** ❌ dépasse le plafond du script.
 
-Le plafond ne fait que baisser : chaque test qui fait passer un E de ❌ à ✅
-baisse le plafond dans la même PR. Il passe à zéro à la fin du lot B du plan.
-Le script écrit le tableau par risque dans le résumé de la CI.
+Sur une PR, il compare aussi à la base : le plafond ne peut pas monter, et un
+comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 ou ⏳
+sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
+visible dans la revue). Chaque test qui fait passer un E de ❌ à ✅ baisse le
+plafond dans la même PR. Il passe à zéro à la fin du lot B du plan. Le script
+écrit le tableau par risque dans le résumé de la CI : c'est là qu'on lit les
+chiffres à jour.
 
 Ce que le script ne voit pas : qu'un test cité vérifie vraiment le résultat
-écrit. C'est la revue qui le contrôle, et les tests de mutation (lot D) le
+écrit, ni qu'un ✅ redescend en 🟡. C'est la revue qui le contrôle (ouvrir le
+test cité pour chaque ligne qui change), et les tests de mutation (lot D) le
 mesureront sur la logique cœur.
 
 ## 1. Données : mise à jour de l'app
@@ -75,9 +82,9 @@ mesureront sur la logique cœur.
 | LIFE-04 | Des cartes notées → rouvrir → mêmes dates de révision | E | ❌ |  |
 | LIFE-05 | Une série de N jours → rouvrir le même jour → série de N | E | ❌ |  |
 | LIFE-06 | Thème, langue, audio, rappels, direction choisis → rouvrir → mêmes choix | M | 🟡 (réglages relus au build, pas une vraie relance) | `unit/settings/settings_provider#loads the saved theme on build`<br>`unit/settings/settings_provider#loads saved values on build`<br>`unit/providers/default_pair_provider#migrates a complete legacy` |
-| LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | ✅ | `integration/seed_starter_lists#seeding is once-ever per pair` |
+| LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | 🟡 (même base rouverte dans le test, pas une vraie relance) | `integration/seed_starter_lists#seeding is once-ever per pair` |
 | LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | 🟡 (le mot modifié n’est pas vérifié) | `integration/seed_starter_lists#seeding is once-ever per pair` |
-| LIFE-09 | Une liste de départ supprimée → rouvrir → elle ne revient pas | E | ✅ | `integration/seed_starter_lists#deleting everything later does NOT re-seed` |
+| LIFE-09 | Une liste de départ supprimée → rouvrir → elle ne revient pas | E | 🟡 (même base rouverte dans le test, pas une vraie relance) | `integration/seed_starter_lists#deleting everything later does NOT re-seed` |
 | LIFE-10 | 3 cartes notées sur 10 → l'app est tuée → les 3 notes sont gardées (V1-08) | E | 🟡 (relecture SQLite, pas d’app tuée) | `integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
 | LIFE-11 | Session interrompue → rouvrir → elle n'apparaît pas comme une session terminée | M | ❌ |  |
 | LIFE-12 | Import en cours → l'app est tuée → aucune liste à moitié créée | E | ❌ |  |
@@ -110,12 +117,12 @@ mesureront sur la logique cœur.
 | HOME-01 | N cartes dues → ouvrir l'accueil → « N cartes à revoir » | E | 🟡 | `integration/smart_lists#the path counter follows the active answer variant` |
 | HOME-02 | Aucune carte due → ouvrir → « Rien à revoir » | M | 🟡 | `widget/screens/daily_path_screen#no due cards do not imply` |
 | HOME-03 | M mots jamais vus → ouvrir → « M mots à découvrir » | M | ❌ |  |
-| HOME-04 | Cartes dues → « Prendre la carte » → la session contient ces cartes dues | E | ✅ | `widget/screens/quiz_screen#daily review shortcut rates its one due card once`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
+| HOME-04 | Cartes dues → « Prendre la carte » → la session contient ces cartes dues | E | 🟡 (arguments de navigation et quiz simulé, pas les cartes dues réelles) | `widget/screens/quiz_screen#daily review shortcut rates its one due card once`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
 | HOME-05 | « Choisir le mode » → choisir Mains libres → la session démarre en mains libres | E | ❌ |  |
 | HOME-06 | Idem pour Voix, Écrire, Cartes → la session démarre dans ce mode | E | ❌ |  |
 | HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
 | HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ❌ (défaut probable) |  |
-| HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | ✅ | `widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
+| HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur prouvé en données ; listes affichées non vérifiées) | `widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
 | HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | 🟡 | `widget/screens/v3_home_screen#pair picker announces selection` |
 | HOME-11 | Série de N jours → ouvrir → « N JOURS » | M | ❌ |  |
 | HOME-12 | Chemin du jour préparé → étudier en journée → le chemin ne change pas avant le lendemain | M | ❌ |  |
@@ -141,7 +148,7 @@ mesureront sur la logique cœur.
 | LIST-09 | Une liste → Supprimer et confirmer → elle disparaît | E | ✅ | `widget/screens/lists_screen#deleting a list confirms first` |
 | LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | 🟡 | `integration/list_stats#a mastered word in ANOTHER list does not leak in` |
 | LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ❌ |  |
-| LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | ✅ | `integration/list_stats#deleting a list removes its words from mastery` |
+| LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/list_stats#deleting a list removes its words from mastery` |
 | LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → seulement la paire courante | E | 🟡 (écran Mes listes non vérifié) | `integration/smart_lists#opposite ordered language pairs do not share` |
 | LIST-14 | Ajouter ou supprimer un mot → revenir → le nombre de mots est juste | M | ✅ | `integration/vocabulary_repository#deleting 1 of 3 words` |
 | LIST-15 | Aucune liste → ouvrir Mes listes → « Pas encore de listes » et bouton | F | ❌ |  |
@@ -162,8 +169,8 @@ mesureront sur la logique cœur.
 | WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | 🟡 (données seulement) | `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
-| WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | ✅ | `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
-| WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | ✅ | `integration/quiz_load_cards#while other synonyms are accepted` |
+| WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
+| WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | 🟡 (chargement des cartes ; acceptation au quiz non vérifiée) | `integration/quiz_load_cards#while other synonyms are accepted` |
 | WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ❌ |  |
 | WORD-15 | La liste change pendant l'édition → enregistrer → « La liste a changé » | F | ✅ | `widget/screens/list_detail_screen#a changed pair rejects an already open` |
 | WORD-16 | Liste vide → ouvrir → « Aucun mot pour l'instant » et bouton | F | ✅ | `widget/screens/list_detail_screen#empty preview asks for words` |
@@ -193,14 +200,14 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| SET-01 | Choisir une liste → démarrer → les cartes viennent de cette liste | E | ✅ | `widget/screens/start_session_screen#full journey` |
+| SET-01 | Choisir une liste → démarrer → les cartes viennent de cette liste | E | ✅ | `widget/screens/start_session_screen#full journey`<br>`integration/smart_lists#the use case routes each QuizSource to the right query` |
 | SET-02 | « À réviser maintenant » → démarrer → seulement les cartes dues, toutes listes | E | ✅ | `widget/screens/start_session_screen#smart list: picking` |
 | SET-03 | « En cours d'apprentissage » → démarrer → seulement les mots déjà commencés | M | ✅ | `widget/screens/start_session_screen#starts an in-progress session` |
 | SET-04 | Sens de la liste → démarrer → les cartes montrent la langue source | E | ✅ | `integration/progress_repository#frToKo only returns fr-source variants` |
 | SET-05 | Sens inverse → démarrer → les cartes montrent la langue cible | E | ✅ | `integration/progress_repository#koToFr only returns ko-source variants` |
 | SET-06 | Les deux sens → démarrer → les deux directions alternent | M | ✅ | `integration/quiz_load_cards#both directions: cards mix` |
 | SET-07 | N cartes choisies → démarrer → la session a au plus N cartes | M | ✅ | `integration/progress_repository#respects the limit parameter`<br>`widget/screens/start_session_screen#the CTA label shows the selected card count` |
-| SET-08 | Chaque mode → démarrer → la session est dans ce mode | E | ✅ | `widget/screens/start_session_screen#keyboard selects mode and count` |
+| SET-08 | Chaque mode → démarrer → la session est dans ce mode | E | 🟡 (mode écrire seulement, arguments de navigation) | `widget/screens/start_session_screen#keyboard selects mode and count` |
 | SET-09 | Source sans carte → démarrer → « Aucune carte n'est disponible », pas de session | M | ✅ | `integration/quiz_load_cards#no due cards exposes a retryable empty state` |
 | SET-10 | Aucune liste → ouvrir → « Crée d'abord une liste » | F | ✅ | `widget/screens/start_session_screen#empty lists: no language to pick` |
 | SET-11 | Listes étudiées et non étudiées → ouvrir → deux groupes | F | ✅ | `widget/screens/start_session_screen#lists split into` |
@@ -210,7 +217,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | QUIZ-01 | Une carte → la noter → sa planification FSRS est enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer`<br>`integration/progress_repository#all FSRS fields are persisted` |
-| QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ✅ | `widget/screens/quiz_screen#daily review shortcut rates its one due card once` |
+| QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ❌ (aucun test ne touche deux fois la note) |  |
 | QUIZ-03 | Carte notée → afficher → « Prochaine révision … » correspond à la date enregistrée | M | ✅ | `widget/screens/quiz_screen#vocabulary verdict shows the interval returned by the saved rating` |
 | QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | 🟡 | `unit/quiz/quiz_state#distinguish planned cards from requeued` |
 | QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ❌ |  |
@@ -221,7 +228,7 @@ mesureront sur la logique cœur.
 | QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | ✅ | `flows/quiz_history_flow#a session with mistakes shows its score` |
 | QUIZ-11 | Bilan → Recommencer → nouvelle session sur la même sélection | M | ✅ | `widget/screens/quiz_screen#summary actions can restart` |
 | QUIZ-12 | Bilan → Accueil → retour à l'accueil | M | ✅ | `widget/screens/quiz_screen#done goes home` |
-| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | ✅ | `flows/quiz_history_flow#a session with mistakes shows its score` |
+| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | 🟡 (mode et sens non vérifiés) | `flows/quiz_history_flow#a session with mistakes shows its score` |
 | QUIZ-14 | Première session du jour → fin → la journée compte pour la série | E | 🟡 (unitaire seulement) | `unit/social/streak#first ever study` |
 | QUIZ-15 | Journée étudiée → fin → le rappel de série du soir est annulé | M | ✅ | `widget/screens/quiz_screen#offline quiz completion keeps the streak warning off` |
 | QUIZ-16 | Chargement des cartes en échec → ouvrir → message traduit et retour possible | M | ✅ | `widget/screens/quiz_screen#a failed card read is localized` |
@@ -234,11 +241,11 @@ mesureront sur la logique cœur.
 |---|---|---|---|---|
 | CARD-01 | Carte face cachée → toucher → la réponse s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 | CARD-02 | Carte face cachée → essayer de se noter → impossible | M | ❌ |  |
-| CARD-03 | Carte retournée → « Je savais » → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
+| CARD-03 | Carte retournée → « Je savais » → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-04 | Carte retournée → « Pas encore » → note « à revoir » enregistrée | E | ✅ | `integration/progress_repository#new card + Again`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-05 | Note donnée → planification → date conforme à FSRS | E | ✅ | `unit/quiz/fsrs_algorithm#again → learning` |
-| CARD-06 | Note donnée → afficher → la carte suivante | M | ❌ |  |
-| CARD-07 | Carte retournée → glisser à droite → comme « Je savais » | M | ❌ |  |
+| CARD-06 | Note donnée → afficher → la carte suivante | M | ✅ | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
+| CARD-07 | Carte retournée → glisser à droite → comme « Je savais » | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 | CARD-08 | Carte retournée → glisser à gauche → comme « Pas encore » | M | ❌ |  |
 | CARD-09 | Carte → « Écouter » → le mot est lu dans sa langue | M | ❌ |  |
 | CARD-10 | Dernière carte → la noter → le bilan s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
@@ -248,25 +255,25 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | TYPE-01 | Réponse exacte → Valider → « Correct ! », note « bon » | E | ✅ | `widget/screens/quiz_screen#typing: a correct answer shows the correct verdict` |
-| TYPE-02 | Mauvaise réponse → Valider → « Réponse : … » avec la bonne, note « à revoir » | E | ✅ | `widget/screens/quiz_screen#typing: a wrong answer shows the wrong verdict` |
+| TYPE-02 | Mauvaise réponse → Valider → « Réponse : … » avec la bonne, note « à revoir » | E | 🟡 (la note « à revoir » n’est pas vérifiée) | `widget/screens/quiz_screen#typing: a wrong answer shows the wrong verdict` |
 | TYPE-03 | Réponse sans accents → Valider → acceptée selon la règle | E | ✅ | `unit/core/answer_validator#case, accents and whitespace are normalized away` |
 | TYPE-04 | Majuscules ou espaces en trop → Valider → acceptée | E | ✅ | `unit/core/answer_validator#case, accents and whitespace are normalized away` |
 | TYPE-05 | Une faute de frappe → Valider → acceptée selon la tolérance | E | ✅ | `unit/core/answer_validator#near-miss above 0.90` |
 | TYPE-06 | Un autre mot proche → Valider → refusé (faux positifs V1-09) | E | 🟡 (faux positifs V1-09) | `unit/core/answer_validator#unrelated French words remain rejected`<br>`unit/core/answer_validator#stays wrong for 밥 when TYPED` |
-| TYPE-07 | Hangul tapé syllabe par syllabe → Valider → comparé correctement | E | ✅ | `unit/core/hangul_decomposer#multi-syllable word` |
-| TYPE-08 | Particule coréenne en plus ou en moins → Valider → règle appliquée | E | ✅ | `unit/core/answer_validator#prefix pass` |
+| TYPE-07 | Hangul tapé syllabe par syllabe → Valider → comparé correctement | E | 🟡 (décomposition seule, pas la validation) | `unit/core/hangul_decomposer#multi-syllable word` |
+| TYPE-08 | Particule coréenne en plus ou en moins → Valider → règle appliquée | E | 🟡 (particule en trop seulement) | `unit/core/answer_validator#prefix pass` |
 | TYPE-09 | N'importe quelle variante du mot → Valider → acceptée | E | ✅ | `unit/answer_validator#accepts any word in the list` |
-| TYPE-10 | Champ vide → Valider → rien ne se passe | F | ✅ | `unit/answer_validator#blank string is always incorrect` |
+| TYPE-10 | Champ vide → Valider → rien ne se passe | F | 🟡 (règle du validateur seule ; l’écran n’est pas vérifié) | `unit/answer_validator#blank string is always incorrect` |
 | TYPE-11 | Clavier physique → Entrée → valide | F | ✅ | `widget/screens/quiz_screen#typing submits and continues to the next card by keyboard` |
-| TYPE-12 | Clavier coréen du téléphone → taper → saisie correcte | M | 📵 |  |
+| TYPE-12 | Clavier coréen du téléphone → taper → saisie correcte | M | 📵 (recette physique V1-20) |  |
 
 ## 12. Mode voix
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | VOICE-01 | Micro autorisé → « Activer le microphone » → « Écoute en cours » | E | 🟡 | `widget/screens/quiz_screen#voice microphone has a localized name` |
-| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct` |
-| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
+| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | 🟡 (machine d’état seule ; ni l’écran ni la note enregistrée) | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct` |
+| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | 🟡 (machine d’état seule ; ni l’écran ni la note enregistrée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
 | VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | 🟡 | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
 | VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
 | VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | 🟡 | `widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
@@ -278,7 +285,7 @@ mesureront sur la logique cœur.
 | VOICE-12 | « Clavier » → toucher → passage à la saisie | M | ❌ |  |
 | VOICE-13 | Whisper absent → choisir le moteur → demande d'accord avant téléchargement | E | ❌ |  |
 | VOICE-14 | Accord refusé → répondre → rien n'est téléchargé, repli sur le moteur du téléphone | E | ❌ |  |
-| VOICE-15 | Vrai micro, vraie voix → répondre → reconnu | E | 📵 |  |
+| VOICE-15 | Vrai micro, vraie voix → répondre → reconnu | E | 📵 (recette physique V1-20) |  |
 
 ## 13. Mode mains libres (fonction clé)
 
@@ -287,16 +294,16 @@ mesureront sur la logique cœur.
 | HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ❌ |  |
 | HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | 🟡 | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`unit/quiz/hf_cue#the nominal sequence` |
-| HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
+| HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | 🟡 (règle audio seule ; l’affichage n’est pas vérifié) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
 | HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | 🟡 | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |
 | HF-06 | Bonne réponse → verdict → carte suivante automatique | E | 🟡 | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |
-| HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
-| HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
-| HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong` |
+| HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | 🟡 (règle audio seule ; la lecture n’est pas vérifiée) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
+| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | 🟡 (machine d’état seule ; la note enregistrée n’est pas vérifiée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
+| HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | 🟡 (machine d’état seule ; « essai n/N » non vérifié) | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
+| HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | 🟡 (machine d’état seule) | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong` |
 | HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ❌ |  |
-| HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session` |
-| HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | ✅ | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry` |
+| HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | 🟡 (machine d’état seule) | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session` |
+| HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | 🟡 (aucune relance vérifiée ; l’écoute n’était pas ouverte) | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry` |
 | HF-14 | En compte à rebours → Pause → ni signal ni écoute | E | ✅ | `widget/screens/quiz_screen#hands-free pause during countdown` |
 | HF-15 | En pause → Reprendre (ou Entrée) → la carte reprend | E | ✅ | `widget/screens/quiz_screen#Enter resumes an automatic hands-free pause` |
 | HF-16 | Carte → Répéter → le mot est relu | M | 🟡 | `widget/screens/quiz_screen#vocabulary prompt can be repeated after failure` |
@@ -307,8 +314,8 @@ mesureront sur la logique cœur.
 | HF-21 | Lecture de la consigne en échec → carte → message et « Répéter » | M | ✅ | `widget/screens/quiz_screen#grammar TTS failure permits a retry` |
 | HF-22 | Fin de session → historique → la session mains libres y est | E | ❌ |  |
 | HF-23 | Appel entrant pendant la session → fin d'appel → pause propre puis reprise | E | 🟡 (mise en arrière-plan seulement, pas un vrai appel) | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
-| HF-24 | Écran verrouillé → session → continue ou se met en pause proprement | E | 📵 |  |
-| HF-25 | Casque Bluetooth ou voiture → session → son et micro par le casque | M | 📵 |  |
+| HF-24 | Écran verrouillé → session → continue ou se met en pause proprement | E | 📵 (recette physique V1-20) |  |
+| HF-25 | Casque Bluetooth ou voiture → session → son et micro par le casque | M | 📵 (recette physique V1-20) |  |
 
 ## 14. Révision espacée dans le temps
 
@@ -318,7 +325,7 @@ mesureront sur la logique cœur.
 | SRS-02 | Même carte → le jour de sa date → elle est due | E | ✅ | `integration/progress_repository#includes cards past due` |
 | SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | 🟡 (données, pas l’écran) | `integration/smart_lists#an open daily counter observes a due time` |
 | SRS-04 | Même carte → le jour de sa date → « Prendre la carte » la propose | E | ❌ |  |
-| SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | ✅ | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval` |
+| SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | ✅ | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`integration/progress_repository#includes cards past due` |
 | SRS-06 | Intervalles successifs « bon » → plusieurs révisions → les intervalles grandissent | E | ✅ | `integration/progress_repository#three Good ratings keep the learned interval`<br>`unit/fsrs_algorithm#stability increases on successful recall` |
 | SRS-07 | Une rechute après plusieurs « bon » → noter « à revoir » → l'intervalle repart court | E | ✅ | `unit/quiz/fsrs_algorithm#again → relearning, lapse recorded` |
 | SRS-08 | 30 jours d'absence → rouvrir → toutes les cartes en retard sont dues, sans erreur | E | ❌ |  |
@@ -332,10 +339,10 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| STRK-01 | Pas de série → étudier → série de 1 | E | ✅ | `unit/social/streak#first ever study` |
-| STRK-02 | Série de N étudiée hier → étudier aujourd'hui → N+1 | E | ✅ | `unit/social/streak#studied yesterday` |
-| STRK-03 | Série de N → étudier deux fois le même jour → toujours N | E | ✅ | `unit/social/streak#already studied today` |
-| STRK-04 | Série de N, un jour manqué → étudier → 1 | E | ✅ | `unit/social/streak#a two-day gap` |
+| STRK-01 | Pas de série → étudier → série de 1 | E | ❌ (`computeStreak` est testé mais jamais appelé ; la série vient de la RPC `record_study_day`) |  |
+| STRK-02 | Série de N étudiée hier → étudier aujourd'hui → N+1 | E | ❌ (même raison que STRK-01) |  |
+| STRK-03 | Série de N → étudier deux fois le même jour → toujours N | E | ❌ (même raison que STRK-01) |  |
+| STRK-04 | Série de N, un jour manqué → étudier → 1 | E | ❌ (même raison que STRK-01) |  |
 | STRK-05 | Session commencée avant minuit, finie après → fin → la bonne journée compte | M | 🟡 | `integration/reminder_civil_day#restart uses captured day` |
 | STRK-06 | Série de N → accueil, profil, statistiques → N affiché partout | M | ❌ |  |
 | STRK-07 | Meilleure série → afficher au profil → juste | F | ❌ |  |
@@ -352,8 +359,8 @@ mesureront sur la logique cœur.
 | GRAM-06 | Leçon débloquée → Lire la leçon → pages dans l'ordre | M | ✅ | `widget/screens/grammar_lesson_screen#keeps reading and pagination` |
 | GRAM-07 | Page d'exemple → Voir le détail → traduction affichée | F | ✅ | `widget/screens/grammar_lesson_screen#opens contextual example details` |
 | GRAM-08 | Dernière page → Passer aux exercices → préparation de session | M | ✅ | `widget/screens/grammar_lesson_screen#continues from the final lesson page to practice` |
-| GRAM-09 | Exercice de particule → bonne réponse → acceptée | E | ✅ | `unit/grammar/grammar_drill_generator#particle drills apply the rule correctly` |
-| GRAM-10 | Exercice de conjugaison → bonne réponse → acceptée | E | ✅ | `unit/grammar/grammar_drill_generator#conjugation drills use only verbs` |
+| GRAM-09 | Exercice de particule → bonne réponse → acceptée | E | 🟡 (réponse attendue du générateur ; acceptation non vérifiée) | `unit/grammar/grammar_drill_generator#particle drills apply the rule correctly` |
+| GRAM-10 | Exercice de conjugaison → bonne réponse → acceptée | E | 🟡 (réponse attendue du générateur ; acceptation non vérifiée) | `unit/grammar/grammar_drill_generator#conjugation drills use only verbs` |
 | GRAM-11 | Exercice de négation → bonne réponse → acceptée | E | ✅ | `integration/grammar_session#real Korean negation grades` |
 | GRAM-12 | Chaque règle embarquée → ses vecteurs → tous passent | E | ✅ | `unit/grammar/korean_grammar#EVERY authored test vector` |
 | GRAM-13 | Exercice écrit réussi → fin → la maîtrise de la règle augmente | E | ✅ | `integration/grammar_session#a correct typed answer records rule progress` |
@@ -367,11 +374,11 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HAN-01 | Direction vers le coréen → ouvrir → le Niveau 0 est proposé | E | ⏳ |  |
-| HAN-02 | Niveau 0 → exercice → aucun audio requis | E | ⏳ |  |
-| HAN-03 | Exercice de reconnaissance → bonne réponse → acceptée | E | ⏳ |  |
-| HAN-04 | Exercice de reconnaissance → mauvaise réponse → refusée, bonne affichée | E | ⏳ |  |
-| HAN-05 | Niveau 0 terminé → progrès → enregistré | M | ⏳ |  |
+| HAN-01 | Direction vers le coréen → ouvrir → le Niveau 0 est proposé | E | ⏳ (Niveau 0 pas encore livré) |  |
+| HAN-02 | Niveau 0 → exercice → aucun audio requis | E | ⏳ (Niveau 0 pas encore livré) |  |
+| HAN-03 | Exercice de reconnaissance → bonne réponse → acceptée | E | ⏳ (Niveau 0 pas encore livré) |  |
+| HAN-04 | Exercice de reconnaissance → mauvaise réponse → refusée, bonne affichée | E | ⏳ (Niveau 0 pas encore livré) |  |
+| HAN-05 | Niveau 0 terminé → progrès → enregistré | M | ⏳ (Niveau 0 pas encore livré) |  |
 
 ## 18. Progrès et statistiques
 
@@ -381,7 +388,7 @@ mesureront sur la logique cœur.
 | STAT-02 | N cartes étudiées → Statistiques → « Cartes » vaut N | M | ❌ |  |
 | STAT-03 | N mots maîtrisés → Statistiques → « Maîtrisés » vaut N | M | 🟡 (données, pas l’écran) | `integration/list_stats#counts total, mastered` |
 | STAT-04 | Sessions dans deux directions → Statistiques → totaux justes (V1-13) | M | ❌ |  |
-| STAT-05 | Une session → historique → liste, score, sens, nombre de cartes | M | ✅ | `flows/quiz_history_flow#the progress history` |
+| STAT-05 | Une session → historique → liste, score, sens, nombre de cartes | M | 🟡 (le sens n’est pas vérifié) | `flows/quiz_history_flow#the progress history` |
 | STAT-06 | Aucune session → historique → « Aucune session pour l'instant » | F | 🟡 | `widget/screens/profile_stats_screen#renders the empty-history state` |
 | STAT-07 | Mots maîtrisés dans le temps → courbe → points justes | F | 🟡 (rendu non vérifié) | `integration/quiz_session_dao#the mastered-over-time series is oldest first` |
 | STAT-08 | Interface en anglais ou coréen → dates et nombres → format de cette langue (V1-13) | M | ❌ |  |
@@ -397,7 +404,7 @@ mesureront sur la logique cœur.
 | REM-02 | Changer l'heure → valider → reprogrammé à la nouvelle heure | M | ✅ | `widget/screens/notification_settings_screen#picking a reminder time reschedules` |
 | REM-03 | Nouvelle heure → relancer → heure gardée | M | ✅ | `flows/reminder_flow#the daily reminder can be moved` |
 | REM-04 | Couper le rappel → toucher → programmation annulée | M | ✅ | `widget/screens/notification_settings_screen#turning the daily reminder off persists and cancels it` |
-| REM-05 | Rappel coupé → relancer → reste coupé | M | ✅ | `widget/screens/authenticated_reminders#signed-in /home restores the daily reminder` |
+| REM-05 | Rappel coupé → relancer → reste coupé | M | 🟡 (le choix est enregistré ; la relance n’est pas vérifiée) | `widget/screens/notification_settings_screen#turning the daily reminder off persists and cancels it` |
 | REM-06 | Journée non étudiée → 20 h → alerte de série programmée | M | ✅ | `unit/notifications/notification_schedule#active streak before 8 PM` |
 | REM-07 | Journée étudiée → fin de session → alerte de série annulée | M | ✅ | `widget/screens/quiz_screen#offline quiz completion keeps the streak warning off` |
 | REM-08 | Série vide ou expirée → programmer → pas d'alerte de série | M | ✅ | `unit/notifications/notification_schedule#no streak → skip` |
@@ -406,17 +413,17 @@ mesureront sur la logique cœur.
 | REM-11 | Alarme exacte refusée → demander → pas de faux « accordé » (M12) | M | 🐞 (M12) | `unit/notifications/notification_schedule#Android asks for notifications then exact alarms` |
 | REM-12 | Notification de test → toucher → programmée dans 1 minute, sans toucher au rappel quotidien (M11) | F | 🐞 | `widget/screens/notification_settings_screen#(known defects)` |
 | REM-13 | Langue d'interface changée → rappels → textes reprogrammés dans cette langue | M | ✅ | `unit/notifications/notification_schedule#Android schedules both notices in` |
-| REM-14 | Téléphone redémarré → rappels → toujours programmés | M | 📵 |  |
-| REM-15 | Heure du rappel → arrivée → la notification s'affiche | M | 📵 |  |
-| REM-16 | Notification → toucher → l'app s'ouvre | M | 📵 |  |
+| REM-14 | Téléphone redémarré → rappels → toujours programmés | M | 📵 (recette physique V1-20) |  |
+| REM-15 | Heure du rappel → arrivée → la notification s'affiche | M | 📵 (E2E du lot E ou recette V1-20) |  |
+| REM-16 | Notification → toucher → l'app s'ouvre | M | 📵 (E2E du lot E ou recette V1-20) |  |
 
 ## 20. Réglages
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | SETG-01 | Thème sombre → choisir → toute l'app en sombre | F | ✅ | `flows/settings_flow#the dark theme and the English language`<br>`widget/screens/settings_screen#tapping the dark theme pill` |
-| SETG-02 | Thème système → choisir → suit le téléphone | F | ✅ | `widget/screens/settings_screen#tapping the dark theme pill` |
-| SETG-03 | Langue anglaise → choisir → toute l'interface en anglais | E | ✅ | `flows/settings_flow#the dark theme and the English language` |
+| SETG-02 | Thème système → choisir → suit le téléphone | F | ✅ | `flows/settings_flow#the dark theme and the English language` |
+| SETG-03 | Langue anglaise → choisir → toute l'interface en anglais | E | 🟡 (un seul libellé vérifié) | `flows/settings_flow#the dark theme and the English language` |
 | SETG-04 | Langue coréenne → choisir → toute l'interface en coréen | E | ❌ |  |
 | SETG-05 | Langue choisie → relancer → langue gardée | E | ❌ |  |
 | SETG-06 | Vitesse de lecture lente → lire un mot → lu plus lentement | M | 🟡 | `widget/screens/settings_screen#selecting the fast speech option persists rate 1.1` |
@@ -441,26 +448,15 @@ mesureront sur la logique cœur.
 | UI-09 | Écrans V1 → petit écran et texte ×2 → aucun débordement | M | 🟡 | `widget/screens/daily_path_screen#small screen and large text keep the path usable` |
 | UI-10 | Hors session → bouton retour Android → retour logique, pas de sortie surprise | M | 🟡 | `widget/screens/daily_path_screen#library Back returns to the daily path` |
 | UI-11 | Adresse inconnue → ouvrir → page traduite (V1-06) | F | 🐞 (V1-06) | `flows/navigation_flow#an unknown address shows the not-found page` |
-| UI-12 | Écrans clés → capture → identique à la référence | M | ⏳ (lot Rendu) |  |
+| UI-12 | Écrans clés → capture → identique à la référence | M | ⏳ (tests de rendu du lot F) |  |
 
 ## 22. Contenu embarqué
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | CONT-01 | Chaque liste de départ des 6 directions → lire → mots présents dans les deux langues | E | ✅ | `seed/seed_catalog_validity#every studyable language fully covers the registry` |
-| CONT-02 | Chaque mot de départ → lire → pas de traduction vide | E | ✅ | `seed/v1_content_matrix#V1 direction matrix only shrinks` |
+| CONT-02 | Chaque mot de départ → lire → pas de traduction vide | E | ✅ | `seed/seed_catalog_validity#every studyable language fully covers the registry` |
 | CONT-03 | Chaque leçon → chaque langue d'interface → textes présents | M | ✅ | `seed/seed_catalog_validity#grammar curricula` |
 | CONT-04 | Exemples et traductions → relecture → pas de faux sens | M | 🟡 (relecture humaine) | `seed/v1_content_matrix#content review manifest` |
 
 ---
-
-## Bilan au lot A (2 décembre 2026)
-
-| R | Total | ✅ | 🟡 | 🐞 | ❌ | 📵 | ⏳ |
-|---|---|---|---|---|---|---|---|
-| E | 148 | 73 | 28 | 2 | 39 | 2 | 4 |
-| M | 122 | 53 | 21 | 2 | 39 | 5 | 2 |
-| F | 21 | 11 | 3 | 2 | 5 | 0 | 0 |
-| **Total** | **291** | **137** | **52** | **6** | **83** | **7** | **6** |
-
-Le script recalcule ce tableau à chaque CI ; ce bilan-ci n'est qu'une photo.

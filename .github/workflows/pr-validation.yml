@@ -35,6 +35,12 @@ jobs:
       - name: Enforce PR policy
         run: pwsh -NoProfile -File tool/check-pr-policy.ps1 -BaseRef '${{ github.event.pull_request.base.sha }}'
 
+      # Behaviour catalogue (docs/tests/behaviours.md): proofs cite real test
+      # titles, statuses agree with them, and High-risk behaviours without a
+      # test do not grow, nor leave the count without a proof, against the base.
+      - name: Check behaviour catalogue
+        run: pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef '${{ github.event.pull_request.base.sha }}'
+
       - name: Enforce Whisper license boundary
         run: pwsh -NoProfile -File tool/check-whisper-license.ps1
 
@@ -57,14 +63,6 @@ jobs:
 
       - name: Enforce coverage floor
         run: pwsh -NoProfile -File tool/check-coverage.ps1
-
-      # Behaviour catalogue: proofs resolve, statuses agree with them, and
-      # High-risk behaviours without a test do not grow. Independent of the
-      # coverage result, so it reports even when the floor fails. See
-      # docs/tests/behaviours.md.
-      - name: Check behaviour catalogue
-        if: ${{ !cancelled() }}
-        run: pwsh -NoProfile -File tool/check-behaviours.ps1
 
   provider-boundaries:
     name: PR / Provider boundaries

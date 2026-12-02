@@ -4,14 +4,22 @@ param(
   # Ratchet on High-risk behaviours with no test. Lower it in the same PR as
   # the test that turns one of them green; never raise it. It reaches 0 at the
   # end of lot B of docs/plans/2026-12-02-tests-by-behaviour.md.
-  [int]$MaxHighUntested = 39
+  [int]$MaxHighUntested = 44,
+  # On a pull request, the base commit: the ceiling may not rise above the
+  # base's, and a High-risk untested behaviour of the base may not leave the
+  # count except by gaining a proof (its status note must say "reclassé" and
+  # why, so the change is visible in review).
+  [string]$BaseRef = '',
+  # Catalogue path inside the base commit.
+  [string]$BaseCatalogue = 'docs/tests/behaviours.md'
 )
 
 # Behaviour gate. Reads the V1 behaviour catalogue and checks that every
 # proof reference (`dir/file#fragment`, a path under test/ without the
-# _test.dart suffix and a literal piece of a test title) resolves, that each
-# status agrees with its proofs, and that High-risk behaviours with no test do
-# not grow. Prints a table by risk, also written to the CI job summary.
+# _test.dart suffix and a literal piece of a test, testWidgets or group title)
+# resolves, that each status agrees with its proofs, and that High-risk
+# behaviours with no test do not grow. Prints a table by risk, also written to
+# the CI job summary.
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Catalogue)) {
@@ -30,8 +38,22 @@ $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
 $forbidsProof = @($untested, $pending)
 
+# Title of each test(), testWidgets() or group() call: the text between its
+# opening parenthesis and the callback (the first `, (`), with adjacent string
+# literals joined so a title split over two lines reads as one. Interpolations
+# stay as written, so cite a literal piece of the title.
+$titleCall = [regex]'(?s)(?<![\w.])(?:test|testWidgets|group)\s*\((.{0,600}?),\s*\('
+$joint = [regex]'[''"]\s*\r?\n\s*r?[''"]'
+function Get-TestTitles([string]$source) {
+  $code = [regex]::Replace($source, '(?m)^\s*//.*$', '')
+  foreach ($call in $titleCall.Matches($code)) {
+    $joint.Replace($call.Groups[1].Value, '')
+  }
+}
+
 $errors = [System.Collections.Generic.List[string]]::new()
 $seen = @{}
+$rows = @{}
 $sources = @{}
 $counts = @{}
 foreach ($risk in 'E', 'M', 'F') {
@@ -42,7 +64,12 @@ foreach ($risk in 'E', 'M', 'F') {
 $lineNumber = 0
 foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   $lineNumber++
-  if ($line -notmatch '^\|\s*[A-Z]+-\d+\s*\|') { continue }
+  if (-not $line.StartsWith('|')) { continue }
+  if ($line -match '^\|\s*ID\s*\|' -or $line -match '^\|[-\s|]+\|\s*$') { continue }
+  if ($line -notmatch '^\|\s*[A-Z]+-\d+\s*\|') {
+    $errors.Add("line ${lineNumber}: table row without a valid ID (ZONE-NN)")
+    continue
+  }
   $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
   if ($cells.Count -ne 5) {
     $errors.Add("line ${lineNumber}: expected 5 cells (ID, behaviour, R, status, proof), found $($cells.Count)")
@@ -65,6 +92,10 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     continue
   }
   $counts[$risk][$status]++
+  $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell }
+  if ($status -in $device, $pending -and $statusCell -notmatch '\(.+\)') {
+    $errors.Add("${id}: status $status needs a note in parentheses saying where it will be proved")
+  }
 
   $references = [regex]::Matches($proofCell, '`([^`#]+)#([^`]+)`')
   if ($proofCell -and $references.Count -eq 0) {
@@ -82,13 +113,13 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     $path = Join-Path $TestRoot "${file}_test.dart"
     if (-not $sources.ContainsKey($path)) {
       $sources[$path] = if (Test-Path -LiteralPath $path) {
-        Get-Content -LiteralPath $path -Raw -Encoding utf8
+        @(Get-TestTitles (Get-Content -LiteralPath $path -Raw -Encoding utf8))
       } else { $null }
     }
     if ($null -eq $sources[$path]) {
       $errors.Add("${id}: test file not found: $path")
-    } elseif (-not $sources[$path].Contains($fragment)) {
-      $errors.Add("${id}: '$fragment' not found in $path")
+    } elseif (-not ($sources[$path] | Where-Object { $_.Contains($fragment) })) {
+      $errors.Add("${id}: '$fragment' is in no test, testWidgets or group title of $path")
     }
   }
 }
@@ -112,6 +143,26 @@ $summary = @("### Behaviours ($($seen.Count) in $Catalogue)", '') + $table + @(
 $summary | ForEach-Object { Write-Host $_ }
 if ($env:GITHUB_STEP_SUMMARY) {
   $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+}
+
+if ($BaseRef) {
+  $baseScript = (git show "${BaseRef}:tool/check-behaviours.ps1" 2>$null) -join "`n"
+  if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1]) {
+    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested; it may only go down")
+  }
+  $baseLines = @(git show "${BaseRef}:$BaseCatalogue" 2>$null)
+  foreach ($line in $baseLines) {
+    if ($line -notmatch '^\|\s*([A-Z]+-\d+)\s*\|') { continue }
+    $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
+    if ($cells.Count -ne 5 -or $cells[2] -ne 'E' -or -not $cells[3].StartsWith($untested)) { continue }
+    $id = $cells[0]
+    $now = $rows[$id]
+    if (-not $now) {
+      $errors.Add("${id}: High-risk untested at base, removed from the catalogue")
+    } elseif (($now.Risk -ne 'E' -or $now.Status -in $device, $pending) -and $now.Note -notmatch 'reclassé') {
+      $errors.Add("${id}: High-risk untested at base, now $($now.Risk) $($now.Status) without a proof; write `"reclassé : <raison>`" in its status note")
+    }
+  }
 }
 
 if ($highUntested -gt $MaxHighUntested) {

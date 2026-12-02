@@ -161,9 +161,11 @@ un plancher CI de **90 %** sur ce chiffre.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-73 vérifiés, 28 partiels, 2 défauts connus enregistrés, **39 sans test**, 2
+45 vérifiés, 51 partiels, 2 défauts connus enregistrés, **44 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 39.
+chaque preuve en CI et refuse toute hausse des 44. Les règles de série
+(`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
+la RPC `record_study_day`.
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
@@ -309,7 +311,8 @@ résultats sont conservés dans les registres du
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
   [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,
-  `writing-tests.md`, `feature-coverage.md` et `test-scenarios.md` et décrit
+  `writing-tests.md`, `feature-coverage.md` (archivé le 2 décembre, remplacé
+  par `behaviours.md`) et `test-scenarios.md` et décrit
   comment vérifier un changement comme le fait la CI. `TESTS.md` reste à la
   racine en renvoi d'une ligne, car `docs/pr-validation.md` le cite.
 - Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2
