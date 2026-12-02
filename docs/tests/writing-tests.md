@@ -49,6 +49,11 @@ Rules:
 - **Golden is the top and stays small.** It is heavy and fragile: it only checks
   how a handful of key screens look and never replaces a Widget test. Do not add
   a golden without a reason stated in the PR.
+- **Behaviours first.** The main measure is the
+  [V1 behaviour catalogue](behaviours.md): one action, one observable result,
+  at least one test. A test that proves a behaviour is cited in the catalogue's
+  Proof column (`dir/file#title fragment`); change the row's status in the
+  same PR. `tool/check-behaviours.ps1` checks every citation in CI.
 - **Coverage floor.** Layers 1–4 count toward one global line-coverage floor,
   measured without generated code (`*.g.dart`, `*.freezed.dart`) and Drift
   table classes (`lib/data/datasources/local/tables/`, read only by the

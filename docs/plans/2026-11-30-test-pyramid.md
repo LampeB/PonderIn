@@ -1,5 +1,11 @@
 # Plan — tests à 90 % et pyramide complète
 
+> **Lots 0 à 3 faits. La suite (lots A à G) est dans le
+> [plan de tests par comportement](2026-12-02-tests-by-behaviour.md) du
+> 2 décembre 2026 : la cible de 90 % de lignes y cède la place au
+> [catalogue des comportements](../tests/behaviours.md). Les lots 4 à 6
+> ci-dessous y deviennent les lots E, F et G.**
+
 **Validé par Thomas le 30 novembre 2026.** Une PR par lot, dans l'ordre ; chaque
 lot ne démarre qu'après la fusion du précédent et l'accord de Thomas.
 Base : `main` à `643ad01`. La règle de la pyramide est tenue à jour dans
@@ -107,7 +113,7 @@ Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut fair
 
 ### Lot 6 — Doc de tests à jour
 - **But** : que `docs/tests/` décrive la pyramide réelle (6 étages, chiffres justes, comment lancer chaque étage).
-- **Fichiers** : `docs/tests/README.md`, `feature-coverage.md`.
+- **Fichiers** : `docs/tests/README.md` (`feature-coverage.md` a été remplacé par `behaviours.md` au lot A du nouveau plan).
 - **Fin** : comptes justes, plus aucun lien mort.
 
 ## Défauts connus enregistrés par les tests

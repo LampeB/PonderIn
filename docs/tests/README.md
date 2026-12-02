@@ -3,8 +3,8 @@
 Single entry point for testing in this repository.
 
 - [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
-- [Functional coverage](feature-coverage.md) — what is verified, partly verified
-  or still a gap.
+- [V1 behaviours](behaviours.md) — every V1 behaviour with its risk, status and
+  the tests that prove it; checked in CI by `tool/check-behaviours.ps1`.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.
@@ -36,6 +36,7 @@ pwsh -NoProfile -File tool/check-whisper-license.ps1
 flutter analyze
 flutter test --coverage
 pwsh -NoProfile -File tool/check-coverage.ps1
+pwsh -NoProfile -File tool/check-behaviours.ps1
 ```
 
 The workflow adds one step between the tests and the coverage floor: a
@@ -46,7 +47,10 @@ this workflow and `test.yml`: 90 % of lines without generated code
 (`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.2 % in CI
 (14684 of 16280 lines, 8 fewer than locally) on 2 December 2026. CI covers a few lines fewer than a local
 run, so check the CI summary, not only the local figure, when near the floor. The script also prints the total including generated code,
-for information only. CI also builds the debug APK and an iOS simulator build, and runs the
+for information only. `tool/check-behaviours.ps1` then checks the
+[behaviour catalogue](behaviours.md): every cited test exists, statuses agree
+with their proofs, and the number of High-risk behaviours without a test never
+grows. CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
 ## E2E tests — Patrol (real device)
