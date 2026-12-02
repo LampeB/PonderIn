@@ -70,7 +70,8 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('notif_daily_enabled'), isFalse);
-    expect(prefs.getBool('notif_streak_enabled'), isNot(isFalse));
+    // The streak warning was never touched, so it was never written.
+    expect(prefs.getBool('notif_streak_enabled'), isNull);
     expect(prefs.getInt('notif_hour'), 7);
     expect(prefs.getInt('notif_minute'), 45);
     await closeFlowApp(tester);

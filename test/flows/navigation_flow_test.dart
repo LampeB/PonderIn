@@ -29,6 +29,8 @@ void main() {
 
     _router(tester, WidgetKeys.screenHome).go('/nowhere');
     await settleFlow(tester);
+    // Current behaviour, not the target: the page is not translated and shows
+    // the raw router error (recorded in the test plan's known defects).
     expect(find.textContaining('Page not found'), findsOneWidget);
     await closeFlowApp(tester);
   });

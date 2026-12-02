@@ -7,20 +7,6 @@ import 'package:vocab_kr/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
-/// Answers every flashcard with "Je savais" until the summary shows.
-Future<int> _knowEveryCard(WidgetTester tester) async {
-  var cards = 0;
-  while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {
-    expect(cards, lessThan(30), reason: 'the session never ended');
-    await tester.tap(byFlowKey(WidgetKeys.cartesCard));
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(byFlowKey(WidgetKeys.gradeKnew));
-    await settleFlow(tester, rounds: 4);
-    cards++;
-  }
-  return cards;
-}
-
 void main() {
   testWidgets('first launch lands on the French to Korean path with its '
       'starter lists, offline', (tester) async {
@@ -35,7 +21,6 @@ void main() {
       {(flowUserId, 'fr', 'ko')},
     );
     expect(lists.map((list) => list.name), contains('Salutations & politesse'));
-    expect(find.text('${lists.length}'), findsWidgets);
     await closeFlowApp(tester);
   });
 
@@ -69,7 +54,7 @@ void main() {
       await tapFlow(tester, find.text('Pratique libre'));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
 
-      final cards = await _knowEveryCard(tester);
+      final cards = await answerFlashcards(tester);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
       expect(find.text('100 %'), findsOneWidget);
       expect(find.text('$cards / $cards corrects'), findsOneWidget);

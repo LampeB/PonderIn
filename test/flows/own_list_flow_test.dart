@@ -43,15 +43,7 @@ void main() {
 
     await tapFlow(tester, find.text('Pratique libre'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
-    var cards = 0;
-    while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {
-      expect(cards, lessThan(10), reason: 'the session never ended');
-      await tester.tap(byFlowKey(WidgetKeys.cartesCard));
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.tap(byFlowKey(WidgetKeys.gradeKnew));
-      await settleFlow(tester, rounds: 4);
-      cards++;
-    }
+    final cards = await answerFlashcards(tester, max: 10);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
     expect(find.text('$cards / $cards corrects'), findsOneWidget);
     final session = await app.db.select(app.db.quizSessionsTable).getSingle();

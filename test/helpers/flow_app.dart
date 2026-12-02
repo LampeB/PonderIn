@@ -19,6 +19,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:vocab_kr/app.dart';
+import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/presentation/providers/audio/audio_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
@@ -130,7 +131,8 @@ http.Response _json(http.Request request, Object data) => http.Response(
 );
 
 /// Answers the few Supabase reads made at start-up with a fresh profile and
-/// empty tables; any write is accepted and echoed. Nothing leaves the host.
+/// empty tables; any other request gets an empty answer. Nothing leaves the
+/// host.
 http.Client _offlineSupabase() => MockClient((request) async {
   if (request.url.path == '/rest/v1/profiles') {
     return _json(request, [
@@ -263,13 +265,15 @@ Future<T> whileFlowSettles<T>(WidgetTester tester, Future<T> work) async {
   var done = false;
   late T result;
   Object? error;
+  StackTrace? stack;
   work.then(
     (value) {
       result = value;
       done = true;
     },
-    onError: (Object e) {
+    onError: (Object e, StackTrace s) {
       error = e;
+      stack = s;
       done = true;
     },
   );
@@ -279,9 +283,31 @@ Future<T> whileFlowSettles<T>(WidgetTester tester, Future<T> work) async {
     );
     await tester.pump(const Duration(milliseconds: 50));
   }
-  if (error != null) throw error!;
+  if (error != null) Error.throwWithStackTrace(error!, stack!);
   expect(done, isTrue, reason: 'the app-side work never finished');
   return result;
+}
+
+/// Answers flashcards until the summary shows and returns how many were
+/// shown. [miss] decides, by position, which cards get "Pas encore".
+Future<int> answerFlashcards(
+  WidgetTester tester, {
+  bool Function(int shown)? miss,
+  int max = 40,
+}) async {
+  var shown = 0;
+  while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {
+    expect(shown, lessThan(max), reason: 'the session never ended');
+    await tester.tap(byFlowKey(WidgetKeys.cartesCard));
+    await tester.pump(const Duration(milliseconds: 600));
+    final again = miss?.call(shown) ?? false;
+    await tester.tap(
+      byFlowKey(again ? WidgetKeys.gradeAgain : WidgetKeys.gradeKnew),
+    );
+    await settleFlow(tester, rounds: 4);
+    shown++;
+  }
+  return shown;
 }
 
 /// Scrolls [target] into view, taps it like a finger would and settles.

@@ -19,21 +19,9 @@ void main() {
     await tapFlow(tester, find.text('Pratique libre'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
 
-    var shown = 0;
-    var missed = 0;
-    while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {
-      expect(shown, lessThan(40), reason: 'the session never ended');
-      await tester.tap(byFlowKey(WidgetKeys.cartesCard));
-      await tester.pump(const Duration(milliseconds: 600));
-      // The first two cards are missed, every other one is known.
-      final miss = shown < 2;
-      await tester.tap(
-        byFlowKey(miss ? WidgetKeys.gradeAgain : WidgetKeys.gradeKnew),
-      );
-      if (miss) missed++;
-      await settleFlow(tester, rounds: 4);
-      shown++;
-    }
+    // The first two cards are missed, every other one is known.
+    const missed = 2;
+    await answerFlashcards(tester, miss: (shown) => shown < missed);
 
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
     final sessions = await app.db.select(app.db.quizSessionsTable).get();
