@@ -4,7 +4,7 @@ param(
   # Ratchet on High-risk behaviours with no test. Lower it in the same PR as
   # the test that turns one of them green; never raise it. It reaches 0 at the
   # end of lot B of docs/plans/2026-12-02-tests-by-behaviour.md.
-  [int]$MaxHighUntested = 44,
+  [int]$MaxHighUntested = 45,
   # On a pull request, the base commit: the ceiling may not rise above the
   # base's, and a High-risk untested behaviour of the base may not leave the
   # count except by gaining a proof (its status note must say "reclassé" and
@@ -41,15 +41,24 @@ $forbidsProof = @($untested, $pending)
 # Title of each test(), testWidgets() or group() call: the text between its
 # opening parenthesis and the callback (the first `, (`), with adjacent string
 # literals joined so a title split over two lines reads as one. Interpolations
-# stay as written, so cite a literal piece of the title.
+# stay as written, so cite a literal piece of the title. Comments are removed
+# first; a call followed by `skip:` before the next call is not a proof.
 $titleCall = [regex]'(?s)(?<![\w.])(?:test|testWidgets|group)\s*\((.{0,600}?),\s*\('
 $joint = [regex]'[''"]\s*\r?\n\s*r?[''"]'
+$skipped = [regex]'\bskip\s*:\s*(?!false\b|null\b)'
 function Get-TestTitles([string]$source) {
-  $code = [regex]::Replace($source, '(?m)^\s*//.*$', '')
-  foreach ($call in $titleCall.Matches($code)) {
-    $joint.Replace($call.Groups[1].Value, '')
+  $code = [regex]::Replace($source, '(?s)/\*.*?\*/', '')
+  $code = [regex]::Replace($code, '(?m)^([^''"\n]*?)//.*$', '$1')
+  $code = [regex]::Replace($code, '(?m)([;,)\]{}]\s*)//.*$', '$1')
+  $calls = $titleCall.Matches($code)
+  for ($i = 0; $i -lt $calls.Count; $i++) {
+    $end = if ($i + 1 -lt $calls.Count) { $calls[$i + 1].Index } else { $code.Length }
+    $body = $code.Substring($calls[$i].Index, $end - $calls[$i].Index)
+    if ($skipped.IsMatch($body)) { continue }
+    $joint.Replace($calls[$i].Groups[1].Value, '')
   }
 }
+$minimumFragment = 12
 
 $errors = [System.Collections.Generic.List[string]]::new()
 $seen = @{}
@@ -64,7 +73,12 @@ foreach ($risk in 'E', 'M', 'F') {
 $lineNumber = 0
 foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   $lineNumber++
-  if (-not $line.StartsWith('|')) { continue }
+  $looksLikeRow = $line -match '^\s*\|' -or $line -match '^\s*[A-Za-z]+-?\d+\s*\|'
+  if (-not $looksLikeRow) { continue }
+  if (-not $line.StartsWith('|')) {
+    $errors.Add("line ${lineNumber}: a table row must start with | in the first column")
+    continue
+  }
   if ($line -match '^\|\s*ID\s*\|' -or $line -match '^\|[-\s|]+\|\s*$') { continue }
   if ($line -notmatch '^\|\s*[A-Z]+-\d+\s*\|') {
     $errors.Add("line ${lineNumber}: table row without a valid ID (ZONE-NN)")
@@ -110,6 +124,9 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   foreach ($reference in $references) {
     $file = $reference.Groups[1].Value
     $fragment = $reference.Groups[2].Value
+    if ($fragment.Length -lt $minimumFragment) {
+      $errors.Add("${id}: fragment '$fragment' is shorter than $minimumFragment characters")
+    }
     $path = Join-Path $TestRoot "${file}_test.dart"
     if (-not $sources.ContainsKey($path)) {
       $sources[$path] = if (Test-Path -LiteralPath $path) {
@@ -146,12 +163,20 @@ if ($env:GITHUB_STEP_SUMMARY) {
 }
 
 if ($BaseRef) {
+  git cat-file -e "${BaseRef}^{commit}" 2>$null
+  if ($LASTEXITCODE -ne 0) {
+    throw "Base commit not found: $BaseRef (the checkout needs the full history)."
+  }
+}
+if ($BaseRef) {
   $baseScript = (git show "${BaseRef}:tool/check-behaviours.ps1" 2>$null) -join "`n"
+  if ($LASTEXITCODE -ne 0) { Write-Host "Note: no behaviour gate at base $BaseRef; base comparison skipped." }
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1]) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested; it may only go down")
   }
   $baseLines = @(git show "${BaseRef}:$BaseCatalogue" 2>$null)
   foreach ($line in $baseLines) {
+    $line = $line.TrimStart()
     if ($line -notmatch '^\|\s*([A-Z]+-\d+)\s*\|') { continue }
     $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
     if ($cells.Count -ne 5 -or $cells[2] -ne 'E' -or -not $cells[3].StartsWith($untested)) { continue }
@@ -165,6 +190,9 @@ if ($BaseRef) {
   }
 }
 
+if ($BaseRef -and $highUntested -lt $MaxHighUntested) {
+  $errors.Add("$highUntested High-risk behaviours are $untested, below the ceiling of ${MaxHighUntested}; lower -MaxHighUntested to $highUntested in this PR")
+}
 if ($highUntested -gt $MaxHighUntested) {
   $errors.Add("$highUntested High-risk behaviours are $untested, above the ceiling of $MaxHighUntested")
 }

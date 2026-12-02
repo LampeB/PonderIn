@@ -48,7 +48,7 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
   refuse aussi qu'un E ❌ de la base sorte du compte sans preuve (sauf
   reclassement noté « reclassé : ») et que le plafond monte. Il écrit le
   tableau par risque dans le résumé CI.
-- **Plafond** : 44 comportements E ❌ au lot A. Chaque PR qui en prouve un
+- **Plafond** : 45 comportements E ❌ au lot A. Chaque PR qui en prouve un
   baisse le plafond dans le même commit ; il ne remonte jamais. Il vaut 0 à la
   fin du lot B : à partir de là, aucun comportement E sans test.
 - **Sortie V1** : tous les comportements E sont ✅, ou 📵 et couverts par la
@@ -57,8 +57,8 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
 ## Bilan au lot A
 
 Photo du 2 décembre 2026 ; le résumé CI donne les chiffres à jour. Sur 148
-comportements E : 45 ✅, 51 🟡, 2 🐞, **44 ❌**, 2 📵, 4 ⏳. La revue du lot A a
-fait redescendre plusieurs ✅ en 🟡 : la règle est qu'un ✅ prouve tout le
+comportements E : 31 ✅, 64 🟡, 2 🐞, **45 ❌**, 2 📵, 4 ⏳. Les deux passes de
+revue du lot A ont fait redescendre plus de 40 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
 résultat écrit, là où la ligne le place, et non une règle pure isolée.
 
 ## Les lots
@@ -73,7 +73,7 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
   deux workflows, ce plan, liens de l'ancienne couverture fonctionnelle mis à
   jour. Aucun code produit ni test modifié (un seul commentaire de test
   pointait vers l'ancienne page).
-- **Fin** : CI verte, tableau dans le résumé CI, plafond à 44.
+- **Fin** : CI verte, tableau dans le résumé CI, plafond à 45.
 
 ### Lot B — Les comportements E manquants, dans l'ordre de Thomas
 1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
@@ -98,7 +98,7 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
   fois) ;
 - app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
 - note en double : QUIZ-02 (double appui) ;
-- série : STRK-01 à STRK-04. Le calcul testé (`computeStreak`) n'est appelé
+- série : QUIZ-14, STRK-01 à STRK-04. Le calcul testé (`computeStreak`) n'est appelé
   nulle part ; la série vient de la RPC `record_study_day`, donc du serveur.
   Hors ligne en V1, il faut d'abord savoir qui la calcule ;
 - contenu mis à jour : LIFE-15 ;

@@ -32,11 +32,11 @@ ones locally from the repository root:
 ```
 flutter pub get
 pwsh -NoProfile -File tool/check-pr-policy.ps1 -BaseRef <base commit sha>
+pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef <base commit sha>
 pwsh -NoProfile -File tool/check-whisper-license.ps1
 flutter analyze
 flutter test --coverage
 pwsh -NoProfile -File tool/check-coverage.ps1
-pwsh -NoProfile -File tool/check-behaviours.ps1
 ```
 
 The workflow adds one step between the tests and the coverage floor: a
@@ -47,10 +47,11 @@ this workflow and `test.yml`: 90 % of lines without generated code
 (`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.2 % in CI
 (14684 of 16280 lines, 8 fewer than locally) on 2 December 2026. CI covers a few lines fewer than a local
 run, so check the CI summary, not only the local figure, when near the floor. The script also prints the total including generated code,
-for information only. `tool/check-behaviours.ps1` then checks the
-[behaviour catalogue](behaviours.md): every cited test exists, statuses agree
-with their proofs, and the number of High-risk behaviours without a test never
-grows. CI also builds the debug APK and an iOS simulator build, and runs the
+for information only. Right after the policy check, `tool/check-behaviours.ps1`
+checks the [behaviour catalogue](behaviours.md) against the base commit: every
+cited test title exists, statuses agree with their proofs, and the number of
+High-risk behaviours without a test never grows (`test.yml` runs it without a
+base). CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
 ## E2E tests — Patrol (real device)
