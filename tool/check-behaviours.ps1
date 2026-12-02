@@ -38,24 +38,68 @@ $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
 $forbidsProof = @($untested, $pending)
 
-# Title of each test(), testWidgets() or group() call: the text between its
-# opening parenthesis and the callback (the first `, (`), with adjacent string
-# literals joined so a title split over two lines reads as one. Interpolations
-# stay as written, so cite a literal piece of the title. Comments are removed
-# first; a call followed by `skip:` before the next call is not a proof.
-$titleCall = [regex]'(?s)(?<![\w.])(?:test|testWidgets|group)\s*\((.{0,600}?),\s*\('
-$joint = [regex]'[''"]\s*\r?\n\s*r?[''"]'
-$skipped = [regex]'\bskip\s*:\s*(?!false\b|null\b)'
+# Titles of the active test(), testWidgets() and group() calls of a Dart file.
+# Comments are blanked and string literals masked (same length) so brackets
+# can be paired; a title is the run of adjacent string literals that opens the
+# call. A call is inactive when its own arguments hold `skip:` (not false or
+# null), when it sits inside an inactive call, or when the file is @Skip.
+# Interpolations stay as written, so cite a literal piece of the title.
+$token = [regex]('(?s)/\*.*?\*/|//[^\n]*' +
+  '|r?''''''.*?''''''|r?""".*?"""' +
+  '|r?''(?:[^''\\$\n]|\\.|\$(?!\{)|\$\{[^{}]*\})*''' +
+  '|r?"(?:[^"\\$\n]|\\.|\$(?!\{)|\$\{[^{}]*\})*"')
+$callStart = [regex]'(?<![\w.$])(?:test|testWidgets|group)\s*\('
+$activeSkip = [regex]'\bskip\s*:(?!\s*(?:false|null)\b)'
+$brackets = [char[]]'()[]{}'
 function Get-TestTitles([string]$source) {
-  $code = [regex]::Replace($source, '(?s)/\*.*?\*/', '')
-  $code = [regex]::Replace($code, '(?m)^([^''"\n]*?)//.*$', '$1')
-  $code = [regex]::Replace($code, '(?m)([;,)\]{}]\s*)//.*$', '$1')
-  $calls = $titleCall.Matches($code)
-  for ($i = 0; $i -lt $calls.Count; $i++) {
-    $end = if ($i + 1 -lt $calls.Count) { $calls[$i + 1].Index } else { $code.Length }
-    $body = $code.Substring($calls[$i].Index, $end - $calls[$i].Index)
-    if ($skipped.IsMatch($body)) { continue }
-    $joint.Replace($calls[$i].Groups[1].Value, '')
+  $literals = @{}
+  $masked = $token.Replace($source, {
+      param($m)
+      if ($m.Value.StartsWith('/')) { return ' ' * $m.Length }
+      $text = $m.Value.TrimStart('r')
+      $quote = if ($text.StartsWith("'''") -or $text.StartsWith('"""')) { 3 } else { 1 }
+      $literals[$m.Index] = @{ End = $m.Index + $m.Length; Text = $text.Substring($quote, $text.Length - 2 * $quote) }
+      return 'Q' * $m.Length
+    })
+  if ($masked -match '@Skip\s*\(') { return }
+  # Pair every bracket once.
+  $closeOf = @{}
+  $stack = [System.Collections.Generic.Stack[int]]::new()
+  $i = $masked.IndexOfAny($brackets)
+  while ($i -ge 0) {
+    if ('([{'.Contains($masked[$i])) { $stack.Push($i) }
+    elseif ($stack.Count -gt 0) { $closeOf[$stack.Pop()] = $i }
+    $i = $masked.IndexOfAny($brackets, $i + 1)
+  }
+  $calls = foreach ($m in $callStart.Matches($masked)) {
+    $open = $m.Index + $m.Length - 1
+    if (-not $closeOf.ContainsKey($open)) { continue }
+    $close = $closeOf[$open]
+    # The call's own arguments, nested brackets skipped.
+    $top = [System.Text.StringBuilder]::new()
+    $j = $open + 1
+    while ($j -lt $close) {
+      $k = $masked.IndexOfAny($brackets, $j)
+      if ($k -lt 0 -or $k -ge $close) { [void]$top.Append($masked, $j, $close - $j); break }
+      [void]$top.Append($masked, $j, $k - $j)
+      $j = if ($closeOf.ContainsKey($k)) { $closeOf[$k] + 1 } else { $k + 1 }
+    }
+    # Title: adjacent literals right after the parenthesis.
+    $title = ''
+    $j = $open + 1
+    while ($true) {
+      while ($j -lt $close -and [char]::IsWhiteSpace($masked[$j])) { $j++ }
+      if (-not $literals.ContainsKey($j)) { break }
+      $title += $literals[$j].Text
+      $j = $literals[$j].End
+    }
+    [pscustomobject]@{ Open = $open; Close = $close; Title = $title; Skipped = $activeSkip.IsMatch($top.ToString()) }
+  }
+  $inactive = @($calls | Where-Object Skipped)
+  foreach ($call in $calls) {
+    if ($call.Skipped -or -not $call.Title) { continue }
+    if ($inactive | Where-Object { $_.Open -lt $call.Open -and $call.Close -lt $_.Close }) { continue }
+    $call.Title
   }
 }
 $minimumFragment = 12
@@ -73,7 +117,7 @@ foreach ($risk in 'E', 'M', 'F') {
 $lineNumber = 0
 foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   $lineNumber++
-  $looksLikeRow = $line -match '^\s*\|' -or $line -match '^\s*[A-Za-z]+-?\d+\s*\|'
+  $looksLikeRow = $line -match '^\s*(>\s*)*\|' -or $line -match '^\s*[A-Za-z]+-?\d+\s*\|'
   if (-not $looksLikeRow) { continue }
   if (-not $line.StartsWith('|')) {
     $errors.Add("line ${lineNumber}: a table row must start with | in the first column")
@@ -109,6 +153,9 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell }
   if ($status -in $device, $pending -and $statusCell -notmatch '\(.+\)') {
     $errors.Add("${id}: status $status needs a note in parentheses saying where it will be proved")
+  }
+  if ($status -eq $partial -and $statusCell -notmatch '\(.+\)') {
+    $errors.Add("${id}: status $status needs a note in parentheses saying what is missing")
   }
 
   $references = [regex]::Matches($proofCell, '`([^`#]+)#([^`]+)`')
@@ -171,10 +218,24 @@ if ($BaseRef) {
 if ($BaseRef) {
   $baseScript = (git show "${BaseRef}:tool/check-behaviours.ps1" 2>$null) -join "`n"
   if ($LASTEXITCODE -ne 0) { Write-Host "Note: no behaviour gate at base $BaseRef; base comparison skipped." }
-  if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1]) {
-    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested; it may only go down")
-  }
+  $hasBaseGate = $baseScript.Length -gt 0
   $baseLines = @(git show "${BaseRef}:$BaseCatalogue" 2>$null)
+  if ($LASTEXITCODE -ne 0 -and $hasBaseGate) {
+    $errors.Add("the base has the gate but no $BaseCatalogue; a moved catalogue needs -BaseCatalogue")
+  }
+  $baseIds = @{}
+  foreach ($line in $baseLines) {
+    if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|') { $baseIds[$Matches[1]] = $true }
+  }
+  # A High-risk behaviour found after the base may enter without a test, and
+  # raise the ceiling by one, only when its note says "ajouté :" and why.
+  $added = @($rows.Keys | Where-Object {
+      -not $baseIds.ContainsKey($_) -and $rows[$_].Risk -eq 'E' -and
+      $rows[$_].Status -eq $untested -and $rows[$_].Note -match 'ajouté'
+    }).Count
+  if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
+    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added new row(s) noted `"ajouté :`"; it may only go down")
+  }
   foreach ($line in $baseLines) {
     $line = $line.TrimStart()
     if ($line -notmatch '^\|\s*([A-Z]+-\d+)\s*\|') { continue }

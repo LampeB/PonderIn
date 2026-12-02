@@ -32,6 +32,7 @@ ones locally from the repository root:
 ```
 flutter pub get
 pwsh -NoProfile -File tool/check-pr-policy.ps1 -BaseRef <base commit sha>
+pwsh -NoProfile -File tool/test-check-behaviours.ps1
 pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef <base commit sha>
 pwsh -NoProfile -File tool/check-whisper-license.ps1
 flutter analyze

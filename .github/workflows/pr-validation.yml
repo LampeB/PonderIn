@@ -39,7 +39,9 @@ jobs:
       # titles, statuses agree with them, and High-risk behaviours without a
       # test do not grow, nor leave the count without a proof, against the base.
       - name: Check behaviour catalogue
-        run: pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef '${{ github.event.pull_request.base.sha }}'
+        run: |
+          pwsh -NoProfile -File tool/test-check-behaviours.ps1
+          pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef '${{ github.event.pull_request.base.sha }}'
 
       - name: Enforce Whisper license boundary
         run: pwsh -NoProfile -File tool/check-whisper-license.ps1

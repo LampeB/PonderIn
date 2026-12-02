@@ -57,8 +57,8 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
 ## Bilan au lot A
 
 Photo du 2 décembre 2026 ; le résumé CI donne les chiffres à jour. Sur 148
-comportements E : 31 ✅, 64 🟡, 2 🐞, **45 ❌**, 2 📵, 4 ⏳. Les deux passes de
-revue du lot A ont fait redescendre plus de 40 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
+comportements E : 20 ✅, 75 🟡, 2 🐞, **45 ❌**, 2 📵, 4 ⏳. Les trois passes de
+revue du lot A ont fait redescendre plus de 50 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
 résultat écrit, là où la ligne le place, et non une règle pure isolée.
 
 ## Les lots
@@ -145,6 +145,9 @@ réelle.
 - **Ordre des comportements « à classer »** du lot B.
 - **Dépendance `mutation_test`** pour le lot D.
 - **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
+- **Échéance d'une carte (SRS-02)** : aujourd'hui une carte est due à l'heure
+  exacte prévue (notée hier à 20 h, elle n'est pas due ce matin à 9 h). Doit-elle
+  l'être dès le début du jour civil ?
 
 ## Défauts connus
 
