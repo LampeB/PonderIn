@@ -1,6 +1,5 @@
 // Layer F — Own vocabulary: the learner creates a list, types two words into
 // it, and studies them right away.
-import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 
