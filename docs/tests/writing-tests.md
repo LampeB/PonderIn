@@ -13,67 +13,119 @@
 
 ---
 
-## 1. The test pyramid
+## 1. The test pyramids
 
-Ponderin has **six named layers**, from the cheapest at the bottom to the
+Ponderin has **two pyramids**: one for the Flutter app and one for the
+backend (Supabase: migrations, row-level security, SQL functions, Edge
+functions). Each pyramid goes from the cheapest layer at the bottom to the
 heaviest at the top. Decide the **lowest layer that can prove the behaviour**:
-most behaviour is provable well below a device. Each layer has a short code,
-used in [test-scenarios.md](test-scenarios.md) and in the first comment line of
-each test file (`// Layer U — …`).
+most behaviour is provable well below a device or a running server. Each layer
+has a short code, used in [test-scenarios.md](test-scenarios.md) and in the
+first comment line of each test file (`// Layer U — …`).
 
-| # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Floor |
-|---|---|---|---|---|---|---|
-| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | global line-coverage floor |
-| 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | global line-coverage floor |
-| 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | global line-coverage floor |
-| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | the list of mandatory V1 journeys: each one keeps its test |
-| 5 | **Device E2E** (`E`) | a real journey on an Android emulator, offline for V1 | device/emulator | `patrol_test/` | nightly + on demand | 2–3 critical journeys, green three nights in a row |
-| 6 | **Golden** (`G`) — *planned* | the rendered image of a few key screens matches a reference capture | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | the key screens keep their capture |
+Every layer has a **target** and a **CI floor**. Targets were set by Thomas on
+2 December 2026; the [front + back test plan](../plans/2026-12-02-test-pyramid-front-back.md)
+delivers the missing layers and measurements one PR at a time.
 
-*Planned* layers do not exist yet; the
-[test plan](../plans/2026-11-30-test-pyramid.md) delivers them one PR at a time.
-Flow tests launch the whole app through `test/helpers/flow_app.dart`
-(`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
+### 1.1 Coverage rules
+
+- **No target below 90 %.** The global line-coverage floor of the app is
+  **90 %** (layers U, W, D and F together, see *Coverage floor* below).
+- **Bottom layers are measured in lines covered, per folder of code**, not per
+  folder of tests: a Widget test also runs domain code. App: `lib/domain` +
+  `lib/core` (U), `lib/presentation` (W), `lib/data` (D). Backend:
+  `supabase/functions/_shared/` (B1), the functions' `handler.ts` (B2), the
+  statements of SQL functions (B3).
+- **Top layers are measured as lists held at 100 %.** A journey, a screen, a
+  table or an Edge function either has its test or it does not. The list lives
+  in this documentation; its CI floor is **100 %**, because any lower floor
+  would let one item drop out silently.
+- **Critical files: target 100 %, CI floor 95 % per file.** A short list of
+  files whose every line matters, checked file by file. Candidates:
+  `lib/core/utils/fsrs_algorithm.dart` (review scheduling),
+  `lib/core/utils/answer_validator.dart` (answer checking and scoring),
+  `supabase/functions/_shared/request_limits.ts` and
+  `supabase/functions/_shared/provider_gate.ts` (server security and provider
+  cost). The final list comes with the behaviour inventory (plan lot P2).
+- **Floors only go up.** A layer below its target gets a floor of *measured −
+  0.5 point*, raised by each lot until it reaches the target; from then on the
+  floor equals the target. *To measure* means CI does not report that number
+  yet (plan lot P3).
+
+### 1.2 App pyramid (Flutter)
+
+| # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | CI floor today |
+|---|---|---|---|---|---|---|---|
+| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines | global floor only; per-folder to measure |
+| 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only; per-folder to measure |
+| 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
+| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | the journeys in [the tests README](README.md#testflows--flow-layer-15-tests) keep their test |
+| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
+| 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes | none yet |
+
+Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
+`tool/check-coverage.ps1`.
+
+*Planned* layers do not exist yet. Flow tests launch the whole app through
+`test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
 [the tests README](README.md#testflows--flow-layer-15-tests).
 The current Patrol suites still depend on Supabase accounts and are paused; the
 offline Device E2E layer replaces them for V1.
 
-Rules:
+### 1.3 Backend pyramid (Supabase)
+
+| # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | Today |
+|---|---|---|---|---|---|---|---|
+| B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | tests run; coverage to measure |
+| B2 | **Edge function** (`SF`) | each function's handler with fake providers (AI, audio): accepted and refused requests | Deno | same folder | every PR | 100 % of the functions (7/7) have a test; 90 % of `handler.ts` lines | 5/7 (`vocab-assistant` and `elevenlabs-proxy` have none); coverage to measure |
+| B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 34 test files; list coverage to check |
+| B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
+| B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
+| B6 | **Backend E2E** (`SE`) | a full journey with real accounts on a device | device/emulator | `patrol_test/` (Supabase suites) | V2 | deferred to V2 | paused |
+
+**B3 targets** (every PR):
+
+| Target | CI floor |
+|---|---|
+| Each table has an *allowed* and a *refused* test for each operation (select, insert, update, delete) and each profile (anonymous, other user, owner, service role) | 100 % (list) |
+| Each SQL function called by the app or by an Edge function has at least one test | 100 % (list) |
+| Statement coverage of the SQL functions, measured with the `plpgsql_check` profiler | 90 % |
+| Each migration is replayed from scratch, and the upgrade from the last production version is tested | 100 % (list) |
+
+**B4 targets** (PRs that touch the backend, and nightly):
+
+| Target | CI floor |
+|---|---|
+| Each account journey used by the app (sign-up, sign-in, expired token, sign-out) | 100 % (list) |
+| Each storage bucket, with an allowed and a refused access | 100 % (list) |
+| Each Edge function called through the real stack: accepted with a valid token, refused without one | 100 % (7/7) |
+| The most sensitive B3 rules (another user's data) replayed through the real API | 100 % (list) |
+
+B4 and B5 are list targets only: the code they run is already counted in B3 and
+in the app coverage.
+
+### 1.4 Rules
 
 - **Lowest layer first.** Scoring/validation/FSRS/serialization → **U**.
   "Saving X then reading it back returns Y", streams, soft-delete, cascade →
   **D**. "This screen shows the right label/state/button" → **W**. "The learner
-  picks a direction, studies, sees the result and the history" → **F**.
+  picks a direction, studies, sees the result and the history" → **F**. "This
+  user cannot read another user's list" → **B3**, then **B4** for the sensitive
+  cases.
 - **One V1 journey = one Flow test.** Only the most critical journeys also get a
   **Device E2E** test.
-- **Golden is the top and stays small.** It is heavy and fragile: it only checks
-  how a handful of key screens look and never replaces a Widget test. Do not add
-  a golden without a reason stated in the PR.
-- **Coverage floor.** Layers 1–4 count toward one global line-coverage floor,
-  measured without generated code (`*.g.dart`, `*.freezed.dart`) and Drift
-  table classes (`lib/data/datasources/local/tables/`, read only by the
+- **Golden stays at the top.** It checks how screens look and never replaces a
+  Widget test. A new screen in a V1 journey gets its captures in the same PR.
+- **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
+  floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and
+  Drift table classes (`lib/data/datasources/local/tables/`, read only by the
   generator and never run) by `tool/check-coverage.ps1`. Files that no test
   imports are absent from the report and do not count yet.
-  The floor only goes up. For layers 4–6 the floor is a **list** of journeys or
-  screens: removing one must be said in the PR.
+- **A list item leaves only on purpose.** Removing a journey, screen, table,
+  function or method from a list must be said in the PR.
 
 A spec usually decomposes into **several** tests across layers. Prefer many
-small U/W/D tests, one Flow test per journey, and very few E2E and golden tests.
-
-------|--------|---------|--------|-------|
-| **Unit** | one class/usecase in isolation (logic, math, validation, serialization) | host (Dart VM) | `test/unit/` | ms |
-| **Integration** | a repository/DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | 10s–100s of ms |
-| **Widget** | one widget renders/behaves correctly (colors, icons, callbacks) | host | `test/widget/` | ms |
-| **E2E (Patrol)** | a full user journey across screens on a real device/emulator | device/emulator | `patrol_test/` | minutes |
-
-Heuristics:
-- Scoring/validation/FSRS/serialization rules → **unit**.
-- "Saving X then reading it back returns Y", streams, soft-delete, cascade → **integration**.
-- "This widget shows the right color/label/button" → **widget**.
-- "User signs in, starts a voice quiz, answers, sees their score" → **E2E**.
-
-A spec usually decomposes into **several** tests across layers. Prefer many small
-unit/integration tests + **one** representative E2E happy-path per journey.
+small U/W/D tests, one Flow test per journey, and few E2E tests.
 
 ---
 
