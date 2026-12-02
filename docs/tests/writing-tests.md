@@ -26,12 +26,15 @@ each test file (`// Layer U — …`).
 | 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | global line-coverage floor |
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | global line-coverage floor |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | global line-coverage floor |
-| 4 | **Flow** (`F`) — *planned* | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | the list of mandatory V1 journeys: each one keeps its test |
+| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | the list of mandatory V1 journeys: each one keeps its test |
 | 5 | **Device E2E** (`E`) | a real journey on an Android emulator, offline for V1 | device/emulator | `patrol_test/` | nightly + on demand | 2–3 critical journeys, green three nights in a row |
 | 6 | **Golden** (`G`) — *planned* | the rendered image of a few key screens matches a reference capture | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | the key screens keep their capture |
 
 *Planned* layers do not exist yet; the
 [test plan](../plans/2026-11-30-test-pyramid.md) delivers them one PR at a time.
+Flow tests launch the whole app through `test/helpers/flow_app.dart`
+(`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
+[the tests README](README.md#testflows--flow-layer-13-tests).
 The current Patrol suites still depend on Supabase accounts and are paused; the
 offline Device E2E layer replaces them for V1.
 
