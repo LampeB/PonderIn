@@ -3,7 +3,7 @@
 **Validé par Thomas le 30 novembre 2026.** Une PR par lot, dans l'ordre ; chaque
 lot ne démarre qu'après la fusion du précédent et l'accord de Thomas.
 Base : `main` à `643ad01`. La règle de la pyramide est tenue à jour dans
-[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramid), qui fait foi ;
+[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids), qui fait foi ;
 noms anglais des étages : Unit, Widget, Data, Flow, Device E2E, Golden.
 
 ## Où on en est
@@ -127,6 +127,10 @@ M11 et M12 sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28
 | B. Réparer Patrol + Supabase | Garde les 9 suites existantes. | Teste surtout comptes et synchro, qui sont hors V1. Préparation fragile (c'est elle qui a cassé). Secrets à gérer. |
 
 Ma recommandation : **A**. Les suites Supabase reviendront avec la V2, quand les comptes reviendront.
+
+## Suite
+
+Les lots 4 à 6 continuent dans le [plan front + back du 2 décembre](2026-12-02-test-pyramid-front-back.md), qui ajoute la pyramide backend et un objectif par étage. Il remplace le lot 5 ci-dessus par les lots 5a et 5b, et avance les tests backend avant la V2 (décision de Thomas du 2 décembre) : pour ces tests, le « Hors plan » ci-dessous et la phrase « Les suites Supabase reviendront avec la V2 » ne s'appliquent plus. Les suites Patrol avec comptes restent en V2.
 
 ## Hors plan
 Synchro, achats, social, STT : pas de tests en plus maintenant, ils reviennent avec la V2/V3.

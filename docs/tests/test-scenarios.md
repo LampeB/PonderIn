@@ -24,7 +24,7 @@
 | 🔧 | Proposed, but needs a new step / `WidgetKeys` constant / seed helper first (see §7). |
 | 🖐️ | Device/manual only — not a CI scenario (real STT, real purchase, real audio, permissions). |
 
-Layer codes follow the [test pyramid](writing-tests.md#1-the-test-pyramid): **U**=Unit (`test/unit/`), **W**=Widget (`test/widget/`), **D**=Data (`test/integration/`), **F**=Flow (`test/flows/`), **E**=Device E2E (`patrol_test/`), **G**=Golden (`test/golden/`).
+Layer codes follow the [test pyramid](writing-tests.md#1-the-test-pyramids): **U**=Unit (`test/unit/`), **W**=Widget (`test/widget/`), **D**=Data (`test/integration/`), **F**=Flow (`test/flows/`), **E**=Device E2E (`patrol_test/`), **G**=Golden (`test/golden/`).
 
 ---
 
