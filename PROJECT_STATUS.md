@@ -166,7 +166,9 @@ global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, ave
 6 fonctions Edge sur 7 touchées par un test, mais une seule testée en
 accès accepté et refusé. La couverture et les planchers par étage,
 Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
-[plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md).
+[plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
+au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventory.md)
+(28 migrations sur 31 rejouées, 16 fonctions SQL sur 49 sans test, B2 à 1/7).
 
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,

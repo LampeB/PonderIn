@@ -50,22 +50,21 @@ delivers the missing layers and measurements one PR at a time.
   drop out silently. Example: B2 is at 1/7 today, so `seed-audio-publish`
   keeps its accepted and refused tests; after lot S1 the floor becomes 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
-  files whose every line matters, checked file by file. Candidates:
-  `lib/core/utils/fsrs_algorithm.dart` (review scheduling),
-  `lib/core/utils/answer_validator.dart` (answer checking and scoring),
-  `supabase/functions/_shared/request_limits.ts` and
-  `supabase/functions/_shared/provider_gate.ts` (server security and provider
-  cost). The final list comes with the behaviour inventory (plan lot P2).
+  files whose every line matters, checked file by file. The list lives in
+  the [backend inventory](backend-inventory.md#critical-files-target-100--ci-floor-95--per-file).
   This floor stays at 95 % even when a file reaches 100 %.
 - **Line floors only go up.** For line targets only, except critical files
   (fixed 95 % floor), a layer below its target gets a floor of *measured − 0.5
   point*, raised by each lot until it reaches the target; a layer at or above
   its target gets a floor equal to the target. *To measure* means CI
-  does not report that number yet (plan lot P3).
+  does not report that number yet.
 - **Today CI enforces only the global app floor** (90 %, below). The other
-  floors on this page are targets: lot P3 of the plan puts the line floors of
-  U, W, D, B1 and B2 in CI with the rule above, and lots S1 and S2 raise them
-  and add the backend lists.
+  floors on this page are targets. Lot S1 puts the B1 and B2 line floors in CI
+  with the rule above, and lots S1 and S2 add the backend lists of the
+  [backend inventory](backend-inventory.md). The per-folder app floors wait
+  for Thomas's decision on line floors in the
+  [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md), whose
+  [catalogue](behaviours.md) is the main measure of the app.
 
 ### 1.2 App pyramid (Flutter)
 
