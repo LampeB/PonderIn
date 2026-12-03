@@ -49,7 +49,7 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
   reclassement noté « reclassé : ») et que le plafond monte (sauf
   d'un cran par ligne notée « ajouté : » ou « rétrogradé : »). Il écrit le
   tableau par risque dans le résumé CI.
-- **Plafond** : 50 comportements E ❌ au lot A. Chaque PR qui en prouve un
+- **Plafond** : 51 comportements E ❌ au lot A. Chaque PR qui en prouve un
   baisse le plafond dans le même commit ; il ne remonte jamais. Il vaut 0 à la
   fin du lot B : à partir de là, aucun comportement E sans test.
 - **Sortie V1** : tous les comportements E sont ✅, ou 📵 et couverts par la
@@ -58,7 +58,7 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
 ## Bilan au lot A
 
 Photo du 2 décembre 2026 ; le résumé CI donne les chiffres à jour. Sur 148
-comportements E : 20 ✅, 70 🟡, 2 🐞, **50 ❌**, 2 📵, 4 ⏳. Les cinq passes de
+comportements E : 20 ✅, 69 🟡, 2 🐞, **51 ❌**, 2 📵, 4 ⏳. Les six passes de
 revue du lot A ont fait redescendre plus de 50 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
 résultat écrit, là où la ligne le place, et non une règle pure isolée.
 
@@ -74,7 +74,7 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
   deux workflows, ce plan, liens de l'ancienne couverture fonctionnelle mis à
   jour. Aucun code produit ni test modifié (un seul commentaire de test
   pointait vers l'ancienne page).
-- **Fin** : CI verte, tableau dans le résumé CI, plafond à 50.
+- **Fin** : CI verte, tableau dans le résumé CI, plafond à 51.
 
 ### Lot B — Les comportements E manquants, dans l'ordre de Thomas
 1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
@@ -91,7 +91,7 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 5. **Révision espacée sur plusieurs jours** : SRS-03, SRS-04, SRS-08, SRS-11,
    SRS-12, avec une horloge contrôlée.
 6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
-   par l'interface, IO-09, IO-12.
+   par l'interface, IO-09, IO-10, IO-12.
 
 **À classer par Thomas** (comportements E ❌ hors des six points) :
 - mises à jour de la base : UPG-01 à UPG-08 (ma recommandation : en tête de

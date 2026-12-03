@@ -196,7 +196,7 @@ mesureront sur la logique cœur.
 | IO-07 | Exporter puis réimporter → mêmes tags, notes, exemples | M | ✅ | `integration/vocabulary_repository#round-trip preserves a variant’s context tags and example` |
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
 | IO-09 | Fichier vide → Importer → message traduit, rien créé | E | ❌ (le test cité passait une map vide ; un fichier vide échoue avant, au décodage, et l’écran affiche l’anglais brut « Invalid JSON file » comme IO-08) | |
-| IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🟡 (refus vérifié dans le dépôt ; l’écran affiche l’anglais brut « Invalid export format » (V1-10), non enregistré par un test) | `integration/vocabulary_repository#returns Failure on missing` |
+| IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | ❌ (le test cité ne vérifiait qu’un objet Failure ; l’écran affiche l’anglais brut « Invalid export format » (V1-10), qu’aucun test n’enregistre) | |
 | IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ❌ |  |
 | IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ❌ |  |
 | IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ❌ |  |
@@ -268,7 +268,7 @@ mesureront sur la logique cœur.
 | TYPE-04 | Majuscules ou espaces en trop → Valider → acceptée | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#case, accents and whitespace are normalized away` |
 | TYPE-05 | Une faute de frappe → Valider → acceptée selon la tolérance | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#near-miss above 0.90` |
 | TYPE-06 | Un autre mot proche → Valider → refusé (faux positifs V1-09) | E | 🟡 (faux positifs V1-09) | `unit/core/answer_validator#unrelated French words remain rejected`<br>`unit/core/answer_validator#stays wrong for 밥 when TYPED` |
-| TYPE-07 | Hangul tapé syllabe par syllabe → Valider → comparé correctement | E | 🟡 (décomposition seule, pas la validation) | `unit/core/hangul_decomposer#multi-syllable word` |
+| TYPE-07 | Hangul tapé syllabe par syllabe → Valider → comparé correctement | E | 🟡 (jamos décomposés validés en mode grammaire seulement ; vocabulaire et écran Écrire non vérifiés) | `unit/core/answer_validator#canonical French and Hangul equivalents` |
 | TYPE-08 | Particule coréenne en plus ou en moins → Valider → règle appliquée | E | 🟡 (particule en trop seulement) | `unit/core/answer_validator#prefix pass: transcript = answer + particle` |
 | TYPE-09 | N'importe quelle variante du mot → Valider → acceptée | E | 🟡 (validateur seul ; que la session fournisse toutes les variantes n’est pas vérifié) | `unit/answer_validator#accepts any word in the list` |
 | TYPE-10 | Champ vide → Valider → rien ne se passe | F | 🟡 (règle du validateur seule ; l’écran n’est pas vérifié) | `unit/answer_validator#blank string is always incorrect` |
@@ -367,8 +367,8 @@ mesureront sur la logique cœur.
 | GRAM-06 | Leçon débloquée → Lire la leçon → pages dans l'ordre | M | ✅ | `widget/screens/grammar_lesson_screen#keeps reading and pagination` |
 | GRAM-07 | Page d'exemple → Voir le détail → traduction affichée | F | ✅ | `widget/screens/grammar_lesson_screen#opens contextual example details` |
 | GRAM-08 | Dernière page → Passer aux exercices → préparation de session | M | ✅ | `widget/screens/grammar_lesson_screen#continues from the final lesson page to practice` |
-| GRAM-09 | Exercice de particule → bonne réponse → acceptée | E | 🟡 (réponse attendue du générateur ; acceptation non vérifiée) | `unit/grammar/grammar_drill_generator#particle drills apply the rule correctly` |
-| GRAM-10 | Exercice de conjugaison → bonne réponse → acceptée | E | 🟡 (réponse attendue du générateur ; acceptation non vérifiée) | `unit/grammar/grammar_drill_generator#conjugation drills use only verbs` |
+| GRAM-09 | Exercice de particule → bonne réponse → acceptée | E | 🟡 (acceptée dans une session réelle pour un seul mot écrit à la main en base ; pas l’écran) | `unit/grammar/grammar_drill_generator#particle drills apply the rule correctly`<br>`integration/grammar_session#a decomposed Korean catalog word still takes the batchim particle` |
+| GRAM-10 | Exercice de conjugaison → bonne réponse → acceptée | E | 🟡 (acceptée dans une session réelle pour un verbe italien seulement ; pas l’écran) | `unit/grammar/grammar_drill_generator#conjugation drills use only verbs`<br>`integration/grammar_session#Italian catalog present grades studi for studiare in p2sg` |
 | GRAM-11 | Exercice de négation → bonne réponse → acceptée | E | ✅ | `integration/grammar_session#real Korean negation grades` |
 | GRAM-12 | Chaque règle embarquée → ses vecteurs → tous passent | E | ✅ | `unit/grammar/korean_grammar#EVERY authored test vector`<br>`unit/grammar/latin_grammar#every authored test vector passes through the module` |
 | GRAM-13 | Exercice écrit réussi → fin → la maîtrise de la règle augmente | E | ✅ | `integration/grammar_session#a correct typed answer records rule progress` |
