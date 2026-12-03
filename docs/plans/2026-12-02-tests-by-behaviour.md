@@ -77,6 +77,12 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 - **Fin** : CI verte, tableau dans le résumé CI, plafond à 51.
 
 ### Lot B — Les comportements E manquants, dans l'ordre de Thomas
+0. **Mises à jour de la base** (en tête, décision de Thomas du 3 décembre) :
+   UPG-01 à UPG-08. Le schéma réel de chaque version livrée (1, 2, 10 à 15)
+   est extrait de son commit dans `test/fixtures/database_schemas/`. Le test
+   d'UPG-08 a trouvé un défaut : une mise à jour arrêtée au milieu laissait la
+   base à moitié migrée, et l'app ne l'ouvrait plus jamais. Thomas a choisi de
+   le corriger dans ce lot : toutes les étapes tournent dans une transaction.
 1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
    sur une vraie relance, SETG-05. L'outil Flow apprend à rouvrir la même base
    sur fichier.
@@ -94,9 +100,6 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    par l'interface, IO-09, IO-10, IO-12.
 
 **À classer par Thomas** (comportements E ❌ hors des six points) :
-- mises à jour de la base : UPG-01 à UPG-08 (ma recommandation : en tête de
-  tout le lot B, seule perte de données qui touche tous les utilisateurs à la
-  fois) ;
 - app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
 - note en double : QUIZ-02 (double appui) ;
 - série : QUIZ-14, STRK-01 à STRK-04. Le calcul testé (`computeStreak`) n'est appelé

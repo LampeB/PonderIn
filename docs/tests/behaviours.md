@@ -77,7 +77,7 @@ mesureront sur la logique cœur.
 | UPG-05 | Base ancienne avec historique → mise à jour → mêmes sessions passées | E | ✅ | `integration/database_upgrade#an upgraded database keeps past study sessions` |
 | UPG-06 | Base ancienne avec progrès de grammaire → mise à jour → même maîtrise des règles | E | ✅ | `integration/database_upgrade#an upgraded database keeps grammar rule mastery` |
 | UPG-07 | Base ancienne → mise à jour → aucune liste de départ en double | E | ✅ | `integration/database_upgrade#starter lists seeded before an upgrade are not seeded twice` |
-| UPG-08 | Migration qui échoue au milieu → relance → la base d'origine est intacte | E | ❌ |  |
+| UPG-08 | Migration qui échoue au milieu → relance → la base d'origine est intacte | E | ✅ | `integration/database_upgrade#an upgrade that fails midway leaves the old database intact` |
 | UPG-09 | Réglages enregistrés par une ancienne version → mise à jour → mêmes réglages | M | ❌ |  |
 
 ## 2. Données : relance et interruption
