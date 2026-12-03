@@ -1,0 +1,261 @@
+// Layer F — Relaunch: what the learner made and studied is still there after
+// the app is closed and opened again on the same database file and the same
+// saved preferences, as when the OS kills the app.
+import 'dart:async';
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:vocab_kr/data/datasources/local/app_database.dart';
+
+import '../helpers/flow_app.dart';
+
+void main() {
+  testWidgets('a new list, its words, a finished session and its review '
+      'dates are all back after a relaunch', (tester) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
+    await tester.enterText(byFlowKey(WidgetKeys.listNameField), 'Au café');
+    await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
+    await pumpUntilFound(tester, find.text('Au café'));
+    await tapFlow(tester, find.text('Au café'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+    for (final (french, korean) in [('café', '커피'), ('thé', '차')]) {
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
+      await tester.enterText(byFlowKey(WidgetKeys.addWordFr), french);
+      await tester.enterText(byFlowKey(WidgetKeys.addWordKo), korean);
+      await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
+      await pumpUntilFound(tester, find.text(korean));
+    }
+
+    await tapFlow(tester, find.text('Pratique libre'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
+    await answerFlashcards(tester, miss: (shown) => shown == 0);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+    // Two words, both directions, each graded with a next review set.
+    final reviewDates = await _reviewDates(app);
+    expect(reviewDates, hasLength(4));
+    expect(reviewDates.values.map((r) => r.$3), everyElement(isNotNull));
+    final session = await app.db.select(app.db.quizSessionsTable).getSingle();
+
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+
+    // LIFE-04: the next reviews are the ones the grades set, to the second.
+    expect(await _reviewDates(app), reviewDates);
+
+    // LIFE-01 and LIFE-02: the list and its words show again.
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, find.text('Au café'));
+    await tapFlow(tester, find.text('Au café'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+    for (final word in ['café', '커피', 'thé', '차']) {
+      expect(find.text(word), findsWidgets, reason: word);
+    }
+
+    // LIFE-03: the session is in the progress history with its score.
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+    expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
+    expect(find.text('Au café'), findsOneWidget);
+    final percent = (100 * session.correctCount / session.cardCount).round();
+    expect(find.text('$percent %'), findsOneWidget);
+    await closeFlowApp(tester);
+  });
+
+  testWidgets('starter lists are not seeded again, and an edited starter '
+      'word and a deleted starter list stay so after a relaunch', (
+    tester,
+  ) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, find.text('Salutations & politesse'));
+
+    // LIFE-08: the learner rewrites the first greeting of a starter list.
+    final greetings = await _liveList(app, 'Salutations & politesse');
+    final before = await _frenchWords(app, greetings!.id);
+    const edited = 'bonjour';
+    expect(before, contains(edited));
+    await tapFlow(tester, find.text('Salutations & politesse'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon(edited)));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
+    await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'salut à toi');
+    await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
+    await pumpUntilFound(tester, find.text('salut à toi'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+
+    // LIFE-09: the learner deletes another starter list.
+    await pumpUntilFound(tester, find.text('La nourriture'));
+    final food = find.ancestor(
+      of: find.text('La nourriture'),
+      matching: find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_ListCard',
+      ),
+    );
+    // Bring the card near the top: lower down, the "new list" button can
+    // cover its menu.
+    final foodMenu = find.descendant(
+      of: food,
+      matching: find.byIcon(Icons.more_vert),
+    );
+    unawaited(
+      Scrollable.ensureVisible(tester.element(foodMenu), alignment: 0.2),
+    );
+    await settleFlow(tester);
+    await tapFlow(tester, foodMenu);
+    await tapFlow(tester, find.text('Supprimer'));
+    await pumpUntilFound(tester, find.text('Supprimer la liste ?'));
+    await tapFlow(tester, find.text('Supprimer').last);
+    await settleFlow(tester);
+    expect(find.text('La nourriture'), findsNothing);
+    final lists = await _liveListIds(app);
+
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, find.text('Salutations & politesse'));
+    await settleFlow(tester);
+
+    // LIFE-07: the same lists, none created again.
+    expect(await _liveListIds(app), lists);
+    // LIFE-09: the deleted list did not come back.
+    expect(find.text('La nourriture'), findsNothing);
+    expect(await _liveList(app, 'La nourriture'), isNull);
+    // LIFE-08: the edit is still there, and the seed word did not return.
+    expect(await _frenchWords(app, greetings.id), [
+      for (final word in before) word == edited ? 'salut à toi' : word,
+    ]);
+    await tapFlow(tester, find.text('Salutations & politesse'));
+    await pumpUntilFound(tester, find.text('salut à toi'));
+    expect(find.text(edited), findsNothing);
+    await closeFlowApp(tester);
+  });
+
+  testWidgets('the app language chosen in the settings is kept after a '
+      'relaunch', (tester) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+    await tester.scrollUntilVisible(
+      find.text("Langue de l'application"),
+      300,
+      scrollable: find
+          .descendant(
+            of: byFlowKey(WidgetKeys.screenSettings),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tapFlow(tester, find.text("Langue de l'application"));
+    await tapFlow(tester, find.text('English'));
+    await tester.tapAt(const Offset(8, 8));
+    await settleFlow(tester);
+    expect(find.text('App language'), findsOneWidget);
+
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(
+      Localizations.localeOf(
+        tester.element(byFlowKey(WidgetKeys.screenHome)),
+      ).languageCode,
+      'en',
+    );
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+    await tester.scrollUntilVisible(
+      find.text('App language'),
+      300,
+      scrollable: find
+          .descendant(
+            of: byFlowKey(WidgetKeys.screenSettings),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text("Langue de l'application"), findsNothing);
+    await closeFlowApp(tester);
+  });
+
+  // Known defect (V1-03, V1-04): the streak only comes from the server
+  // profile, so a relaunch without network shows 0 instead of N. When the
+  // streak becomes local, this test must expect '4 JOURS' after the relaunch.
+  testWidgets('a 4-day streak shows 0 after a relaunch without network '
+      '(known defect)', (tester) async {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    var app = await launchFlowApp(
+      tester,
+      databaseFile: flowDatabaseFile(),
+      profile: {'current_streak': 4, 'last_study_date': today},
+    );
+    await pumpUntilFound(tester, find.text('4 JOURS'));
+
+    app = await relaunchFlowApp(tester, app, network: false);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await settleFlow(tester);
+    expect(find.text('0 JOURS'), findsOneWidget);
+    expect(find.text('4 JOURS'), findsNothing);
+    await closeFlowApp(tester);
+    // The failed profile requests leave timers behind: let them fire.
+    await tester.pump(const Duration(minutes: 5));
+  });
+}
+
+/// Each studied card's FSRS state and review dates, by variant and direction.
+Future<Map<String, (String, DateTime?, DateTime?)>> _reviewDates(
+  FlowApp app,
+) async {
+  final rows = await app.db.select(app.db.variantProgressTable).get();
+  return {
+    for (final row in rows)
+      '${row.variantId} ${row.direction}': (
+        row.state,
+        row.lastReview,
+        row.nextReview,
+      ),
+  };
+}
+
+Future<VocabularyListsTableData?> _liveList(FlowApp app, String name) =>
+    (app.db.select(app.db.vocabularyListsTable)
+          ..where((t) => t.name.equals(name) & t.isDeleted.equals(false)))
+        .getSingleOrNull();
+
+Future<Set<String>> _liveListIds(FlowApp app) async {
+  final rows = await (app.db.select(
+    app.db.vocabularyListsTable,
+  )..where((t) => t.isDeleted.equals(false))).get();
+  return rows.map((row) => row.id).toSet();
+}
+
+/// The French words of [listId]'s live concepts, in concept order.
+Future<List<String>> _frenchWords(FlowApp app, String listId) async {
+  final concepts = app.db.conceptsTable;
+  final variants = app.db.wordVariantsTable;
+  final rows =
+      await (app.db.select(variants).join([
+              innerJoin(concepts, concepts.id.equalsExp(variants.conceptId)),
+            ])
+            ..where(
+              concepts.listId.equals(listId) &
+                  concepts.isDeleted.equals(false) &
+                  variants.isDeleted.equals(false) &
+                  variants.langCode.equals('fr'),
+            )
+            ..orderBy([OrderingTerm.asc(concepts.id)]))
+          .get();
+  return [for (final row in rows) row.readTable(variants).word];
+}
