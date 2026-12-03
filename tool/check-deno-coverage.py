@@ -4,9 +4,13 @@
 Floors (docs/tests/writing-tests.md §1.1 and docs/tests/backend-inventory.md):
 - B1, shared server code (`_shared/`): line floor.
 - B2, the deployable functions' own folders: line floor for all of them and
-  for each one, and every function
-  listed in deployable-functions.json keeps its refusal test (list 7/7).
+  for each one. List B2 (each function listed in deployable-functions.json
+  keeps its refusal test, 7/7) is a Deno test in handler_refusals_test.ts, so
+  this run fails when the list loses a function.
 - Critical server files: 95 % of lines, file by file.
+
+The Deno tests also run in deploy-edge-functions.py, on purpose: a deployment
+must not depend on this CI-only check.
 """
 import json
 import os
@@ -18,7 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FUNCTIONS = ROOT / 'supabase' / 'functions'
 
-# "Measured − 0.5" floors, raised by each lot until they reach the 90 % target.
+# writing-tests.md §1.1: a layer below its target gets "measured − 0.5",
+# raised by each lot; a layer at or above it gets the target. B1 and B2 are
+# above 90 % since lot S1. Critical files keep a fixed 95 % floor.
 B1_FLOOR = 90.0
 B2_FLOOR = 90.0
 CRITICAL_FLOOR = 95.0
@@ -28,9 +34,8 @@ CRITICAL_FILES = (
     '_shared/fetch_without_redirects.ts',
     'seed-audio-publish/authorization.ts',
 )
-# Test-only helpers that ship in `_shared/` but are not server code.
-TEST_HELPERS = {'_shared/redirect_fixture.ts'}
-REFUSAL_TESTS = FUNCTIONS / '_shared' / 'handler_refusals_test.ts'
+# Test-only helpers in `_shared/` are named `*_fixture.ts`: not server code.
+TEST_SUFFIXES = ('_test.ts', '_fixture.ts')
 
 
 def run(*args: str, **kwargs) -> subprocess.CompletedProcess:
@@ -83,8 +88,7 @@ def main() -> int:
         return sorted(
             p.relative_to(FUNCTIONS).as_posix()
             for p in (FUNCTIONS / folder).glob('*.ts')
-            if not p.name.endswith('_test.ts')
-            and p.relative_to(FUNCTIONS).as_posix() not in TEST_HELPERS)
+            if not p.name.endswith(TEST_SUFFIXES))
 
     layer('B1 shared server code', sources('_shared'), B1_FLOOR)
     layer('B2 deployable functions',
@@ -100,12 +104,6 @@ def main() -> int:
             failures.append(f'{critical}: {value:.1f} % of lines, '
                             f'floor {CRITICAL_FLOOR:.1f} %')
 
-    refusals = REFUSAL_TESTS.read_text(encoding='utf-8')
-    listed = [name for name in deployable if name in refusals]
-    rows.append(f'| B2 list (refusal or 410 test) | {len(listed)}/'
-                f'{len(deployable)} | | {len(deployable)}/{len(deployable)} |')
-    failures.extend(f'B2 list: {name} has no test in {REFUSAL_TESTS.name}'
-                    for name in deployable if name not in listed)
 
     summary = '\n'.join([
         '### Edge function coverage (lines)', '',

@@ -49,8 +49,7 @@ delivers the missing layers and measurements one PR at a time.
   complete, the floor is **100 %**, because any lower floor would let one item
   drop out silently. Example: list B2 (see the
   [backend inventory](backend-inventory.md#1-edge-functions-list-b2-target-77))
-  is incomplete today, so each function keeps the tests it has; after lot S1
-  the floor becomes 7/7.
+  is complete since lot S1, so its floor is 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
   files whose every line matters, checked file by file. The list lives in
   the [backend inventory](backend-inventory.md#4-critical-files) (app and backend files).
@@ -126,8 +125,8 @@ B1 and B2 tests share `supabase/functions/_shared/`. Each Deno test file states
 its layer on its first line (`// Layer SU — …` or `// Layer SF — …`), like the
 app tests. This line only classifies tests (for the
 [backend inventory](backend-inventory.md) and reviews); coverage stays
-measured per folder of code. `redirect_fixture.ts` is a test helper and is
-not counted in B1.
+measured per folder of code. Test helpers in `_shared/` are named
+`*_fixture.ts` (today `redirect_fixture.ts`) and are not counted in B1.
 
 ### 1.4 Rules
 

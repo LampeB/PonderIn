@@ -47,8 +47,9 @@ rejects it; a test must prove each case at the function's own handler.
 Shared logic (B1): `request_limits_test.ts`, `provider_gate_test.ts`,
 `speech_audio_test.ts` and `anthropic_redirect_test.ts` cover the request
 limits, the provider gate, audio helpers and the refusal of redirects. List
-B2: **7/7** since lot S1. `tool/check-deno-coverage.py` fails CI if a
-deployable function loses its test in `handler_refusals_test.ts`.
+B2: **7/7** since lot S1. A test of `handler_refusals_test.ts` compares its
+functions to `deployable-functions.json`, so CI fails if a deployable function
+loses its refusal test (or the 410 test).
 
 ## 2. Database tables (list B3)
 

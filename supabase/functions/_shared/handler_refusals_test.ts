@@ -7,6 +7,7 @@ import { handleGrammarExercises } from "../generate-grammar-exercises/handler.ts
 import { handleSeedAudioPublish } from "../seed-audio-publish/handler.ts";
 import { handleVocabAssistant } from "../vocab-assistant/handler.ts";
 import { handleTranscription as handleWhisper } from "../whisper-proxy/handler.ts";
+import deployable from "../deployable-functions.json" with { type: "json" };
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
@@ -25,6 +26,9 @@ const environment: Record<string, string> = {
   OPENAI_API_KEY: "fixture-provider",
   ELEVENLABS_API_KEY: "fixture-provider",
 };
+
+// The retired endpoint has no credential to refuse: its 410 test stands in.
+const retired = "elevenlabs-proxy";
 
 const functions: Array<{
   name: string;
@@ -119,6 +123,13 @@ const post = (body: Record<string, unknown>, authorization?: string) =>
     body: JSON.stringify(body),
   });
 
+Deno.test("every deployable function has its refusal test (list B2)", () => {
+  const tested = [...functions.map(({ name }) => name), retired].sort();
+  if (JSON.stringify(tested) !== JSON.stringify([...deployable].sort())) {
+    throw new Error(`refusal tests cover ${tested}, not ${deployable}`);
+  }
+});
+
 for (const { name, handler, body, refused } of functions) {
   Deno.test(`${name} refuses a request without a credential`, async () => {
     await withServer(async (calls) => {
@@ -150,7 +161,7 @@ for (const { name, handler, body, refused } of functions) {
   });
 }
 
-Deno.test("elevenlabs-proxy answers 410 to every request", async () => {
+Deno.test(`${retired} answers 410 to every request`, async () => {
   await withServer(async (calls) => {
     // The handler ignores the request: credential or not, the answer is 410.
     const response = handleRetiredTts();
