@@ -168,6 +168,15 @@ accès accepté et refusé. La couverture et les planchers par étage,
 Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md).
 
+Depuis le 2 décembre, la mesure principale est le
+[catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
+[plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
+20 vérifiés, 69 partiels, 2 défauts connus enregistrés, **51 sans test**, 2
+appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
+chaque preuve en CI et refuse toute hausse des 51. Les règles de série
+(`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
+la RPC `record_study_day`.
+
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
 workflows et les builds Android/iOS. Les huit checks du parent examiné
@@ -214,7 +223,7 @@ contrat, plutôt que par ancien passage de validation :
   consignes visibles/parlées cohérentes. Les 272 vecteurs des six catalogues
   conservent leurs résultats avec entrée NFD. La règle anglaise a/an garde
   Nourriture + Salutations et le seuil de cinq noms éligibles.
-- [Couverture fonctionnelle](docs/tests/feature-coverage.md) : liens Auth mobiles
+- [Couverture fonctionnelle, archivée](docs/archive/tests/feature-coverage.md) : liens Auth mobiles
   traités une seule fois, confirmation d'inscription sans faux bootstrap,
   droits RevenueCat attachés au compte et récupérables après panne. Le rappel
   de série ne protège qu'une chaîne civile encore active, avec jours locaux
@@ -302,7 +311,7 @@ résultats sont conservés dans les registres du
   dans le routeur, est supprimé avec son test et sa ligne de `theme_sweep_test`.
   Le rappel de série reste couvert sur la vraie route `/home` par
   `authenticated_reminders_test` ; aucun test ne vérifie la valeur de série
-  affichée, ni sur le plateau V3 ni sur le profil (voir `docs/tests/feature-coverage.md`).
+  affichée, ni sur le plateau V3 ni sur le profil (STRK-06 du [catalogue des comportements](docs/tests/behaviours.md)).
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
@@ -312,7 +321,8 @@ résultats sont conservés dans les registres du
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
   [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,
-  `writing-tests.md`, `feature-coverage.md` et `test-scenarios.md` et décrit
+  `writing-tests.md`, `feature-coverage.md` (archivé le 2 décembre, remplacé
+  par `behaviours.md`) et `test-scenarios.md` et décrit
   comment vérifier un changement comme le fait la CI. `TESTS.md` reste à la
   racine en renvoi d'une ligne, car `docs/pr-validation.md` le cite.
 - Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2

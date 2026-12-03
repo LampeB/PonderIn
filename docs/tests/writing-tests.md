@@ -138,6 +138,11 @@ existing files.
 - **Golden stays at the top.** It checks how screens look and never replaces a
   Widget test. Once the Golden layer lands (plan lot 5a), a new screen in a V1
   journey gets its captures in the same PR.
+- **Behaviours first.** The main measure is the
+  [V1 behaviour catalogue](behaviours.md): one action, one observable result,
+  at least one test. A test that proves a behaviour is cited in the catalogue's
+  Proof column (`dir/file#title fragment`); change the row's status in the
+  same PR. `tool/check-behaviours.ps1` checks every citation in CI.
 - **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
   floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and
   Drift table classes (`lib/data/datasources/local/tables/`, read only by the
