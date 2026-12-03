@@ -3,7 +3,8 @@
 //
 // Each fixture in test/fixtures/database_schemas/ is the exact schema that
 // AppDatabase created at that version (dumped from the commit named in its
-// header). Versions 3 to 9 never existed in a commit: 2 went straight to 10.
+// header). Versions 3 to 9 only existed on the multi-language branch that
+// commit 931913d squashed into main: their schemas were not kept.
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -641,6 +642,38 @@ void main() {
         await _row(db, 'variant_progress', 'progress-bap-older-copy'),
         isNull,
       );
+    },
+  );
+
+  test(
+    'an app killed right after the upgrade commits still opens at the next launch',
+    () async {
+      final (file, _) = await _oldDatabase(10);
+      // Let the upgrade transaction commit, then lose every later write, as
+      // if the app were killed: drift's own version stamp comes after it.
+      var commits = 0;
+      final killed = AppDatabase.forTesting(
+        NativeDatabase(
+          file,
+          setup: (raw) => raw.commitFilter = () => ++commits == 1,
+        ),
+      );
+      try {
+        await killed.customSelect('SELECT 1').get();
+      } catch (_) {
+        // The lost write may surface as an error; the process is gone anyway.
+      }
+      await killed.close();
+      expect(
+        commits,
+        greaterThan(1),
+        reason: 'the kill must follow the upgrade',
+      );
+
+      final db = await _openUpgraded(file);
+      addTearDown(db.close);
+      expect(await _userVersion(db), db.schemaVersion);
+      expect(await _row(db, 'vocabulary_lists', 'list-fr-ko'), isNotNull);
     },
   );
 

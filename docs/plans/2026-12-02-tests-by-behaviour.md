@@ -78,11 +78,15 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 
 ### Lot B — Les comportements E manquants, dans l'ordre de Thomas
 0. **Mises à jour de la base** (en tête, décision de Thomas du 3 décembre) :
-   UPG-01 à UPG-08. Le schéma réel de chaque version livrée (1, 2, 10 à 15)
-   est extrait de son commit dans `test/fixtures/database_schemas/`. Le test
+   UPG-01 à UPG-08. Le schéma réel de chaque version présente dans `main`
+   (1, 2, 10 à 15) est extrait de son commit dans
+   `test/fixtures/database_schemas/`. Les versions 3 à 9 n'ont existé que sur
+   la branche multi-langue écrasée dans le commit 931913d : UPG-01 reste 🟡
+   tant que Thomas n'a pas confirmé qu'aucun appareil ne les a gardées. Le test
    d'UPG-08 a trouvé un défaut : une mise à jour arrêtée au milieu laissait la
    base à moitié migrée, et l'app ne l'ouvrait plus jamais. Thomas a choisi de
-   le corriger dans ce lot : toutes les étapes tournent dans une transaction.
+   le corriger dans ce lot : toutes les étapes, et l'écriture de la nouvelle
+   version, tournent dans une seule transaction.
 1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
    sur une vraie relance, SETG-05. L'outil Flow apprend à rouvrir la même base
    sur fichier.

@@ -1,6 +1,7 @@
 -- Schema of a database left at user_version 1: dumped from AppDatabase
 -- at commit fa4acda. The tables did not change while the app stayed at this
--- version. Versions 3 to 9 never existed in a commit (2 went straight to 10).
+-- version. Versions 3 to 9 only existed on the multi-language branch that
+-- commit 931913d squashed into main (2 goes straight to 10 there).
 -- Do not edit.
 CREATE TABLE "concepts" ("id" TEXT NOT NULL, "list_id" TEXT NOT NULL REFERENCES vocabulary_lists (id), "category" TEXT NULL, "notes" TEXT NULL, "image_url" TEXT NULL, "example_fr" TEXT NULL, "example_ko" TEXT NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
 CREATE TABLE "sync_queue" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "table_name" TEXT NOT NULL, "row_id" TEXT NOT NULL, "operation" TEXT NOT NULL, "payload" TEXT NOT NULL, "retry_count" INTEGER NOT NULL DEFAULT 0, "created_at" INTEGER NOT NULL);

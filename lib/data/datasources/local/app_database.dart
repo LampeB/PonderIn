@@ -194,6 +194,11 @@ class AppDatabase extends _$AppDatabase {
           );
         }
         if (from < 16) await PullMutations.install(this);
+        // Drift writes the new version only after this transaction commits:
+        // an app killed in between would leave the new schema under the old
+        // version, and every launch would replay the steps and fail. Commit
+        // the version with the schema instead.
+        await customStatement('PRAGMA user_version = $to');
       });
     },
   );
