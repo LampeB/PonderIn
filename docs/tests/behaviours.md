@@ -39,7 +39,7 @@ comportements ; on ne renomme pas les tests.
 
 `tool/check-behaviours.ps1` lit ce fichier à chaque PR et à chaque push sur
 `main`. Il échoue si :
-- une référence de preuve ne trouve pas son fichier, son fragment fait moins de 12 caractères, ou aucun titre de test actif ne le contient (les commentaires, les chaînes, les tests marqués `skip:`, ceux d'un groupe marqué `skip:` et ceux d'un fichier `@Skip` ne comptent pas) ;
+- une référence de preuve ne trouve pas son fichier, son fragment fait moins de 12 caractères, ou aucun titre de test actif ne le contient (les commentaires, les chaînes, les tests marqués `skip:`, ceux d'un groupe marqué `skip:` et ceux d'un fichier `@Skip` ou `@TestOn` ne comptent pas) ; le chemin doit être un chemin simple sous `test/` (minuscules, sans `..` ni chemin absolu) ;
 - une ligne ✅, 🟡 ou 🐞 n'a aucune preuve, ou une ligne ❌ ou ⏳ en a une ;
 - une ligne 🟡, 📵 ou ⏳ n'a pas de note entre parenthèses (ce qui manque, ou où ce sera prouvé) ;
 - une ligne de tableau ne commence pas par `|` en première colonne (indentée, citée avec `>`, ou sans barre initiale), n'a pas d'identifiant valide, a un identifiant en double ou un statut inconnu ;
@@ -51,7 +51,9 @@ comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 o
 sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
 visible dans la revue). Un nouveau comportement E découvert plus tard peut entrer
 en ❌ et monter le plafond d'un cran, seulement si sa note dit « ajouté : » et
-pourquoi. Ainsi, chaque test qui fait sortir un E de ❌ baisse le
+pourquoi. De même, une ligne existante dont la preuve s'avère ne rien prouver
+peut passer en ❌ et monter le plafond d'un cran si sa note dit « rétrogradé : ».
+Ainsi, chaque test qui fait sortir un E de ❌ baisse le
 plafond dans la même PR. Il passe à zéro à la fin du lot B du plan. Le script
 écrit le tableau par risque dans le résumé de la CI : c'est là qu'on lit les
 chiffres à jour.
@@ -89,7 +91,7 @@ mesureront sur la logique cœur.
 | LIFE-05 | Une série de N jours → rouvrir le même jour → série de N | E | ❌ |  |
 | LIFE-06 | Thème, langue, audio, rappels, direction choisis → rouvrir → mêmes choix | M | 🟡 (réglages relus au build, pas une vraie relance) | `unit/settings/settings_provider#loads the saved theme on build`<br>`unit/settings/settings_provider#loads saved values on build`<br>`unit/providers/default_pair_provider#migrates a complete legacy` |
 | LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | 🟡 (même base rouverte dans le test, pas une vraie relance) | `integration/seed_starter_lists#seeding is once-ever per pair` |
-| LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | 🟡 (le mot modifié n’est pas vérifié) | `integration/seed_starter_lists#seeding is once-ever per pair` |
+| LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | ❌ (le test cité relançait le seed sans modifier de mot : il ne prouvait rien du résultat) | |
 | LIFE-09 | Une liste de départ supprimée → rouvrir → elle ne revient pas | E | 🟡 (même base rouverte dans le test, pas une vraie relance) | `integration/seed_starter_lists#deleting everything later does NOT re-seed` |
 | LIFE-10 | 3 cartes notées sur 10 → l'app est tuée → les 3 notes sont gardées (V1-08) | E | 🟡 (relecture SQLite, pas d’app tuée) | `integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
 | LIFE-11 | Session interrompue → rouvrir → elle n'apparaît pas comme une session terminée | M | ❌ |  |
@@ -129,7 +131,7 @@ mesureront sur la logique cœur.
 | HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
 | HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ❌ (défaut probable) |  |
 | HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur prouvé en données ; listes affichées non vérifiées) | `widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
-| HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | 🟡 (annonce du choix seulement ; le parcours gardé n’est pas vérifié) | `widget/screens/v3_home_screen#pair picker announces selection` |
+| HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | ❌ (seule l’annonce du choix est testée, sans direction étudiée ni parcours observé) | |
 | HOME-11 | Série de N jours → ouvrir → « N JOURS » | M | ❌ |  |
 | HOME-12 | Chemin du jour préparé → étudier en journée → le chemin ne change pas avant le lendemain | M | ❌ |  |
 | HOME-13 | Lecture des cartes dues en échec → ouvrir → message d'erreur, le reste reste utilisable | M | ✅ | `widget/screens/v3_home_screen#review counts fail and recover`<br>`widget/screens/home_lesson_availability#Home lesson reads fail and recover` |
@@ -152,7 +154,7 @@ mesureront sur la logique cœur.
 | LIST-07 | Une liste → Renommer → nouveau nom partout | M | ✅ | `widget/screens/lists_screen#renaming a list through the tile menu` |
 | LIST-08 | Une liste → Supprimer puis Annuler → rien supprimé | E | ❌ |  |
 | LIST-09 | Une liste → Supprimer et confirmer → elle disparaît | E | ✅ | `widget/screens/lists_screen#deleting a list confirms first` |
-| LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | 🟡 (progrès isolé par liste ; la suppression n’est pas exercée) | `integration/list_stats#a mastered word in ANOTHER list does not leak in` |
+| LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ❌ (aucun test ne supprime une liste puis relit les autres) | |
 | LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ❌ |  |
 | LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/list_stats#deleting a list removes its words from mastery` |
 | LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → seulement la paire courante | E | 🟡 (écran Mes listes non vérifié) | `integration/smart_lists#opposite ordered language pairs do not share` |
@@ -248,7 +250,7 @@ mesureront sur la logique cœur.
 | CARD-01 | Carte face cachée → toucher → la réponse s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 | CARD-02 | Carte face cachée → essayer de se noter → impossible | M | ❌ |  |
 | CARD-03 | Carte retournée → « Je savais » → note « bon » enregistrée | E | 🟡 (dépôt simulé ; « bon » n’est pas distingué de « facile ») | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
-| CARD-04 | Carte retournée → « Pas encore » → note « à revoir » enregistrée | E | ✅ | `integration/progress_repository#new card + Again`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
+| CARD-04 | Carte retournée → « Pas encore » → note « à revoir » enregistrée | E | ✅ | `integration/progress_repository#new card + Again`<br>`integration/progress_repository#a padded card rated again then good`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-05 | Note donnée → planification → date conforme à FSRS | E | 🟡 (date relue en base pour « bon » seulement ; les autres notes en règle pure) | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`unit/quiz/fsrs_algorithm#good → still learning at 1 day`<br>`unit/quiz/fsrs_algorithm#easy → graduates straight to review`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-06 | Note donnée → afficher → la carte suivante | M | ✅ | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-07 | Carte retournée → glisser à droite → comme « Je savais » | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
@@ -299,7 +301,7 @@ mesureront sur la logique cœur.
 |---|---|---|---|---|
 | HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ❌ |  |
 | HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | 🟡 (l’énoncé est attendu ; la langue de lecture n’est pas vérifiée) | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
-| HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues` |
+| HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | 🟡 (règle audio seule ; l’affichage n’est pas vérifié) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
 | HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | 🟡 (avance après l’audio ; la note enregistrée n’est pas vérifiée) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |
 | HF-06 | Bonne réponse → verdict → carte suivante automatique | E | 🟡 (session de grammaire ; le vocabulaire n’est pas vérifié) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |

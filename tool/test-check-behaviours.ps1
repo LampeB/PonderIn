@@ -27,6 +27,8 @@ void main() {
 '@ | Set-Content -Encoding utf8 (Join-Path $root 'unit/probe_test.dart')
 "@Skip('broken')`nlibrary;`nvoid main() { test('a test in a skipped library', () {}); }" |
   Set-Content -Encoding utf8 (Join-Path $root 'unit/library_skip_test.dart')
+"@TestOn('browser')`nlibrary;`nvoid main() { test('a test limited to the browser', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'unit/platform_only_test.dart')
 
 $verified = [char]::ConvertFromUtf32(0x2705)
 $untested = [char]::ConvertFromUtf32(0x274C)
@@ -67,6 +69,9 @@ $refused = [ordered]@{
   'row without leading bar' = "R-16 | x | E | $untested | |"
   'bad ID' = "| R17 | x | E | $untested | |"
   'ceiling exceeded' = "| R-18 | x | E | $untested | |"
+  'library @TestOn' = "| R-19 | x | M | $verified | ``unit/platform_only#a test limited to the browser`` |"
+  'parent folder in path' = "| R-20 | x | M | $verified | ``unit/../unit/probe#an honest proof title`` |"
+  'backslash in path' = "| R-21 | x | M | $verified | ``unit\probe#an honest proof title`` |"
 }
 
 $failures = @()
@@ -76,10 +81,51 @@ foreach ($case in $refused.GetEnumerator()) {
   $result = Invoke-Gate ($accepted + $case.Value)
   if ($result.Passed) { $failures += "accepted: $($case.Key)" }
 }
+
+# Comparison with the base commit (-BaseRef), in a throwaway git repository
+# whose base holds the honest rows and a gate with a ceiling of 1.
+$repo = Join-Path $root 'repo'
+New-Item -ItemType Directory -Force -Path (Join-Path $repo 'tool'), (Join-Path $repo 'docs/tests') | Out-Null
+(Get-Content -Raw -Encoding utf8 $gate) -replace '\[int\]\$MaxHighUntested = \d+', '[int]$MaxHighUntested = 1' |
+  Set-Content -Encoding utf8 (Join-Path $repo 'tool/check-behaviours.ps1')
+$repoCatalogue = Join-Path $repo 'docs/tests/behaviours.md'
+(@($header) + $accepted) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+Push-Location $repo
+try {
+  git init -q 2>&1 | Out-Null
+  git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
+  git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
+  function Invoke-BaseGate([string[]]$rows, [int]$ceiling) {
+    (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+    $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+    return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+  }
+  $honest = $accepted[0..3]
+  $baseCases = @(
+    @{ Name = 'unchanged rows'; Rows = $accepted; Ceiling = 1; Pass = $true },
+    @{ Name = 'base E untested removed'; Rows = $honest; Ceiling = 0; Pass = $false },
+    @{ Name = 'base E untested moved to M without note'; Rows = $honest + "| A-05 | x | M | $untested | |"; Ceiling = 0; Pass = $false },
+    @{ Name = 'base E untested moved to M with reclassé'; Rows = $honest + "| A-05 | x | M | $untested (reclassé : test) | |"; Ceiling = 0; Pass = $true },
+    @{ Name = 'base E untested proven'; Rows = $honest + "| A-05 | x | E | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 0; Pass = $true },
+    @{ Name = 'ceiling kept above the real count'; Rows = $honest + "| A-05 | x | E | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'new E untested raises the ceiling silently'; Rows = $accepted + "| B-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'new E untested noted ajouté'; Rows = $accepted + "| B-01 | x | E | $untested (ajouté : test) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true }
+  )
+  foreach ($case in $baseCases) {
+    $result = Invoke-BaseGate $case.Rows $case.Ceiling
+    if ($result.Passed -ne $case.Pass) {
+      $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
+    }
+  }
+} finally {
+  Pop-Location
+}
 Remove-Item -Recurse -Force $root
 
 if ($failures.Count -gt 0) {
   $failures | ForEach-Object { Write-Host "FAIL: $_" }
   throw "Behaviour gate self-test failed ($($failures.Count))."
 }
-Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses refused."
+Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses refused, $($baseCases.Count) base comparisons as expected."

@@ -46,9 +46,10 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
   si un statut ne va pas avec ses preuves, si une ligne est mal formée, ou si
   le nombre de comportements **E** ❌ dépasse son plafond. Sur une PR, il
   refuse aussi qu'un E ❌ de la base sorte du compte sans preuve (sauf
-  reclassement noté « reclassé : ») et que le plafond monte. Il écrit le
+  reclassement noté « reclassé : ») et que le plafond monte (sauf
+  d'un cran par ligne notée « ajouté : » ou « rétrogradé : »). Il écrit le
   tableau par risque dans le résumé CI.
-- **Plafond** : 45 comportements E ❌ au lot A. Chaque PR qui en prouve un
+- **Plafond** : 48 comportements E ❌ au lot A. Chaque PR qui en prouve un
   baisse le plafond dans le même commit ; il ne remonte jamais. Il vaut 0 à la
   fin du lot B : à partir de là, aucun comportement E sans test.
 - **Sortie V1** : tous les comportements E sont ✅, ou 📵 et couverts par la
@@ -57,7 +58,7 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
 ## Bilan au lot A
 
 Photo du 2 décembre 2026 ; le résumé CI donne les chiffres à jour. Sur 148
-comportements E : 20 ✅, 75 🟡, 2 🐞, **45 ❌**, 2 📵, 4 ⏳. Les trois passes de
+comportements E : 20 ✅, 72 🟡, 2 🐞, **48 ❌**, 2 📵, 4 ⏳. Les quatre passes de
 revue du lot A ont fait redescendre plus de 50 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
 résultat écrit, là où la ligne le place, et non une règle pure isolée.
 
@@ -73,7 +74,7 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
   deux workflows, ce plan, liens de l'ancienne couverture fonctionnelle mis à
   jour. Aucun code produit ni test modifié (un seul commentaire de test
   pointait vers l'ancienne page).
-- **Fin** : CI verte, tableau dans le résumé CI, plafond à 45.
+- **Fin** : CI verte, tableau dans le résumé CI, plafond à 48.
 
 ### Lot B — Les comportements E manquants, dans l'ordre de Thomas
 1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
@@ -104,7 +105,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 - contenu mis à jour : LIFE-15 ;
 - polices et réseau : OFF-05, OFF-06, OFF-07 ;
 - interface en coréen : SETG-04, UI-04 ;
-- liste : LIST-08 ;
+- liste : LIST-08, LIST-10 (supprimer une liste laisse les autres intactes) ;
+- accueil : HOME-10 (chaque direction garde son parcours) ;
 - moteur Whisper : VOICE-13, VOICE-14 ;
 - écrans hors V1 encore visibles : OFF-02, OFF-12, SETG-11. Leurs tests
   échoueront tant que V1-04, V1-05 et V1-06 ne sont pas livrés : ils deviennent

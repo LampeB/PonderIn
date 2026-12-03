@@ -4,7 +4,7 @@ param(
   # Ratchet on High-risk behaviours with no test. Lower it in the same PR as
   # the test that turns one of them green; never raise it. It reaches 0 at the
   # end of lot B of docs/plans/2026-12-02-tests-by-behaviour.md.
-  [int]$MaxHighUntested = 45,
+  [int]$MaxHighUntested = 48,
   # On a pull request, the base commit: the ceiling may not rise above the
   # base's, and a High-risk untested behaviour of the base may not leave the
   # count except by gaining a proof (its status note must say "reclassé" and
@@ -61,7 +61,8 @@ function Get-TestTitles([string]$source) {
       $literals[$m.Index] = @{ End = $m.Index + $m.Length; Text = $text.Substring($quote, $text.Length - 2 * $quote) }
       return 'Q' * $m.Length
     })
-  if ($masked -match '@Skip\s*\(') { return }
+  # A skipped library, or one limited to a platform CI may not run, proves nothing.
+  if ($masked -match '@(Skip|TestOn)\s*\(') { return }
   # Pair every bracket once.
   $closeOf = @{}
   $stack = [System.Collections.Generic.Stack[int]]::new()
@@ -171,6 +172,10 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   foreach ($reference in $references) {
     $file = $reference.Groups[1].Value
     $fragment = $reference.Groups[2].Value
+    if ($file -notmatch '^[a-z0-9_]+(/[a-z0-9_]+)*$') {
+      $errors.Add("${id}: test path '$file' must be a plain path under $TestRoot (lowercase folders, no .., no absolute path)")
+      continue
+    }
     if ($fragment.Length -lt $minimumFragment) {
       $errors.Add("${id}: fragment '$fragment' is shorter than $minimumFragment characters")
     }
@@ -227,14 +232,23 @@ if ($BaseRef) {
   foreach ($line in $baseLines) {
     if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|') { $baseIds[$Matches[1]] = $true }
   }
-  # A High-risk behaviour found after the base may enter without a test, and
-  # raise the ceiling by one, only when its note says "ajouté :" and why.
+  $baseUntestedIds = @{}
+  foreach ($line in $baseLines) {
+    $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
+    if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5 -and
+        $cells[2] -eq 'E' -and $cells[3].StartsWith($untested)) { $baseUntestedIds[$Matches[1]] = $true }
+  }
+  # A High-risk behaviour may become untested, and raise the ceiling by one,
+  # only when its note says why: "ajouté :" for a new row, "rétrogradé :" for
+  # a row whose cited proof turned out to prove nothing.
   $added = @($rows.Keys | Where-Object {
-      -not $baseIds.ContainsKey($_) -and $rows[$_].Risk -eq 'E' -and
-      $rows[$_].Status -eq $untested -and $rows[$_].Note -match 'ajouté'
+      -not $baseUntestedIds.ContainsKey($_) -and $rows[$_].Risk -eq 'E' -and
+      $rows[$_].Status -eq $untested -and (
+        ($rows[$_].Note -match 'ajouté' -and -not $baseIds.ContainsKey($_)) -or
+        ($rows[$_].Note -match 'rétrogradé' -and $baseIds.ContainsKey($_)))
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
-    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added new row(s) noted `"ajouté :`"; it may only go down")
+    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
   }
   foreach ($line in $baseLines) {
     $line = $line.TrimStart()
