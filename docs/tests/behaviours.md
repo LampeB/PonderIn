@@ -70,14 +70,14 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| UPG-01 | Base de version N (pour chaque N de 1 à 15) → l'app à jour s'ouvre → aucune erreur, base en version 16 | E | ❌ |  |
-| UPG-02 | Base ancienne avec des listes → mise à jour → mêmes listes, mêmes noms, même paire | E | ❌ |  |
-| UPG-03 | Base ancienne avec des mots et variantes → mise à jour → mêmes mots, mêmes variantes | E | ❌ |  |
-| UPG-04 | Base ancienne avec progrès FSRS → mise à jour → mêmes dates de révision et mêmes états | E | ❌ |  |
-| UPG-05 | Base ancienne avec historique → mise à jour → mêmes sessions passées | E | ❌ |  |
-| UPG-06 | Base ancienne avec progrès de grammaire → mise à jour → même maîtrise des règles | E | ❌ |  |
-| UPG-07 | Base ancienne → mise à jour → aucune liste de départ en double | E | ❌ |  |
-| UPG-08 | Migration qui échoue au milieu → relance → la base d'origine est intacte | E | ❌ |  |
+| UPG-01 | Base de chaque version diffusée (1, 2, 10 à 15) → l'app à jour s'ouvre → aucune erreur, base en version 16 | E | ✅ (3 à 9 n'ont existé que sur la branche multi-langue écrasée dans 931913d, jamais diffusée : décision de Thomas du 3 décembre) | `integration/database_upgrade#an old database opens at the current schema` |
+| UPG-02 | Base ancienne avec des listes → mise à jour → mêmes listes, mêmes noms, même paire | E | ✅ | `integration/database_upgrade#an upgraded database keeps its lists, names and pair` |
+| UPG-03 | Base ancienne avec des mots et variantes → mise à jour → mêmes mots, mêmes variantes | E | ✅ | `integration/database_upgrade#an upgraded database keeps its words and variants` |
+| UPG-04 | Base ancienne avec progrès FSRS → mise à jour → mêmes dates de révision et mêmes états | E | ✅ | `integration/database_upgrade#an upgraded database keeps review dates and FSRS states` |
+| UPG-05 | Base ancienne avec historique → mise à jour → mêmes sessions passées | E | ✅ | `integration/database_upgrade#an upgraded database keeps past study sessions` |
+| UPG-06 | Base ancienne avec progrès de grammaire → mise à jour → même maîtrise des règles | E | ✅ | `integration/database_upgrade#an upgraded database keeps grammar rule mastery` |
+| UPG-07 | Base ancienne → mise à jour → aucune liste de départ en double | E | ✅ | `integration/database_upgrade#starter lists seeded before an upgrade are not seeded twice` |
+| UPG-08 | Migration qui échoue au milieu → relance → la base d'origine est intacte | E | ✅ | `integration/database_upgrade#an upgrade that fails midway leaves the old database intact`<br>`integration/database_upgrade#an app killed right after the upgrade commits still opens` |
 | UPG-09 | Réglages enregistrés par une ancienne version → mise à jour → mêmes réglages | M | ❌ |  |
 
 ## 2. Données : relance et interruption

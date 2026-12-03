@@ -1,0 +1,25 @@
+-- Schema of a database left at user_version 15: dumped from AppDatabase
+-- at commit 275cbbc. The tables did not change while the app stayed at this
+-- version. Versions 3 to 9 only existed on the multi-language branch that
+-- commit 931913d squashed into main (2 goes straight to 10 there).
+-- Do not edit.
+CREATE TABLE "concepts" ("id" TEXT NOT NULL, "list_id" TEXT NOT NULL REFERENCES vocabulary_lists (id), "category" TEXT NULL, "notes" TEXT NULL, "image_url" TEXT NULL, "example_fr" TEXT NULL, "example_ko" TEXT NULL, "seed_id" TEXT NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "grammar_progress" ("id" TEXT NOT NULL, "user_id" TEXT NOT NULL, "rule_id" TEXT NOT NULL, "shown" INTEGER NOT NULL DEFAULT 0, "correct" INTEGER NOT NULL DEFAULT 0, "mastered_at" INTEGER NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "quiz_sessions" ("id" TEXT NOT NULL, "user_id" TEXT NOT NULL, "list_id" TEXT NULL, "list_name" TEXT NOT NULL, "mode" TEXT NOT NULL, "direction" TEXT NOT NULL, "card_count" INTEGER NOT NULL, "correct_count" INTEGER NOT NULL, "duration_seconds" INTEGER NOT NULL, "mastered_word_count" INTEGER NOT NULL, "completed_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "quiz_study_days" ("user_id" TEXT NOT NULL, "study_date" TEXT NOT NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), PRIMARY KEY ("user_id", "study_date"));
+CREATE TABLE "review_events" ("id" TEXT NOT NULL, "user_id" TEXT NOT NULL, "variant_id" TEXT NOT NULL, "direction" TEXT NOT NULL, "list_id" TEXT NULL, "mode" TEXT NOT NULL, "correct" INTEGER NOT NULL CHECK ("correct" IN (0, 1)), "rating" TEXT NOT NULL, "response_time_ms" INTEGER NULL, "retry_count" INTEGER NULL, "created_at" INTEGER NOT NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), PRIMARY KEY ("id"));
+CREATE TABLE "shared_import_bootstrap" ("id" TEXT NOT NULL, "snapshot" TEXT NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "variant_progress" ("id" TEXT NOT NULL, "user_id" TEXT NOT NULL, "variant_id" TEXT NOT NULL REFERENCES word_variants (id), "direction" TEXT NOT NULL, "stability" REAL NOT NULL DEFAULT 0.0, "difficulty" REAL NOT NULL DEFAULT 5.0, "elapsed_days" INTEGER NOT NULL DEFAULT 0, "scheduled_days" INTEGER NOT NULL DEFAULT 0, "reps" INTEGER NOT NULL DEFAULT 0, "lapses" INTEGER NOT NULL DEFAULT 0, "state" TEXT NOT NULL DEFAULT 'newCard', "last_review" INTEGER NULL, "next_review" INTEGER NULL, "times_shown" INTEGER NOT NULL DEFAULT 0, "times_correct" INTEGER NOT NULL DEFAULT 0, "mastery_level" REAL NOT NULL DEFAULT 0.0, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "vocabulary_lists" ("id" TEXT NOT NULL, "owner_id" TEXT NOT NULL, "name" TEXT NOT NULL, "description" TEXT NULL, "visibility" TEXT NOT NULL DEFAULT 'private', "word_count" INTEGER NOT NULL DEFAULT 0, "share_token" TEXT NULL, "imported_from_share_token" TEXT NULL, "lang_a" TEXT NOT NULL DEFAULT 'fr', "lang_b" TEXT NOT NULL DEFAULT 'ko', "origin" TEXT NOT NULL DEFAULT 'user', "seed_id" TEXT NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "word_variants" ("id" TEXT NOT NULL, "concept_id" TEXT NOT NULL REFERENCES concepts (id), "word" TEXT NOT NULL, "lang_code" TEXT NOT NULL, "register_tag" TEXT NOT NULL DEFAULT 'neutral', "context_tags" TEXT NOT NULL DEFAULT '[]', "is_primary" INTEGER NOT NULL DEFAULT 0 CHECK ("is_primary" IN (0, 1)), "audio_hash" TEXT NULL, "audio_voice_id" TEXT NULL, "audio_path" TEXT NULL, "position" INTEGER NOT NULL DEFAULT 0, "example" TEXT NULL, "is_synced" INTEGER NOT NULL DEFAULT 0 CHECK ("is_synced" IN (0, 1)), "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"));
+CREATE INDEX idx_concepts_list_id ON concepts(list_id);
+CREATE INDEX idx_concepts_pending ON concepts(is_synced, list_id);
+CREATE INDEX idx_lists_pending ON vocabulary_lists(is_synced, owner_id, id);
+CREATE UNIQUE INDEX idx_progress_identity ON variant_progress(user_id, variant_id, direction);
+CREATE INDEX idx_progress_pending ON variant_progress(is_synced, user_id);
+CREATE INDEX idx_progress_user_next ON variant_progress(user_id, next_review);
+CREATE INDEX idx_review_events_pending ON review_events(is_synced, user_id);
+CREATE INDEX idx_review_events_user ON review_events(user_id, created_at);
+CREATE INDEX idx_sessions_user ON quiz_sessions(user_id, completed_at);
+CREATE INDEX idx_variants_concept_id ON word_variants(concept_id, lang_code);
+CREATE INDEX idx_variants_pending ON word_variants(is_synced, concept_id);
