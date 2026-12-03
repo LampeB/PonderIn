@@ -1,0 +1,131 @@
+# Self-test of tool/check-behaviours.ps1: each case below is a way to cheat
+# the behaviour gate that a review found. The gate must refuse every one of
+# them and accept the honest rows. Fixtures are written to a temporary folder.
+
+$ErrorActionPreference = 'Stop'
+$gate = Join-Path $PSScriptRoot 'check-behaviours.ps1'
+$root = Join-Path ([System.IO.Path]::GetTempPath()) "behaviour-gate-$PID"
+New-Item -ItemType Directory -Force -Path (Join-Path $root 'unit') | Out-Null
+
+@'
+void main() {
+  /* test('title inside a block comment', () {}); */
+  test('an honest proof title', () {}); // test('title in a trailing comment', () {});
+  test('a directly skipped test title', () {}, skip: true);
+  group('a skipped group title here', () {
+    test('first child of the skipped group', () {});
+    test('last child of the skipped group', () {});
+  }, skip: 'flaky');
+  test('a torn-off body test title', _body);
+  final fake = "test('title inside a plain string', (";
+  for (final home in [true, false]) {
+    testWidgets('${home ? 'Home' : 'Path'} keeps working without lists', (t) async {}, skip: false);
+  }
+  testWidgets('a title that is split '
+      'across two lines', (tester) async {});
+}
+'@ | Set-Content -Encoding utf8 (Join-Path $root 'unit/probe_test.dart')
+"@Skip('broken')`nlibrary;`nvoid main() { test('a test in a skipped library', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'unit/library_skip_test.dart')
+"@TestOn('browser')`nlibrary;`nvoid main() { test('a test limited to the browser', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'unit/platform_only_test.dart')
+
+$verified = [char]::ConvertFromUtf32(0x2705)
+$untested = [char]::ConvertFromUtf32(0x274C)
+$device = [char]::ConvertFromUtf32(0x1F4F5)
+$partial = [char]::ConvertFromUtf32(0x1F7E1)
+$header = "| ID | B | R | S | P |`n|---|---|---|---|---|"
+
+function Invoke-Gate([string[]]$rows) {
+  $catalogue = Join-Path $root 'catalogue.md'
+  (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $catalogue
+  $output = & pwsh -NoProfile -File $gate -Catalogue $catalogue -TestRoot $root -MaxHighUntested 1 2>&1 | Out-String
+  return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+}
+
+$accepted = @(
+  "| A-01 | x | M | $verified | ``unit/probe#an honest proof title`` |",
+  "| A-02 | x | M | $verified | ``unit/probe#keeps working without lists`` |",
+  "| A-03 | x | M | $verified | ``unit/probe#a title that is split across two lines`` |",
+  "| A-04 | x | M | $verified | ``unit/probe#a torn-off body test title`` |",
+  "| A-05 | x | E | $untested | |"
+)
+$refused = [ordered]@{
+  'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
+  'trailing comment' = "| R-02 | x | M | $verified | ``unit/probe#title in a trailing comment`` |"
+  'skipped test' = "| R-03 | x | M | $verified | ``unit/probe#a directly skipped test`` |"
+  'skipped group title' = "| R-04 | x | M | $verified | ``unit/probe#a skipped group title`` |"
+  'child of a skipped group' = "| R-05 | x | M | $verified | ``unit/probe#first child of the skipped`` |"
+  'library @Skip' = "| R-06 | x | M | $verified | ``unit/library_skip#a test in a skipped library`` |"
+  'string, not a call' = "| R-07 | x | M | $verified | ``unit/probe#title inside a plain string`` |"
+  'code after a torn-off title' = "| R-08 | x | M | $verified | ``unit/probe#test title', _body`` |"
+  'short fragment' = "| R-09 | x | M | $verified | ``unit/probe#honest`` |"
+  'verified without proof' = "| R-10 | x | M | $verified | |"
+  'untested with proof' = "| R-11 | x | M | $untested | ``unit/probe#an honest proof title`` |"
+  'device without note' = "| R-12 | x | M | $device | |"
+  'partial without note' = "| R-13 | x | M | $partial | ``unit/probe#an honest proof title`` |"
+  'indented row' = "  | R-14 | x | E | $untested | |"
+  'quoted row' = "> | R-15 | x | E | $untested | |"
+  'row without leading bar' = "R-16 | x | E | $untested | |"
+  'bad ID' = "| R17 | x | E | $untested | |"
+  'ceiling exceeded' = "| R-18 | x | E | $untested | |"
+  'library @TestOn' = "| R-19 | x | M | $verified | ``unit/platform_only#a test limited to the browser`` |"
+  'parent folder in path' = "| R-20 | x | M | $verified | ``unit/../unit/probe#an honest proof title`` |"
+  'backslash in path' = "| R-21 | x | M | $verified | ``unit\probe#an honest proof title`` |"
+}
+
+$failures = @()
+$result = Invoke-Gate $accepted
+if (-not $result.Passed) { $failures += "honest rows were refused:`n$($result.Output)" }
+foreach ($case in $refused.GetEnumerator()) {
+  $result = Invoke-Gate ($accepted + $case.Value)
+  if ($result.Passed) { $failures += "accepted: $($case.Key)" }
+}
+
+# Comparison with the base commit (-BaseRef), in a throwaway git repository
+# whose base holds the honest rows and a gate with a ceiling of 1.
+$repo = Join-Path $root 'repo'
+New-Item -ItemType Directory -Force -Path (Join-Path $repo 'tool'), (Join-Path $repo 'docs/tests') | Out-Null
+(Get-Content -Raw -Encoding utf8 $gate) -replace '\[int\]\$MaxHighUntested = \d+', '[int]$MaxHighUntested = 1' |
+  Set-Content -Encoding utf8 (Join-Path $repo 'tool/check-behaviours.ps1')
+$repoCatalogue = Join-Path $repo 'docs/tests/behaviours.md'
+(@($header) + $accepted) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+Push-Location $repo
+try {
+  git init -q 2>&1 | Out-Null
+  git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
+  git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
+  function Invoke-BaseGate([string[]]$rows, [int]$ceiling) {
+    (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+    $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+    return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+  }
+  $honest = $accepted[0..3]
+  $baseCases = @(
+    @{ Name = 'unchanged rows'; Rows = $accepted; Ceiling = 1; Pass = $true },
+    @{ Name = 'base E untested removed'; Rows = $honest; Ceiling = 0; Pass = $false },
+    @{ Name = 'base E untested moved to M without note'; Rows = $honest + "| A-05 | x | M | $untested | |"; Ceiling = 0; Pass = $false },
+    @{ Name = 'base E untested moved to M with reclassé'; Rows = $honest + "| A-05 | x | M | $untested (reclassé : test) | |"; Ceiling = 0; Pass = $true },
+    @{ Name = 'base E untested proven'; Rows = $honest + "| A-05 | x | E | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 0; Pass = $true },
+    @{ Name = 'ceiling kept above the real count'; Rows = $honest + "| A-05 | x | E | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'new E untested raises the ceiling silently'; Rows = $accepted + "| B-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'new E untested noted ajouté'; Rows = $accepted + "| B-01 | x | E | $untested (ajouté : test) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true }
+  )
+  foreach ($case in $baseCases) {
+    $result = Invoke-BaseGate $case.Rows $case.Ceiling
+    if ($result.Passed -ne $case.Pass) {
+      $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
+    }
+  }
+} finally {
+  Pop-Location
+}
+Remove-Item -Recurse -Force $root
+
+if ($failures.Count -gt 0) {
+  $failures | ForEach-Object { Write-Host "FAIL: $_" }
+  throw "Behaviour gate self-test failed ($($failures.Count))."
+}
+Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses refused, $($baseCases.Count) base comparisons as expected."

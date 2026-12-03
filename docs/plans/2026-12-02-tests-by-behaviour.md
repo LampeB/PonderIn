@@ -1,0 +1,166 @@
+# Plan — tests mesurés par comportement
+
+**Validé par Thomas le 2 décembre 2026.** Il prend la suite du
+[plan du 30 novembre](2026-11-30-test-pyramid.md) après son lot 3 : la cible
+« 90 % de lignes » cède la place au catalogue des comportements. Une PR par lot,
+dans l'ordre ; chaque lot ne démarre qu'avec l'accord de Thomas. La pyramide de
+[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids) reste la
+règle : chaque comportement se prouve à l'étage le plus bas qui le peut.
+
+## Pourquoi on change
+
+Les 90 % comptaient les lignes exécutées par les tests. Ce chiffre ne dit pas si
+un comportement est vérifié : une ligne peut tourner sans qu'aucun test ne
+contrôle son résultat, et un risque comme « une mise à jour efface les données »
+ne correspond à aucune ligne manquante. Au lot 3, on avait 90,2 % de lignes alors
+que la mise à jour, la relance de l'app, le mains libres de bout en bout et la
+révision sur plusieurs jours n'étaient pas testés.
+
+On mesure maintenant trois choses, dans cet ordre d'importance :
+
+1. **Les comportements** : la part des comportements V1 du
+   [catalogue](../tests/behaviours.md) qui ont un test qui les prouve. C'est
+   l'indicateur principal et le contrôle CI.
+2. **La force des tests (mutation)** : sur la logique cœur, la part des erreurs
+   volontaires que les tests attrapent (lot D).
+3. **Les lignes** : un filet contre le code mort, plus un objectif. Le plancher
+   de 90 % de `tool/check-coverage.ps1` reste en place tant que Thomas n'a pas
+   décidé (voir « Décisions attendues »).
+
+## Comment ça marche
+
+- **Catalogue** : [`docs/tests/behaviours.md`](../tests/behaviours.md), 291
+  comportements atomiques en 22 zones. Un comportement = une action + un
+  résultat observable = au moins un test. Chaque ligne a un identifiant
+  (`HF-01`), un risque E/M/F, un statut et ses preuves. Il remplace
+  `feature-coverage.md`, archivé dans
+  [docs/archive/tests/](../archive/tests/feature-coverage.md).
+- **Preuves** : une colonne du catalogue cite chaque test par
+  `dossier/fichier#fragment` (chemin sous `test/` sans `_test.dart`, morceau
+  littéral du titre). On ne renomme pas les 1 400 tests existants. Le fichier
+  et le fragment sont vérifiés à chaque CI.
+- **Statuts** : ✅ vérifié, 🟡 partiel, 🐞 défaut connu enregistré, ❌ non testé,
+  📵 appareil seulement, ⏳ fonction pas encore livrée. Le catalogue les définit.
+- **Contrôle CI** : `tool/check-behaviours.ps1`, dans `pr-validation.yml` et
+  `test.yml`. Il échoue si une preuve ne se trouve dans aucun titre de test,
+  si un statut ne va pas avec ses preuves, si une ligne est mal formée, ou si
+  le nombre de comportements **E** ❌ dépasse son plafond. Sur une PR, il
+  refuse aussi qu'un E ❌ de la base sorte du compte sans preuve (sauf
+  reclassement noté « reclassé : ») et que le plafond monte (sauf
+  d'un cran par ligne notée « ajouté : » ou « rétrogradé : »). Il écrit le
+  tableau par risque dans le résumé CI.
+- **Plafond** : 51 comportements E ❌ au lot A. Chaque PR qui en prouve un
+  baisse le plafond dans le même commit ; il ne remonte jamais. Il vaut 0 à la
+  fin du lot B : à partir de là, aucun comportement E sans test.
+- **Sortie V1** : tous les comportements E sont ✅, ou 📵 et couverts par la
+  recette physique V1-20 ; plus aucun 🐞 E.
+
+## Bilan au lot A
+
+Photo du 2 décembre 2026 ; le résumé CI donne les chiffres à jour. Sur 148
+comportements E : 20 ✅, 69 🟡, 2 🐞, **51 ❌**, 2 📵, 4 ⏳. Les six passes de
+revue du lot A ont fait redescendre plus de 50 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
+résultat écrit, là où la ligne le place, et non une règle pure isolée.
+
+## Les lots
+
+Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
+(pyramide, plancher CI, tests V1 manquants, étage Flow, PR nº 37).
+
+### Lot A — Catalogue et contrôle par comportement
+- **But** : que la CI mesure les comportements et bloque toute hausse des
+  comportements E sans test.
+- **Fichiers** : `docs/tests/behaviours.md`, `tool/check-behaviours.ps1`, les
+  deux workflows, ce plan, liens de l'ancienne couverture fonctionnelle mis à
+  jour. Aucun code produit ni test modifié (un seul commentaire de test
+  pointait vers l'ancienne page).
+- **Fin** : CI verte, tableau dans le résumé CI, plafond à 51.
+
+### Lot B — Les comportements E manquants, dans l'ordre de Thomas
+1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
+   sur une vraie relance, SETG-05. L'outil Flow apprend à rouvrir la même base
+   sur fichier.
+2. **Mains libres de bout en bout** : HF-01, HF-22, puis HF-02, HF-05 et HF-06
+   dans le parcours complet, avec le simulateur de reconnaissance et une voix
+   simulée. HOME-05 et HOME-06 (démarrer dans le mode choisi) suivent.
+3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
+   WORD-11, WORD-12 dans un parcours. WORD-08 attend la règle (progression gardée ou
+   remise à zéro), à écrire avec Thomas.
+4. **Niveau 0 hangul** : HAN-01 à HAN-05 restent ⏳ ; leurs tests arrivent avec
+   la fonction.
+5. **Révision espacée sur plusieurs jours** : SRS-03, SRS-04, SRS-08, SRS-11,
+   SRS-12, avec une horloge contrôlée.
+6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
+   par l'interface, IO-09, IO-10, IO-12.
+
+**À classer par Thomas** (comportements E ❌ hors des six points) :
+- mises à jour de la base : UPG-01 à UPG-08 (ma recommandation : en tête de
+  tout le lot B, seule perte de données qui touche tous les utilisateurs à la
+  fois) ;
+- app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
+- note en double : QUIZ-02 (double appui) ;
+- série : QUIZ-14, STRK-01 à STRK-04. Le calcul testé (`computeStreak`) n'est appelé
+  nulle part ; la série vient de la RPC `record_study_day`, donc du serveur.
+  Hors ligne en V1, il faut d'abord savoir qui la calcule ;
+- contenu mis à jour : LIFE-15 ;
+- polices et réseau : OFF-05, OFF-06, OFF-07 ;
+- interface en coréen : SETG-04, UI-04 ;
+- liste : LIST-08, LIST-10 (supprimer une liste laisse les autres intactes) ;
+- accueil : HOME-10 (chaque direction garde son parcours) ;
+- moteur Whisper : VOICE-13, VOICE-14 ;
+- écrans hors V1 encore visibles : OFF-02, OFF-12, SETG-11. Leurs tests
+  échoueront tant que V1-04, V1-05 et V1-06 ne sont pas livrés : ils deviennent
+  🐞 avec leur lot V1.
+
+### Lot C — Les comportements M
+Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.
+
+### Lot D — Tests de mutation sur la logique cœur
+- **But** : prouver que les tests attrapent les erreurs, pas seulement qu'ils
+  exécutent le code.
+- **Outil** : paquet Dart `mutation_test` (dépendance de développement).
+  **Nouvelle dépendance : accord de Thomas nécessaire.**
+- **Périmètre** : FSRS, validation des réponses, assemblage des sessions,
+  règles de série et de rappel.
+- **Quand** : chaque nuit et à la demande, pas sur chaque PR (trop long).
+- **Fin** : score de mutation par fichier ; plancher fixé avec Thomas à partir
+  de la mesure ; chaque mutant survivant est attrapé par un nouveau test ou
+  justifié.
+
+### Lot E — E2E sur appareil (ancien lot 4)
+2 ou 3 parcours Patrol hors ligne sur émulateur, chaque nuit. Ils prennent les
+comportements 📵 qui se prouvent sur émulateur. Dépend de V1-04 (app sans
+compte) ; à rediscuter avant de démarrer.
+
+### Lot F — Rendu (golden, ancien lot 5)
+5 captures, chaque nuit, comme prévu au plan du 30 novembre. Le hangul et les
+polices embarquées rejoignent OFF-06 et OFF-07.
+
+### Lot G — Doc de tests à jour (ancien lot 6)
+`docs/tests/` décrit le catalogue, le contrôle, la mutation et la pyramide
+réelle.
+
+## Décisions attendues de Thomas
+
+- **Plancher de lignes** : garder 90 % comme filet, le baisser, ou retirer ce
+  contrôle.
+- **Ordre des comportements « à classer »** du lot B.
+- **Dépendance `mutation_test`** pour le lot D.
+- **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
+- **Échéance d'une carte (SRS-02)** : aujourd'hui une carte est due à l'heure
+  exacte prévue (notée hier à 20 h, elle n'est pas due ce matin à 9 h). Doit-elle
+  l'être dès le début du jour civil ?
+
+## Défauts connus
+
+La liste des défauts enregistrés par les tests (M11, M12, page introuvable,
+fichier de liste illisible) reste dans le
+[plan du 30 novembre](2026-11-30-test-pyramid.md#défauts-connus-enregistrés-par-les-tests) ;
+dans le catalogue, ce sont les lignes 🐞.
+
+## Sources
+- [Couverture des exigences (itemis)](https://www.itemis.com/en/glossary/requirements-coverage/)
+- [100 % de couverture ne veut pas dire testé (DZone)](https://dzone.com/articles/100-code-coverage-means-tested)
+- [Tests basés sur le risque (Testlio)](https://testlio.com/blog/risk-based-testing)
+- [Tests de mutation (Wikipédia)](https://en.wikipedia.org/wiki/Mutation_testing)
+- [mutation_test pour Dart](https://pub.dev/packages/mutation_test)

@@ -50,8 +50,12 @@ delivers the missing layers and measurements one PR at a time.
   drop out silently. Example: B2 is at 1/7 today, so `seed-audio-publish`
   keeps its accepted and refused tests; after lot S1 the floor becomes 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
-  files whose every line matters, checked file by file. The list lives in
-  the [behaviour inventory](feature-coverage.md#critical-files-target-100--ci-floor-95--per-file).
+  files whose every line matters, checked file by file. Candidates:
+  `lib/core/utils/fsrs_algorithm.dart` (review scheduling),
+  `lib/core/utils/answer_validator.dart` (answer checking and scoring),
+  `supabase/functions/_shared/request_limits.ts` and
+  `supabase/functions/_shared/provider_gate.ts` (server security and provider
+  cost). The final list comes with the behaviour inventory (plan lot P2).
   This floor stays at 95 % even when a file reaches 100 %.
 - **Line floors only go up.** For line targets only, except critical files
   (fixed 95 % floor), a layer below its target gets a floor of *measured − 0.5
@@ -70,7 +74,7 @@ delivers the missing layers and measurements one PR at a time.
 | 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines; 90 % of `lib/services` lines | global floor only; per-folder to measure |
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only; per-folder to measure |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
-| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the [V1 journeys list](feature-coverage.md#v1-journeys-flow-target-100-) of the inventory is the reference, and each journey keeps its test |
+| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#testflows--flow-layer-15-tests) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (planned, lot iOS) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
 | 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes | none yet |
 
@@ -134,6 +138,11 @@ existing files.
 - **Golden stays at the top.** It checks how screens look and never replaces a
   Widget test. Once the Golden layer lands (plan lot 5a), a new screen in a V1
   journey gets its captures in the same PR.
+- **Behaviours first.** The main measure is the
+  [V1 behaviour catalogue](behaviours.md): one action, one observable result,
+  at least one test. A test that proves a behaviour is cited in the catalogue's
+  Proof column (`dir/file#title fragment`); change the row's status in the
+  same PR. `tool/check-behaviours.ps1` checks every citation in CI.
 - **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
   floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and
   Drift table classes (`lib/data/datasources/local/tables/`, read only by the

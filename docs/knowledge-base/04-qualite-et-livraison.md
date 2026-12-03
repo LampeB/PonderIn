@@ -10,7 +10,7 @@ tags:
 
 - [Inventaire des tests et commandes](../tests/README.md)
 - [État du projet](../../PROJECT_STATUS.md)
-- [Inventaire des comportements](../tests/feature-coverage.md)
+- [Comportements V1 et leurs tests](../tests/behaviours.md)
 - [Scénarios de test](../tests/test-scenarios.md)
 - [Validation des pull requests](../pr-validation.md)
 - [Documentation et hooks Git](../runbooks/documentation-et-commits.md)

@@ -47,6 +47,14 @@ jobs:
       - name: Enforce coverage floor
         run: pwsh -NoProfile -File tool/check-coverage.ps1
 
+      # Behaviour catalogue: proofs resolve, statuses agree with them, and
+      # High-risk behaviours without a test do not grow. Independent of the
+      # coverage result, so it reports even when the floor fails. See
+      # docs/tests/behaviours.md.
+      - name: Check behaviour catalogue
+        if: ${{ !cancelled() }}
+        run: pwsh -NoProfile -File tool/check-behaviours.ps1
+
       - name: Upload lcov report
         # Kept when the floor fails: that is when the report is needed.
         if: ${{ !cancelled() }}

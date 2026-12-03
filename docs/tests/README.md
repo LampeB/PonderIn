@@ -3,9 +3,8 @@
 Single entry point for testing in this repository.
 
 - [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
-- [Behaviour inventory](feature-coverage.md) — every app and backend behaviour,
-  its scope (V1, V2, V3, Dev, later), its lowest layer, its tests and the lists held at
-  100 %.
+- [V1 behaviours](behaviours.md) — every V1 behaviour with its risk, status and
+  the tests that prove it; checked in CI by `tool/check-behaviours.ps1`.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.
@@ -54,6 +53,8 @@ ones locally from the repository root:
 ```
 flutter pub get
 pwsh -NoProfile -File tool/check-pr-policy.ps1 -BaseRef <base commit sha>
+pwsh -NoProfile -File tool/test-check-behaviours.ps1
+pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef <base commit sha>
 pwsh -NoProfile -File tool/check-whisper-license.ps1
 flutter analyze
 flutter test --coverage
@@ -68,7 +69,11 @@ this workflow and `test.yml`: 90 % of lines without generated code
 (`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.2 % in CI
 (14684 of 16280 lines, 8 fewer than locally) on 2 December 2026. CI covers a few lines fewer than a local
 run, so check the CI summary, not only the local figure, when near the floor. The script also prints the total including generated code,
-for information only. CI also builds the debug APK and an iOS simulator build, and runs the
+for information only. Right after the policy check, `tool/check-behaviours.ps1`
+checks the [behaviour catalogue](behaviours.md) against the base commit: every
+cited test title exists, statuses agree with their proofs, and the number of
+High-risk behaviours without a test never grows (`test.yml` runs it without a
+base). CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
 ## E2E tests — Patrol (real device)
@@ -300,9 +305,6 @@ Progress/FSRS layer over in-memory DB.
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
 ### `test/flows/` — Flow layer (15 tests)
-The files are described below; the list of V1 journeys that must keep a Flow
-test is the [inventory list](feature-coverage.md#v1-journeys-flow-target-100-).
-
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database, real bundled seed content, no network. Supabase gets
 a local fake HTTP client and a restored session, because the app still routes
