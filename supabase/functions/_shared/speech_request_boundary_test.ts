@@ -1,3 +1,4 @@
+// Layer SF — the speech functions validate input before spending quota.
 import { handleTranscription as elevenLabs } from "../elevenlabs-stt-proxy/handler.ts";
 import { handleTranscription as openAi } from "../whisper-proxy/handler.ts";
 import { redirectFixture } from "./redirect_fixture.ts";

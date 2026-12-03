@@ -26,26 +26,31 @@ rejects it; a test must prove each case at the function's own handler.
   setting is checked on every PR by `tool/test_deploy_edge_functions.py`; the
   gateway's own behaviour is not tested.
 - The provider gate (`provider_gate.ts`, used by the AI and speech functions)
-  has its refusal of a missing token covered once in B1
-  (`provider_gate_test.ts`); a token rejected by Auth is not tested yet.
+  is covered in B1 (`provider_gate_test.ts`): missing token, token rejected
+  by Auth, user without an id, quota error or spent, failed lease release.
 - `audio-provision` authenticates on its own, without the provider gate: its
-  refusal has no shared coverage.
+  refusals are proved at its handler like the others.
+- `handler_refusals_test.ts` proves both refusals (no token, and a token
+  rejected by Auth) at each handler, with no call past Auth;
+  `entrypoints_test.ts` proves that each `index.ts` registers exactly one
+  handler, which answers the method check (405, or 410 for the retired one).
 
 | Function | Role | Tests | Accepted | Refused | Status |
 |---|---|---|---|---|---|
-| `audio-provision` | provision a seed audio clip once, then cache it | `_shared/audio_provision_test.ts` | ✅ | ❌ | ⚠️ |
-| `elevenlabs-proxy` | retired endpoint, answers 410 | — | — | — | ❌ |
-| `elevenlabs-stt-proxy` | remote speech recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
-| `generate-grammar-exercises` | AI grammar exercises | `_shared/grammar_exercises_provider_test.ts`, `_shared/anthropic_redirect_test.ts` | ✅ | ❌ | ⚠️ |
-| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ⚠️ the authorization decision is tested against Auth answering 401/403; the handler's 403 path is not | ⚠️ |
-| `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts` (redirect refusal and inherited-language 400) | ✅ | ❌ | ⚠️ |
-| `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
+| `audio-provision` | provision a seed audio clip once, then cache it | `_shared/audio_provision_test.ts`, `_shared/handler_refusals_test.ts` | ✅ | ✅ | ✅ |
+| `elevenlabs-proxy` | retired endpoint, answers 410 | `_shared/handler_refusals_test.ts` (410 to every request) | — | ✅ 410 | ✅ |
+| `elevenlabs-stt-proxy` | remote speech recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts`, `_shared/handler_refusals_test.ts` | ✅ | ✅ | ✅ |
+| `generate-grammar-exercises` | AI grammar exercises | `_shared/grammar_exercises_provider_test.ts`, `_shared/anthropic_redirect_test.ts`, `_shared/ai_assistants_test.ts`, `_shared/handler_refusals_test.ts` | ✅ | ✅ | ✅ |
+| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts`, `_shared/handler_refusals_test.ts` | ✅ | ✅ 403 | ✅ |
+| `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts`, `_shared/ai_assistants_test.ts`, `_shared/handler_refusals_test.ts` | ✅ | ✅ | ✅ |
+| `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts`, `_shared/handler_refusals_test.ts` | ✅ | ✅ | ✅ |
 
 Shared logic (B1): `request_limits_test.ts`, `provider_gate_test.ts`,
 `speech_audio_test.ts` and `anthropic_redirect_test.ts` cover the request
 limits, the provider gate, audio helpers and the refusal of redirects. List
-B2 today: **0/7** meet both criteria (`seed-audio-publish` is the closest);
-lot S1 brings it to 7/7.
+B2: **7/7** since lot S1. A test of `handler_refusals_test.ts` compares its
+functions to `deployable-functions.json`, so CI fails if a deployable function
+loses its refusal test (or the 410 test).
 
 ## 2. Database tables (list B3)
 
@@ -117,6 +122,7 @@ Target and floor: [writing-tests.md §1.1](writing-tests.md#11-coverage-rules).
 | `supabase/functions/seed-audio-publish/authorization.ts` | publisher authorization |
 | `supabase/functions/_shared/fetch_without_redirects.ts` | no secret or personal data sent on a redirect |
 
-No CI check yet. Lot S1 adds it for the backend files with the Deno coverage;
-for the app files it waits for Thomas's decision on line floors in the
+The backend files are checked on every PR by `tool/check-deno-coverage.py`
+(95 % floor per file; all four at 100 % on 3 December 2026). For the app files
+the check waits for Thomas's decision on line floors in the
 [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-attendues-de-thomas).

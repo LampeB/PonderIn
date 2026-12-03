@@ -1,3 +1,4 @@
+// Layer SU — shared request size and text limits.
 import {
   audioPathForUser,
   boundedJson,
@@ -52,5 +53,53 @@ Deno.test("edited starter content renders only under the private user namespace"
   assert(
     !path.startsWith("seed/"),
     "private edited content entered public seed namespace",
+  );
+});
+
+const reject = async (run: () => Promise<unknown>) => {
+  try {
+    await run();
+  } catch (error) {
+    return (error as Error).message;
+  }
+  return "accepted";
+};
+
+Deno.test("bounded body refuses a missing body and non-object JSON", async () => {
+  const post = (body?: string) =>
+    new Request("https://test.invalid", { method: "POST", body });
+  assert(
+    await reject(() => boundedJson(post())) === "invalid_body",
+    "a request without a body was read",
+  );
+  for (const body of ["[1]", "null", "3"]) {
+    assert(
+      await reject(() => boundedJson(post(body))) === "invalid_body",
+      `${body} was accepted as a request object`,
+    );
+  }
+});
+
+Deno.test("bounded body cancels an upload that stalls past the timeout", async () => {
+  let cancelled: unknown;
+  const stalled = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("{"));
+    },
+    cancel(reason) {
+      cancelled = reason;
+    },
+  });
+  const outcome = await reject(() =>
+    boundedJson(
+      new Request("https://test.invalid", { method: "POST", body: stalled }),
+      64,
+      10,
+    )
+  );
+  assert(outcome === "upload_timeout", `stalled upload: ${outcome}`);
+  assert(
+    cancelled === "upload_timeout",
+    "the stalled upload was not cancelled",
   );
 });

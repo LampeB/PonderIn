@@ -1,3 +1,4 @@
+// Layer SF — seed-audio-publish authorization decision.
 import { canPublishSeedAudio } from "../seed-audio-publish/authorization.ts";
 
 const projectUrl = "https://supabase.invalid";
@@ -82,3 +83,19 @@ for (
     }
   });
 }
+
+Deno.test("seed audio publisher refuses when Auth cannot be reached", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () => Promise.reject(new Error("offline"));
+  try {
+    if (
+      await canPublishSeedAudio(
+        new Headers({ apikey: secretKey }),
+        projectUrl,
+        publicKey,
+      )
+    ) throw new Error("An unreachable Auth authorized a publisher");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
