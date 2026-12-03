@@ -34,12 +34,17 @@ delivers the missing layers and measurements one PR at a time.
 - **Bottom layers are measured in lines covered, per folder of code**, not per
   folder of tests: a Widget test also runs domain code. App: `lib/domain` +
   `lib/core` (U), `lib/presentation` (W), `lib/data` (D). Backend:
-  `supabase/functions/_shared/` (B1), the functions' `handler.ts` (B2), the
+  `supabase/functions/_shared/` (B1), the entry code of each function listed in
+  `supabase/functions/deployable-functions.json` (B2: its `handler.ts`, or its
+  `index.ts` when it has no `handler.ts`, as `vocab-assistant` today), the
   statements of SQL functions (B3).
-- **Top layers are measured as lists held at 100 %.** A journey, a screen, a
-  table or an Edge function either has its test or it does not. The list lives
-  in this documentation; its CI floor is **100 %**, because any lower floor
-  would let one item drop out silently.
+- **Top layers are measured as lists, targeted at 100 %.** A journey, a
+  screen, a table or an Edge function either has its test or it does not. The
+  list lives in this documentation. While a list is incomplete, its CI floor is
+  *no item leaves*: an item that has its test keeps it. Once the list is
+  complete, the floor is **100 %**, because any lower floor would let one item
+  drop out silently. Example: B2 is at 6/7 today, so the six tested functions
+  keep their tests; after lot S1 the floor becomes 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
   files whose every line matters, checked file by file. Candidates:
   `lib/core/utils/fsrs_algorithm.dart` (review scheduling),
@@ -47,10 +52,14 @@ delivers the missing layers and measurements one PR at a time.
   `supabase/functions/_shared/request_limits.ts` and
   `supabase/functions/_shared/provider_gate.ts` (server security and provider
   cost). The final list comes with the behaviour inventory (plan lot P2).
-- **Floors only go up.** A layer below its target gets a floor of *measured −
-  0.5 point*, raised by each lot until it reaches the target; from then on the
-  floor equals the target. *To measure* means CI does not report that number
-  yet (plan lot P3).
+  This floor stays at 95 % even when a file reaches 100 %.
+- **Line floors only go up.** For line targets only, a layer below its target
+  gets a floor of *measured − 0.5 point*, raised by each lot until it reaches
+  the target; from then on the floor equals the target. *To measure* means CI
+  does not report that number yet (plan lot P3).
+- **Today CI enforces only the global app floor** (90 %, below). The other
+  floors on this page are targets that lots P3, S1 and S2 of the plan put in
+  CI one at a time.
 
 ### 1.2 App pyramid (Flutter)
 
@@ -60,7 +69,7 @@ delivers the missing layers and measurements one PR at a time.
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only; per-folder to measure |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | the journeys in [the tests README](README.md#testflows--flow-layer-15-tests) keep their test |
-| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
+| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (planned, lot iOS) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
 | 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes | none yet |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
@@ -77,8 +86,8 @@ offline Device E2E layer replaces them for V1.
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | Today |
 |---|---|---|---|---|---|---|---|
 | B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | tests run; coverage to measure |
-| B2 | **Edge function** (`SF`) | each function's handler with fake providers (AI, audio): accepted and refused requests | Deno | same folder | every PR | 100 % of the functions (7/7) have a test; 90 % of `handler.ts` lines | 5/7 (`vocab-assistant` and `elevenlabs-proxy` have none); coverage to measure |
-| B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 34 test files; list coverage to check |
+| B2 | **Edge function** (`SF`) | each function's entry code with fake providers (AI, audio): accepted and refused requests | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their entry code | 6/7: `vocab-assistant` is tested only on its redirect refusal (`anthropic_redirect_test.ts`); `elevenlabs-proxy` is a retired endpoint that answers 410 and has no test; coverage to measure |
+| B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 33 files at the root of `supabase/tests/` (29 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; list coverage to check |
 | B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
 | B6 | **Backend E2E** (`SE`) | a full journey with real accounts on a device | device/emulator | `patrol_test/` (Supabase suites) | V2 | deferred to V2 | paused |
@@ -104,6 +113,11 @@ offline Device E2E layer replaces them for V1.
 B4 and B5 are list targets only: the code they run is already counted in B3 and
 in the app coverage.
 
+B1 and B2 tests share `supabase/functions/_shared/`. Each Deno test file states
+its layer on its first line (`// Layer SU — …` or `// Layer SF — …`), like the
+app tests; lot P3 uses that line to measure each layer, and adds it to the
+existing files.
+
 ### 1.4 Rules
 
 - **Lowest layer first.** Scoring/validation/FSRS/serialization → **U**.
@@ -115,7 +129,8 @@ in the app coverage.
 - **One V1 journey = one Flow test.** Only the most critical journeys also get a
   **Device E2E** test.
 - **Golden stays at the top.** It checks how screens look and never replaces a
-  Widget test. A new screen in a V1 journey gets its captures in the same PR.
+  Widget test. Once the Golden layer lands (plan lot 5a), a new screen in a V1
+  journey gets its captures in the same PR.
 - **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
   floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and
   Drift table classes (`lib/data/datasources/local/tables/`, read only by the

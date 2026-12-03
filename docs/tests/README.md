@@ -14,7 +14,8 @@ Single entry point for testing in this repository.
 Two pyramids, bottom to top: the Flutter app and the backend (Supabase).
 Targets, CI floors and rules live in
 [writing-tests.md §1](writing-tests.md#1-the-test-pyramids); no target is below
-90 %, and list targets (journeys, screens, tables, functions) are held at 100 %.
+90 %, and list targets (journeys, screens, tables, functions) aim at 100 %.
+Today CI enforces only the global app floor.
 
 **App**
 
@@ -24,7 +25,7 @@ Targets, CI floors and rules live in
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand, iOS weekly (paused until the offline suite lands) | every critical journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly planned | every critical journey |
 | 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
@@ -33,8 +34,8 @@ Global floor for layers 1–4: 90 % of lines without generated code.
 
 | # | Layer | Folder | CI | Target |
 |---|---|---|---|---|
-| B1 | Server unit (`SU`) | `supabase/functions/_shared/` | every PR | 90 % of `_shared/` |
-| B2 | Edge function (`SF`) | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of handlers |
+| B1 | Server unit (`SU`) | `supabase/functions/_shared/*_test.ts` | every PR | 90 % of `_shared/` |
+| B2 | Edge function (`SF`) | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of their entry code |
 | B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of SQL statements |
 | B4 | Local Supabase (`SL`) — planned | to create | backend PRs + nightly | auth journeys, storage, Edge functions, sensitive rules |
 | B5 | Contract (`SC`) — planned | to create | backend PRs + nightly | every remote datasource method |

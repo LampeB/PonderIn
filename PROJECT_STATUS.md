@@ -160,10 +160,11 @@ un plancher CI de **90 %** sur ce chiffre.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
-comptes »), avec un objectif et un plancher CI par étage (aucun sous 90 %,
-listes tenues à 100 %). Les étages B1 à B3 tournent déjà sur chaque PR ; la
-couverture par étage, Supabase local et les tests de contrat sont
-**planifiés, pas livrés** : voir le
+comptes »), avec un objectif par étage (aucun sous 90 %, listes visées à
+100 %). Ce sont des cibles : la CI n'applique aujourd'hui que le plancher
+global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, avec
+6 fonctions Edge sur 7 testées. La couverture et les planchers par étage,
+Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md).
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
