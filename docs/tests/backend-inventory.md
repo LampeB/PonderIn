@@ -4,7 +4,9 @@
 > lot P2). The app's V1 behaviours live in the [behaviour catalogue](behaviours.md);
 > this page covers what the catalogue leaves out: the Supabase backend (layers
 > B1 to B3 of [writing-tests.md §1.3](writing-tests.md#13-backend-pyramid-supabase))
-> and the list of critical files. It is the reference for lots S1 and S2.
+> and the list of critical files, for the app and the backend. It is the
+> reference for lots S1 and S2 and the only place that holds the detailed
+> state of lists B2 and B3.
 >
 > **Status:** ✅ verified · ⚠️ partly verified (what is missing is stated) ·
 > ❌ not tested.
@@ -16,11 +18,18 @@ of the backend is used by V1; it serves V2 and V3.
 
 “Accepted” means a request with a valid credential passes authentication and
 reaches the (fake) provider. “Refused” means a request without a valid
-credential is refused (401/403). The Supabase gateway also checks the JWT for
-every function except `seed-audio-publish` (deployed with `verify_jwt = false`);
-that gateway check is not tested here. The provider gate's refusal without a
-token is covered once, in B1 (`provider_gate_test.ts`), not function by
-function.
+credential is refused (401/403), both when the token is missing and when Auth
+rejects it; a test must prove each case at the function's own handler.
+
+- The Supabase gateway also checks the JWT for every function except
+  `seed-audio-publish` (deployed with `verify_jwt = false`). That deployment
+  setting is checked on every PR by `tool/test_deploy_edge_functions.py`; the
+  gateway's own behaviour is not tested.
+- The provider gate (`provider_gate.ts`, used by the AI and speech functions)
+  has its refusal of a missing token covered once in B1
+  (`provider_gate_test.ts`); a token rejected by Auth is not tested yet.
+- `audio-provision` authenticates on its own, without the provider gate: its
+  refusal has no shared coverage.
 
 | Function | Role | Tests | Accepted | Refused | Status |
 |---|---|---|---|---|---|
@@ -28,14 +37,15 @@ function.
 | `elevenlabs-proxy` | retired endpoint, answers 410 | — | — | — | ❌ |
 | `elevenlabs-stt-proxy` | remote speech recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
 | `generate-grammar-exercises` | AI grammar exercises | `_shared/grammar_exercises_provider_test.ts`, `_shared/anthropic_redirect_test.ts` | ✅ | ❌ | ⚠️ |
-| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ✅ (authorization decision; the handler's refusal path is not exercised) | ✅ |
+| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ⚠️ the authorization decision is tested (401/403); the handler's refusal path is not | ⚠️ |
 | `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts` (redirect refusal and inherited-language 400) | ✅ | ❌ | ⚠️ |
-| `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts` | ✅ | ❌ | ⚠️ |
+| `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
 
 Shared logic (B1): `request_limits_test.ts`, `provider_gate_test.ts`,
 `speech_audio_test.ts` and `anthropic_redirect_test.ts` cover the request
 limits, the provider gate, audio helpers and the refusal of redirects. List
-B2 today: **1/7** meet both criteria; lot S1 brings it to 7/7.
+B2 today: **0/7** meet both criteria (`seed-audio-publish` is the closest);
+lot S1 brings it to 7/7.
 
 ## 2. Database tables (list B3)
 
@@ -93,7 +103,9 @@ builds it from this list.
   ⚠️ — lot S2 checks each one and measures statement coverage.
 
 
-## Critical files (target 100 %, CI floor 95 % per file)
+## 4. Critical files
+
+Target 100 % of lines, CI floor 95 % per file.
 
 | File | Why |
 |---|---|
@@ -103,6 +115,7 @@ builds it from this list.
 | `supabase/functions/_shared/request_limits.ts` | server request limits |
 | `supabase/functions/_shared/provider_gate.ts` | provider access and cost |
 | `supabase/functions/seed-audio-publish/authorization.ts` | publisher authorization |
+| `supabase/functions/_shared/fetch_without_redirects.ts` | no secret or personal data sent on a redirect |
 
 No CI check yet. Lot S1 adds it for the backend files with the Deno coverage;
 for the app files it waits for Thomas's decision on line floors in the

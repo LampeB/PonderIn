@@ -7,7 +7,7 @@ Single entry point for testing in this repository.
   the tests that prove it; checked in CI by `tool/check-behaviours.ps1`.
 - [Backend inventory](backend-inventory.md) — Edge functions, tables, SQL
   functions and migrations with their tests (lists B2 and B3), and the
-  critical files.
+  critical files of the app and the backend.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.

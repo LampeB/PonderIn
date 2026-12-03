@@ -138,5 +138,9 @@ Ma recommandation : **A**. Les suites Supabase reviendront avec la V2, quand les
 
 Les lots 4 à 6 continuent dans le [plan front + back du 2 décembre](2026-12-02-test-pyramid-front-back.md), qui ajoute la pyramide backend et un objectif par étage. Il remplace le lot 5 ci-dessus par les lots 5a et 5b, et avance les tests backend avant la V2 (décision de Thomas du 2 décembre) : pour ces tests, le « Hors plan » ci-dessous et la phrase « Les suites Supabase reviendront avec la V2 » ne s'appliquent plus. Les suites Patrol avec comptes restent en V2.
 
+Le 3 décembre, le plan front + back a été ramené au backend : les lots 4 à 6
+(E2E, golden, doc) passent aux lots E, F et G du
+[plan « tests par comportement »](2026-12-02-tests-by-behaviour.md).
+
 ## Hors plan
 Synchro, achats, social, STT : pas de tests en plus maintenant, ils reviennent avec la V2/V3.

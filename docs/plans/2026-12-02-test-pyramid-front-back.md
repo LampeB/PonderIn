@@ -7,7 +7,9 @@ fusion du précédent. Règle de projet de Thomas : une fois ce plan validé, le
 lots s'enchaînent sans nouvel accord à chaque lot ; la session s'arrête et le
 prévient si un lot échoue ou sort du plan. Chaque lot qui change une cible, un
 plancher ou un chiffre d'état met à jour dans la même PR `writing-tests.md`
-§1, `docs/tests/README.md` et `PROJECT_STATUS.md`. Les étages, objectifs et planchers font foi dans
+§1, `docs/tests/README.md`, `PROJECT_STATUS.md` et, pour le backend,
+[`backend-inventory.md`](../tests/backend-inventory.md), seul endroit qui
+détaille l'état des listes B2 et B3. Les étages, objectifs et planchers font foi dans
 [writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids).
 
 ## Décisions de Thomas (2 décembre)
@@ -66,5 +68,5 @@ backend :
 |---|---|---|
 | **P1 — Pyramides dans la doc** | `writing-tests.md` §1, `docs/tests/README.md`, ce plan | Livré (PR nº 38) |
 | **P2 — Inventaire backend** | [`backend-inventory.md`](../tests/backend-inventory.md) : fonctions Edge (liste B2), tables et `storage.objects` (liste B3), fonctions SQL et migrations, fichiers critiques | Doc seule |
-| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; tests de refus sans identifiant (et avec un jeton refusé par Auth) pour `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy`, `generate-grammar-exercises` et le handler de `seed-audio-publish` ; couverture Deno affichée en CI et planchers B1 et B2 posés (« mesure − 0,5 ») ; plancher 95 % des fichiers critiques serveur ; liste B2 à 7/7 | 7/7 fonctions testées, 90 % de leur code |
+| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; tests de refus sans identifiant (et avec un jeton refusé par Auth) pour `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy`, `generate-grammar-exercises` et le handler de `seed-audio-publish` ; ligne `// Layer SU|SF` en tête des tests Deno ; couverture Deno affichée en CI et planchers B1 et B2 posés (« mesure − 0,5 ») ; plancher 95 % des fichiers critiques serveur ; liste B2 de 0/7 à 7/7 | 7/7 fonctions testées, 90 % de leur code |
 | **S2 — Supabase local et contrat** | `supabase start` en CI, objectifs B4, tests de contrat B5 des datasources Dart, matrice B3 par table et `storage.objects`, migrations 001 à 003 rejouées ou déclarées remplacées, fonctions SQL sans test, couverture SQL (`plpgsql_check`) | CI verte |

@@ -163,12 +163,12 @@ backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
 comptes »), avec un objectif par étage (aucun sous 90 %, listes visées à
 100 %). Ce sont des cibles : la CI n'applique aujourd'hui que le plancher
 global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, avec
-6 fonctions Edge sur 7 touchées par un test, mais une seule testée en
-accès accepté et refusé. La couverture et les planchers par étage,
+6 fonctions Edge sur 7 touchées par un test, mais aucune testée en accès
+accepté et refusé jusqu'à son handler. La couverture et les planchers par étage,
 Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
 au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventory.md)
-(28 migrations sur 31 rejouées, 16 fonctions SQL sur 49 sans test, B2 à 1/7).
+qui détaille l'état des listes B2 et B3.
 
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,

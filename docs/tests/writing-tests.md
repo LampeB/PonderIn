@@ -47,11 +47,13 @@ delivers the missing layers and measurements one PR at a time.
   list lives in this documentation. While a list is incomplete, its CI floor is
   *no item leaves*: an item that has its test keeps it. Once the list is
   complete, the floor is **100 %**, because any lower floor would let one item
-  drop out silently. Example: B2 is at 1/7 today, so `seed-audio-publish`
-  keeps its accepted and refused tests; after lot S1 the floor becomes 7/7.
+  drop out silently. Example: list B2 (see the
+  [backend inventory](backend-inventory.md#1-edge-functions-list-b2-target-77))
+  is incomplete today, so each function keeps the tests it has; after lot S1
+  the floor becomes 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
   files whose every line matters, checked file by file. The list lives in
-  the [backend inventory](backend-inventory.md#critical-files-target-100--ci-floor-95--per-file).
+  the [backend inventory](backend-inventory.md#4-critical-files) (app and backend files).
   This floor stays at 95 % even when a file reaches 100 %.
 - **Line floors only go up.** For line targets only, except critical files
   (fixed 95 % floor), a layer below its target gets a floor of *measured − 0.5
@@ -74,7 +76,7 @@ delivers the missing layers and measurements one PR at a time.
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only; per-folder to measure |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#testflows--flow-layer-15-tests) keep their test |
-| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (planned, lot iOS) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
+| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
 | 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes | none yet |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
@@ -91,7 +93,7 @@ offline Device E2E layer replaces them for V1.
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | Today |
 |---|---|---|---|---|---|---|---|
 | B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | tests run; coverage to measure |
-| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | 6/7 are touched by a test, but only `seed-audio-publish` (1/7) meets the criterion: the other tests always send a token and never check the refusal without one. `vocab-assistant` is tested only on its redirect refusal (`anthropic_redirect_test.ts`); `elevenlabs-proxy` is a retired endpoint that answers 410 and has no test; coverage to measure |
+| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | list incomplete, see the [backend inventory](backend-inventory.md#1-edge-functions-list-b2-target-77); coverage to measure |
 | B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 33 files at the root of `supabase/tests/` (29 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; list coverage to check |
 | B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
@@ -120,9 +122,9 @@ in the app coverage.
 
 B1 and B2 tests share `supabase/functions/_shared/`. Each Deno test file states
 its layer on its first line (`// Layer SU — …` or `// Layer SF — …`), like the
-app tests. This line only classifies tests (for the behaviour inventory and
-reviews); coverage stays measured per folder of code. Lot P3 adds it to the
-existing files.
+app tests. This line only classifies tests (for the
+[backend inventory](backend-inventory.md) and reviews); coverage stays
+measured per folder of code. Lot S1 adds it to the existing files.
 
 ### 1.4 Rules
 
@@ -135,7 +137,7 @@ existing files.
 - **One V1 journey = one Flow test.** Only the most critical journeys also get a
   **Device E2E** test.
 - **Golden stays at the top.** It checks how screens look and never replaces a
-  Widget test. Once the Golden layer lands (plan lot 5a), a new screen in a V1
+  Widget test. Once the Golden layer lands (lot F of the behaviour plan), a new screen in a V1
   journey gets its captures in the same PR.
 - **Behaviours first.** The main measure is the
   [V1 behaviour catalogue](behaviours.md): one action, one observable result,
