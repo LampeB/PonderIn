@@ -3,8 +3,9 @@
 Single entry point for testing in this repository.
 
 - [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
-- [Functional coverage](feature-coverage.md) — what is verified, partly verified
-  or still a gap.
+- [Behaviour inventory](feature-coverage.md) — every app and backend behaviour,
+  its scope (V1, V2, V3), its lowest layer, its tests and the lists held at
+  100 %.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.

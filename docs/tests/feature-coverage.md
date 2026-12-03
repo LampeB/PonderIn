@@ -1,88 +1,112 @@
-# Feature coverage — what the tests actually verify
+# Behaviour inventory — what the tests verify
 
-> **Current status (2026-11-27).** The tables below began as a 2026-07-03
-> inventory and retain useful feature-level detail, but their test counts and
-> E2E wording are historical. [PROJECT_STATUS.md](../../PROJECT_STATUS.md) records
-> the current validation results; [TESTS.md](README.md) describes how to run
-> the suites. The maintained Patrol configuration is the nine-suite
-> manual workflow in `.github/workflows/e2e.yml`, not a PR gate.
+> **Inventory of 3 December 2026** (plan lot P2, `main` at `b1c12d3`). It
+> replaces the 2026-07-03 table. Each user-facing behaviour of the app and
+> each backend capability is listed with its delivery scope, the lowest layer
+> that can prove it ([writing-tests.md §1](writing-tests.md#1-the-test-pyramids))
+> and the tests that cover it. Line coverage says how much code ran; this
+> document says which **behaviours** are protected against regressions.
 >
-> The V3 slice has widget coverage for home/parcours, daily trail, list detail,
-> session setup and quiz behavior. It has no golden/screenshot suite and no
-> E2E assertion of visual fidelity across V3 themes/locales. Physical STT,
-> audio latency, background behavior and deployed-service behavior remain
-> device/external validation.
+> **Scope:** **V1** offline release ([plan V1](../plans/2026-11-29-offline-v1.md)),
+> **V2** accounts, sync and AI ([plan V2](../plans/2026-11-29-accounts-ai-v2.md)),
+> **V3** subscriptions ([plan V3](../plans/2026-11-29-subscriptions-v3.md)),
+> **Dev** developer diagnostics.
 >
-> Line coverage says how much code ran; this document says which
-> **user-facing behaviors** are protected against regressions, and by which
-> layer.
+> **Status:** ✅ verified at the stated layer · ⚠️ partly verified (what is
+> missing is stated) · ❌ gap (testable, not tested) · 📵 device-only by nature
+> (verified by hand at release) · 🚧 not built yet (test it with the feature).
 >
-> Legend: ✅ verified · ⚠️ partly verified (what's missing is stated) ·
-> ❌ gap (testable, not tested) · 📵 device-only by nature (cannot be verified
-> in CI; listed so it's a decision, not an oversight) · 🚧 feature is a stub
-> (test it when it's built).
+> **Layers:** U unit · W widget · D data · F flow · E device E2E · G golden ·
+> SU/SF/SD/SL/SC backend (see §1.3 of the guide). The Patrol suites (E) are
+> paused, so an E reference below is source only, not a running check.
 
-## 1. Authentication
+## Summary
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Sign in (success → Home) | ✅ | widget `auth_screen_test` + **live E2E** `auth_login_test` (maintained manual Patrol suite) |
-| Sign in (bad credentials → inline error) | ✅ | widget |
-| Form validation blocks bad input | ✅ | widget + unit `sign_up_usecase_test` |
-| Sign up (username + account) | ⚠️ | unit + widget with fake repo. No E2E (creating real accounts each run pollutes Supabase — accepted) |
-| Sign out (confirm dialog → Welcome) | ✅ | widget `settings` + E2E `auth_flows` |
-| Password reset request | ✅ | widget dialog + E2E (accepts success OR rate-limit). 📵 actual email delivery |
-| Session restore on launch | ✅ | unit `auth_notifier_test` (profile preferred over basic user) + reactive sign-out event |
+| Measure | Value |
+|---|---|
+| V1 behaviours testable in CI (📵 and 🚧 excluded) | **48** |
+| ✅ verified | **40 (83 %)** |
+| ⚠️ partly verified | **6** |
+| ❌ gap | **2** |
+| V1 device-only (📵), checked at release | 3, plus the device part of 2 ✅ rows |
+| V1 not built yet (🚧) | 1 |
 
-## 2. Lists & words
+The share of V1 behaviours verified (83 %) is shown by CI from lot P3 without
+blocking. The ⚠️ and ❌ rows are the work list; most map to a V1 ticket that
+changes the behaviour first.
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Create list (dialog → tile → persisted) | ✅ | widget `lists_screen` + integration + E2E `user_flows` |
-| Rename list | ✅ | integration + widget (tile menu → dialog → tile updates) |
-| Delete list (soft-delete, no cascade) | ✅ | integration + widget (menu → confirm → tile gone) |
-| Add / edit / delete word | ✅ | widget `list_detail` (edit = the variantsProvider-staleness regression pin) + integration + E2E |
-| Word-count bookkeeping | ✅ | integration `concept_variant_test` |
-| Free quota: 3 lists → paywall | ✅ | integration `paywall_gate` + widget (UI path → /paywall, nothing created) |
-| Free quota: 50 words/list | ✅ | integration gate + widget (add-word dialog → /paywall, word not added) |
+## App (Flutter)
 
-## 3. Study (the core loop)
+### 1. First launch and content (V1)
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Full session setup for lessons and existing detailed entries | ✅ | widget `start_session` captures arguments and rule/pair; this is not the plateau free-practice entry |
-| Plateau free practice: Quoi/Sens/Mode sheet | ✅ | widget `free_practice_sheet`: selected pair/direction/source, empty pools, long preview and keyboard; `localized_free_practice` uses the production locale configuration |
-| Smart lists ("À réviser maintenant" / "En cours") + cross-list queries | ✅ | integration `smart_lists_test` (due vs future vs new vs deleted semantics, use-case routing) + widget (tile → allDue/inProgress args, CTA without a list) |
-| Active plateau → daily path → due-review mode → quiz | ✅ | widgets `daily_path_screen` / `quiz_screen`, plus provider tests for bidirectional availability and the session cap; the former Home one-tap path is historical |
-| Session assembly (both-directions interleave, cap, padding, drop rule, failure policy) | ✅ | unit `session_assembly` + provider `quiz_load_cards` |
-| Vocabulary flashcards: flip, self-grade and FSRS good/again (decision 2026-08-08 in `design/map/quiz-canvas.md`) | ✅ | widget `quiz_screen`: both grading controls persist the schedule once. Grammar cards remain practice without grammar mastery writes. E2E `Cartes ×2` checks score/summary. |
-| Typing: verdicts, KO→FR direction, card-count 10, controls reachable with a landscape keyboard and enlarged text | ✅ | widget + unit `answer_validator` + E2E `Écrire ×6` |
-| Voice mode | ⚠️ | E2E via the STT **simulator** (deterministic). 📵 real microphone recognition |
-| Hands-free mode (auto-advance, earcon/haptic, STT retry/failsafe timers) | ⚠️ | E2E via simulator. The Samsung-STT retry/failsafe logic in quiz_screen is 📵 (device timing) |
-| Answer validation (accents, typos, Korean particles, multi-word STT) | ✅ | unit, 100% file coverage |
-| FSRS scheduling (state machine, intervals, lapses) | ✅ | unit |
-| Session summary (score) | ✅ | E2E asserts 100%/0% scores; widget renders it |
-| Session history recording (`_recordSession` → quiz_sessions table) | ✅ | integration `quiz_session_history_test`: full 1-card session → row (name/mode/score/mastered) → quizHistoryProvider maps it back |
-| In-app review prompt (5th session) | 📵 | native plugin, try/caught |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| First launch without network seeds the French → Korean starter lists | V1 | F | `flows/first_launch_flow_test` | ✅ (fake local Supabase client; the no-network device check is V1-17) |
+| Each of the six V1 directions can be chosen, seeds its lists and runs a first session | V1 | F | `flows/first_launch_flow_test`, `integration/seed_starter_lists_test` | ✅ |
+| Bundled catalogue is valid and covers the six directions | V1 | U | `seed/seed_catalog_validity_test`, `seed/v1_content_matrix_test`, `seed/korean_subject_particle_lesson_test` | ✅ (known gaps listed in `test/seed/v1_known_gaps.json`) |
+| Hangul Level 0, without audio | V1 | U + F | — | 🚧 content not delivered yet (V1-15) |
 
-## 4. Stats & progression
+### 2. Lists and words
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Streak day-boundary rules (same-day, +1, reset) | ✅ | unit `streak_test` |
-| Streak display (home card, profile) | ❌ | No widget test asserts a displayed streak value. The active V3 home plateau's streak label (`v3.streak_days`) has none, and `profile_stats_screen_test` injects a streak of 4 but only asserts the profile identity, the navigation tiles and the Stats screen's presence and history entry, not the profile's streak counter |
-| Mastery rule (review + ≥21 days) | ✅ | unit |
-| History list + mastered-over-time chart render | ✅ | widget (render) + integration (DAO write→read + mapping via the session-history test) |
-| Per-list stats (total/mastered/due) + reset progress | ✅ | integration `list_stats_test` (mastery/due semantics, cross-list isolation, reset) — implemented 2026-07-04, no longer stubs. Includes the pure `isListKnown` grammar-prerequisite gate |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Create a list | V1 | D + W | `integration/vocabulary_list_test`, `widget/screens/lists_screen_test`, `flows/own_list_flow_test` | ✅ |
+| Rename a list | V1 | D + W | `integration/vocabulary_list_test`, `widget/screens/lists_screen_test` | ✅ |
+| Delete a list (soft delete, no cascade) | V1 | D + W | `integration/vocabulary_list_test`, `widget/screens/lists_screen_test` | ✅ |
+| Add, edit and delete a word | V1 | D + W | `integration/concept_variant_test`, `widget/screens/list_detail_screen_test`, `flows/own_list_flow_test` | ✅ |
+| Word-count bookkeeping | V1 | D | `integration/concept_variant_test` | ✅ |
+| Adopt a starter list before editing it | V1 | W | `widget/screens/list_detail_starter_adoption_test`, `unit/list_creation_seeding_test` | ✅ |
+| Smart lists (due now, in progress) across lists | V1 | D + W | `integration/smart_lists_test`, `widget/screens/lists_screen_test` | ✅ |
+| Free quota: 3 lists and 50 words per list lead to the paywall | V3 | D + W | `integration/paywall_gate_test`, `widget/screens/list_detail_screen_test` | ✅ (V1 removes these caps: V1-05) |
 
-## 5. Notifications
+### 3. Study
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Daily-reminder & streak-warning scheduling rules | ✅ | unit `notification_schedule`; device time zone and calendar-day rollover across daylight-saving changes |
-| Settings screen (toggles persist, cancel/reschedule service calls, time picker) | ✅ | widget with real notifier + recording fake service |
-| Daily reminder and streak warning restored on the authenticated route with saved preferences | ✅ | widget with the real app router |
-| Actual notification delivery | 📵 | native plugin |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Session setup and free practice (what, direction, mode) | V1 | W | `widget/screens/start_session_screen_test`, `widget/screens/free_practice_sheet_test`, `widget/screens/localized_free_practice_test` | ✅ |
+| Plateau → daily path → due review → quiz | V1 | W | `widget/screens/v3_home_screen_test`, `widget/screens/daily_path_screen_test`, `widget/screens/parcours_screen_test`, `widget/screens/quiz_screen_test` | ✅ |
+| Session assembly (both directions, cap, padding, drop rule) | V1 | U + D | `unit/quiz/session_assembly_test`, `integration/quiz_load_cards_test`, `integration/quiz_elision_playability_test` | ✅ |
+| Flashcards: flip, self-grade, FSRS good/again saved once | V1 | W | `widget/screens/quiz_screen_test`, `flows/first_launch_flow_test` | ✅ |
+| Typing: verdicts, KO→FR, controls reachable with keyboard and large text | V1 | U + W | `unit/core/answer_validator_test`, `unit/answer_validator_test`, `widget/screens/quiz_screen_test`, `flows/own_list_flow_test` | ✅ (false positives to fix: V1-09) |
+| Answer validation (accents, typos, Korean particles, multi-word) | V1 | U | `unit/core/answer_validator_test`, `unit/answer_validator_test` | ✅ |
+| FSRS scheduling (states, intervals, lapses) | V1 | U | `unit/fsrs_algorithm_test`, `unit/quiz/fsrs_algorithm_test`, `unit/quiz/submit_answer_usecase_test` | ✅ (durable grading after a failure: V1-08) |
+| Hands-free quiz: turn machine, cues, auto-advance, retries | V1 | U + W | `unit/quiz_orchestration/voice_turn_machine_test`, `unit/quiz_orchestration/audio_director_test`, `unit/quiz/hf_cue_test`, `unit/quiz/audio_policy_test`, `widget/screens/quiz_screen_test` | ⚠️ no Flow test of a whole hands-free session; device E2E paused |
+| Phone and on-device Whisper recognition, race between engines | V1 | U | `unit/speech/*` (stt_race, phone/system/whisper engines, whisper pipeline, shared PCM capture) | ✅ logic · 📵 real microphone |
+| Whisper model downloaded only with the learner's consent | V1 | W | `unit/speech/verified_model_store_test` checks the download, not the consent | ❌ |
+| Phone text-to-speech (rate, pitch, playback) | V1 | U | `unit/audio/flutter_tts_service_test`, `unit/audio/audio_player_service_test`, `unit/audio/sound_effects_service_test` | ✅ logic · 📵 audio output |
+| Session summary with score | V1 | W | `widget/screens/quiz_screen_test`, `flows/quiz_history_flow_test` | ✅ |
+| Session recorded in the history | V1 | D + F | `integration/quiz_session_history_test`, `integration/quiz_session_dao_test`, `flows/quiz_history_flow_test` | ✅ |
+| In-app review prompt (5th session) | V1 | — | — | 📵 native plugin |
+
+### 4. Grammar lessons
+
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| A lesson stays locked until its vocabulary is known | V1 | W + F | `widget/screens/home_lesson_availability_test`, `widget/screens/grammar_reader_eligibility_test`, `flows/grammar_lesson_flow_test` | ✅ |
+| Lesson reading and typed drill count toward rule mastery | V1 | D + F | `integration/grammar_session_test`, `widget/screens/grammar_lesson_screen_test`, `flows/grammar_lesson_flow_test` | ✅ |
+| Drill generation for Korean and Latin-script languages | V1 | U | `unit/grammar/grammar_drill_generator_test`, `unit/grammar/korean_grammar_test`, `unit/grammar/latin_grammar_test`, `unit/grammar/grammar_provider_test` | ✅ |
+
+### 5. Progress and statistics
+
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Streak day rules (same day, +1, reset) | V1 | U | `unit/social/streak_test`, `integration/reminder_civil_day_test` | ✅ |
+| Streak shown on the plateau and the profile | V1 | W | none asserts the displayed value | ❌ |
+| Mastery rule (review state and ≥ 21 days) | V1 | U | `unit/quiz/fsrs_algorithm_test`, `unit/data/variant_progress_dto_test`, `integration/list_stats_test` | ✅ |
+| History list and mastered-over-time chart | V1 | W + D | `widget/screens/profile_stats_screen_test`, `integration/quiz_session_history_test` | ✅ |
+| Per-list stats (total, mastered, due) and progress reset | V1 | D | `integration/list_stats_test` | ✅ |
+| Progress screen back navigation and localized aggregates | V1 | W | `widget/screens/profile_stats_screen_test` | ⚠️ defects to fix first: V1-12 and V1-13 |
+
+### 6. Reminders
+
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Daily reminder and streak warning scheduling rules | V1 | U | `unit/notifications/notification_schedule_test`, `unit/notifications/authenticated_reminders_policy_test` | ✅ |
+| Settings screen: toggles, time, cancel and reschedule | V1 | W + F | `widget/screens/notification_settings_screen_test`, `flows/reminder_flow_test` | ✅ |
+| Reminders restored at startup from saved preferences | V1 | W | `widget/screens/authenticated_reminders_test` | ✅ |
+| “Test notification” button | V1 | W | `widget/screens/notification_settings_screen_test` | ⚠️ records defect M11 (V1-14) |
+| Android 13 permission and exact-alarm refusal | V1 | W | `widget/screens/notification_settings_screen_test` | ⚠️ records defect M12 (V1-14) |
+| Actual notification delivery | V1 | — | — | 📵 native plugin |
 
 Une annulation invalide une programmation de même identifiant encore en
 attente du fuseau. Les commandes envoyées au système sont ordonnées par
@@ -106,56 +130,70 @@ couvertes, sans dépendre de l'annulation précédente du quiz.
 Les deux rappels utilisent les textes FR, EN ou KO de la langue d'interface,
 avec reprogrammation au changement de langue.
 
-## 6. Import / export / share
+### 7. Import and export
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| JSON export/import roundtrip (incl. malformed input) | ✅ | integration |
-| Share token: generate / import / dedup / not-found | ✅ | integration |
-| Deep-link import UI (`vocabkr://import` → import_from_link_screen) | ✅ | widget: valid token imports + opens the list; unknown token → not-found + /lists fallback. Only the OS-intent → route wiring remains untestable (📵, no Patrol intent API) |
-| Share sheet / file picker | 📵 | share_plus / file_picker plugins |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| JSON export and import round trip | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ✅ |
+| A damaged file is refused and adds nothing | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ⚠️ the message is raw English (V1-10) |
+| Share sheet and file picker | V1 | — | — | 📵 plugins |
+| Import through a share link (`vocabkr://import`) | V2 | W | `widget/screens/import_from_link_screen_test`, `unit/incoming_link_dispatcher_test` | ✅ (OS intent routing 📵) |
 
-## 7. Offline
+### 8. Settings
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Offline detection rule (multi-transport) | ✅ | unit |
-| Local-first writes survive dead backend | ✅ | integration `offline_resilience` |
-| Pull sync (lists/concepts/variants land, idempotent, no clobber) | ✅ | integration `sync_from_remote` |
-| Offline banner UI (app_shell) | ✅ | widget: banner appears offline / absent online, content stays usable. Found+fixed: the banner text overflowed EVERY phone by 468px |
-| Push-sync drain (offline writes reach the server on reconnect/login) | ✅ | integration `push_sync_test`: offline writes drained + marked synced, idempotent re-drain, per-table failure retries only the failed rows, soft-deletes propagate. The isSynced flags ARE the queue; the dead sync_queue table was dropped (schema v5) |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Theme: switch, persist, restore | V1 | U + F | `unit/settings/settings_provider_test`, `widget/screens/settings_screen_test`, `flows/settings_flow_test` | ✅ |
+| App language changes the whole app | V1 | F | `flows/settings_flow_test` | ✅ |
+| Default language pair | V1 | U | `unit/providers/default_pair_provider_test` | ✅ |
+| Sampled screens mount in both themes | V1 | W | `widget/theme_sweep_test` | ✅ (appearance itself: Golden, lots 5a/5b) |
 
-## 8. Settings
+### 9. Navigation and shell
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Theme switching (persist + restore) | ✅ | unit + widget |
-| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 13 screen fixtures and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](../design/v3-sentier-de-cartes.md). |
-| Audio prefs (rate/pitch) | ✅ | unit + widget |
-| Language picker | ⚠️ | dialog opens; actual locale switch is EasyLocalization-coupled (can't re-init in tests — documented) |
-| Subscription row (free vs premium, upgrade → paywall) | ✅ | widget |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Five tabs, keyboard and selection, contrast at 320 px and double text | V1 | W | `widget/screens/app_shell_test`, `widget/navigation/dive_in_page_test` | ✅ |
+| Routing: signed-out learner kept on Welcome | V1 | F | `flows/navigation_flow_test` | ✅ (changes with local identity, V1-03/V1-04) |
+| Unknown address shows a page | V1 | F | `flows/navigation_flow_test` | ⚠️ raw English text (V1-06) |
+| Offline banner | V1 | W | `widget/screens/app_shell_test` | ✅ |
+| Splash screen | V1 | W | `widget/screens/splash_screen_test` | ✅ |
 
-## 9. Social
+### 10. Accounts and sync (V2)
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Friends list renders | ✅ | widget with fake repo |
-| Accept friend request | ✅ | widget → repo call asserted |
-| Send / decline / remove friend, user search | ✅ | widget: decline & remove (with confirm) hit the repo; search dialog → results → add sends the request |
-| Leaderboard (ranking, mapping, display) | ✅ | unit `social_mappers` + widget |
-| Streak update arithmetic | ✅ | unit |
-| Challenges | 🚧 | stub |
-| Live Supabase queries (friendship both-directions join etc.) | 📵 | backend-coupled; would need a Supabase test instance |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Sign in, sign up, sign out, password reset, session restore | V2 | U + W | `unit/auth/*`, `widget/screens/auth_screen_test`, `widget/screens/settings_screen_test` | ✅ (email delivery 📵) |
+| Local writes survive a dead backend | V2 | D | `integration/offline_resilience_test`, `integration/vocabulary_network_deadline_test` | ✅ |
+| Pull sync (idempotent, no clobber, tombstones) | V2 | D | `integration/sync_from_remote_test` | ⚠️ ancestor tombstones on pull (audit 30 Nov) |
+| Push sync on reconnect, per-table retry | V2 | D + U | `integration/push_sync_test`, `unit/sync/push_on_reconnect_test` | ✅ |
+| Identity migration and owner namespace | V2 | D | `integration/sync_identity_migration_test`, `integration/vocabulary_owner_namespace_test` | ✅ |
+| Study days and review events synced | V2 | D | `integration/study_day_sync_test`, `integration/review_event_dao_test` | ✅ |
+| Remote datasources against the real backend | V2 | SC | — (fakes only) | ❌ lot S2 |
 
-## 10. Monetization
+### 11. AI and remote voice (V2)
 
-| Behavior | Status | Verified by |
-|---|---|---|
-| Tier parsing + hasAccess | ✅ | unit |
-| Quota gates (never reach repo when blocked; premium unlimited) | ✅ | integration + widget |
-| Paywall screen (features, loading/error/null offerings) | ✅ | widget |
-| **Purchase / restore flow (RevenueCat)** | 📵 | requires store sandbox — verify manually before each release |
-| isPremium fallback (RevenueCat OR Supabase-granted) | ✅ | unit: entitlement bound to the active session, student tier wins, neither → false; real SDK channel with controlled responses covers account switches, late callbacks, quota and TEST_MODE |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Vocabulary assistant context and requests | V2 | D | `integration/vocab_assistant_context_test` | ✅ |
+| ElevenLabs voice and speech recognition clients | V2 | U | `unit/audio/elevenlabs_service_test`, `unit/speech/elevenlabs_speech_service_test`, `unit/speech/elevenlabs_stt_engine_test` | ✅ |
+
+### 12. Social (V2 and later)
+
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Friends list, requests, search, remove | V2 | W | `widget/screens/social_screen_test` | ✅ |
+| Leaderboard ranking and mapping | V2 | U + W | `unit/social/social_mappers_test`, `widget/screens/social_screen_test` | ✅ |
+| Social remote datasource | V2 | U | `unit/social/social_remote_datasource_test` | ⚠️ about 7 % of lines (audit 30 Nov) |
+| Challenges | later | — | — | 🚧 stub |
+
+### 13. Subscriptions (V3)
+
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| Tier parsing and access rule | V3 | U | `unit/domain/subscription_type_test`, `unit/paywall/subscription_type_test` | ✅ |
+| Premium from RevenueCat or the backend, bound to the session | V3 | U | `unit/paywall/is_premium_provider_test` | ✅ |
+| Paywall screen (offers, loading, error) | V3 | W | `widget/screens/paywall_screen_test` | ✅ |
+| Purchase and restore | V3 | — | — | 📵 store sandbox |
 
 Pendant une relecture RevenueCat, les signaux distincts reçus jusqu'à la
 vérification finale de l'identité déclenchent une nouvelle lecture coalescée.
@@ -163,31 +201,121 @@ Les échos identiques au résultat confirmé sont absorbés. Le vrai canal SDK
 contrôlé couvre octroi et retrait pendant cette vérification, sans prétendre
 valider le Store sandbox.
 
-## 11. Navigation & shell
+### 14. Developer diagnostics (Dev)
 
-| Behavior | Status | Verified by |
+| Behaviour | Scope | Lowest layer | Tests | Status |
+|---|---|---|---|---|
+| STT lab, near-miss sessions and corpus recorder, refused in release | Dev | U + W | `unit/speech/stt_corpus_recorder_test`, `widget/screens/near_miss_session_screen_test`, `widget/screens/stt_diagnostics_navigation_test`, `test/helpers/check_release_stt_diagnostics.dart` | ✅ (run with `STT_DIAGNOSTICS=true`) |
+
+## Backend (Supabase)
+
+All backend tests run on every PR in the `PR / Provider boundaries` job. None
+of the backend is used by V1; it serves V2 and V3.
+
+### 15. Edge functions (list B2, target 7/7)
+
+“Refused” means a request without a valid credential is refused (401/403).
+
+| Function | Role | Tests | Accepted | Refused | Status |
+|---|---|---|---|---|---|
+| `audio-provision` | provision a seed audio clip once, then cache it | `_shared/audio_provision_test.ts` | ✅ | ❌ | ⚠️ |
+| `elevenlabs-proxy` | retired endpoint, answers 410 | — | — | — | ❌ |
+| `elevenlabs-stt-proxy` | remote speech recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
+| `generate-grammar-exercises` | AI grammar exercises | `_shared/grammar_exercises_provider_test.ts`, `_shared/anthropic_redirect_test.ts` | ✅ | ❌ | ⚠️ |
+| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ✅ | ✅ |
+| `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts` (redirect refusal and inherited-language 400) | ⚠️ | ❌ | ⚠️ |
+| `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts` | ✅ | ❌ | ⚠️ |
+
+Shared logic (B1): `request_limits_test.ts`, `provider_gate_test.ts`,
+`speech_audio_test.ts` and `anthropic_redirect_test.ts` cover the request
+limits, the provider gate, audio helpers and the refusal of redirects. List
+B2 today: **1/7** meet both criteria; lot S1 brings it to 7/7.
+
+### 16. Database tables (list B3)
+
+“Tests” counts the files of `supabase/tests/` that name the table. The
+*allowed/refused* matrix per operation and profile is not checked yet: lot S2
+builds it from this list.
+
+| Table | Used by | Test files | Status |
+|---|---|---|---|
+| `vocabulary_lists` | app sync | 24 | ⚠️ matrix to check |
+| `word_variants` | app sync | 19 | ⚠️ matrix to check |
+| `concepts` | app sync | 18 | ⚠️ matrix to check |
+| `variant_progress` | app sync | 11 | ⚠️ matrix to check |
+| `friendships` | social | 9 | ⚠️ matrix to check |
+| `profiles` | accounts, streak | 8 | ⚠️ matrix to check |
+| `challenges` | social (stub) | 7 | ⚠️ matrix to check |
+| `review_events` | app sync | 7 | ⚠️ matrix to check |
+| `vocabulary_private` (schema) | sync guards | 7 | ⚠️ matrix to check |
+| `friend_requests` | social | 6 | ⚠️ matrix to check |
+| `published_audio_assets` | seed audio | 6 | ⚠️ matrix to check |
+| `audio_generation_leases` | seed audio | 3 | ⚠️ matrix to check |
+| `leaderboard_entries` | social | 2 | ⚠️ matrix to check |
+| `notifications` | social | 2 | ⚠️ matrix to check |
+| `study_private` (schema) | study days | 2 | ⚠️ matrix to check |
+| `subscriptions` | V3 | 2 | ⚠️ matrix to check |
+| `provider_quota_buckets` | provider quotas | 1 | ⚠️ matrix to check |
+| `provider_speech_leases` | remote speech | 1 | ⚠️ matrix to check |
+| `e2e_*` (E2E accounts and isolation) | Patrol | 5–6 | ⚠️ matrix to check |
+
+### 17. SQL functions and migrations (list B3)
+
+- **Migrations:** the 31 files of `supabase/migrations/` are replayed from
+  scratch on every PR, with upgrade scenarios from older states (fixtures
+  `90a8298` and `017`). ✅
+- **SQL functions:** about 41. Every function called by the app or an Edge
+  function is named by at least one test file. Functions not named by any
+  test: `enroll_e2e_*`, `reset_e2e_*` (E2E helpers), `handle_new_user`
+  (sign-up trigger), `vocabulary_reference_guards_ready`, and in
+  `vocabulary_private`: `keep_vocabulary_write_order`,
+  `purged_child_tombstone`, `purged_list_tombstone`, `starter_list_identity`.
+  ⚠️ — lot S2 checks each one and measures statement coverage.
+
+## Lists held at 100 %
+
+These lists are the CI floors of the top layers (guide §1.1). A list item
+leaves only on purpose, said in the PR.
+
+### V1 journeys (Flow, target 100 %)
+
+| Journey | Flow test | Status |
 |---|---|---|
-| Five V0 tabs and contextual list/lesson/quiz navigation | ✅ | widgets `app_shell`, `start_session`, import and list detail; Patrol source exists, hosted execution remains pending per PROJECT_STATUS |
-| App shell: five equal tabs, keyboard/selection, contrast, offline banner | ✅ | widget `app_shell`: 320px/double text, keyboard route change and both-theme text contrast; no central study button in the active shell |
-| Legacy patrol files (`auth_test`, `sign_up_test`, `vocab_list_test`) | ⚠️ | exist but are not in the maintained nine-suite workflow — superseded by auth_flows/user_flows; delete or fold in |
+| First launch, then each of the six directions and a first session | `first_launch_flow_test` | ✅ |
+| Quiz session with mistakes → score → history | `quiz_history_flow_test` | ✅ |
+| Locked grammar lesson → vocabulary → lesson and drill | `grammar_lesson_flow_test` | ✅ |
+| Daily reminder moved, turned off, allowed | `reminder_flow_test` | ✅ |
+| New list, two typed words, studied at once | `own_list_flow_test` | ✅ |
+| List file exported then imported; damaged file refused | `import_list_flow_test` | ✅ |
+| Theme and app language | `settings_flow_test` | ✅ |
+| Routing (signed-out, unknown address) | `navigation_flow_test` | ✅ |
+| Hands-free quiz session from start to summary | — | ❌ |
 
----
+8/9: the hands-free journey is the gap.
 
-## The honest per-feature summary (updated after the gap-closing pass)
+### Critical journeys (Device E2E, 2–3, lot 4)
 
-**Historical 2026-07-03 estimate: ~92% of CI-testable behaviors were verified** (49 of ~53; was ~74%
-when this document was first written). All five ranked gaps were closed the
-same day — see the ✅ rows above.
+Proposed for lot 4: first launch offline → first session; a typing session
+→ history; a hands-free session (the only one that needs a real device for
+voice). Lot 4 confirms the list.
 
-- **Remaining ⚠️ (each an accepted trade-off, not an oversight):** sign-up has
-  no E2E (real account creation pollutes Supabase), voice/hands-free run E2E
-  only through the STT simulator, language switching is EasyLocalization-
-  coupled (can't re-init in a test process).
-- **Untestable in CI by nature (verify manually at release):** real microphone
-  STT, TTS audio output, notification delivery, RevenueCat purchases, share
-  sheet/file picker, password-reset email delivery, OS deep-link intent
-  routing.
-- **Stubs awaiting implementation (test with the feature):** challenges.
-- Housekeeping: legacy patrol files (`auth_test`, `sign_up_test`,
-  `vocab_list_test`) are not in the maintained workflow — fold in or delete
-  (owner call).
+### V1 journey screens (Golden, lots 5a and 5b)
+
+Plateau (`v3_home_screen`), daily path, lists, list detail, session setup and
+free practice, quiz (flashcards, typing, hands-free), session summary, grammar
+list, grammar lesson, progress and history, profile, settings, reminder
+settings. Each at 3 sizes, light and dark. Lot 5a starts with the 5 captures
+of the former lot 5.
+
+### Critical files (target 100 %, CI floor 95 % per file)
+
+| File | Why |
+|---|---|
+| `lib/core/utils/fsrs_algorithm.dart` | review scheduling |
+| `lib/core/utils/answer_validator.dart` | answer checking and scoring |
+| `lib/presentation/providers/quiz/session_assembly.dart` | which cards a session shows |
+| `supabase/functions/_shared/request_limits.ts` | server request limits |
+| `supabase/functions/_shared/provider_gate.ts` | provider access and cost |
+| `supabase/functions/seed-audio-publish/authorization.ts` | publisher authorization |
+
+Lot P3 puts the 95 % per-file floor in CI.

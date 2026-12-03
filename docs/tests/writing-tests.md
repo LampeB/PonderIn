@@ -50,12 +50,10 @@ delivers the missing layers and measurements one PR at a time.
   drop out silently. Example: B2 is at 1/7 today, so `seed-audio-publish`
   keeps its accepted and refused tests; after lot S1 the floor becomes 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
-  files whose every line matters, checked file by file. Candidates:
-  `lib/core/utils/fsrs_algorithm.dart` (review scheduling),
-  `lib/core/utils/answer_validator.dart` (answer checking and scoring),
-  `supabase/functions/_shared/request_limits.ts` and
-  `supabase/functions/_shared/provider_gate.ts` (server security and provider
-  cost). The final list comes with the behaviour inventory (plan lot P2).
+  files whose every line matters, checked file by file. The list lives in
+  the [behaviour inventory](feature-coverage.md#critical-files-target-100--ci-floor-95--per-file):
+  review scheduling, answer checking, session assembly, server request
+  limits, provider gate and seed-audio publisher authorization.
   This floor stays at 95 % even when a file reaches 100 %.
 - **Line floors only go up.** For line targets only, except critical files
   (fixed 95 % floor), a layer below its target gets a floor of *measured − 0.5
