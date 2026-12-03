@@ -49,7 +49,7 @@ et décrivent les lots à exécuter et les décisions encore ouvertes.
 | Contenu et génération | [content-roadmap.md](content-roadmap.md) · [seed-content-authoring.md](seed-content-authoring.md) |
 | Architecture voix/audio | [stt-improvement-plan.md](stt-improvement-plan.md) |
 | Persistance et synchronisation | [synchronization.md](synchronization.md) |
-| Couverture fonctionnelle | [feature-coverage.md](tests/feature-coverage.md) · [test-scenarios.md](tests/test-scenarios.md) |
+| Inventaire des comportements | [feature-coverage.md](tests/feature-coverage.md) · [test-scenarios.md](tests/test-scenarios.md) |
 | Validation des pull requests | [pr-validation.md](pr-validation.md) |
 
 ## Règle d'entretien

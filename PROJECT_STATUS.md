@@ -220,11 +220,9 @@ contrat, plutôt que par ancien passage de validation :
   consignes visibles/parlées cohérentes. Les 272 vecteurs des six catalogues
   conservent leurs résultats avec entrée NFD. La règle anglaise a/an garde
   Nourriture + Salutations et le seuil de cinq noms éligibles.
-- [Couverture fonctionnelle](docs/tests/feature-coverage.md) : liens Auth mobiles
-  traités une seule fois, confirmation d'inscription sans faux bootstrap,
-  droits RevenueCat attachés au compte et récupérables après panne. Le rappel
-  de série ne protège qu'une chaîne civile encore active, avec jours locaux
-  durables acquittés ou en attente.
+- [Inventaire des comportements](docs/tests/feature-coverage.md) : chaque
+  comportement de l'app et du backend, sa portée, l'étage qui le prouve, ses
+  tests et les listes tenues à 100 %.
 
 Le premier cycle de vingt passes s'est arrêté sans convergence. L'utilisateur
 autorise le **cycle 2, vingt nouvelles passes au maximum**, le 28 novembre.

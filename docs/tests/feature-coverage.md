@@ -16,7 +16,10 @@
 > missing is stated) · ❌ gap (testable, not tested) · 📵 device-only by nature
 > (verified by hand at release) · 🚧 not built yet (test it with the feature).
 > An open V1 defect that changes a behaviour makes its row ⚠️, even when the
-> current behaviour is tested: the test must change with the fix.
+> current behaviour is tested: the test must change with the fix. So does a
+> V1 implementation ticket that replaces the behaviour. One exception: every
+> Flow test restores a signed-in session until V1-03/V1-04 (moved to the app
+> without account by V1-18); this is counted once, on the first-launch rows.
 >
 > **Layers:** U unit · W widget · D data · F flow · E device E2E · G golden ·
 > SU/SF/SD/SL/SC backend (see §1.3 of the guide). The Patrol suites (E) are
@@ -27,11 +30,11 @@
 | Measure | Value |
 |---|---|
 | V1 behaviours testable in CI (📵 and 🚧 excluded) | **49** |
-| ✅ verified | **33 (67 %)** |
-| ⚠️ partly verified, or an open V1 defect | **15** |
+| ✅ verified | **32 (65 %)** |
+| ⚠️ partly verified, or an open V1 defect | **16** |
 | ❌ gap | **1** |
 | V1 device-only (📵), checked at release | 3, plus the device part of 3 ✅ rows |
-| V1 not built yet (🚧) | 5 |
+| V1 not built yet (🚧) | 7 |
 
 This document is the only place that holds these figures; other documents
 link here. The share of V1 behaviours verified is shown by CI from lot P3
@@ -47,6 +50,8 @@ changes the behaviour first.
 | First launch without network seeds the French → Korean starter lists | V1 | F | `flows/first_launch_flow_test` | ⚠️ the test restores a signed-in session because the app still routes on an account (V1-03/V1-04); the no-network device check is V1-17 |
 | Each of the six V1 directions can be chosen, seeds its lists and runs a first session | V1 | F | `flows/first_launch_flow_test`, `integration/seed_starter_lists_test` | ✅ |
 | Bundled catalogue is valid and covers the six directions | V1 | U | `seed/seed_catalog_validity_test`, `seed/v1_content_matrix_test`, `seed/korean_subject_particle_lesson_test` | ⚠️ 42 known gaps (lesson pages in the six directions, ko→en grammar texts) tolerated by `test/seed/v1_known_gaps.json`, to fill first (V1-15) |
+| Fonts and required resources bundled, nothing fetched from the network at first display | V1 | U + W | — | 🚧 fonts come from `google_fonts` at run time (V1-07) · 📵 check without network |
+| Local identity and a migration that keeps lists, FSRS progress, history and study days; reset limited to its scope | V1 | D | — | 🚧 V1-03 |
 | Hangul Level 0, without audio | V1 | U + F | — | 🚧 content not delivered yet (V1-15) |
 
 ### 2. Lists and words
@@ -100,7 +105,7 @@ changes the behaviour first.
 | Streak day rules (same day, +1, reset) | V1 | U | `unit/social/streak_test`, `integration/reminder_civil_day_test` | ✅ |
 | Streak shown on the plateau and the profile | V1 | W | none asserts the displayed value | ❌ |
 | Mastery rule (review state and ≥ 21 days) | V1 | U | `unit/quiz/fsrs_algorithm_test`, `unit/data/variant_progress_dto_test`, `integration/list_stats_test` | ✅ |
-| History list and mastered-over-time chart | V1 | W + D | `widget/screens/profile_stats_screen_test`, `integration/quiz_session_history_test` | ✅ |
+| History list and mastered-over-time chart | V1 | W + D | `widget/screens/profile_stats_screen_test`, `integration/quiz_session_history_test` | ⚠️ mastered count doubled across directions, totals capped at 100 sessions (V1-13: M14, M15) |
 | Per-list stats (total, mastered, due) and progress reset | V1 | D | `integration/list_stats_test` | ✅ |
 | Progress screen back navigation and localized aggregates | V1 | W | `widget/screens/profile_stats_screen_test` | ⚠️ defects to fix first: V1-12 and V1-13 |
 
@@ -142,7 +147,7 @@ avec reprogrammation au changement de langue.
 | Behaviour | Scope | Lowest layer | Tests | Status |
 |---|---|---|---|---|
 | JSON export and import round trip | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ✅ |
-| A damaged file is refused and adds nothing | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ⚠️ the message is raw English (V1-10) |
+| A damaged file is refused and adds nothing | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ⚠️ malformed tags are accepted and leave an unreadable list (M04), and the message is raw English (V1-10) |
 | Share sheet and file picker | V1 | — | — | 📵 plugins |
 | Import through a share link (`vocabkr://import`) | V2 | W | `widget/screens/import_from_link_screen_test`, `unit/incoming_link_dispatcher_test` | ✅ (OS intent routing 📵) |
 
@@ -244,32 +249,33 @@ B2 today: **1/7** meet both criteria; lot S1 brings it to 7/7.
 
 ### 16. Database tables (list B3)
 
-“Tests” counts the files of `supabase/tests/` that name the table. The
+“Tests” counts the files of `supabase/tests/` that name the table, without the
+migration copies of `supabase/tests/fixtures/`. The
 *allowed/refused* matrix per operation and profile is not checked yet: lot S2
 builds it from this list.
 
 | Table | Used by | Test files | Status |
 |---|---|---|---|
-| `vocabulary_lists` | app sync | 24 | ⚠️ matrix to check |
-| `word_variants` | app sync | 19 | ⚠️ matrix to check |
-| `concepts` | app sync | 18 | ⚠️ matrix to check |
-| `variant_progress` | app sync | 11 | ⚠️ matrix to check |
-| `friendships` | social | 9 | ⚠️ matrix to check |
-| `profiles` | accounts, streak | 8 | ⚠️ matrix to check |
-| `challenges` | social (stub) | 7 | ⚠️ matrix to check |
-| `review_events` | app sync | 7 | ⚠️ matrix to check |
-| `vocabulary_private` (schema) | sync guards | 7 | ⚠️ matrix to check |
-| `friend_requests` | social | 6 | ⚠️ matrix to check |
-| `published_audio_assets` | seed audio | 6 | ⚠️ matrix to check |
-| `audio_generation_leases` | seed audio | 3 | ⚠️ matrix to check |
-| `leaderboard_entries` | social | 2 | ⚠️ matrix to check |
-| `notifications` | social | 2 | ⚠️ matrix to check |
+| `vocabulary_lists` | app sync | 21 | ⚠️ matrix to check |
+| `word_variants` | app sync | 16 | ⚠️ matrix to check |
+| `concepts` | app sync | 15 | ⚠️ matrix to check |
+| `variant_progress` | app sync | 8 | ⚠️ matrix to check |
+| `friendships` | social | 7 | ⚠️ matrix to check |
+| `profiles` | accounts, streak | 7 | ⚠️ matrix to check |
+| `challenges` | social (stub) | 5 | ⚠️ matrix to check |
+| `review_events` | app sync | 5 | ⚠️ matrix to check |
+| `vocabulary_private` (schema) | sync guards | 6 | ⚠️ matrix to check |
+| `friend_requests` | social | 4 | ⚠️ matrix to check |
+| `published_audio_assets` | seed audio | 5 | ⚠️ matrix to check |
+| `audio_generation_leases` | seed audio | 2 | ⚠️ matrix to check |
+| `leaderboard_entries` | social | 1 | ⚠️ matrix to check |
+| `notifications` | social | 1 | ⚠️ matrix to check |
 | `study_private` (schema) | study days | 2 | ⚠️ matrix to check |
-| `subscriptions` | V3 | 2 | ⚠️ matrix to check |
+| `subscriptions` | V3 | 1 | ⚠️ matrix to check |
 | `provider_quota_buckets` | provider quotas | 1 | ⚠️ matrix to check |
 | `provider_speech_leases` | remote speech | 1 | ⚠️ matrix to check |
-| `e2e_*` (E2E accounts and isolation) | Patrol | 5–6 | ⚠️ matrix to check |
-| `storage.objects`, audio bucket (policies of migrations 007, 012, 025, 027) | seed and private audio | `audio_storage_write_boundaries.sql`, `audio_storage_before_activation.sql`, `audio_storage_v2_preflight.sql` | ⚠️ matrix to check |
+| `e2e_private.accounts` (E2E accounts and isolation) | Patrol | 3 | ⚠️ matrix to check |
+| `storage.objects`, audio bucket (policies of migrations 007, 012, 025, 027) | seed and private audio (dedicated suites: `audio_storage_*.sql`) | 9 | ⚠️ matrix to check |
 
 ### 17. SQL functions and migrations (list B3)
 
@@ -280,14 +286,20 @@ builds it from this list.
   replayed. ⚠️ — lot S2 replays them or records why they are superseded.
 - **SQL functions:** 49 distinct functions (several are redefined by later
   migrations). Every function called by the app or an Edge function is named
-  by at least one test file. Functions not named by any test:
-  `handle_new_user` (sign-up trigger), `vocabulary_reference_guards_ready`;
-  in `vocabulary_private`: `keep_vocabulary_write_order`,
-  `purged_child_tombstone`, `purged_list_tombstone`, `starter_list_identity`;
-  in `e2e_private` (reached only through `e2e_isolation_ready`):
-  `audio_storage_reads_ready`, `audio_storage_writes_ready`,
-  `content_read_policies_ready`, `guard_trigger_scope_ready`,
-  `review_event_boundary_ready`.
+  by at least one test file (fixtures excluded). Functions not named by any
+  test, 16:
+  - triggers and guards: `handle_new_user` (sign-up), `bind_vocabulary_owner`
+    (binds a row to its owner), `guard_vocabulary_child_tombstone`,
+    `keep_vocabulary_tombstone`, `vocabulary_reference_guards_ready`;
+  - in `vocabulary_private`: `keep_vocabulary_write_order`,
+    `purged_child_tombstone`, `purged_list_tombstone`,
+    `record_vocabulary_pull_change`, `starter_list_identity`;
+  - readiness checks: `e2e_private.audio_storage_reads_ready` and
+    `audio_storage_writes_ready` gate the seed-audio publisher RPCs
+    (`prepare_seed_audio_upload`, `publish_seed_audio_asset`) and
+    `e2e_isolation_ready`; `content_read_policies_ready`,
+    `guard_trigger_scope_ready` and `review_event_boundary_ready` are reached
+    through `e2e_patrol_contract`; `e2e_isolation_ready` itself.
   ⚠️ — lot S2 checks each one and measures statement coverage.
 
 ## Lists held at 100 %
@@ -299,7 +311,7 @@ leaves only on purpose, said in the PR.
 
 | Journey | Flow test | Status |
 |---|---|---|
-| First launch, then each of the six directions and a first session | `first_launch_flow_test` | ✅ |
+| First launch, then each of the six directions and a first session | `first_launch_flow_test` | ⚠️ restored signed-in session (V1-03/V1-04) |
 | Quiz session with mistakes → score → history | `quiz_history_flow_test` | ✅ |
 | Locked grammar lesson → vocabulary → lesson and drill | `grammar_lesson_flow_test` | ✅ |
 | Daily reminder moved, turned off, allowed | `reminder_flow_test` | ✅ |
@@ -309,7 +321,7 @@ leaves only on purpose, said in the PR.
 | Unknown address shows a page (the signed-out case is V2) | `navigation_flow_test` | ⚠️ raw English text (V1-06) |
 | Hands-free quiz session from start to summary | — | ❌ |
 
-7 of 9 are ✅: the hands-free journey has no test, and the unknown-address page waits for V1-06.
+6 of 9 are ✅: the hands-free journey has no test, first launch still starts signed in, and the unknown-address page waits for V1-06.
 
 ### Critical journeys (Device E2E, 2–3, lot 4)
 
