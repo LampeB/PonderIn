@@ -93,7 +93,12 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    sur fichier (`relaunchFlowApp`, avec les préférences enregistrées). Fait le
    3 décembre : tout est vérifié sauf LIFE-05, enregistré en défaut connu. Sans
    réseau, la série affichée tombe à 0, car elle ne vient que du profil
-   serveur ; la correction relève de V1-03 et V1-04 (identité locale).
+   serveur ; la correction relève de V1-03 et V1-04 (identité locale). La
+   relance est une fermeture propre : un arrêt brutal (LIFE-10 à LIFE-12)
+   demandera une autre variante. Dette : le test retrouve le menu d'une carte
+   de liste par le nom d'une classe privée, ferme le choix de langue par un
+   clic à des coordonnées fixes et lit des textes traduits ; des `WidgetKeys`
+   les remplaceront dans une PR qui peut toucher `lib/`.
 2. **Mains libres de bout en bout** : HF-01, HF-22, puis HF-02, HF-05 et HF-06
    dans le parcours complet, avec le simulateur de reconnaissance et une voix
    simulée. HOME-05 et HOME-06 (démarrer dans le mode choisi) suivent.

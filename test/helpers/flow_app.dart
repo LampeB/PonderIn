@@ -1,5 +1,6 @@
 // Shared launcher for the Flow layer (test/flows/): the real PonderinApp on
-// the host, with an in-memory Drift database and no network. Supabase is
+// the host, with an in-memory Drift database (or a database file, when a test
+// relaunches the app with relaunchFlowApp) and no network. Supabase is
 // initialised against a local fake HTTP client and a restored local session,
 // because the current app still routes on a signed-in account (V1-03/V1-04
 // will replace that with a local identity).
@@ -284,8 +285,10 @@ Future<FlowApp> launchFlowApp(
   return FlowApp(db, reminders, audio, databaseFile: databaseFile);
 }
 
-/// Closes [app] as the OS would kill it, then launches the app again on the
-/// same database file and the same saved preferences.
+/// Closes [app] cleanly (widgets unmounted, database closed), then launches
+/// the app again on the same database file and the same saved preferences.
+/// It does not simulate a kill by the OS, which runs no dispose and no close:
+/// a write made while closing would survive here and be lost on a phone.
 /// [profile] and [network] apply to the new launch.
 Future<FlowApp> relaunchFlowApp(
   WidgetTester tester,

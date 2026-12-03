@@ -1,6 +1,6 @@
 // Layer F — Relaunch: what the learner made and studied is still there after
 // the app is closed and opened again on the same database file and the same
-// saved preferences, as when the OS kills the app.
+// saved preferences. The close is clean: a kill by the OS is not simulated.
 import 'dart:async';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;

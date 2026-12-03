@@ -331,8 +331,8 @@ scheduler are recording fakes.
   lists menu; a damaged file is refused and adds nothing
 - `settings_flow_test.dart`: the theme and the app language change the whole
   app from the settings
-- `relaunch_flow_test.dart`: the app is closed and opened again on the same
-  database file and saved preferences; a new list, its words, a finished
+- `relaunch_flow_test.dart`: the app is closed cleanly (not killed) and
+  opened again on the same database file and saved preferences; a new list, its words, a finished
   session and its review dates are back; starter lists are not seeded again,
   an edited starter word and a deleted starter list stay so; the chosen app
   language is kept; a streak shows 0 after a relaunch without network (known
