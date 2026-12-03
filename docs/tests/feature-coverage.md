@@ -20,6 +20,7 @@
 > V1 implementation ticket that replaces the behaviour. One exception: every
 > Flow test restores a signed-in session until V1-03/V1-04 (moved to the app
 > without account by V1-18); this is counted once, on the first-launch rows.
+> Other widget or unit tests that rely on a restored session follow the rule.
 >
 > **Layers:** U unit · W widget · D data · F flow · E device E2E · G golden ·
 > SU/SF/SD/SL/SC backend (see §1.3 of the guide). The Patrol suites (E) are
@@ -29,10 +30,10 @@
 
 | Measure | Value |
 |---|---|
-| V1 behaviours testable in CI (📵 and 🚧 excluded) | **49** |
-| ✅ verified | **32 (65 %)** |
-| ⚠️ partly verified, or an open V1 defect | **16** |
-| ❌ gap | **1** |
+| V1 behaviours testable in CI (📵 and 🚧 excluded) | **50** |
+| ✅ verified | **31 (62 %)** |
+| ⚠️ partly verified, or an open V1 defect | **17** |
+| ❌ gap | **2** |
 | V1 device-only (📵), checked at release | 3, plus the device part of 3 ✅ rows |
 | V1 not built yet (🚧) | 7 |
 
@@ -115,7 +116,7 @@ changes the behaviour first.
 |---|---|---|---|---|
 | Daily reminder and streak warning scheduling rules | V1 | U | `unit/notifications/notification_schedule_test`, `unit/notifications/authenticated_reminders_policy_test` | ✅ |
 | Settings screen: toggles, time, cancel and reschedule | V1 | W + F | `widget/screens/notification_settings_screen_test`, `flows/reminder_flow_test` | ✅ |
-| Reminders restored at startup from saved preferences | V1 | W | `widget/screens/authenticated_reminders_test` | ✅ |
+| Reminders restored at startup from saved preferences | V1 | W | `widget/screens/authenticated_reminders_test` | ⚠️ tested on a signed-in account; V1-04 moves reminders to the local model |
 | “Test notification” button | V1 | W | `widget/screens/notification_settings_screen_test` | ⚠️ records defect M11 (V1-14) |
 | Android 13 permission and exact-alarm refusal | V1 | W | `widget/screens/notification_settings_screen_test` | ⚠️ records defect M12 (V1-14) |
 | Actual notification delivery | V1 | — | — | 📵 native plugin |
@@ -148,7 +149,8 @@ avec reprogrammation au changement de langue.
 |---|---|---|---|---|
 | JSON export and import round trip | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ✅ |
 | A damaged file is refused and adds nothing | V1 | D + F | `integration/share_import_test`, `flows/import_list_flow_test` | ⚠️ malformed tags are accepted and leave an unreadable list (M04), and the message is raw English (V1-10) |
-| Share sheet and file picker | V1 | — | — | 📵 plugins |
+| File picker errors (cancel, no_activity, already_active) are handled | V1 | W | — | ❌ the picker call is outside the error handling (M17, V1-10) |
+| Share sheet and file picker themselves | V1 | — | — | 📵 plugins |
 | Import through a share link (`vocabkr://import`) | V2 | W | `widget/screens/import_from_link_screen_test`, `unit/incoming_link_dispatcher_test` | ✅ (OS intent routing 📵) |
 
 ### 8. Settings
@@ -230,7 +232,11 @@ of the backend is used by V1; it serves V2 and V3.
 
 “Accepted” means a request with a valid credential passes authentication and
 reaches the (fake) provider. “Refused” means a request without a valid
-credential is refused (401/403).
+credential is refused (401/403). The Supabase gateway also checks the JWT for
+every function except `seed-audio-publish` (deployed with `verify_jwt = false`);
+that gateway check is not tested here. The provider gate's refusal without a
+token is covered once, in B1 (`provider_gate_test.ts`), not function by
+function.
 
 | Function | Role | Tests | Accepted | Refused | Status |
 |---|---|---|---|---|---|
@@ -238,8 +244,8 @@ credential is refused (401/403).
 | `elevenlabs-proxy` | retired endpoint, answers 410 | — | — | — | ❌ |
 | `elevenlabs-stt-proxy` | remote speech recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
 | `generate-grammar-exercises` | AI grammar exercises | `_shared/grammar_exercises_provider_test.ts`, `_shared/anthropic_redirect_test.ts` | ✅ | ❌ | ⚠️ |
-| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ✅ | ✅ |
-| `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts` (redirect refusal and inherited-language 400) | ⚠️ | ❌ | ⚠️ |
+| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ✅ (authorization decision; the handler's refusal path is not exercised) | ✅ |
+| `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts` (redirect refusal and inherited-language 400) | ✅ | ❌ | ⚠️ |
 | `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts` | ✅ | ❌ | ⚠️ |
 
 Shared logic (B1): `request_limits_test.ts`, `provider_gate_test.ts`,
@@ -274,7 +280,7 @@ builds it from this list.
 | `subscriptions` | V3 | 1 | ⚠️ matrix to check |
 | `provider_quota_buckets` | provider quotas | 1 | ⚠️ matrix to check |
 | `provider_speech_leases` | remote speech | 1 | ⚠️ matrix to check |
-| `e2e_private.accounts` (E2E accounts and isolation) | Patrol | 3 | ⚠️ matrix to check |
+| `e2e_private.accounts` (E2E accounts and isolation) | Patrol | 2 | ⚠️ matrix to check |
 | `storage.objects`, audio bucket (policies of migrations 007, 012, 025, 027) | seed and private audio (dedicated suites: `audio_storage_*.sql`) | 9 | ⚠️ matrix to check |
 
 ### 17. SQL functions and migrations (list B3)
@@ -316,12 +322,17 @@ leaves only on purpose, said in the PR.
 | Locked grammar lesson → vocabulary → lesson and drill | `grammar_lesson_flow_test` | ✅ |
 | Daily reminder moved, turned off, allowed | `reminder_flow_test` | ✅ |
 | New list, two typed words, studied at once | `own_list_flow_test` | ✅ |
-| List file exported then imported; damaged file refused | `import_list_flow_test` | ✅ |
+| List file exported then imported; damaged file refused | `import_list_flow_test` | ⚠️ asserts the raw English message; malformed tags accepted (M04, V1-10) |
 | Theme and app language | `settings_flow_test` | ✅ |
 | Unknown address shows a page (the signed-out case is V2) | `navigation_flow_test` | ⚠️ raw English text (V1-06) |
 | Hands-free quiz session from start to summary | — | ❌ |
 
-6 of 9 are ✅: the hands-free journey has no test, first launch still starts signed in, and the unknown-address page waits for V1-06.
+5 of 9 are ✅: the hands-free journey has no test, first launch still starts
+signed in, and the import and unknown-address journeys assert texts that V1-10
+and V1-06 change. A journey is ⚠️ only when its Flow test asserts a behaviour
+an open V1 ticket changes; the quiz history, reminder and own-list flows do
+not assert the mastered count (V1-13), the Android 13 refusal (V1-14) or a
+false positive (V1-09).
 
 ### Critical journeys (Device E2E, 2–3, lot 4)
 
