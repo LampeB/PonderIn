@@ -34,10 +34,11 @@ delivers the missing layers and measurements one PR at a time.
 - **Bottom layers are measured in lines covered, per folder of code**, not per
   folder of tests: a Widget test also runs domain code. App: `lib/domain` +
   `lib/core` (U), `lib/presentation` (W), `lib/data` (D). Backend:
-  `supabase/functions/_shared/` (B1), the entry code of each function listed in
-  `supabase/functions/deployable-functions.json` (B2: its `handler.ts`, or its
-  `index.ts` when it has no `handler.ts`, as `vocab-assistant` today), the
-  statements of SQL functions (B3).
+  `supabase/functions/_shared/` (B1), all the files of each function's own
+  folder for the functions listed in
+  `supabase/functions/deployable-functions.json` (B2: `index.ts`, `handler.ts`
+  and helpers such as `seed-audio-publish/authorization.ts`), the statements of
+  SQL functions (B3).
 - **Top layers are measured as lists, targeted at 100 %.** A journey, a
   screen, a table or an Edge function either has its test or it does not. The
   list lives in this documentation. While a list is incomplete, its CI floor is
@@ -53,13 +54,15 @@ delivers the missing layers and measurements one PR at a time.
   `supabase/functions/_shared/provider_gate.ts` (server security and provider
   cost). The final list comes with the behaviour inventory (plan lot P2).
   This floor stays at 95 % even when a file reaches 100 %.
-- **Line floors only go up.** For line targets only, a layer below its target
-  gets a floor of *measured − 0.5 point*, raised by each lot until it reaches
-  the target; from then on the floor equals the target. *To measure* means CI
+- **Line floors only go up.** For line targets only, except critical files
+  (fixed 95 % floor), a layer below its target gets a floor of *measured − 0.5
+  point*, raised by each lot until it reaches the target; a layer at or above
+  its target gets a floor equal to the target. *To measure* means CI
   does not report that number yet (plan lot P3).
 - **Today CI enforces only the global app floor** (90 %, below). The other
-  floors on this page are targets that lots P3, S1 and S2 of the plan put in
-  CI one at a time.
+  floors on this page are targets: lot P3 of the plan puts the line floors of
+  U, W, D, B1 and B2 in CI with the rule above, and lots S1 and S2 raise them
+  and add the backend lists.
 
 ### 1.2 App pyramid (Flutter)
 
@@ -86,7 +89,7 @@ offline Device E2E layer replaces them for V1.
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | Today |
 |---|---|---|---|---|---|---|---|
 | B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | tests run; coverage to measure |
-| B2 | **Edge function** (`SF`) | each function's entry code with fake providers (AI, audio): accepted and refused requests | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their entry code | 6/7: `vocab-assistant` is tested only on its redirect refusal (`anthropic_redirect_test.ts`); `elevenlabs-proxy` is a retired endpoint that answers 410 and has no test; coverage to measure |
+| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | 6/7: `vocab-assistant` is tested only on its redirect refusal (`anthropic_redirect_test.ts`); `elevenlabs-proxy` is a retired endpoint that answers 410 and has no test; coverage to measure |
 | B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 33 files at the root of `supabase/tests/` (29 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; list coverage to check |
 | B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
@@ -96,7 +99,7 @@ offline Device E2E layer replaces them for V1.
 
 | Target | CI floor |
 |---|---|
-| Each table has an *allowed* and a *refused* test for each operation (select, insert, update, delete) and each profile (anonymous, other user, owner, service role) | 100 % (list) |
+| Each (table, operation, profile) has a test of its expected outcome, allowed or refused. Operations: select, insert, update, delete. Profiles: anonymous, other user, owner, service role | 100 % (list) |
 | Each SQL function called by the app or by an Edge function has at least one test | 100 % (list) |
 | Statement coverage of the SQL functions, measured with the `plpgsql_check` profiler | 90 % |
 | Each migration is replayed from scratch, and the upgrade from the last production version is tested | 100 % (list) |
@@ -107,7 +110,7 @@ offline Device E2E layer replaces them for V1.
 |---|---|
 | Each account journey used by the app (sign-up, sign-in, expired token, sign-out) | 100 % (list) |
 | Each storage bucket, with an allowed and a refused access | 100 % (list) |
-| Each Edge function called through the real stack: accepted with a valid token, refused without one | 100 % (7/7) |
+| Each Edge function called through the real stack with its expected outcome: accepted with the right credential (user token, or service key for `seed-audio-publish`) and refused without it; 410 for `elevenlabs-proxy`, a retired endpoint | 100 % (7/7) |
 | The most sensitive B3 rules (another user's data) replayed through the real API | 100 % (list) |
 
 B4 and B5 are list targets only: the code they run is already counted in B3 and
@@ -115,7 +118,8 @@ in the app coverage.
 
 B1 and B2 tests share `supabase/functions/_shared/`. Each Deno test file states
 its layer on its first line (`// Layer SU — …` or `// Layer SF — …`), like the
-app tests; lot P3 uses that line to measure each layer, and adds it to the
+app tests. This line only classifies tests (for the behaviour inventory and
+reviews); coverage stays measured per folder of code. Lot P3 adds it to the
 existing files.
 
 ### 1.4 Rules

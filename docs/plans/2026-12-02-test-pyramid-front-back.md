@@ -41,10 +41,10 @@ fusion du précédent. Les étages, objectifs et planchers font foi dans
 |---|---|---|
 | **P1 — Pyramides dans la doc** | `writing-tests.md` §1, `docs/tests/README.md`, ce plan | Doc seule, CI verte |
 | **P2 — Inventaire des comportements** | Refaire `feature-coverage.md` feature par feature depuis le code et le plan V1 : chaque comportement marqué V1, V2 ou hors périmètre, avec l'étage le plus bas qui le prouve et le test qui le couvre. Ajouter le backend (fonctions Edge, règles par table). En sortent les listes à 100 %, la liste des fichiers critiques et le chiffre « % de comportements V1 testés » | Doc seule |
-| **P3 — Mesure par étage en CI** | La CI affiche la couverture par dossier de l'app, la couverture Deno et le % de comportements V1 testés, sans bloquer. Planchers posés à « mesure − 0,5 » | CI verte, chiffres dans le résumé |
-| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; ligne `// Layer SU|SF` dans les tests Deno ; plancher Deno | 7/7 fonctions testées, 90 % de leur code d'entrée |
+| **P3 — Mesure par étage en CI** | La CI affiche la couverture par dossier de l'app (U, W, D), la couverture Deno (B1, B2) et le % de comportements V1 testés. Elle bloque sur les planchers de ces lignes, posés selon writing-tests.md §1.1 : « mesure − 0,5 » sous la cible, la cible sinon. Ligne `// Layer SU|SF` ajoutée aux tests Deno existants | CI verte, chiffres dans le résumé |
+| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; planchers B1 et B2 remontés ; liste B2 à 7/7 | 7/7 fonctions testées, 90 % de leur code |
 | **4 — E2E Android hors ligne** | Lot 4 du plan précédent | Nightly vert 3 nuits de suite |
-| **5a — Golden : socle** | Lot 5 du plan précédent : polices, tailles et thèmes, workflow de mise à jour, 5 écrans clés en clair et sombre | Nightly vert |
+| **5a — Golden : socle** | Lot 5 du plan précédent : polices, tailles et thèmes, workflow de mise à jour, ses 5 captures (accueil, quiz en cartes clair et sombre, résultat, Niveau 0) | Nightly vert |
 | **5b — Golden : parcours complets** | Tous les écrans des parcours V1, 3 tailles, clair et sombre | Nightly vert |
 | **S2 — Supabase local et contrat** | `supabase start` en CI, objectifs B4, tests de contrat B5 des datasources Dart, couverture SQL (`plpgsql_check`) | CI verte |
 | **iOS — E2E iOS** | Mêmes parcours hors ligne sur simulateur, chaque semaine | Un run vert |
