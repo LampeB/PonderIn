@@ -21,7 +21,7 @@ Today CI enforces only the global app floor.
 
 | # | Layer | Folder | CI | Target |
 |---|---|---|---|---|
-| 1 | Unit (`U`) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` |
+| 1 | Unit (`U`) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core`, 90 % of `lib/services` |
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
@@ -36,7 +36,7 @@ Global floor for layers 1–4: 90 % of lines without generated code.
 |---|---|---|---|---|
 | B1 | Server unit (`SU`) | `supabase/functions/_shared/*_test.ts` | every PR | 90 % of `_shared/` |
 | B2 | Edge function (`SF`) | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of their own code |
-| B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of SQL statements |
+| B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of SQL function statements |
 | B4 | Local Supabase (`SL`) — planned | to create | backend PRs + nightly | auth journeys, storage, Edge functions, sensitive rules |
 | B5 | Contract (`SC`) — planned | to create | backend PRs + nightly | every remote datasource method |
 | B6 | Backend E2E (`SE`) | `patrol_test/` (Supabase suites) | V2 | deferred to V2 |

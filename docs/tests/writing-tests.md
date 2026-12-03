@@ -33,7 +33,10 @@ delivers the missing layers and measurements one PR at a time.
   **90 %** (layers U, W, D and F together, see *Coverage floor* below).
 - **Bottom layers are measured in lines covered, per folder of code**, not per
   folder of tests: a Widget test also runs domain code. App: `lib/domain` +
-  `lib/core` (U), `lib/presentation` (W), `lib/data` (D). Backend:
+  `lib/core` (U, 95 %), `lib/services` (U, 90 %: audio, speech, quiz
+  orchestration, notifications, purchases), `lib/presentation` (W),
+  `lib/data` (D). `lib/app.dart` and `lib/main.dart` (startup and routing,
+  proven by Flow tests) count only in the global floor. Backend:
   `supabase/functions/_shared/` (B1), all the files of each function's own
   folder for the functions listed in
   `supabase/functions/deployable-functions.json` (B2: `index.ts`, `handler.ts`
@@ -44,8 +47,8 @@ delivers the missing layers and measurements one PR at a time.
   list lives in this documentation. While a list is incomplete, its CI floor is
   *no item leaves*: an item that has its test keeps it. Once the list is
   complete, the floor is **100 %**, because any lower floor would let one item
-  drop out silently. Example: B2 is at 6/7 today, so the six tested functions
-  keep their tests; after lot S1 the floor becomes 7/7.
+  drop out silently. Example: B2 is at 1/7 today, so `seed-audio-publish`
+  keeps its accepted and refused tests; after lot S1 the floor becomes 7/7.
 - **Critical files: target 100 %, CI floor 95 % per file.** A short list of
   files whose every line matters, checked file by file. Candidates:
   `lib/core/utils/fsrs_algorithm.dart` (review scheduling),
@@ -68,7 +71,7 @@ delivers the missing layers and measurements one PR at a time.
 
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | CI floor today |
 |---|---|---|---|---|---|---|---|
-| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines | global floor only; per-folder to measure |
+| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines; 90 % of `lib/services` lines | global floor only; per-folder to measure |
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only; per-folder to measure |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | the journeys in [the tests README](README.md#testflows--flow-layer-15-tests) keep their test |
@@ -89,7 +92,7 @@ offline Device E2E layer replaces them for V1.
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | Today |
 |---|---|---|---|---|---|---|---|
 | B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | tests run; coverage to measure |
-| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | 6/7: `vocab-assistant` is tested only on its redirect refusal (`anthropic_redirect_test.ts`); `elevenlabs-proxy` is a retired endpoint that answers 410 and has no test; coverage to measure |
+| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | 6/7 are touched by a test, but only `seed-audio-publish` (1/7) meets the criterion: the other tests always send a token and never check the refusal without one. `vocab-assistant` is tested only on its redirect refusal (`anthropic_redirect_test.ts`); `elevenlabs-proxy` is a retired endpoint that answers 410 and has no test; coverage to measure |
 | B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 33 files at the root of `supabase/tests/` (29 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; list coverage to check |
 | B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
