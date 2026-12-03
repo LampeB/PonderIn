@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 2 décembre 2026**
+**Mis à jour : 3 décembre 2026**
 
 ## Direction de livraison retenue
 

@@ -32,7 +32,8 @@ rejects it; a test must prove each case at the function's own handler.
   refusals are proved at its handler like the others.
 - `handler_refusals_test.ts` proves both refusals (no token, and a token
   rejected by Auth) at each handler, with no call past Auth;
-  `entrypoints_test.ts` proves that each `index.ts` serves its own handler.
+  `entrypoints_test.ts` proves that each `index.ts` registers exactly one
+  handler, which answers the method check (405, or 410 for the retired one).
 
 | Function | Role | Tests | Accepted | Refused | Status |
 |---|---|---|---|---|---|

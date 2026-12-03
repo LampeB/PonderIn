@@ -22,7 +22,7 @@ Deno.test("every deployable function has its entry point under test", () => {
 });
 
 for (const name of functions) {
-  Deno.test(`${name}/index.ts serves its handler`, async () => {
+  Deno.test(`${name}/index.ts registers one handler`, async () => {
     const realServe = Deno.serve;
     const served: Array<(request: Request) => Response | Promise<Response>> =
       [];
