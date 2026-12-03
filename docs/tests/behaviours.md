@@ -84,15 +84,15 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| LIFE-01 | Une liste créée → fermer et rouvrir l'app → la liste est là | E | ❌ |  |
-| LIFE-02 | Des mots ajoutés → rouvrir → les mots sont là | E | ❌ |  |
-| LIFE-03 | Une session terminée → rouvrir → elle est dans l'historique | E | ❌ |  |
-| LIFE-04 | Des cartes notées → rouvrir → mêmes dates de révision | E | ❌ |  |
-| LIFE-05 | Une série de N jours → rouvrir le même jour → série de N | E | ❌ |  |
+| LIFE-01 | Une liste créée → fermer et rouvrir l'app → la liste est là | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
+| LIFE-02 | Des mots ajoutés → rouvrir → les mots sont là | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
+| LIFE-03 | Une session terminée → rouvrir → elle est dans l'historique | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
+| LIFE-04 | Des cartes notées → rouvrir → mêmes dates de révision | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
+| LIFE-05 | Une série de N jours → rouvrir le même jour → série de N | E | 🐞 (sans réseau, la série affichée tombe à 0 : elle ne vient que du profil serveur ; V1-03 et V1-04) | `flows/relaunch_flow#a 4-day streak shows 0 after a relaunch without network` |
 | LIFE-06 | Thème, langue, audio, rappels, direction choisis → rouvrir → mêmes choix | M | 🟡 (réglages relus au build, pas une vraie relance) | `unit/settings/settings_provider#loads the saved theme on build`<br>`unit/settings/settings_provider#loads saved values on build`<br>`unit/providers/default_pair_provider#migrates a complete legacy` |
-| LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | 🟡 (même base rouverte dans le test, pas une vraie relance) | `integration/seed_starter_lists#seeding is once-ever per pair` |
-| LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | ❌ (le test cité relançait le seed sans modifier de mot : il ne prouvait rien du résultat) | |
-| LIFE-09 | Une liste de départ supprimée → rouvrir → elle ne revient pas | E | 🟡 (même base rouverte dans le test, pas une vraie relance) | `integration/seed_starter_lists#deleting everything later does NOT re-seed` |
+| LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
+| LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
+| LIFE-09 | Une liste de départ supprimée → rouvrir → elle ne revient pas | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
 | LIFE-10 | 3 cartes notées sur 10 → l'app est tuée → les 3 notes sont gardées (V1-08) | E | 🟡 (relecture SQLite, pas d’app tuée) | `integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
 | LIFE-11 | Session interrompue → rouvrir → elle n'apparaît pas comme une session terminée | M | ❌ |  |
 | LIFE-12 | Import en cours → l'app est tuée → aucune liste à moitié créée | E | ❌ |  |
@@ -433,7 +433,7 @@ mesureront sur la logique cœur.
 | SETG-02 | Thème système → choisir → suit le téléphone | F | ✅ | `flows/settings_flow#the dark theme and the English language` |
 | SETG-03 | Langue anglaise → choisir → toute l'interface en anglais | E | 🟡 (un seul libellé vérifié) | `flows/settings_flow#the dark theme and the English language` |
 | SETG-04 | Langue coréenne → choisir → toute l'interface en coréen | E | ❌ |  |
-| SETG-05 | Langue choisie → relancer → langue gardée | E | ❌ |  |
+| SETG-05 | Langue choisie → relancer → langue gardée | E | ✅ | `flows/relaunch_flow#the app language chosen in the settings is kept after a` |
 | SETG-06 | Vitesse de lecture lente → lire un mot → lu plus lentement | M | 🟡 (vitesse enregistrée ; la lecture plus lente n’est pas vérifiée) | `widget/screens/settings_screen#selecting the fast speech option persists rate 1.1` |
 | SETG-07 | Tonalité → lire un mot → tonalité appliquée | F | 🟡 (tonalité enregistrée ; son application n’est pas vérifiée) | `unit/settings/settings_provider#setPitch updates + persists` |
 | SETG-08 | Tolérance vocale → répondre → tolérance appliquée | M | ❌ |  |
