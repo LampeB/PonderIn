@@ -65,8 +65,11 @@ of `profiles` apart, two kinds of `storage.objects` rows, the private tables
 and the `vocabulary_private.current_vocab_audio_objects` view) × select, insert,
 update, delete × anonymous, other user, owner, service role. It fails when an
 outcome changes, when a statement errors for another reason than a refusal
-(SQLSTATE 42501 or no row reached), and when a table or view outside the
-system schemas and `auth` is missing from it. A friend's access (lists shared
+(SQLSTATE 42501 or no row reached), when a target has no fixture row (so a
+refusal is never an empty table), and when a table or view outside the
+system schemas and `auth` is missing from it. It runs on the database built
+from `000` and on the three upgraded databases (from `012`, `015` and `017`);
+a database that once received the archived `001` to `003` is not covered. A friend's access (lists shared
 with friends, the challenged side of a challenge) stays with
 `friendship_consent.sql` and `challenge_list_boundaries.sql`.
 The file is the reference for each cell; `storage.buckets` belongs to Supabase
@@ -118,14 +121,17 @@ the current outcome; the fix changes the cell):
   scenarios from older states (fixtures `90a8298` and `017`).
   `tool/test_backend_lists.py` fails CI if a file there is not replayed, or
   replayed twice. ✅ The first drafts `001_initial_schema`,
-  `002_social_tables` and `003_fix_schema`, replaced by `000` and never applied
-  (`001` fails on an empty database), moved to
+  `002_social_tables` and `003_fix_schema` (`001` fails on an empty
+  database) moved to
   [`supabase/archive/migrations/`](../../supabase/archive/migrations/README.md)
-  in lot S2a.
+  in lot S2a: `000` replaces them for every new database and for CI. Whether
+  an existing database received them is unknown; its README says what to
+  check before reactivating one.
 - **SQL functions:** 49 distinct functions (several are redefined by later
-  migrations). Every function called by the app or an Edge function is named
-  by at least one test file (fixtures excluded); `tool/test_backend_lists.py`
-  checks it on every PR, E2E tools included. ✅ Functions not named by any
+  migrations). Every function called by the app or an Edge function is called
+  (`name(`, outside a comment) by at least one test file that CI runs
+  (fixtures excluded); `tool/test_backend_lists.py` checks it on every PR, E2E
+  tools included, and fails on an `.rpc(` call whose name it cannot read. ✅ Functions not named by any
   test, 16 (the triggers among them now run in the access matrix):
   - triggers and guards: `handle_new_user` (sign-up), `bind_vocabulary_owner`
     (binds a row to its owner), `guard_vocabulary_child_tombstone`,

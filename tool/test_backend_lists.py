@@ -3,8 +3,8 @@
 - Every file of supabase/migrations/ is replayed by the PostgreSQL step of
   .github/workflows/pr-validation.yml, exactly once.
 - Every SQL function that the app, an Edge function or an E2E tool calls is
-  named by at least one test file that CI runs (fixtures and the bootstrap
-  excluded).
+  called (`name(`, outside a comment) by at least one test file that CI runs
+  (fixtures and the bootstrap excluded).
 - Every file at the root of supabase/tests/ runs in CI.
 """
 import re
@@ -31,6 +31,8 @@ def replayed_migrations():
 # `.rpc('name'` and `.rpc<T>('name'` in Dart, `rpc/name` in REST calls.
 RPC_CALL = re.compile(r"""\.rpc(?:<[^()'";]*>)?\(\s*['"]([a-z_0-9$]+)""")
 RPC_PATH = re.compile(r'rpc/([a-z_0-9]+)')
+# Every `.rpc(` call, literal name or not: a name the scan cannot read fails.
+ANY_RPC_CALL = re.compile(r'\.rpc(?:<[^()\'";]*>)?\(')
 # Names built at run time, with every value they take.
 INTERPOLATED = {
     # lib/data/datasources/remote/vocabulary_remote_datasource.dart, _fetchChanged
@@ -40,6 +42,8 @@ INTERPOLATED = {
 
 
 def rpc_names(text):
+    if len(ANY_RPC_CALL.findall(text)) != len(RPC_CALL.findall(text)):
+        raise AssertionError('an .rpc( call without a literal function name')
     names = []
     for name in RPC_CALL.findall(text) + RPC_PATH.findall(text):
         if '$' in name and name not in INTERPOLATED:
@@ -66,11 +70,19 @@ def called_sql_functions():
 
 def ci_test_files():
     """The files of supabase/tests/ that the CI workflow runs."""
-    text = workflow_text()
-    run = set(re.findall(r'supabase/tests/([a-z0-9_]+\.(?:sql|sh|py))', text))
-    for loop in re.findall(r'for test in ([^;]+); do', text):
+    text = '\n'.join(line for line in workflow_text().splitlines()
+                     if not line.lstrip().startswith('#'))
+    run = set(re.findall(
+        r'(?:psql\b[^\n]*-f|bash|python3) "?supabase/tests/([a-z0-9_]+\.(?:sql|sh|py))',
+        text))
+    for loop in re.findall(r'for (?:test|suite) in ([^;]+); do', text):
         run.update(f'{name}.sql' for name in loop.split())
     return run
+
+
+def without_comments(text):
+    """SQL, shell and Python test text without its comments."""
+    return re.sub(r'(--|#)[^\n]*', '', text)
 
 
 class BackendListsTest(unittest.TestCase):
@@ -93,6 +105,10 @@ class BackendListsTest(unittest.TestCase):
         """), ['plain', 'typed', 'nested', 'rest_call'])
         with self.assertRaises(AssertionError):
             rpc_names("_client.rpc<void>('pull_$other')")
+        with self.assertRaises(AssertionError):
+            rpc_names('_client.rpc(kFunctionName)')
+        self.assertNotRegex(without_comments('-- calls my_fn(1)\n# my_fn(2)'),
+                            r'\bmy_fn\s*\(')
         called = called_sql_functions()
         for name in ('record_study_day', 'send_friend_request',
                      'vocabulary_purge_ack', 'vocabulary_pull_changed_lists',
@@ -102,11 +118,11 @@ class BackendListsTest(unittest.TestCase):
     def test_every_called_sql_function_has_a_test(self):
         called = called_sql_functions()
         # Only files that CI runs count, and not the bootstrap.
-        tests = ' '.join((TESTS / name).read_text(encoding='utf-8')
+        tests = ' '.join(without_comments((TESTS / name).read_text(encoding='utf-8'))
                          for name in sorted(ci_test_files())
                          if name != 'security_bootstrap.sql')
         missing = {name: sorted(callers) for name, callers in called.items()
-                   if not re.search(rf'\b{name}\b', tests)}
+                   if not re.search(rf'\b{name}\s*\(', tests)}
         self.assertEqual(missing, {}, 'SQL functions called without a test')
 
     def test_every_test_file_runs_in_ci(self):

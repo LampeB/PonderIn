@@ -154,6 +154,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/review_event_privileges.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/e2e_isolation.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/friendship_consent.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/access_matrix.sql
 
           # Byte-for-byte snapshots of the installed 012 and 015 from 90a8298.
           for historical in 012 015; do
@@ -179,7 +180,7 @@ jobs:
             if [[ "$historical" == 012 ]]; then
               psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_audio_legacy_012_assert.sql
             fi
-            for suite in audio_storage_write_boundaries review_event_privileges e2e_isolation; do
+            for suite in audio_storage_write_boundaries review_event_privileges e2e_isolation access_matrix; do
               psql -v ON_ERROR_STOP=1 -f "supabase/tests/${suite}.sql"
             done
           done

@@ -67,6 +67,17 @@ INSERT INTO storage.objects(id,bucket_id,name,version) VALUES
  ('a0000000-0000-4000-8000-0000000000d2','vocab-audio','seed/v1/fr/matrix.mp3','v1');
 INSERT INTO public.published_audio_assets(path,storage_id,storage_version) VALUES
  ('seed/v1/fr/matrix.mp3','a0000000-0000-4000-8000-0000000000d2','v1');
+-- One row in each private table, so that a refused read or write there is a
+-- real refusal and not an empty table (checked below).
+INSERT INTO e2e_private.accounts(user_id,username) VALUES
+ ('a0000000-0000-4000-8000-000000000001','matrix_owner');
+INSERT INTO study_private.streak_ranges(user_id,first_day,last_day) VALUES
+ ('a0000000-0000-4000-8000-000000000001','2026-01-01','2026-01-02');
+INSERT INTO vocabulary_private.applied_writes(owner_id,relation,row_key,writer,sequence) VALUES
+ ('a0000000-0000-4000-8000-000000000001','vocabulary_lists','a0000000-0000-4000-8000-000000000011',
+  'a0000000-0000-4000-8000-0000000000e1',1);
+INSERT INTO vocabulary_private.seed_audio_upload_receipts(path,token) VALUES
+ ('seed/v1/fr/matrix.mp3','a0000000-0000-4000-8000-0000000000e2');
 
 -- One row per target: the statement of each operation. The key of each
 -- statement names user O's row; each insert names a new row of user N.
@@ -214,6 +225,20 @@ BEGIN
   END IF;
 END $$;
 
+-- Every select statement reaches a row as the table owner, so no refused
+-- cell can come from an empty table or a missing fixture row.
+DO $$
+DECLARE t record; found bigint; empty text;
+BEGIN
+  FOR t IN SELECT * FROM matrix_target ORDER BY target LOOP
+    EXECUTE format('SELECT count(*) FROM (%s) s', t.op_select) INTO found;
+    IF found = 0 THEN empty := concat_ws(', ', empty, t.target); END IF;
+  END LOOP;
+  IF empty IS NOT NULL THEN
+    RAISE EXCEPTION 'Access matrix targets without a fixture row: %', empty;
+  END IF;
+END $$;
+
 -- Expected outcome of each (target, operation): profiles in the order
 -- anon, other, owner, service; A = allowed, R = refused.
 CREATE TEMP TABLE matrix_expected(target text, op text, outcomes text,
@@ -328,9 +353,9 @@ INSERT INTO matrix_expected VALUES
  ('vocabulary_private.vocabulary_identities','update','RRRR'),
  ('vocabulary_private.vocabulary_identities','delete','RRRR');
 
+-- Filled after each attempt is rolled back, so as the table owner again.
 CREATE TEMP TABLE matrix_actual(target text, op text, profile text,
   outcome text);
-GRANT INSERT ON matrix_actual TO anon, authenticated, service_role;
 
 DO $$
 DECLARE
