@@ -1,27 +1,8 @@
+// Layer SF — the AI functions never resend their provider request to a redirect.
 import { handleGrammarExercises } from "../generate-grammar-exercises/handler.ts";
+import { handleVocabAssistant } from "../vocab-assistant/handler.ts";
 import { redirectFixture } from "./redirect_fixture.ts";
 
-type Handler = (request: Request) => Response | Promise<Response>;
-async function loadVocabAssistant(): Promise<Handler> {
-  // Capture the production entrypoint without opening an HTTP listener.
-  const serve = Object.getOwnPropertyDescriptor(Deno, "serve")!;
-  let handler: Handler | undefined;
-  Object.defineProperty(Deno, "serve", {
-    configurable: true,
-    value: (registered: Handler) => {
-      handler = registered;
-    },
-  });
-  try {
-    await import("../vocab-assistant/index.ts");
-  } finally {
-    Object.defineProperty(Deno, "serve", serve);
-  }
-  if (!handler) throw new Error("Missing vocabulary assistant entrypoint");
-  return handler;
-}
-
-const handleVocabAssistant = await loadVocabAssistant();
 const request = (body: object) =>
   new Request("https://edge.invalid", {
     method: "POST",

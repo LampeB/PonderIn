@@ -1,3 +1,4 @@
+// Layer SF — generate-grammar-exercises with a fake AI provider.
 import { handleGrammarExercises } from "../generate-grammar-exercises/handler.ts";
 
 for (const apiKey of [undefined, "fixture-provider-key"]) {

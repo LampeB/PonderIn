@@ -54,7 +54,7 @@ class VocabAssistantDataSource {
   VocabAssistantDataSource(this._client);
   final SupabaseClient _client;
 
-  // Keep in sync with vocab-assistant/index.ts and _shared/request_limits.ts.
+  // Keep in sync with vocab-assistant/handler.ts and _shared/request_limits.ts.
   static const maxContextItems = 80;
   static const _maxFieldLength = 256;
   static const _maxBodyBytes = 32768;

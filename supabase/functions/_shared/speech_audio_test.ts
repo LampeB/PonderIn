@@ -1,3 +1,4 @@
+// Layer SU — shared speech audio decoding and request bounds.
 import { decodeSpeechAudio, readSpeechRequest } from "./speech_audio.ts";
 
 function assert(condition: unknown) {

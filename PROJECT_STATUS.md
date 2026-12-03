@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 2 décembre 2026**
+**Mis à jour : 3 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -161,11 +161,13 @@ un plancher CI de **90 %** sur ce chiffre.
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
 comptes »), avec un objectif par étage (aucun sous 90 %, listes visées à
-100 %). Ce sont des cibles : la CI n'applique aujourd'hui que le plancher
-global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, avec
-6 fonctions Edge sur 7 touchées par un test, mais aucune testée en accès
-accepté et refusé jusqu'à son handler. La couverture et les planchers backend par étage,
-Supabase local et les tests de contrat sont **planifiés, pas livrés** (les
+100 %). La CI applique le plancher global de 90 % de l'app et, depuis le
+lot S1 (3 décembre), les planchers Deno : B1 à 97,2 % et B2 à 94,7 % (plancher
+90 %, chaque fonction comprise), les 4 fichiers critiques serveur à 100 %
+(plancher 95 %) et la liste B2 à 7/7 : six fonctions Edge testées en accès
+accepté et refusé jusqu'à leur handler, le point retiré `elevenlabs-proxy` par
+son 410. Supabase local, les tests de contrat et
+la matrice B3 sont **planifiés, pas livrés** (lot S2 ; les
 planchers par dossier de l'app attendent la décision de Thomas dans le
 [plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
@@ -201,7 +203,7 @@ Patrol actuel est **`study-catalog-v5`**, après **029** : consentement vrai et
 politiques de contenu exactes, gardes Storage, portée complète des triggers et
 isolement effectif des événements privés. Les transports Edge refusent les
 redirections avec clés ou corps privés.
-Les **66 tests Edge et sept bundles gelés**, 46 tests Python du dépôt, dix
+Les **tests Edge (108 au lot S1) et sept bundles gelés**, 46 tests Python du dépôt, dix
 tests Python E2E et le test Node de refus des redirections passent localement.
 Les workflows et les politiques de chemins/documentation sont vérifiés.
 Aucun projet hébergé n'est activé ; le cluster jetable est arrêté.
