@@ -62,9 +62,12 @@ delivers the missing layers and measurements one PR at a time.
 - **Today CI enforces the global app floor** (90 %, below) and, since lot S1,
   the B1 and B2 line floors (90 %, each function included), the 95 % floor of
   the backend critical files and list B2 (7/7), with
-  `tool/check-deno-coverage.py`. The other floors on this page are targets;
-  lot S2 adds the other backend lists of the
-  [backend inventory](backend-inventory.md). The per-folder app floors wait
+  `tool/check-deno-coverage.py`. Since lot S2a it also enforces three B3
+  lists: the access matrix (`supabase/tests/access_matrix.sql`), the replay
+  of every migration and a test for every SQL function that the app, an Edge
+  function or an E2E tool calls (`tool/test_backend_lists.py`). The other
+  floors on this page are targets; the rest of lot S2 adds the other backend
+  lists of the [backend inventory](backend-inventory.md). The per-folder app floors wait
   for Thomas's decision on line floors in the
   [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md), whose
   [catalogue](behaviours.md) is the main measure of the app.
@@ -95,7 +98,7 @@ offline Device E2E layer replaces them for V1.
 |---|---|---|---|---|---|---|---|
 | B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | 97.2 % (floor 90 % in CI) |
 | B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | 7/7 (see the [backend inventory](backend-inventory.md#1-edge-functions-list-b2-target-77)); 94.7 %, each function at least 90.5 % (floor 90 % in CI) |
-| B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 33 files at the root of `supabase/tests/` (29 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; list coverage to check |
+| B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 34 files at the root of `supabase/tests/` (30 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; access matrix, migrations and called SQL functions at 100 % (lists checked in CI); statement coverage to measure |
 | B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
 | B6 | **Backend E2E** (`SE`) | a full journey with real accounts on a device | device/emulator | `patrol_test/` (Supabase suites) | V2 | deferred to V2 | paused |
