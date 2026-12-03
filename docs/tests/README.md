@@ -5,6 +5,9 @@ Single entry point for testing in this repository.
 - [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
 - [V1 behaviours](behaviours.md) — every V1 behaviour with its risk, status and
   the tests that prove it; checked in CI by `tool/check-behaviours.ps1`.
+- [Backend inventory](backend-inventory.md) — Edge functions, tables, SQL
+  functions and migrations with their tests (lists B2 and B3), and the
+  critical files of the app and the backend.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.
@@ -25,8 +28,8 @@ Today CI enforces only the global app floor.
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly planned | every critical journey |
-| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark |
+| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark (proposed; lot F starts with 5 captures) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 
