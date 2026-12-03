@@ -15,6 +15,8 @@
 > **Status:** ✅ verified at the stated layer · ⚠️ partly verified (what is
 > missing is stated) · ❌ gap (testable, not tested) · 📵 device-only by nature
 > (verified by hand at release) · 🚧 not built yet (test it with the feature).
+> An open V1 defect that changes a behaviour makes its row ⚠️, even when the
+> current behaviour is tested: the test must change with the fix.
 >
 > **Layers:** U unit · W widget · D data · F flow · E device E2E · G golden ·
 > SU/SF/SD/SL/SC backend (see §1.3 of the guide). The Patrol suites (E) are
@@ -24,15 +26,16 @@
 
 | Measure | Value |
 |---|---|
-| V1 behaviours testable in CI (📵 and 🚧 excluded) | **48** |
-| ✅ verified | **40 (83 %)** |
-| ⚠️ partly verified | **6** |
-| ❌ gap | **2** |
-| V1 device-only (📵), checked at release | 3, plus the device part of 2 ✅ rows |
-| V1 not built yet (🚧) | 1 |
+| V1 behaviours testable in CI (📵 and 🚧 excluded) | **49** |
+| ✅ verified | **36 (73 %)** |
+| ⚠️ partly verified, or an open V1 defect | **12** |
+| ❌ gap | **1** |
+| V1 device-only (📵), checked at release | 3, plus the device part of 3 ✅ rows |
+| V1 not built yet (🚧) | 3 |
 
-The share of V1 behaviours verified (83 %) is shown by CI from lot P3 without
-blocking. The ⚠️ and ❌ rows are the work list; most map to a V1 ticket that
+This document is the only place that holds these figures; other documents
+link here. The share of V1 behaviours verified is shown by CI from lot P3
+without blocking. The ⚠️ and ❌ rows are the work list; most map to a V1 ticket that
 changes the behaviour first.
 
 ## App (Flutter)
@@ -55,9 +58,10 @@ changes the behaviour first.
 | Delete a list (soft delete, no cascade) | V1 | D + W | `integration/vocabulary_list_test`, `widget/screens/lists_screen_test` | ✅ |
 | Add, edit and delete a word | V1 | D + W | `integration/concept_variant_test`, `widget/screens/list_detail_screen_test`, `flows/own_list_flow_test` | ✅ |
 | Word-count bookkeeping | V1 | D | `integration/concept_variant_test` | ✅ |
+| Library by keyboard (Tab then Enter opens a list) and readable “New list” button | V1 | W | `widget/screens/lists_screen_test` | ⚠️ defects to fix first: V1-11 (M09, M16) |
 | Adopt a starter list before editing it | V1 | W | `widget/screens/list_detail_starter_adoption_test`, `unit/list_creation_seeding_test` | ✅ |
 | Smart lists (due now, in progress) across lists | V1 | D + W | `integration/smart_lists_test`, `widget/screens/lists_screen_test` | ✅ |
-| Free quota: 3 lists and 50 words per list lead to the paywall | V3 | D + W | `integration/paywall_gate_test`, `widget/screens/list_detail_screen_test` | ✅ (V1 removes these caps: V1-05) |
+| Free quota: 3 lists and 50 words per list lead to the paywall | V3 | D + W | `integration/paywall_gate_test`, `widget/screens/list_detail_screen_test` | ✅ (V1 removes these caps: V1-06) |
 
 ### 3. Study
 
@@ -66,13 +70,16 @@ changes the behaviour first.
 | Session setup and free practice (what, direction, mode) | V1 | W | `widget/screens/start_session_screen_test`, `widget/screens/free_practice_sheet_test`, `widget/screens/localized_free_practice_test` | ✅ |
 | Plateau → daily path → due review → quiz | V1 | W | `widget/screens/v3_home_screen_test`, `widget/screens/daily_path_screen_test`, `widget/screens/parcours_screen_test`, `widget/screens/quiz_screen_test` | ✅ |
 | Session assembly (both directions, cap, padding, drop rule) | V1 | U + D | `unit/quiz/session_assembly_test`, `integration/quiz_load_cards_test`, `integration/quiz_elision_playability_test` | ✅ |
-| Flashcards: flip, self-grade, FSRS good/again saved once | V1 | W | `widget/screens/quiz_screen_test`, `flows/first_launch_flow_test` | ✅ |
-| Typing: verdicts, KO→FR, controls reachable with keyboard and large text | V1 | U + W | `unit/core/answer_validator_test`, `unit/answer_validator_test`, `widget/screens/quiz_screen_test`, `flows/own_list_flow_test` | ✅ (false positives to fix: V1-09) |
-| Answer validation (accents, typos, Korean particles, multi-word) | V1 | U | `unit/core/answer_validator_test`, `unit/answer_validator_test` | ✅ |
-| FSRS scheduling (states, intervals, lapses) | V1 | U | `unit/fsrs_algorithm_test`, `unit/quiz/fsrs_algorithm_test`, `unit/quiz/submit_answer_usecase_test` | ✅ (durable grading after a failure: V1-08) |
+| Flashcards: flip, self-grade, FSRS good/again saved once | V1 | W | `widget/screens/quiz_screen_test`, `flows/first_launch_flow_test` | ⚠️ a failed FSRS write is shown as saved (V1-08) |
+| Typing: verdicts, KO→FR, controls reachable with keyboard and large text | V1 | U + W | `unit/core/answer_validator_test`, `unit/answer_validator_test`, `widget/screens/quiz_screen_test`, `flows/own_list_flow_test` | ⚠️ answers that change meaning are accepted (V1-09) |
+| Answer validation (accents, typos, Korean particles, multi-word) | V1 | U | `unit/core/answer_validator_test`, `unit/answer_validator_test` | ⚠️ false positives to fix first (V1-09) |
+| FSRS scheduling (states, intervals, lapses) | V1 | U | `unit/fsrs_algorithm_test`, `unit/quiz/fsrs_algorithm_test`, `unit/quiz/submit_answer_usecase_test` | ⚠️ durable grading after a failure (V1-08) |
 | Hands-free quiz: turn machine, cues, auto-advance, retries | V1 | U + W | `unit/quiz_orchestration/voice_turn_machine_test`, `unit/quiz_orchestration/audio_director_test`, `unit/quiz/hf_cue_test`, `unit/quiz/audio_policy_test`, `widget/screens/quiz_screen_test` | ⚠️ no Flow test of a whole hands-free session; device E2E paused |
 | Phone and on-device Whisper recognition, race between engines | V1 | U | `unit/speech/*` (stt_race, phone/system/whisper engines, whisper pipeline, shared PCM capture) | ✅ logic · 📵 real microphone |
-| Whisper model downloaded only with the learner's consent | V1 | W | `unit/speech/verified_model_store_test` checks the download, not the consent | ❌ |
+| Whisper model downloaded only with the learner's consent, size shown | V1 | W | `unit/speech/verified_model_store_test` checks the download, not the consent | 🚧 not built: today race mode downloads the model (about 142 MB) without asking, `quiz_screen.dart` `ensureModel()` (V1-23) |
+| Hands-free works with the phone engine alone, without the Whisper model or network | V1 | W | `unit/speech/stt_race_test` covers the race logic | ⚠️ no test runs the mode without the model and without network (V1-23) |
+| Microphone refused, recognition or voice unavailable: clear message and fallback to typing | V1 | W | `widget/screens/quiz_screen_test` (failure message, safe retry after a refused permission) | 🚧 the fallback to typing is not built (V1-23) |
+| Speech language codes for the six directions, FR↔EN included | V1 | U | `unit/core/languages_test`, `unit/speech/phone_stt_engine_test` | ✅ mapping · 📵 installed voices and language packs |
 | Phone text-to-speech (rate, pitch, playback) | V1 | U | `unit/audio/flutter_tts_service_test`, `unit/audio/audio_player_service_test`, `unit/audio/sound_effects_service_test` | ✅ logic · 📵 audio output |
 | Session summary with score | V1 | W | `widget/screens/quiz_screen_test`, `flows/quiz_history_flow_test` | ✅ |
 | Session recorded in the history | V1 | D + F | `integration/quiz_session_history_test`, `integration/quiz_session_dao_test`, `flows/quiz_history_flow_test` | ✅ |
@@ -153,7 +160,7 @@ avec reprogrammation au changement de langue.
 | Behaviour | Scope | Lowest layer | Tests | Status |
 |---|---|---|---|---|
 | Five tabs, keyboard and selection, contrast at 320 px and double text | V1 | W | `widget/screens/app_shell_test`, `widget/navigation/dive_in_page_test` | ✅ |
-| Routing: signed-out learner kept on Welcome | V1 | F | `flows/navigation_flow_test` | ✅ (changes with local identity, V1-03/V1-04) |
+| Routing: signed-out learner kept on Welcome | V2 | F | `flows/navigation_flow_test` | ✅ (today's gate, outside the V1 count: V1-03/V1-04 replace it with a local identity) |
 | Unknown address shows a page | V1 | F | `flows/navigation_flow_test` | ⚠️ raw English text (V1-06) |
 | Offline banner | V1 | W | `widget/screens/app_shell_test` | ✅ |
 | Splash screen | V1 | W | `widget/screens/splash_screen_test` | ✅ |
@@ -214,7 +221,9 @@ of the backend is used by V1; it serves V2 and V3.
 
 ### 15. Edge functions (list B2, target 7/7)
 
-“Refused” means a request without a valid credential is refused (401/403).
+“Accepted” means a request with a valid credential passes authentication and
+reaches the (fake) provider. “Refused” means a request without a valid
+credential is refused (401/403).
 
 | Function | Role | Tests | Accepted | Refused | Status |
 |---|---|---|---|---|---|
@@ -261,9 +270,11 @@ builds it from this list.
 
 ### 17. SQL functions and migrations (list B3)
 
-- **Migrations:** the 31 files of `supabase/migrations/` are replayed from
-  scratch on every PR, with upgrade scenarios from older states (fixtures
-  `90a8298` and `017`). ✅
+- **Migrations:** 28 of the 31 files of `supabase/migrations/` are replayed
+  from scratch on every PR, starting from `000_complete_setup`, with upgrade
+  scenarios from older states (fixtures `90a8298` and `017`).
+  `001_initial_schema`, `002_social_tables` and `003_fix_schema` are never
+  replayed. ⚠️ — lot S2 replays them or records why they are superseded.
 - **SQL functions:** about 41. Every function called by the app or an Edge
   function is named by at least one test file. Functions not named by any
   test: `enroll_e2e_*`, `reset_e2e_*` (E2E helpers), `handle_new_user`

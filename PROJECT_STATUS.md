@@ -167,10 +167,12 @@ global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, ave
 accès accepté et refusé. La couverture et les planchers par étage,
 Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md).
-L'[inventaire des comportements](docs/tests/feature-coverage.md) du 3 décembre
-compte **40 comportements V1 vérifiés sur 48** testables en CI (83 %) ; les
-écarts sont l'affichage de la série, l'accord avant le téléchargement du
-modèle Whisper et une séance mains libres complète en Flow.
+L'[inventaire des comportements](docs/tests/feature-coverage.md#summary) du
+3 décembre donne la part des comportements V1 vérifiés et la liste de travail
+(écarts, vérifications partielles et défauts V1 ouverts). Deux fonctions V1
+du mode mains libres ne sont pas construites : l'accord avant le
+téléchargement du modèle Whisper (aujourd'hui automatique) et le repli vers la
+saisie (V1-23).
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
