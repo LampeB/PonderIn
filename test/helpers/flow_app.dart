@@ -1,10 +1,12 @@
 // Shared launcher for the Flow layer (test/flows/): the real PonderinApp on
-// the host, with an in-memory Drift database and no network. Supabase is
+// the host, with an in-memory Drift database (or a database file, when a test
+// relaunches the app with relaunchFlowApp) and no network. Supabase is
 // initialised against a local fake HTTP client and a restored local session,
 // because the current app still routes on a signed-in account (V1-03/V1-04
 // will replace that with a local identity).
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:audioplayers_platform_interface/audioplayers_platform_interface.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -130,34 +132,63 @@ http.Response _json(http.Request request, Object data) => http.Response(
   },
 );
 
-/// Answers the few Supabase reads made at start-up with a fresh profile and
-/// empty tables; any other request gets an empty answer. Nothing leaves the
-/// host.
-http.Client _offlineSupabase() => MockClient((request) async {
-  if (request.url.path == '/rest/v1/profiles') {
-    return _json(request, [
-      {'id': flowUserId, 'username': 'Learner'},
-    ]);
-  }
-  return _json(request, []);
-});
+/// Answers the few Supabase reads made at start-up with a fresh profile
+/// (plus [profile]'s fields) and empty tables; any other request gets an
+/// empty answer. Without [network], every request fails as on a phone with
+/// no connection. Nothing leaves the host.
+http.Client _offlineSupabase(Map<String, Object?> profile, bool network) =>
+    MockClient((request) async {
+      if (!network) throw http.ClientException('no network', request.url);
+      if (request.url.path == '/rest/v1/profiles') {
+        return _json(request, [
+          {'id': flowUserId, 'username': 'Learner', ...profile},
+        ]);
+      }
+      return _json(request, []);
+    });
+
+/// Whether the current launch's Supabase is still up: a relaunch disposes it
+/// early, and disposing twice throws.
+bool _supabaseLive = false;
+
+Future<void> _disposeSupabase() async {
+  if (!_supabaseLive) return;
+  _supabaseLive = false;
+  await sb.Supabase.instance.dispose();
+}
 
 /// A launched app: its database and the reminder recorder.
 class FlowApp {
-  FlowApp(this.db, this.reminders, this.audio);
+  FlowApp(this.db, this.reminders, this.audio, {this.databaseFile});
 
   final AppDatabase db;
   final FlowReminders reminders;
   final FlowAudio audio;
+
+  /// The file behind [db], when the flow relaunches the app on it.
+  final File? databaseFile;
+}
+
+/// A database file that outlives one launch, removed after the test.
+File flowDatabaseFile() {
+  final dir = Directory.systemTemp.createTempSync('flow_db_');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  return File('${dir.path}/app.sqlite');
 }
 
 /// Launches the whole app on a phone-sized view, in French, signed in as
 /// [flowUserId] unless [signedIn] is false. [preferences] seeds
-/// SharedPreferences (e.g. saved reminder settings).
+/// SharedPreferences (e.g. saved reminder settings). [databaseFile] keeps
+/// the database on disk instead of in memory, so [relaunchFlowApp] can
+/// reopen it. [profile] adds fields to the server profile; without
+/// [network], the server cannot be reached.
 Future<FlowApp> launchFlowApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
   bool signedIn = true,
+  File? databaseFile,
+  Map<String, Object?> profile = const {},
+  bool network = true,
 }) async {
   // google_fonts would fetch over the network: keep the fallback font.
   useFallbackFontsForContrast();
@@ -198,7 +229,7 @@ Future<FlowApp> launchFlowApp(
     await sb.Supabase.initialize(
       url: 'https://offline.example.test',
       publishableKey: 'flow-test',
-      httpClient: _offlineSupabase(),
+      httpClient: _offlineSupabase(profile, network),
       authOptions: appAuthClientOptions.copyWith(
         autoRefreshToken: false,
         localStorage: const sb.EmptyLocalStorage(),
@@ -215,9 +246,14 @@ Future<FlowApp> launchFlowApp(
       );
     }
   });
-  addTearDown(sb.Supabase.instance.dispose);
+  _supabaseLive = true;
+  addTearDown(_disposeSupabase);
 
-  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  final db = AppDatabase.forTesting(
+    databaseFile == null
+        ? NativeDatabase.memory()
+        : NativeDatabase(databaseFile),
+  );
   addTearDown(db.close);
   final reminders = FlowReminders();
   final audio = FlowAudio();
@@ -228,7 +264,8 @@ Future<FlowApp> launchFlowApp(
       startLocale: const Locale('fr'),
       path: 'assets/translations',
       assetLoader: _BundledTranslations(translations),
-      saveLocale: false,
+      // As in the app: the chosen language is saved and restored at launch.
+      saveLocale: true,
       child: ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
@@ -245,7 +282,39 @@ Future<FlowApp> launchFlowApp(
     ),
   );
   await tester.pump();
-  return FlowApp(db, reminders, audio);
+  return FlowApp(db, reminders, audio, databaseFile: databaseFile);
+}
+
+/// Closes [app] cleanly (widgets unmounted, database closed), then launches
+/// the app again on the same database file and the same saved preferences.
+/// It does not simulate a kill by the OS, which runs no dispose and no close:
+/// a write made while closing would survive here and be lost on a phone.
+/// [profile] and [network] apply to the new launch.
+Future<FlowApp> relaunchFlowApp(
+  WidgetTester tester,
+  FlowApp app, {
+  Map<String, Object?> profile = const {},
+  bool network = true,
+}) async {
+  final file = app.databaseFile;
+  if (file == null) {
+    throw StateError('launch with databaseFile to relaunch the app');
+  }
+  await closeFlowApp(tester);
+  final saved = await tester.runAsync(() async {
+    final prefs = await SharedPreferences.getInstance();
+    final values = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
+    await app.db.close();
+    await _disposeSupabase();
+    return values;
+  });
+  return launchFlowApp(
+    tester,
+    preferences: saved!,
+    databaseFile: file,
+    profile: profile,
+    network: network,
+  );
 }
 
 /// Lets Drift, asset loads and short animations finish: real async work
