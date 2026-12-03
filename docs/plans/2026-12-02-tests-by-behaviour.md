@@ -24,8 +24,9 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
 2. **La force des tests (mutation)** : sur la logique cœur, la part des erreurs
    volontaires que les tests attrapent (lot D).
 3. **Les lignes** : un filet contre le code mort, plus un objectif. Le plancher
-   de 90 % de `tool/check-coverage.ps1` reste en place tant que Thomas n'a pas
-   décidé (voir « Décisions attendues »).
+   de 90 % de `tool/check-coverage.ps1` reste en place pour l'instant
+   (décision de Thomas du 3 décembre), à rediscuter quand le contrôle par
+   comportements sera strict.
 
 ## Comment ça marche
 
@@ -77,6 +78,16 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 - **Fin** : CI verte, tableau dans le résumé CI, plafond à 51.
 
 ### Lot B — Les comportements E manquants, dans l'ordre de Thomas
+0. **Mises à jour de la base** (en tête, décision de Thomas du 3 décembre) :
+   UPG-01 à UPG-08. Le schéma réel de chaque version présente dans `main`
+   (1, 2, 10 à 15) est extrait de son commit dans
+   `test/fixtures/database_schemas/`. Les versions 3 à 9 n'ont existé que sur
+   la branche multi-langue écrasée dans le commit 931913d, jamais diffusée
+   (confirmé par Thomas le 3 décembre) : UPG-01 ne les couvre pas. Le test
+   d'UPG-08 a trouvé un défaut : une mise à jour arrêtée au milieu laissait la
+   base à moitié migrée, et l'app ne l'ouvrait plus jamais. Thomas a choisi de
+   le corriger dans ce lot : toutes les étapes, et l'écriture de la nouvelle
+   version, tournent dans une seule transaction.
 1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
    sur une vraie relance, SETG-05. L'outil Flow apprend à rouvrir la même base
    sur fichier.
@@ -94,9 +105,6 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    par l'interface, IO-09, IO-10, IO-12.
 
 **À classer par Thomas** (comportements E ❌ hors des six points) :
-- mises à jour de la base : UPG-01 à UPG-08 (ma recommandation : en tête de
-  tout le lot B, seule perte de données qui touche tous les utilisateurs à la
-  fois) ;
 - app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
 - note en double : QUIZ-02 (double appui) ;
 - série : QUIZ-14, STRK-01 à STRK-04. Le calcul testé (`computeStreak`) n'est appelé
@@ -142,8 +150,6 @@ réelle.
 
 ## Décisions attendues de Thomas
 
-- **Plancher de lignes** : garder 90 % comme filet, le baisser, ou retirer ce
-  contrôle.
 - **Ordre des comportements « à classer »** du lot B.
 - **Dépendance `mutation_test`** pour le lot D.
 - **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
