@@ -146,7 +146,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | LIST-01 | Bouton « Nouvelle liste » → saisir un nom et créer → la liste apparaît, 0 mot | E | ✅ | `flows/own_list_flow#a new list gets two typed words`<br>`widget/screens/lists_screen#FAB dialog creates a list` |
-| LIST-02 | Création → choisir « Je parle » et « J'apprends » → la liste a cette paire | E | 🟡 (paire retenue dans l’écran ; la paire enregistrée n’est pas relue) | `widget/screens/lists_screen#free-list pair is remembered` |
+| LIST-02 | Création → choisir « Je parle » et « J'apprends » → la liste a cette paire | E | 🟡 (paire relue dans le dépôt du test d’écran ; pas de parcours de bout en bout) | `widget/screens/lists_screen#free-list pair is remembered` |
 | LIST-03 | Nom vide → créer → refusé, rien créé | M | ❌ |  |
 | LIST-04 | Nom avec emoji, accents ou hangul → créer → affiché à l'identique | M | ❌ |  |
 | LIST-05 | Nom déjà utilisé → créer → deux listes distinctes | F | ❌ |  |
@@ -169,7 +169,7 @@ mesureront sur la logique cœur.
 | WORD-01 | Une liste → Ajouter un mot avec les deux champs → le mot apparaît | E | ✅ | `widget/screens/list_detail_screen#adding a word through the dialog` |
 | WORD-02 | Un champ vide → Ajouter → refusé | M | ✅ | `widget/screens/list_detail_screen#both empty field errors use` |
 | WORD-03 | Liste EN→KO → ouvrir l'ajout → les champs s'appellent Anglais et Coréen | M | ✅ | `widget/screens/list_detail_screen#displays and edits ordered` |
-| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🟡 (hangul décomposé seulement ; accents et apostrophes non vérifiés) | `integration/grammar_session#a decomposed Korean catalog word still takes the batchim particle` |
+| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | ❌ (le test cité écrivait le mot en base sans l’enregistrer et ne relisait pas le texte) | |
 | WORD-05 | Un mot → Modifier et enregistrer → la nouvelle forme s'affiche | E | ✅ | `widget/screens/list_detail_screen#editing a word updates the tile` |
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ❌ |  |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ❌ |  |
@@ -190,13 +190,13 @@ mesureront sur la logique cœur.
 | IO-01 | Un fichier exporté par l'app → Importer → la liste apparaît | E | 🟡 (fichier écrit à la main dans le test, pas produit par l’export) | `flows/import_list_flow#an exported list file is imported` |
 | IO-02 | Import réussi → afficher → « « Nom » importée — N mots ajoutés » | M | ✅ | `flows/import_list_flow#an exported list file is imported` |
 | IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | 🟡 (lit toute la table des mots, sans ouvrir la liste ; « pomme » et « 사과 » sont déjà semés) | `flows/import_list_flow#an exported list file is imported` |
-| IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | 🟡 (le partage du fichier n’est pas vérifié) | `widget/screens/lists_screen#anchors to the list menu` |
+| IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | 🟡 (partage natif vérifié depuis le menu ; l’entrée « liste » n’est pas exercée) | `widget/screens/lists_screen#anchors to the list menu` |
 | IO-05 | Exporter puis réimporter → même paire de langues | E | 🟡 (objet renvoyé par l’import, pas relu en base ; pas de fichier) | `integration/vocabulary_repository#round-trip preserves the list language pair` |
 | IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | 🟡 (compte concepts et variantes ; le texte des mots n’est pas comparé) | `integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
 | IO-07 | Exporter puis réimporter → mêmes tags, notes, exemples | M | ✅ | `integration/vocabulary_repository#round-trip preserves a variant’s context tags and example` |
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
-| IO-09 | Fichier vide → Importer → message traduit, rien créé | E | 🟡 (message non vérifié) | `integration/vocabulary_repository#returns Failure on completely empty map` |
-| IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🟡 (message non vérifié) | `integration/vocabulary_repository#returns Failure on missing` |
+| IO-09 | Fichier vide → Importer → message traduit, rien créé | E | ❌ (le test cité passait une map vide ; un fichier vide échoue avant, au décodage, et l’écran affiche l’anglais brut « Invalid JSON file » comme IO-08) | |
+| IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🟡 (refus vérifié dans le dépôt ; l’écran affiche l’anglais brut « Invalid export format » (V1-10), non enregistré par un test) | `integration/vocabulary_repository#returns Failure on missing` |
 | IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ❌ |  |
 | IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ❌ |  |
 | IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ❌ |  |
@@ -303,7 +303,7 @@ mesureront sur la logique cœur.
 | HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | 🟡 (l’énoncé est attendu ; la langue de lecture n’est pas vérifiée) | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | 🟡 (règle audio seule ; l’affichage n’est pas vérifié) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | 🟡 (avance après l’audio ; la note enregistrée n’est pas vérifiée) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |
+| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | 🟡 (une écriture dans un dépôt simulé après la bonne réponse ; la note « bon » n’est pas distinguée) | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
 | HF-06 | Bonne réponse → verdict → carte suivante automatique | E | 🟡 (session de grammaire ; le vocabulaire n’est pas vérifié) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |
 | HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | 🟡 (règle audio seule ; la lecture n’est pas vérifiée) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
 | HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | 🟡 (machine d’état seule ; la note enregistrée n’est pas vérifiée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
@@ -374,7 +374,7 @@ mesureront sur la logique cœur.
 | GRAM-13 | Exercice écrit réussi → fin → la maîtrise de la règle augmente | E | ✅ | `integration/grammar_session#a correct typed answer records rule progress` |
 | GRAM-14 | Exercice en cartes → fin → la maîtrise ne bouge pas | E | ✅ | `integration/grammar_session#cartes NEVER records grammar progress` |
 | GRAM-15 | Maîtrise atteinte → liste des leçons → « Maîtrisée » | M | ✅ | `widget/screens/grammar_screen#a mastered rule keeps its reader`<br>`unit/grammar/grammar_provider#derives locked, unlocked and mastered` |
-| GRAM-16 | Pour chaque direction V1 → Leçons → des leçons, ou « arrive bientôt » | E | 🟡 (langues sans leçons ; les six directions ne sont pas parcourues) | `unit/grammar/grammar_provider#languages without a curriculum` |
+| GRAM-16 | Pour chaque direction V1 → Leçons → des leçons, ou « arrive bientôt » | E | 🟡 (règles chargées pour chaque programme livré, dont ko, fr et en ; l’écran Leçons n’est pas parcouru) | `unit/grammar/grammar_provider#loads every shipped grammar curriculum` |
 | GRAM-17 | Pas assez de vocabulaire maîtrisé → s'entraîner → message, pas de session vide | M | ✅ | `widget/screens/grammar_reader_eligibility#its drill explains the missing ` |
 | GRAM-18 | Leçon introuvable → ouvrir → message traduit | F | ✅ | `widget/screens/grammar_lesson_screen#shows the unavailable-lesson message` |
 

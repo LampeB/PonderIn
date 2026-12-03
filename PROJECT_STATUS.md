@@ -161,9 +161,9 @@ un plancher CI de **90 %** sur ce chiffre.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-20 vérifiés, 72 partiels, 2 défauts connus enregistrés, **48 sans test**, 2
+20 vérifiés, 70 partiels, 2 défauts connus enregistrés, **50 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 48. Les règles de série
+chaque preuve en CI et refuse toute hausse des 50. Les règles de série
 (`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
 la RPC `record_study_day`.
 
