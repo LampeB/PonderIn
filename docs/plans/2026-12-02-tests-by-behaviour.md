@@ -24,8 +24,9 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
 2. **La force des tests (mutation)** : sur la logique cœur, la part des erreurs
    volontaires que les tests attrapent (lot D).
 3. **Les lignes** : un filet contre le code mort, plus un objectif. Le plancher
-   de 90 % de `tool/check-coverage.ps1` reste en place tant que Thomas n'a pas
-   décidé (voir « Décisions attendues »).
+   de 90 % de `tool/check-coverage.ps1` reste en place pour l'instant
+   (décision de Thomas du 3 décembre), à rediscuter quand le contrôle par
+   comportements sera strict.
 
 ## Comment ça marche
 
@@ -149,8 +150,6 @@ réelle.
 
 ## Décisions attendues de Thomas
 
-- **Plancher de lignes** : garder 90 % comme filet, le baisser, ou retirer ce
-  contrôle.
 - **Ordre des comportements « à classer »** du lot B.
 - **Dépendance `mutation_test`** pour le lot D.
 - **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
