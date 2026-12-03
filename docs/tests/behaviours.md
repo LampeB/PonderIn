@@ -70,7 +70,7 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| UPG-01 | Base de version N (pour chaque N de 1 à 15) → l'app à jour s'ouvre → aucune erreur, base en version 16 | E | 🟡 (versions 1, 2 et 10 à 15 prouvées ; 3 à 9 n'ont existé que sur la branche multi-langue écrasée dans le commit 931913d, sans schéma conservé : à confirmer qu'aucun appareil ne les a gardées) | `integration/database_upgrade#an old database opens at the current schema` |
+| UPG-01 | Base de chaque version diffusée (1, 2, 10 à 15) → l'app à jour s'ouvre → aucune erreur, base en version 16 | E | ✅ (3 à 9 n'ont existé que sur la branche multi-langue écrasée dans 931913d, jamais diffusée : décision de Thomas du 3 décembre) | `integration/database_upgrade#an old database opens at the current schema` |
 | UPG-02 | Base ancienne avec des listes → mise à jour → mêmes listes, mêmes noms, même paire | E | ✅ | `integration/database_upgrade#an upgraded database keeps its lists, names and pair` |
 | UPG-03 | Base ancienne avec des mots et variantes → mise à jour → mêmes mots, mêmes variantes | E | ✅ | `integration/database_upgrade#an upgraded database keeps its words and variants` |
 | UPG-04 | Base ancienne avec progrès FSRS → mise à jour → mêmes dates de révision et mêmes états | E | ✅ | `integration/database_upgrade#an upgraded database keeps review dates and FSRS states` |

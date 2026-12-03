@@ -81,8 +81,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    UPG-01 à UPG-08. Le schéma réel de chaque version présente dans `main`
    (1, 2, 10 à 15) est extrait de son commit dans
    `test/fixtures/database_schemas/`. Les versions 3 à 9 n'ont existé que sur
-   la branche multi-langue écrasée dans le commit 931913d : UPG-01 reste 🟡
-   tant que Thomas n'a pas confirmé qu'aucun appareil ne les a gardées. Le test
+   la branche multi-langue écrasée dans le commit 931913d, jamais diffusée
+   (confirmé par Thomas le 3 décembre) : UPG-01 ne les couvre pas. Le test
    d'UPG-08 a trouvé un défaut : une mise à jour arrêtée au milieu laissait la
    base à moitié migrée, et l'app ne l'ouvrait plus jamais. Thomas a choisi de
    le corriger dans ce lot : toutes les étapes, et l'écriture de la nouvelle

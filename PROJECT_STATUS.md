@@ -171,7 +171,7 @@ Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir l
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-27 vérifiés, 70 partiels, 2 défauts connus enregistrés, **43 sans test**, 2
+28 vérifiés, 69 partiels, 2 défauts connus enregistrés, **43 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse des 43. Chaque version de la base présente dans `main` (1, 2, 10 à 15) est testée en
 mise à jour avec les données de l'apprenant ; une mise à jour arrêtée au milieu
