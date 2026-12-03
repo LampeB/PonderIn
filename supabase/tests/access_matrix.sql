@@ -6,9 +6,12 @@
 -- Profiles: anon (no session), other (a signed-in user who owns nothing
 -- here), owner (the user the row belongs to) and service (service_role).
 -- Rows: select, update and delete target an existing row of user O. Insert
--- adds a new row of user N, so "owner" is O for the first three operations
--- and N for insert; "other" stays X. A shared table (published audio, leases)
--- has no owner: "owner" is still a signed-in user.
+-- adds a new row of user N (of user P, who has no profile yet, for the
+-- profile targets), so "owner" is O for the first three operations and N
+-- (or P) for insert; "other" stays X. A shared table (published audio, leases)
+-- has no owner: "owner" is still a signed-in user. A friend's access (lists
+-- shared with friends, the challenged side of a challenge) is checked by
+-- friendship_consent.sql and challenge_list_boundaries.sql, not here.
 -- Outcome: allowed when the statement succeeds and reaches the row (select
 -- sees it, update or delete changes it, insert succeeds); refused otherwise
 -- (permission error, RLS check, trigger, or zero rows).
@@ -18,9 +21,10 @@ INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('a0000000-0000-4000-8000-000000000001','matrix_owner@example.invalid','{"username":"matrix_owner"}'),
  ('a0000000-0000-4000-8000-000000000002','matrix_new@example.invalid','{"username":"matrix_new"}'),
  ('a0000000-0000-4000-8000-000000000003','matrix_other@example.invalid','{"username":"matrix_other"}'),
- ('a0000000-0000-4000-8000-000000000004','matrix_friend@example.invalid','{"username":"matrix_friend"}');
--- N creates its own profile in the insert attempts.
-DELETE FROM public.profiles WHERE id='a0000000-0000-4000-8000-000000000002';
+ ('a0000000-0000-4000-8000-000000000004','matrix_friend@example.invalid','{"username":"matrix_friend"}'),
+ ('a0000000-0000-4000-8000-000000000005','matrix_signup@example.invalid','{"username":"matrix_signup"}');
+-- P creates its own profile in the profile insert attempts.
+DELETE FROM public.profiles WHERE id='a0000000-0000-4000-8000-000000000005';
 
 INSERT INTO public.vocabulary_lists(id,owner_id,name,visibility) VALUES
  ('a0000000-0000-4000-8000-000000000011','a0000000-0000-4000-8000-000000000001','Owner private','private'),
@@ -71,8 +75,14 @@ CREATE TEMP TABLE matrix_target(target text PRIMARY KEY, op_select text,
 INSERT INTO matrix_target VALUES
  ('public.profiles',
   $q$SELECT 1 FROM public.profiles WHERE id='a0000000-0000-4000-8000-000000000001'$q$,
-  $q$INSERT INTO public.profiles(id,username) VALUES ('a0000000-0000-4000-8000-000000000002','matrix_new')$q$,
+  $q$INSERT INTO public.profiles(id,username) VALUES ('a0000000-0000-4000-8000-000000000005','matrix_signup')$q$,
   $q$UPDATE public.profiles SET bio='edited' WHERE id='a0000000-0000-4000-8000-000000000001'$q$,
+  $q$DELETE FROM public.profiles WHERE id='a0000000-0000-4000-8000-000000000001'$q$),
+ -- The subscription fields of the profile, apart: release triage M01.
+ ('public.profiles (subscription fields)',
+  $q$SELECT 1 FROM public.profiles WHERE id='a0000000-0000-4000-8000-000000000001' AND subscription_type IS NOT NULL$q$,
+  $q$INSERT INTO public.profiles(id,username,subscription_type,is_premium) VALUES ('a0000000-0000-4000-8000-000000000005','matrix_signup','premium',true)$q$,
+  $q$UPDATE public.profiles SET subscription_type='premium', is_premium=true WHERE id='a0000000-0000-4000-8000-000000000001'$q$,
   $q$DELETE FROM public.profiles WHERE id='a0000000-0000-4000-8000-000000000001'$q$),
  ('public.vocabulary_lists',
   $q$SELECT 1 FROM public.vocabulary_lists WHERE id='a0000000-0000-4000-8000-000000000011'$q$,
@@ -121,12 +131,12 @@ INSERT INTO matrix_target VALUES
   $q$DELETE FROM public.subscriptions WHERE id='a0000000-0000-4000-8000-000000000091'$q$),
  ('public.friend_requests',
   $q$SELECT 1 FROM public.friend_requests WHERE id='a0000000-0000-4000-8000-0000000000a1'$q$,
-  $q$INSERT INTO public.friend_requests(id,from_user_id,to_user_id) VALUES ('a0000000-0000-4000-8000-0000000000a2','a0000000-0000-4000-8000-000000000003','a0000000-0000-4000-8000-000000000004')$q$,
+  $q$INSERT INTO public.friend_requests(id,from_user_id,to_user_id) VALUES ('a0000000-0000-4000-8000-0000000000a2','a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000004')$q$,
   $q$UPDATE public.friend_requests SET status='accepted' WHERE id='a0000000-0000-4000-8000-0000000000a1'$q$,
   $q$DELETE FROM public.friend_requests WHERE id='a0000000-0000-4000-8000-0000000000a1'$q$),
  ('public.friendships',
   $q$SELECT 1 FROM public.friendships WHERE id='a0000000-0000-4000-8000-0000000000b1'$q$,
-  $q$INSERT INTO public.friendships(id,user_a_id,user_b_id,consent_verified) VALUES ('a0000000-0000-4000-8000-0000000000b2','a0000000-0000-4000-8000-000000000003','a0000000-0000-4000-8000-000000000004',true)$q$,
+  $q$INSERT INTO public.friendships(id,user_a_id,user_b_id,consent_verified) VALUES ('a0000000-0000-4000-8000-0000000000b2','a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000004',true)$q$,
   $q$UPDATE public.friendships SET consent_verified=true WHERE id='a0000000-0000-4000-8000-0000000000b1'$q$,
   $q$DELETE FROM public.friendships WHERE id='a0000000-0000-4000-8000-0000000000b1'$q$),
  ('public.provider_quota_buckets',
@@ -185,15 +195,17 @@ INSERT INTO matrix_target VALUES
   'SELECT 1 FROM vocabulary_private.vocabulary_identities', 'INSERT INTO vocabulary_private.vocabulary_identities DEFAULT VALUES',
   'UPDATE vocabulary_private.vocabulary_identities SET owner_id=owner_id', 'DELETE FROM vocabulary_private.vocabulary_identities');
 
--- Every relation an API role could reach is in the matrix, except
--- storage.buckets, which belongs to Supabase (imitated by the bootstrap).
+-- Every table and view outside the system schemas and Supabase's auth
+-- schema is in the matrix, except storage.buckets, which belongs to
+-- Supabase (imitated by the bootstrap).
 DO $$
 DECLARE missing text;
 BEGIN
   SELECT string_agg(n.nspname || '.' || c.relname, ', ') INTO missing
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE c.relkind IN ('r','p','v','m','f')
-    AND n.nspname IN ('public','storage','e2e_private','study_private','vocabulary_private')
+    AND n.nspname NOT IN ('auth','information_schema')
+    AND n.nspname NOT LIKE 'pg\_%'
     AND (n.nspname, c.relname) <> ('storage','buckets')
     AND NOT EXISTS (SELECT 1 FROM matrix_target t
       WHERE split_part(t.target, ' ', 1) = n.nspname || '.' || c.relname);
@@ -207,10 +219,14 @@ END $$;
 CREATE TEMP TABLE matrix_expected(target text, op text, outcomes text,
   PRIMARY KEY (target, op));
 INSERT INTO matrix_expected VALUES
- ('public.profiles','select','AAAA'), -- public profiles, by design since 000
+ ('public.profiles','select','AAAA'), -- current behaviour; public profile fields are an open decision (release triage)
  ('public.profiles','insert','RRAA'),
- ('public.profiles','update','RRAA'), -- own profile, subscription_type and is_premium included: see the inventory
+ ('public.profiles','update','RRAA'),
  ('public.profiles','delete','RRRA'),
+ ('public.profiles (subscription fields)','select','AAAA'),
+ ('public.profiles (subscription fields)','insert','RRAA'), -- release triage M01, closed by V2-04
+ ('public.profiles (subscription fields)','update','RRAA'), -- release triage M01, closed by V2-04
+ ('public.profiles (subscription fields)','delete','RRRA'),
  ('public.vocabulary_lists','select','RRAA'),
  ('public.vocabulary_lists','insert','RRAA'),
  ('public.vocabulary_lists','update','RRAA'),
@@ -235,8 +251,8 @@ INSERT INTO matrix_expected VALUES
  ('public.challenges','insert','RRAA'),
  ('public.challenges','update','RRAA'),
  ('public.challenges','delete','RRAA'),
- ('public.leaderboard_entries','select','AAAA'), -- public leaderboard, by design since 000
- ('public.leaderboard_entries','insert','RRAA'), -- own score written by the client: see the inventory
+ ('public.leaderboard_entries','select','AAAA'), -- current behaviour, see release triage M19
+ ('public.leaderboard_entries','insert','RRAA'), -- own score written by the client: release triage M19
  ('public.leaderboard_entries','update','RRAA'),
  ('public.leaderboard_entries','delete','RRAA'),
  ('public.notifications','select','RRAA'),
@@ -244,7 +260,7 @@ INSERT INTO matrix_expected VALUES
  ('public.notifications','update','RRAA'),
  ('public.notifications','delete','RRAA'),
  ('public.subscriptions','select','RRAA'),
- ('public.subscriptions','insert','RRAA'), -- own subscription written by the client: see the inventory
+ ('public.subscriptions','insert','RRAA'), -- own subscription written by the client: release triage M01, closed by V2-04
  ('public.subscriptions','update','RRAA'),
  ('public.subscriptions','delete','RRAA'),
  ('public.friend_requests','select','RRAA'),
@@ -333,9 +349,10 @@ BEGIN
         BEGIN
           PERFORM set_config('request.jwt.claim.sub', CASE profile
             WHEN 'other' THEN 'a0000000-0000-4000-8000-000000000003'
-            WHEN 'owner' THEN CASE op WHEN 'insert'
-              THEN 'a0000000-0000-4000-8000-000000000002'
-              ELSE 'a0000000-0000-4000-8000-000000000001' END
+            WHEN 'owner' THEN CASE
+              WHEN op <> 'insert' THEN 'a0000000-0000-4000-8000-000000000001'
+              WHEN t.target LIKE 'public.profiles%' THEN 'a0000000-0000-4000-8000-000000000005'
+              ELSE 'a0000000-0000-4000-8000-000000000002' END
             ELSE '' END, true);
           PERFORM set_config('request.method', 'POST', true);
           PERFORM set_config('request.headers', jsonb_build_object(
@@ -349,8 +366,8 @@ BEGIN
             MESSAGE = CASE WHEN changed > 0 THEN 'A' ELSE 'R' END;
         EXCEPTION
           WHEN SQLSTATE 'PX001' THEN outcome := SQLERRM;
-          -- Grants, RLS and the guards that refuse a client write.
-          WHEN insufficient_privilege OR raise_exception THEN outcome := 'R';
+          -- Grants, RLS and the guards that refuse a client write (42501).
+          WHEN insufficient_privilege THEN outcome := 'R';
           WHEN OTHERS THEN outcome := 'error ' || SQLSTATE || ': ' || SQLERRM;
         END;
         INSERT INTO matrix_actual VALUES (t.target, op, profile, outcome);

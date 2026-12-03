@@ -55,31 +55,38 @@ loses its refusal test (or the 410 test).
 ## 2. Database tables (list B3)
 
 “Tests” counts the files of `supabase/tests/` that name the table, without the
-migration copies of `supabase/tests/fixtures/`.
+migration copies of `supabase/tests/fixtures/` and without
+`access_matrix.sql`, which names them all.
 
-Since lot S2, [`access_matrix.sql`](../../supabase/tests/access_matrix.sql)
+Since lot S2a, [`access_matrix.sql`](../../supabase/tests/access_matrix.sql)
 holds the *allowed/refused* outcome of every (table, operation, profile) and
-checks it on every PR: 26 targets (the tables below, two kinds of
-`storage.objects` rows, the private tables and the
-`vocabulary_private.current_vocab_audio_objects` view) × select, insert,
+checks it on every PR: 27 targets (the tables below, the subscription fields
+of `profiles` apart, two kinds of `storage.objects` rows, the private tables
+and the `vocabulary_private.current_vocab_audio_objects` view) × select, insert,
 update, delete × anonymous, other user, owner, service role. It fails when an
-outcome changes, when a statement errors for another reason than a refusal,
-and when a new table or view of an API-reachable schema is missing from it.
+outcome changes, when a statement errors for another reason than a refusal
+(SQLSTATE 42501 or no row reached), and when a table or view outside the
+system schemas and `auth` is missing from it. A friend's access (lists shared
+with friends, the challenged side of a challenge) stays with
+`friendship_consent.sql` and `challenge_list_boundaries.sql`.
 The file is the reference for each cell; `storage.buckets` belongs to Supabase
 and waits for lot S2c (local Supabase).
 
 The bootstrap now grants every new `public` table to `anon` as Supabase does,
 so anonymous access is decided by the migrations, as in production.
 
-Outcomes to decide (allowed today, recorded as such in the matrix):
+Allowed today and already tracked by the
+[release triage](../audits/2026-11-28-release-triage.md) (the matrix records
+the current outcome; the fix changes the cell):
 
-- a signed-in user can update `subscription_type` and `is_premium` on their own
-  profile, and insert or update their own `subscriptions` row (tier
-  `premium`): nothing on the server stops a self-granted premium if a feature
-  ever trusts these columns;
-- a signed-in user can insert and update their own `leaderboard_entries` score;
-- `profiles` and `leaderboard_entries` are readable without a session
-  (`USING (true)` since `000_complete_setup`).
+- **M01**, closed by V2-04: a signed-in user can set `subscription_type` and
+  `is_premium` on their own profile and write their own `subscriptions` row.
+  The app already reads `subscription_type` to lift the free list and word
+  limits (`isPremiumProvider`, `vocabulary_provider.dart`), so a free account
+  can lift them through the API today;
+- **M19**: a signed-in user can write their own `leaderboard_entries` score;
+- public profile fields, an open decision of the triage before any social
+  return: `profiles` and `leaderboard_entries` are readable without a session.
 
 | Table | Used by | Test files | Status |
 |---|---|---|---|
@@ -114,7 +121,7 @@ Outcomes to decide (allowed today, recorded as such in the matrix):
   `002_social_tables` and `003_fix_schema`, replaced by `000` and never applied
   (`001` fails on an empty database), moved to
   [`supabase/archive/migrations/`](../../supabase/archive/migrations/README.md)
-  in lot S2.
+  in lot S2a.
 - **SQL functions:** 49 distinct functions (several are redefined by later
   migrations). Every function called by the app or an Edge function is named
   by at least one test file (fixtures excluded); `tool/test_backend_lists.py`

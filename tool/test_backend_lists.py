@@ -3,8 +3,9 @@
 - Every file of supabase/migrations/ is replayed by the PostgreSQL step of
   .github/workflows/pr-validation.yml, exactly once.
 - Every SQL function that the app, an Edge function or an E2E tool calls is
-  named by at least one test of supabase/tests/ (fixtures excluded).
-- Every SQL test file of supabase/tests/ that asserts something runs in CI.
+  named by at least one test file that CI runs (fixtures and the bootstrap
+  excluded).
+- Every file at the root of supabase/tests/ runs in CI.
 """
 import re
 import unittest
@@ -27,6 +28,26 @@ def replayed_migrations():
     return names
 
 
+# `.rpc('name'` and `.rpc<T>('name'` in Dart, `rpc/name` in REST calls.
+RPC_CALL = re.compile(r"""\.rpc(?:<[^()'";]*>)?\(\s*['"]([a-z_0-9$]+)""")
+RPC_PATH = re.compile(r'rpc/([a-z_0-9]+)')
+# Names built at run time, with every value they take.
+INTERPOLATED = {
+    # lib/data/datasources/remote/vocabulary_remote_datasource.dart, _fetchChanged
+    'vocabulary_pull_changed_$kind': ['vocabulary_pull_changed_lists',
+                                      'vocabulary_pull_changed_progress'],
+}
+
+
+def rpc_names(text):
+    names = []
+    for name in RPC_CALL.findall(text) + RPC_PATH.findall(text):
+        if '$' in name and name not in INTERPOLATED:
+            raise AssertionError(f'unknown interpolated SQL function {name}')
+        names.extend(INTERPOLATED.get(name, [name]))
+    return names
+
+
 def called_sql_functions():
     sources = [*(ROOT / 'lib').rglob('*.dart'),
                *(ROOT / 'patrol_test').rglob('*.dart'),
@@ -38,10 +59,18 @@ def called_sql_functions():
     called = {}
     for source in sources:
         text = source.read_text(encoding='utf-8', errors='replace')
-        for name in (re.findall(r"""\.rpc\(\s*['"]([a-z_0-9]+)['"]""", text)
-                     + re.findall(r'rpc/([a-z_0-9]+)', text)):
+        for name in rpc_names(text):
             called.setdefault(name, set()).add(source.relative_to(ROOT).as_posix())
     return called
+
+
+def ci_test_files():
+    """The files of supabase/tests/ that the CI workflow runs."""
+    text = workflow_text()
+    run = set(re.findall(r'supabase/tests/([a-z0-9_]+\.(?:sql|sh|py))', text))
+    for loop in re.findall(r'for test in ([^;]+); do', text):
+        run.update(f'{name}.sql' for name in loop.split())
+    return run
 
 
 class BackendListsTest(unittest.TestCase):
@@ -53,22 +82,36 @@ class BackendListsTest(unittest.TestCase):
         self.assertEqual(sorted(replayed), on_disk,
                          'supabase/migrations/ and the CI replay differ')
 
+    def test_the_scan_reads_every_call_form(self):
+        self.assertEqual(rpc_names("""
+            _client.rpc('plain', params: {});
+            _client.rpc<void>('typed');
+            _client.rpc<List<Map<String, dynamic>>>(
+              'nested',
+            );
+            fetch(`${url}/rest/v1/rpc/rest_call`);
+        """), ['plain', 'typed', 'nested', 'rest_call'])
+        with self.assertRaises(AssertionError):
+            rpc_names("_client.rpc<void>('pull_$other')")
+        called = called_sql_functions()
+        for name in ('record_study_day', 'send_friend_request',
+                     'vocabulary_purge_ack', 'vocabulary_pull_changed_lists',
+                     'consume_provider_quota', 'enroll_e2e_account'):
+            self.assertIn(name, called)
+
     def test_every_called_sql_function_has_a_test(self):
         called = called_sql_functions()
-        self.assertIn('record_study_day', called, 'the scan found no app call')
-        tests = ' '.join(p.read_text(encoding='utf-8') for p in TESTS.iterdir()
-                         if p.is_file())
+        # Only files that CI runs count, and not the bootstrap.
+        tests = ' '.join((TESTS / name).read_text(encoding='utf-8')
+                         for name in sorted(ci_test_files())
+                         if name != 'security_bootstrap.sql')
         missing = {name: sorted(callers) for name, callers in called.items()
                    if not re.search(rf'\b{name}\b', tests)}
         self.assertEqual(missing, {}, 'SQL functions called without a test')
 
-    def test_every_sql_assertion_file_runs_in_ci(self):
-        text = workflow_text()
-        run = set(re.findall(r'supabase/tests/([a-z0-9_]+)\.sql', text))
-        for loop in re.findall(r'for test in ([^;]+); do', text):
-            run.update(loop.split())
-        on_disk = {p.stem for p in TESTS.glob('*.sql')}
-        self.assertEqual(sorted(on_disk - run), [],
+    def test_every_test_file_runs_in_ci(self):
+        on_disk = {p.name for p in TESTS.iterdir() if p.is_file()}
+        self.assertEqual(sorted(on_disk - ci_test_files()), [],
                          'SQL test files that CI never runs')
 
 
