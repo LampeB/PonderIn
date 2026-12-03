@@ -669,6 +669,16 @@ void main() {
         greaterThan(1),
         reason: 'the kill must follow the upgrade',
       );
+      // The state the kill must leave: the upgrade itself is committed.
+      final killedState = await _snapshot(file);
+      expect(killedState['user_version'], 16);
+      expect(
+        (killedState['schema']! as List).any(
+          (sql) => '$sql'.contains('"imported_from_share_token"'),
+        ),
+        isTrue,
+        reason: 'the version-11 column shows the upgrade was committed',
+      );
 
       final db = await _openUpgraded(file);
       addTearDown(db.close);
