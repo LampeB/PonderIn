@@ -45,7 +45,11 @@ Global floor for layers 1–4: 90 % of lines without generated code.
 | B6 | Backend E2E (`SE`) | `patrol_test/` (Supabase suites) | V2 | deferred to V2 |
 
 The backend layers B1–B3 run in the `PR / Provider boundaries` job of
-`.github/workflows/pr-validation.yml`.
+`.github/workflows/pr-validation.yml`. Its step
+`python3 tool/check-deno-coverage.py` runs the Deno tests with coverage, writes
+the line table to the job summary and fails below the B1 and B2 floors, the
+95 % floor of the backend critical files, or when list B2 loses a function.
+Run it locally from the repository root (Deno v2.9.6).
 
 ## Verify a change before opening a PR
 

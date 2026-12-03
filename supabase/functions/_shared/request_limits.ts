@@ -2,6 +2,7 @@
 export async function boundedJson(
   req: Request,
   limit = 32_768,
+  timeoutMs = 5_000,
 ): Promise<Record<string, unknown>> {
   const reader = req.body?.getReader();
   if (!reader) throw new Error("invalid_body");
@@ -11,7 +12,7 @@ export async function boundedJson(
   const timer = setTimeout(() => {
     expired = true;
     reader.cancel("upload_timeout");
-  }, 5_000);
+  }, timeoutMs);
   try {
     while (true) {
       const { value, done } = await reader.read();

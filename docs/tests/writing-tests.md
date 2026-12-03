@@ -60,9 +60,11 @@ delivers the missing layers and measurements one PR at a time.
   point*, raised by each lot until it reaches the target; a layer at or above
   its target gets a floor equal to the target. *To measure* means CI
   does not report that number yet.
-- **Today CI enforces only the global app floor** (90 %, below). The other
-  floors on this page are targets. Lot S1 puts the B1 and B2 line floors in CI
-  with the rule above, and lots S1 and S2 add the backend lists of the
+- **Today CI enforces the global app floor** (90 %, below) and, since lot S1,
+  the B1 and B2 line floors (90 %, each function included), the 95 % floor of
+  the backend critical files and list B2 (7/7), with
+  `tool/check-deno-coverage.py`. The other floors on this page are targets;
+  lot S2 adds the other backend lists of the
   [backend inventory](backend-inventory.md). The per-folder app floors wait
   for Thomas's decision on line floors in the
   [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md), whose
@@ -92,8 +94,8 @@ offline Device E2E layer replaces them for V1.
 
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | Today |
 |---|---|---|---|---|---|---|---|
-| B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | tests run; coverage to measure |
-| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | list incomplete, see the [backend inventory](backend-inventory.md#1-edge-functions-list-b2-target-77); coverage to measure |
+| B1 | **Server unit** (`SU`) | pure logic shared by the Edge functions: request limits, provider gate, audio helpers | Deno | `supabase/functions/_shared/*_test.ts` | every PR (`PR / Provider boundaries`) | 90 % of `_shared/` lines | 97.2 % (floor 90 % in CI) |
+| B2 | **Edge function** (`SF`) | each function's own code with fake providers (AI, audio): its expected outcomes (accepted with the right credential and refused without it; 410 for a retired endpoint) | Deno | `supabase/functions/_shared/*_test.ts` (same folder as B1) | every PR | 100 % of the functions (7/7) have a test; 90 % of their own code | 7/7 (see the [backend inventory](backend-inventory.md#1-edge-functions-list-b2-target-77)); 94.7 %, each function at least 90.5 % (floor 90 % in CI) |
 | B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 33 files at the root of `supabase/tests/` (29 SQL including the bootstrap and setup scripts, 3 shell, 1 Python) plus `fixtures/`; list coverage to check |
 | B4 | **Local Supabase** (`SL`) — *planned* | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | see the list below | none |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | same as B4 | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
@@ -124,7 +126,8 @@ B1 and B2 tests share `supabase/functions/_shared/`. Each Deno test file states
 its layer on its first line (`// Layer SU — …` or `// Layer SF — …`), like the
 app tests. This line only classifies tests (for the
 [backend inventory](backend-inventory.md) and reviews); coverage stays
-measured per folder of code. Lot S1 adds it to the existing files.
+measured per folder of code. `redirect_fixture.ts` is a test helper and is
+not counted in B1.
 
 ### 1.4 Rules
 
