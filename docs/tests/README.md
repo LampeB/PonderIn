@@ -4,7 +4,7 @@ Single entry point for testing in this repository.
 
 - [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
 - [Behaviour inventory](feature-coverage.md) — every app and backend behaviour,
-  its scope (V1, V2, V3), its lowest layer, its tests and the lists held at
+  its scope (V1, V2, V3, Dev, later), its lowest layer, its tests and the lists held at
   100 %.
 - [Test scenarios](test-scenarios.md) — the scenario list the suites implement.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
@@ -300,6 +300,9 @@ Progress/FSRS layer over in-memory DB.
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
 ### `test/flows/` — Flow layer (15 tests)
+The files are described below; the list of V1 journeys that must keep a Flow
+test is the [inventory list](feature-coverage.md#v1-journeys-flow-target-100-).
+
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database, real bundled seed content, no network. Supabase gets
 a local fake HTTP client and a restored session, because the app still routes

@@ -10,7 +10,7 @@
 > **Scope:** **V1** offline release ([plan V1](../plans/2026-11-29-offline-v1.md)),
 > **V2** accounts, sync and AI ([plan V2](../plans/2026-11-29-accounts-ai-v2.md)),
 > **V3** subscriptions ([plan V3](../plans/2026-11-29-subscriptions-v3.md)),
-> **Dev** developer diagnostics.
+> **Dev** developer diagnostics, **later** after V3 (no plan yet).
 >
 > **Status:** ✅ verified at the stated layer · ⚠️ partly verified (what is
 > missing is stated) · ❌ gap (testable, not tested) · 📵 device-only by nature
@@ -27,11 +27,11 @@
 | Measure | Value |
 |---|---|
 | V1 behaviours testable in CI (📵 and 🚧 excluded) | **49** |
-| ✅ verified | **36 (73 %)** |
-| ⚠️ partly verified, or an open V1 defect | **12** |
+| ✅ verified | **33 (67 %)** |
+| ⚠️ partly verified, or an open V1 defect | **15** |
 | ❌ gap | **1** |
 | V1 device-only (📵), checked at release | 3, plus the device part of 3 ✅ rows |
-| V1 not built yet (🚧) | 3 |
+| V1 not built yet (🚧) | 5 |
 
 This document is the only place that holds these figures; other documents
 link here. The share of V1 behaviours verified is shown by CI from lot P3
@@ -44,9 +44,9 @@ changes the behaviour first.
 
 | Behaviour | Scope | Lowest layer | Tests | Status |
 |---|---|---|---|---|
-| First launch without network seeds the French → Korean starter lists | V1 | F | `flows/first_launch_flow_test` | ✅ (fake local Supabase client; the no-network device check is V1-17) |
+| First launch without network seeds the French → Korean starter lists | V1 | F | `flows/first_launch_flow_test` | ⚠️ the test restores a signed-in session because the app still routes on an account (V1-03/V1-04); the no-network device check is V1-17 |
 | Each of the six V1 directions can be chosen, seeds its lists and runs a first session | V1 | F | `flows/first_launch_flow_test`, `integration/seed_starter_lists_test` | ✅ |
-| Bundled catalogue is valid and covers the six directions | V1 | U | `seed/seed_catalog_validity_test`, `seed/v1_content_matrix_test`, `seed/korean_subject_particle_lesson_test` | ✅ (known gaps listed in `test/seed/v1_known_gaps.json`) |
+| Bundled catalogue is valid and covers the six directions | V1 | U | `seed/seed_catalog_validity_test`, `seed/v1_content_matrix_test`, `seed/korean_subject_particle_lesson_test` | ⚠️ 42 known gaps (lesson pages in the six directions, ko→en grammar texts) tolerated by `test/seed/v1_known_gaps.json`, to fill first (V1-15) |
 | Hangul Level 0, without audio | V1 | U + F | — | 🚧 content not delivered yet (V1-15) |
 
 ### 2. Lists and words
@@ -163,7 +163,9 @@ avec reprogrammation au changement de langue.
 | Routing: signed-out learner kept on Welcome | V2 | F | `flows/navigation_flow_test` | ✅ (today's gate, outside the V1 count: V1-03/V1-04 replace it with a local identity) |
 | Unknown address shows a page | V1 | F | `flows/navigation_flow_test` | ⚠️ raw English text (V1-06) |
 | Offline banner | V1 | W | `widget/screens/app_shell_test` | ✅ |
-| Splash screen | V1 | W | `widget/screens/splash_screen_test` | ✅ |
+| V1 path without account, sign-in, paywall, social, AI or link sharing; commercial caps removed | V1 | F | — | 🚧 V1-05 and V1-06 |
+| STT engine setting and STT lab kept to diagnostics, outside the V1 path | V1 | W | — | 🚧 V1-23 |
+| Splash screen | V1 | W | `widget/screens/splash_screen_test` | ⚠️ waits for Auth and may redirect to Welcome; V1-04 decouples start-up from Auth |
 
 ### 10. Accounts and sync (V2)
 
@@ -267,6 +269,7 @@ builds it from this list.
 | `provider_quota_buckets` | provider quotas | 1 | ⚠️ matrix to check |
 | `provider_speech_leases` | remote speech | 1 | ⚠️ matrix to check |
 | `e2e_*` (E2E accounts and isolation) | Patrol | 5–6 | ⚠️ matrix to check |
+| `storage.objects`, audio bucket (policies of migrations 007, 012, 025, 027) | seed and private audio | `audio_storage_write_boundaries.sql`, `audio_storage_before_activation.sql`, `audio_storage_v2_preflight.sql` | ⚠️ matrix to check |
 
 ### 17. SQL functions and migrations (list B3)
 
@@ -275,12 +278,16 @@ builds it from this list.
   scenarios from older states (fixtures `90a8298` and `017`).
   `001_initial_schema`, `002_social_tables` and `003_fix_schema` are never
   replayed. ⚠️ — lot S2 replays them or records why they are superseded.
-- **SQL functions:** about 41. Every function called by the app or an Edge
-  function is named by at least one test file. Functions not named by any
-  test: `enroll_e2e_*`, `reset_e2e_*` (E2E helpers), `handle_new_user`
-  (sign-up trigger), `vocabulary_reference_guards_ready`, and in
-  `vocabulary_private`: `keep_vocabulary_write_order`,
-  `purged_child_tombstone`, `purged_list_tombstone`, `starter_list_identity`.
+- **SQL functions:** 49 distinct functions (several are redefined by later
+  migrations). Every function called by the app or an Edge function is named
+  by at least one test file. Functions not named by any test:
+  `handle_new_user` (sign-up trigger), `vocabulary_reference_guards_ready`;
+  in `vocabulary_private`: `keep_vocabulary_write_order`,
+  `purged_child_tombstone`, `purged_list_tombstone`, `starter_list_identity`;
+  in `e2e_private` (reached only through `e2e_isolation_ready`):
+  `audio_storage_reads_ready`, `audio_storage_writes_ready`,
+  `content_read_policies_ready`, `guard_trigger_scope_ready`,
+  `review_event_boundary_ready`.
   ⚠️ — lot S2 checks each one and measures statement coverage.
 
 ## Lists held at 100 %
@@ -299,10 +306,10 @@ leaves only on purpose, said in the PR.
 | New list, two typed words, studied at once | `own_list_flow_test` | ✅ |
 | List file exported then imported; damaged file refused | `import_list_flow_test` | ✅ |
 | Theme and app language | `settings_flow_test` | ✅ |
-| Routing (signed-out, unknown address) | `navigation_flow_test` | ✅ |
+| Unknown address shows a page (the signed-out case is V2) | `navigation_flow_test` | ⚠️ raw English text (V1-06) |
 | Hands-free quiz session from start to summary | — | ❌ |
 
-8/9: the hands-free journey is the gap.
+7 of 9 are ✅: the hands-free journey has no test, and the unknown-address page waits for V1-06.
 
 ### Critical journeys (Device E2E, 2–3, lot 4)
 
