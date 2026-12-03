@@ -4,7 +4,7 @@
 [plan du 30 novembre](2026-11-30-test-pyramid.md) après son lot 3 : la cible
 « 90 % de lignes » cède la place au catalogue des comportements. Une PR par lot,
 dans l'ordre ; chaque lot ne démarre qu'avec l'accord de Thomas. La pyramide de
-[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramid) reste la
+[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids) reste la
 règle : chaque comportement se prouve à l'étage le plus bas qui le peut.
 
 ## Pourquoi on change

@@ -9,19 +9,40 @@ Single entry point for testing in this repository.
 - [E2E account runbook](../runbooks/e2e-account.md) — activation and isolation
   of the Patrol accounts.
 
-## Test pyramid
+## Test pyramids
 
-Six named layers, bottom to top. Rules and examples live in
-[writing-tests.md §1](writing-tests.md#1-the-test-pyramid).
+Two pyramids, bottom to top: the Flutter app and the backend (Supabase).
+Targets, CI floors and rules live in
+[writing-tests.md §1](writing-tests.md#1-the-test-pyramids); no target is below
+90 %, and list targets (journeys, screens, tables, functions) aim at 100 %.
+Today CI enforces only the global app floor.
 
-| # | Layer | Folder | CI |
-|---|---|---|---|
-| 1 | Unit (`U`) | `test/unit/`, `test/seed/` | every PR |
-| 2 | Widget (`W`) | `test/widget/` | every PR |
-| 3 | Data (`D`) | `test/integration/` | every PR |
-| 4 | Flow (`F`) | `test/flows/` | every PR |
-| 5 | Device E2E (`E`) | `patrol_test/` | nightly + on demand (paused until the offline suite lands) |
-| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand |
+**App**
+
+| # | Layer | Folder | CI | Target |
+|---|---|---|---|---|
+| 1 | Unit (`U`) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core`, 90 % of `lib/services` |
+| 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
+| 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
+| 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly planned | every critical journey |
+| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark |
+
+Global floor for layers 1–4: 90 % of lines without generated code.
+
+**Backend**
+
+| # | Layer | Folder | CI | Target |
+|---|---|---|---|---|
+| B1 | Server unit (`SU`) | `supabase/functions/_shared/*_test.ts` | every PR | 90 % of `_shared/` |
+| B2 | Edge function (`SF`) | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of their own code |
+| B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of SQL function statements |
+| B4 | Local Supabase (`SL`) — planned | to create | backend PRs + nightly | auth journeys, storage, Edge functions, sensitive rules |
+| B5 | Contract (`SC`) — planned | to create | backend PRs + nightly | every remote datasource method |
+| B6 | Backend E2E (`SE`) | `patrol_test/` (Supabase suites) | V2 | deferred to V2 |
+
+The backend layers B1–B3 run in the `PR / Provider boundaries` job of
+`.github/workflows/pr-validation.yml`.
 
 ## Verify a change before opening a PR
 

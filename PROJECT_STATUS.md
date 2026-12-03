@@ -150,13 +150,23 @@ réussis**, douze diagnostics positifs exclus sans opt-in, couverture
 globale est propre. Les 25 diagnostics ciblés passent avec opt-in ; la sonde
 compilée en mode produit les refuse, même avec l'option fournie.
 
-La pyramide de tests est formalisée en six étages (Unit, Widget, Data, Flow,
-Device E2E, Golden) dans le [guide d'écriture](docs/tests/writing-tests.md#1-the-test-pyramid).
+La pyramide de tests de l'app est formalisée en six étages (Unit, Widget, Data, Flow,
+Device E2E, Golden) dans le [guide d'écriture](docs/tests/writing-tests.md#1-the-test-pyramids).
 L'étage Flow est livré (`test/flows/`, l'app entière sur l'hôte, sur un compte connecté simulé à adapter avec V1-04) ; l'étage Golden et l'E2E hors ligne sont **planifiés, pas livrés** :
 le [plan de tests](docs/plans/2026-11-30-test-pyramid.md) visait 90 % de
 couverture hors code généré ; l'objectif est atteint au lot 3. Mesure du 2 décembre en CI : **90,2 %**
 hors code généré et classes de tables Drift (79,2 % en CI en comptant tout), avec
 un plancher CI de **90 %** sur ce chiffre.
+
+Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
+backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
+comptes »), avec un objectif par étage (aucun sous 90 %, listes visées à
+100 %). Ce sont des cibles : la CI n'applique aujourd'hui que le plancher
+global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, avec
+6 fonctions Edge sur 7 touchées par un test, mais une seule testée en
+accès accepté et refusé. La couverture et les planchers par étage,
+Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
+[plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md).
 
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
