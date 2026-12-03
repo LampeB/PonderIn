@@ -37,7 +37,7 @@ rejects it; a test must prove each case at the function's own handler.
 | `elevenlabs-proxy` | retired endpoint, answers 410 | — | — | — | ❌ |
 | `elevenlabs-stt-proxy` | remote speech recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
 | `generate-grammar-exercises` | AI grammar exercises | `_shared/grammar_exercises_provider_test.ts`, `_shared/anthropic_redirect_test.ts` | ✅ | ❌ | ⚠️ |
-| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ⚠️ the authorization decision is tested (401/403); the handler's refusal path is not | ⚠️ |
+| `seed-audio-publish` | publish seed audio (service key only) | `_shared/seed_audio_publisher_test.ts`, `_shared/seed_audio_publisher_auth_test.ts` | ✅ | ⚠️ the authorization decision is tested against Auth answering 401/403; the handler's 403 path is not | ⚠️ |
 | `vocab-assistant` | AI vocabulary assistant | `_shared/anthropic_redirect_test.ts` (redirect refusal and inherited-language 400) | ✅ | ❌ | ⚠️ |
 | `whisper-proxy` | remote Whisper recognition | `_shared/speech_request_boundary_test.ts`, `_shared/speech_audio_test.ts` | ✅ | ❌ | ⚠️ |
 
@@ -105,7 +105,7 @@ builds it from this list.
 
 ## 4. Critical files
 
-Target 100 % of lines, CI floor 95 % per file.
+Target and floor: [writing-tests.md §1.1](writing-tests.md#11-coverage-rules).
 
 | File | Why |
 |---|---|

@@ -28,8 +28,8 @@ Today CI enforces only the global app floor.
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly planned | every critical journey |
-| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark |
+| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark (proposed; lot F starts with 5 captures) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 

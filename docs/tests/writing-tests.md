@@ -77,7 +77,7 @@ delivers the missing layers and measurements one PR at a time.
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#testflows--flow-layer-15-tests) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
-| 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes | none yet |
+| 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December; lot F of the behaviour plan starts with 5 captures, the extension is to discuss with it) | none yet |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
 `tool/check-coverage.ps1`.
@@ -137,8 +137,9 @@ measured per folder of code. Lot S1 adds it to the existing files.
 - **One V1 journey = one Flow test.** Only the most critical journeys also get a
   **Device E2E** test.
 - **Golden stays at the top.** It checks how screens look and never replaces a
-  Widget test. Once the Golden layer lands (lot F of the behaviour plan), a new screen in a V1
-  journey gets its captures in the same PR.
+  Widget test. Once the Golden layer covers the V1 journey screens (an
+  extension of lot F of the behaviour plan, still to discuss), a new screen in
+  a V1 journey gets its captures in the same PR.
 - **Behaviours first.** The main measure is the
   [V1 behaviour catalogue](behaviours.md): one action, one observable result,
   at least one test. A test that proves a behaviour is cited in the catalogue's

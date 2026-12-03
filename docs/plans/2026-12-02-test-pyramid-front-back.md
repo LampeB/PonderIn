@@ -26,7 +26,8 @@ détaille l'état des listes B2 et B3. Les étages, objectifs et planchers font 
   les suites Patrol avec comptes (étage B6) et les nouveaux tests côté app de
   la synchro, des achats, du social et du STT.
 - Le lot 5 du plan du 30 novembre (5 captures) est remplacé par les lots 5a
-  et 5b.
+  et 5b (repris au lot F du plan « tests par comportement », voir le
+  recentrage du 3 décembre).
 
 ## État au départ (`main` à `12953cb`)
 
@@ -37,7 +38,8 @@ détaille l'état des listes B2 et B3. Les étages, objectifs et planchers font 
   PostgreSQL jetable, et 9 fichiers de tests Deno tournent sur chaque PR
   (`PR / Provider boundaries`). 6 fonctions Edge sur 7 sont touchées par un
   test, mais seule `seed-audio-publish` vérifie aussi le refus sans
-  identifiant : `vocab-assistant` seulement sur le refus de redirection,
+  identifiant, au niveau de sa décision d'autorisation et pas jusqu'au handler
+  (liste B2 à 0/7, voir l'[inventaire backend](../tests/backend-inventory.md)) : `vocab-assistant` seulement sur le refus de redirection,
   `elevenlabs-proxy` (point d'entrée retiré, réponse 410) pas du tout. Pas de
   couverture Deno ni SQL ; aucun test sur une vraie pile Supabase ni de contrat
   avec l'app.

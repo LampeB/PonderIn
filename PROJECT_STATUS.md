@@ -164,8 +164,10 @@ comptes »), avec un objectif par étage (aucun sous 90 %, listes visées à
 100 %). Ce sont des cibles : la CI n'applique aujourd'hui que le plancher
 global de 90 % de l'app. Les étages B1 à B3 tournent déjà sur chaque PR, avec
 6 fonctions Edge sur 7 touchées par un test, mais aucune testée en accès
-accepté et refusé jusqu'à son handler. La couverture et les planchers par étage,
-Supabase local et les tests de contrat sont **planifiés, pas livrés** : voir le
+accepté et refusé jusqu'à son handler. La couverture et les planchers backend par étage,
+Supabase local et les tests de contrat sont **planifiés, pas livrés** (les
+planchers par dossier de l'app attendent la décision de Thomas dans le
+[plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
 au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventory.md)
 qui détaille l'état des listes B2 et B3.
