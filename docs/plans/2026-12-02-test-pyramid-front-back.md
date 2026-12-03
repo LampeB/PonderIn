@@ -7,7 +7,9 @@ fusion du précédent. Règle de projet de Thomas : une fois ce plan validé, le
 lots s'enchaînent sans nouvel accord à chaque lot ; la session s'arrête et le
 prévient si un lot échoue ou sort du plan. Chaque lot qui change une cible, un
 plancher ou un chiffre d'état met à jour dans la même PR `writing-tests.md`
-§1, `docs/tests/README.md` et `PROJECT_STATUS.md`. Les étages, objectifs et planchers font foi dans
+§1, `docs/tests/README.md`, `PROJECT_STATUS.md` et, pour le backend,
+[`backend-inventory.md`](../tests/backend-inventory.md), seul endroit qui
+détaille l'état des listes B2 et B3. Les étages, objectifs et planchers font foi dans
 [writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids).
 
 ## Décisions de Thomas (2 décembre)
@@ -24,7 +26,8 @@ plancher ou un chiffre d'état met à jour dans la même PR `writing-tests.md`
   les suites Patrol avec comptes (étage B6) et les nouveaux tests côté app de
   la synchro, des achats, du social et du STT.
 - Le lot 5 du plan du 30 novembre (5 captures) est remplacé par les lots 5a
-  et 5b.
+  et 5b (repris au lot F du plan « tests par comportement », voir le
+  recentrage du 3 décembre).
 
 ## État au départ (`main` à `12953cb`)
 
@@ -35,22 +38,37 @@ plancher ou un chiffre d'état met à jour dans la même PR `writing-tests.md`
   PostgreSQL jetable, et 9 fichiers de tests Deno tournent sur chaque PR
   (`PR / Provider boundaries`). 6 fonctions Edge sur 7 sont touchées par un
   test, mais seule `seed-audio-publish` vérifie aussi le refus sans
-  identifiant : `vocab-assistant` seulement sur le refus de redirection,
+  identifiant, au niveau de sa décision d'autorisation et pas jusqu'au handler
+  (liste B2 à 0/7, voir l'[inventaire backend](../tests/backend-inventory.md)) : `vocab-assistant` seulement sur le refus de redirection,
   `elevenlabs-proxy` (point d'entrée retiré, réponse 410) pas du tout. Pas de
   couverture Deno ni SQL ; aucun test sur une vraie pile Supabase ni de contrat
   avec l'app.
+
+## Recentrage du 3 décembre
+
+Le [plan « tests par comportement »](2026-12-02-tests-by-behaviour.md), validé
+le même jour, a livré au lot A (PR nº 39) le
+[catalogue des comportements V1](../tests/behaviours.md) avec son contrôle CI.
+Il fait foi pour l'app. Thomas a choisi le 3 décembre de ramener ce plan-ci au
+backend :
+
+- l'inventaire de l'app prévu au lot P2 est abandonné (PR nº 40 fermée) ; P2
+  ne livre que l'[inventaire backend](../tests/backend-inventory.md) et la
+  liste des fichiers critiques ;
+- la mesure par dossier de l'app (ancien P3) attend la décision de Thomas sur
+  les planchers de lignes, dans le plan « tests par comportement » ; la
+  couverture Deno passe au lot S1 ;
+- les lots app (4 E2E Android, 5a et 5b golden, iOS, 6 doc) sont repris par
+  les lots E, F et G du plan « tests par comportement ». Thomas avait validé
+  ici les golden de tous les écrans des parcours V1 (3 tailles, clair et
+  sombre) et l'E2E iOS chaque semaine : ces extensions sont à rediscuter avec
+  ces lots.
 
 ## Les lots
 
 | Lot | Contenu | Fin |
 |---|---|---|
-| **P1 — Pyramides dans la doc** | `writing-tests.md` §1, `docs/tests/README.md`, ce plan | Doc seule, CI verte |
-| **P2 — Inventaire des comportements** | Refaire `feature-coverage.md` feature par feature depuis le code et le plan V1 : chaque comportement marqué V1, V2 ou hors périmètre, avec l'étage le plus bas qui le prouve et le test qui le couvre. Ajouter le backend (fonctions Edge, règles par table). En sortent les listes à 100 %, la liste des fichiers critiques et le chiffre « % de comportements V1 testés » | Doc seule |
-| **P3 — Mesure par étage en CI** | La CI affiche la couverture par dossier de l'app (`lib/domain` + `lib/core`, `lib/services`, `lib/presentation`, `lib/data`), la couverture Deno (B1, B2) et le % de comportements V1 testés (affiché sans bloquer). Elle bloque sur les planchers des lignes de code, posés selon writing-tests.md §1.1 : « mesure − 0,5 » sous la cible, la cible sinon. Ligne `// Layer SU|SF` ajoutée aux tests Deno existants | CI verte, chiffres dans le résumé |
-| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; tests de refus sans identifiant pour `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy` et `generate-grammar-exercises` ; planchers B1 et B2 remontés ; liste B2 à 7/7 | 7/7 fonctions testées, 90 % de leur code |
-| **4 — E2E Android hors ligne** | Lot 4 du plan précédent | Nightly vert 3 nuits de suite |
-| **5a — Golden : socle** | Lot 5 du plan précédent : polices, tailles et thèmes, workflow de mise à jour, ses 5 captures (accueil, quiz en cartes clair et sombre, résultat, Niveau 0) | Nightly vert |
-| **5b — Golden : parcours complets** | Tous les écrans des parcours V1, 3 tailles, clair et sombre | Nightly vert |
-| **S2 — Supabase local et contrat** | `supabase start` en CI, objectifs B4, tests de contrat B5 des datasources Dart, couverture SQL (`plpgsql_check`) | CI verte |
-| **iOS — E2E iOS** | Mêmes parcours hors ligne sur simulateur, chaque semaine | Un run vert |
-| **6 — Doc de tests à jour** | Lot 6 du plan précédent, avec les chiffres et planchers finaux par étage | Doc juste |
+| **P1 — Pyramides dans la doc** | `writing-tests.md` §1, `docs/tests/README.md`, ce plan | Livré (PR nº 38) |
+| **P2 — Inventaire backend** | [`backend-inventory.md`](../tests/backend-inventory.md) : fonctions Edge (liste B2), tables et `storage.objects` (liste B3), fonctions SQL et migrations, fichiers critiques | Doc seule |
+| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; tests de refus sans identifiant (et avec un jeton refusé par Auth) pour `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy`, `generate-grammar-exercises` et le handler de `seed-audio-publish` ; ligne `// Layer SU|SF` en tête des tests Deno ; couverture Deno affichée en CI et planchers B1 et B2 posés (« mesure − 0,5 ») ; plancher 95 % des fichiers critiques serveur ; liste B2 de 0/7 à 7/7 | 7/7 fonctions testées, 90 % de leur code |
+| **S2 — Supabase local et contrat** | `supabase start` en CI, objectifs B4, tests de contrat B5 des datasources Dart, matrice B3 par table et `storage.objects`, migrations 001 à 003 rejouées ou déclarées remplacées, fonctions SQL sans test, couverture SQL (`plpgsql_check`) | CI verte |
