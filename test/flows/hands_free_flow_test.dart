@@ -1,0 +1,118 @@
+// Layer F — Hands-free and review modes: with cards due, the learner opens
+// the daily path, picks a mode, and the review starts in that mode. In hands
+// free, the whole session runs to its summary without touching the screen,
+// with the speech simulator answering every card correctly and the device
+// voice recorded instead of played.
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vocab_kr/core/stt_simulator.dart';
+import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
+import 'package:vocab_kr/presentation/screens/quiz/quiz_screen.dart';
+
+import '../helpers/flow_app.dart';
+
+final _hangul = RegExp('[가-힣]');
+
+void main() {
+  testWidgets('a hands-free review chosen on the daily path runs to its '
+      'summary without a touch and shows in the history', (tester) async {
+    final app = await launchFlowApp(tester);
+    await _openModesWithCardsDue(tester, app);
+    SttSimulator.mode = SttSimulator.correct;
+    addTearDown(() => SttSimulator.mode = '');
+    final spokenBefore = app.audio.spokenIn.length;
+
+    // HOME-05: the chosen mode is the one the session runs in.
+    await tapFlow(tester, find.text('Mains libres'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
+    expect(_quizMode(tester), QuizMode.handsFree);
+
+    // HF-01 and HF-06: no tap from here; each verdict moves to the next card
+    // until the summary.
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
+    final session = (await app.db.select(app.db.quizSessionsTable).get())
+        .singleWhere((s) => s.mode == QuizMode.handsFree.name);
+    expect(session.cardCount, greaterThan(1));
+    expect(session.correctCount, session.cardCount);
+    expect(
+      find.text('${session.cardCount} / ${session.cardCount} corrects'),
+      findsOneWidget,
+    );
+
+    // HF-02: each card's word was read once, in its own language.
+    final spoken = app.audio.spokenIn.skip(spokenBefore).toList();
+    expect(spoken, hasLength(session.cardCount));
+    for (final (word, lang) in spoken) {
+      expect(lang, _hangul.hasMatch(word) ? 'ko' : 'fr', reason: word);
+    }
+
+    // HF-05: every right answer is stored with the "good" rating.
+    final events = await (app.db.select(
+      app.db.reviewEventsTable,
+    )..where((e) => e.mode.equals(QuizMode.handsFree.name))).get();
+    expect(events, hasLength(session.cardCount));
+    expect(events.map((e) => (e.correct, e.rating)).toSet(), {(true, 'good')});
+
+    // HF-22: the hands-free session is in the progress history.
+    await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+    expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
+    expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);
+    expect(find.textContaining('${session.cardCount} cartes'), findsWidgets);
+    await closeFlowApp(tester);
+  });
+
+  // HOME-06: the other three modes of the same sheet.
+  for (final (label, mode, shown) in [
+    ('Répondre à voix haute', QuizMode.voice, WidgetKeys.micButton),
+    ('Écrire la réponse', QuizMode.typing, WidgetKeys.ecrireInput),
+    ('Cartes à retourner', QuizMode.flashcard, WidgetKeys.cartesCard),
+  ]) {
+    testWidgets('choosing "$label" on the daily path starts the review in '
+        'that mode', (tester) async {
+      final app = await launchFlowApp(tester);
+      await _openModesWithCardsDue(tester, app);
+      SttSimulator.mode = SttSimulator.correct;
+      addTearDown(() => SttSimulator.mode = '');
+
+      await tapFlow(tester, find.text(label));
+      await pumpUntilFound(tester, byFlowKey(shown));
+      expect(_quizMode(tester), mode);
+      await closeFlowApp(tester);
+    });
+  }
+}
+
+QuizMode _quizMode(WidgetTester tester) =>
+    tester.widget<QuizScreen>(find.byType(QuizScreen)).args.mode;
+
+/// Studies a starter list once, lets every card fall due (as if a day had
+/// passed), and opens the mode sheet from the daily path.
+Future<void> _openModesWithCardsDue(WidgetTester tester, FlowApp app) async {
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+  await tapFlow(tester, find.text('Salutations & politesse'));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+  await tapFlow(tester, find.text('Pratique libre'));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
+  await answerFlashcards(tester);
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+
+  final yesterday = DateTime.now().subtract(const Duration(days: 1));
+  await whileFlowSettles(
+    tester,
+    app.db
+        .update(app.db.variantProgressTable)
+        .write(VariantProgressTableCompanion(nextReview: Value(yesterday))),
+  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
+  await pumpUntilFound(tester, find.text('Choisir le mode'));
+  await tapFlow(tester, find.text('Choisir le mode'));
+  await pumpUntilFound(tester, find.text('Comment veux-tu réviser ?'));
+}

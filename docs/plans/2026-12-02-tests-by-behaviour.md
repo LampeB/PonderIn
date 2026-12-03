@@ -102,6 +102,11 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 2. **Mains libres de bout en bout** : HF-01, HF-22, puis HF-02, HF-05 et HF-06
    dans le parcours complet, avec le simulateur de reconnaissance et une voix
    simulée. HOME-05 et HOME-06 (démarrer dans le mode choisi) suivent.
+   Fait le 3 décembre (`test/flows/hands_free_flow_test.dart`) : les cartes
+   sont rendues dues en avançant leur date de révision, comme après un jour.
+   Le simulateur saute la vraie écoute (passage du haut-parleur au micro,
+   course des moteurs) : ces maillons restent prouvés par les tests de widget
+   de `quiz_screen`, et sur appareil par le lot E.
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
    WORD-11, WORD-12 dans un parcours. WORD-08 attend la règle (progression gardée ou
    remise à zéro), à écrire avec Thomas.

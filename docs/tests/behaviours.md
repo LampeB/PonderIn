@@ -126,8 +126,8 @@ mesureront sur la logique cœur.
 | HOME-02 | Aucune carte due → ouvrir → « Rien à revoir » | M | 🟡 (un seul cas d’affichage ; le texte « Rien à revoir » n’est pas vérifié) | `widget/screens/daily_path_screen#no due cards do not imply` |
 | HOME-03 | M mots jamais vus → ouvrir → « M mots à découvrir » | M | ❌ |  |
 | HOME-04 | Cartes dues → « Prendre la carte » → la session contient ces cartes dues | E | 🟡 (arguments de navigation et quiz simulé, pas les cartes dues réelles) | `widget/screens/quiz_screen#daily review shortcut rates its one due card once`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
-| HOME-05 | « Choisir le mode » → choisir Mains libres → la session démarre en mains libres | E | ❌ |  |
-| HOME-06 | Idem pour Voix, Écrire, Cartes → la session démarre dans ce mode | E | ❌ |  |
+| HOME-05 | « Choisir le mode » → choisir Mains libres → la session démarre en mains libres | E | ✅ | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
+| HOME-06 | Idem pour Voix, Écrire, Cartes → la session démarre dans ce mode | E | ✅ | `flows/hands_free_flow#on the daily path starts the review in` |
 | HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
 | HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ❌ (défaut probable) |  |
 | HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur prouvé en données ; listes affichées non vérifiées) | `widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
@@ -299,12 +299,12 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ❌ |  |
-| HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | 🟡 (l’énoncé est attendu ; la langue de lecture n’est pas vérifiée) | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
+| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ✅ (reconnaissance simulée : la vraie reconnaissance sur appareil relève du lot E) | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
+| HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | 🟡 (règle audio seule ; l’affichage n’est pas vérifié) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | 🟡 (une écriture dans un dépôt simulé après la bonne réponse ; la note « bon » n’est pas distinguée) | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
-| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | 🟡 (session de grammaire ; le vocabulaire n’est pas vérifié) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` |
+| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
+| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | 🟡 (règle audio seule ; la lecture n’est pas vérifiée) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
 | HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | 🟡 (machine d’état seule ; la note enregistrée n’est pas vérifiée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
 | HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | 🟡 (machine d’état seule ; « essai n/N » non vérifié) | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
@@ -320,7 +320,7 @@ mesureront sur la logique cœur.
 | HF-19 | Cartes reportées → affichage → position de relance juste | F | ✅ | `widget/screens/quiz_screen#hands-free deferred cards show their actual retry position` |
 | HF-20 | Leçon de grammaire en mains libres → carte → consigne lue | M | ✅ | `widget/screens/quiz_screen#hands-free awaits the grammar instruction and word on both cards` |
 | HF-21 | Lecture de la consigne en échec → carte → message et « Répéter » | M | ✅ | `widget/screens/quiz_screen#grammar TTS failure permits a retry` |
-| HF-22 | Fin de session → historique → la session mains libres y est | E | ❌ |  |
+| HF-22 | Fin de session → historique → la session mains libres y est | E | ✅ | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HF-23 | Appel entrant pendant la session → fin d'appel → pause propre puis reprise | E | 🟡 (mise en arrière-plan seulement, pas un vrai appel) | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
 | HF-24 | Écran verrouillé → session → continue ou se met en pause proprement | E | 📵 (recette physique V1-20) |  |
 | HF-25 | Casque Bluetooth ou voiture → session → son et micro par le casque | M | 📵 (recette physique V1-20) |  |

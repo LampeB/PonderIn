@@ -79,9 +79,11 @@ class FlowReminders implements NotificationService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// The device voice, silenced: records what the quiz asks it to say.
+/// The device voice, silenced: records what the quiz asks it to say, and in
+/// which language.
 class FlowAudio implements AudioPlayerService {
   final spoken = <String>[];
+  final spokenIn = <(String, String)>[];
 
   @override
   Future<void> warmUp(String langCode) async {}
@@ -98,7 +100,11 @@ class FlowAudio implements AudioPlayerService {
     String? audioPath,
     bool requirePlayback = false,
     bool Function()? keepGoing,
-  }) async => spoken.add(text);
+  }) async {
+    spoken.add(text);
+    spokenIn.add((text, langCode));
+  }
+
   @override
   Future<void> retryDisposal() => stop();
   @override
