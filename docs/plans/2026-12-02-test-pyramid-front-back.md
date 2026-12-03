@@ -3,7 +3,11 @@
 **Validé par Thomas le 2 décembre 2026.** Suite du
 [plan de tests à 90 %](2026-11-30-test-pyramid.md), dont les lots 0 à 3 sont
 livrés. Une PR par lot, dans l'ordre ; chaque lot ne démarre qu'après la
-fusion du précédent. Les étages, objectifs et planchers font foi dans
+fusion du précédent. Règle de projet de Thomas : une fois ce plan validé, les
+lots s'enchaînent sans nouvel accord à chaque lot ; la session s'arrête et le
+prévient si un lot échoue ou sort du plan. Chaque lot qui change une cible, un
+plancher ou un chiffre d'état met à jour dans la même PR `writing-tests.md`
+§1, `docs/tests/README.md` et `PROJECT_STATUS.md`. Les étages, objectifs et planchers font foi dans
 [writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids).
 
 ## Décisions de Thomas (2 décembre)
@@ -42,7 +46,7 @@ fusion du précédent. Les étages, objectifs et planchers font foi dans
 |---|---|---|
 | **P1 — Pyramides dans la doc** | `writing-tests.md` §1, `docs/tests/README.md`, ce plan | Doc seule, CI verte |
 | **P2 — Inventaire des comportements** | Refaire `feature-coverage.md` feature par feature depuis le code et le plan V1 : chaque comportement marqué V1, V2 ou hors périmètre, avec l'étage le plus bas qui le prouve et le test qui le couvre. Ajouter le backend (fonctions Edge, règles par table). En sortent les listes à 100 %, la liste des fichiers critiques et le chiffre « % de comportements V1 testés » | Doc seule |
-| **P3 — Mesure par étage en CI** | La CI affiche la couverture par dossier de l'app (`lib/domain` + `lib/core`, `lib/services`, `lib/presentation`, `lib/data`), la couverture Deno (B1, B2) et le % de comportements V1 testés. Elle bloque sur les planchers de ces lignes, posés selon writing-tests.md §1.1 : « mesure − 0,5 » sous la cible, la cible sinon. Ligne `// Layer SU|SF` ajoutée aux tests Deno existants | CI verte, chiffres dans le résumé |
+| **P3 — Mesure par étage en CI** | La CI affiche la couverture par dossier de l'app (`lib/domain` + `lib/core`, `lib/services`, `lib/presentation`, `lib/data`), la couverture Deno (B1, B2) et le % de comportements V1 testés (affiché sans bloquer). Elle bloque sur les planchers des lignes de code, posés selon writing-tests.md §1.1 : « mesure − 0,5 » sous la cible, la cible sinon. Ligne `// Layer SU|SF` ajoutée aux tests Deno existants | CI verte, chiffres dans le résumé |
 | **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; tests de refus sans identifiant pour `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy` et `generate-grammar-exercises` ; planchers B1 et B2 remontés ; liste B2 à 7/7 | 7/7 fonctions testées, 90 % de leur code |
 | **4 — E2E Android hors ligne** | Lot 4 du plan précédent | Nightly vert 3 nuits de suite |
 | **5a — Golden : socle** | Lot 5 du plan précédent : polices, tailles et thèmes, workflow de mise à jour, ses 5 captures (accueil, quiz en cartes clair et sombre, résultat, Niveau 0) | Nightly vert |
