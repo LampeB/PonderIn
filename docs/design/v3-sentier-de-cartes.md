@@ -209,6 +209,9 @@ signifie pas que la définition de sortie de la boucle V0 complète est atteinte
   `record_study_day` ; le serveur conserve ces journées de façon idempotente
   et recalcule la série dans la même transaction, même lorsqu'une journée
   plus ancienne arrive après la suivante. Le record acquis est conservé.
+  Le chiffre affiché se calcule sur l'appareil depuis la chaîne confirmée
+  et les jours locaux, hors ligne aussi, et vaut 0 après un jour manqué
+  ([décision du 4 décembre 2026](../decisions/2026-12-04-offline-streak.md)).
 - Le bilan signale son défilement avant le premier geste lorsque son contenu
   dépasse l'écran ; Recommencer et Retour restent atteignables à texte doublé.
 - La popup d'exemple suit le même principe : titre, traduction et fermeture

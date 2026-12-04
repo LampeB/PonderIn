@@ -23,6 +23,14 @@ L'application utilise SQLite comme source de lecture et les colonnes
   Un échec de transaction locale conserve le bilan affiché mais ne marque pas
   le jour étudié, ne supprime pas son rappel et n'envoie pas de RPC pour une
   persistance non confirmée. La réponse distante n'enrichit que le compte actif.
+- La série affichée (accueil, profil, statistiques) se calcule sur l'appareil
+  ([décision du 4 décembre 2026](decisions/2026-12-04-offline-streak.md)) : la
+  chaîne du profil telle que le serveur l'a confirmée en dernier, prolongée
+  par les jours d'étude locaux, envoyés ou non. Elle reste affichée tant que
+  son dernier jour est aujourd'hui ou hier, puis vaut 0. Le jour courant est
+  relu à minuit et au retour au premier plan. Le serveur reste
+  l'enregistrement partagé : les jours lui sont rejoués comme ci-dessus.
+  Principe général : calculer en local, puis synchroniser avec le serveur.
   À la restauration des rappels, la présence du jour civil courant est lue pour
   ce compte dans SQLite, y compris les dates acquittées. Un ancien timestamp
   de séance n'est pas converti dans le fuseau courant pour affirmer qu'un jour
