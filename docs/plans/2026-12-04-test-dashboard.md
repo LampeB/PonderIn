@@ -15,15 +15,14 @@ plan. Le code de l'app n'est pas touché.
    [docs/tests/README.md, « Test report »](../tests/README.md#test-report).
    Livré pour l'app sur l'hôte (unit, widget, data, flow ; golden dès que
    l'étage aura des tests), le serveur Deno (B1, B2) et l'E2E Android.
-   **Point ouvert soumis à Thomas** : la base de données (B3) et Supabase
-   local (B4) tournent en CI sans sortie par test ; les mesurer demande de
-   toucher à leurs scripts (une entrée par script SQL, un cas par vérification
-   de `local_stack.py`). L'E2E iOS n'a aucun lancement en CI, donc rien à
-   mesurer tant qu'il n'existe pas. Les suites Patrol Android mesurées
-   dépendent de comptes Supabase (étage B6, en pause, lancées seulement sur
-   `main` avec `PATROL_E2E_ACTIVATION`) : la page les montre-t-elle sous
-   l'E2E de l'app, qui doit être hors ligne et n'a pas encore de suite, ou
-   sous le backend ?
+   La base de données (B3) et Supabase local (B4) tournent en CI sans sortie
+   par test ; les mesurer demande de toucher à leurs scripts (une entrée par
+   script SQL, un cas par vérification de `local_stack.py`). Décision de
+   Thomas du 5 décembre : ce travail est confié à un fil à part, hors de ce
+   plan. L'E2E iOS n'a aucun lancement en CI, donc rien à mesurer tant qu'il
+   n'existe pas. Décision de Thomas du 5 décembre : les suites Patrol Android
+   (à comptes Supabase, en pause, lancées seulement sur `main` avec
+   `PATROL_E2E_ACTIVATION`) comptent comme l'E2E de l'app (niveau `e2e`).
 2. **Page** — une seule page statique, adaptée des fichiers fournis, pour la
    seule équipe PonderIn. Dimensions : plateforme, niveau de test et
    comportement du [catalogue](../tests/behaviours.md) (ids comme `DATA-01`).
