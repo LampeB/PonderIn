@@ -69,6 +69,17 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u7-ko-lessons-codex-review.md"
+    },
+    {
+      "id": "u7-fr-lessons",
+      "scope": [
+        "assets/seed/grammar/fr/rules.json: lesson_pages with fixed quick checks for fr-present-er, fr-negation-ne-pas and fr-plural-s (bases en, ko)"
+      ],
+      "author": "claude",
+      "status": "draft",
+      "references": [
+        "CECRL A1, compétence grammaticale (fr) : présent des verbes en -er et verbes fréquents, négation ne … pas, pluriel des noms"
+      ]
     }
   ]
 }

@@ -1,16 +1,10 @@
 {
   "gaps": [
-    "en->fr lesson-pages fr-negation-ne-pas",
-    "en->fr lesson-pages fr-plural-s",
-    "en->fr lesson-pages fr-present-er",
     "fr->en lesson-pages en-negation-dont",
     "fr->en lesson-pages en-plural-s-es",
     "fr->en lesson-pages en-present-3sg-s",
     "ko->en lesson-pages en-negation-dont",
     "ko->en lesson-pages en-plural-s-es",
-    "ko->en lesson-pages en-present-3sg-s",
-    "ko->fr lesson-pages fr-negation-ne-pas",
-    "ko->fr lesson-pages fr-plural-s",
-    "ko->fr lesson-pages fr-present-er"
+    "ko->en lesson-pages en-present-3sg-s"
   ]
 }
