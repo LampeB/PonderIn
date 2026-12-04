@@ -70,15 +70,6 @@ jobs:
     name: PR / Provider boundaries
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16.11@sha256:468e1f126ca5af849799cda06ac9b03d8090aae9fa5163408b3e8da44fad0702
-        env:
-          POSTGRES_PASSWORD: postgres-test-only
-        ports: [5432:5432]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s
-          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -102,11 +93,21 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_backend_lists.py'
       - name: Verify the seed-content skill copies have not diverged
         run: python3 -m unittest discover -s tool -p 'test_seed_content_skill_mirror.py'
+      # PostgreSQL 16 of the Ubuntu runner, with the plpgsql_check profiler
+      # preloaded so that it counts the statements every connection runs.
+      - name: Start disposable PostgreSQL with the PL/pgSQL profiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-plpgsql-check
+          pg="$RUNNER_TEMP/postgres"
+          mkdir -p "$pg"
+          /usr/lib/postgresql/16/bin/initdb -D "$pg/data" -U postgres --auth=trust >/dev/null
+          /usr/lib/postgresql/16/bin/pg_ctl -D "$pg/data" -l "$pg/server.log" -w \
+            -o "-c listen_addresses='' -c unix_socket_directories=$pg -c shared_preload_libraries=plpgsql_check -c plpgsql_check.profiler=on" start
+          echo "PGHOST=$pg" >> "$GITHUB_ENV"
       - name: Test quotas, RLS and concurrent reset on disposable PostgreSQL
         env:
-          PGPASSWORD: postgres-test-only
           PGUSER: postgres
-          PGHOST: localhost
           PGDATABASE: ponderin_security_test
         run: |
           set -o pipefail
@@ -130,7 +131,7 @@ jobs:
               021_*) psql -v ON_ERROR_STOP=1 -f supabase/tests/study_days_before_upgrade.sql ;;
             esac
           done
-          for test in provider_quota security_boundaries review_event_privileges audio_storage_write_boundaries reset_e2e_account e2e_scenario_accounts e2e_isolation vocabulary_tombstones vocabulary_owner_namespace vocabulary_write_order vocabulary_pull_catchup vocabulary_progress_boundaries challenge_list_boundaries vocabulary_physical_purges friendship_consent study_days vocabulary_purge_catalog_identity seed_audio_provenance access_matrix; do
+          for test in provider_quota security_boundaries review_event_privileges audio_storage_write_boundaries reset_e2e_account e2e_scenario_accounts e2e_isolation vocabulary_tombstones vocabulary_owner_namespace vocabulary_write_order vocabulary_pull_catchup vocabulary_progress_boundaries challenge_list_boundaries vocabulary_physical_purges friendship_consent study_days vocabulary_purge_catalog_identity seed_audio_provenance plpgsql_branches access_matrix; do
             if [[ "$test" == vocabulary_purge_catalog_identity ]]; then
               psql -XqAt -v ON_ERROR_STOP=1 -f "supabase/tests/${test}.sql" |
                 python3 -c 'import json, pathlib, sys; expected = json.loads(pathlib.Path("test/fixtures/starter_catalog_purge.json").read_text(encoding="utf-8")); sys.exit(0 if json.load(sys.stdin) == expected else "PostgreSQL catalogue purge payload differs from the Flutter fixture")'
@@ -196,6 +197,10 @@ jobs:
           python3 tool/e2e/build_activation.py | psql -v ON_ERROR_STOP=1
           psql -v ON_ERROR_STOP=1 -f supabase/tests/e2e_isolation.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_audio_provenance.sql
+      - name: Enforce PL/pgSQL statement coverage floors
+        env:
+          PGUSER: postgres
+        run: python3 tool/check-sql-coverage.py
 
   android-build:
     name: PR / Android native build

@@ -131,21 +131,27 @@ the current outcome; the fix changes the cell):
   migrations). Every function called by the app or an Edge function is called
   (`name(`, outside a comment) by at least one test file that CI runs
   (fixtures excluded); `tool/test_backend_lists.py` checks it on every PR, E2E
-  tools included, and fails on an `.rpc(` call whose name it cannot read. ✅ Functions not named by any
-  test, 16 (the triggers among them now run in the access matrix):
-  - triggers and guards: `handle_new_user` (sign-up), `bind_vocabulary_owner`
-    (binds a row to its owner), `guard_vocabulary_child_tombstone`,
-    `keep_vocabulary_tombstone`, `vocabulary_reference_guards_ready`;
-  - in `vocabulary_private`: `keep_vocabulary_write_order`,
-    `purged_child_tombstone`, `purged_list_tombstone`,
-    `record_vocabulary_pull_change`, `starter_list_identity`;
-  - readiness checks: `e2e_private.audio_storage_reads_ready` and
-    `audio_storage_writes_ready` gate the seed-audio publisher RPCs
-    (`prepare_seed_audio_upload`, `publish_seed_audio_asset`) and
-    `e2e_isolation_ready`; `content_read_policies_ready`,
-    `guard_trigger_scope_ready` and `review_event_boundary_ready` are reached
-    through `e2e_patrol_contract`; `e2e_isolation_ready` itself.
-  ⚠️ — lot S2b measures their statement coverage (`plpgsql_check`).
+  tools included, and fails on an `.rpc(` call whose name it cannot read. ✅
+- **Statement coverage (lot S2b):** the 27 PL/pgSQL functions of the project
+  are measured by the `plpgsql_check` profiler, preloaded in the PostgreSQL of
+  the `PR / Provider boundaries` job. `tool/check-sql-coverage.py` merges the
+  statements run in the fresh, upgraded (012, 015, 017) and activation-bundle
+  databases and fails below 90 % for all functions together or for any one of
+  them. 98.0 % (292/298) on 4 December 2026, lowest function
+  `e2e_private.reset_e2e_account()` at 90.9 %: its two uncovered statements
+  are postcondition checks that no state reaches. The refusals and early
+  returns that no other suite reached are proved by
+  [`plpgsql_branches.sql`](../../supabase/tests/plpgsql_branches.sql). ✅
+  The 30 SQL-language functions are outside the profiler. Those that no
+  test calls by name are reached through another function: the builders
+  `purged_child_tombstone` and `purged_list_tombstone` through
+  `vocabulary_purge_ack`, `starter_list_identity` through the purge
+  triggers, and the readiness checks and partial contracts
+  (`e2e_isolation_ready`, `vocabulary_reference_guards_ready`,
+  `e2e_private.audio_storage_reads_ready`, `audio_storage_writes_ready`,
+  `content_read_policies_ready`, `guard_trigger_scope_ready`,
+  `review_event_boundary_ready` and the five `e2e_patrol_*_contract`
+  parts) through `e2e_patrol_contract` or the seed-audio publisher RPCs.
 
 
 ## 4. Critical files
