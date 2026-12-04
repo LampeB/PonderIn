@@ -45,6 +45,8 @@ class QuizCard {
     required this.progress,
     required this.questionWord,
     required this.answerWords,
+    this.declaredAnswers = const [],
+    this.answerCategory,
     this.questionAudioPath,
     this.answerAudioPath,
     this.grammarAudioPrompt,
@@ -71,8 +73,20 @@ class QuizCard {
   /// The localized instruction and the target-language word it introduces.
   final ({String instruction, String locale, String word})? grammarAudioPrompt;
 
-  /// Accepted answer words (used for typing / voice validation).
+  /// The answer's word variants, shown on the card and in corrections.
   final List<String> answerWords;
+
+  /// Declared answer variants of a starter word (V1-09): accepted when typed
+  /// or spoken, never shown as the answer.
+  final List<String> declaredAnswers;
+
+  /// The concept's category ('nom', 'verbe'…), which decides whether a typed
+  /// answer may take an article or drop the English "to". Null for a
+  /// learner's own word.
+  final String? answerCategory;
+
+  /// Every answer the validator accepts: [answerWords] then [declaredAnswers].
+  List<String> get acceptedAnswers => [...answerWords, ...declaredAnswers];
 
   /// Immutable Storage path for the primary accepted answer.
   final String? answerAudioPath;
@@ -519,9 +533,9 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
 
     // Declared answer variants of starter words (V1-09): answers only.
     final declared = ref.read(declaredAnswersProvider);
-    final seedIdByConcept = {
+    final conceptById = {
       for (final concept in await conceptDao.getConceptsByIds(allConceptIds))
-        concept.id: concept.seedId,
+        concept.id: concept,
     };
     if (!_isCurrentSession(epoch)) return;
 
@@ -554,7 +568,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       final declaredForms = <String>[
         for (final variant in answerVariants)
           ...await declared.forWord(
-            seedId: seedIdByConcept[question.conceptId],
+            seedId: conceptById[question.conceptId]?.seedId,
             lang: answerLang,
             word: variant.word,
           ),
@@ -569,8 +583,9 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
             primary.word,
             for (final variant in answerVariants)
               if (variant.id != primary.id) variant.word,
-            ...declaredForms,
           ],
+          declaredAnswers: declaredForms,
+          answerCategory: conceptById[question.conceptId]?.category,
           answerAudioPath: primary.audioPath,
         ),
       );
@@ -840,10 +855,11 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     }
     final correct = AnswerValidator.validate(
       userAnswer: answer,
-      acceptedAnswers: card.answerWords,
+      acceptedAnswers: card.acceptedAnswers,
       langCode: card.progress.direction.answerLang,
       preserveGrammar: _lastArgs?.source == QuizSource.grammar,
       typed: true,
+      category: card.answerCategory,
     ).isCorrect;
     final rating = correct ? FsrsRating.good : FsrsRating.again;
     _recordReviewEvent(card, correct: correct, rating: rating);
@@ -867,7 +883,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     }
     final result = AnswerValidator.validate(
       userAnswer: transcript,
-      acceptedAnswers: card.answerWords,
+      acceptedAnswers: card.acceptedAnswers,
       langCode: card.progress.direction.answerLang,
       isDrivingMode: isDrivingMode,
       preserveGrammar: _lastArgs?.source == QuizSource.grammar,
@@ -1201,6 +1217,8 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
             grammarCardIndex: card.grammarCardIndex,
             questionWord: card.questionWord,
             answerWords: card.answerWords,
+            declaredAnswers: card.declaredAnswers,
+            answerCategory: card.answerCategory,
             questionAudioPath: card.questionAudioPath,
             answerAudioPath: card.answerAudioPath,
             grammarAudioPrompt: card.grammarAudioPrompt,

@@ -53,10 +53,15 @@ Enforced by `test/seed/seed_catalog_validity_test.dart` (CI):
 
 A typed answer is right only when it equals the expected answer or a declared
 variant after the documented normalisations: Unicode form, case, accents,
-ligatures, apostrophes, hyphens, a forgotten `=`, punctuation and spacing. A
-leading article (`le chat`, `the cat`), each side of `riz / repas`, the text
-without its annotation (`café`), an attached optional ending (`enchanté(e)`)
-and, in English, the verb without `to` are accepted forms of the word itself.
+ligatures and punctuation are ignored; apostrophes, hyphens and `=` count as
+separators, and a separator of the answer may be left out (`안녕히가세요`,
+`peut etre`, `aujourdhui`) but never added (`잘 못했어요` is not `잘못했어요`).
+Each side of `riz / repas`, the text without its annotation (`café`) and an
+attached optional ending (`enchanté(e)`) are accepted forms of the word. The
+concept's registry `category` decides two more: a `nom` or `lieu` (or a
+learner's own word) may take a leading article (`le chat`, `l'eau`, `leau`,
+`the cat`, never `le faire`), and an English `verbe` may drop or add `to`
+(`buy`, `to watch` for `to see / watch`).
 There is no similarity, phonetics, word splitting or particle stripping when
 typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
 
@@ -66,8 +71,8 @@ Any other acceptable answer is declared on the seed word:
 { "word": "네", "is_primary": true, "position": 0, "accept": ["예"] }
 ```
 
-`accept` forms are answers only: they never become study cards and leave the
-displayed answer unchanged. Declare a form only when it means the same thing
+`accept` forms are answers only: they never become study cards and never
+appear on the card or in a correction. Declare a form only when it means the same thing
 at A1 (a synonym, the other gender, a standard spelling). A form that changes
 the meaning (`pas bon` is fine for "tastes bad", not for "good") stays out.
 `test/seed/v1_content_matrix_test.dart` checks that each form is new once

@@ -352,12 +352,13 @@ void main() {
   });
 
   group('typed answers (V1-09: no false positives)', () {
-    bool typed(String user, String answer, String lang) =>
+    bool typed(String user, String answer, String lang, [String? category]) =>
         AnswerValidator.validate(
           userAnswer: user,
           acceptedAnswers: [answer],
           langCode: lang,
           typed: true,
+          category: category,
         ).isCorrect;
 
     test('negation, affixes, particles and extra words change the meaning', () {
@@ -424,7 +425,6 @@ void main() {
         ('de l’eau', 'eau', 'fr'),
         ('eau', "l'eau", 'fr'),
         ('the cat', 'cat', 'en'),
-        ('buy', 'to buy', 'en'),
         ('to buy', 'to buy', 'en'),
         ('toward', 'to / toward (destination, time)', 'en'),
       ]) {
@@ -438,6 +438,28 @@ void main() {
       );
       expect(r.type, ValidationResultType.exact);
       expect(r.matchedWord, 'hi');
+    });
+
+    test('articles go with nouns, "to" with English verbs', () {
+      expect(typed('buy', 'to buy', 'en', 'verbe'), isTrue);
+      expect(typed('to watch', 'to see / watch', 'en', 'verbe'), isTrue);
+      expect(typed('le chat', 'chat', 'fr', 'nom'), isTrue);
+      expect(typed('leau', 'eau', 'fr', 'nom'), isTrue);
+      expect(typed('de  la viande', 'viande', 'fr', 'nom'), isTrue);
+      expect(typed('le faire', 'faire', 'fr', 'verbe'), isFalse);
+      expect(typed('a drink', 'to drink', 'en', 'verbe'), isFalse);
+      expect(typed('school', 'to school', 'en'), isFalse);
+      expect(typed('buy', 'to buy', 'en'), isFalse);
+      expect(typed('bas', 'là-bas', 'fr', 'lieu'), isFalse);
+      expect(typed('ait', 'lait', 'fr', 'nom'), isFalse);
+    });
+
+    test('a separator may be left out, never added', () {
+      expect(typed('안녕히가세요', '안녕히 가세요', 'ko'), isTrue);
+      expect(typed('잘 못했어요', '잘못했어요', 'ko'), isFalse);
+      expect(typed('now here', 'nowhere', 'en'), isFalse);
+      expect(typed('re-sign', 'resign', 'en'), isFalse);
+      expect(typed('peutetre', 'peut-être', 'fr'), isTrue);
     });
 
     test('blank input is wrong even against punctuation-only answers', () {

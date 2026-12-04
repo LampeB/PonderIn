@@ -99,13 +99,16 @@
     {
       "id": "u5-answer-variants",
       "scope": [
-        "assets/seed/vocab/lang/{fr,en,ko}.json: declared answer variants (accept) on 31 primary words"
+        "assets/seed/vocab/lang/{fr,en,ko}.json: 46 declared answer variants (accept) on 31 primary words",
+        "lib/core/utils/answer_validator.dart: strict typed comparison (V1-09)"
       ],
       "author": "claude",
-      "status": "draft",
+      "status": "reviewed",
       "references": [
         "Programme de l'Institut King Sejong, niveau 1 (ko) ; CECRL A1, lexique (fr, en)"
-      ]
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u5-answer-variants-codex-review.md"
     }
   ]
 }

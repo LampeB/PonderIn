@@ -12,7 +12,7 @@ class DeclaredAnswers {
   DeclaredAnswers([AssetBundle? bundle]) : _bundle = bundle ?? rootBundle;
 
   final AssetBundle _bundle;
-  final _layers = <String, Future<SeedLanguageLayer?>>{};
+  final _layers = <String, SeedLanguageLayer?>{};
 
   /// The declared variants of [word], the [lang] form of seed concept
   /// [seedId]. Empty when the concept, the word or the layer is unknown.
@@ -22,13 +22,18 @@ class DeclaredAnswers {
     required String word,
   }) async {
     if (seedId == null) return const [];
-    final layer = await _layers.putIfAbsent(lang, () async {
+    // Loaded layers are kept as values, not futures: a session reads them
+    // many times and a cached value needs no further asynchronous step.
+    if (!_layers.containsKey(lang)) {
+      SeedLanguageLayer? loaded;
       try {
-        return await SeedLanguageLayer.load(_bundle, lang);
+        loaded = await SeedLanguageLayer.load(_bundle, lang);
       } catch (_) {
-        return null;
+        loaded = null;
       }
-    });
+      _layers[lang] = loaded;
+    }
+    final layer = _layers[lang];
     for (final seedWord in layer?.entries[seedId]?.words ?? const []) {
       if (seedWord.word == word) return seedWord.accept;
     }

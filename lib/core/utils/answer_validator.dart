@@ -73,6 +73,7 @@ abstract final class AnswerValidator {
     bool isDrivingMode = false,
     bool preserveGrammar = false,
     bool typed = false,
+    String? category,
   }) {
     if (preserveGrammar) {
       return _validateGrammar(
@@ -81,7 +82,9 @@ abstract final class AnswerValidator {
         spoken: isDrivingMode,
       );
     }
-    if (typed) return _validateTyped(userAnswer, acceptedAnswers, langCode);
+    if (typed) {
+      return _validateTyped(userAnswer, acceptedAnswers, langCode, category);
+    }
     // Expand the accepted answers before scoring; matching ANY form counts:
     //  - annotation-stripped: "café (boisson)" → "café"
     //  - slash-alternatives:  "riz / repas"    → "riz", "repas"
@@ -232,27 +235,29 @@ abstract final class AnswerValidator {
 
   /// Typed vocabulary answers (V1-09). A typed answer is right only when it
   /// is the expected answer or a declared variant once the documented
-  /// normalisations are applied: Unicode form, case, accents, ligatures,
-  /// apostrophes, hyphens, a forgotten "=", punctuation and spacing
-  /// ([typedKey]). A leading article on the answer ("le chat", "the cat")
-  /// and the English infinitive marker ("buy" for "to buy") are optional.
-  /// No similarity, phonetics, word splitting or particle stripping: those
-  /// accepted "pas beau" for "beau", "impossible" for "possible" and
-  /// "사과나무" for "사과". Speech keeps its own tolerances.
+  /// normalisations are applied ([typedText]): Unicode form, case, accents,
+  /// ligatures and punctuation are ignored; apostrophes, hyphens and "=" count
+  /// as separators, and a separator of the answer may be left out
+  /// ("안녕히가세요", "peut etre", "aujourdhui") but never added
+  /// ("잘 못했어요" is not "잘못했어요"). A noun may take a leading article
+  /// ("le chat", "l'eau", "leau", "the cat") and an English verb may drop or
+  /// add its infinitive marker ("buy", "to watch"). [category] is the
+  /// concept's category ('nom', 'verbe'…); null (a learner's own word) allows
+  /// articles but not the infinitive marker. No similarity, phonetics, word
+  /// splitting or particle stripping: those accepted "pas beau" for "beau",
+  /// "impossible" for "possible" and "사과나무" for "사과". Speech keeps its
+  /// own tolerances.
   static ValidationResult _validateTyped(
     String userAnswer,
     List<String> acceptedAnswers,
     String? langCode,
+    String? category,
   ) {
-    final inputs = {
-      typedKey(userAnswer),
-      for (final bare in _withoutLeadingArticle(userAnswer, langCode))
-        typedKey(bare),
-    }..remove('');
+    final inputs = typedInputs(userAnswer, langCode, category);
     if (inputs.isNotEmpty) {
       for (final answer in acceptedAnswers) {
-        for (final form in typedForms(answer, langCode)) {
-          if (inputs.contains(typedKey(form))) {
+        for (final form in typedForms(answer, langCode, category)) {
+          if (inputs.any((input) => _dropsOnlySeparators(input, form))) {
             return ValidationResult(
               isCorrect: true,
               score: 1,
@@ -270,63 +275,113 @@ abstract final class AnswerValidator {
     );
   }
 
-  /// The comparison key of a typed answer: NFC with accents removed (Hangul
-  /// recomposes), lower case, ligatures expanded, and apostrophes, hyphens,
-  /// "=", punctuation and whitespace dropped.
-  static String typedKey(String text) {
-    final bare = unorm
-        .nfc(unorm.nfd(text).replaceAll(RegExp('[̀-ͯ]'), ''))
-        .toLowerCase()
-        .replaceAll('œ', 'oe')
-        .replaceAll('æ', 'ae');
-    return bare.replaceAll(_typedIgnored, '');
+  /// Normalised typed text: accents removed (Hangul recomposes), lower case,
+  /// ligatures expanded, punctuation dropped, and every separator (space,
+  /// apostrophe, hyphen, "=") turned into a single space.
+  static String typedText(String text) => unorm
+      .nfc(unorm.nfd(text).replaceAll(RegExp('[̀-ͯ]'), ''))
+      .toLowerCase()
+      .replaceAll('œ', 'oe')
+      .replaceAll('æ', 'ae')
+      .replaceAll(_typedSeparators, ' ')
+      .replaceAll(_typedPunctuation, '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  /// [typedText] without its separators: two answers with the same key can
+  /// be typed the same way. The content gate uses it to detect collisions.
+  static String typedKey(String text) => typedText(text).replaceAll(' ', '');
+
+  static final _typedSeparators = RegExp("[\\s'’‘ʼ`´=\\-‐‑–—]");
+  static final _typedPunctuation = RegExp('[.,;:!?¿¡…"«»“”()\\[\\]]');
+
+  /// True when [input] is [answer] with some of its separators left out.
+  static bool _dropsOnlySeparators(String input, String answer) {
+    var i = 0;
+    var j = 0;
+    while (i < answer.length && j < input.length) {
+      if (answer[i] == input[j]) {
+        i++;
+        j++;
+      } else if (answer[i] == ' ') {
+        i++;
+      } else {
+        return false;
+      }
+    }
+    return j == input.length && answer.substring(i).trim().isEmpty;
   }
 
-  static final _typedIgnored = RegExp(
-    '[\\s\'’‘ʼ`´=\\-‐‑–—.,;:!?¿¡…"«»“”()\\[\\]]',
-  );
+  static bool _takesArticle(String? category) =>
+      category == null || category == 'nom' || category == 'lieu';
 
-  /// Every form an accepted answer may be typed in: the whole string, its
-  /// annotation-free form ("café (boisson)" → "café"), each side of a slash
-  /// ("riz / repas"), both readings of an attached optional ending
+  static bool _isEnglishVerb(String? langCode, String? category) =>
+      langCode == 'en' && category == 'verbe';
+
+  /// The normalised forms a typed answer is compared in: as typed, without a
+  /// leading article (nouns), and without "to" (English verbs).
+  static Set<String> typedInputs(
+    String text,
+    String? langCode,
+    String? category,
+  ) {
+    final typed = typedText(text);
+    return {
+      typed,
+      if (_takesArticle(category))
+        for (final bare in _withoutArticle(text, langCode, glued: true))
+          typedText(bare),
+      if (_isEnglishVerb(langCode, category) && typed.startsWith('to '))
+        typed.substring(3),
+    }..remove('');
+  }
+
+  /// Every normalised form an accepted answer may be typed in: the whole
+  /// string, its annotation-free form ("café (boisson)" → "café"), each side
+  /// of a slash ("riz / repas"), both readings of an attached optional ending
   /// ("enchanté(e)" → "enchanté", "enchantée"), each without a leading
-  /// article ("l'eau" → "eau"), and, in English, the verb without its
-  /// infinitive marker ("to buy" → "buy").
-  static Set<String> typedForms(String answer, String? langCode) {
+  /// article for nouns ("l'eau" → "eau"), and for English verbs without
+  /// "to" ("to buy" → "buy").
+  static Set<String> typedForms(
+    String answer,
+    String? langCode, [
+    String? category,
+  ]) {
     final forms = <String>{};
+    final optional = RegExp(r'(\p{L})\((\p{L}+)\)', unicode: true);
     void add(String form) {
-      final optional = RegExp(r'(\p{L})\((\p{L}+)\)', unicode: true);
-      final withEnding = form.replaceAllMapped(
-        optional,
-        (m) => '${m[1]}${m[2]}',
-      );
       for (final f in [
-        form.trim(),
+        form,
         stripAnnotations(form.replaceAllMapped(optional, (m) => m[1]!)),
-        stripAnnotations(withEnding),
+        stripAnnotations(
+          form.replaceAllMapped(optional, (m) => '${m[1]}${m[2]}'),
+        ),
         stripAnnotations(form),
       ]) {
-        if (f.isEmpty) continue;
-        forms
-          ..add(f)
-          ..addAll(_withoutLeadingArticle(f, langCode));
-        if (langCode == 'en' && f.toLowerCase().startsWith('to ')) {
-          final verb = f.substring(3).trim();
-          if (verb.isNotEmpty) forms.add(verb);
+        final typed = typedText(f);
+        if (typed.isEmpty) continue;
+        forms.add(typed);
+        if (_takesArticle(category)) {
+          forms.addAll(_withoutArticle(f, langCode).map(typedText));
+        }
+        if (_isEnglishVerb(langCode, category) && typed.startsWith('to ')) {
+          forms.add(typed.substring(3));
         }
       }
     }
 
     add(answer);
     if (answer.contains('/')) answer.split('/').forEach(add);
-    return forms;
+    return forms..remove('');
   }
 
-  static const _leadingArticles = {
+  static const _articles = {
     'fr': [
       "de l'",
+      'de l ',
       'de la ',
       "l'",
+      'l ',
       'les ',
       'le ',
       'la ',
@@ -338,17 +393,31 @@ abstract final class AnswerValidator {
     'en': ['the ', 'an ', 'a '],
   };
 
-  /// The typed answer without one leading article, if it has one.
-  static Iterable<String> _withoutLeadingArticle(
+  /// [text] without one leading article, read before accents are removed so
+  /// "là-bas" keeps its "là". With [glued] (the learner's input), a French
+  /// "l" glued to a word starting with a vowel or h ("leau") counts as an
+  /// article whose apostrophe was forgotten.
+  static Iterable<String> _withoutArticle(
     String text,
-    String? langCode,
-  ) sync* {
-    final lower = text.trim().toLowerCase().replaceAll('’', "'");
-    for (final article in _leadingArticles[langCode] ?? const <String>[]) {
+    String? langCode, {
+    bool glued = false,
+  }) sync* {
+    final lower = unorm
+        .nfc(text)
+        .toLowerCase()
+        .replaceAll(RegExp('[’‘ʼ`´]'), "'")
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    for (final article in _articles[langCode] ?? const <String>[]) {
       if (lower.startsWith(article) && lower.length > article.length) {
         yield lower.substring(article.length);
         return;
       }
+    }
+    if (glued &&
+        langCode == 'fr' &&
+        RegExp('^l[aeiouyhéèêàâîôû]').hasMatch(lower)) {
+      yield lower.substring(1);
     }
   }
 

@@ -48,7 +48,8 @@
           "is_primary": true,
           "position": 0,
           "accept": [
-            "je vous en prie"
+            "je vous en prie",
+            "je t'en prie"
           ]
         }
       ],
@@ -124,7 +125,8 @@
           "is_primary": true,
           "position": 0,
           "accept": [
-            "ok"
+            "ok",
+            "j'ai compris"
           ]
         }
       ],
@@ -603,7 +605,8 @@
           "is_primary": true,
           "position": 0,
           "accept": [
-            "pas bon"
+            "pas bon",
+            "mauvaise"
           ]
         }
       ],
