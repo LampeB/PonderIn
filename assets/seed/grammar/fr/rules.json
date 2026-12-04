@@ -254,8 +254,8 @@
           {
             "type": "explain",
             "text": {
-              "en": "Very common verbs are irregular and are learned on their own: aller → je vais, tu vas, il va; faire → fais, fais, fait; venir → viens, viens, vient; lire → lis, lis, lit; dormir → dors, dors, dort; partir → pars, pars, part.",
-              "ko": "자주 쓰는 동사 중에는 불규칙 동사가 많아 따로 익혀야 합니다. aller → je vais, tu vas, il va, faire → fais, fais, fait, venir → viens, viens, vient, lire → lis, lis, lit, dormir → dors, dors, dort, partir → pars, pars, part."
+              "en": "Very common verbs are irregular and are learned on their own: aller → je vais, tu vas, il/elle va; faire → je fais, tu fais, il/elle fait; venir → je viens, tu viens, il/elle vient; lire → je lis, tu lis, il/elle lit; dormir → je dors, tu dors, il/elle dort; partir → je pars, tu pars, il/elle part.",
+              "ko": "자주 쓰는 동사 중에는 불규칙 동사가 많아 따로 익혀야 합니다. aller → je vais, tu vas, il/elle va. faire → je fais, tu fais, il/elle fait. venir → je viens, tu viens, il/elle vient. lire → je lis, tu lis, il/elle lit. dormir → je dors, tu dors, il/elle dort. partir → je pars, tu pars, il/elle part."
             },
             "example": {
               "target": "Je vais à la gare.",
@@ -558,8 +558,8 @@
           {
             "type": "explain",
             "text": {
-              "en": "Nouns in -eau take -x: le gâteau, les gâteaux. Most nouns in -al become -aux: le journal, les journaux.",
-              "ko": "-eau로 끝나는 명사는 -x를 붙입니다. le gâteau → les gâteaux. -al로 끝나는 명사의 대부분은 -aux가 됩니다. le journal → les journaux."
+              "en": "Most nouns in -eau take -x instead of -s: le gâteau, les gâteaux.",
+              "ko": "-eau로 끝나는 명사의 대부분은 -s 대신 -x를 붙입니다. le gâteau → les gâteaux."
             },
             "example": {
               "target": "Les gâteaux sont délicieux.",
@@ -574,10 +574,28 @@
             }
           },
           {
+            "type": "explain",
+            "text": {
+              "en": "Most nouns in -al become -aux in the plural: le journal, les journaux.",
+              "ko": "-al로 끝나는 명사의 대부분은 복수형에서 -aux가 됩니다. le journal → les journaux."
+            },
+            "example": {
+              "target": "Je lis les journaux le matin.",
+              "translations": {
+                "en": "I read the newspapers in the morning.",
+                "ko": "저는 아침에 신문을 읽어요."
+              },
+              "detail": {
+                "en": "journal → journaux: -al becomes -aux.",
+                "ko": "journal → journaux. -al이 -aux로 바뀝니다."
+              }
+            }
+          },
+          {
             "type": "check",
             "text": {
-              "en": "At the bakery, you ask for three croissants. Which sentence is correct?",
-              "ko": "빵집에서 크루아상 세 개를 주문합니다. 어느 문장이 맞습니까?"
+              "en": "At a bakery, you order three pastries. Which sentence is correct?",
+              "ko": "빵집에서 빵 세 개를 주문합니다. 어느 문장이 맞습니까?"
             },
             "choices": [
               "Trois croissants, s'il vous plaît.",
