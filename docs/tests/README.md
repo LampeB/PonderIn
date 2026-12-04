@@ -413,8 +413,8 @@ scheduler are recording fakes.
   flashcard session to its summary show no French interface text (the
   strings of `fr.json` that the language translates differently, anywhere
   in a painted text, tooltip or screen-reader label, at each scroll
-  position) and no overflow; the flow app has the app's languages and
-  French fallback
+  position) and no overflow; the flow app's languages and French fallback
+  are those PonderinLocalization ships
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 

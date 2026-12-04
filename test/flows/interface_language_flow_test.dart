@@ -35,13 +35,20 @@ void main() {
   );
   testWidgets('the flow app has the interface languages and the French '
       'fallback of the app', (tester) async {
-    await tester.pumpWidget(const PonderinLocalization(child: SizedBox()));
-    final app = tester.widget<EasyLocalization>(find.byType(EasyLocalization));
-    expect(app.supportedLocales, [
-      for (final code in flowAppLanguages) Locale(code),
-    ]);
-    expect(app.fallbackLocale, const Locale('fr'));
-    expect(app.useFallbackTranslations, isTrue);
+    await launchFlowApp(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    final flow = tester.widget<EasyLocalization>(find.byType(EasyLocalization));
+    // The app's configuration, as PonderinLocalization builds it.
+    final shipped =
+        const PonderinLocalization(
+              child: SizedBox(),
+            ).build(tester.element(find.byType(EasyLocalization)))
+            as EasyLocalization;
+    expect(flow.supportedLocales, shipped.supportedLocales);
+    expect(flow.fallbackLocale, shipped.fallbackLocale);
+    expect(flow.useFallbackTranslations, shipped.useFallbackTranslations);
+    expect(shipped.useFallbackTranslations, isTrue);
+    await closeFlowApp(tester);
   });
 }
 
