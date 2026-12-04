@@ -248,8 +248,10 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     profil serveur, chaîne serveur ignorée.
 14. **Polices et réseau** : OFF-05, OFF-06, OFF-07. Fait le 4 décembre
     (`test/flows/offline_flow_test.dart`), trois défauts connus. L'outil Flow
-    enregistre toutes les requêtes tentées (`flowRequests` : serveur du
-    compte, polices, clients HTTP de `dart:io`), sans rien envoyer. Sans
+    enregistre les requêtes tentées par les clients HTTP Dart (`flowRequests` :
+    serveur du compte, polices, clients de `dart:io`), sans rien envoyer ;
+    les SDK natifs (RevenueCat, configuré par `main()` que l'outil Flow ne
+    lance pas) ne sont pas vus et restent à prouver sur appareil. Sans
     réseau, un parcours V1 (accueil, liste et mots, session, bilan) tente le
     profil et `record_study_day` (V1-04) et télécharge les polices. Aucune
     police de l'interface n'est livrée avec l'app, hangul compris : seule la

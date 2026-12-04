@@ -43,7 +43,6 @@ import 'package:vocab_kr/services/notifications/notification_service.dart';
 
 import 'fake_remote.dart';
 import 'pump_screen.dart';
-import 'rendered_text_contrast.dart';
 
 /// The learner restored by every flow.
 const flowUserId = 'flow-learner';
@@ -181,9 +180,12 @@ http.Client _offlineSupabase(
   return _json(request, []);
 });
 
-/// Every request the app tried to send since the launch: to the account's
-/// server, for a font, or through a `dart:io` HTTP client (recorded as
-/// `dart-io:http-client` when the client is created). Nothing leaves the host.
+/// The requests the app tried to send since the launch through Dart HTTP
+/// clients: to the account's server, for a font (each launch forgets the
+/// fonts google_fonts already loaded), or through a `dart:io` HTTP client,
+/// recorded once as `dart-io:http-client` when the client is created, so a
+/// client created by an earlier launch and kept is not seen again. Native
+/// SDKs (platform channels) are not seen. Nothing leaves the host.
 final flowRequests = <Uri>[];
 
 class _RecordingHttpOverrides extends HttpOverrides {
@@ -466,16 +468,27 @@ Future<FlowApp> launchFlowApp(
   FlowServer? server,
   FlowCrashRecorder? crashRecorder,
 }) async {
-  // google_fonts would fetch over the network: keep the fallback font.
-  useFallbackFontsForContrast();
   flowRequests.clear();
-  // A font download is recorded, and never answered: the fallback font stays.
+  // google_fonts keeps, for the whole process, every font it started to
+  // load: forget them, so each launch records its own font requests.
+  google_fonts.clearCache();
+  google_fonts.pendingFontFutures.clear();
+  google_fonts.assetManifest = null;
+  // A font download is recorded, and never answered: the fallback font
+  // stays, as the contrast measures need.
+  final fontClient = google_fonts.httpClient;
   google_fonts.httpClient = MockClient((request) {
     flowRequests.add(request.url);
     return Completer<http.Response>().future;
   });
+  addTearDown(() => google_fonts.httpClient = fontClient);
   final httpOverrides = HttpOverrides.current;
-  HttpOverrides.global = _RecordingHttpOverrides(httpOverrides);
+  // A relaunch finds the previous launch's recorder: wrap what it wraps.
+  HttpOverrides.global = _RecordingHttpOverrides(
+    httpOverrides is _RecordingHttpOverrides
+        ? httpOverrides._inner
+        : httpOverrides,
+  );
   addTearDown(() => HttpOverrides.global = httpOverrides);
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(1080, 2340);

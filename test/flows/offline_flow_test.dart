@@ -5,12 +5,20 @@
 // calls the account's server at start-up and after a session, and every
 // interface font is a google_fonts family downloaded at first display, the
 // Korean one included; no font file ships with the app. Requests are
-// recorded by the flow app (`flowRequests`): nothing leaves the host. The
-// glyphs themselves are checked by the golden captures (lot F) once the
-// fonts ship.
+// recorded by the flow app (`flowRequests`): nothing leaves the host. Only
+// Dart HTTP clients are seen (Supabase, google_fonts, `dart:io`): native
+// SDKs talk through platform channels, and `main()` (RevenueCat's
+// configuration) is not run by the flow app. The glyphs themselves are
+// checked by the golden captures (lot F) once the fonts ship.
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: implementation_imports
+import 'package:google_fonts/src/google_fonts_family_with_variant.dart';
+// ignore: implementation_imports
+import 'package:google_fonts/src/google_fonts_variant.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
@@ -28,7 +36,9 @@ void main() {
     await _close(tester);
 
     // OFF-05, current behaviour. When V1-04 and V1-07 land, this test must
-    // expect no request at all: `expect(flowRequests, isEmpty)`.
+    // expect no request at all: `expect(flowRequests, isEmpty)`. That alone
+    // will not prove the real start-up (`main()`: Supabase's own settings,
+    // RevenueCat), which the flow app does not run: check it with V1-04.
     expect(hosts, {'offline.example.test', 'fonts.gstatic.com'});
     expect(
       serverPaths,
@@ -45,6 +55,7 @@ void main() {
       onScreen: (tester) async => used.addAll(_fontFamilies(tester)),
     );
     final bundled = await _bundledFamilies(tester, used);
+    final fontHosts = {for (final url in flowRequests) url.host};
     await _close(tester);
 
     // OFF-06, current behaviour: only the icon font ships. When V1-07
@@ -52,6 +63,18 @@ void main() {
     expect(used, containsAll(['SpaceGrotesk_regular', 'SpaceMono_700']));
     expect(bundled, {'MaterialIcons'});
     expect(used.difference(bundled), isNotEmpty);
+    expect(fontHosts, contains('fonts.gstatic.com'));
+  });
+
+  test('a google_fonts family ships only with its own weight and style', () {
+    const assets = [
+      'assets/fonts/NotoSansKR-Thin.ttf',
+      'fonts/SpaceMono-Bold.otf',
+    ];
+    expect(_shipsGoogleFont('NotoSansKR_500', assets), isFalse);
+    expect(_shipsGoogleFont('NotoSansKR_100', assets), isTrue);
+    expect(_shipsGoogleFont('SpaceMono_700', assets), isTrue);
+    expect(_shipsGoogleFont('SpaceMono_700italic', assets), isFalse);
   });
 
   testWidgets('the Hangul font does not ship with the app (known defect)', (
@@ -129,30 +152,42 @@ Set<String> _spanFamilies(InlineSpan root) {
 }
 
 /// Which of [families] ship with the app: declared in the font manifest,
-/// or a google_fonts family (`Name_variant`) with a `Name-…` file among the
-/// assets, which google_fonts loads before any download.
+/// or a google_fonts family (`Name_variant`) whose file is among the assets,
+/// found as google_fonts finds it before any download (a path ending with
+/// `Name-Variant`, `.ttf` or `.otf`).
 Future<Set<String>> _bundledFamilies(
   WidgetTester tester,
   Set<String> families,
 ) async {
   final (manifest, assets) = (await tester.runAsync(() async {
-    final fonts = await rootBundle.loadStructuredData(
-      'FontManifest.json',
-      (json) async => json,
-    );
+    final fonts = await rootBundle.loadString('FontManifest.json');
     final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
     return (fonts, assets.listAssets());
   }))!;
-  final declared = RegExp(
-    r'"family":"([^"]+)"',
-  ).allMatches(manifest).map((match) => match.group(1)!).toSet();
+  final declared = {
+    for (final entry in jsonDecode(manifest) as List)
+      (entry as Map<String, dynamic>)['family'] as String,
+  };
   return {
     for (final family in families)
-      if (declared.contains(family) ||
-          assets.any(
-            (asset) =>
-                asset.split('/').last.startsWith('${family.split('_').first}-'),
-          ))
-        family,
+      if (declared.contains(family) || _shipsGoogleFont(family, assets)) family,
   };
+}
+
+bool _shipsGoogleFont(String family, List<String> assets) {
+  final split = family.lastIndexOf('_');
+  if (split < 0) return false;
+  final prefix = GoogleFontsFamilyWithVariant(
+    family: family.substring(0, split),
+    googleFontsVariant: GoogleFontsVariant.fromString(
+      family.substring(split + 1),
+    ),
+  ).toApiFilenamePrefix();
+  return assets.any(
+    (asset) => ['.ttf', '.otf'].any(
+      (extension) =>
+          asset.endsWith(extension) &&
+          asset.substring(0, asset.length - extension.length).endsWith(prefix),
+    ),
+  );
 }
