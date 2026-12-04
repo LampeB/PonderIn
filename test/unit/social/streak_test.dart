@@ -176,4 +176,102 @@ void main() {
       expect(u.streak, 10);
     });
   });
+
+  group('displayed streak', () {
+    final today = DateTime(2026, 12, 4, 21, 30);
+    ({DateTime first, DateTime last}) local(int first, int last) =>
+        (first: DateTime(2026, 12, first), last: DateTime(2026, 12, last));
+
+    test('no study anywhere shows 0, a first local day shows 1', () {
+      expect(displayedStreak(today: today, currentStreak: 0), 0);
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 0,
+          localStudyRun: local(4, 4),
+        ),
+        1,
+      );
+    });
+
+    test('a local day today extends the chain the server confirmed '
+        'yesterday', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: DateTime(2026, 12, 3),
+          localStudyRun: local(4, 4),
+        ),
+        6,
+      );
+    });
+
+    test('a chain last studied yesterday is still shown, an older one '
+        'is lost', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: DateTime(2026, 12, 3),
+        ),
+        5,
+      );
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: DateTime(2026, 12, 2),
+        ),
+        0,
+      );
+    });
+
+    test('after a missed day, studying today restarts at 1', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: DateTime(2026, 12, 1),
+          localStudyRun: local(4, 4),
+        ),
+        1,
+      );
+    });
+
+    test('days the server already counted are not counted twice', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 6,
+          lastStudyDate: DateTime(2026, 12, 4),
+          localStudyRun: local(2, 4),
+        ),
+        6,
+      );
+    });
+
+    test('several offline days join the server chain', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 3,
+          lastStudyDate: DateTime(2026, 12, 1),
+          localStudyRun: local(2, 4),
+        ),
+        6,
+      );
+    });
+
+    test('a profile dated after today keeps the confirmed streak', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: DateTime(2026, 12, 5),
+        ),
+        5,
+      );
+    });
+  });
 }

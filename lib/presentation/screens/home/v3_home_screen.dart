@@ -12,6 +12,7 @@ import '../../navigation/shell_route_visibility.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/quiz/streak_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/v3_pond.dart';
 import '../../widgets/scroll_affordance.dart';
@@ -69,7 +70,7 @@ class V3HomeScreen extends ConsumerWidget {
             child: _V3HomeBody(
               pair: pair,
               userInitial: _initial(user?.displayName ?? user?.username),
-              streak: user?.currentStreak ?? 0,
+              streak: ref.watch(displayedStreakProvider),
               due: due,
               onRetryDue: () => ref.invalidate(dueProvider),
               lists: lists,

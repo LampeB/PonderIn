@@ -9,7 +9,7 @@ import '../../../core/widget_keys.dart';
 import '../../../domain/entities/quiz_session.dart';
 import '../../providers/quiz/quiz_history_provider.dart';
 import '../../providers/quiz/quiz_provider.dart';
-import '../../providers/auth/auth_provider.dart';
+import '../../providers/quiz/streak_provider.dart';
 import '../../widgets/dotted_ground.dart';
 import '../../widgets/frosted_box.dart';
 
@@ -20,7 +20,7 @@ class StatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(quizHistoryProvider);
     final masteredAsync = ref.watch(masteredOverTimeProvider);
-    final streak = ref.watch(currentUserProvider)?.currentStreak ?? 0;
+    final streak = ref.watch(displayedStreakProvider);
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenStats),
