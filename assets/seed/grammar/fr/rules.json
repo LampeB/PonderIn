@@ -196,6 +196,114 @@
             "translations": { "en": "He buys bread.", "fr": "Il achète du pain.", "ko": "그는 빵을 산다." }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "en": "Most French verbs end in -er and follow one pattern. Drop -er to get the stem, then add -e for je (I).",
+              "ko": "프랑스어 동사의 대부분은 -er로 끝나며 같은 규칙을 따릅니다. -er를 빼서 어간을 만든 뒤, je(나)에는 -e를 붙입니다."
+            },
+            "example": {
+              "target": "Je travaille le matin.",
+              "translations": {
+                "en": "I work in the morning.",
+                "ko": "저는 아침에 일해요."
+              },
+              "detail": {
+                "en": "travailler → stem travaill- → je travaille.",
+                "ko": "travailler에서 -er를 빼면 어간 travaill-이 되고, -e를 붙여 je travaille가 됩니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Add -es for tu (you, informal) and -e for il or elle (he, she). Je travaille, tu travailles and il travaille all sound the same: the endings only show in writing.",
+              "ko": "tu(너)에는 -es, il/elle(그, 그녀)에는 -e를 붙입니다. je travaille, tu travailles, il travaille는 모두 발음이 같고, 어미의 차이는 글에서만 드러납니다."
+            },
+            "example": {
+              "target": "Tu parles anglais ?",
+              "translations": {
+                "en": "Do you speak English?",
+                "ko": "너 영어 할 줄 알아?"
+              },
+              "detail": {
+                "en": "parler → tu parles: -es for tu. The final -s is silent.",
+                "ko": "parler → tu parles. tu에는 -es를 붙이며, 끝의 -s는 발음하지 않습니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Some verbs change the vowel of their stem: acheter → j'achète. With se lever (to get up), the pronoun me comes before the verb: je me lève.",
+              "ko": "어간의 모음이 바뀌는 동사도 있습니다. acheter → j'achète. se lever(일어나다)는 대명사 me가 동사 앞에 옵니다. je me lève."
+            },
+            "example": {
+              "target": "Je me lève à sept heures.",
+              "translations": {
+                "en": "I get up at seven.",
+                "ko": "저는 일곱 시에 일어나요."
+              },
+              "detail": {
+                "en": "se lever → je me lève: the e of the stem becomes è, and me comes before the verb.",
+                "ko": "se lever → je me lève. 어간의 e가 è로 바뀌고, me가 동사 앞에 옵니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Very common verbs are irregular and are learned on their own: aller → je vais, tu vas, il/elle va; faire → je fais, tu fais, il/elle fait; venir → je viens, tu viens, il/elle vient; lire → je lis, tu lis, il/elle lit; dormir → je dors, tu dors, il/elle dort; partir → je pars, tu pars, il/elle part.",
+              "ko": "자주 쓰는 동사 중에는 불규칙 동사가 많아 따로 익혀야 합니다. aller → je vais, tu vas, il/elle va. faire → je fais, tu fais, il/elle fait. venir → je viens, tu viens, il/elle vient. lire → je lis, tu lis, il/elle lit. dormir → je dors, tu dors, il/elle dort. partir → je pars, tu pars, il/elle part."
+            },
+            "example": {
+              "target": "Je vais à la gare.",
+              "translations": {
+                "en": "I'm going to the station.",
+                "ko": "저는 역에 가요."
+              },
+              "detail": {
+                "en": "aller is irregular: je vais, not je alle.",
+                "ko": "aller는 불규칙 동사입니다. je alle가 아니라 je vais라고 합니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "en": "A friend asks what you do in the morning. You answer: \"I work at home.\" (travailler) Which sentence is correct?",
+              "ko": "친구가 아침에 무엇을 하는지 묻습니다. ‘저는 집에서 일해요.’라고 답합니다(travailler). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Je travaille à la maison.",
+              "Je travailles à la maison.",
+              "Je travailler à la maison."
+            ],
+            "answer": 0,
+            "feedback": {
+              "en": "With je, add -e to the stem: je travaille. -es is for tu, and travailler is the infinitive.",
+              "ko": "je에는 어간에 -e를 붙여 je travaille라고 합니다. -es는 tu에 쓰고, travailler는 동사 원형입니다."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "en": "You say that your friend is leaving tomorrow. (partir, to leave) Which sentence is correct?",
+              "ko": "친구가 내일 떠난다고 말합니다(partir, 떠나다). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Mon ami part demain.",
+              "Mon ami parte demain.",
+              "Mon ami partes demain."
+            ],
+            "answer": 0,
+            "feedback": {
+              "en": "partir is irregular: il part. It does not follow the -er pattern.",
+              "ko": "partir는 불규칙 동사라서 il part라고 합니다. -er 동사의 규칙을 따르지 않습니다."
+            }
+          }
+        ],
         "test_vectors": [
           { "input": "travailler", "context": "p1sg", "expected": "travaille" },
           { "input": "travailler", "context": "p2sg", "expected": "travailles" },
@@ -252,6 +360,114 @@
             "translations": { "en": "I'm not buying bread.", "fr": "Je n'achète pas de pain.", "ko": "저는 빵을 사지 않아요." }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "en": "To say no, French wraps the conjugated verb in two words: ne before it and pas after it.",
+              "ko": "프랑스어의 부정문은 활용한 동사를 두 단어로 감쌉니다. 동사 앞에 ne, 뒤에 pas를 씁니다."
+            },
+            "example": {
+              "target": "Je ne travaille pas aujourd'hui.",
+              "translations": {
+                "en": "I'm not working today.",
+                "ko": "저는 오늘 일하지 않아요."
+              },
+              "detail": {
+                "en": "je travaille → je ne travaille pas: ne and pas surround the verb.",
+                "ko": "je travaille → je ne travaille pas. ne와 pas가 동사를 감쌉니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Before a vowel, ne shortens to n'.",
+              "ko": "모음 앞에서는 ne가 n'로 줄어듭니다."
+            },
+            "example": {
+              "target": "Je n'aime pas le café.",
+              "translations": {
+                "en": "I don't like coffee.",
+                "ko": "저는 커피를 안 좋아해요."
+              },
+              "detail": {
+                "en": "aime starts with a vowel, so ne becomes n': je n'aime pas.",
+                "ko": "aime는 모음으로 시작하므로 ne가 n'가 됩니다. je n'aime pas."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "With a verb like se lever, ne comes before the pronoun me, and pas after the verb.",
+              "ko": "se lever 같은 재귀동사에서는 ne가 대명사 me 앞에 오고, pas는 동사 뒤에 옵니다."
+            },
+            "example": {
+              "target": "Le dimanche, je ne me lève pas tôt.",
+              "translations": {
+                "en": "On Sundays, I don't get up early.",
+                "ko": "일요일에는 일찍 일어나지 않아요."
+              },
+              "detail": {
+                "en": "je me lève → je ne me lève pas: ne goes before me.",
+                "ko": "je me lève → je ne me lève pas. ne는 me 앞에 옵니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "In casual speech, ne often disappears: you will hear J'aime pas ça. In writing, and in this app's exercises, keep both words.",
+              "ko": "일상적인 구어에서는 ne를 자주 생략해서 J'aime pas ça처럼 말하기도 합니다. 하지만 글과 이 앱의 연습 문제에서는 두 단어를 모두 씁니다."
+            },
+            "example": {
+              "target": "Je n'aime pas ça.",
+              "translations": {
+                "en": "I don't like that.",
+                "ko": "저는 그거 안 좋아해요."
+              },
+              "detail": {
+                "en": "Written form: Je n'aime pas ça. Casual speech: J'aime pas ça.",
+                "ko": "글로 쓸 때는 Je n'aime pas ça, 편하게 말할 때는 J'aime pas ça라고 합니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "en": "You say that you are not going to the office today. (aller) Which sentence is correct?",
+              "ko": "오늘 사무실에 가지 않는다고 말합니다(aller). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Je ne vais pas au bureau aujourd'hui.",
+              "Je vais ne pas au bureau aujourd'hui.",
+              "Je ne vais au bureau pas aujourd'hui."
+            ],
+            "answer": 0,
+            "feedback": {
+              "en": "ne goes right before the verb and pas right after it: je ne vais pas.",
+              "ko": "ne는 동사 바로 앞에, pas는 동사 바로 뒤에 옵니다. je ne vais pas."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "en": "Someone offers to turn on the radio for you. You say you're not listening to it. (écouter) Which sentence is correct?",
+              "ko": "누군가 라디오를 켜 주겠다고 합니다. 라디오를 듣지 않는다고 말합니다(écouter). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Je n'écoute pas la radio.",
+              "Je ne écoute pas la radio.",
+              "Je n'écoute la radio."
+            ],
+            "answer": 0,
+            "feedback": {
+              "en": "écoute starts with a vowel, so ne becomes n'. Both parts are needed: n'… pas.",
+              "ko": "écoute는 모음으로 시작하므로 ne가 n'가 됩니다. n'와 pas 두 부분이 모두 필요합니다."
+            }
+          }
+        ],
         "test_vectors": [
           { "input": "travailler", "context": "p1sg", "expected": "ne travaille pas" },
           { "input": "manger", "context": "p1sg", "expected": "ne mange pas" },
@@ -300,6 +516,114 @@
           {
             "target": "les bus",
             "translations": { "en": "the buses", "fr": "les bus", "ko": "그 버스들" }
+          }
+        ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "en": "Most French nouns take -s in the plural. The -s is silent in speech but essential in writing.",
+              "ko": "프랑스어 명사의 대부분은 복수형에 -s를 붙입니다. 말할 때는 발음하지 않지만, 글에서는 꼭 써야 합니다."
+            },
+            "example": {
+              "target": "Deux cafés, s'il vous plaît.",
+              "translations": {
+                "en": "Two coffees, please.",
+                "ko": "커피 두 잔 주세요."
+              },
+              "detail": {
+                "en": "café → cafés: the -s is written but not pronounced.",
+                "ko": "café → cafés. -s는 쓰지만 발음하지 않습니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Nouns that already end in -s, -x or -z do not change in the plural.",
+              "ko": "이미 -s, -x, -z로 끝나는 명사는 복수형에서 형태가 바뀌지 않습니다."
+            },
+            "example": {
+              "target": "Les bus partent de la gare.",
+              "translations": {
+                "en": "The buses leave from the station.",
+                "ko": "버스는 역에서 출발해요."
+              },
+              "detail": {
+                "en": "bus already ends in -s: le bus, les bus.",
+                "ko": "bus는 이미 -s로 끝나므로 le bus, les bus입니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Most nouns in -eau take -x instead of -s: le gâteau, les gâteaux.",
+              "ko": "-eau로 끝나는 명사의 대부분은 -s 대신 -x를 붙입니다. le gâteau → les gâteaux."
+            },
+            "example": {
+              "target": "Les gâteaux sont délicieux.",
+              "translations": {
+                "en": "The cakes are delicious.",
+                "ko": "케이크가 맛있어요."
+              },
+              "detail": {
+                "en": "gâteau → gâteaux: -x instead of -s.",
+                "ko": "gâteau → gâteaux. -s 대신 -x를 붙입니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "en": "Most nouns in -al become -aux in the plural: le journal, les journaux.",
+              "ko": "-al로 끝나는 명사의 대부분은 복수형에서 -aux가 됩니다. le journal → les journaux."
+            },
+            "example": {
+              "target": "Je lis les journaux le matin.",
+              "translations": {
+                "en": "I read the newspapers in the morning.",
+                "ko": "저는 아침에 신문을 읽어요."
+              },
+              "detail": {
+                "en": "journal → journaux: -al becomes -aux.",
+                "ko": "journal → journaux. -al이 -aux로 바뀝니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "en": "At a bakery, you order three pastries. Which sentence is correct?",
+              "ko": "빵집에서 빵 세 개를 주문합니다. 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Trois croissants, s'il vous plaît.",
+              "Trois croissant, s'il vous plaît.",
+              "Trois croissantx, s'il vous plaît."
+            ],
+            "answer": 0,
+            "feedback": {
+              "en": "croissant follows the general rule: -s in the plural, croissants.",
+              "ko": "croissant은 일반 규칙을 따라 복수형에 -s를 붙입니다. croissants."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "en": "You say that you read two newspapers a day. (journal, newspaper) Which sentence is correct?",
+              "ko": "하루에 신문 두 개를 읽는다고 말합니다(journal, 신문). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Je lis deux journaux par jour.",
+              "Je lis deux journals par jour.",
+              "Je lis deux journal par jour."
+            ],
+            "answer": 0,
+            "feedback": {
+              "en": "Most nouns in -al become -aux: journal → journaux.",
+              "ko": "-al로 끝나는 명사의 대부분은 -aux가 됩니다. journal → journaux."
+            }
           }
         ],
         "test_vectors": [

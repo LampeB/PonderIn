@@ -1069,6 +1069,15 @@ void main() {
         tester.view.physicalSize = const Size(568, 320);
         tester.view.devicePixelRatio = 1;
         await tester.pumpAndSettle();
+        // fr-present-er ships authored lesson pages: page to the last one.
+        final practice = byKey(WidgetKeys.grammarLessonPractice);
+        for (var i = 0; i < 12 && practice.evaluate().isEmpty; i++) {
+          final next = find.byIcon(Icons.arrow_forward_rounded).first;
+          await tester.ensureVisible(next);
+          await tester.pumpAndSettle();
+          await tester.tap(next, warnIfMissed: false);
+          await tester.pumpAndSettle();
+        }
         await tapKey(tester, WidgetKeys.grammarLessonPractice);
 
         final setup = byKey(WidgetKeys.screenStartSession);
