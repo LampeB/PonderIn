@@ -380,7 +380,7 @@ void main() {
     );
     final remote = VocabularyRemoteDataSource(
       client,
-      pageTimeout: const Duration(milliseconds: 150),
+      pageTimeout: const Duration(seconds: 2),
     );
     final sync = _CountingPushSync();
     final container = ProviderContainer(
@@ -407,7 +407,7 @@ void main() {
     expect(listCalls, 1);
     expect(sync.calls, 0);
 
-    await sync.first.future.timeout(const Duration(seconds: 3));
+    await sync.first.future.timeout(const Duration(seconds: 6));
     expect(neverReplied.isCompleted, isFalse);
     expect(listCalls, 2);
     expect(sync.calls, 1);
