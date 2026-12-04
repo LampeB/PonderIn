@@ -109,9 +109,9 @@ mesureront sur la logique cœur.
 | OFF-02 | Premier lancement → ouvrir → aucun compte à créer ni écran de connexion (V1-04) | E | ❌ |  |
 | OFF-03 | Premier lancement → ouvrir → les listes FR→KO sont prêtes | E | ✅ | `flows/first_launch_flow#first launch lands on the French to Korean path`<br>`flows/first_launch_flow#seeds its lists and runs a first ` |
 | OFF-04 | Pour chacune des 6 directions → la choisir → ses listes de départ sont prêtes | E | ✅ | `flows/first_launch_flow#seeds its lists and runs a first ` |
-| OFF-05 | Parcours V1 complet → à tout moment → aucune requête réseau | E | ❌ |  |
-| OFF-06 | Aucun réseau → afficher l'interface → polices embarquées, aucun téléchargement (V1-07) | E | ❌ |  |
-| OFF-07 | Aucun réseau → afficher du hangul → glyphes corrects, pas de carrés | E | ❌ |  |
+| OFF-05 | Parcours V1 complet → à tout moment → aucune requête réseau | E | 🐞 (sans réseau, l’app tente encore le serveur du compte au démarrage et après une session (profil, `record_study_day`) et télécharge ses polices ; V1-04 et V1-07 ; parcours : accueil, liste et mots, session de cartes, bilan) | `flows/offline_flow#a V1 journey without network still sends requests to the` |
+| OFF-06 | Aucun réseau → afficher l'interface → polices embarquées, aucun téléchargement (V1-07) | E | 🐞 (aucune police de l’interface n’est livrée avec l’app, seule la police d’icônes ; `google_fonts` les télécharge au premier affichage ; V1-07) | `flows/offline_flow#the interface fonts do not ship with the app and are` |
+| OFF-07 | Aucun réseau → afficher du hangul → glyphes corrects, pas de carrés | E | 🐞 (la police du hangul n’est pas livrée avec l’app : un téléphone sans police coréenne montre des carrés tant qu’elle n’est pas téléchargée ; V1-07 ; les glyphes eux-mêmes seront vérifiés par les captures du lot F) | `flows/offline_flow#the Hangul font does not ship with the app` |
 | OFF-08 | Préparation lente → attendre → « On prépare tes cartes » puis l'accueil, sans blocage | E | 🟡 (l’attente est vérifiée ; le texte et la lenteur ne le sont pas) | `widget/screens/splash_screen#waits for auth and starter content` |
 | OFF-09 | Préparation en échec → afficher → message et « Réessayer » | M | 🟡 (écran « Réessayer » non vérifié) | `integration/seed_starter_lists#an import failure does not mark the pair complete` |
 | OFF-10 | Aucun réseau → toute l'app → aucune bannière « pas de connexion » (V1-06) | M | 🐞 (le test fige le comportement hors V1 (V1-06)) | `widget/screens/app_shell#offline: shows the banner above the content` |

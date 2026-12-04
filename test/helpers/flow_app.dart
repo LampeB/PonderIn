@@ -25,6 +25,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: implementation_imports
+import 'package:google_fonts/src/google_fonts_base.dart' as google_fonts;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -157,6 +159,7 @@ http.Client _offlineSupabase(
   bool network, [
   FlowServer? server,
 ]) => MockClient((request) async {
+  flowRequests.add(request.url);
   if (!network || server?.reachable == false) {
     throw http.ClientException('no network', request.url);
   }
@@ -177,6 +180,23 @@ http.Client _offlineSupabase(
   }
   return _json(request, []);
 });
+
+/// Every request the app tried to send since the launch: to the account's
+/// server, for a font, or through a `dart:io` HTTP client (recorded as
+/// `dart-io:http-client` when the client is created). Nothing leaves the host.
+final flowRequests = <Uri>[];
+
+class _RecordingHttpOverrides extends HttpOverrides {
+  _RecordingHttpOverrides(this._inner);
+
+  final HttpOverrides? _inner;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    flowRequests.add(Uri.parse('dart-io:http-client'));
+    return _inner?.createHttpClient(context) ?? super.createHttpClient(context);
+  }
+}
 
 /// The account's server, for flows that follow what it records: its profile
 /// (the streak fields), whether the phone can reach it, and the study days
@@ -448,6 +468,15 @@ Future<FlowApp> launchFlowApp(
 }) async {
   // google_fonts would fetch over the network: keep the fallback font.
   useFallbackFontsForContrast();
+  flowRequests.clear();
+  // A font download is recorded, and never answered: the fallback font stays.
+  google_fonts.httpClient = MockClient((request) {
+    flowRequests.add(request.url);
+    return Completer<http.Response>().future;
+  });
+  final httpOverrides = HttpOverrides.current;
+  HttpOverrides.global = _RecordingHttpOverrides(httpOverrides);
+  addTearDown(() => HttpOverrides.global = httpOverrides);
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(1080, 2340);
   addTearDown(tester.view.reset);
