@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widget_keys.dart';
 import '../../providers/grammar/grammar_provider.dart';
+import '../../providers/script/script_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/dotted_ground.dart';
 import '../../widgets/frosted_box.dart';
@@ -71,6 +72,10 @@ class GrammarScreen extends ConsumerWidget {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                     children: [
+                      if (scriptCourseLangs.contains(targetLang)) ...[
+                        _ScriptEntryCard(lang: targetLang),
+                        const SizedBox(height: 12),
+                      ],
                       for (final s in statuses) ...[
                         _RuleCard(status: s, catalogNames: catalogNames),
                         const SizedBox(height: 12),
@@ -79,6 +84,47 @@ class GrammarScreen extends ConsumerWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Niveau 0, optional: learning to read the target language's script.
+class _ScriptEntryCard extends ConsumerWidget {
+  const _ScriptEntryCard({required this.lang});
+  final String lang;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return FrostedBox(
+      borderRadius: BorderRadius.circular(18),
+      padding: const EdgeInsets.all(16),
+      child: InkWell(
+        key: const ValueKey(WidgetKeys.grammarScriptEntry),
+        onTap: () => context.push('/script/$lang'),
+        child: Row(
+          children: [
+            const Icon(Icons.translate_rounded, color: AppColors.clay),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'script.entry_title'.tr(),
+                    style: AppTextStyles.fig(16, FontWeight.w700),
+                  ),
+                  Text(
+                    'script.entry_desc'.tr(),
+                    style: AppTextStyles.caption.copyWith(color: muted),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: muted),
+          ],
+        ),
       ),
     );
   }

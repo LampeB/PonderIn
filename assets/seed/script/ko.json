@@ -1,0 +1,48 @@
+{
+  "lang": "ko",
+  "_pending_native_review": ["cluster basic-vowels drafted 2026-12-04 (pilot for the Niveau 0 mechanics, cross-review pending)"],
+  "clusters": [
+    {
+      "id": "basic-vowels",
+      "title": {
+        "fr": "Voyelles de base",
+        "en": "Basic vowels"
+      },
+      "intro": {
+        "fr": "Dix voyelles faites de traits et de points. Une syllabe ne commence jamais par une voyelle seule : on écrit devant elle ㅇ, muet en début de syllabe (아 = a).",
+        "en": "Ten vowels made of strokes and dots. A syllable never starts with a bare vowel: it is written after ㅇ, silent at the start of a syllable (아 = a)."
+      },
+      "letters": [
+        {"glyph": "ㅏ", "rr": "a"},
+        {"glyph": "ㅓ", "rr": "eo"},
+        {"glyph": "ㅗ", "rr": "o"},
+        {"glyph": "ㅜ", "rr": "u"},
+        {"glyph": "ㅡ", "rr": "eu"},
+        {"glyph": "ㅣ", "rr": "i"},
+        {"glyph": "ㅑ", "rr": "ya"},
+        {"glyph": "ㅕ", "rr": "yeo"},
+        {"glyph": "ㅛ", "rr": "yo"},
+        {"glyph": "ㅠ", "rr": "yu"}
+      ],
+      "syllables": [
+        {"glyph": "아", "rr": "a"},
+        {"glyph": "어", "rr": "eo"},
+        {"glyph": "오", "rr": "o"},
+        {"glyph": "우", "rr": "u"},
+        {"glyph": "으", "rr": "eu"},
+        {"glyph": "이", "rr": "i"},
+        {"glyph": "야", "rr": "ya"},
+        {"glyph": "여", "rr": "yeo"},
+        {"glyph": "요", "rr": "yo"},
+        {"glyph": "유", "rr": "yu"}
+      ],
+      "words": [
+        {"glyph": "아이", "rr": "ai", "meaning": {"fr": "enfant", "en": "child"}},
+        {"glyph": "오이", "rr": "oi", "meaning": {"fr": "concombre", "en": "cucumber"}},
+        {"glyph": "우유", "rr": "uyu", "meaning": {"fr": "lait", "en": "milk"}},
+        {"glyph": "여우", "rr": "yeou", "meaning": {"fr": "renard", "en": "fox"}},
+        {"glyph": "이유", "rr": "iyu", "meaning": {"fr": "raison", "en": "reason"}}
+      ]
+    }
+  ]
+}

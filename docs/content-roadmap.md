@@ -32,7 +32,7 @@ Supersedes the V0 focus below for release scope. See the
   texts on the four English rules (done 2026-12-04), declared answer variants for strict typing (V1-09, done 2026-12-04), U4 notes
   on the fr and en layers, U7 `lesson_pages` plus fixed authored exercises for
   all 13 A1 rules in both base languages (26 lessons, no per-line audio), and
-  U10 Niveau 0 hangul without audio (script mechanics first).
+  U10 Niveau 0 hangul without audio (script mechanics first; code and pilot cluster done 2026-12-04).
 - Review: cross-review by two different models (Codex and Claude), each unit
   citing the reference curriculum point it covers (Sejong Institute for
   Korean, CEFR A1 for French and English), with the review status recorded per

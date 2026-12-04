@@ -15,6 +15,24 @@ décisions 2026-08-13 · concerne les langues à script nouveau
   romanisation, « Je sais déjà lire ») s'applique. Voir la
   [décision de contenu V1](../../decisions/2026-11-29-v1-content-scope.md).
 
+## Construit (2026-12-04, lot 10, code)
+- Contenu : `assets/seed/script/ko.json`, des groupes (`clusters`) avec titre
+  et présentation fr + en, lettres, syllabes et mots (romanisation révisée,
+  sens fr + en). Format et contrôles dans
+  [guide de contenu](../../seed-content-authoring.md#niveau-0-hangul-assetsseedscriptkojson).
+- Entrée : une carte « Niveau 0 · Lire le hangul » en tête de l'onglet
+  Leçons quand la langue étudiée est le coréen, facultative.
+- `/script/ko` liste les groupes dans n'importe quel ordre, avec les lettres
+  et leur romanisation (l'appui du début) et le meilleur score.
+- `/script/ko/<groupe>` : 12 exercices tirés du groupe, sans audio :
+  hangeul → romanisation, romanisation → hangeul, syllabe à assembler avec
+  des chips de lettres (deux lettres en trop), mot à lire puis son sens.
+  Les distracteurs ne viennent que des groupes déjà présentés. Un groupe
+  est « lu » à partir de 80 %. Le meilleur score reste sur l'appareil.
+- Reste en contenu : les cinq groupes (le premier, voyelles de base, sert de
+  pilote). Mini test de lecture final, estompage de la romanisation et
+  « Je sais déjà lire » au placement : à faire avec le contenu ou après.
+
 ## Décidé (utilisateur, 2026-08-13)
 - Le hangul s'apprend par RECONNAISSANCE, deux ponts :
   **romanisation ↔ hangeul** (les deux sens) et **audio ↔ hangeul**
