@@ -86,7 +86,9 @@ class TestReport(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         environment = {'GITHUB_SERVER_URL': 'https://github.com', 'GITHUB_REPOSITORY': 'o/r',
                        'GITHUB_RUN_ID': '42', 'GITHUB_SHA': 'abc', 'GITHUB_REF_NAME': 'main',
-                       'GITHUB_WORKFLOW': 'Tests'}
+                       'GITHUB_WORKFLOW': 'Tests',
+                       # Set by GitHub on pull_request runs: never read from the CI running this suite.
+                       'GITHUB_HEAD_REF': '', 'PR_HEAD_SHA': ''}
         patcher = mock.patch.dict(os.environ, environment)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -266,6 +268,18 @@ class TestReport(unittest.TestCase):
         self.assertEqual([line['level'] for line in data['levels']], ['unit', 'flow', 'server'])
         self.assertEqual(len(data['tests']), 12)
         self.assertEqual(data['sources'], ['flutter', 'server-deno'])
+        self.assertEqual([i['sources'] for i in data['inputs']], [['server-deno'], ['flutter']])
+        self.assertEqual(data['inputs'][0]['run_url'], 'https://github.com/o/r/actions/runs/42')
+
+    def test_merge_keeps_every_key_unique(self):
+        first, second = self.dir / 'a.json', self.dir / 'b.json'
+        for path in (first, second):
+            test_report.main(['junit', str(self.file('d.xml', DENO_JUNIT)), '--level', 'server',
+                              '--platform', 'deno', '-o', str(path)])
+        data = self.run_tool('merge', str(first), str(second))
+        keys = [t['key'] for t in data['tests']]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertIn('_shared/a_test.ts|passes #2|deno', keys)
 
     def test_merge_refuses_an_unknown_schema(self):
         other = self.file('other.json', json.dumps({'schema': 99, 'tests': []}))

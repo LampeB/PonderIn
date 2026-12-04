@@ -13,7 +13,13 @@ plan. Le code de l'app n'est pas touché.
 1. **Mesure** — chaque niveau de test écrit dans la CI un rapport JSON :
    nombre de tests, résultat et temps. Format et sources :
    [docs/tests/README.md, « Test report »](../tests/README.md#test-report).
-   Livré par la PR de ce plan.
+   Livré pour l'app sur l'hôte (unit, widget, data, flow ; golden dès que
+   l'étage aura des tests), le serveur Deno (B1, B2) et l'E2E Android.
+   **Point ouvert soumis à Thomas** : la base de données (B3) et Supabase
+   local (B4) tournent en CI sans sortie par test ; les mesurer demande de
+   toucher à leurs scripts (une entrée par script SQL, un cas par vérification
+   de `local_stack.py`). L'E2E iOS n'a aucun lancement en CI, donc rien à
+   mesurer tant qu'il n'existe pas.
 2. **Page** — une seule page statique, adaptée des fichiers fournis, pour la
    seule équipe PonderIn. Dimensions : plateforme, niveau de test et
    comportement du [catalogue](../tests/behaviours.md) (ids comme `DATA-01`).
@@ -27,6 +33,9 @@ plan. Le code de l'app n'est pas touché.
    (`tool/test_report.py merge`), garde l'historique compact et publie la page
    sur GitHub Pages, dans un sous-dossier de la branche `gh-pages` existante.
    Il ne réunit que les rapports de nuit (E2E lancé avec la cible `all`) et
-   ne touche pas aux autres pages de `gh-pages`. Avant de publier, ce lot décide ce qui
+   ne touche pas aux autres pages de `gh-pages`. Le lot 1 ne produit les
+   rapports Flutter qu'au push (`test.yml`) et serveur qu'en PR
+   (`pr-validation.yml`) : ce lancement de nuit doit donc aussi faire tourner
+   ces tests sur `main`. Avant de publier, ce lot décide ce qui
    sort des messages d'échec E2E : une page Pages est plus durable et plus
    visible que les artefacts de 7 jours d'où ils viennent.

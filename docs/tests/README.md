@@ -111,7 +111,9 @@ order, so that every key is unique. A manual E2E run of the umbrella target
 `patrol_test/quiz_all_test.dart` files its cases under that file, so their
 keys differ from the nightly per-suite runs. Deno steps (`t.step`) belong to their test, which carries
 the message of a failed step.
-`python3 tool/test_report.py merge <report>... -o <out>` joins reports.
+`python3 tool/test_report.py merge <report>... -o <out>` joins reports and
+numbers repeated keys the same way; its `inputs` list keeps the `sources`,
+run and commit of each input, since they may come from different runs.
 
 ## Verify a change before opening a PR
 

@@ -169,7 +169,8 @@ un plancher CI de **90 %** sur ce chiffre.
 
 Tableau de bord des tests ([plan du 4 décembre](docs/plans/2026-12-04-test-dashboard.md)) :
 lot 1 livré, chaque job de tests de l'app, des fonctions Edge et de l'E2E Android
-écrit un rapport JSON par niveau (artefacts `test-report-*`, voir
+écrit un rapport JSON par niveau (B3, B4 et l'E2E iOS ne sont pas mesurés :
+point ouvert soumis à Thomas) (artefacts `test-report-*`, voir
 [Test report](docs/tests/README.md#test-report)) ; la page et sa publication
 de nuit sont les lots 2 et 3, **pas livrés**.
 

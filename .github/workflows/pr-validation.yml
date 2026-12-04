@@ -100,8 +100,6 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.9.6
-      - name: Test the test report writer
-        run: python3 -m unittest discover -s tool -p 'test_test_report.py'
       - name: Verify frozen Edge bundles and request boundaries
         run: python3 tool/deploy-edge-functions.py
       - name: Enforce Edge function coverage floors
@@ -128,6 +126,8 @@ jobs:
           path: test-reports/server.json
           if-no-files-found: ignore
           retention-days: 30
+      - name: Test the test report writer
+        run: python3 -m unittest discover -s tool -p 'test_test_report.py'
       - name: Test versioned Edge deployment inputs
         run: python3 -m unittest discover -s tool -p 'test_deploy_edge_functions.py'
       - name: Verify E2E credentials are scoped to each Patrol target

@@ -131,10 +131,12 @@ def with_runner_outcome(tests: list[dict], outcome: str, level: str, platform: s
     return tests
 
 
-def report(tests: list[dict], sources: list[str]) -> dict:
+def report(tests: list[dict], sources: list[str], inputs: list[dict] | None = None) -> dict:
     tests = sorted(tests, key=lambda t: t['key'])
-    return {'schema': SCHEMA, **run_metadata(), 'sources': sorted(set(sources)),
-            'levels': summarize(tests), 'tests': tests}
+    data = {'schema': SCHEMA, **run_metadata(), 'sources': sorted(set(sources))}
+    if inputs is not None:
+        data['inputs'] = inputs
+    return {**data, 'levels': summarize(tests), 'tests': tests}
 
 
 def relative_path(path: str, root: Path) -> str:
@@ -302,16 +304,20 @@ def from_junit(paths: list[Path], level: str, platform: str, prefix: str,
     return unique_keys(tests)
 
 
-def merge(paths: list[Path]) -> tuple[list[dict], list[str]]:
+def merge(paths: list[Path]) -> tuple[list[dict], list[str], list[dict]]:
+    """Join reports; `inputs` keeps the run and commit each one comes from."""
     tests: list[dict] = []
     sources: list[str] = []
+    inputs: list[dict] = []
     for path in paths:
         data = json.loads(path.read_text(encoding='utf-8'))
         if data.get('schema') != SCHEMA:
             raise SystemExit(f'{path}: unknown report schema {data.get("schema")!r}')
         tests.extend(data['tests'])
         sources.extend(data.get('sources', []))
-    return tests, sources
+        inputs.append({key: data.get(key, '') for key in
+                       ('sources', 'run_url', 'workflow', 'commit', 'branch', 'generated_at')})
+    return unique_keys(tests), sources, inputs
 
 
 def write(data: dict, output: Path) -> None:
@@ -357,7 +363,9 @@ def main(argv: list[str]) -> int:
                                     args.file or args.prefix or args.level, f'{args.level}-{args.platform}')
         sources = [f'{args.level}-{args.platform}']
     else:
-        tests, sources = merge(args.reports)
+        tests, sources, inputs = merge(args.reports)
+        write(report(tests, sources, inputs), args.output)
+        return 0
     write(report(tests, sources), args.output)
     return 0
 
