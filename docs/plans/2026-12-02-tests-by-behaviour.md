@@ -226,7 +226,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     noms des listes de départ restent dans la langue du premier lancement
     (données de l'apprenant, modifiables), et les textes de la section de
     développement des réglages sont en français, à dessein et en mode debug
-    seulement. À trancher par Thomas : en coréen, l'onglet Grammaire montre
+    seulement. Décision de Thomas du 4 décembre, contenu à compléter (lot
+    U8 de `docs/content-roadmap.md`) : en coréen, l'onglet Grammaire montre
     trois titres de règles en anglais (« The topic particle 은/는 »…), car
     `assets/seed/grammar/ko/rules.json` n'a que les titres français et
     anglais et l'app se replie sur l'anglais. Mutations attrapées : traduction coréenne manquante (le
