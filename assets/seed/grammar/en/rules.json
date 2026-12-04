@@ -253,16 +253,16 @@
                 "ko": "제 친구는 카페에서 일해요."
               },
               "detail": {
-                "fr": "my friend = he : work devient works.",
-                "ko": "my friend는 he에 해당하므로 work가 works가 됩니다."
+                "fr": "my friend est un sujet à la troisième personne du singulier : work devient works. He works, she works, it works.",
+                "ko": "my friend는 3인칭 단수 주어이므로 work가 works가 됩니다. He works, she works, it works."
               }
             }
           },
           {
             "type": "explain",
             "text": {
-              "fr": "Règles d'orthographe : les verbes en -s, -sh, -ch, -x ou -o prennent -es (he goes, she watches). Après une consonne + y, le y devient -ies (he studies).",
-              "ko": "철자 규칙: -s, -sh, -ch, -x, -o로 끝나는 동사는 -es를 붙입니다(he goes, she watches). 자음 + y로 끝나는 동사는 y를 -ies로 바꿉니다(he studies)."
+              "fr": "Règles d'orthographe : les verbes en -s, -sh, -ch, -x ou -o prennent -es (he goes, she watches). Après une consonne + y, le y devient -ies (he studies). Après une voyelle + y, on ajoute seulement -s (he buys).",
+              "ko": "철자 규칙: -s, -sh, -ch, -x, -o로 끝나는 동사는 -es를 붙입니다(he goes, she watches). 자음 + y로 끝나는 동사는 y를 -ies로 바꿉니다(he studies). 모음 + y로 끝나면 -s만 붙입니다(he buys)."
             },
             "example": {
               "target": "She studies in the morning.",
@@ -279,14 +279,14 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Le verbe be (être) est complètement irrégulier : I am, you are, he/she/it is.",
-              "ko": "be 동사는 완전히 불규칙합니다. I am, you are, he/she/it is."
+              "fr": "Le verbe be (être) est complètement irrégulier : I am ; you, we, they are ; he, she, it is.",
+              "ko": "be 동사는 완전히 불규칙합니다. I am, you/we/they are, he/she/it is."
             },
             "example": {
-              "target": "I'm French, and she is Korean.",
+              "target": "I'm from Paris, and she is from Seoul.",
               "translations": {
-                "fr": "Je suis français, et elle est coréenne.",
-                "ko": "저는 프랑스 사람이고, 그녀는 한국 사람이에요."
+                "fr": "Je viens de Paris, et elle vient de Séoul.",
+                "ko": "저는 파리에서 왔고, 그녀는 서울에서 왔어요."
               },
               "detail": {
                 "fr": "I'm = I am. Avec she : is.",
@@ -307,8 +307,8 @@
             ],
             "answer": 0,
             "feedback": {
-              "fr": "my friend = he, et go se termine par -o : on ajoute -es, goes.",
-              "ko": "my friend는 he에 해당하고, go는 -o로 끝나므로 -es를 붙여 goes가 됩니다."
+              "fr": "my friend est à la troisième personne du singulier, et go se termine par -o : on ajoute -es, goes.",
+              "ko": "my friend는 3인칭 단수 주어이고, go는 -o로 끝나므로 -es를 붙여 goes가 됩니다."
             }
           },
           {
@@ -324,8 +324,8 @@
             ],
             "answer": 0,
             "feedback": {
-              "fr": "my sister = she, et study se termine par une consonne + y : studies.",
-              "ko": "my sister는 she에 해당하고, study는 자음 + y로 끝나므로 studies가 됩니다."
+              "fr": "my sister est à la troisième personne du singulier, et study se termine par une consonne + y : studies.",
+              "ko": "my sister는 3인칭 단수 주어이고, study는 자음 + y로 끝나므로 studies가 됩니다."
             }
           }
         ],
@@ -413,8 +413,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "don't est la forme courte de do not. Les deux sont corrects : I don't work ou I do not work.",
-              "ko": "don't는 do not의 줄임말입니다. I don't work와 I do not work 모두 맞습니다."
+              "fr": "don't est la forme courte de do not. Les deux sont corrects : I don't work ou I do not work. Dans l'exercice, tu peux aussi répondre sans I : don't work, do not work.",
+              "ko": "don't는 do not의 줄임말입니다. I don't work와 I do not work 모두 맞습니다. 연습 문제에서는 I 없이 don't work, do not work라고 답해도 됩니다."
             },
             "example": {
               "target": "I do not work on Sundays.",
@@ -431,8 +431,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Avec be, on n'utilise pas don't : on met not après am. I am not busy, ou en plus court I'm not busy.",
-              "ko": "be 동사에는 don't를 쓰지 않고 am 뒤에 not을 씁니다. I am not busy, 줄여서 I'm not busy라고 합니다."
+              "fr": "Avec be, on n'utilise pas don't : on met not après am. I am not busy, ou en plus court I'm not busy. Dans l'exercice, am not busy est aussi accepté.",
+              "ko": "be 동사에는 don't를 쓰지 않고 am 뒤에 not을 씁니다. I am not busy, 줄여서 I'm not busy라고 합니다. 연습 문제에서는 am not busy도 정답입니다."
             },
             "example": {
               "target": "I'm not busy right now.",
@@ -459,8 +459,8 @@
                 "ko": "그녀는 고기를 먹지 않아요."
               },
               "detail": {
-                "fr": "she eats → she doesn't eat : le -s passe dans doesn't.",
-                "ko": "she eats → she doesn't eat. -s는 doesn't에 이미 들어 있으므로 본동사에는 붙이지 않습니다."
+                "fr": "she eats → she doesn't eat : doesn't porte déjà la marque de la troisième personne, donc le verbe principal reste à sa forme de base.",
+                "ko": "she eats → she doesn't eat. doesn't가 이미 3인칭 단수를 나타내므로 본동사는 원형으로 씁니다."
               }
             }
           },
@@ -495,7 +495,7 @@
             "answer": 0,
             "feedback": {
               "fr": "Avec be, on met not après am : I'm not tired (I am not tired).",
-              "ko": "be 동사는 am 뒤에 not을 씁니다. I'm not tired(I am not tired)."
+              "ko": "be 동사는 am 뒤에 not을 씁니다. I'm not tired (I am not tired)."
             }
           }
         ],
@@ -568,7 +568,7 @@
             "type": "explain",
             "text": {
               "fr": "La plupart des noms anglais prennent -s au pluriel.",
-              "ko": "대부분의 영어 명사는 복수형에 -s를 붙입니다."
+              "ko": "한국어에서는 복수 표시를 자주 생략하지만, 영어에서는 셀 수 있는 명사가 둘 이상이면 복수형을 씁니다. 대부분의 명사는 -s를 붙입니다."
             },
             "example": {
               "target": "Two tickets, please.",
@@ -621,8 +621,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Certains pluriels sont irréguliers : person → people, child → children. Les noms indénombrables (water, milk, bread, rice) n'ont normalement pas de pluriel. Mais quand on commande, a coffee désigne une tasse : two coffees.",
-              "ko": "불규칙 복수형도 있습니다. person → people, child → children. 셀 수 없는 명사(water, milk, bread, rice 등)는 보통 복수형이 없습니다. 하지만 주문할 때 a coffee는 커피 한 잔을 뜻하므로 two coffees라고 합니다."
+              "fr": "Certains pluriels sont irréguliers : person → people, child → children. Les noms indénombrables (water, milk, bread, rice) n'ont normalement pas de pluriel : ils restent identiques, water reste water. Mais quand on commande, a coffee désigne une tasse : two coffees.",
+              "ko": "불규칙 복수형도 있습니다. person → people, child → children. 셀 수 없는 명사(water, milk, bread, rice 등)는 보통 복수형이 없고 형태가 그대로입니다. water는 water 그대로입니다. 하지만 주문할 때 a coffee는 커피 한 잔을 뜻하므로 two coffees라고 합니다."
             },
             "example": {
               "target": "Three people are waiting.",
@@ -631,8 +631,8 @@
                 "ko": "세 사람이 기다리고 있어요."
               },
               "detail": {
-                "fr": "person → people, jamais persons dans la conversation courante.",
-                "ko": "person의 복수형은 people입니다. 일상 대화에서는 persons라고 하지 않습니다."
+                "fr": "person → people, le pluriel usuel. persons s'emploie surtout dans des contextes formels ou juridiques.",
+                "ko": "person의 일반적인 복수형은 people입니다. persons는 주로 공식적이거나 법률적인 문맥에서 씁니다."
               }
             }
           },
