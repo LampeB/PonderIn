@@ -49,7 +49,8 @@ règles et Niveau 0 hangul sans audio ne sont pas encore livrés ; voir la
 [décision de contenu V1](docs/decisions/2026-11-29-v1-content-scope.md). Le test
 `test/seed/v1_content_matrix_test.dart` mesure l'écart par direction (381
 manques le 29 novembre, 42 après l'ouverture des six directions et l'ajout des
-56 exemples manquants ; liste à cliquet `test/seed/v1_known_gaps.json`) et
+56 exemples manquants, 26 depuis l'ajout des textes coréens des règles
+anglaises le 4 décembre ; liste à cliquet `test/seed/v1_known_gaps.json`) et
 sert de contrôle de sortie V1 avec `V1_RELEASE_GATE=true`. Le modèle de données et les listes
 libres restent génériques pour d'autres langues.
 
