@@ -24,7 +24,9 @@ jobs:
         with:
           deno-version: v2.9.6
       - name: Install the pinned Supabase CLI
-        run: echo "SUPABASE_CLI=$(python3 tool/local-supabase.py install "$RUNNER_TEMP/supabase-cli")" >> "$GITHUB_ENV"
+        run: |
+          cli=$(python3 tool/local-supabase.py install "$RUNNER_TEMP/supabase-cli")
+          echo "SUPABASE_CLI=$cli" >> "$GITHUB_ENV"
       - name: Start local Supabase with every migration and Edge function
         run: python3 tool/local-supabase.py start "$RUNNER_TEMP/supabase-local"
       - name: Test accounts, storage, Edge functions and REST rules on local Supabase

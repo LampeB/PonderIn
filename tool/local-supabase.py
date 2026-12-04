@@ -121,8 +121,8 @@ def main(argv: list[str]) -> int:
     if argv[1] == 'install':
         try:
             print(install(Path(argv[2]).resolve()))
-        except ValueError as error:
-            print(error)
+        except (ValueError, OSError) as error:  # URLError is an OSError
+            print(f'Supabase CLI install failed: {error}', file=sys.stderr)
             return 1
         return 0
     workdir = Path(argv[2]).resolve()

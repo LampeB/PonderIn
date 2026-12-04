@@ -288,7 +288,7 @@ exige :
   avec toutes les migrations et fonctions Edge, et ses parcours de compte,
   buckets, fonctions et règles REST, listes des buckets et des fonctions
   vérifiées à l'exécution (voir [docs/tests/README.md](tests/README.md)).
-Ce dernier contrôle applique aussi les migrations de production de sécurité.
+Le contrôle sur base PostgreSQL jetable applique aussi les migrations de production de sécurité.
 Il vérifie que `vocab-audio` reste fermé aux clients entre 007 et 012, puis
 exerce les lectures publiques, la confidentialité et l'immuabilité des clips
 malgré une règle Storage permissive préexistante. Les tests des outils admin
