@@ -47,10 +47,14 @@ def measure() -> dict[str, tuple[int, int]]:
     with tempfile.TemporaryDirectory() as profile:
         locked = ('--config', 'deno.json', '--frozen')
         # DENO_JUNIT_PATH (CI): also write the results for tool/test_report.py.
+        # Its `.exit` file keeps deno's exit code apart from the floors' result.
         junit = os.environ.get('DENO_JUNIT_PATH')
         report = (f'--junit-path={Path(junit).resolve()}',) if junit else ()
-        run('deno', 'test', *locked, '--allow-env', f'--coverage={profile}',
-            *report, '_shared')
+        tests = subprocess.run(('deno', 'test', *locked, '--allow-env', f'--coverage={profile}',
+                                *report, '_shared'), cwd=FUNCTIONS)
+        if junit:
+            Path(f'{junit}.exit').write_text(f'{tests.returncode}\n', encoding='utf-8')
+        tests.check_returncode()
         lcov = run('deno', 'coverage', '--lcov', profile,
                    capture_output=True, text=True).stdout
     files: dict[str, tuple[int, int]] = {}

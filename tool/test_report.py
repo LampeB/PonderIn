@@ -38,6 +38,7 @@ FLUTTER_FOLDERS = (
 )
 STATUSES = ('passed', 'failed', 'skipped')
 NO_RESULTS = 'no test results'
+RUNNER_FAILED = 'runner failed'
 
 
 def run_metadata() -> dict:
@@ -104,6 +105,28 @@ def summarize(tests: list[dict]) -> list[dict]:
     return lines
 
 
+def unique_keys(tests: list[dict]) -> list[dict]:
+    """Name the 2nd, 3rd… test of the same key `name #2`, in run order."""
+    seen: dict[str, int] = {}
+    for test in tests:
+        count = seen.get(test['key'], 0) + 1
+        seen[test['key']] = count
+        if count > 1:
+            test['name'] = f"{test['name']} #{count}"
+            test['key'] = f"{test['file']}|{test['name']}|{test['platform']}"
+    return tests
+
+
+def with_runner_outcome(tests: list[dict], outcome: str, level: str, platform: str,
+                        file: str, source: str) -> list[dict]:
+    """A failed runner always shows a failure, even when its results do not."""
+    if outcome == 'failure' and not any(t['status'] == 'failed' for t in tests):
+        tests.append(make_test(level, platform, file, RUNNER_FAILED, 'failed', 0,
+                               f'The runner failed ({source}) but its results show no failed '
+                               'test: see the CI log.'))
+    return tests
+
+
 def report(tests: list[dict], sources: list[str]) -> dict:
     tests = sorted(tests, key=lambda t: t['key'])
     return {'schema': SCHEMA, **run_metadata(), 'sources': sorted(set(sources)),
@@ -141,11 +164,16 @@ def from_flutter(events_path: Path, root: Path) -> list[dict]:
     errors: dict[int, list[str]] = {}
     done: dict[int, dict] = {}
     tests: list[dict] = []
-    for line in events_path.read_text(encoding='utf-8').splitlines():
+    for line in events_path.read_text(encoding='utf-8', errors='replace').splitlines():
         line = line.strip()
         if not line.startswith('{'):
             continue
-        event = json.loads(line)
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            # The runner was killed while writing: what it wrote still counts.
+            tests.append(no_results('unit', 'host', 'test/', f'{events_path.name} cut short'))
+            break
         kind = event.get('type')
         if kind == 'suite':
             suites[event['suite']['id']] = relative_path(event['suite']['path'] or '', root)
@@ -178,7 +206,7 @@ def from_flutter(events_path: Path, root: Path) -> list[dict]:
                               '\n'.join(errors.get(event['testID'], [])))
             done[event['testID']] = entry
             tests.append(entry)
-    return tests
+    return unique_keys(tests)
 
 
 PATROL_CASE = re.compile(r'^runDartTest\[(.*)\]$')
@@ -203,7 +231,11 @@ def from_junit(paths: list[Path], level: str, platform: str, prefix: str,
         if not path.is_file():
             tests.append(no_results(level, platform, fallback, path.name))
             continue
-        root = ET.parse(path).getroot()
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            tests.append(no_results(level, platform, fallback, f'{path.name} unreadable'))
+            continue
         for suite in root.iter('testsuite'):
             cases = suite.findall('testcase')
             names = {case.get('name', '') for case in cases}
@@ -240,7 +272,9 @@ def from_junit(paths: list[Path], level: str, platform: str, prefix: str,
                 seconds = float(case.get('time') or 0)
                 tests.append(make_test(level, platform, file, name, status,
                                        round(seconds * 1000), message))
-    return tests
+    if expect_results and not tests:
+        tests.append(no_results(level, platform, fallback, 'JUnit without test cases'))
+    return unique_keys(tests)
 
 
 def merge(paths: list[Path]) -> tuple[list[dict], list[str]]:
@@ -280,15 +314,22 @@ def main(argv: list[str]) -> int:
                        help='no JUnit file at all is a failure, not an empty level')
     combined = commands.add_parser('merge')
     combined.add_argument('reports', type=Path, nargs='+')
+    for command in (flutter, junit):
+        command.add_argument('--runner-outcome', default='',
+                             help="the runner step's outcome; 'failure' is never a green level")
     for command in (flutter, junit, combined):
         command.add_argument('-o', '--output', type=Path, required=True)
     args = parser.parse_args(argv)
 
     if args.command == 'flutter':
-        tests, sources = from_flutter(args.events, args.root), ['flutter']
+        tests = with_runner_outcome(from_flutter(args.events, args.root), args.runner_outcome,
+                                    'unit', 'host', 'test/', 'flutter test')
+        sources = ['flutter']
     elif args.command == 'junit':
         tests = from_junit(args.xml, args.level, args.platform, args.prefix, args.file,
                            args.expect_results)
+        tests = with_runner_outcome(tests, args.runner_outcome, args.level, args.platform,
+                                    args.file or args.prefix or args.level, f'{args.level}-{args.platform}')
         sources = [f'{args.level}-{args.platform}']
     else:
         tests, sources = merge(args.reports)

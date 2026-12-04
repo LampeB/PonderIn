@@ -66,9 +66,11 @@ import `node:` modules.
 
 ## Test report
 
-Every CI run that executes tests also writes a JSON report with the number of
-tests, their result and their time, per level. It is the input of the test
-dashboard (planned: one static page published every night on GitHub Pages).
+Every CI job that runs the app, Edge function or Android E2E tests also
+writes a JSON report with the number of tests, their result and their time,
+per level. It is the input of the test dashboard
+([plan](../plans/2026-12-04-test-dashboard.md); the page and its publication
+are not delivered yet).
 [`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
 its tests are `tool/test_test_report.py`.
 
@@ -79,22 +81,29 @@ its tests are `tool/test_test_report.py`.
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
 Not measured yet: the database (B3) and local Supabase (B4) scripts, which
-have no per-test output, and iOS E2E, which has no CI run. The second Flutter
+have no per-test output, iOS E2E, which has no CI run, and the Python tests
+of the repository tooling. The second Flutter
 run (STT diagnostics) repeats tests already counted and is left out.
 
 Report format (`schema` 1): the run (`run_url`, `workflow`, `commit` and
-`branch`, those of the PR head on a pull request, `generated_at`), `levels`
+`branch`, those of the PR head on a pull request, `generated_at`),
+`sources` (the sorted inputs: `flutter`, `server-deno`, `e2e-android`), `levels`
 (one line per level and platform, in the order of the app pyramid, then
 `server`: `tests`, `passed`, `failed`, `skipped`, `duration_ms`, the sum
 of the test times, and `average_ms`) and `tests` (`key`, `level`, `platform`,
 `file`, `name`, `status` among `passed`, `failed`, `skipped`, `duration_ms`,
-and `message`, cut to 2000 characters, for a failure only). The key
+and `message`, cut to 2000 characters plus an ellipsis, for a failure only). The key
 `file|name|platform` never contains a run id, so a test can be followed from
 one run to the next. A file that does not compile counts as one failed test
-named `loading <file>`. A runner that wrote no result file at all (Deno
-type error, a step before the tests failed, Patrol stopped before its JUnit)
-counts as one failed test named `no test results`, so a broken run is never
-an empty level. Deno steps (`t.step`) belong to their test, which carries
+named `loading <file>`. A runner that wrote no readable result (Deno type
+error, a step before the tests failed, Patrol stopped before its JUnit, a
+file cut short) counts as one failed test named `no test results`. A runner
+that failed while its results show no failed test (a Deno module that throws
+while loading is left out of its JUnit) adds one failed test named
+`runner failed`; the workflow passes the runner outcome with
+`--runner-outcome`. So a broken run is never an empty or green level. Two
+tests with the same name in one file get `#2`, `#3` after their name, in run
+order, so that every key is unique. Deno steps (`t.step`) belong to their test, which carries
 the message of a failed step.
 `python3 tool/test_report.py merge <report>... -o <out>` joins reports.
 

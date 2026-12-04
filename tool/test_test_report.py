@@ -180,6 +180,46 @@ class TestReport(unittest.TestCase):
         self.assertEqual(flutter['levels'][0]['failed'], 1)
         self.assertEqual(flutter['tests'][0]['key'], 'test/|no test results|host')
 
+    def test_a_failed_runner_with_green_results_is_a_failure(self):
+        # Real Deno 2.9.6 output, exit code 1: a module that throws while
+        # loading is left out; the other file has two tests named alike.
+        xml = self.file('deno.xml', """<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="deno test" tests="2" failures="0" errors="0" time="0.046">
+    <testsuite name="./x_test.ts" tests="2" disabled="0" errors="0" failures="0">
+        <testcase name="ok" classname="./x_test.ts" time="0.000" line="1" col="6"></testcase>
+        <testcase name="ok" classname="./x_test.ts" time="0.000" line="1" col="33"></testcase>
+    </testsuite>
+</testsuites>
+""")
+        data = self.run_tool('junit', str(xml), '--level', 'server', '--platform', 'deno',
+                             '--prefix', 'supabase/functions', '--runner-outcome', 'failure')
+        self.assertEqual([(t['key'], t['status']) for t in data['tests']], [
+            ('supabase/functions/x_test.ts|ok #2|deno', 'passed'),
+            ('supabase/functions/x_test.ts|ok|deno', 'passed'),
+            ('supabase/functions|runner failed|deno', 'failed')])
+        green = self.run_tool('junit', str(xml), '--level', 'server', '--platform', 'deno',
+                              '--runner-outcome', 'success')
+        self.assertEqual(green['levels'][0]['failed'], 0)
+
+    def test_a_runner_failure_already_shown_adds_nothing(self):
+        events = self.file('events.json', DART_EVENTS)
+        data = self.run_tool('flutter', str(events), '--root', '/repo', '--runner-outcome', 'failure')
+        self.assertNotIn('runner failed', [t['name'] for t in data['tests']])
+
+    def test_empty_or_cut_results_are_a_failure(self):
+        empty = self.file('empty.xml', '<testsuites name="deno test" tests="0"></testsuites>')
+        data = self.run_tool('junit', str(empty), '--level', 'server', '--platform', 'deno',
+                             '--prefix', 'supabase/functions', '--expect-results')
+        self.assertEqual([t['name'] for t in data['tests']], ['no test results'])
+        cut = self.file('cut.xml', '<testsuites><testsuite name="a"><testcase name="x"')
+        data = self.run_tool('junit', str(cut), '--level', 'server', '--platform', 'deno')
+        self.assertEqual([t['name'] for t in data['tests']], ['no test results'])
+        self.assertIn('cut.xml unreadable', data['tests'][0]['message'])
+        events = self.file('cut.json', DART_EVENTS + '\n{"testID": 99, "res')
+        data = self.run_tool('flutter', str(events), '--root', '/repo')
+        self.assertIn('test/|no test results|host', [t['key'] for t in data['tests']])
+        self.assertIn('test/flows/b_test.dart|flow ok|host', [t['key'] for t in data['tests']])
+
     def test_pull_request_head_wins_over_the_merge_commit(self):
         with mock.patch.dict(os.environ, {'PR_HEAD_SHA': 'head', 'GITHUB_HEAD_REF': 'feature'}):
             data = self.run_tool('junit', '--level', 'server', '--platform', 'deno')
