@@ -82,6 +82,17 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u7-fr-lessons-codex-review.md"
+    },
+    {
+      "id": "u7-en-lessons",
+      "scope": [
+        "assets/seed/grammar/en/rules.json: lesson_pages with fixed quick checks for en-present-3sg-s, en-negation-dont and en-plural-s-es (bases fr, ko)"
+      ],
+      "author": "claude",
+      "status": "draft",
+      "references": [
+        "CECRL A1, compétence grammaticale (en) : présent simple et -s de la 3e personne, négation don't/doesn't, pluriel des noms"
+      ]
     }
   ]
 }
