@@ -126,7 +126,10 @@
         {
           "word": "hello",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "hi"
+          ]
         }
       ],
       "example": "Hello, teacher!"
@@ -196,7 +199,10 @@
         {
           "word": "okay / got it",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "ok"
+          ]
         }
       ],
       "example": "Okay, I understand."
@@ -216,7 +222,10 @@
         {
           "word": "delicious",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "tasty"
+          ]
         }
       ],
       "example": "It's delicious!"
@@ -316,7 +325,10 @@
         {
           "word": "nice to meet you",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "pleased to meet you"
+          ]
         }
       ],
       "example": "Nice to meet you, my name is Mina."
@@ -636,7 +648,10 @@
         {
           "word": "over there",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "there"
+          ]
         }
       ],
       "example": "The restroom is over there."
@@ -746,7 +761,10 @@
         {
           "word": "thank you",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "thanks"
+          ]
         }
       ],
       "example": "Thank you, teacher."
@@ -756,7 +774,11 @@
         {
           "word": "subway",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "metro",
+            "underground"
+          ]
         }
       ],
       "example": "I take the subway."
@@ -886,7 +908,10 @@
         {
           "word": "to take (transport)",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "to ride"
+          ]
         }
       ],
       "example": "I take the bus."
@@ -936,7 +961,10 @@
         {
           "word": "street / way",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "road"
+          ]
         }
       ],
       "example": "I don't know the way."
@@ -1006,7 +1034,11 @@
         {
           "word": "cell phone",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "mobile phone",
+            "mobile"
+          ]
         }
       ],
       "example": "My phone's battery is dead."

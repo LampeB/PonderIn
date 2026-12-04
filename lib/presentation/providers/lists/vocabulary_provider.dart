@@ -30,6 +30,7 @@ import '../../../core/errors/app_exception.dart';
 import '../auth/auth_provider.dart';
 import '../settings/default_pair_provider.dart';
 import '../purchases/purchase_provider.dart';
+import '../../../data/seed/declared_answers.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -39,6 +40,11 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 
 final vocabularyListDaoProvider = Provider<VocabularyListDao>(
   (ref) => ref.watch(appDatabaseProvider).vocabularyListDao,
+);
+
+/// Declared answer variants of the starter catalogue (V1-09).
+final declaredAnswersProvider = Provider<DeclaredAnswers>(
+  (ref) => DeclaredAnswers(),
 );
 
 final conceptDaoProvider = Provider<ConceptDao>(

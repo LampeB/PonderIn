@@ -72,6 +72,7 @@ abstract final class AnswerValidator {
     String? langCode,
     bool isDrivingMode = false,
     bool preserveGrammar = false,
+    bool typed = false,
   }) {
     if (preserveGrammar) {
       return _validateGrammar(
@@ -80,6 +81,7 @@ abstract final class AnswerValidator {
         spoken: isDrivingMode,
       );
     }
+    if (typed) return _validateTyped(userAnswer, acceptedAnswers, langCode);
     // Expand the accepted answers before scoring; matching ANY form counts:
     //  - annotation-stripped: "café (boisson)" → "café"
     //  - slash-alternatives:  "riz / repas"    → "riz", "repas"
@@ -226,6 +228,128 @@ abstract final class AnswerValidator {
       type: ValidationResultType.incorrect,
       matchedWord: bestMatch,
     );
+  }
+
+  /// Typed vocabulary answers (V1-09). A typed answer is right only when it
+  /// is the expected answer or a declared variant once the documented
+  /// normalisations are applied: Unicode form, case, accents, ligatures,
+  /// apostrophes, hyphens, a forgotten "=", punctuation and spacing
+  /// ([typedKey]). A leading article on the answer ("le chat", "the cat")
+  /// and the English infinitive marker ("buy" for "to buy") are optional.
+  /// No similarity, phonetics, word splitting or particle stripping: those
+  /// accepted "pas beau" for "beau", "impossible" for "possible" and
+  /// "사과나무" for "사과". Speech keeps its own tolerances.
+  static ValidationResult _validateTyped(
+    String userAnswer,
+    List<String> acceptedAnswers,
+    String? langCode,
+  ) {
+    final inputs = {
+      typedKey(userAnswer),
+      for (final bare in _withoutLeadingArticle(userAnswer, langCode))
+        typedKey(bare),
+    }..remove('');
+    if (inputs.isNotEmpty) {
+      for (final answer in acceptedAnswers) {
+        for (final form in typedForms(answer, langCode)) {
+          if (inputs.contains(typedKey(form))) {
+            return ValidationResult(
+              isCorrect: true,
+              score: 1,
+              type: ValidationResultType.exact,
+              matchedWord: answer,
+            );
+          }
+        }
+      }
+    }
+    return const ValidationResult(
+      isCorrect: false,
+      score: 0,
+      type: ValidationResultType.incorrect,
+    );
+  }
+
+  /// The comparison key of a typed answer: NFC with accents removed (Hangul
+  /// recomposes), lower case, ligatures expanded, and apostrophes, hyphens,
+  /// "=", punctuation and whitespace dropped.
+  static String typedKey(String text) {
+    final bare = unorm
+        .nfc(unorm.nfd(text).replaceAll(RegExp('[̀-ͯ]'), ''))
+        .toLowerCase()
+        .replaceAll('œ', 'oe')
+        .replaceAll('æ', 'ae');
+    return bare.replaceAll(_typedIgnored, '');
+  }
+
+  static final _typedIgnored = RegExp(
+    '[\\s\'’‘ʼ`´=\\-‐‑–—.,;:!?¿¡…"«»“”()\\[\\]]',
+  );
+
+  /// Every form an accepted answer may be typed in: the whole string, its
+  /// annotation-free form ("café (boisson)" → "café"), each side of a slash
+  /// ("riz / repas"), both readings of an attached optional ending
+  /// ("enchanté(e)" → "enchanté", "enchantée"), each without a leading
+  /// article ("l'eau" → "eau"), and, in English, the verb without its
+  /// infinitive marker ("to buy" → "buy").
+  static Set<String> typedForms(String answer, String? langCode) {
+    final forms = <String>{};
+    void add(String form) {
+      final optional = RegExp(r'(\p{L})\((\p{L}+)\)', unicode: true);
+      final withEnding = form.replaceAllMapped(
+        optional,
+        (m) => '${m[1]}${m[2]}',
+      );
+      for (final f in [
+        form.trim(),
+        stripAnnotations(form.replaceAllMapped(optional, (m) => m[1]!)),
+        stripAnnotations(withEnding),
+        stripAnnotations(form),
+      ]) {
+        if (f.isEmpty) continue;
+        forms
+          ..add(f)
+          ..addAll(_withoutLeadingArticle(f, langCode));
+        if (langCode == 'en' && f.toLowerCase().startsWith('to ')) {
+          final verb = f.substring(3).trim();
+          if (verb.isNotEmpty) forms.add(verb);
+        }
+      }
+    }
+
+    add(answer);
+    if (answer.contains('/')) answer.split('/').forEach(add);
+    return forms;
+  }
+
+  static const _leadingArticles = {
+    'fr': [
+      "de l'",
+      'de la ',
+      "l'",
+      'les ',
+      'le ',
+      'la ',
+      'une ',
+      'un ',
+      'des ',
+      'du ',
+    ],
+    'en': ['the ', 'an ', 'a '],
+  };
+
+  /// The typed answer without one leading article, if it has one.
+  static Iterable<String> _withoutLeadingArticle(
+    String text,
+    String? langCode,
+  ) sync* {
+    final lower = text.trim().toLowerCase().replaceAll('’', "'");
+    for (final article in _leadingArticles[langCode] ?? const <String>[]) {
+      if (lower.startsWith(article) && lower.length > article.length) {
+        yield lower.substring(article.length);
+        return;
+      }
+    }
   }
 
   /// Grammar drills test the form itself, including articles, elisions,

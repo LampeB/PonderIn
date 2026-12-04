@@ -350,4 +350,99 @@ void main() {
       expect(validate('un œuf', ['oeuf'], driving: true).isCorrect, isTrue);
     });
   });
+
+  group('typed answers (V1-09: no false positives)', () {
+    bool typed(String user, String answer, String lang) =>
+        AnswerValidator.validate(
+          userAnswer: user,
+          acceptedAnswers: [answer],
+          langCode: lang,
+          typed: true,
+        ).isCorrect;
+
+    test('negation, affixes, particles and extra words change the meaning', () {
+      for (final (user, answer, lang) in [
+        ('pas beau', 'beau', 'fr'),
+        ('ne mange pas', 'manger', 'fr'),
+        ('impossible', 'possible', 'fr'),
+        ('grande', 'grand', 'fr'),
+        ('grand-mère', 'mère', 'fr'),
+        ('dix-sept', 'sept', 'fr'),
+        ('rien', 'de rien', 'fr'),
+        ('not good', 'good', 'en'),
+        ('hot dog', 'dog', 'en'),
+        ('unhappy', 'happy', 'en'),
+        ('books', 'book', 'en'),
+        ('someone', 'goodbye (to someone leaving)', 'en'),
+        ('안 좋아요', '좋아요', 'ko'),
+        ('안좋아요', '좋아요', 'ko'),
+        ('못 가요', '가요', 'ko'),
+        ('사과나무', '사과', 'ko'),
+        ('학생들', '학생', 'ko'),
+        ('사과를', '사과', 'ko'),
+        ('맛없다', '맛있다', 'ko'),
+      ]) {
+        expect(typed(user, answer, lang), isFalse, reason: '$user / $answer');
+      }
+    });
+
+    test('no similarity: a typo is wrong', () {
+      expect(typed('maisno', 'maison', 'fr'), isFalse);
+      expect(typed('horse', 'house', 'en'), isFalse);
+      expect(typed('팝', '밥', 'ko'), isFalse);
+    });
+
+    test('documented normalisations still pass', () {
+      for (final (user, answer, lang) in [
+        ('Été', 'été', 'fr'),
+        ('ou', 'où', 'fr'), // accent tolerance is intended
+        ('e\u0301te\u0301', 'été', 'fr'),
+        ('oeuf', 'œuf', 'fr'),
+        ('aujourdhui', "aujourd'hui", 'fr'),
+        ('aujourd’hui', "aujourd'hui", 'fr'),
+        ('peut etre', 'peut-être', 'fr'),
+        ('peut=être', 'peut-être', 'fr'),
+        ('comment allez-vous', 'comment allez-vous ?', 'fr'),
+        ('  Merci  ', 'merci', 'fr'),
+        ('안녕히가세요', '안녕히 가세요', 'ko'),
+        ('\u110c\u1166\u1100\u1161', '제가', 'ko'),
+        ('잘 지내요', '잘 지내요?', 'ko'),
+      ]) {
+        expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
+      }
+    });
+
+    test('declared forms of the accepted answer pass', () {
+      for (final (user, answer, lang) in [
+        ('repas', 'riz / repas', 'fr'),
+        ('café', 'café (boisson)', 'fr'),
+        ('café (boisson)', 'café (boisson)', 'fr'),
+        ('enchanté', 'enchanté(e)', 'fr'),
+        ('enchantée', 'enchanté(e)', 'fr'),
+        ('le chat', 'chat', 'fr'),
+        ("l'eau", 'eau', 'fr'),
+        ('de l’eau', 'eau', 'fr'),
+        ('eau', "l'eau", 'fr'),
+        ('the cat', 'cat', 'en'),
+        ('buy', 'to buy', 'en'),
+        ('to buy', 'to buy', 'en'),
+        ('toward', 'to / toward (destination, time)', 'en'),
+      ]) {
+        expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
+      }
+      final r = AnswerValidator.validate(
+        userAnswer: 'hi',
+        acceptedAnswers: ['hello', 'hi'],
+        langCode: 'en',
+        typed: true,
+      );
+      expect(r.type, ValidationResultType.exact);
+      expect(r.matchedWord, 'hi');
+    });
+
+    test('blank input is wrong even against punctuation-only answers', () {
+      expect(typed('  ', 'merci', 'fr'), isFalse);
+      expect(typed('?', '?', 'fr'), isFalse);
+    });
+  });
 }

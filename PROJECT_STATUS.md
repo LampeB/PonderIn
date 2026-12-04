@@ -23,7 +23,7 @@ validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et tr
 fiches de suite. Aucun correctif V1 n'est encore livré. Le
 [pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
 relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
-V1-09 est une correction indépendante prête à démarrer.
+V1-09 (faux positifs des réponses écrites) est livré le 4 décembre : saisie stricte et variantes déclarées.
 Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
 la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 

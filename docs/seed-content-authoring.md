@@ -49,6 +49,31 @@ Enforced by `test/seed/seed_catalog_validity_test.dart` (CI):
 - `seed.list.<id>.name/.desc` exist in all 7 translation files;
 - `target_langs` (null = universal) references studyable languages only.
 
+### Declared answer variants (`accept`, V1-09)
+
+A typed answer is right only when it equals the expected answer or a declared
+variant after the documented normalisations: Unicode form, case, accents,
+ligatures, apostrophes, hyphens, a forgotten `=`, punctuation and spacing. A
+leading article (`le chat`, `the cat`), each side of `riz / repas`, the text
+without its annotation (`café`), an attached optional ending (`enchanté(e)`)
+and, in English, the verb without `to` are accepted forms of the word itself.
+There is no similarity, phonetics, word splitting or particle stripping when
+typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
+
+Any other acceptable answer is declared on the seed word:
+
+```json
+{ "word": "네", "is_primary": true, "position": 0, "accept": ["예"] }
+```
+
+`accept` forms are answers only: they never become study cards and leave the
+displayed answer unchanged. Declare a form only when it means the same thing
+at A1 (a synonym, the other gender, a standard spelling). A form that changes
+the meaning (`pas bon` is fine for "tastes bad", not for "good") stays out.
+`test/seed/v1_content_matrix_test.dart` checks that each form is new once
+normalised, declared once, and does not answer another concept of the same
+list. A learner's edited word loses the seed's variants.
+
 ## Adding a language
 
 1. Create `assets/seed/vocab/lang/<code>.json` covering all registry concepts.
@@ -196,8 +221,9 @@ new gap fails, and a filled gap fails until its line is removed, so the list
 only shrinks. A content PR removes the lines it fills (the failure message
 prints the current list). `flutter test --dart-define=V1_RELEASE_GATE=true
 test/seed/v1_content_matrix_test.dart` requires the list to be empty and is the
-V1 release check. Fixed exercises are the lesson `check` pages above; answer
-variants and Niveau 0 join the matrix when their schema lands.
+V1 release check. Fixed exercises are the lesson `check` pages above; declared
+answer variants (`accept`, see the format contract) have their own check in the
+same test; Niveau 0 joins the matrix when its schema lands.
 
 The same test checks that every seed and UI string is NFC-normalised without
 double spaces (seed strings also without outer whitespace), that fr/en/ko UI

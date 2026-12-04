@@ -29,7 +29,7 @@ Supersedes the V0 focus below for release scope. See the
 - Six directions: fr→ko, en→ko, ko→fr, ko→en, fr→en, en→fr. No new concepts:
   the current A1 catalogue (111 concepts) is the V1 volume.
 - Required before release: U3 (56 missing examples, done 2026-11-29), Korean
-  texts on the four English rules (done 2026-12-04), declared answer variants for strict typing (V1-09), U4 notes
+  texts on the four English rules (done 2026-12-04), declared answer variants for strict typing (V1-09, done 2026-12-04), U4 notes
   on the fr and en layers, U7 `lesson_pages` plus fixed authored exercises for
   all 13 A1 rules in both base languages (26 lessons, no per-line audio), and
   U10 Niveau 0 hangul without audio (script mechanics first).

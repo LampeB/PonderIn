@@ -46,7 +46,10 @@
         {
           "word": "de rien",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "je vous en prie"
+          ]
         }
       ],
       "example": "Merci pour votre aide. — De rien !"
@@ -56,7 +59,10 @@
         {
           "word": "pardon / excusez-moi",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "désolé(e)"
+          ]
         }
       ],
       "example": "Pardon, où est la gare ?"
@@ -116,7 +122,10 @@
         {
           "word": "d'accord / compris",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "ok"
+          ]
         }
       ],
       "example": "D'accord, j'ai compris."
@@ -162,6 +171,9 @@
           "position": 0,
           "tags": [
             "m"
+          ],
+          "accept": [
+            "amie"
           ]
         }
       ],
@@ -175,6 +187,10 @@
           "position": 0,
           "tags": [
             "m"
+          ],
+          "accept": [
+            "professeure",
+            "enseignant(e)"
           ]
         }
       ],
@@ -354,6 +370,9 @@
           "position": 0,
           "tags": [
             "m"
+          ],
+          "accept": [
+            "matinée"
           ]
         }
       ],
@@ -367,6 +386,9 @@
           "position": 0,
           "tags": [
             "m"
+          ],
+          "accept": [
+            "soirée"
           ]
         }
       ],
@@ -380,6 +402,9 @@
           "position": 0,
           "tags": [
             "f"
+          ],
+          "accept": [
+            "jour"
           ]
         }
       ],
@@ -576,7 +601,10 @@
         {
           "word": "mauvais (au goût)",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "pas bon"
+          ]
         }
       ],
       "example": "Ce café est mauvais."
@@ -638,6 +666,9 @@
           "position": 0,
           "tags": [
             "f"
+          ],
+          "accept": [
+            "société"
           ]
         }
       ],
@@ -794,6 +825,10 @@
           "position": 0,
           "tags": [
             "m"
+          ],
+          "accept": [
+            "portable",
+            "téléphone mobile"
           ]
         }
       ],
@@ -807,6 +842,9 @@
           "position": 0,
           "tags": [
             "m"
+          ],
+          "accept": [
+            "étudiante"
           ]
         }
       ],
@@ -817,7 +855,10 @@
         {
           "word": "être occupé",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "être occupée"
+          ]
         }
       ],
       "example": "Je suis occupé aujourd'hui."

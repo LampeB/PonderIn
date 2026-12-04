@@ -517,6 +517,14 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       }
     }
 
+    // Declared answer variants of starter words (V1-09): answers only.
+    final declared = ref.read(declaredAnswersProvider);
+    final seedIdByConcept = {
+      for (final concept in await conceptDao.getConceptsByIds(allConceptIds))
+        concept.id: concept.seedId,
+    };
+    if (!_isCurrentSession(epoch)) return;
+
     // Assemble QuizCards, dropping any whose variant can't be resolved.
     var quizCards = <QuizCard>[];
     final seen = <(String, QuizDirection)>{};
@@ -543,6 +551,15 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         (variant) => variant.isPrimary,
         orElse: () => answerVariants.first,
       );
+      final declaredForms = <String>[
+        for (final variant in answerVariants)
+          ...await declared.forWord(
+            seedId: seedIdByConcept[question.conceptId],
+            lang: answerLang,
+            word: variant.word,
+          ),
+      ];
+      if (!_isCurrentSession(epoch)) return;
       quizCards.add(
         QuizCard(
           progress: p,
@@ -552,6 +569,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
             primary.word,
             for (final variant in answerVariants)
               if (variant.id != primary.id) variant.word,
+            ...declaredForms,
           ],
           answerAudioPath: primary.audioPath,
         ),
@@ -825,6 +843,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       acceptedAnswers: card.answerWords,
       langCode: card.progress.direction.answerLang,
       preserveGrammar: _lastArgs?.source == QuizSource.grammar,
+      typed: true,
     ).isCorrect;
     final rating = correct ? FsrsRating.good : FsrsRating.again;
     _recordReviewEvent(card, correct: correct, rating: rating);

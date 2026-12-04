@@ -95,6 +95,17 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u7-en-lessons-codex-review.md"
+    },
+    {
+      "id": "u5-answer-variants",
+      "scope": [
+        "assets/seed/vocab/lang/{fr,en,ko}.json: declared answer variants (accept) on 31 primary words"
+      ],
+      "author": "claude",
+      "status": "draft",
+      "references": [
+        "Programme de l'Institut King Sejong, niveau 1 (ko) ; CECRL A1, lexique (fr, en)"
+      ]
     }
   ]
 }
