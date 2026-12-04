@@ -166,6 +166,10 @@ Each unit = one agent run, one reviewable diff, gate green
   awaiting native review; do not regenerate those translations as missing.
   U8 adds only missing locale maps in other rules/curricula. Missing de/es/it/ja/ko
   teaching text uses the en fallback. One run per added locale.
+- À faire (décision de Thomas du 4 décembre 2026) : les règles de
+  `assets/seed/grammar/ko/rules.json` n'ont pas de titres coréens, donc
+  l'onglet Grammaire de l'interface coréenne les montre en anglais. C'est du
+  contenu à compléter dans un lot U8 (locale `ko`), pas un défaut de l'app.
 
 ### U10 — Cours d'écriture Niveau 0 (nouveau, 2026-08-13)
 - Les niveaux s'affichent « Niveau 1-6 » (les tags internes restent
