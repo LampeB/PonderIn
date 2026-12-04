@@ -55,8 +55,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Devant un nom au singulier qu'on peut compter, l'anglais met a ou an, l'équivalent de « un » ou « une ». Il n'y a pas de genre : a sert pour tout.",
-              "ko": "셀 수 있는 단수 명사 앞에는 a나 an을 씁니다. 영어 명사에는 성이 없어서 남녀 구별 없이 같은 관사를 씁니다."
+              "fr": "Devant un nom au singulier qu'on peut compter, l'anglais met a ou an, l'équivalent de « un » ou « une ». Il n'y a pas de genre grammatical : le choix entre a et an ne dépend pas du genre.",
+              "ko": "셀 수 있는 단수 명사 앞에는 a나 an을 씁니다. 영어 명사는 문법적 성이 없으므로 관사 선택은 성에 따라 달라지지 않습니다."
             },
             "example": {
               "target": "A coffee, please.",
@@ -92,7 +92,7 @@
             "type": "check",
             "text": {
               "fr": "Tu achètes un billet pour Londres. Quelle phrase est correcte ?",
-              "ko": "런던행 표를 삽니다. 어느 문장이 맞을까요?"
+              "ko": "런던행 표를 삽니다. 어느 문장이 맞습니까?"
             },
             "choices": [
               "A ticket to London, please.",
@@ -144,7 +144,7 @@
             "type": "check",
             "text": {
               "fr": "Il pleut. Quelle question est correcte ?",
-              "ko": "비가 옵니다. 어느 질문이 맞을까요?"
+              "ko": "비가 옵니다. 어느 질문이 맞습니까?"
             },
             "choices": [
               "Do you have a umbrella?",

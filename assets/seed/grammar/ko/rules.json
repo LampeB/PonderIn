@@ -70,16 +70,16 @@
                 "en": "I am a student."
               },
               "detail": {
-                "fr": "저 (moi, forme polie) + 는 → 저는. On présente le thème, puis on dit ce qu'on en dit : 학생이에요, « je suis étudiant ».",
-                "en": "저 (I, polite form) + 는 → 저는. First the topic, then what you say about it: 학생이에요, \"am a student\"."
+                "fr": "저 (moi, forme humble et polie) + 는 → 저는. On présente le thème, puis on dit ce qu'on en dit : 학생이에요, « je suis étudiant ».",
+                "en": "저 (I, humble polite form) + 는 → 저는. First the topic, then what you say about it: 학생이에요, \"am a student\"."
               }
             }
           },
           {
             "type": "explain",
             "text": {
-              "fr": "La forme dépend de la dernière lettre du mot. Après une consonne finale (batchim), ajoute 은. Après une voyelle, ajoute 는. Le sens ne change pas.",
-              "en": "The form depends on the last letter of the word. After a final consonant (batchim), add 은. After a vowel, add 는. The meaning stays the same."
+              "fr": "La forme dépend de la dernière syllabe du mot. Si elle se termine par une consonne finale (batchim), ajoute 은. Si elle se termine par une voyelle, ajoute 는. Le sens ne change pas.",
+              "en": "The form depends on the last syllable of the word. If it ends in a final consonant (batchim), add 은. If it ends in a vowel, add 는. The meaning stays the same."
             },
             "example": {
               "target": "선생님은 지금 학교에 있어요.",
@@ -130,7 +130,7 @@
           {
             "type": "check",
             "text": {
-              "fr": "Tu cherches les toilettes (화장실). Complète la question : 화장실___ 어디예요 ?",
+              "fr": "Tu cherches les toilettes (화장실). Complète la question : 화장실___ 어디예요?",
               "en": "You are looking for the toilets (화장실). Complete the question: 화장실___ 어디예요?"
             },
             "choices": [
@@ -139,7 +139,7 @@
             ],
             "answer": 0,
             "feedback": {
-              "fr": "화장실 se termine par la consonne ㄹ : on ajoute 은. 화장실은 어디예요 ? veut dire « Où sont les toilettes ? ».",
+              "fr": "화장실 se termine par la consonne ㄹ : on ajoute 은. 화장실은 어디예요? veut dire « Où sont les toilettes ? ».",
               "en": "화장실 ends in the consonant ㄹ, so you add 은. 화장실은 어디예요? means \"Where are the toilets?\"."
             }
           }
