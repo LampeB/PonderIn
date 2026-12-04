@@ -148,6 +148,21 @@ abstract final class WidgetKeys {
   static const grammarLessonPractice = 'grammar.lesson.practice';
   static String lessonCheckChoice(int index) => 'lesson.check.choice.$index';
   static const lessonCheckVerdict = 'lesson.check.verdict';
+
+  // Niveau 0 writing course.
+  static const grammarScriptEntry = 'grammar.script.entry';
+  static const screenScriptCourse = 'screen.script_course';
+  static const screenScriptPractice = 'screen.script_practice';
+  static String scriptCluster(String id) => 'script.cluster.$id';
+  static String scriptPractice(String id) => 'script.practice.$id';
+  static String scriptChoice(int index) => 'script.choice.$index';
+  static String scriptChip(int index) => 'script.chip.$index';
+  static const scriptClear = 'script.clear';
+  static const scriptCheck = 'script.check';
+  static const scriptVerdict = 'script.verdict';
+  static const scriptNext = 'script.next';
+  static const scriptResult = 'script.result';
+  static const scriptDone = 'script.done';
   static const homeGrammar = 'home.grammar'; // Home card → grammar setup
 
   // ── Auth flows (sign-out, password reset) ──────────────────────────────────
