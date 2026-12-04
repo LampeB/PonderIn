@@ -17,7 +17,7 @@ DART_EVENTS = '\n'.join(json.dumps(e) for e in [
     {"test": {"id": 1, "name": "loading test/flows/broken_test.dart", "suiteID": 0, "groupIDs": [],
               "metadata": {"skip": False}}, "type": "testStart", "time": 1},
     {"suite": {"id": 2, "platform": "vm", "path": "/repo/test/flows/b_test.dart"}, "type": "suite", "time": 5},
-    {"test": {"id": 3, "name": "loading test/flows/b_test.dart", "suiteID": 2, "groupIDs": [],
+    {"test": {"id": 3, "name": "loading /repo/test/flows/b_test.dart", "suiteID": 2, "groupIDs": [],
               "metadata": {"skip": False}}, "type": "testStart", "time": 5},
     {"testID": 1, "error": "Failed to load \"test/flows/broken_test.dart\": Error: Expected ';'",
      "stackTrace": "", "isFailure": False, "type": "error", "time": 751},
@@ -38,6 +38,16 @@ DART_EVENTS = '\n'.join(json.dumps(e) for e in [
     {"test": {"id": 13, "name": "top level", "suiteID": 4, "groupIDs": [8], "metadata": {"skip": False}},
      "type": "testStart", "time": 873},
     {"testID": 13, "result": "success", "skipped": False, "hidden": False, "type": "testDone", "time": 905},
+    {"test": {"id": 14, "name": "late error", "suiteID": 4, "groupIDs": [8], "metadata": {"skip": False}},
+     "type": "testStart", "time": 905},
+    {"testID": 14, "result": "success", "skipped": False, "hidden": False, "type": "testDone", "time": 906},
+    {"testID": 14, "error": "This test failed after it had already completed.", "stackTrace": "",
+     "isFailure": False, "type": "error", "time": 907},
+    {"suite": {"id": 15, "platform": "vm", "path": "/repo/test/flows/c_test.dart"}, "type": "suite", "time": 908},
+    {"test": {"id": 16, "name": "loading /repo/test/flows/c_test.dart", "suiteID": 15, "groupIDs": [],
+              "metadata": {"skip": False}}, "type": "testStart", "time": 908},
+    {"testID": 16, "error": "Failed to load", "stackTrace": "", "isFailure": False, "type": "error", "time": 909},
+    {"testID": 16, "result": "error", "skipped": False, "hidden": False, "type": "testDone", "time": 909},
     {"success": False, "type": "done", "time": 909},
 ])
 
@@ -51,6 +61,12 @@ DENO_JUNIT = '''<?xml version="1.0" encoding="UTF-8"?>
         <testcase name="ignored" classname="./_shared/a_test.ts" time="0.000" line="3" col="6"><skipped/></testcase>
         <testcase name="steps" classname="./_shared/a_test.ts" time="0.001" line="4" col="6"></testcase>
         <testcase name="steps &gt; inner" classname="./_shared/a_test.ts" time="0.000" line="4" col="43"></testcase>
+        <testcase name="broken step" classname="./_shared/a_test.ts" time="0.001" line="5" col="6">
+            <failure message="1 test step failed">1 test step failed</failure>
+        </testcase>
+        <testcase name="broken step &gt; bad" classname="./_shared/a_test.ts" time="0.000" line="5" col="40">
+            <failure message="Uncaught Error: x">Error: x</failure>
+        </testcase>
     </testsuite>
 </testsuites>
 '''
@@ -95,7 +111,12 @@ class TestReport(unittest.TestCase):
             'test/unit/a_test.dart|grp fails|host',
             'test/unit/a_test.dart|grp skipped|host',
             'test/unit/a_test.dart|top level|host',
+            'test/unit/a_test.dart|late error|host',
+            'test/flows/c_test.dart|loading test/flows/c_test.dart|host',
         })
+        late = tests['test/unit/a_test.dart|late error|host']
+        self.assertEqual(late['status'], 'failed')
+        self.assertIn('after it had already completed', late['message'])
         failed = tests['test/unit/a_test.dart|grp fails|host']
         self.assertEqual((failed['status'], failed['level'], failed['duration_ms']), ('failed', 'unit', 7))
         self.assertIn('Expected: <2>', failed['message'])
@@ -104,10 +125,10 @@ class TestReport(unittest.TestCase):
         self.assertEqual(tests['test/unit/a_test.dart|grp skipped|host']['status'], 'skipped')
         self.assertNotIn('message', tests['test/unit/a_test.dart|top level|host'])
         self.assertEqual(data['levels'], [
-            {'level': 'unit', 'platform': 'host', 'tests': 3, 'passed': 1, 'failed': 1, 'skipped': 1,
-             'duration_ms': 40, 'average_ms': 13},
-            {'level': 'flow', 'platform': 'host', 'tests': 2, 'passed': 1, 'failed': 1, 'skipped': 0,
-             'duration_ms': 758, 'average_ms': 379},
+            {'level': 'unit', 'platform': 'host', 'tests': 4, 'passed': 1, 'failed': 2, 'skipped': 1,
+             'duration_ms': 41, 'average_ms': 10},
+            {'level': 'flow', 'platform': 'host', 'tests': 3, 'passed': 1, 'failed': 2, 'skipped': 0,
+             'duration_ms': 759, 'average_ms': 253},
         ])
         self.assertEqual(data['run_url'], 'https://github.com/o/r/actions/runs/42')
         self.assertEqual((data['commit'], data['branch'], data['sources']), ('abc', 'main', ['flutter']))
@@ -123,9 +144,12 @@ class TestReport(unittest.TestCase):
         data = self.run_tool('junit', str(xml), '--level', 'server', '--platform', 'deno',
                              '--prefix', 'supabase/functions')
         self.assertEqual([(t['name'], t['status'], t['duration_ms']) for t in data['tests']], [
-            ('fails', 'failed', 0), ('ignored', 'skipped', 0), ('passes', 'passed', 2), ('steps', 'passed', 1)])
-        self.assertEqual(data['tests'][0]['file'], 'supabase/functions/_shared/a_test.ts')
-        self.assertEqual(data['tests'][0]['message'], 'Uncaught Error: boom')
+            ('broken step', 'failed', 1), ('fails', 'failed', 0), ('ignored', 'skipped', 0),
+            ('passes', 'passed', 2), ('steps', 'passed', 1)])
+        self.assertEqual(data['tests'][1]['file'], 'supabase/functions/_shared/a_test.ts')
+        self.assertEqual(data['tests'][1]['message'], 'Uncaught Error: boom')
+        self.assertEqual(data['tests'][0]['message'],
+                         '1 test step failed\nbroken step > bad: Uncaught Error: x')
         self.assertEqual(data['sources'], ['server-deno'])
 
     def test_patrol_junit_uses_the_dart_test_name_and_target(self):
@@ -142,6 +166,25 @@ class TestReport(unittest.TestCase):
         data = self.run_tool('junit', '--level', 'e2e', '--platform', 'android')
         self.assertEqual((data['tests'], data['levels']), ([], []))
 
+    def test_a_run_without_results_is_a_failure(self):
+        e2e = self.run_tool('junit', '--level', 'e2e', '--platform', 'android', '--expect-results',
+                            '--file', 'patrol_test/quiz_test.dart')
+        self.assertEqual([(t['key'], t['status']) for t in e2e['tests']],
+                         [('patrol_test/quiz_test.dart|no test results|android', 'failed')])
+        deno = self.run_tool('junit', str(self.dir / 'absent.xml'), '--level', 'server',
+                             '--platform', 'deno', '--prefix', 'supabase/functions')
+        self.assertEqual([(t['key'], t['status']) for t in deno['tests']],
+                         [('supabase/functions|no test results|deno', 'failed')])
+        self.assertIn('absent.xml', deno['tests'][0]['message'])
+        flutter = self.run_tool('flutter', str(self.dir / 'absent.json'))
+        self.assertEqual(flutter['levels'][0]['failed'], 1)
+        self.assertEqual(flutter['tests'][0]['key'], 'test/|no test results|host')
+
+    def test_pull_request_head_wins_over_the_merge_commit(self):
+        with mock.patch.dict(os.environ, {'PR_HEAD_SHA': 'head', 'GITHUB_HEAD_REF': 'feature'}):
+            data = self.run_tool('junit', '--level', 'server', '--platform', 'deno')
+        self.assertEqual((data['commit'], data['branch']), ('head', 'feature'))
+
     def test_merge_keeps_pyramid_order(self):
         flutter = self.file('flutter.json', '')
         deno = self.file('deno.json', '')
@@ -150,7 +193,7 @@ class TestReport(unittest.TestCase):
                           '--platform', 'deno', '-o', str(deno)])
         data = self.run_tool('merge', str(deno), str(flutter))
         self.assertEqual([line['level'] for line in data['levels']], ['unit', 'flow', 'server'])
-        self.assertEqual(len(data['tests']), 9)
+        self.assertEqual(len(data['tests']), 12)
         self.assertEqual(data['sources'], ['flutter', 'server-deno'])
 
     def test_merge_refuses_an_unknown_schema(self):

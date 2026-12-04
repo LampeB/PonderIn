@@ -115,7 +115,7 @@ jobs:
           JOB_INDEX: ${{ strategy.job-index }}
         run: |
           mapfile -t reports < <(find e2e-reports -name 'TEST-*.xml' 2>/dev/null)
-          python3 tool/test_report.py junit "${reports[@]}" --level e2e --platform android \
+          python3 tool/test_report.py junit "${reports[@]}" --level e2e --platform android --expect-results \
             --file "$E2E_TARGET" -o "test-reports/e2e-android-$JOB_INDEX.json"
 
       - name: Upload the E2E test report
@@ -125,7 +125,8 @@ jobs:
           name: test-report-e2e-android-${{ strategy.job-index }}
           path: test-reports/
           if-no-files-found: ignore
-          retention-days: 30
+          # Same as the sanitized Android reports its failure messages come from.
+          retention-days: 7
 
       - name: Upload Android reports
         if: always()

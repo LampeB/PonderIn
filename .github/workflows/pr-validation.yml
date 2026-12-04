@@ -69,6 +69,8 @@ jobs:
       # Test report of the app levels (docs/tests/README.md).
       - name: Write the test report
         if: ${{ !cancelled() }}
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 tool/test_report.py flutter "$RUNNER_TEMP/flutter-tests.json" -o test-reports/flutter.json
       - name: Upload the test report
         if: ${{ !cancelled() }}
@@ -102,6 +104,8 @@ jobs:
       # Test report of the server level (docs/tests/README.md).
       - name: Write the server test report
         if: ${{ !cancelled() }}
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 tool/test_report.py junit "$RUNNER_TEMP/deno-tests.xml" \
             --level server --platform deno --prefix supabase/functions -o test-reports/server.json
