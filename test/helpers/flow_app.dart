@@ -12,6 +12,7 @@ import 'package:audioplayers_platform_interface/audioplayers_platform_interface.
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -473,6 +474,33 @@ Future<void> addFlowWord(
   await tester.enterText(byFlowKey(WidgetKeys.addWordKo), korean);
   await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
   await pumpUntilFound(tester, find.text(korean));
+}
+
+/// Answers the native file picker with the next queued path.
+class FlowFilePicker extends FilePicker {
+  final paths = <String>[];
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    if (paths.isEmpty) return null;
+    final path = paths.removeAt(0);
+    return FilePickerResult([
+      PlatformFile(path: path, name: path.split('/').last, size: 0),
+    ]);
+  }
 }
 
 /// Unmounts the app so Drift streams and AppLinks close before teardown.

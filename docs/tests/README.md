@@ -313,7 +313,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (30 tests)
+### `test/flows/` — Flow layer (32 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`), real bundled seed content, no network. Supabase gets
@@ -335,6 +335,10 @@ scheduler are recording fakes.
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
   lists menu; a damaged file is refused and adds nothing
+- `export_import_flow_test.dart`: an English → Korean list exported from
+  its page reaches the share sheet as one JSON file, and importing that file
+  gives back the same pair and words; an empty file and another app's file
+  are refused and add nothing (known defect: raw English messages, V1-10)
 - `settings_flow_test.dart`: the theme and the app language change the whole
   app from the settings
 - `relaunch_flow_test.dart`: the app is closed cleanly (not killed) and

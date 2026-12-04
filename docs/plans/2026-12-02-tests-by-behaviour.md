@@ -150,7 +150,17 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    change pas en cours de route ; il demandera l'horloge contrôlée ou le
    lot E. SRS-02 reste 🟡 en attendant la règle du début de jour.
 6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
-   par l'interface, IO-09, IO-10, IO-12.
+   par l'interface, IO-09, IO-10, IO-12. Fait le 4 décembre
+   (`test/flows/export_import_flow_test.dart`) : une liste anglais → coréen
+   exportée depuis sa page part au partage en JSON, et ce même fichier,
+   réimporté depuis le menu des listes, redonne la même paire et les mêmes
+   mots. IO-01, IO-04, IO-05 et IO-06 sont vérifiés ; IO-07 l'était déjà au
+   niveau du dépôt (l'interface ne saisit ni tags ni exemples). Un fichier
+   vide et un fichier d'une autre app sont refusés sans rien créer, mais
+   avec un message anglais brut : IO-09 et IO-10 sont des défauts connus
+   (V1-10). IO-12 (échec en cours d'écriture) reste ❌ : il faut provoquer
+   une panne de la base au milieu de l'import, ce que l'outil Flow ne sait
+   pas faire ; il viendra avec la correction de V1-10.
 
 **À classer par Thomas** (comportements E ❌ hors des six points) :
 - app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
@@ -199,15 +209,22 @@ réelle.
 ## Décisions attendues de Thomas
 
 - **Ordre des comportements « à classer »** du lot B.
-- **Dépendance `mutation_test`** pour le lot D.
-- **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
-- **Forme des mots enregistrés (WORD-04)** : un mot collé en forme décomposée
-  est aujourd'hui refusé au quiz quand on le tape normalement. Faut-il
-  l'enregistrer en NFC, comme le contenu de départ, ou normaliser seulement à
-  la vérification ?
-- **Échéance d'une carte (SRS-02)** : aujourd'hui une carte est due à l'heure
-  exacte prévue (notée hier à 20 h, elle n'est pas due ce matin à 9 h). Doit-elle
-  l'être dès le début du jour civil ?
+
+## Décisions de Thomas du 4 décembre
+
+- **Forme des mots (WORD-04)** : normaliser pour éviter les soucis de
+  standards différents (forme Unicode, apostrophes, ponctuation). Un « = » ou
+  un « ' » oublié ou différent dans la réponse est toléré. Correction dans une
+  PR qui touche `lib/`, présentée à Thomas avant.
+- **Mot modifié (WORD-08)** : modifier un mot modifie sa progression ; celle
+  de l'ancienne forme est retirée pour ne pas polluer les données. Lecture
+  retenue : la nouvelle forme repart de zéro (à confirmer par Thomas lors de
+  la PR de correction).
+- **Échéance (SRS-02)** : une carte est due dès le début de sa journée ; qu'un
+  apprenant révise à 23 h 30 puis à 0 h 01 et enchaîne deux jours est accepté.
+- **Qualité et couverture** : toute amélioration (dont la dépendance
+  `mutation_test` du lot D) est acceptée, à condition de dire à Thomas à
+  chaque fois ce qui est mis en place.
 
 ## Défauts connus
 

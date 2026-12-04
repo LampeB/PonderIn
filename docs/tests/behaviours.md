@@ -169,11 +169,11 @@ mesureront sur la logique cœur.
 | WORD-01 | Une liste → Ajouter un mot avec les deux champs → le mot apparaît | E | ✅ | `widget/screens/list_detail_screen#adding a word through the dialog` |
 | WORD-02 | Un champ vide → Ajouter → refusé | M | ✅ | `widget/screens/list_detail_screen#both empty field errors use` |
 | WORD-03 | Liste EN→KO → ouvrir l'ajout → les champs s'appellent Anglais et Coréen | M | ✅ | `widget/screens/list_detail_screen#displays and edits ordered` |
-| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🐞 (un texte tapé déjà composé est gardé à l'identique ; un texte collé en forme décomposée est enregistré tel quel, sans NFC, et le même mot tapé normalement est alors refusé au quiz) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes`, `flows/word_change_flow#a word pasted in decomposed form is kept so` |
+| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🐞 (un texte tapé déjà composé est gardé à l'identique ; un texte collé en forme décomposée est enregistré tel quel, sans NFC, et le même mot tapé normalement est alors refusé au quiz ; Thomas a choisi de normaliser le 4 décembre) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes`, `flows/word_change_flow#a word pasted in decomposed form is kept so` |
 | WORD-05 | Un mot → Modifier et enregistrer → la nouvelle forme s'affiche | E | ✅ | `widget/screens/list_detail_screen#editing a word updates the tile` |
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |
-| WORD-08 | Mot modifié → sa progression suit la règle écrite (gardée ou remise à zéro) | E | ❌ (règle à écrire) |  |
+| WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | ❌ (règle fixée par Thomas le 4 décembre ; test à écrire avec la correction) |  |
 | WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
@@ -187,16 +187,16 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| IO-01 | Un fichier exporté par l'app → Importer → la liste apparaît | E | 🟡 (fichier écrit à la main dans le test, pas produit par l’export) | `flows/import_list_flow#an exported list file is imported` |
+| IO-01 | Un fichier exporté par l'app → Importer → la liste apparaît | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`flows/import_list_flow#an exported list file is imported` |
 | IO-02 | Import réussi → afficher → « « Nom » importée — N mots ajoutés » | M | ✅ | `flows/import_list_flow#an exported list file is imported` |
 | IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | 🟡 (lit toute la table des mots, sans ouvrir la liste ; « pomme » et « 사과 » sont déjà semés) | `flows/import_list_flow#an exported list file is imported` |
-| IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | 🟡 (partage natif vérifié depuis le menu ; l’entrée « liste » n’est pas exercée) | `widget/screens/lists_screen#anchors to the list menu` |
-| IO-05 | Exporter puis réimporter → même paire de langues | E | 🟡 (objet renvoyé par l’import, pas relu en base ; pas de fichier) | `integration/vocabulary_repository#round-trip preserves the list language pair` |
-| IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | 🟡 (compte concepts et variantes ; le texte des mots n’est pas comparé) | `integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
+| IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | ✅ | `flows/export_import_flow#a list exported from its page reaches the share sheet`<br>`widget/screens/lists_screen#anchors to the list menu` |
+| IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
+| IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
 | IO-07 | Exporter puis réimporter → mêmes tags, notes, exemples | M | ✅ | `integration/vocabulary_repository#round-trip preserves a variant’s context tags and example` |
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
-| IO-09 | Fichier vide → Importer → message traduit, rien créé | E | ❌ (le test cité passait une map vide ; un fichier vide échoue avant, au décodage, et l’écran affiche l’anglais brut « Invalid JSON file » comme IO-08) | |
-| IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | ❌ (le test cité ne vérifiait qu’un objet Failure ; l’écran affiche l’anglais brut « Invalid export format » (V1-10), qu’aucun test n’enregistre) | |
+| IO-09 | Fichier vide → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid JSON file » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
+| IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid export format » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
 | IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ❌ |  |
 | IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ❌ |  |
 | IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ❌ |  |
@@ -330,7 +330,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | SRS-01 | Carte notée « bon » aujourd'hui → demain avant sa date → elle n'est pas due | E | ✅ | `flows/spaced_review_flow#a card known today is not due before its date`<br>`integration/progress_repository#excludes future-scheduled cards` |
-| SRS-02 | Même carte → le jour de sa date → elle est due | E | 🟡 (testé le lendemain ; la carte est due à l’heure exacte, pas au début du jour : règle à trancher) | `integration/progress_repository#includes cards past due` |
+| SRS-02 | Même carte → le jour de sa date → elle est due | E | 🟡 (testé le lendemain ; la règle fixée le 4 décembre veut une carte due dès le début de sa journée, alors qu’elle l’est aujourd’hui à l’heure exacte : à corriger) | `integration/progress_repository#includes cards past due` |
 | SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`integration/smart_lists#an open daily counter observes a due time` |
 | SRS-04 | Même carte → le jour de sa date → la révision du jour (« Choisir le mode ») la propose | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date` |
 | SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | 🟡 (règle pure et requête sur une date posée à la main ; les deux ne se rejoignent pas) | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`integration/progress_repository#includes cards past due` |
