@@ -174,8 +174,10 @@ accepté et refusé jusqu'à leur handler, le point retiré `elevenlabs-proxy` p
 son 410. Depuis le lot S2a, la CI vérifie aussi la matrice d'accès B3
 (chaque table × opération × profil, résultat autorisé ou refusé), le rejeu de
 chaque migration (001 à 003 archivées, 000 les remplace pour toute nouvelle base) et un test pour
-chaque fonction SQL appelée. Supabase local, les tests de contrat et la
-couverture SQL sont **planifiés, pas livrés** (lots S2b à S2d ; les
+chaque fonction SQL appelée. Depuis le lot S2b, elle mesure aussi la
+couverture des instructions PL/pgSQL (`plpgsql_check`) : 98,0 % le
+4 décembre, chaque fonction au-dessus du plancher de 90 %. Supabase local et
+les tests de contrat sont **planifiés, pas livrés** (lots S2c et S2d ; les
 planchers par dossier de l'app attendent la décision de Thomas dans le
 [plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
@@ -211,7 +213,7 @@ Les checks de chaque nouvelle tête sont suivis dans la PR ; un résultat
 antérieur ne satisfait jamais le sas du nouveau commit. Aucun APK/IPA n'est
 publié par ces contrôles.
 
-La validation serveur locale passe **19 suites PostgreSQL** (au lot S2a) après migrations
+La validation serveur locale passe **20 suites PostgreSQL** (au lot S2b) après migrations
 réelles, les upgrades historiques 012/015/017, l'activation générée et quatre
 courses à deux connexions (reset, purge, jour étudié, bail seed). Le contrat
 Patrol actuel est **`study-catalog-v5`**, après **029** : consentement vrai et
