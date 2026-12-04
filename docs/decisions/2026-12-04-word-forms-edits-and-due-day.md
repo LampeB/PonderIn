@@ -40,11 +40,14 @@ Thomas y a répondu le 4 décembre 2026 :
    standard : forme Unicode (NFC) et variantes d'apostrophe (’ et '). Dans
    une réponse, un « = » ou un « ' » oublié est toléré. Le reste de la
    ponctuation est à confirmer avec Thomas dans la PR de correction.
-2. **Mot modifié.** Modifier un mot modifie sa progression, et la
-   progression de l'ancienne forme est retirée pour ne pas polluer les
-   données. Deux lectures restent à départager avec Thomas avant la
-   correction : la progression suit le mot modifié, ou la nouvelle forme
-   repart de zéro.
+2. **Mot modifié.** Un mot modifié compte comme un mot supprimé puis un
+   nouveau mot ajouté : la progression de l'ancienne forme est retirée pour
+   ne pas polluer les données, et la nouvelle forme repart de zéro. Thomas
+   l'a précisé le même jour :
+
+   > un mot modifié faut le considéré comme un mot supprimé puis l'ajout
+   > d'un nouveau mot, donc on oublie l'ancien et on repart de zéro sur le
+   > nouveau
 3. **Échéance.** Une carte est due dès le début de sa journée. Qu'un
    apprenant révise à 23 h 30 puis à 0 h 01 et enchaîne deux jours est
    accepté.

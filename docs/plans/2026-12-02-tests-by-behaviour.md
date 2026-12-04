@@ -109,9 +109,9 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    carte à carte, mais aucun ne va jusqu'au bilan. HF-01 reste donc 🟡 ; le
    lot E le prouvera sur appareil.
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
-   WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a fixé le principe le
-   4 décembre (lecture à confirmer, voir « Décisions attendues ») ; le test
-   viendra avec la correction. Fait le 4 décembre
+   WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a tranché le
+   4 décembre : un mot modifié compte comme un mot supprimé puis un nouveau
+   mot, qui repart de zéro ; le test viendra avec la correction. Fait le 4 décembre
    (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
    WORD-12 sont vérifiés. WORD-04 est enregistré en défaut connu : un texte
    tapé déjà composé est gardé à l'identique, mais un texte collé en forme
@@ -164,21 +164,32 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    une panne de la base au milieu de l'import, ce que l'outil Flow ne sait
    pas faire ; il viendra avec la correction de V1-10.
 
-**À classer par Thomas** (comportements E ❌ hors des six points) :
-- app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
-- note en double : QUIZ-02 (double appui) ;
-- série : QUIZ-14, STRK-01 à STRK-04. Le calcul testé (`computeStreak`) n'est appelé
-  nulle part ; la série vient de la RPC `record_study_day`, donc du serveur.
-  Hors ligne en V1, il faut d'abord savoir qui la calcule ;
-- contenu mis à jour : LIFE-15 ;
-- polices et réseau : OFF-05, OFF-06, OFF-07 ;
-- interface en coréen : SETG-04, UI-04 ;
-- liste : LIST-08, LIST-10 (supprimer une liste laisse les autres intactes) ;
-- accueil : HOME-10 (chaque direction garde son parcours) ;
-- moteur Whisper : VOICE-13, VOICE-14 ;
-- écrans hors V1 encore visibles : OFF-02, OFF-12, SETG-11. Leurs tests
-  échoueront tant que V1-04, V1-05 et V1-06 ne sont pas livrés : ils deviennent
-  🐞 avec leur lot V1.
+**Suite du lot B**, dans l'ordre choisi par Thomas le 4 décembre
+(comportements E ❌ hors des six points) :
+7. **Listes** : LIST-08, LIST-10 (supprimer une liste laisse les autres
+   intactes). Fait le 4 décembre (`test/flows/list_delete_flow_test.dart`) :
+   annuler la suppression ne retire rien ; la confirmer retire la liste et
+   sa progression, et toutes les autres listes, listes de départ comprises,
+   gardent leurs mots et leur progression.
+8. **Double appui** : QUIZ-02. Fait le 4 décembre
+   (`test/flows/double_tap_flow_test.dart`) : « Je savais » touché deux fois,
+   puis encore pendant que la carte part, note la carte une seule fois ;
+   « Valider » et « Continuer » touchés deux fois en saisie enregistrent une
+   seule réponse et ne sautent aucune carte.
+9. **Accueil** : HOME-10 (chaque direction garde son parcours).
+10. **App tuée en plein travail** : LIFE-12, LIFE-13, QUIZ-07. L'outil Flow
+    doit d'abord savoir simuler un arrêt brutal.
+11. **Contenu mis à jour** : LIFE-15.
+12. **Interface en coréen** : SETG-04, UI-04.
+13. **Série** : QUIZ-14, STRK-01 à STRK-04. Le calcul testé
+    (`computeStreak`) n'est appelé nulle part ; la série vient de la RPC
+    `record_study_day`, donc du serveur. Hors ligne en V1, il faut d'abord
+    savoir qui la calcule.
+14. **Polices et réseau** : OFF-05, OFF-06, OFF-07, avec le lot F.
+15. **Moteur Whisper** : VOICE-13, VOICE-14, sur appareil.
+16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Leurs tests
+    échoueront tant que V1-04, V1-05 et V1-06 ne sont pas livrés : ils
+    deviennent 🐞 avec leur lot V1.
 
 ### Lot C — Les comportements M
 Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.
@@ -211,16 +222,14 @@ réelle.
 
 ## Décisions attendues de Thomas
 
-- **Ordre des comportements « à classer »** du lot B.
-- **WORD-08, progression d'un mot modifié** : elle suit le mot modifié, ou la
-  nouvelle forme repart de zéro (voir l'ADR du 4 décembre).
+Aucune pour l'instant.
 
 ## Décisions de Thomas du 4 décembre
 
 Consignées dans l'ADR
 [Forme des mots, mot modifié et échéance à la journée](../decisions/2026-12-04-word-forms-edits-and-due-day.md) :
 normaliser les mots (WORD-04), retirer la progression de l'ancienne forme
-d'un mot modifié (WORD-08, lecture à confirmer), carte due dès le début de
+d'un mot modifié, qui repart de zéro comme un nouveau mot (WORD-08), carte due dès le début de
 sa journée (SRS-02). Thomas accepte aussi toute amélioration de la
 couverture ou de la qualité des tests, à condition qu'on lui dise à chaque
 fois ce qui est mis en place ; la dépendance `mutation_test` du lot D en est
