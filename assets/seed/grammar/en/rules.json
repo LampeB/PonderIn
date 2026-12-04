@@ -51,6 +51,112 @@
             "translations": { "en": "A coffee, please.", "fr": "Un café, s'il vous plaît.", "ko": "커피 한 잔 주세요." }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Devant un nom au singulier qu'on peut compter, l'anglais met a ou an, l'équivalent de « un » ou « une ». Il n'y a pas de genre : a sert pour tout.",
+              "ko": "셀 수 있는 단수 명사 앞에는 a나 an을 씁니다. 영어 명사에는 성이 없어서 남녀 구별 없이 같은 관사를 씁니다."
+            },
+            "example": {
+              "target": "A coffee, please.",
+              "translations": {
+                "fr": "Un café, s'il vous plaît.",
+                "ko": "커피 한 잔 주세요."
+              },
+              "detail": {
+                "fr": "coffee commence par un son consonne : a coffee. Au café, a coffee veut dire une tasse.",
+                "ko": "coffee는 자음 소리로 시작하므로 a coffee입니다. 카페에서 a coffee는 커피 한 잔을 뜻합니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Devant un son voyelle, a devient an. C'est le mot qui suit directement l'article qui compte.",
+              "ko": "모음 소리 앞에서는 a 대신 an을 씁니다. 관사 바로 뒤에 오는 단어의 소리가 기준입니다."
+            },
+            "example": {
+              "target": "An orange juice, please.",
+              "translations": {
+                "fr": "Un jus d'orange, s'il vous plaît.",
+                "ko": "오렌지 주스 하나 주세요."
+              },
+              "detail": {
+                "fr": "orange commence par un son voyelle : an orange juice.",
+                "ko": "orange는 모음 소리로 시작하므로 an orange juice입니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu achètes un billet pour Londres. Quelle phrase est correcte ?",
+              "ko": "런던행 표를 삽니다. 어느 문장이 맞을까요?"
+            },
+            "choices": [
+              "A ticket to London, please.",
+              "An ticket to London, please."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "ticket commence par le son consonne t : a ticket.",
+              "ko": "ticket은 자음 t 소리로 시작하므로 a ticket입니다."
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "C'est le son qui compte, pas la lettre. hour commence par un h muet, donc an hour. university commence par le son « you », donc a university.",
+              "ko": "철자가 아니라 소리가 기준입니다. hour는 h가 묵음이라 an hour, university는 ‘유’ 소리로 시작해서 a university입니다."
+            },
+            "example": {
+              "target": "I'll be back in an hour.",
+              "translations": {
+                "fr": "Je reviens dans une heure.",
+                "ko": "한 시간 뒤에 돌아올게요."
+              },
+              "detail": {
+                "fr": "On ne prononce pas le h de hour : on entend une voyelle, donc an.",
+                "ko": "hour의 h는 발음하지 않아서 모음 소리로 시작합니다. 그래서 an을 씁니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Ce qu'on ne compte pas, comme l'eau, le lait ou le pain, ne prend pas a ou an. On dit water tout court, ou some water.",
+              "ko": "물, 우유, 빵처럼 셀 수 없는 명사 앞에는 a나 an을 쓰지 않습니다. water라고만 하거나 some water라고 합니다."
+            },
+            "example": {
+              "target": "Can I have some water, please?",
+              "translations": {
+                "fr": "Je peux avoir de l'eau, s'il vous plaît ?",
+                "ko": "물 좀 주시겠어요?"
+              },
+              "detail": {
+                "fr": "water ne se compte pas : pas de a. some water veut dire « de l'eau ».",
+                "ko": "water는 셀 수 없는 명사라서 a를 붙이지 않습니다. some water는 ‘물 약간’이라는 뜻입니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Il pleut. Quelle question est correcte ?",
+              "ko": "비가 옵니다. 어느 질문이 맞을까요?"
+            },
+            "choices": [
+              "Do you have a umbrella?",
+              "Do you have an umbrella?"
+            ],
+            "answer": 1,
+            "feedback": {
+              "fr": "umbrella commence par un son voyelle : an umbrella. Mais on dit a university, qui commence par le son « you ».",
+              "ko": "umbrella는 모음 소리로 시작하므로 an umbrella입니다. 반면 university는 ‘유’ 소리로 시작해서 a university라고 합니다."
+            }
+          }
+        ],
         "test_vectors": [
           { "input": "book", "context": "consonant", "expected": "a book" },
           { "input": "train", "context": "consonant", "expected": "a train" },

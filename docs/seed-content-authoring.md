@@ -143,12 +143,38 @@ unit supplies reviewed pages. Each page uses this compact shape:
 }
 ```
 
-`type` is descriptive (`explain`, `example`, then future reviewed types); the
-reader must degrade unknown types to readable text. `example` is optional. If
+`type` is descriptive (`explain`, `example`, `check`, then future reviewed
+types); the reader must degrade unknown types to readable text. `example` is optional. If
 present, its `target` is in the studied language; `translations` is shown on
 the page and `detail` is the short, localized copy for its contextual popup.
 For V0, every displayed page and example must include fr, en and ko: never
 fall back to English for the Korean → French learner path.
+
+A `check` page is a fixed, authored quick check (V1 decision: fixed exercises
+written in advance). It is not graded and records nothing:
+
+```json
+{
+  "type": "check",
+  "text": { "fr": "Tu parles de ton ami (친구). Quelle forme choisis-tu ?", "en": "…" },
+  "choices": ["친구은", "친구는"],
+  "answer": 1,
+  "feedback": { "fr": "친구 se termine par la voyelle ㅜ : on ajoute 는.", "en": "…" }
+}
+```
+
+`choices` are distinct target-language strings (2 or more), `answer` is the
+0-based index of the right one, `feedback` explains the answer and is shown
+after any choice. A check with an out-of-range answer is read as plain text.
+
+Lesson template (V1, decided with the three pilot rules on 2026-12-04): 5 or
+6 pages; each `explain` page teaches one point **and** shows it in a real-life
+example on the same page; the full paradigm comes before the first `check`;
+2 `check` pages per lesson, on their own page, the last one closing the lesson.
+The pages replace the rule's `explanation` in the reader, so they must cover
+everything it says (exceptions included). A rule's lesson carries every base
+language of its V1 directions (ko rules: fr, en; fr rules: en, ko; en rules:
+fr, ko).
 
 ## V1 direction matrix and review manifest (2026-11-29)
 
@@ -159,15 +185,16 @@ fall back to English for the Korean → French learner path.
 target's lists; `title`, `description`, `explanation` and every worked-example
 translation in the base locale for every rule of the target; and non-empty
 `lesson_pages` whose text, example translations and details carry the base
-locale.
+locale, with at least one well-formed `check` page whose feedback carries the
+base locale.
 
 Missing items live in `test/seed/v1_known_gaps.json`. The file is a ratchet: a
 new gap fails, and a filled gap fails until its line is removed, so the list
 only shrinks. A content PR removes the lines it fills (the failure message
 prints the current list). `flutter test --dart-define=V1_RELEASE_GATE=true
 test/seed/v1_content_matrix_test.dart` requires the list to be empty and is the
-V1 release check. Fixed exercises, answer variants and Niveau 0 join the matrix
-when their schema lands.
+V1 release check. Fixed exercises are the lesson `check` pages above; answer
+variants and Niveau 0 join the matrix when their schema lands.
 
 The same test checks that every seed and UI string is NFC-normalised without
 double spaces (seed strings also without outer whitespace), that fr/en/ko UI

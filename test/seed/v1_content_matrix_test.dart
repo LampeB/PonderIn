@@ -10,7 +10,8 @@ import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.d
 /// docs/decisions/2026-11-29-v1-content-scope.md).
 ///
 /// 1. **Direction matrix** — for each of the six V1 directions, the content a
-///    learner meets must exist in the base (explanation) language. Missing
+///    learner meets must exist in the base (explanation) language, and every
+///    rule's lesson must hold at least one well-formed fixed quick check. Missing
 ///    items are listed in `test/seed/v1_known_gaps.json`. That file is a
 ///    RATCHET: a new gap fails, and a gap that has been filled fails too until
 ///    it is removed from the file, so the list can only shrink.
@@ -92,10 +93,28 @@ void main() {
           gaps.add('$dir grammar-text $id worked_examples');
         }
         final pages = (rule['lesson_pages'] as List? ?? const []).cast<Map>();
+        // A lesson is complete with at least one fixed quick check (decision
+        // 2026-11-29: fixed authored exercises). A check names 2+ target
+        // choices, the index of the right one and a base-language feedback.
+        bool checkOk(Map p) {
+          final choices = p['choices'];
+          final answer = p['answer'];
+          return choices is List &&
+              choices.length >= 2 &&
+              choices.every((c) => c is String && c.trim().isNotEmpty) &&
+              choices.toSet().length == choices.length &&
+              answer is int &&
+              answer >= 0 &&
+              answer < choices.length &&
+              hasText(p['feedback'], base);
+        }
+
         final pagesOk =
             pages.isNotEmpty &&
+            pages.any((p) => p['type'] == 'check') &&
             pages.every((p) {
               if (!hasText(p['text'], base)) return false;
+              if (p['type'] == 'check' && !checkOk(p)) return false;
               final ex = p['example'];
               if (ex is! Map) return true;
               return hasText(ex['translations'], base) &&

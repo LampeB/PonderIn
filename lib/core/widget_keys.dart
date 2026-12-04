@@ -146,6 +146,8 @@ abstract final class WidgetKeys {
   static const startGrammarPrerequisite = 'ss.grammar.prerequisite';
   static const grammarLessonStart = 'grammar.lesson.start';
   static const grammarLessonPractice = 'grammar.lesson.practice';
+  static String lessonCheckChoice(int index) => 'lesson.check.choice.$index';
+  static const lessonCheckVerdict = 'lesson.check.verdict';
   static const homeGrammar = 'home.grammar'; // Home card → grammar setup
 
   // ── Auth flows (sign-out, password reset) ──────────────────────────────────

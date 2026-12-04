@@ -195,6 +195,14 @@ void main() {
         await tap(openLesson);
         expect(_key(WidgetKeys.screenGrammarLesson), findsOneWidget);
         final practice = _key(WidgetKeys.grammarLessonPractice);
+        // The topic rule ships authored lesson pages: page through them.
+        for (var i = 0; i < 12 && practice.evaluate().isEmpty; i++) {
+          final next = find.byIcon(Icons.arrow_forward_rounded).first;
+          await tester.ensureVisible(next);
+          await tester.pumpAndSettle();
+          await tester.tap(next);
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(practice);
         await tester.pumpAndSettle();
         await tap(practice);
