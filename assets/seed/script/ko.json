@@ -149,7 +149,7 @@
         {"glyph": "토끼", "rr": "tokki", "meaning": {"fr": "lapin", "en": "rabbit"}},
         {"glyph": "치마", "rr": "chima", "meaning": {"fr": "jupe", "en": "skirt"}},
         {"glyph": "피자", "rr": "pija", "meaning": {"fr": "pizza", "en": "pizza"}},
-        {"glyph": "아저씨", "rr": "ajeossi", "meaning": {"fr": "monsieur", "en": "mister"}}
+        {"glyph": "아저씨", "rr": "ajeossi", "meaning": {"fr": "homme", "en": "man"}}
       ]
     },
     {
@@ -159,8 +159,8 @@
         "en": "Compound vowels"
       },
       "intro": {
-        "fr": "Onze voyelles formées en combinant les voyelles de base : ㅏ + ㅣ donne ㅐ (ae), ㅗ + ㅏ donne ㅘ (wa), ㅜ + ㅓ donne ㅝ (wo). Aujourd'hui, ㅐ et ㅔ se prononcent presque pareil, tout comme ㅙ, ㅚ et ㅞ.",
-        "en": "Eleven vowels built by combining the basic ones: ㅏ + ㅣ gives ㅐ (ae), ㅗ + ㅏ gives ㅘ (wa), ㅜ + ㅓ gives ㅝ (wo). Today ㅐ and ㅔ sound almost the same, and so do ㅙ, ㅚ and ㅞ."
+        "fr": "Onze voyelles formées en combinant les voyelles de base : ㅏ + ㅣ donne ㅐ (ae), ㅗ + ㅏ donne ㅘ (wa), ㅜ + ㅓ donne ㅝ (wo). Aujourd'hui, ㅐ et ㅔ se prononcent presque pareil, tout comme ㅙ, ㅚ et ㅞ ; après une consonne, ㅖ se dit souvent comme ㅔ (시계 se lit « sigé »), mais la romanisation garde ye.",
+        "en": "Eleven vowels built by combining the basic ones: ㅏ + ㅣ gives ㅐ (ae), ㅗ + ㅏ gives ㅘ (wa), ㅜ + ㅓ gives ㅝ (wo). Today ㅐ and ㅔ sound almost the same, and so do ㅙ, ㅚ and ㅞ; after a consonant, ㅖ is often said like ㅔ (시계 sounds like \"sige\"), but the romanization keeps ye."
       },
       "letters": [
         {"glyph": "ㅐ", "rr": "ae"},
@@ -249,7 +249,7 @@
       "words": [
         {"glyph": "한국", "rr": "hanguk", "meaning": {"fr": "Corée", "en": "Korea"}},
         {"glyph": "사람", "rr": "saram", "meaning": {"fr": "personne", "en": "person"}},
-        {"glyph": "학생", "rr": "haksaeng", "meaning": {"fr": "élève", "en": "student"}},
+        {"glyph": "하늘", "rr": "haneul", "meaning": {"fr": "ciel", "en": "sky"}},
         {"glyph": "선생님", "rr": "seonsaengnim", "meaning": {"fr": "professeur", "en": "teacher"}},
         {"glyph": "친구", "rr": "chingu", "meaning": {"fr": "ami, amie", "en": "friend"}},
         {"glyph": "가방", "rr": "gabang", "meaning": {"fr": "sac", "en": "bag"}},
