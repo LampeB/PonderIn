@@ -56,6 +56,94 @@
             }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Pour dire de qui ou de quoi tu parles, le coréen ajoute une petite particule juste après le mot : 은 ou 는. C'est le thème de la phrase, un peu comme « moi, … » ou « quant à moi… » en français.",
+              "en": "To say who or what you are talking about, Korean adds a small particle right after the word: 은 or 는. It marks the topic of the sentence, a bit like \"as for me…\" in English."
+            },
+            "example": {
+              "target": "저는 학생이에요.",
+              "translations": {
+                "fr": "Moi, je suis étudiant.",
+                "en": "I am a student."
+              },
+              "detail": {
+                "fr": "저 (moi, forme humble et polie) + 는 → 저는. On présente le thème, puis on dit ce qu'on en dit : 학생이에요, « je suis étudiant ».",
+                "en": "저 (I, humble polite form) + 는 → 저는. First the topic, then what you say about it: 학생이에요, \"am a student\"."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "La forme dépend de la dernière syllabe du mot. Si elle se termine par une consonne finale (batchim), ajoute 은. Si elle se termine par une voyelle, ajoute 는. Le sens ne change pas.",
+              "en": "The form depends on the last syllable of the word. If it ends in a final consonant (batchim), add 은. If it ends in a vowel, add 는. The meaning stays the same."
+            },
+            "example": {
+              "target": "선생님은 지금 학교에 있어요.",
+              "translations": {
+                "fr": "Le professeur est à l'école en ce moment.",
+                "en": "The teacher is at school right now."
+              },
+              "detail": {
+                "fr": "선생님 se termine par la consonne ㅁ, donc 은. Comparez avec 저는 : 저 se termine par une voyelle, donc 는.",
+                "en": "선생님 ends in the consonant ㅁ, so 은. Compare 저는: 저 ends in a vowel, so 는."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu parles de ton ami (친구). Quelle forme choisis-tu ?",
+              "en": "You are talking about your friend (친구). Which form do you choose?"
+            },
+            "choices": [
+              "친구은",
+              "친구는"
+            ],
+            "answer": 1,
+            "feedback": {
+              "fr": "친구 se termine par la voyelle ㅜ : on ajoute 는, ce qui donne 친구는.",
+              "en": "친구 ends in the vowel ㅜ, so you add 는: 친구는."
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "은/는 se pose aussi sur un moment, comme aujourd'hui, ou sur un mot qu'on oppose à un autre. 오늘은 laisse entendre « aujourd'hui, en tout cas ».",
+              "en": "은/는 also goes on a time word, like today, or on a word you contrast with another. 오늘은 suggests \"today, at least\"."
+            },
+            "example": {
+              "target": "오늘은 바빠요.",
+              "translations": {
+                "fr": "Aujourd'hui, je suis occupé.",
+                "en": "Today, I am busy."
+              },
+              "detail": {
+                "fr": "오늘 se termine par la consonne ㄹ, donc 은. Le 은 suggère que les autres jours, c'est peut-être différent.",
+                "en": "오늘 ends in the consonant ㄹ, so 은. The 은 hints that other days may be different."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu cherches les toilettes (화장실). Complète la question : 화장실___ 어디예요?",
+              "en": "You are looking for the toilets (화장실). Complete the question: 화장실___ 어디예요?"
+            },
+            "choices": [
+              "화장실은 어디예요?",
+              "화장실는 어디예요?"
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "화장실 se termine par la consonne ㄹ : on ajoute 은. 화장실은 어디예요? veut dire « Où sont les toilettes ? ».",
+              "en": "화장실 ends in the consonant ㄹ, so you add 은. 화장실은 어디예요? means \"Where are the toilets?\"."
+            }
+          }
+        ],
         "test_vectors": [
           {
             "input": "학생",

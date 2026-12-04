@@ -45,6 +45,55 @@ void main() {
     );
   });
 
+  test('parses a fixed quick check and rejects a malformed one', () {
+    LessonPage page(Map<String, dynamic> extra) => LessonPage.fromJson({
+      'type': 'check',
+      'text': {'fr': 'Quelle forme ?', 'en': 'Which form?'},
+      ...extra,
+    });
+
+    final check = page({
+      'choices': ['친구은', '친구는'],
+      'answer': 1,
+      'feedback': {'fr': '친구 finit par une voyelle.'},
+    });
+    expect(check.isCheck, isTrue);
+    expect(check.choices, ['친구은', '친구는']);
+    expect(check.answer, 1);
+    expect(check.feedback('fr'), '친구 finit par une voyelle.');
+    expect(check.text('en'), 'Which form?');
+
+    expect(
+      page({
+        'choices': ['a', 'b'],
+        'answer': 2,
+      }).isCheck,
+      isFalse,
+    );
+    expect(
+      page({
+        'choices': ['a'],
+        'answer': 0,
+      }).isCheck,
+      isFalse,
+    );
+    expect(
+      page({
+        'choices': ['a', 'b'],
+      }).isCheck,
+      isFalse,
+    );
+    expect(
+      LessonPage.fromJson({
+        'type': 'explain',
+        'text': {'en': 'x'},
+        'choices': ['a', 'b'],
+        'answer': 0,
+      }).isCheck,
+      isFalse,
+    );
+  });
+
   test('keeps legacy rules lesson-free', () {
     final rule = GrammarRule.fromJson({
       'rule': {
