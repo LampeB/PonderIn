@@ -1,8 +1,6 @@
 // Layer F — Relaunch: what the learner made and studied is still there after
 // the app is closed and opened again on the same database file and the same
 // saved preferences. The close is clean: a kill by the OS is not simulated.
-import 'dart:async';
-
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,30 +93,32 @@ void main() {
     await pumpUntilFound(tester, find.text('salut à toi'));
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
 
-    // LIFE-09: the learner deletes another starter list.
-    await pumpUntilFound(tester, find.text('La nourriture'));
-    final food = find.ancestor(
-      of: find.text('La nourriture'),
-      matching: find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_ListCard',
-      ),
-    );
-    // Bring the card near the top: lower down, the "new list" button can
-    // cover its menu.
-    final foodMenu = find.descendant(
-      of: food,
-      matching: find.byIcon(Icons.more_vert),
-    );
-    unawaited(
-      Scrollable.ensureVisible(tester.element(foodMenu), alignment: 0.2),
-    );
-    await settleFlow(tester);
-    await tapFlow(tester, foodMenu);
+    // LIFE-09: the learner deletes another starter list. Lists sort by last
+    // change, and seeded lists can tie, so their order varies: take the first
+    // one whose menu is not covered by the "new list" button.
+    String? deleted;
+    for (final name in [
+      'La nourriture',
+      'Se déplacer',
+      'La vie quotidienne',
+      'Les nombres & le temps',
+    ]) {
+      await pumpUntilFound(tester, find.text(name));
+      final menu = _listCardMenu(name);
+      await tester.ensureVisible(menu);
+      await settleFlow(tester);
+      if (_canTap(tester, menu)) {
+        deleted = name;
+        await tapFlow(tester, menu);
+        break;
+      }
+    }
+    expect(deleted, isNotNull, reason: 'every list menu was covered');
     await tapFlow(tester, find.text('Supprimer'));
     await pumpUntilFound(tester, find.text('Supprimer la liste ?'));
     await tapFlow(tester, find.text('Supprimer').last);
     await settleFlow(tester);
-    expect(find.text('La nourriture'), findsNothing);
+    expect(find.text(deleted!), findsNothing);
     final lists = await _liveListIds(app);
 
     app = await relaunchFlowApp(tester, app);
@@ -130,8 +130,8 @@ void main() {
     // LIFE-07: the same lists, none created again.
     expect(await _liveListIds(app), lists);
     // LIFE-09: the deleted list did not come back.
-    expect(find.text('La nourriture'), findsNothing);
-    expect(await _liveList(app, 'La nourriture'), isNull);
+    expect(find.text(deleted), findsNothing);
+    expect(await _liveList(app, deleted), isNull);
     // LIFE-08: the edit is still there, and the seed word did not return.
     expect(await _frenchWords(app, greetings.id), [
       for (final word in before) word == edited ? 'salut à toi' : word,
@@ -227,6 +227,24 @@ Future<Map<String, (String, DateTime?, DateTime?)>> _reviewDates(
         row.nextReview,
       ),
   };
+}
+
+/// The ⋮ menu of the list card named [name].
+Finder _listCardMenu(String name) => find.descendant(
+  of: find.ancestor(
+    of: find.text(name),
+    matching: find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_ListCard',
+    ),
+  ),
+  matching: find.byIcon(Icons.more_vert),
+);
+
+/// Whether a tap at the centre of [target] would reach it.
+bool _canTap(WidgetTester tester, Finder target) {
+  final box = tester.renderObject(target);
+  final hits = tester.hitTestOnBinding(tester.getCenter(target));
+  return hits.path.any((entry) => identical(entry.target, box));
 }
 
 Future<VocabularyListsTableData?> _liveList(FlowApp app, String name) =>
