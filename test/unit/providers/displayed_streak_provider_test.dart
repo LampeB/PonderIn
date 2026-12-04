@@ -71,12 +71,15 @@ void main() {
     now = DateTime(2026, 12, 5, 0, 10);
     await tester.pump(const Duration(minutes: 20));
     await study('2026-12-05');
+    // A day after today (recorded in a time zone further east) does not
+    // hide the days up to today.
+    await study('2026-12-06');
     await settle();
     expect(find.text('6'), findsOneWidget);
 
-    // Two days later, still open: the chain is lost.
-    now = DateTime(2026, 12, 7, 0, 10);
-    await tester.pump(const Duration(days: 2));
+    // Days later, still open: the chain is lost.
+    now = DateTime(2026, 12, 8, 0, 10);
+    await tester.pump(const Duration(days: 3));
     await settle();
     expect(find.text('0'), findsOneWidget);
 

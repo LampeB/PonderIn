@@ -43,7 +43,9 @@ avec le serveur.
   utilisé aussi par le rappel de série (`streakToProtect`).
 - Le jour courant est relu à minuit et au retour au premier plan : un écran
   resté ouvert passe au nouveau jour. Un profil daté d'après aujourd'hui
-  (voyage vers l'ouest, horloge en retard) garde la longueur confirmée.
+  (voyage vers l'ouest, horloge en retard) garde la longueur confirmée ;
+  les jours locaux comptent jusqu'à aujourd'hui, un jour local daté
+  d'après aujourd'hui ne les cache pas.
 - Écart connu : l'écran social montre la série des amis telle que le
   serveur la garde, sans la remettre à 0 après un jour manqué ; il est hors
   V1.

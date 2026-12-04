@@ -23,15 +23,14 @@ final currentStudyDayProvider = Provider.autoDispose<DateTime>((ref) {
   return civilDate(now);
 });
 
-/// The latest run of study days recorded on this device for an account,
-/// updated as sessions are recorded (offline too). Runs after today, which
-/// only a clock moved back can leave, are set aside by [latestStudyChain].
+/// The latest run of study days recorded on this device for an account, up
+/// to a day, updated as sessions are recorded (offline too).
 final _localStudyRunProvider = StreamProvider.autoDispose
-    .family<({DateTime first, DateTime last})?, String>(
-      (ref, userId) => ref
+    .family<({DateTime first, DateTime last})?, (String, DateTime)>(
+      (ref, key) => ref
           .watch(appDatabaseProvider)
           .quizSessionDao
-          .watchLatestStudyDayRun(userId, DateTime.utc(9999, 12, 31)),
+          .watchLatestStudyDayRun(key.$1, key.$2),
     );
 
 /// The streak shown to the learner, computed on the device: the profile's
@@ -48,9 +47,12 @@ final displayedStreakProvider = Provider.autoDispose<int>((ref) {
   );
   if (profile == null) return 0;
   final (userId, currentStreak, lastStudyDate) = profile;
-  final localRun = ref.watch(_localStudyRunProvider(userId)).valueOrNull;
+  final today = ref.watch(currentStudyDayProvider);
+  final localRun = ref
+      .watch(_localStudyRunProvider((userId, today)))
+      .valueOrNull;
   return displayedStreak(
-    today: ref.watch(currentStudyDayProvider),
+    today: today,
     currentStreak: currentStreak,
     lastStudyDate: lastStudyDate,
     localStudyRun: localRun,
