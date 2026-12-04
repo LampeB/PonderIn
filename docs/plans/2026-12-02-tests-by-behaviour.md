@@ -109,16 +109,17 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    carte à carte, mais aucun ne va jusqu'au bilan. HF-01 reste donc 🟡 ; le
    lot E le prouvera sur appareil.
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
-   WORD-11, WORD-12 dans un parcours. WORD-08 attend la règle (progression gardée ou
-   remise à zéro), à écrire avec Thomas. Fait le 4 décembre
+   WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a fixé le principe le
+   4 décembre (lecture à confirmer, voir « Décisions attendues ») ; le test
+   viendra avec la correction. Fait le 4 décembre
    (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
    WORD-12 sont vérifiés. WORD-04 est enregistré en défaut connu : un texte
    tapé déjà composé est gardé à l'identique, mais un texte collé en forme
    décomposée (é écrit e + accent) est enregistré tel quel, sans passage en
    NFC. La vérification des réponses de vocabulaire ne normalise pas cette
    forme : le même mot tapé normalement (« été ») est alors refusé au quiz.
-   La correction (enregistrer en NFC, ou normaliser à la vérification) relève
-   d'une PR qui touche `lib/`. Le test a aussi montré que le bouton « Nouvelle liste »
+   Thomas a choisi de normaliser le 4 décembre (voir ses décisions) ; la
+   correction relève d'une PR qui touche `lib/`. Le test a aussi montré que le bouton « Nouvelle liste »
    couvre le milieu de la dernière carte de liste sur un écran de téléphone :
    la nouvelle liste peut finir en dernier, car les listes sont triées sur leur
    date de changement, à la seconde, sans second critère. Le test touche la
@@ -148,9 +149,20 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    dépend du temps écoulé. SRS-01, SRS-03, SRS-04, SRS-08 et SRS-12 sont vérifiés. SRS-11
    (changement de fuseau) reste ❌ : le fuseau du processus de test ne se
    change pas en cours de route ; il demandera l'horloge contrôlée ou le
-   lot E. SRS-02 reste 🟡 en attendant la règle du début de jour.
+   lot E. SRS-02 reste 🟡 : la règle est fixée le 4 décembre (due dès le début du
+   jour), la correction reste à faire.
 6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
-   par l'interface, IO-09, IO-10, IO-12.
+   par l'interface, IO-09, IO-10, IO-12. Fait le 4 décembre
+   (`test/flows/export_import_flow_test.dart`) : une liste anglais → coréen
+   exportée depuis sa page part au partage en JSON, et ce même fichier,
+   réimporté depuis le menu des listes, redonne la même paire et les mêmes
+   mots. IO-01, IO-04, IO-05 et IO-06 sont vérifiés ; IO-07 l'était déjà au
+   niveau du dépôt (l'interface ne saisit ni tags ni exemples). Un fichier
+   vide et un fichier d'une autre app sont refusés sans rien créer, mais
+   avec un message anglais brut : IO-09 et IO-10 sont des défauts connus
+   (V1-10). IO-12 (échec en cours d'écriture) reste ❌ : il faut provoquer
+   une panne de la base au milieu de l'import, ce que l'outil Flow ne sait
+   pas faire ; il viendra avec la correction de V1-10.
 
 **À classer par Thomas** (comportements E ❌ hors des six points) :
 - app tuée en plein travail : LIFE-12, LIFE-13, QUIZ-07 ;
@@ -175,7 +187,8 @@ Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manq
 - **But** : prouver que les tests attrapent les erreurs, pas seulement qu'ils
   exécutent le code.
 - **Outil** : paquet Dart `mutation_test` (dépendance de développement).
-  **Nouvelle dépendance : accord de Thomas nécessaire.**
+  **Nouvelle dépendance : couverte par l'accord général de Thomas du
+  4 décembre sur la qualité des tests, à lui annoncer au moment de l'ajout.**
 - **Périmètre** : FSRS, validation des réponses, assemblage des sessions,
   règles de série et de rappel.
 - **Quand** : chaque nuit et à la demande, pas sur chaque PR (trop long).
@@ -199,15 +212,19 @@ réelle.
 ## Décisions attendues de Thomas
 
 - **Ordre des comportements « à classer »** du lot B.
-- **Dépendance `mutation_test`** pour le lot D.
-- **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
-- **Forme des mots enregistrés (WORD-04)** : un mot collé en forme décomposée
-  est aujourd'hui refusé au quiz quand on le tape normalement. Faut-il
-  l'enregistrer en NFC, comme le contenu de départ, ou normaliser seulement à
-  la vérification ?
-- **Échéance d'une carte (SRS-02)** : aujourd'hui une carte est due à l'heure
-  exacte prévue (notée hier à 20 h, elle n'est pas due ce matin à 9 h). Doit-elle
-  l'être dès le début du jour civil ?
+- **WORD-08, progression d'un mot modifié** : elle suit le mot modifié, ou la
+  nouvelle forme repart de zéro (voir l'ADR du 4 décembre).
+
+## Décisions de Thomas du 4 décembre
+
+Consignées dans l'ADR
+[Forme des mots, mot modifié et échéance à la journée](../decisions/2026-12-04-word-forms-edits-and-due-day.md) :
+normaliser les mots (WORD-04), retirer la progression de l'ancienne forme
+d'un mot modifié (WORD-08, lecture à confirmer), carte due dès le début de
+sa journée (SRS-02). Thomas accepte aussi toute amélioration de la
+couverture ou de la qualité des tests, à condition qu'on lui dise à chaque
+fois ce qui est mis en place ; la dépendance `mutation_test` du lot D en est
+une application, à lui annoncer au moment de l'ajout.
 
 ## Défauts connus
 

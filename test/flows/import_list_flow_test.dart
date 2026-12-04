@@ -11,33 +11,6 @@ import 'package:vocab_kr/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
-/// Answers the native file picker with the next queued path.
-class _QueuedFilePicker extends FilePicker {
-  final paths = <String>[];
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = true,
-    int compressionQuality = 30,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async {
-    if (paths.isEmpty) return null;
-    final path = paths.removeAt(0);
-    return FilePickerResult([
-      PlatformFile(path: path, name: path.split('/').last, size: 0),
-    ]);
-  }
-}
-
 Map<String, dynamic> _variant(String word, String lang) => {
   'word': word,
   'langCode': lang,
@@ -54,7 +27,7 @@ final _listsMenu = find.descendant(
 void main() {
   testWidgets('an exported list file is imported from the lists menu, a '
       'damaged one is refused', (tester) async {
-    final picker = _QueuedFilePicker();
+    final picker = FlowFilePicker();
     // Each test file runs alone, so the picker needs no restoring.
     FilePicker.platform = picker;
 
