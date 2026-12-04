@@ -68,7 +68,8 @@ jobs:
 
   provider-boundaries:
     name: PR / Provider boundaries
-    runs-on: ubuntu-latest
+    # Fixed image: its archive provides PostgreSQL 16 and plpgsql_check below.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -93,18 +94,22 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_backend_lists.py'
       - name: Verify the seed-content skill copies have not diverged
         run: python3 -m unittest discover -s tool -p 'test_seed_content_skill_mirror.py'
-      # PostgreSQL 16 of the Ubuntu runner, with the plpgsql_check profiler
-      # preloaded so that it counts the statements every connection runs.
+      # PostgreSQL 16 of the Ubuntu 24.04 runner, with the plpgsql_check
+      # profiler preloaded so that it counts the statements every connection
+      # runs. The profiler is pinned; the server follows Ubuntu's security
+      # updates (the archive keeps only the latest 16.x), and its version is
+      # printed in the job summary.
       - name: Start disposable PostgreSQL with the PL/pgSQL profiler
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-16 postgresql-16-plpgsql-check
+          sudo apt-get install -y -qq postgresql-16-plpgsql-check=2.7.2-1
           pg="$RUNNER_TEMP/postgres"
           mkdir -p "$pg"
           /usr/lib/postgresql/16/bin/initdb -D "$pg/data" -U postgres --auth=trust >/dev/null
           /usr/lib/postgresql/16/bin/pg_ctl -D "$pg/data" -l "$pg/server.log" -w \
             -o "-c listen_addresses='' -c unix_socket_directories=$pg -c shared_preload_libraries=plpgsql_check -c plpgsql_check.profiler=on" start
           echo "PGHOST=$pg" >> "$GITHUB_ENV"
+          echo "PostgreSQL: $(PGHOST=$pg psql -U postgres -d postgres -XAtc 'SELECT version()')" >> "$GITHUB_STEP_SUMMARY"
       - name: Test quotas, RLS and concurrent reset on disposable PostgreSQL
         env:
           PGUSER: postgres

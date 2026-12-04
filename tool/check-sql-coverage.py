@@ -23,13 +23,9 @@ import subprocess
 import sys
 
 FLOOR = 90.0
-DATABASES = (
-    'ponderin_security_test',
-    'ponderin_upgrade_012_test',
-    'ponderin_upgrade_015_test',
-    'ponderin_upgrade_017_test',
-    'ponderin_activation_bundle_test',
-)
+# The databases that the SQL step of the workflow creates: every one named
+# ponderin_*_test (fresh, upgraded and activation bundle).
+DATABASES = "SELECT datname FROM pg_database WHERE datname LIKE 'ponderin\\_%\\_test' ORDER BY 1"
 STATEMENTS = r"""
 CREATE EXTENSION IF NOT EXISTS plpgsql_check;
 SELECT coalesce(json_agg(json_build_object(
@@ -61,8 +57,14 @@ def percent(covered: int, total: int) -> float:
 
 
 def main() -> int:
+    databases = subprocess.run(
+        ['psql', '-d', 'postgres', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-c', DATABASES],
+        check=True, capture_output=True, text=True).stdout.split()
+    if 'ponderin_security_test' not in databases:
+        print(f'The SQL suites did not run: databases found {databases}')
+        return 1
     profiler = subprocess.run(
-        ['psql', '-d', DATABASES[0], '-XqAt', '-c', 'SHOW plpgsql_check.profiler'],
+        ['psql', '-d', 'postgres', '-XqAt', '-c', 'SHOW plpgsql_check.profiler'],
         check=True, capture_output=True, text=True).stdout.strip()
     if profiler != 'on':
         print('plpgsql_check.profiler is not on: start PostgreSQL with '
@@ -70,7 +72,7 @@ def main() -> int:
         return 1
     # {(function, source): {statement: executed}}
     functions: dict[tuple[str, str], dict[int, bool]] = {}
-    for database in DATABASES:
+    for database in databases:
         for row in statements(database):
             seen = functions.setdefault((row['function'], row['source']), {})
             seen[row['statement']] = seen.get(row['statement'], False) or row['executed']
@@ -83,7 +85,7 @@ def main() -> int:
     covered = sum(sum(s.values()) for s in functions.values())
     total = sum(len(s) for s in functions.values())
     value = percent(covered, total)
-    rows.append(f'| all {len(functions)} functions | {covered}/{total} | '
+    rows.append(f'| all {len(functions)} functions ({len(databases)} databases) | {covered}/{total} | '
                 f'{value:.1f} % | {FLOOR:.1f} % |')
     if value < FLOOR:
         failures.append(f'all functions: {value:.1f} % of statements, floor {FLOOR:.1f} %')

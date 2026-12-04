@@ -14,12 +14,13 @@ DELETE FROM public.profiles WHERE id='b2000000-0000-4000-8000-000000000003';
 
 INSERT INTO public.vocabulary_lists(id,owner_id,name) VALUES
  ('b2000000-0000-4000-8000-000000000011','b2000000-0000-4000-8000-000000000001','First'),
- ('b2000000-0000-4000-8000-000000000012','b2000000-0000-4000-8000-000000000001','Second');
+ ('b2000000-0000-4000-8000-000000000013','b2000000-0000-4000-8000-000000000002','Friend list');
 INSERT INTO public.concepts(id,owner_id,list_id) VALUES
- ('b2000000-0000-4000-8000-000000000021','b2000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000011');
+ ('b2000000-0000-4000-8000-000000000021','b2000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000011'),
+ ('b2000000-0000-4000-8000-000000000023','b2000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000013');
 INSERT INTO public.word_variants(id,owner_id,concept_id,word,lang_code) VALUES
  ('b2000000-0000-4000-8000-000000000031','b2000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000021','un','fr'),
- ('b2000000-0000-4000-8000-000000000032','b2000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000021','deux','fr');
+ ('b2000000-0000-4000-8000-000000000033','b2000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000023','ami','fr');
 INSERT INTO public.variant_progress(id,user_id,variant_owner_id,variant_id,direction) VALUES
  ('b2000000-0000-4000-8000-000000000041','b2000000-0000-4000-8000-000000000001',
   'b2000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000031','fr>ko');
@@ -30,18 +31,19 @@ INSERT INTO public.challenges(id,list_id,list_owner_id,challenger_id,challenged_
   'b2000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000001',
   'b2000000-0000-4000-8000-000000000002');
 
--- bind_vocabulary_owner: a changed variant or list drops the old owner and
--- binds the new reference's owner again.
-UPDATE public.variant_progress SET variant_id='b2000000-0000-4000-8000-000000000032'
+-- bind_vocabulary_owner: a variant or list changed to one of another owner
+-- drops the old owner and binds the new reference's owner. Only a server
+-- write reaches this branch: the trigger skips client roles.
+UPDATE public.variant_progress SET variant_id='b2000000-0000-4000-8000-000000000033'
   WHERE id='b2000000-0000-4000-8000-000000000041';
-UPDATE public.challenges SET list_id='b2000000-0000-4000-8000-000000000012'
+UPDATE public.challenges SET list_id='b2000000-0000-4000-8000-000000000013'
   WHERE id='b2000000-0000-4000-8000-000000000051';
 DO $$
 BEGIN
   IF (SELECT variant_owner_id FROM public.variant_progress
-      WHERE id='b2000000-0000-4000-8000-000000000041') IS DISTINCT FROM 'b2000000-0000-4000-8000-000000000001'
+      WHERE id='b2000000-0000-4000-8000-000000000041') IS DISTINCT FROM 'b2000000-0000-4000-8000-000000000002'
   OR (SELECT list_owner_id FROM public.challenges
-      WHERE id='b2000000-0000-4000-8000-000000000051') IS DISTINCT FROM 'b2000000-0000-4000-8000-000000000001' THEN
+      WHERE id='b2000000-0000-4000-8000-000000000051') IS DISTINCT FROM 'b2000000-0000-4000-8000-000000000002' THEN
     RAISE EXCEPTION 'A changed reference was not bound to its owner again';
   END IF;
 END $$;
@@ -109,7 +111,8 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM public.record_study_day('b2000000-0000-4000-8000-000000000001', NULL);
   RAISE EXCEPTION 'A study day without date was recorded';
-EXCEPTION WHEN SQLSTATE '22008' THEN NULL;
+EXCEPTION WHEN SQLSTATE '22008' THEN
+  IF SQLERRM <> 'Invalid study date' THEN RAISE; END IF;
 END $$;
 DO $$
 BEGIN
@@ -121,18 +124,28 @@ EXCEPTION WHEN SQLSTATE '42501' THEN
   IF SQLERRM <> 'Study day account unavailable' THEN RAISE; END IF;
 END $$;
 
--- consume_provider_quota: no user is refused; each metric has its limit.
+-- consume_provider_quota: no user is refused; the AI and audio metrics stop
+-- at their daily limit (the last call allowed, the next one refused).
 SET LOCAL ROLE service_role;
 DO $$
-DECLARE metric text;
+DECLARE
+  metric text;
+  daily integer;
+  owner uuid := 'b2000000-0000-4000-8000-000000000001';
+  today timestamptz := date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC';
 BEGIN
   IF public.consume_provider_quota(NULL, 'translate') <> '{"allowed": false}' THEN
     RAISE EXCEPTION 'A quota without user was granted';
   END IF;
-  FOREACH metric IN ARRAY ARRAY['suggest','grammar_exercises','audio_provision'] LOOP
-    IF (public.consume_provider_quota('b2000000-0000-4000-8000-000000000001', metric)->>'allowed')::boolean
-        IS NOT TRUE THEN
-      RAISE EXCEPTION 'The first % call was refused', metric;
+  FOR metric, daily IN SELECT * FROM (VALUES ('suggest',25),('grammar_exercises',20),
+      ('audio_provision',500)) AS limits(metric, daily) LOOP
+    INSERT INTO public.provider_quota_buckets(user_id,metric,window_start,calls)
+      VALUES (owner, metric, today, daily - 1);
+    IF (public.consume_provider_quota(owner, metric)->>'allowed')::boolean IS NOT TRUE THEN
+      RAISE EXCEPTION 'Call % of % was refused', daily, metric;
+    END IF;
+    IF (public.consume_provider_quota(owner, metric)->>'allowed')::boolean IS NOT FALSE THEN
+      RAISE EXCEPTION 'Call % of % was allowed', daily + 1, metric;
     END IF;
   END LOOP;
 END $$;
@@ -143,14 +156,16 @@ DO $$
 BEGIN
   PERFORM public.enroll_e2e_account('b2000000-0000-4000-8000-000000000001','branches.scenario','branches_owner');
   RAISE EXCEPTION 'An account not provisioned for E2E was enrolled';
-EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+EXCEPTION WHEN SQLSTATE '42501' THEN
+  IF SQLERRM <> 'Only provisioned scenario accounts can be enrolled' THEN RAISE; END IF;
 END $$;
 SELECT public.enroll_e2e_account('b2000000-0000-4000-8000-000000000004','branches.scenario','branches_e2e');
 DO $$
 BEGIN
   PERFORM public.enroll_e2e_account('b2000000-0000-4000-8000-000000000004','branches.scenario','renamed');
   RAISE EXCEPTION 'An E2E binding was reassigned';
-EXCEPTION WHEN unique_violation THEN NULL;
+EXCEPTION WHEN unique_violation THEN
+  IF SQLERRM <> 'Account binding cannot be reassigned' THEN RAISE; END IF;
 END $$;
 RESET ROLE;
 
@@ -160,7 +175,8 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000001',true);
   PERFORM e2e_private.reset_e2e_account();
   RAISE EXCEPTION 'An account not enrolled for E2E was reset';
-EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+EXCEPTION WHEN SQLSTATE '42501' THEN
+  IF SQLERRM <> 'This account is not enrolled for E2E reset' THEN RAISE; END IF;
 END $$;
 
 -- vocabulary_purge_ack: nothing purged gives no tombstone; a concept of a
@@ -184,6 +200,20 @@ BEGIN
   END IF;
 END $$;
 RESET ROLE;
+
+-- fence_vocabulary_identity: the AFTER check refuses a purged identity even
+-- when the BEFORE fast path did not see the purge (a concurrent purge, here
+-- simulated by disabling the BEFORE trigger).
+ALTER TABLE public.vocabulary_lists DISABLE TRIGGER vocabulary_identity_before_insert;
+DO $$
+BEGIN
+  INSERT INTO public.vocabulary_lists(id,owner_id,name) VALUES
+   ('b2000000-0000-4000-8000-000000000019','b2000000-0000-4000-8000-000000000001','Purged');
+  RAISE EXCEPTION 'A purged list identity was inserted again';
+EXCEPTION WHEN SQLSTATE 'PV001' THEN
+  IF SQLERRM <> 'Vocabulary identity was physically removed' THEN RAISE; END IF;
+END $$;
+ALTER TABLE public.vocabulary_lists ENABLE TRIGGER vocabulary_identity_before_insert;
 
 -- Patrol contracts refuse a backend whose gate function is not installed yet.
 ALTER FUNCTION public.vocabulary_sync_write_ready() RENAME TO branches_hidden_sync_gate;
