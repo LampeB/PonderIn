@@ -61,6 +61,9 @@ class Stack:
                 return response.status, response.read()
         except urllib.error.HTTPError as error:
             return error.code, error.read()
+        except (urllib.error.URLError, OSError) as error:
+            # A transport failure is a failed case, not a crash without summary.
+            return 0, f'transport error: {error}'.encode()
 
     def sql(self, statement: str) -> str:
         return subprocess.run(
@@ -119,6 +122,8 @@ def accounts(stack: Stack) -> dict:
     user = stack.sign_up('journey')
     stack.check(group, 'sign-up returns a session', user['status'] == 200 and 'access_token' in user,
                 f'got {user["status"]}')
+    if 'access_token' not in user:
+        return user
     stack.expect(group, 'sign-in with the password', stack.call(
         'POST', '/auth/v1/token?grant_type=password',
         {'email': user['email'], 'password': user['password']}), 200, 'access_token')
@@ -143,7 +148,10 @@ def accounts(stack: Stack) -> dict:
 
     code, body = stack.call('POST', '/auth/v1/token?grant_type=password',
                             {'email': user['email'], 'password': user['password']})
-    session = json.loads(body)
+    session = json.loads(body) if code == 200 else {}
+    if 'access_token' not in session:
+        stack.check(group, 'sign-in before sign-out', False, f'got {code}')
+        return user
     stack.expect(group, 'sign-out', stack.call('POST', '/auth/v1/logout', token=session['access_token']), 204)
     stack.expect(group, 'after sign-out, Auth refuses the session', stack.call(
         'GET', '/auth/v1/user', token=session['access_token']), 403, 'session_not_found')
@@ -219,26 +227,34 @@ def edge_functions(stack: Stack, user: dict) -> None:
             'ON CONFLICT (user_id, metric, window_start) DO UPDATE SET calls = EXCLUDED.calls')
     speech = {'audio_base64': silent_wav(), 'language': 'fr'}
     cases = {
-        # name: (body, user outcome, text in the user outcome)
-        'audio-provision': ({'variant_id': str(uuid.uuid4())}, 404, 'Variant not found'),
-        'elevenlabs-proxy': ({}, 410, 'Endpoint retired'),
-        'elevenlabs-stt-proxy': (speech, 429, 'Speech limit reached'),
+        # name: (body, user outcome, its text, the function's own refusal of the public key)
+        'audio-provision': ({'variant_id': str(uuid.uuid4())}, 404, 'Variant not found', 'Invalid session'),
+        # Retired: the same 410 for every caller that the gateway lets through.
+        'elevenlabs-proxy': ({}, 410, 'Endpoint retired', None),
+        'elevenlabs-stt-proxy': (speech, 429, 'Speech limit reached', 'Speech service unavailable'),
         'generate-grammar-exercises': ({'target_rule': 'b4', 'words': [{'word': 'chat', 'category': 'noun'}],
-                                        'target_language': 'fr'}, 429, 'daily_generation_limit_reached'),
+                                        'target_language': 'fr'}, 429, 'daily_generation_limit_reached',
+                                       'service_unavailable'),
         'vocab-assistant': ({'mode': 'translate', 'sourceLang': 'fr', 'targetLang': 'ko', 'word': 'chat'},
-                            429, 'Daily assistant limit reached'),
-        'whisper-proxy': (speech, 429, 'Speech limit reached'),
+                            429, 'Daily assistant limit reached', 'Assistant unavailable'),
+        'whisper-proxy': (speech, 429, 'Speech limit reached', 'Speech service unavailable'),
     }
     stack.check(group, 'every deployable function has a test', set(manifest) == set(cases) | {'seed-audio-publish'},
                 f'manifest {sorted(manifest)}, tested {sorted(cases)} + seed-audio-publish')
-    for name, (body, status, text) in cases.items():
+    for name, (body, status, text, refusal) in cases.items():
         path = f'/functions/v1/{name}'
         stack.expect(group, f'{name}: accepted with a user token', stack.call(
             'POST', path, body, token=user['access_token']), status, text)
         stack.expect(group, f'{name}: refused by the gateway without a token', stack.call(
             'POST', path, body, apikey=False), 401, 'UNAUTHORIZED_NO_AUTH_HEADER')
-        if name != 'elevenlabs-proxy':
-            refusal = 'Invalid session' if name == 'audio-provision' else ''
+        # The publishable key passes the gateway alone: the function must refuse it.
+        publishable = stack.call('POST', path, body, apikey=stack.status['PUBLISHABLE_KEY'])
+        if refusal is None:
+            stack.expect(group, f'{name}: still retired with only the publishable key', publishable, 410, text)
+        else:
+            stack.expect(group, f'{name}: refused with only the publishable key', publishable, 401,
+                         'Authentication required' if name == 'audio-provision' else refusal)
+        if refusal is not None:
             stack.expect(group, f'{name}: refused with only the public key', stack.call(
                 'POST', path, body, token=stack.anon), 401, refusal)
 
@@ -253,6 +269,8 @@ def edge_functions(stack: Stack, user: dict) -> None:
         'POST', path, {'items': []}, token=user['access_token']), 403, 'Forbidden')
     stack.expect(group, 'seed-audio-publish: refused with only the public key', stack.call(
         'POST', path, {'items': []}, token=stack.anon), 403, 'Forbidden')
+    stack.expect(group, 'seed-audio-publish: refused with only the publishable key', stack.call(
+        'POST', path, {'items': []}, apikey=stack.status['PUBLISHABLE_KEY']), 403, 'Forbidden')
     stack.expect(group, 'seed-audio-publish: refused without a credential', stack.call(
         'POST', path, {'items': []}, apikey=False), 403, 'Forbidden')
 
@@ -306,15 +324,21 @@ def main(argv: list[str]) -> int:
         print(f'Refusing a stack that is not local: {sorted(hosts)}')
         return 1
     stack = Stack(status)
-    journey_user = accounts(stack)
-    owner, other = stack.sign_up('owner'), stack.sign_up('other')
-    if not (journey_user.get('access_token') and owner.get('access_token') and other.get('access_token')):
-        print('Sign-up failed: the other groups cannot run.')
-        return 1
-    storage(stack, owner, other)
-    edge_functions(stack, owner)
-    sensitive_rules(stack, owner, other)
+    try:
+        accounts(stack)
+        owner, other = stack.sign_up('owner'), stack.sign_up('other')
+        stack.check('setup', 'two more accounts sign up', bool(owner.get('access_token') and other.get('access_token')),
+                    f'got {owner["status"]} and {other["status"]}')
+        if owner.get('access_token') and other.get('access_token'):
+            storage(stack, owner, other)
+            edge_functions(stack, owner)
+            sensitive_rules(stack, owner, other)
+    except Exception as error:  # noqa: BLE001 - the summary must still be written
+        stack.check('run', 'the test ran to its end', False, f'{type(error).__name__}: {error}')
+    return report(stack)
 
+
+def report(stack: Stack) -> int:
     failures = [r for r in stack.results if not r[2]]
     lines = ['### Local Supabase (B4)', '', '| Group | Case | Result |', '|---|---|---|']
     lines += [f'| {g} | {c} | {"✅" if ok else "❌ " + d} |' for g, c, ok, d in stack.results]

@@ -75,6 +75,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          # The merge commit and main, to find the files the PR changes.
+          fetch-depth: 2
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.9.6
@@ -207,26 +209,31 @@ jobs:
           PGUSER: postgres
         run: python3 tool/check-sql-coverage.py
       # Layer B4: the same rules on the real stack (Auth, Storage, PostgREST,
-      # Edge runtime) started by the Supabase CLI. The release archive is
-      # pinned by the SHA-256 that Supabase publishes in its checksums.txt.
-      - name: Install the Supabase CLI
-        env:
-          SUPABASE_CLI_VERSION: 3.2.0
-          SUPABASE_CLI_SHA256: fb88b175a817563505be02c60872060bcb8d5c869a1aa5656eaeb085d4a2f1e4
+      # Edge runtime) started by the Supabase CLI. Cadence of
+      # docs/tests/writing-tests.md §1.3: PRs that touch the backend, the app's
+      # data layer or this stack's tooling, and nightly (local-supabase-nightly.yml).
+      - name: Decide whether the PR touches the backend
+        id: backend
+        # The checkout is the PR's merge commit: its first parent is main.
         run: |
-          cli="$RUNNER_TEMP/supabase-cli"
-          mkdir -p "$cli"
-          curl -sSfL -o "$cli/supabase.tar.gz" \
-            "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz"
-          echo "$SUPABASE_CLI_SHA256  $cli/supabase.tar.gz" | sha256sum -c -
-          tar -xzf "$cli/supabase.tar.gz" -C "$cli" supabase
-          echo "SUPABASE_CLI=$cli/supabase" >> "$GITHUB_ENV"
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^(supabase/|lib/data/|tool/local-supabase\.py$|tool/deploy-edge-functions\.py$|\.github/workflows/(pr-validation|local-supabase-nightly)\.yml$)' <<<"$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Local Supabase (B4) skipped: no backend change." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Install the pinned Supabase CLI
+        if: steps.backend.outputs.run == 'true'
+        run: echo "SUPABASE_CLI=$(python3 tool/local-supabase.py install "$RUNNER_TEMP/supabase-cli")" >> "$GITHUB_ENV"
       - name: Start local Supabase with every migration and Edge function
+        if: steps.backend.outputs.run == 'true'
         run: python3 tool/local-supabase.py start "$RUNNER_TEMP/supabase-local"
       - name: Test accounts, storage, Edge functions and REST rules on local Supabase
+        if: steps.backend.outputs.run == 'true'
         run: python3 supabase/tests/local_stack.py "$RUNNER_TEMP/supabase-local"
       - name: Stop local Supabase
-        if: always()
+        if: always() && steps.backend.outputs.run == 'true'
         run: |
           if [ -n "${SUPABASE_CLI:-}" ]; then
             python3 tool/local-supabase.py stop "$RUNNER_TEMP/supabase-local"

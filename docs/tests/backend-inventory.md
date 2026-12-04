@@ -176,7 +176,7 @@ the check waits for Thomas's decision on line floors in the
 ## 5. Local Supabase (list B4)
 
 Since lot S2c, [`local_stack.py`](../../supabase/tests/local_stack.py) runs on
-every PR against the real stack (Auth, Storage, PostgREST, Edge runtime) that
+the PRs that touch the backend, and every night, against the real stack (Auth, Storage, PostgREST, Edge runtime) that
 `tool/local-supabase.py` starts with every migration and the frozen bundle of
 each deployable function. Requests that pass authentication stop before any
 provider (full quota, unknown variant, empty batch): no AI or audio service
@@ -186,8 +186,12 @@ is called.
 |---|---|---|
 | Account journeys | sign-up, sign-in (and a wrong password), refresh, expired token (refused by Auth and PostgREST, with a fresh-token control), sign-out (Auth and refresh refused after it), password reset (the email reaches Mailpit) | ✅ |
 | Buckets (1/1, list read from `storage.buckets`) | `vocab-audio`: service role uploads; the owner reads their folder; another user and an anonymous client cannot read; a user can neither upload nor delete. `storage.buckets`: a user lists none and cannot create one; the bucket stays private | ✅ |
-| Edge functions (7/7, list read from `deployable-functions.json`) | each one accepted with a user token (429 at full quota, 404 for an unknown variant, 410 for `elevenlabs-proxy`) and refused by the gateway without a token; refused by the function itself with only the public key; `seed-audio-publish` accepted with the service-role JWT and the secret key, refused with a user token, the public key or nothing | ✅ |
+| Edge functions (7/7, list read from `deployable-functions.json`) | each one accepted with a user token (429 at full quota, 404 for an unknown variant, 410 for `elevenlabs-proxy`) and refused by the gateway without a token; with only the publishable key (which passes the gateway) or the legacy public key as token, refused by each function's own message (6/7: `elevenlabs-proxy` answers its 410 to every caller); `seed-audio-publish` accepted with the service-role JWT and the secret key, refused with a user token, either public key or nothing | ✅ |
 | Sensitive B3 rules through the REST API | another user cannot read, update or delete a private list (no client may delete a list) nor read its progress; an anonymous client cannot read lists; a user can neither read quotas nor call `consume_provider_quota` | ✅ |
+
+The local stack signs up without email confirmation, so sign-up returns a
+session at once. The app also handles a pending confirmation (no session);
+that path and the link of the reset email are not exercised here.
 
 After sign-out, PostgREST still accepts the access token until it expires (one
 hour): Supabase checks the session only in Auth. The test records Auth's
