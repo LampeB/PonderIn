@@ -5,9 +5,11 @@
 DateTime civilDate(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);
 
-/// The existing chain that today's study could still preserve. Local civil
-/// dates can extend an older remote profile before their replay is confirmed.
-int streakToProtect({
+/// The latest chain of study days known on this device: the profile's chain
+/// as the server last confirmed it, joined with the latest run of local study
+/// days (recorded offline too, and replayed to the server later). Days after
+/// [today] are ignored. Null when neither side has a chain.
+({DateTime first, DateTime last})? latestStudyChain({
   required DateTime today,
   required int currentStreak,
   DateTime? lastStudyDate,
@@ -39,8 +41,58 @@ int streakToProtect({
       }
     }
   }
-  return last == day.subtract(const Duration(days: 1)) && first != null
-      ? last!.difference(first).inDays + 1
+  return first == null || last == null ? null : (first: first, last: last);
+}
+
+int _length(({DateTime first, DateTime last}) chain) =>
+    chain.last.difference(chain.first).inDays + 1;
+
+/// The existing chain that today's study could still preserve. Local civil
+/// dates can extend an older remote profile before their replay is confirmed.
+int streakToProtect({
+  required DateTime today,
+  required int currentStreak,
+  DateTime? lastStudyDate,
+  ({DateTime first, DateTime last})? localStudyRun,
+}) {
+  final chain = latestStudyChain(
+    today: today,
+    currentStreak: currentStreak,
+    lastStudyDate: lastStudyDate,
+    localStudyRun: localStudyRun,
+  );
+  return chain != null &&
+          chain.last == civilDate(today).subtract(const Duration(days: 1))
+      ? _length(chain)
+      : 0;
+}
+
+/// The streak the learner sees on [today]: the latest chain while it is
+/// still alive (last studied today or yesterday), 0 once a day was missed.
+/// Computed on the device, so a study day counts at once, offline too; the
+/// server's figure catches up when the day is replayed.
+int displayedStreak({
+  required DateTime today,
+  required int currentStreak,
+  DateTime? lastStudyDate,
+  ({DateTime first, DateTime last})? localStudyRun,
+}) {
+  final day = civilDate(today);
+  // A profile dated after today (a trip west across time zones, a clock
+  // behind) keeps the length the server confirmed, as if studied today.
+  final confirmed =
+      lastStudyDate != null && civilDate(lastStudyDate).isAfter(day)
+      ? day
+      : lastStudyDate;
+  final chain = latestStudyChain(
+    today: today,
+    currentStreak: currentStreak,
+    lastStudyDate: confirmed,
+    localStudyRun: localStudyRun,
+  );
+  return chain != null &&
+          !chain.last.isBefore(day.subtract(const Duration(days: 1)))
+      ? _length(chain)
       : 0;
 }
 

@@ -74,9 +74,17 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
   Future<({DateTime first, DateTime last})?> latestStudyDayRun(
     String userId,
     DateTime through,
-  ) async {
-    final row = await customSelect(
-      '''
+  ) async => _studyRun(await _latestStudyDayRun(userId, through).getSingle());
+
+  /// [latestStudyDayRun], again each time a study day is recorded.
+  Stream<({DateTime first, DateTime last})?> watchLatestStudyDayRun(
+    String userId,
+    DateTime through,
+  ) => _latestStudyDayRun(userId, through).watchSingle().map(_studyRun);
+
+  Selectable<QueryRow> _latestStudyDayRun(String userId, DateTime through) =>
+      customSelect(
+        '''
       WITH RECURSIVE days(day) AS (
         SELECT MAX(study_date) FROM quiz_study_days
           WHERE user_id = ? AND study_date <= ?
@@ -87,13 +95,15 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
       )
       SELECT MIN(day) AS first_day, MAX(day) AS last_day FROM days
       ''',
-      variables: [
-        Variable(userId),
-        Variable(through.toIso8601String().split('T').first),
-        Variable(userId),
-      ],
-      readsFrom: {quizStudyDaysTable},
-    ).getSingle();
+        variables: [
+          Variable(userId),
+          Variable(through.toIso8601String().split('T').first),
+          Variable(userId),
+        ],
+        readsFrom: {quizStudyDaysTable},
+      );
+
+  static ({DateTime first, DateTime last})? _studyRun(QueryRow row) {
     final first = row.readNullable<String>('first_day');
     final last = row.readNullable<String>('last_day');
     return first == null || last == null

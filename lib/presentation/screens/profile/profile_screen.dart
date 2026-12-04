@@ -1,9 +1,12 @@
+import 'dart:math' show max;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/purchases/purchase_provider.dart';
+import '../../providers/quiz/streak_provider.dart';
 import '../../../domain/entities/subscription_type.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -20,9 +23,10 @@ class ProfileScreen extends ConsumerWidget {
     final isPremium = ref.watch(isPremiumProvider);
     final name = user?.displayName ?? user?.username ?? '';
     final username = user?.username ?? '';
-    final streak = user?.currentStreak ?? 0;
+    final streak = ref.watch(displayedStreakProvider);
     final mastered = user?.totalWordsMastered ?? 0;
-    final best = user?.longestStreak ?? 0;
+    // The best streak cannot trail a current one counted on the device.
+    final best = max(user?.longestStreak ?? 0, streak);
 
     final cs = Theme.of(context).colorScheme;
     final isDark = cs.brightness == Brightness.dark;

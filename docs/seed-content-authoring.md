@@ -219,7 +219,9 @@ target's lists; `title`, `description`, `explanation` and every worked-example
 translation in the base locale for every rule of the target; and non-empty
 `lesson_pages` whose text, example translations and details carry the base
 locale, with at least one well-formed `check` page whose feedback carries the
-base locale.
+base locale; and, for a target entry that has `notes`, a note in the base
+locale (notes stay selective: register, false friends, gender, irregular
+forms, pronunciation; the fr layer carries `en` + `ko`, the en layer `fr` + `ko`).
 
 Missing items live in `test/seed/v1_known_gaps.json`. The file is a ratchet: a
 new gap fails, and a filled gap fails until its line is removed, so the list

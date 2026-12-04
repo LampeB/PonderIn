@@ -193,15 +193,16 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-65 vérifiés, 56 partiels, 6 défauts connus enregistrés, **15 sans test**, 2
+70 vérifiés, 56 partiels, 6 défauts connus enregistrés, **10 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 15. Une session mains libres va
+chaque preuve en CI et refuse toute hausse des 10. Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
 écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
 (même fichier de base, mêmes préférences) garde listes, mots, sessions, dates
-de révision, listes de départ modifiées ou supprimées et langue ; sans réseau,
-la série affichée tombe à 0 (défaut enregistré, V1-03 et V1-04). Un mot
+de révision, listes de départ modifiées ou supprimées et langue ; après une
+relance sans réseau, la part de la série confirmée par le serveur est perdue
+(défaut enregistré, V1-03 et V1-04). Un mot
 modifié montre sa nouvelle forme à la session suivante et son ancienne forme est
 refusée ; un mot supprimé quitte les révisions et le compte de l'accueil. Un
 mot collé en forme décomposée est gardé tel quel et le même mot tapé
@@ -224,9 +225,12 @@ seulement si une version change à la main la clé du drapeau ; version du
 contenu jamais lue). En anglais comme en coréen, les écrans principaux et une
 session de cartes ne montrent aucun texte d'interface français (texte
 affiché, infobulles, lecteur d'écran) et rien ne déborde ; les dialogues et
-les autres modes de révision ne sont pas parcourus. Les règles de série
-(`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
-la RPC `record_study_day`.
+les autres modes de révision ne sont pas parcourus. La série affichée est
+calculée sur l'appareil depuis le 4 décembre
+([ADR](docs/decisions/2026-12-04-offline-streak.md)) : une session compte
+tout de suite, hors ligne aussi (première série, jour suivant, deux sessions
+le même jour, jour manqué), et le serveur arrive au même chiffre quand les
+jours lui sont rejoués.
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
@@ -361,8 +365,9 @@ résultats sont conservés dans les registres du
 - Nettoyage avant V1 (T3b) : l'ancien `HomeScreen`, remplacé par `V3HomeScreen`
   dans le routeur, est supprimé avec son test et sa ligne de `theme_sweep_test`.
   Le rappel de série reste couvert sur la vraie route `/home` par
-  `authenticated_reminders_test` ; aucun test ne vérifie la valeur de série
-  affichée, ni sur le plateau V3 ni sur le profil (STRK-06 du [catalogue des comportements](docs/tests/behaviours.md)).
+  `authenticated_reminders_test` ; la valeur de série affichée est vérifiée
+  sur l'accueil (`streak_flow_test`), pas encore sur le profil ni les
+  statistiques (STRK-06 du [catalogue des comportements](docs/tests/behaviours.md)).
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;

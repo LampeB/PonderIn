@@ -16,7 +16,7 @@ or *"U5: generate the A2 grammar group for Spanish"*.
 | Vocab lists | 5 universal A1 lists + 1 ko particles list (111 concepts) | Everything A2→C2 |
 | Language layers | 6 (fr en it de es ko), 111/111 entries each | New languages; native review of en/it/de/es (LLM-drafted) |
 | Example sentences | 111/111 concepts across all 6 layers (56 added 2026-11-29 as U3 batches 1–2) | Codex cross-review of the U3 batches; native review of earlier added examples |
-| Teaching notes | ko: 111/111 (fr+en) | de/en/es/fr/it: 0 notes |
+| Teaching notes | ko: 111/111 (fr+en); fr: 72 selected entries (en+ko); en: 49 selected entries (fr+ko), added 2026-12-04 (lot 8) | de/es/it: 0 notes; native review of the Korean notes on the fr/en layers |
 | Grammar rules | A1: 4/lang (latin), 5 (ko), texts fr+en; four French A1 rule cards also have Korean teaching text | A2→C2 groups; native review of Korean French-rule text; other locale coverage |
 | Lesson texts (viewer) | none (🔴 in map) | All levels, all languages |
 | Level tests | design only | Generated at runtime from vocab+rules — no seed content needed, but rules/lists must be level-tagged |
@@ -30,7 +30,7 @@ Supersedes the V0 focus below for release scope. See the
   the current A1 catalogue (111 concepts) is the V1 volume.
 - Required before release: U3 (56 missing examples, done 2026-11-29), Korean
   texts on the four English rules (done 2026-12-04), declared answer variants for strict typing (V1-09, done 2026-12-04), U4 notes
-  on the fr and en layers, U7 `lesson_pages` plus fixed authored exercises for
+  on the fr and en layers (done 2026-12-04), U7 `lesson_pages` plus fixed authored exercises for
   all 13 A1 rules in both base languages (26 lessons, no per-line audio), and
   U10 Niveau 0 hangul without audio (script mechanics first; code and pilot cluster done 2026-12-04, the other four clusters drafted the same day).
 - Review: cross-review by two different models (Codex and Claude), each unit
