@@ -123,6 +123,17 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u10a-script-pilot-codex-review.md"
+    },
+    {
+      "id": "u10b-script-clusters",
+      "scope": [
+        "assets/seed/script/ko.json: clusters basic-consonants, aspirated-tense, compound-vowels, final-consonants (letters, syllables, 40 words with fr and en meanings)"
+      ],
+      "author": "claude",
+      "status": "draft",
+      "references": [
+        "Romanisation révisée du coréen (Institut national de la langue coréenne, 2000) ; programme de l'Institut King Sejong, niveau 1"
+      ]
     }
   ]
 }

@@ -29,9 +29,15 @@ décisions 2026-08-13 · concerne les langues à script nouveau
   des chips de lettres (deux lettres en trop), mot à lire puis son sens.
   Les distracteurs ne viennent que des groupes déjà présentés. Un groupe
   est « lu » à partir de 80 %. Le meilleur score reste sur l'appareil.
-- Reste en contenu : les cinq groupes (le premier, voyelles de base, sert de
-  pilote). Mini test de lecture final, estompage de la romanisation et
-  « Je sais déjà lire » au placement : à faire avec le contenu ou après.
+- Contenu (lot 10b) : les cinq groupes dans l'ordre d'enseignement, voyelles
+  de base (pilote), consonnes de base, aspirées et tendues, voyelles
+  composées, consonnes finales (받침). Chaque groupe a ses lettres, 17 à 18
+  syllabes (10 pour les voyelles de base) et 10 mots (5 pour le pilote).
+  Les 받침 réutilisent ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ et ㅇ avec leur son final ;
+  un distracteur ne lit jamais comme le prompt (ㄱ n'a pas « g » pour
+  mauvaise lecture une fois qu'il se lit « k »).
+- Reste : mini test de lecture final, estompage de la romanisation et
+  « Je sais déjà lire » au placement, après la recette V1.
 
 ## Décidé (utilisateur, 2026-08-13)
 - Le hangul s'apprend par RECONNAISSANCE, deux ponts :

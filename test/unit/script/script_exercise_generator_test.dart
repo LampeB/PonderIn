@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/script/script_exercise_generator.dart';
 import 'package:vocab_kr/domain/entities/script_course.dart';
@@ -89,6 +92,45 @@ void main() {
         seed: seed,
       ).map((e) => e.kind).toSet();
       expect(kinds, ScriptExerciseKind.values.toSet(), reason: 'seed $seed');
+    }
+  });
+
+  test('in the real course, no distractor is another right answer', () {
+    final course = ScriptCourse.fromJson(
+      jsonDecode(File('assets/seed/script/ko.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
+    // Every reading of a glyph, and every glyph of a reading, across the
+    // clusters taught so far (ㄱ reads g, then k as a final).
+    for (final (index, cluster) in course.clusters.indexed) {
+      final known = [
+        for (final c in course.clusters.take(index + 1)) ...[
+          ...c.letters,
+          ...c.syllables,
+          ...c.words,
+        ],
+      ];
+      for (var seed = 0; seed < 20; seed++) {
+        for (final e in ScriptExerciseGenerator.forCluster(
+          course,
+          cluster.id,
+          seed: seed,
+        )) {
+          if (e.isAssemble) continue;
+          final readsGlyph = e.kind != ScriptExerciseKind.findGlyph;
+          final right = {
+            for (final i in known)
+              if ((readsGlyph ? i.glyph : i.romanization) == e.prompt)
+                readsGlyph ? i.romanization : i.glyph,
+          };
+          expect(
+            e.choices.where(right.contains),
+            [e.answer],
+            reason: '${cluster.id} ${e.kind.name} ${e.prompt}: ${e.choices}',
+          );
+          expect(e.choices, hasLength(ScriptExerciseGenerator.choiceCount));
+        }
+      }
     }
   });
 }

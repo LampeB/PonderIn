@@ -269,7 +269,11 @@ order; each cluster has `id`, `title` and `intro` in fr + en, `letters`
 the RR rules for an isolated syllable say, that a cluster only uses letters
 taught in it or before (ㅇ is allowed from the start, silent before a vowel),
 and that glyphs and romanizations are unique within a cluster. Words take
-their usual RR, which the test does not compute.
+their usual RR, which the test does not compute: pick words whose reading
+has no sound change (linking, nasalisation) so that the RR spells them
+letter by letter. A later cluster may teach a known letter again with
+another sound (the 받침 cluster has ㄱ = k); the exercise generator keeps
+every reading of a glyph out of its distractors.
 
 ## Generation prompt (for LLM-drafted layers)
 

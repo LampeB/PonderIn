@@ -69,9 +69,28 @@ abstract final class ScriptExerciseGenerator {
     final wordPool = [for (final c in known) ...c.words];
     final random = Random(seed);
 
-    List<String> options(String answer, Iterable<String> pool) {
-      final others = pool.where((o) => o != answer).toSet().toList()
-        ..shuffle(random);
+    // A distractor never maps to the prompt: ㄱ is « g » as an initial and
+    // « k » as a final, so « g » cannot be a wrong reading of ㄱ, nor ㅋ a
+    // wrong spelling of « k » once ㄱ reads « k ».
+    List<String> options(
+      ScriptItem item,
+      Iterable<ScriptItem> pool, {
+      required bool readGlyph,
+    }) {
+      String shown(ScriptItem i) => readGlyph ? i.glyph : i.romanization;
+      String picked(ScriptItem i) => readGlyph ? i.romanization : i.glyph;
+      final answer = picked(item);
+      final forbidden = {
+        for (final i in pool)
+          if (shown(i) == shown(item)) picked(i),
+      };
+      final others =
+          pool
+              .map(picked)
+              .where((o) => o != answer && !forbidden.contains(o))
+              .toSet()
+              .toList()
+            ..shuffle(random);
       return [answer, ...others.take(choiceCount - 1)]..shuffle(random);
     }
 
@@ -89,17 +108,14 @@ abstract final class ScriptExerciseGenerator {
                   kind: ScriptExerciseKind.readGlyph,
                   item: item,
                   prompt: item.glyph,
-                  choices: options(
-                    item.romanization,
-                    pool.map((i) => i.romanization),
-                  ),
+                  choices: options(item, pool, readGlyph: true),
                   answer: item.romanization,
                 )
               : ScriptExercise(
                   kind: ScriptExerciseKind.findGlyph,
                   item: item,
                   prompt: item.romanization,
-                  choices: options(item.glyph, pool.map((i) => i.glyph)),
+                  choices: options(item, pool, readGlyph: false),
                   answer: item.glyph,
                 ),
         );
@@ -128,10 +144,7 @@ abstract final class ScriptExerciseGenerator {
           kind: ScriptExerciseKind.readWord,
           item: item,
           prompt: item.glyph,
-          choices: options(
-            item.romanization,
-            wordPool.map((i) => i.romanization),
-          ),
+          choices: options(item, wordPool, readGlyph: true),
           answer: item.romanization,
         ),
       );
