@@ -130,7 +130,7 @@ mesureront sur la logique cœur.
 | HOME-06 | Idem pour Voix, Écrire, Cartes → la session démarre dans ce mode | E | ✅ | `flows/hands_free_flow#on the daily path starts the review in` |
 | HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
 | HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ❌ (défaut probable) |  |
-| HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur prouvé en données ; listes affichées non vérifiées) | `widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
+| HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur et liste en cours prouvés par direction sur l'accueil ; les autres listes et les métriques de listes ne sont pas vérifiées) | `flows/two_directions_flow#two studied directions each keep their own path`<br>`widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
 | HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own path` |
 | HOME-11 | Série de N jours → ouvrir → « N JOURS » | M | ❌ |  |
 | HOME-12 | Chemin du jour préparé → étudier en journée → le chemin ne change pas avant le lendemain | M | ❌ |  |

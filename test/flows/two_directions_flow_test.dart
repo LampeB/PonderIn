@@ -139,6 +139,9 @@ Future<_Direction> _studyPair(
     )..where((t) => t.langA.equals(langA) & t.langB.equals(langB))).get())
       list.name,
   };
+  // Lists and lessons load after the switch: wait for both in the block.
+  await pumpUntilFound(tester, find.textContaining('En ce moment · '));
+  await pumpUntilFound(tester, find.textContaining(' LEÇONS À DÉCOUVRIR'));
   final path = _pathTexts(tester);
   final list = names.singleWhere((name) => path.contains(_current(name)));
   final lessons = path.singleWhere(
