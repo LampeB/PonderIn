@@ -237,8 +237,8 @@
       ],
       "example": "Mon ami arrive demain.",
       "notes": {
-        "en": "Feminine: \"amie\" (same sound); casual: \"copain\", \"copine\".",
-        "ko": "여성형은 \"amie\"이며 발음은 같습니다. 친근하게는 \"copain\", \"copine\"이라고 합니다."
+        "en": "Feminine: \"amie\" (same sound). \"Copain\", \"copine\" can mean a friend, but also a boyfriend or girlfriend.",
+        "ko": "여성형은 \"amie\"이며 발음은 같습니다. \"copain\", \"copine\"은 친구를 뜻하기도 하지만 남자 친구, 여자 친구를 뜻하기도 합니다."
       }
     },
     "professeur": {
@@ -821,8 +821,8 @@
       ],
       "example": "Mon école est près d'ici.",
       "notes": {
-        "en": "\"L'école\" is mostly primary school; university is \"l'université\".",
-        "ko": "\"l'école\"는 주로 초등학교를 가리킵니다. 대학교는 \"l'université\"입니다."
+        "en": "\"École\" means school; primary school is \"école primaire\" and university is \"l'université\".",
+        "ko": "\"école\"은 학교라는 뜻입니다. 초등학교는 \"école primaire\", 대학교는 \"université\"라고 합니다."
       }
     },
     "entreprise-bureau": {
@@ -912,7 +912,7 @@
       "example": "Je regarde un film ce soir.",
       "notes": {
         "en": "\"Voir\" is to see; \"regarder\" is to watch or look at on purpose.",
-        "ko": "\"voir\"는 보다(보이다), \"regarder\"는 일부러 보다(시청하다)입니다."
+        "ko": "\"voir\"는 그냥 보다, \"regarder\"는 의도적으로 보다, 시청하다입니다."
       }
     },
     "faire": {
@@ -1273,8 +1273,8 @@
       ],
       "example": "Les toilettes sont là-bas.",
       "notes": {
-        "en": "\"Là-bas\" is over there; in speech, \"là\" alone often just means here.",
-        "ko": "\"là-bas\"는 저기입니다. 구어에서 \"là\"만 쓰면 흔히 \"여기\"라는 뜻입니다."
+        "en": "\"Là-bas\" means over there. \"Là\" normally means there, but in speech it often means here: je suis là.",
+        "ko": "\"là-bas\"는 저기입니다. \"là\"는 보통 거기를 뜻하지만, 구어에서는 여기를 뜻할 때가 많습니다: je suis là."
       }
     },
     "ou": {
@@ -1288,7 +1288,7 @@
       "example": "Où est le métro ?",
       "notes": {
         "en": "The accent tells \"où\" (where) from \"ou\" (or).",
-        "ko": "악상으로 \"où\"(어디)와 \"ou\"(또는)를 구별합니다."
+        "ko": "악센트 기호로 \"où\"(어디)와 \"ou\"(또는)를 구별합니다."
       }
     },
     "marcher": {

@@ -180,8 +180,8 @@
       ],
       "example": "Good night, see you tomorrow.",
       "notes": {
-        "fr": "Seulement au coucher ; le soir, en partant, on dit « have a good evening ».",
-        "ko": "잠자리에 들 때만 씁니다. 저녁에 헤어질 때는 \"have a good evening\"이라고 합니다."
+        "fr": "« Good night » se dit au coucher ou quand on se quitte tard le soir ; plus tôt dans la soirée, on dit « have a good evening ».",
+        "ko": "잠자리에 들 때나 밤늦게 헤어질 때 \"good night\"이라고 합니다. 저녁 초반에 헤어질 때는 \"have a good evening\"이라고 합니다."
       }
     },
     "bus": {
@@ -397,8 +397,8 @@
       ],
       "example": "I listen to Korean music.",
       "notes": {
-        "fr": "Toujours « listen to » : I listen to music.",
-        "ko": "항상 \"listen to\"로 씁니다: I listen to music."
+        "fr": "Devant un complément, on dit toujours « listen to » : I listen to music.",
+        "ko": "목적어 앞에서는 항상 \"listen to\"를 씁니다: I listen to music."
       }
     },
     "enchante-e": {
@@ -1337,7 +1337,7 @@
       "example": "I'm watching a movie tonight.",
       "notes": {
         "fr": "« See » = voir ; « watch » = regarder (un film, la télé).",
-        "ko": "\"see\"는 보이다, \"watch\"는 영화나 TV처럼 지켜보다입니다."
+        "ko": "\"see\"는 그냥 보다, \"watch\"는 영화나 TV처럼 지켜보다, 시청하다입니다."
       }
     }
   }
