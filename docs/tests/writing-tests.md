@@ -404,11 +404,15 @@ Pattern (see [`test/integration/vocabulary_repository_test.dart`](../../test/int
 - Timestamp tests that depend on `updatedAt` changing use a **>1s wait** (the
   column is second-precision).
 - A test whose fake server stops answering on purpose, to make a deadline
-  strike, gives that deadline **ample room** (2 s in
-  `vocabulary_network_deadline_test.dart`): it must run out while the code
-  waits on the silent reply, after every reply and SQLite write before it.
-  A budget of a few hundred milliseconds ran out early on loaded CI runners
-  and made the test fail now and then.
+  strike, gives every deadline **ample room** (2 s in
+  `vocabulary_network_deadline_test.dart`): the whole-restore budget, the
+  per-page and per-write timeouts (a 500-row page must fit in one), and
+  three times that for the test's own outer guard. The deadline must run
+  out while the code waits on the silent reply, after every reply and
+  SQLite write before it. The test also opens its SQLite database first
+  (`_opened`), since the restore budget starts before the file is opened
+  and migrated. Deadlines of a few hundred milliseconds ran out early on
+  loaded CI runners and made the tests fail now and then.
 
 > On Linux the host suite needs the sqlite native lib on the path:
 > `LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test`.

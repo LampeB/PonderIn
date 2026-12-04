@@ -254,6 +254,15 @@ fichier de liste illisible) reste dans le
 [plan du 30 novembre](2026-11-30-test-pyramid.md#défauts-connus-enregistrés-par-les-tests) ;
 dans le catalogue, ce sont les lignes 🐞.
 
+À examiner plus tard, sans correction pour l'instant (relevé le 4 décembre
+2026 en stabilisant `vocabulary_network_deadline_test.dart`) : le budget de
+restauration démarre avant l'ouverture de la base SQLite et le travail
+local du début de la restauration
+(`lib/data/repositories/vocabulary_repository_impl.dart`, `_restore`). Sur
+un appareil lent, ce travail local peut consommer une part du temps prévu
+pour le réseau. À confirmer par un test avant de décider s'il s'agit d'un
+défaut.
+
 ## Sources
 - [Couverture des exigences (itemis)](https://www.itemis.com/en/glossary/requirements-coverage/)
 - [100 % de couverture ne veut pas dire testé (DZone)](https://dzone.com/articles/100-code-coverage-means-tested)

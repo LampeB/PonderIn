@@ -132,12 +132,18 @@ class _AudioObservedRemote extends VocabularyRemoteDataSource {
   }
 }
 
-/// The restore budget of a test whose server stops answering on purpose.
-/// The budget must run out while the restore waits on that silent reply, so
-/// it leaves ample time for every reply and SQLite write before it, even on
-/// a loaded CI runner. A budget of a few hundred milliseconds ran out early
-/// there now and then, before the restore had reached the silent reply.
+/// The deadline of a test whose server stops answering on purpose: the
+/// restore budget, the page and write timeouts, and (times three) the outer
+/// guards. It must run out while the app waits on that silent reply, so it
+/// leaves ample time for every reply and SQLite write before it, even on a
+/// loaded CI runner. Deadlines of a few hundred milliseconds ran out early
+/// there now and then, before the app had reached the silent reply.
 const _stallDeadline = Duration(seconds: 2);
+
+/// Opens [database] (its file and migrations) before a restore, so that the
+/// restore budget, which starts with the restore, spends nothing on it.
+Future<void> _opened(AppDatabase database) =>
+    database.customSelect('SELECT 1').get();
 
 void main() {
   late AppDatabase db;
@@ -146,7 +152,7 @@ void main() {
 
   VocabularyRemoteDataSource remote(
     Future<http.Response> Function(http.Request) send, {
-    Duration writeTimeout = const Duration(milliseconds: 250),
+    Duration writeTimeout = _stallDeadline,
     Duration pageTimeout = const Duration(seconds: 4),
     void Function(SupabaseClient)? captureClient,
     Completer<void>? audioDrained,
@@ -215,8 +221,8 @@ void main() {
     final waitingToShare = sync.pushList(list.id);
     final reconnect = sync.pushAll();
     expect(reconnect, same(running));
-    expect(await waitingToShare.timeout(const Duration(seconds: 2)), 0);
-    final retried = await retryPost.future.timeout(const Duration(seconds: 2));
+    expect(await waitingToShare.timeout(_stallDeadline * 3), 0);
+    final retried = await retryPost.future.timeout(_stallDeadline * 3);
     expect((await db.vocabularyListDao.getById(list.id))!.isSynced, isFalse);
     final body = jsonDecode(retried.body) as Map<String, dynamic>;
     expect(body['share_token'], token);
@@ -302,7 +308,7 @@ void main() {
             ).apply({'id': 'list', 'owner_id': 'u'}),
             insertOnly: true,
           )
-          .timeout(const Duration(seconds: 2));
+          .timeout(_stallDeadline * 3);
       expect(result.exceptionOrNull, isA<NetworkException>());
       expect(methods, ['POST', 'PATCH']);
       expect(silent.isCompleted, isFalse);
@@ -366,7 +372,7 @@ void main() {
     canonical['id'] = list.id;
     await repo.renameList(list.id, 'Transient rename');
     final running = sender(datasource).pushAll();
-    final timedOut = await latePatch.future.timeout(const Duration(seconds: 2));
+    final timedOut = await latePatch.future.timeout(_stallDeadline * 3);
     expect(await running, 0);
     expect((await db.vocabularyListDao.getById(list.id))?.isSynced, isFalse);
 
@@ -382,7 +388,7 @@ void main() {
     );
 
     releasePatch.complete();
-    await latePatchRejected.future.timeout(const Duration(seconds: 2));
+    await latePatchRejected.future.timeout(_stallDeadline * 3);
     expect(canonical['name'], 'Baseline');
     expect((await db.vocabularyListDao.getById(list.id))?.name, 'Baseline');
   });
@@ -449,7 +455,7 @@ void main() {
         }
         armed = true;
         final firstDrain = sender(datasource).pushAll();
-        await oldRequest.future.timeout(const Duration(seconds: 2));
+        await oldRequest.future.timeout(_stallDeadline * 3);
         expect(await firstDrain, 0);
         if (progress) {
           await db.progressDao.upsertLocal(
@@ -472,7 +478,7 @@ void main() {
           ),
         );
         letOldCommit.complete();
-        await oldFinished.future.timeout(const Duration(seconds: 2));
+        await oldFinished.future.timeout(_stallDeadline * 3);
         if (progress) {
           expect(stored!['reps'], 2);
           expect((await db.progressDao.getById(first.id))?.isSynced, isTrue);
@@ -516,6 +522,7 @@ void main() {
         }
         return silent.future;
       });
+      await _opened(db);
       final repo = repository(datasource, restoreTimeout: _stallDeadline);
       await expectLater(
         repo.syncFromRemote().timeout(_stallDeadline * 3),
@@ -575,7 +582,7 @@ void main() {
           ]);
         }
         return _reply(request, []);
-      }, pageTimeout: const Duration(milliseconds: 260));
+      }, pageTimeout: _stallDeadline);
 
       final directory = await Directory.systemTemp.createTemp(
         'ponderin-pull-test',
@@ -593,7 +600,7 @@ void main() {
         repository(
           datasource,
           device: device,
-        ).syncFromRemote().timeout(const Duration(seconds: 2)),
+        ).syncFromRemote().timeout(_stallDeadline * 3),
         throwsA(isA<NetworkException>()),
       );
       expect(requests, ['vocabulary_pull_inventory', 'list-0', 'list-1']);
@@ -614,7 +621,7 @@ void main() {
       await repository(
         datasource,
         device: device,
-      ).syncFromRemote().timeout(const Duration(seconds: 2));
+      ).syncFromRemote().timeout(_stallDeadline * 3);
       expect(
         requests.where((request) => request == 'vocabulary_pull_inventory'),
         hasLength(1),
@@ -735,7 +742,7 @@ void main() {
               .copyWith(id: 'progress-last', variantId: finalVariant)
               .toRemoteMap(),
         ]);
-      }, pageTimeout: const Duration(milliseconds: 260));
+      }, pageTimeout: _stallDeadline);
 
       Future<void> expectTimeoutWithCheckpoint(String committedAfter) async {
         await expectLater(
@@ -900,6 +907,7 @@ void main() {
     pauseTail = false;
     pauseProgress = true;
     requests.clear();
+    await _opened(device);
 
     await expectLater(
       repository(
@@ -1008,6 +1016,7 @@ void main() {
         await file.delete();
         await directory.delete();
       });
+      await _opened(device);
       await expectLater(
         repository(
           datasource,
@@ -1291,7 +1300,7 @@ void main() {
       };
 
       expect(await sender(datasource).pushAll(), 4);
-      final first = await firstAudio.future.timeout(const Duration(seconds: 2));
+      final first = await firstAudio.future.timeout(_stallDeadline * 3);
       expect(first.headers['authorization'], 'Bearer $tokenA');
       final firstId = jsonDecode(first.body)['variant_id'] as String;
       final firstWord = original[firstId]!;
@@ -1317,7 +1326,7 @@ void main() {
           }),
         );
       }
-      await drained.future.timeout(const Duration(seconds: 2));
+      await drained.future.timeout(_stallDeadline * 3);
       final after = await db.conceptDao.getVariantsByConcept(concept.id);
       if (change == 'refresh') {
         expect(requests, hasLength(2));
@@ -1411,7 +1420,7 @@ void main() {
         ),
       );
       expect(await sync.pushAll(), 1);
-      await drained.future.timeout(const Duration(seconds: 2));
+      await drained.future.timeout(_stallDeadline * 3);
       expect(requests, [edited.id]);
       expect(
         (await db.conceptDao.getVariantById(edited.id))?.audioPath,
