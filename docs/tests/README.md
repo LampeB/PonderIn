@@ -313,7 +313,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (19 tests)
+### `test/flows/` — Flow layer (23 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`), real bundled seed content, no network. Supabase gets
@@ -343,6 +343,12 @@ scheduler are recording fakes.
   an edited starter word and a deleted starter list stay so; the chosen app
   language is kept; a streak shows 0 after a relaunch without network (known
   defect, V1-03/V1-04)
+- `hands_free_flow_test.dart`: with cards due, the daily path's mode sheet
+  starts the review in the chosen mode (hands free, voice, typing, cards); a
+  hands-free review runs to its summary without a touch, with the speech
+  simulator (`SttSimulator`) answering right: each word is read in its own
+  language, each answer is stored as "good", and the session shows in the
+  history
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 
