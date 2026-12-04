@@ -82,8 +82,7 @@ class FlowReminders implements NotificationService {
 /// The device voice, silenced: records what the quiz asks it to say, and in
 /// which language.
 class FlowAudio implements AudioPlayerService {
-  final spokenIn = <(String, String)>[];
-  List<String> get spoken => [for (final (text, _) in spokenIn) text];
+  final spoken = <(String, String)>[];
 
   @override
   Future<void> warmUp(String langCode) async {}
@@ -101,7 +100,7 @@ class FlowAudio implements AudioPlayerService {
     bool requirePlayback = false,
     bool Function()? keepGoing,
   }) async {
-    spokenIn.add((text, langCode));
+    spoken.add((text, langCode));
   }
 
   @override

@@ -23,7 +23,7 @@ void main() {
     await _openModesWithCardsDue(tester, app);
     SttSimulator.mode = SttSimulator.correct;
     addTearDown(() => SttSimulator.mode = '');
-    final spokenBefore = app.audio.spokenIn.length;
+    final spokenBefore = app.audio.spoken.length;
 
     // HOME-05: the chosen mode is the one the session runs in.
     await tapFlow(tester, find.text('Mains libres'));
@@ -43,7 +43,7 @@ void main() {
     );
 
     // HF-02: each card's word was read once, in its own language.
-    final spoken = app.audio.spokenIn.skip(spokenBefore).toList();
+    final spoken = app.audio.spoken.skip(spokenBefore).toList();
     expect(spoken, hasLength(session.cardCount));
     for (final (word, lang) in spoken) {
       expect(lang, _hangul.hasMatch(word) ? 'ko' : 'fr', reason: word);
