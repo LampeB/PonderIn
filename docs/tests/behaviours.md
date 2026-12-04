@@ -125,7 +125,7 @@ mesureront sur la logique cœur.
 | HOME-01 | N cartes dues → ouvrir l'accueil → « N cartes à revoir » | E | 🟡 (compteur en données ; le texte de l’accueil n’est pas vérifié) | `integration/smart_lists#the path counter follows the active answer variant` |
 | HOME-02 | Aucune carte due → ouvrir → « Rien à revoir » | M | 🟡 (un seul cas d’affichage ; le texte « Rien à revoir » n’est pas vérifié) | `widget/screens/daily_path_screen#no due cards do not imply` |
 | HOME-03 | M mots jamais vus → ouvrir → « M mots à découvrir » | M | ❌ |  |
-| HOME-04 | Cartes dues → « Prendre la carte » → la session contient ces cartes dues | E | 🟡 (arguments de navigation et quiz simulé, pas les cartes dues réelles) | `widget/screens/quiz_screen#daily review shortcut rates its one due card once`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
+| HOME-04 | Cartes dues → la révision du jour (« Choisir le mode ») → la session contient ces cartes dues | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
 | HOME-05 | « Choisir le mode » → choisir Mains libres → la session démarre en mains libres | E | ✅ | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HOME-06 | Idem pour Voix, Écrire, Cartes → la session démarre dans ce mode | E | ✅ | `flows/hands_free_flow#on the daily path starts the review in` |
 | HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
@@ -329,18 +329,18 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| SRS-01 | Carte notée « bon » aujourd'hui → demain avant sa date → elle n'est pas due | E | 🟡 (date posée à la main, sans note ni passage au lendemain) | `integration/progress_repository#excludes future-scheduled cards`<br>`integration/smart_lists#getAllDueCards` |
+| SRS-01 | Carte notée « bon » aujourd'hui → demain avant sa date → elle n'est pas due | E | ✅ | `flows/spaced_review_flow#a card known today is not due before its date`<br>`integration/progress_repository#excludes future-scheduled cards` |
 | SRS-02 | Même carte → le jour de sa date → elle est due | E | 🟡 (testé le lendemain ; la carte est due à l’heure exacte, pas au début du jour : règle à trancher) | `integration/progress_repository#includes cards past due` |
-| SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | 🟡 (données, pas l’écran) | `integration/smart_lists#an open daily counter observes a due time` |
-| SRS-04 | Même carte → le jour de sa date → « Prendre la carte » la propose | E | ❌ |  |
+| SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`integration/smart_lists#an open daily counter observes a due time` |
+| SRS-04 | Même carte → le jour de sa date → la révision du jour (« Choisir le mode ») la propose | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date` |
 | SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | 🟡 (règle pure et requête sur une date posée à la main ; les deux ne se rejoignent pas) | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`integration/progress_repository#includes cards past due` |
 | SRS-06 | Intervalles successifs « bon » → plusieurs révisions → les intervalles grandissent | E | 🟡 (règle pure sur une révision ; le test d’intégration garde l’intervalle le même jour) | `integration/progress_repository#three Good ratings keep the learned interval`<br>`unit/fsrs_algorithm#stability increases on successful recall` |
 | SRS-07 | Une rechute après plusieurs « bon » → noter « à revoir » → l'intervalle repart court | E | 🟡 (règle pure ; l’enregistrement après une rechute n’est pas vérifié) | `unit/quiz/fsrs_algorithm#again → relearning, lapse recorded` |
-| SRS-08 | 30 jours d'absence → rouvrir → toutes les cartes en retard sont dues, sans erreur | E | ❌ |  |
+| SRS-08 | 30 jours d'absence → rouvrir → toutes les cartes en retard sont dues, sans erreur | E | ✅ | `flows/spaced_review_flow#after 30 days away every card is due` |
 | SRS-09 | Plus de cartes dues que la taille de session → réviser → session plafonnée, le reste attend | M | ✅ | `integration/quiz_load_cards#both directions fill a due-only limit` |
 | SRS-10 | Changement d'heure (été / hiver) → le lendemain → les cartes prévues sont dues | M | 🟡 (temps écoulé dans le calcul ; aucun changement d’heure simulé) | `unit/quiz/fsrs_algorithm#recall uses elapsed time` |
 | SRS-11 | Changement de fuseau → rouvrir → pas de carte perdue ni de date absurde | M | ❌ |  |
-| SRS-12 | Heure du téléphone reculée → rouvrir → pas de planification négative | M | ❌ |  |
+| SRS-12 | Heure du téléphone reculée → rouvrir → pas de planification négative | M | ✅ | `flows/spaced_review_flow#with the phone clock set two days back` |
 | SRS-13 | Mot en révision depuis 21 jours → calcul → « maîtrisé » | M | ✅ | `unit/quiz/fsrs_algorithm#review + >= 21 scheduled days → mastered` |
 
 ## 15. Série
