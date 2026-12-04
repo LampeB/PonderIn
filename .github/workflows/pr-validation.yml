@@ -50,7 +50,7 @@ jobs:
         run: flutter analyze
 
       - name: Test with coverage
-        run: flutter test --coverage
+        run: flutter test --coverage --file-reporter "json:$RUNNER_TEMP/flutter-tests.json"
 
       - name: Test opted-in debug diagnostics and product-mode denial
         run: |
@@ -65,6 +65,19 @@ jobs:
 
       - name: Enforce coverage floor
         run: pwsh -NoProfile -File tool/check-coverage.ps1
+
+      # Test report of the app levels (docs/tests/README.md).
+      - name: Write the test report
+        if: ${{ !cancelled() }}
+        run: python3 tool/test_report.py flutter "$RUNNER_TEMP/flutter-tests.json" -o test-reports/flutter.json
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report-flutter
+          path: test-reports/flutter.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   provider-boundaries:
     name: PR / Provider boundaries
@@ -83,7 +96,25 @@ jobs:
       - name: Verify frozen Edge bundles and request boundaries
         run: python3 tool/deploy-edge-functions.py
       - name: Enforce Edge function coverage floors
+        env:
+          DENO_JUNIT_PATH: ${{ runner.temp }}/deno-tests.xml
         run: python3 tool/check-deno-coverage.py
+      # Test report of the server level (docs/tests/README.md).
+      - name: Write the server test report
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tool/test_report.py junit "$RUNNER_TEMP/deno-tests.xml" \
+            --level server --platform deno --prefix supabase/functions -o test-reports/server.json
+      - name: Upload the server test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report-server
+          path: test-reports/server.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Test the test report writer
+        run: python3 -m unittest discover -s tool -p 'test_test_report.py'
       - name: Test versioned Edge deployment inputs
         run: python3 -m unittest discover -s tool -p 'test_deploy_edge_functions.py'
       - name: Verify E2E credentials are scoped to each Patrol target

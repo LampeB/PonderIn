@@ -46,8 +46,11 @@ def measure() -> dict[str, tuple[int, int]]:
     """Return {path relative to functions/: (covered lines, lines)}."""
     with tempfile.TemporaryDirectory() as profile:
         locked = ('--config', 'deno.json', '--frozen')
+        # DENO_JUNIT_PATH (CI): also write the results for tool/test_report.py.
+        junit = os.environ.get('DENO_JUNIT_PATH')
+        report = (f'--junit-path={Path(junit).resolve()}',) if junit else ()
         run('deno', 'test', *locked, '--allow-env', f'--coverage={profile}',
-            '_shared')
+            *report, '_shared')
         lcov = run('deno', 'coverage', '--lcov', profile,
                    capture_output=True, text=True).stdout
     files: dict[str, tuple[int, int]] = {}

@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Write the CI test report: count, result and time of every test level.
+
+Each CI job converts the raw output of its runner into one JSON report
+(docs/tests/README.md, "Test report"); `merge` joins the reports of a run.
+
+  flutter  <events.json>      Dart JSON reporter (`flutter test --file-reporter
+                              json:<path>`), split by folder: unit, widget,
+                              data, flow, golden.
+  junit    <file.xml>...      JUnit XML: Deno (`deno test --junit-path`) or the
+                              Android instrumentation reports of Patrol.
+  merge    <report.json>...   One report from several.
+
+Every subcommand writes the report given by `-o`. Stable test key:
+`file|name|platform` (never a run id), so a test can be followed run after run.
+Standard library only.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path, PurePosixPath
+
+SCHEMA = 1
+MESSAGE_LIMIT = 2000
+# Pyramid order (docs/tests/README.md): app layers, then the backend, then devices.
+LEVELS = ('unit', 'widget', 'golden', 'data', 'flow', 'server', 'e2e')
+FLUTTER_FOLDERS = (
+    ('test/unit/', 'unit'),
+    ('test/seed/', 'unit'),
+    ('test/widget/', 'widget'),
+    ('test/golden/', 'golden'),
+    ('test/integration/', 'data'),
+    ('test/flows/', 'flow'),
+)
+STATUSES = ('passed', 'failed', 'skipped')
+
+
+def run_metadata() -> dict:
+    """Where the report comes from, read from the GitHub Actions environment."""
+    server = os.environ.get('GITHUB_SERVER_URL', '')
+    repository = os.environ.get('GITHUB_REPOSITORY', '')
+    run_id = os.environ.get('GITHUB_RUN_ID', '')
+    url = f'{server}/{repository}/actions/runs/{run_id}' if server and repository and run_id else ''
+    return {
+        'run_url': url,
+        'workflow': os.environ.get('GITHUB_WORKFLOW', ''),
+        'commit': os.environ.get('GITHUB_SHA', ''),
+        'branch': os.environ.get('GITHUB_REF_NAME', ''),
+        'generated_at': datetime.datetime.now(datetime.timezone.utc)
+        .strftime('%Y-%m-%dT%H:%M:%SZ'),
+    }
+
+
+def short_message(text: str) -> str:
+    text = (text or '').strip()
+    return text if len(text) <= MESSAGE_LIMIT else text[:MESSAGE_LIMIT] + '…'
+
+
+def make_test(level: str, platform: str, file: str, name: str, status: str,
+              duration_ms: int, message: str = '') -> dict:
+    test = {
+        'key': f'{file}|{name}|{platform}',
+        'level': level,
+        'platform': platform,
+        'file': file,
+        'name': name,
+        'status': status,
+        'duration_ms': max(0, int(duration_ms)),
+    }
+    if status == 'failed' and message:
+        test['message'] = short_message(message)
+    return test
+
+
+def summarize(tests: list[dict]) -> list[dict]:
+    """One line per level and platform, in pyramid order."""
+    groups: dict[tuple[str, str], dict] = {}
+    for test in tests:
+        group = groups.setdefault((test['level'], test['platform']), {
+            'level': test['level'], 'platform': test['platform'], 'tests': 0,
+            'passed': 0, 'failed': 0, 'skipped': 0, 'duration_ms': 0,
+        })
+        group['tests'] += 1
+        group[test['status']] += 1
+        group['duration_ms'] += test['duration_ms']
+    order = {level: index for index, level in enumerate(LEVELS)}
+    lines = sorted(groups.values(),
+                   key=lambda g: (order.get(g['level'], len(LEVELS)), g['level'], g['platform']))
+    for line in lines:
+        line['average_ms'] = round(line['duration_ms'] / line['tests']) if line['tests'] else 0
+    return lines
+
+
+def report(tests: list[dict], sources: list[str]) -> dict:
+    tests = sorted(tests, key=lambda t: t['key'])
+    return {'schema': SCHEMA, **run_metadata(), 'sources': sorted(set(sources)),
+            'levels': summarize(tests), 'tests': tests}
+
+
+def relative_path(path: str, root: Path) -> str:
+    """A repository-relative POSIX path for a runner's file path or URL."""
+    if path.startswith('file://'):
+        path = path[len('file://'):]
+    candidate = Path(path)
+    if candidate.is_absolute():
+        try:
+            return candidate.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            pass
+    posix = PurePosixPath(path.replace('\\', '/')).as_posix()
+    while posix.startswith('./'):
+        posix = posix[2:]
+    return posix
+
+
+def flutter_level(file: str) -> str:
+    for prefix, level in FLUTTER_FOLDERS:
+        if file.startswith(prefix):
+            return level
+    return 'unit'
+
+
+def from_flutter(events_path: Path, root: Path) -> list[dict]:
+    suites: dict[int, str] = {}
+    started: dict[int, dict] = {}
+    errors: dict[int, list[str]] = {}
+    tests: list[dict] = []
+    for line in events_path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line.startswith('{'):
+            continue
+        event = json.loads(line)
+        kind = event.get('type')
+        if kind == 'suite':
+            suites[event['suite']['id']] = relative_path(event['suite']['path'] or '', root)
+        elif kind == 'testStart':
+            started[event['test']['id']] = {**event['test'], 'start': event.get('time', 0)}
+        elif kind == 'error':
+            errors.setdefault(event['testID'], []).append(event.get('error', ''))
+        elif kind == 'testDone':
+            test = started.get(event['testID'])
+            if test is None:
+                continue
+            failed = event.get('result') in ('failure', 'error')
+            # Hidden entries are the runner's own (loading, setUpAll):
+            # kept only when they fail, since then the file's tests never ran.
+            if event.get('hidden') and not failed:
+                continue
+            file = suites.get(test['suiteID'], '')
+            status = 'failed' if failed else 'skipped' if event.get('skipped') else 'passed'
+            tests.append(make_test(flutter_level(file), 'host', file, test['name'], status,
+                                   event.get('time', 0) - test['start'],
+                                   '\n'.join(errors.get(event['testID'], []))))
+    return tests
+
+
+PATROL_CASE = re.compile(r'^runDartTest\[(.*)\]$')
+
+
+def from_junit(paths: list[Path], level: str, platform: str, prefix: str,
+               file_override: str) -> list[dict]:
+    tests: list[dict] = []
+    for path in paths:
+        root = ET.parse(path).getroot()
+        for suite in root.iter('testsuite'):
+            cases = suite.findall('testcase')
+            names = {case.get('name', '') for case in cases}
+            for case in cases:
+                name = case.get('name', '')
+                # Deno writes each `t.step` as `parent > step`: part of its parent.
+                if ' > ' in name and name.rsplit(' > ', 1)[0] in names:
+                    continue
+                patrol = PATROL_CASE.match(name)
+                if patrol:
+                    name = patrol.group(1)
+                if file_override:
+                    file = file_override
+                else:
+                    file = relative_path(case.get('classname') or suite.get('name', ''), Path('.'))
+                    file = f'{prefix.rstrip("/")}/{file}' if prefix else file
+                problem = case.find('failure')
+                if problem is None:
+                    problem = case.find('error')
+                if problem is not None:
+                    status = 'failed'
+                    message = problem.get('message') or problem.text or ''
+                elif case.find('skipped') is not None:
+                    status, message = 'skipped', ''
+                else:
+                    status, message = 'passed', ''
+                seconds = float(case.get('time') or 0)
+                tests.append(make_test(level, platform, file, name, status,
+                                       round(seconds * 1000), message))
+    return tests
+
+
+def merge(paths: list[Path]) -> tuple[list[dict], list[str]]:
+    tests: list[dict] = []
+    sources: list[str] = []
+    for path in paths:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if data.get('schema') != SCHEMA:
+            raise SystemExit(f'{path}: unknown report schema {data.get("schema")!r}')
+        tests.extend(data['tests'])
+        sources.extend(data.get('sources', []))
+    return tests, sources
+
+
+def write(data: dict, output: Path) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    for line in data['levels']:
+        print(f"{line['level']}/{line['platform']}: {line['tests']} tests, "
+              f"{line['passed']} passed, {line['failed']} failed, {line['skipped']} skipped, "
+              f"{line['duration_ms'] / 1000:.1f} s")
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest='command', required=True)
+    flutter = commands.add_parser('flutter')
+    flutter.add_argument('events', type=Path)
+    flutter.add_argument('--root', type=Path, default=Path('.'))
+    junit = commands.add_parser('junit')
+    junit.add_argument('xml', type=Path, nargs='*')
+    junit.add_argument('--level', required=True, choices=LEVELS)
+    junit.add_argument('--platform', required=True)
+    junit.add_argument('--prefix', default='', help='folder the JUnit file names are relative to')
+    junit.add_argument('--file', default='', help='test file of every case (one Patrol target)')
+    combined = commands.add_parser('merge')
+    combined.add_argument('reports', type=Path, nargs='+')
+    for command in (flutter, junit, combined):
+        command.add_argument('-o', '--output', type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    if args.command == 'flutter':
+        tests, sources = from_flutter(args.events, args.root), ['flutter']
+    elif args.command == 'junit':
+        tests = from_junit(args.xml, args.level, args.platform, args.prefix, args.file)
+        sources = [f'{args.level}-{args.platform}']
+    else:
+        tests, sources = merge(args.reports)
+    write(report(tests, sources), args.output)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

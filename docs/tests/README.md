@@ -64,6 +64,35 @@ repository. The stack needs the network at start: Docker images, and the Node
 type definitions that the Edge runtime fetches from npm for bundles that
 import `node:` modules.
 
+## Test report
+
+Every CI run that executes tests also writes a JSON report with the number of
+tests, their result and their time, per level. It is the input of the test
+dashboard (planned: one static page published every night on GitHub Pages).
+[`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
+its tests are `tool/test_test_report.py`.
+
+| Level | Platform | Source | Workflow, artifact |
+|---|---|---|---|
+| `unit` (`test/unit/`, `test/seed/`, root), `widget`, `golden`, `data` (`test/integration/`), `flow` | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
+| `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
+| `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>` |
+
+Not measured yet: the database (B3) and local Supabase (B4) scripts, which
+have no per-test output, and iOS E2E, which has no CI run. The second Flutter
+run (STT diagnostics) repeats tests already counted and is left out.
+
+Report format (`schema` 1): the run (`run_url`, `workflow`, `commit`,
+`branch`, `generated_at`), `levels` (one line per level and platform, in
+pyramid order: `tests`, `passed`, `failed`, `skipped`, `duration_ms`, the sum
+of the test times, and `average_ms`) and `tests` (`key`, `level`, `platform`,
+`file`, `name`, `status` among `passed`, `failed`, `skipped`, `duration_ms`,
+and `message`, cut to 2000 characters, for a failure only). The key
+`file|name|platform` never contains a run id, so a test can be followed from
+one run to the next. A file that does not compile counts as one failed test
+named `loading <file>`. Deno steps (`t.step`) belong to their test.
+`python3 tool/test_report.py merge <report>... -o <out>` joins reports.
+
 ## Verify a change before opening a PR
 
 Pull-request validation (`.github/workflows/pr-validation.yml`, job
