@@ -1,7 +1,9 @@
 # Plan — tableau de bord des tests
 
 **Validé par Thomas le 4 décembre 2026**, à partir des fichiers d'un tableau de
-bord de tests nocturnes qu'il a fournis (recette, page d'équipe, tendance).
+bord de tests nocturnes qu'il a fournis (recette, page d'équipe, tendance),
+joints au fil du projet et non versés au dépôt : le lot 2 reprend dans sa PR
+ce qu'il en garde.
 Trois lots, une PR à la fois ; chaque lot ne démarre qu'après la fusion du
 précédent. La session s'arrête et prévient Thomas si un lot échoue ou sort du
 plan. Le code de l'app n'est pas touché.
@@ -23,7 +25,8 @@ plan. Le code de l'app n'est pas touché.
    thèmes secrets et décorations.
 3. **Publication** — un lancement de nuit sur `main` réunit les rapports
    (`tool/test_report.py merge`), garde l'historique compact et publie la page
-   sur GitHub Pages, dans un sous-dossier de la branche `gh-pages` existante,
-   sans toucher à ses autres pages. Avant de publier, ce lot décide ce qui
+   sur GitHub Pages, dans un sous-dossier de la branche `gh-pages` existante.
+   Il ne réunit que les rapports de nuit (E2E lancé avec la cible `all`) et
+   ne touche pas aux autres pages de `gh-pages`. Avant de publier, ce lot décide ce qui
    sort des messages d'échec E2E : une page Pages est plus durable et plus
    visible que les artefacts de 7 jours d'où ils viennent.

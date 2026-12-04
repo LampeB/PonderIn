@@ -220,6 +220,37 @@ class TestReport(unittest.TestCase):
         self.assertIn('test/|no test results|host', [t['key'] for t in data['tests']])
         self.assertIn('test/flows/b_test.dart|flow ok|host', [t['key'] for t in data['tests']])
 
+    def test_a_cancelled_run_is_never_green(self):
+        # The file reporter writes as it goes: a job stopped by its timeout
+        # leaves complete lines, no `done` event and a test never finished.
+        partial = '\n'.join(DART_EVENTS.splitlines()[:11])  # up to "flow ok" done, then a start
+        partial += '\n' + json.dumps({"test": {"id": 20, "name": "slow", "suiteID": 4, "groupIDs": [8],
+                                               "metadata": {"skip": False}}, "type": "testStart", "time": 900})
+        data = self.run_tool('flutter', str(self.file('partial.json', partial)), '--root', '/repo',
+                             '--runner-outcome', 'cancelled')
+        failed = {t['key'] for t in data['tests'] if t['status'] == 'failed'}
+        self.assertIn('test/unit/a_test.dart|slow|host', failed)
+        self.assertIn('test/|no test results|host', failed)
+        empty = self.run_tool('flutter', str(self.file('empty.json', '')), '--runner-outcome', 'cancelled')
+        self.assertEqual(empty['levels'][0]['failed'], len(empty['tests']))
+        self.assertGreater(len(empty['tests']), 0)
+        xml = self.file('deno.xml', DENO_JUNIT.replace('<failure message="Uncaught Error: boom">Error: boom</failure>', '')
+                        .replace('<failure message="1 test step failed">1 test step failed</failure>', '')
+                        .replace('<failure message="Uncaught Error: x">Error: x</failure>', ''))
+        data = self.run_tool('junit', str(xml), '--level', 'server', '--platform', 'deno',
+                             '--runner-outcome', 'cancelled')
+        self.assertIn('cancelled', [t for t in data['tests'] if t['name'] == 'runner failed'][0]['message'])
+
+    def test_only_the_runner_entry_is_renamed_loading(self):
+        events = '\n'.join(json.dumps(e) for e in [
+            {"suite": {"id": 0, "platform": "vm", "path": "/repo/test/widget/w_test.dart"}, "type": "suite"},
+            {"test": {"id": 1, "name": "loading spinner shows", "suiteID": 0, "groupIDs": [2]},
+             "type": "testStart", "time": 0},
+            {"testID": 1, "result": "success", "skipped": False, "hidden": False, "type": "testDone", "time": 1},
+            {"success": True, "type": "done", "time": 2}])
+        data = self.run_tool('flutter', str(self.file('w.json', events)), '--root', '/repo')
+        self.assertEqual([t['key'] for t in data['tests']], ['test/widget/w_test.dart|loading spinner shows|host'])
+
     def test_pull_request_head_wins_over_the_merge_commit(self):
         with mock.patch.dict(os.environ, {'PR_HEAD_SHA': 'head', 'GITHUB_HEAD_REF': 'feature'}):
             data = self.run_tool('junit', '--level', 'server', '--platform', 'deno')

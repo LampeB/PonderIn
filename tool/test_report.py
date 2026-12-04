@@ -119,11 +119,15 @@ def unique_keys(tests: list[dict]) -> list[dict]:
 
 def with_runner_outcome(tests: list[dict], outcome: str, level: str, platform: str,
                         file: str, source: str) -> list[dict]:
-    """A failed runner always shows a failure, even when its results do not."""
-    if outcome == 'failure' and not any(t['status'] == 'failed' for t in tests):
+    """A runner that did not succeed always shows a failure, even when its results do not.
+
+    Any given outcome but `success` counts: `failure`, and `cancelled` for a job
+    stopped by its timeout or replaced by a newer run.
+    """
+    if outcome and outcome != 'success' and not any(t['status'] == 'failed' for t in tests):
         tests.append(make_test(level, platform, file, RUNNER_FAILED, 'failed', 0,
-                               f'The runner failed ({source}) but its results show no failed '
-                               'test: see the CI log.'))
+                               f'The runner ended with "{outcome}" ({source}) but its results '
+                               'show no failed test: see the CI log.'))
     return tests
 
 
@@ -164,6 +168,9 @@ def from_flutter(events_path: Path, root: Path) -> list[dict]:
     errors: dict[int, list[str]] = {}
     done: dict[int, dict] = {}
     tests: list[dict] = []
+    ended: set[int] = set()
+    finished = False
+    cut = False
     for line in events_path.read_text(encoding='utf-8', errors='replace').splitlines():
         line = line.strip()
         if not line.startswith('{'):
@@ -172,10 +179,12 @@ def from_flutter(events_path: Path, root: Path) -> list[dict]:
             event = json.loads(line)
         except json.JSONDecodeError:
             # The runner was killed while writing: what it wrote still counts.
-            tests.append(no_results('unit', 'host', 'test/', f'{events_path.name} cut short'))
+            cut = True
             break
         kind = event.get('type')
-        if kind == 'suite':
+        if kind == 'done':
+            finished = True
+        elif kind == 'suite':
             suites[event['suite']['id']] = relative_path(event['suite']['path'] or '', root)
         elif kind == 'testStart':
             started[event['test']['id']] = {**event['test'], 'start': event.get('time', 0)}
@@ -190,23 +199,39 @@ def from_flutter(events_path: Path, root: Path) -> list[dict]:
             test = started.get(event['testID'])
             if test is None:
                 continue
+            ended.add(event['testID'])
             failed = event.get('result') in ('failure', 'error')
             # Hidden entries are the runner's own (loading, setUpAll):
             # kept only when they fail, since then the file's tests never ran.
             if event.get('hidden') and not failed:
                 continue
             file = suites.get(test['suiteID'], '')
-            name = test['name']
-            if name.startswith('loading '):
-                # The runner may name it with an absolute path of the CI machine.
-                name = f'loading {file}'
+            name = runner_name(test, file)
             status = 'failed' if failed else 'skipped' if event.get('skipped') else 'passed'
             entry = make_test(flutter_level(file), 'host', file, name, status,
                               event.get('time', 0) - test['start'],
                               '\n'.join(errors.get(event['testID'], [])))
             done[event['testID']] = entry
             tests.append(entry)
+    # A run stopped midway: its started tests never finished, and the runner
+    # never wrote its final `done` event.
+    for test_id, test in started.items():
+        if test_id not in ended:
+            file = suites.get(test['suiteID'], '')
+            tests.append(make_test(flutter_level(file), 'host', file, runner_name(test, file),
+                                   'failed', 0, 'Started but never finished: the run stopped.'))
+    if cut or not finished:
+        tests.append(no_results('unit', 'host', 'test/',
+                                f'{events_path.name} {"cut short" if cut else "without its end"}'))
     return unique_keys(tests)
+
+
+def runner_name(test: dict, file: str) -> str:
+    """The runner's own `loading <path>` entry, named without the CI machine's path."""
+    name = test['name']
+    if not test.get('groupIDs') and name.startswith('loading ') and name.endswith(file):
+        return f'loading {file}'
+    return name
 
 
 PATROL_CASE = re.compile(r'^runDartTest\[(.*)\]$')

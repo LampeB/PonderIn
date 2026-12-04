@@ -76,7 +76,7 @@ its tests are `tool/test_test_report.py`.
 
 | Level | Platform | Source | Workflow, artifact |
 |---|---|---|---|
-| `unit` (`test/unit/`, `test/seed/`, root), `widget`, `golden`, `data` (`test/integration/`), `flow` | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
+| `unit` (`test/unit/`, `test/seed/`, root), `widget`, `data` (`test/integration/`), `flow`; `golden` (`test/golden/`) once that planned layer has tests | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
 | `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
@@ -97,13 +97,19 @@ and `message`, cut to 2000 characters plus an ellipsis, for a failure only). The
 one run to the next. A file that does not compile counts as one failed test
 named `loading <file>`. A runner that wrote no readable result (Deno type
 error, a step before the tests failed, Patrol stopped before its JUnit, a
-file cut short) counts as one failed test named `no test results`. A runner
-that failed while its results show no failed test (a Deno module that throws
+file cut short, a Flutter run without its final `done` event) counts as one
+failed test named `no test results`; for Flutter it is counted at `unit`/`host`
+with the file `test/`, as a broken run rather than a failure of one layer. A
+Flutter test started but never finished is failed. A runner whose outcome,
+passed by the workflow with `--runner-outcome`, is anything but `success`
+(`failure`, or `cancelled` for a job stopped by its timeout or replaced by a
+newer push) while its results show no failed test (a Deno module that throws
 while loading is left out of its JUnit) adds one failed test named
-`runner failed`; the workflow passes the runner outcome with
-`--runner-outcome`. So a broken run is never an empty or green level. Two
+`runner failed`. So a broken run is never an empty or green level. Two
 tests with the same name in one file get `#2`, `#3` after their name, in run
-order, so that every key is unique. Deno steps (`t.step`) belong to their test, which carries
+order, so that every key is unique. A manual E2E run of the umbrella target
+`patrol_test/quiz_all_test.dart` files its cases under that file, so their
+keys differ from the nightly per-suite runs. Deno steps (`t.step`) belong to their test, which carries
 the message of a failed step.
 `python3 tool/test_report.py merge <report>... -o <out>` joins reports.
 
