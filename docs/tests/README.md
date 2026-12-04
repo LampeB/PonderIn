@@ -324,7 +324,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (45 tests)
+### `test/flows/` — Flow layer (48 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -358,8 +358,8 @@ scheduler are recording fakes.
   opened again on the same database file and saved preferences; a new list, its words, a finished
   session and its review dates are back; starter lists are not seeded again,
   an edited starter word and a deleted starter list stay so; the chosen app
-  language is kept; a streak shows 0 after a relaunch without network (known
-  defect, V1-03/V1-04)
+  language is kept; after a relaunch without network, the streak the server
+  confirmed is lost (known defect, V1-03/V1-04)
 - `hands_free_flow_test.dart`: with cards due, the daily path's mode sheet
   starts the review in the chosen mode (hands free, voice, typing, cards); a
   hands-free review runs to its summary without a touch, with the speech
@@ -415,6 +415,11 @@ scheduler are recording fakes.
   in a painted text, tooltip or screen-reader label, at each scroll
   position) and no overflow; the flow app's languages and French fallback
   are those PonderinLocalization ships
+- `streak_flow_test.dart`: the streak on the home screen is computed on the
+  device: offline, a first session starts it at 1 and a second session the
+  same day keeps it; a streak confirmed yesterday grows by one; after a
+  missed day it shows 0, then 1; back online, the days are replayed and the
+  simulated server (`FlowServer`) reaches the same figure
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 

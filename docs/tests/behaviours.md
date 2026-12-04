@@ -88,7 +88,7 @@ mesureront sur la logique cœur.
 | LIFE-02 | Des mots ajoutés → rouvrir → les mots sont là | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
 | LIFE-03 | Une session terminée → rouvrir → elle est dans l'historique | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
 | LIFE-04 | Des cartes notées → rouvrir → mêmes dates de révision | E | ✅ | `flows/relaunch_flow#a new list, its words, a finished session and its review` |
-| LIFE-05 | Une série de N jours → rouvrir le même jour → série de N | E | 🐞 (sans réseau, la série affichée tombe à 0 : elle ne vient que du profil serveur ; V1-03 et V1-04) | `flows/relaunch_flow#a 4-day streak shows 0 after a relaunch without network` |
+| LIFE-05 | Une série de N jours → rouvrir le même jour → série de N | E | 🐞 (après une relance sans réseau, la partie de la série confirmée par le serveur est perdue, car le profil n’est pas gardé sur l’appareil : seuls les jours d’étude locaux comptent ; V1-03 et V1-04) | `flows/relaunch_flow#a 4-day streak shows 0 after a relaunch without network` |
 | LIFE-06 | Thème, langue, audio, rappels, direction choisis → rouvrir → mêmes choix | M | 🟡 (réglages relus au build, pas une vraie relance) | `unit/settings/settings_provider#loads the saved theme on build`<br>`unit/settings/settings_provider#loads saved values on build`<br>`unit/providers/default_pair_provider#migrates a complete legacy` |
 | LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
 | LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
@@ -237,7 +237,7 @@ mesureront sur la logique cœur.
 | QUIZ-11 | Bilan → Recommencer → nouvelle session sur la même sélection | M | ✅ | `widget/screens/quiz_screen#summary actions can restart` |
 | QUIZ-12 | Bilan → Accueil → retour à l'accueil | M | ✅ | `widget/screens/quiz_screen#done goes home` |
 | QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | 🟡 (mode et sens non vérifiés) | `flows/quiz_history_flow#a session with mistakes shows its score` |
-| QUIZ-14 | Première session du jour → fin → la journée compte pour la série | E | ❌ (même raison que STRK-01 : `computeStreak` n’est pas appelé par l’app) |  |
+| QUIZ-14 | Première session du jour → fin → la journée compte pour la série | E | ✅ (série calculée sur l’appareil, hors ligne aussi, [ADR du 4 décembre](../decisions/2026-12-04-offline-streak.md)) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
 | QUIZ-15 | Journée étudiée → fin → le rappel de série du soir est annulé | M | ✅ | `widget/screens/quiz_screen#offline quiz completion keeps the streak warning off` |
 | QUIZ-16 | Chargement des cartes en échec → ouvrir → message traduit et retour possible | M | ✅ | `widget/screens/quiz_screen#a failed card read is localized` |
 | QUIZ-17 | Paysage, clavier ouvert, très grand texte → répondre → boutons accessibles | M | ✅ | `widget/screens/quiz_screen#landscape typing keeps input` |
@@ -347,10 +347,10 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| STRK-01 | Pas de série → étudier → série de 1 | E | ❌ (`computeStreak` est testé mais jamais appelé ; la série vient de la RPC `record_study_day`) |  |
-| STRK-02 | Série de N étudiée hier → étudier aujourd'hui → N+1 | E | ❌ (même raison que STRK-01) |  |
-| STRK-03 | Série de N → étudier deux fois le même jour → toujours N | E | ❌ (même raison que STRK-01) |  |
-| STRK-04 | Série de N, un jour manqué → étudier → 1 | E | ❌ (même raison que STRK-01) |  |
+| STRK-01 | Pas de série → étudier → série de 1 | E | ✅ (hors ligne ; le serveur reçoit le jour à la reconnexion, [ADR du 4 décembre](../decisions/2026-12-04-offline-streak.md)) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`unit/social/streak#no study anywhere shows 0, a first local day shows 1` |
+| STRK-02 | Série de N étudiée hier → étudier aujourd'hui → N+1 | E | ✅ (hors ligne, puis le serveur arrive au même chiffre après la synchro) | `flows/streak_flow#a streak confirmed yesterday grows by one with a session`<br>`unit/social/streak#a local day today extends the chain the server confirmed` |
+| STRK-03 | Série de N → étudier deux fois le même jour → toujours N | E | ✅ (à l’écran pour N = 1, la règle pour tout N ; le jour n’est rejoué qu’une fois) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`unit/social/streak#days the server already counted are not counted twice` |
+| STRK-04 | Série de N, un jour manqué → étudier → 1 | E | ✅ (après un jour manqué la série affichée tombe à 0, puis 1 à la session, hors ligne ; le serveur suit à la synchro) | `flows/streak_flow#after a missed day the streak is lost`<br>`unit/social/streak#after a missed day, studying today restarts at 1` |
 | STRK-05 | Session commencée avant minuit, finie après → fin → la bonne journée compte | M | 🟡 (jour capturé pour les rappels ; la série n’est pas vérifiée) | `integration/reminder_civil_day#restart uses captured day` |
 | STRK-06 | Série de N → accueil, profil, statistiques → N affiché partout | M | ❌ |  |
 | STRK-07 | Meilleure série → afficher au profil → juste | F | ❌ |  |

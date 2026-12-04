@@ -190,9 +190,10 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // Known defect (V1-03, V1-04): the streak only comes from the server
-  // profile, so a relaunch without network shows 0 instead of N. When the
-  // streak becomes local, this test must expect '4 JOURS' after the relaunch.
+  // Known defect (V1-03, V1-04): the streak is computed on the device from
+  // the server profile and the local study days, but the profile is not kept
+  // on the device, so a relaunch without network loses the 4 days the server
+  // confirmed. When the profile is kept, this test must expect '4 JOURS'.
   testWidgets('a 4-day streak shows 0 after a relaunch without network '
       '(known defect)', (tester) async {
     final today = DateTime.now().toIso8601String().substring(0, 10);

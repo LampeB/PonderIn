@@ -152,16 +152,60 @@ http.Response _json(http.Request request, Object data) => http.Response(
 /// (plus [profile]'s fields) and empty tables; any other request gets an
 /// empty answer. Without [network], every request fails as on a phone with
 /// no connection. Nothing leaves the host.
-http.Client _offlineSupabase(Map<String, Object?> profile, bool network) =>
-    MockClient((request) async {
-      if (!network) throw http.ClientException('no network', request.url);
-      if (request.url.path == '/rest/v1/profiles') {
-        return _json(request, [
-          {'id': flowUserId, 'username': 'Learner', ...profile},
-        ]);
-      }
-      return _json(request, []);
-    });
+http.Client _offlineSupabase(
+  Map<String, Object?> profile,
+  bool network, [
+  FlowServer? server,
+]) => MockClient((request) async {
+  if (!network || server?.reachable == false) {
+    throw http.ClientException('no network', request.url);
+  }
+  if (request.url.path == '/rest/v1/profiles') {
+    return _json(request, [
+      {
+        'id': flowUserId,
+        'username': 'Learner',
+        ...profile,
+        ...?server?.profile,
+      },
+    ]);
+  }
+  if (server != null && request.url.path == '/rest/v1/rpc/record_study_day') {
+    final params = jsonDecode(request.body) as Map<String, dynamic>;
+    server.recordStudyDay(params['p_study_date'] as String);
+    return http.Response('', 204, request: request);
+  }
+  return _json(request, []);
+});
+
+/// The account's server, for flows that follow what it records: its profile
+/// (the streak fields), whether the phone can reach it, and the study days
+/// replayed to it. `record_study_day` updates the profile as the server's
+/// function does for days in order (`supabase/migrations/022_study_days.sql`).
+class FlowServer {
+  FlowServer({int currentStreak = 0, String? lastStudyDate})
+    : profile = {
+        'current_streak': currentStreak,
+        'last_study_date': lastStudyDate,
+      };
+
+  final Map<String, Object?> profile;
+  bool reachable = true;
+  final studyDays = <String>[];
+
+  int get currentStreak => profile['current_streak']! as int;
+
+  void recordStudyDay(String day) {
+    studyDays.add(day);
+    final last = profile['last_study_date'] as String?;
+    if (last != null && day.compareTo(last) <= 0) return;
+    final yesterday = DateTime.parse(
+      '${day}T00:00:00Z',
+    ).subtract(const Duration(days: 1)).toIso8601String().substring(0, 10);
+    profile['current_streak'] = last == yesterday ? currentStreak + 1 : 1;
+    profile['last_study_date'] = day;
+  }
+}
 
 /// Whether the current launch's Supabase is still up: a relaunch disposes it
 /// early, and disposing twice throws.
@@ -387,7 +431,8 @@ Future<T> readFlowSnapshot<T>(
 /// SharedPreferences (e.g. saved reminder settings). [databaseFile] keeps
 /// the database on disk instead of in memory, so [relaunchFlowApp] can
 /// reopen it. [profile] adds fields to the server profile; without
-/// [network], the server cannot be reached.
+/// [network], the server cannot be reached. A [server] follows the streak
+/// and can be cut off and reached again during the flow.
 Future<FlowApp> launchFlowApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -395,6 +440,7 @@ Future<FlowApp> launchFlowApp(
   File? databaseFile,
   Map<String, Object?> profile = const {},
   bool network = true,
+  FlowServer? server,
   FlowCrashRecorder? crashRecorder,
 }) async {
   // google_fonts would fetch over the network: keep the fallback font.
@@ -436,7 +482,7 @@ Future<FlowApp> launchFlowApp(
     await sb.Supabase.initialize(
       url: 'https://offline.example.test',
       publishableKey: 'flow-test',
-      httpClient: _offlineSupabase(profile, network),
+      httpClient: _offlineSupabase(profile, network, server),
       authOptions: appAuthClientOptions.copyWith(
         autoRefreshToken: false,
         localStorage: const sb.EmptyLocalStorage(),
