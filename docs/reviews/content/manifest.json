@@ -56,6 +56,19 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u7-pilot-lessons-codex-review.md"
+    },
+    {
+      "id": "u7-ko-lessons",
+      "scope": [
+        "assets/seed/grammar/ko/rules.json: lesson_pages with fixed quick checks for particules-sujet-objet-i-ga-eul-reul, present-poli-ayo-eoyo, particules-lieu-e-eseo and negation-an (bases fr, en)"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "Institut Sejong, Sejong Korean 1 : particules 이/가 et 을/를, présent poli 아요/어요, 에 et 에서, négation 안"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u7-ko-lessons-codex-review.md"
     }
   ]
 }
