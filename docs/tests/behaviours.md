@@ -93,10 +93,10 @@ mesureront sur la logique cœur.
 | LIFE-07 | Premier lancement fait → rouvrir → les listes de départ ne sont pas recréées | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
 | LIFE-08 | Un mot de départ modifié par l'apprenant → rouvrir → la modification reste | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
 | LIFE-09 | Une liste de départ supprimée → rouvrir → elle ne revient pas | E | ✅ | `flows/relaunch_flow#starter lists are not seeded again` |
-| LIFE-10 | 3 cartes notées sur 10 → l'app est tuée → les 3 notes sont gardées (V1-08) | E | 🟡 (relecture SQLite, pas d’app tuée) | `integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
+| LIFE-10 | 3 cartes notées sur 10 → l'app est tuée → les 3 notes sont gardées (V1-08) | E | ✅ | `flows/killed_app_flow#three cards graded then the app killed`<br>`integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
 | LIFE-11 | Session interrompue → rouvrir → elle n'apparaît pas comme une session terminée | M | ❌ |  |
-| LIFE-12 | Import en cours → l'app est tuée → aucune liste à moitié créée | E | ❌ |  |
-| LIFE-13 | Suppression de liste en cours → l'app est tuée → la liste est entière ou supprimée, jamais à moitié | E | ❌ |  |
+| LIFE-12 | Import en cours → l'app est tuée → aucune liste à moitié créée | E | ✅ | `flows/killed_app_flow#an import killed midway leaves no half-created list` |
+| LIFE-13 | Suppression de liste en cours → l'app est tuée → la liste est entière ou supprimée, jamais à moitié | E | ✅ | `flows/killed_app_flow#a list deletion killed midway leaves the list whole or` |
 | LIFE-14 | Nouvelle version du contenu embarqué → lancement → les listes de départ sont complétées | M | 🟡 (réparation d’une liste abîmée ; une nouvelle version du contenu n’est pas testée) | `integration/seed_starter_lists#healing: a list whose concepts lost every variant` |
 | LIFE-15 | Nouvelle version du contenu → lancement → les mots modifiés par l'apprenant ne sont pas écrasés | E | ❌ |  |
 | LIFE-16 | Stockage plein → une écriture échoue → message, et rien de déjà enregistré n'est perdu | M | ❌ |  |
@@ -230,7 +230,7 @@ mesureront sur la logique cœur.
 | QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | 🟡 (compteurs de l’état seulement ; le retour à l’écran n’est pas vérifié) | `unit/quiz/quiz_state#distinguish planned cards from requeued` |
 | QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ❌ |  |
 | QUIZ-06 | Les deux sens → session → pas deux fois la même carte dans le même sens | M | ✅ | `unit/quiz/session_assembly#adjacent same-concept pair` |
-| QUIZ-07 | Session en cours → Quitter → les cartes déjà notées restent notées | E | ❌ |  |
+| QUIZ-07 | Session en cours → Quitter → les cartes déjà notées restent notées | E | ✅ | `flows/killed_app_flow#in the middle of a session keeps the cards already graded` |
 | QUIZ-08 | Session en cours → Quitter → pas de session terminée dans l'historique | M | ❌ |  |
 | QUIZ-09 | Fin de session → bilan → pourcentage juste | E | 🟡 (le dénominateur est relu en base, pas comparé aux cartes montrées) | `flows/quiz_history_flow#a session with mistakes shows its score` |
 | QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | 🟡 (le dénominateur est relu en base, pas comparé aux cartes montrées) | `flows/quiz_history_flow#a session with mistakes shows its score` |
