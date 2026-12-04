@@ -9,7 +9,11 @@
           "position": 0
         }
       ],
-      "example": "I buy bread."
+      "example": "I buy bread.",
+      "notes": {
+        "fr": "Passé irrégulier : bought.",
+        "ko": "불규칙 과거형입니다: bought."
+      }
     },
     "aeroport": {
       "words": [
@@ -39,7 +43,11 @@
           "position": 0
         }
       ],
-      "example": "I like coffee."
+      "example": "I like coffee.",
+      "notes": {
+        "fr": "« Like » = aimer bien ; « love » = aimer, adorer.",
+        "ko": "\"like\"는 좋아하다, \"love\"는 사랑하다, 아주 좋아하다입니다."
+      }
     },
     "aller": {
       "words": [
@@ -49,7 +57,11 @@
           "position": 0
         }
       ],
-      "example": "I go to school."
+      "example": "I go to school.",
+      "notes": {
+        "fr": "Passé irrégulier : went, gone ; « go home » sans « to ».",
+        "ko": "불규칙 과거형입니다: went, gone. \"go home\"에는 \"to\"를 쓰지 않습니다."
+      }
     },
     "ami": {
       "words": [
@@ -69,7 +81,11 @@
           "position": 0
         }
       ],
-      "example": "I'll arrive in five minutes."
+      "example": "I'll arrive in five minutes.",
+      "notes": {
+        "fr": "« Arrive in » + ville ou pays, « arrive at » + lieu précis.",
+        "ko": "도시나 나라 앞에는 \"arrive in\", 특정 장소 앞에는 \"arrive at\"을 씁니다."
+      }
     },
     "au-revoir-a-celui-qui-part": {
       "words": [
@@ -79,7 +95,11 @@
           "position": 0
         }
       ],
-      "example": "Goodbye, have a safe trip!"
+      "example": "Goodbye, have a safe trip!",
+      "notes": {
+        "fr": "L'anglais dit « goodbye » (ou « bye ») que l'on parte ou que l'on reste.",
+        "ko": "떠나는 사람에게도 남는 사람에게도 \"goodbye\"(또는 \"bye\")라고 합니다."
+      }
     },
     "au-revoir-a-celui-qui-reste": {
       "words": [
@@ -89,7 +109,11 @@
           "position": 0
         }
       ],
-      "example": "Goodbye, see you soon!"
+      "example": "Goodbye, see you soon!",
+      "notes": {
+        "fr": "L'anglais dit « goodbye » (ou « bye ») que l'on parte ou que l'on reste.",
+        "ko": "떠나는 사람에게도 남는 사람에게도 \"goodbye\"(또는 \"bye\")라고 합니다."
+      }
     },
     "aujourd-hui": {
       "words": [
@@ -109,7 +133,11 @@
           "position": 0
         }
       ],
-      "example": "I'm hungry!"
+      "example": "I'm hungry!",
+      "notes": {
+        "fr": "L'anglais utilise « be » : I'm hungry.",
+        "ko": "영어는 \"be\"를 씁니다: I'm hungry."
+      }
     },
     "boire": {
       "words": [
@@ -119,7 +147,11 @@
           "position": 0
         }
       ],
-      "example": "I am drinking coffee now."
+      "example": "I am drinking coffee now.",
+      "notes": {
+        "fr": "Passé irrégulier : drank, drunk.",
+        "ko": "불규칙 과거형입니다: drank, drunk."
+      }
     },
     "bonjour": {
       "words": [
@@ -132,7 +164,11 @@
           ]
         }
       ],
-      "example": "Hello, teacher!"
+      "example": "Hello, teacher!",
+      "notes": {
+        "fr": "« Hi » est plus familier.",
+        "ko": "\"hi\"는 더 친근한 표현입니다."
+      }
     },
     "bonne-nuit": {
       "words": [
@@ -142,7 +178,11 @@
           "position": 0
         }
       ],
-      "example": "Good night, see you tomorrow."
+      "example": "Good night, see you tomorrow.",
+      "notes": {
+        "fr": "Seulement au coucher ; le soir, en partant, on dit « have a good evening ».",
+        "ko": "잠자리에 들 때만 씁니다. 저녁에 헤어질 때는 \"have a good evening\"이라고 합니다."
+      }
     },
     "bus": {
       "words": [
@@ -182,7 +222,11 @@
           "position": 0
         }
       ],
-      "example": "How are you today?"
+      "example": "How are you today?",
+      "notes": {
+        "fr": "Réponse courante : « I'm fine, thanks ».",
+        "ko": "흔한 대답은 \"I'm fine, thanks\"입니다."
+      }
     },
     "coree": {
       "words": [
@@ -192,7 +236,11 @@
           "position": 0
         }
       ],
-      "example": "I'm going to Korea this summer."
+      "example": "I'm going to Korea this summer.",
+      "notes": {
+        "fr": "« In » s'emploie pour les pays et les villes : in Korea, in Seoul.",
+        "ko": "나라와 도시 앞에는 \"in\"을 씁니다: in Korea, in Seoul."
+      }
     },
     "d-accord-compris": {
       "words": [
@@ -206,7 +254,11 @@
           ]
         }
       ],
-      "example": "Okay, I understand."
+      "example": "Okay, I understand.",
+      "notes": {
+        "fr": "« Got it » signifie « j'ai compris ».",
+        "ko": "\"got it\"은 이해했다는 뜻입니다."
+      }
     },
     "de-rien": {
       "words": [
@@ -216,7 +268,11 @@
           "position": 0
         }
       ],
-      "example": "Thank you for your help. — You're welcome!"
+      "example": "Thank you for your help. — You're welcome!",
+      "notes": {
+        "fr": "Plus familier : « no problem ».",
+        "ko": "더 친근하게는 \"no problem\"이라고 합니다."
+      }
     },
     "delicieux": {
       "words": [
@@ -249,7 +305,11 @@
           "position": 0
         }
       ],
-      "example": "I'm getting off at the next stop."
+      "example": "I'm getting off at the next stop.",
+      "notes": {
+        "fr": "« Get off the bus » = descendre du bus ; « get on » = monter.",
+        "ko": "\"get off the bus\"는 버스에서 내리다, \"get on\"은 타다입니다."
+      }
     },
     "deux": {
       "words": [
@@ -279,7 +339,11 @@
           "position": 0
         }
       ],
-      "example": "Please give me some water."
+      "example": "Please give me some water.",
+      "notes": {
+        "fr": "« Please » se place au début ou à la fin de la phrase ; « Can I have… ? » est plus courant.",
+        "ko": "\"please\"는 문장 앞이나 끝에 둡니다. \"Can I have…?\"가 더 자주 쓰입니다."
+      }
     },
     "dormir": {
       "words": [
@@ -289,7 +353,11 @@
           "position": 0
         }
       ],
-      "example": "I am sleeping now."
+      "example": "I am sleeping now.",
+      "notes": {
+        "fr": "Passé irrégulier : slept.",
+        "ko": "불규칙 과거형입니다: slept."
+      }
     },
     "eau": {
       "words": [
@@ -299,7 +367,11 @@
           "position": 0
         }
       ],
-      "example": "Water, please."
+      "example": "Water, please.",
+      "notes": {
+        "fr": "Indénombrable : « some water », « a glass of water ».",
+        "ko": "셀 수 없는 명사입니다: \"some water\", \"a glass of water\"."
+      }
     },
     "ecole": {
       "words": [
@@ -309,7 +381,11 @@
           "position": 0
         }
       ],
-      "example": "My school is near here."
+      "example": "My school is near here.",
+      "notes": {
+        "fr": "« Go to school » sans article quand on va en cours.",
+        "ko": "수업을 받으러 갈 때는 관사 없이 \"go to school\"이라고 합니다."
+      }
     },
     "ecouter": {
       "words": [
@@ -319,7 +395,11 @@
           "position": 0
         }
       ],
-      "example": "I listen to Korean music."
+      "example": "I listen to Korean music.",
+      "notes": {
+        "fr": "Toujours « listen to » : I listen to music.",
+        "ko": "항상 \"listen to\"로 씁니다: I listen to music."
+      }
     },
     "enchante-e": {
       "words": [
@@ -332,7 +412,11 @@
           ]
         }
       ],
-      "example": "Nice to meet you, my name is Mina."
+      "example": "Nice to meet you, my name is Mina.",
+      "notes": {
+        "fr": "Se dit à la première rencontre ; on répond « nice to meet you too ».",
+        "ko": "처음 만났을 때 씁니다. 대답은 \"nice to meet you too\"입니다."
+      }
     },
     "entreprise-bureau": {
       "words": [
@@ -372,7 +456,11 @@
           "position": 0
         }
       ],
-      "example": "I study in the morning."
+      "example": "I study in the morning.",
+      "notes": {
+        "fr": "« Study » = étudier ; « learn » = apprendre.",
+        "ko": "\"study\"는 공부하다, \"learn\"은 배우다입니다."
+      }
     },
     "faire": {
       "words": [
@@ -382,7 +470,11 @@
           "position": 0
         }
       ],
-      "example": "What do you do on weekends?"
+      "example": "What do you do on weekends?",
+      "notes": {
+        "fr": "Sert aussi d'auxiliaire pour les questions et les négations : Do you…? I don't…",
+        "ko": "질문과 부정문의 조동사로도 씁니다: Do you…? I don't…"
+      }
     },
     "france": {
       "words": [
@@ -402,7 +494,11 @@
           "position": 0
         }
       ],
-      "example": "I like fruit."
+      "example": "I like fruit.",
+      "notes": {
+        "fr": "Souvent indénombrable : « I like fruit ».",
+        "ko": "보통 셀 수 없는 명사로 씁니다: \"I like fruit\"."
+      }
     },
     "gare-station": {
       "words": [
@@ -412,7 +508,11 @@
           "position": 0
         }
       ],
-      "example": "Where is the station?"
+      "example": "Where is the station?",
+      "notes": {
+        "fr": "« Station » vaut pour le train et le métro : train station, subway station.",
+        "ko": "\"station\"은 기차역과 지하철역 모두에 씁니다: train station, subway station."
+      }
     },
     "hier": {
       "words": [
@@ -452,7 +552,11 @@
           "position": 0
         }
       ],
-      "example": "I am a student."
+      "example": "I am a student.",
+      "notes": {
+        "fr": "« I » est sujet et toujours en majuscule, « me » est complément ; l'anglais n'a pas de forme humble.",
+        "ko": "\"I\"는 주어이며 항상 대문자로 쓰고, \"me\"는 목적어입니다. 영어에는 겸양 형태가 없습니다."
+      }
     },
     "journee": {
       "words": [
@@ -685,7 +789,11 @@
           "position": 0
         }
       ],
-      "example": "I read a book."
+      "example": "I read a book.",
+      "notes": {
+        "fr": "Au passé, « read » s'écrit pareil mais se prononce [rɛd].",
+        "ko": "과거형 \"read\"는 철자는 같지만 [rɛd]로 발음합니다."
+      }
     },
     "livre": {
       "words": [
@@ -715,7 +823,11 @@
           "position": 0
         }
       ],
-      "example": "I am going home now."
+      "example": "I am going home now.",
+      "notes": {
+        "fr": "« House » = le bâtiment ; « home » = chez soi : « go home », sans « to ».",
+        "ko": "\"house\"는 건물, \"home\"은 사는 곳입니다. \"go home\"에는 \"to\"를 쓰지 않습니다."
+      }
     },
     "manger": {
       "words": [
@@ -725,7 +837,11 @@
           "position": 0
         }
       ],
-      "example": "I eat bread in the morning."
+      "example": "I eat bread in the morning.",
+      "notes": {
+        "fr": "Passé irrégulier : ate, eaten.",
+        "ko": "불규칙 과거형입니다: ate, eaten."
+      }
     },
     "marcher": {
       "words": [
@@ -745,7 +861,11 @@
           "position": 0
         }
       ],
-      "example": "I drink coffee in the morning."
+      "example": "I drink coffee in the morning.",
+      "notes": {
+        "fr": "« In the morning » = le matin ; « this morning » = ce matin.",
+        "ko": "\"in the morning\"은 \"아침에\", \"this morning\"은 \"오늘 아침\"입니다."
+      }
     },
     "mauvais-au-gout": {
       "words": [
@@ -755,7 +875,11 @@
           "position": 0
         }
       ],
-      "example": "This coffee tastes bad."
+      "example": "This coffee tastes bad.",
+      "notes": {
+        "fr": "L'anglais utilise le verbe « taste » : it tastes bad.",
+        "ko": "영어는 동사 \"taste\"를 씁니다: it tastes bad."
+      }
     },
     "merci": {
       "words": [
@@ -768,7 +892,11 @@
           ]
         }
       ],
-      "example": "Thank you, teacher."
+      "example": "Thank you, teacher.",
+      "notes": {
+        "fr": "Plus familier : « thanks ».",
+        "ko": "더 친근하게는 \"thanks\"라고 합니다."
+      }
     },
     "metro": {
       "words": [
@@ -782,7 +910,11 @@
           ]
         }
       ],
-      "example": "I take the subway."
+      "example": "I take the subway.",
+      "notes": {
+        "fr": "Américain « subway », britannique « underground » (à Londres, « the Tube »).",
+        "ko": "미국 영어는 \"subway\", 영국 영어는 \"underground\"입니다(런던에서는 \"the Tube\")."
+      }
     },
     "neuf": {
       "words": [
@@ -802,7 +934,11 @@
           "position": 0
         }
       ],
-      "example": "What is your name?"
+      "example": "What is your name?",
+      "notes": {
+        "fr": "« First name » = prénom, « last name » = nom de famille.",
+        "ko": "\"first name\"은 이름, \"last name\"은 성입니다."
+      }
     },
     "non": {
       "words": [
@@ -842,7 +978,11 @@
           "position": 0
         }
       ],
-      "example": "I'd like some bread."
+      "example": "I'd like some bread.",
+      "notes": {
+        "fr": "Indénombrable : « some bread », « a piece of bread ».",
+        "ko": "셀 수 없는 명사입니다: \"some bread\", \"a piece of bread\"."
+      }
     },
     "pardon-excusez-moi": {
       "words": [
@@ -852,7 +992,11 @@
           "position": 0
         }
       ],
-      "example": "Excuse me, where is the station?"
+      "example": "Excuse me, where is the station?",
+      "notes": {
+        "fr": "« Excuse me » pour attirer l'attention, « sorry » pour s'excuser.",
+        "ko": "말을 걸 때는 \"excuse me\", 사과할 때는 \"sorry\"라고 합니다."
+      }
     },
     "paris": {
       "words": [
@@ -872,7 +1016,11 @@
           "position": 0
         }
       ],
-      "example": "What time does the bus leave?"
+      "example": "What time does the bus leave?",
+      "notes": {
+        "fr": "Passé irrégulier : left.",
+        "ko": "불규칙 과거형입니다: left."
+      }
     },
     "personne": {
       "words": [
@@ -882,7 +1030,11 @@
           "position": 0
         }
       ],
-      "example": "There are many people here."
+      "example": "There are many people here.",
+      "notes": {
+        "fr": "Au pluriel, on dit presque toujours « people » ; « persons » est rare.",
+        "ko": "복수형으로는 거의 항상 \"people\"을 씁니다. \"persons\"는 드뭅니다."
+      }
     },
     "poisson-aliment": {
       "words": [
@@ -892,7 +1044,11 @@
           "position": 0
         }
       ],
-      "example": "Is the fish fresh?"
+      "example": "Is the fish fresh?",
+      "notes": {
+        "fr": "Même mot pour l'animal et la nourriture ; le pluriel reste « fish ».",
+        "ko": "동물과 음식 모두 \"fish\"이며, 복수형도 \"fish\"입니다."
+      }
     },
     "pomme": {
       "words": [
@@ -915,7 +1071,11 @@
           ]
         }
       ],
-      "example": "I take the bus."
+      "example": "I take the bus.",
+      "notes": {
+        "fr": "« Take the bus » ; « by bus » = en bus.",
+        "ko": "\"take the bus\"라고 하고, \"by bus\"는 버스로라는 뜻입니다."
+      }
     },
     "professeur": {
       "words": [
@@ -955,7 +1115,11 @@
           "position": 0
         }
       ],
-      "example": "I eat rice."
+      "example": "I eat rice.",
+      "notes": {
+        "fr": "« Rice » = le riz, « meal » = le repas.",
+        "ko": "한국어 \"밥\"은 영어에서 \"rice\"(쌀밥)와 \"meal\"(식사)로 나뉩니다."
+      }
     },
     "rue-chemin": {
       "words": [
@@ -968,7 +1132,11 @@
           ]
         }
       ],
-      "example": "I don't know the way."
+      "example": "I don't know the way.",
+      "notes": {
+        "fr": "« Street » = la rue ; « way » = le chemin, la direction : I don't know the way.",
+        "ko": "\"street\"는 거리, \"way\"는 가는 길입니다: I don't know the way."
+      }
     },
     "se-lever": {
       "words": [
@@ -978,7 +1146,11 @@
           "position": 0
         }
       ],
-      "example": "Tomorrow I'm getting up early."
+      "example": "Tomorrow I'm getting up early.",
+      "notes": {
+        "fr": "Verbe à particule : I get up at six.",
+        "ko": "구동사입니다: I get up at six."
+      }
     },
     "seoul": {
       "words": [
@@ -1018,7 +1190,11 @@
           "position": 0
         }
       ],
-      "example": "What are you doing this evening?"
+      "example": "What are you doing this evening?",
+      "notes": {
+        "fr": "« This evening » ou « tonight » = ce soir.",
+        "ko": "\"this evening\" 또는 \"tonight\"은 \"오늘 저녁\"입니다."
+      }
     },
     "taxi": {
       "words": [
@@ -1042,7 +1218,11 @@
           ]
         }
       ],
-      "example": "My phone's battery is dead."
+      "example": "My phone's battery is dead.",
+      "notes": {
+        "fr": "Américain « cell phone », britannique « mobile (phone) ».",
+        "ko": "미국 영어는 \"cell phone\", 영국 영어는 \"mobile (phone)\"입니다."
+      }
     },
     "temps-heure-duree": {
       "words": [
@@ -1052,7 +1232,11 @@
           "position": 0
         }
       ],
-      "example": "Do you have time tomorrow?"
+      "example": "Do you have time tomorrow?",
+      "notes": {
+        "fr": "« Time » = le temps ; « hour » = une heure (durée) ; « What time is it? » = Quelle heure est-il ?",
+        "ko": "\"time\"은 시간 일반, \"hour\"는 한 시간입니다. \"What time is it?\"은 몇 시냐는 질문입니다."
+      }
     },
     "the": {
       "words": [
@@ -1112,7 +1296,11 @@
           "position": 0
         }
       ],
-      "example": "My friend comes tomorrow."
+      "example": "My friend comes tomorrow.",
+      "notes": {
+        "fr": "Passé irrégulier : came, come.",
+        "ko": "불규칙 과거형입니다: came, come."
+      }
     },
     "viande": {
       "words": [
@@ -1132,7 +1320,11 @@
           "position": 0
         }
       ],
-      "example": "I live near here."
+      "example": "I live near here.",
+      "notes": {
+        "fr": "« Live in » + ville ou pays : I live in Seoul.",
+        "ko": "도시나 나라 앞에는 \"live in\"을 씁니다: I live in Seoul."
+      }
     },
     "voir-regarder": {
       "words": [
@@ -1142,7 +1334,11 @@
           "position": 0
         }
       ],
-      "example": "I'm watching a movie tonight."
+      "example": "I'm watching a movie tonight.",
+      "notes": {
+        "fr": "« See » = voir ; « watch » = regarder (un film, la télé).",
+        "ko": "\"see\"는 보이다, \"watch\"는 영화나 TV처럼 지켜보다입니다."
+      }
     }
   }
 }
