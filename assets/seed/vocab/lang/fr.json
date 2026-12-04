@@ -9,7 +9,11 @@
           "position": 0
         }
       ],
-      "example": "Bonjour, professeur !"
+      "example": "Bonjour, professeur !",
+      "notes": {
+        "en": "Polite greeting for the whole day; \"salut\" is casual and \"bonsoir\" is used in the evening.",
+        "ko": "하루 종일 쓰는 정중한 인사입니다. 친한 사이에는 \"salut\", 저녁에는 \"bonsoir\"라고 합니다."
+      }
     },
     "au-revoir-a-celui-qui-part": {
       "words": [
@@ -19,7 +23,11 @@
           "position": 0
         }
       ],
-      "example": "Au revoir, bonne route !"
+      "example": "Au revoir, bonne route !",
+      "notes": {
+        "en": "French says \"au revoir\" whether you leave or stay; Korean uses two different phrases.",
+        "ko": "떠나는 사람에게도 남는 사람에게도 똑같이 \"au revoir\"라고 합니다."
+      }
     },
     "au-revoir-a-celui-qui-reste": {
       "words": [
@@ -29,7 +37,11 @@
           "position": 0
         }
       ],
-      "example": "Au revoir, à bientôt !"
+      "example": "Au revoir, à bientôt !",
+      "notes": {
+        "en": "French says \"au revoir\" whether you leave or stay; Korean uses two different phrases.",
+        "ko": "떠나는 사람에게도 남는 사람에게도 똑같이 \"au revoir\"라고 합니다."
+      }
     },
     "merci": {
       "words": [
@@ -39,7 +51,11 @@
           "position": 0
         }
       ],
-      "example": "Merci, professeur."
+      "example": "Merci, professeur.",
+      "notes": {
+        "en": "\"Merci beaucoup\" means thank you very much; \"non, merci\" politely declines.",
+        "ko": "\"merci beaucoup\"는 정말 감사하다는 뜻이고, \"non, merci\"는 정중한 거절입니다."
+      }
     },
     "de-rien": {
       "words": [
@@ -53,7 +69,11 @@
           ]
         }
       ],
-      "example": "Merci pour votre aide. — De rien !"
+      "example": "Merci pour votre aide. — De rien !",
+      "notes": {
+        "en": "Everyday reply to thanks; more formal: \"je vous en prie\".",
+        "ko": "감사 인사에 대한 일상적인 대답입니다. 더 격식 있게는 \"je vous en prie\"라고 합니다."
+      }
     },
     "pardon-excusez-moi": {
       "words": [
@@ -66,7 +86,11 @@
           ]
         }
       ],
-      "example": "Pardon, où est la gare ?"
+      "example": "Pardon, où est la gare ?",
+      "notes": {
+        "en": "\"Pardon\" for a small apology or to get past; \"excusez-moi\" to politely get someone's attention.",
+        "ko": "\"pardon\"은 가볍게 사과하거나 지나갈 때, \"excusez-moi\"는 정중하게 말을 걸 때 씁니다."
+      }
     },
     "donnez-moi-s-il-vous-plait": {
       "words": [
@@ -76,7 +100,11 @@
           "position": 0
         }
       ],
-      "example": "Donnez-moi de l'eau, s'il vous plaît."
+      "example": "Donnez-moi de l'eau, s'il vous plaît.",
+      "notes": {
+        "en": "A polite command in the vous form; \"je voudrais…\" (I would like…) sounds softer.",
+        "ko": "vous 형태의 정중한 명령문입니다. \"je voudrais…\"(…을 원합니다)가 더 부드럽게 들립니다."
+      }
     },
     "oui": {
       "words": [
@@ -86,7 +114,11 @@
           "position": 0
         }
       ],
-      "example": "Oui, d'accord."
+      "example": "Oui, d'accord.",
+      "notes": {
+        "en": "To contradict a negative question (\"Tu n'as pas faim ?\"), answer \"si\", not \"oui\".",
+        "ko": "부정 의문문(\"Tu n'as pas faim ?\")에 반박할 때는 \"oui\"가 아니라 \"si\"라고 대답합니다."
+      }
     },
     "non": {
       "words": [
@@ -106,7 +138,11 @@
           "position": 0
         }
       ],
-      "example": "Enchantée, je m'appelle Mina."
+      "example": "Enchantée, je m'appelle Mina.",
+      "notes": {
+        "en": "A woman writes \"enchantée\"; both forms sound the same.",
+        "ko": "여성은 \"enchantée\"로 씁니다. 발음은 같습니다."
+      }
     },
     "bonne-nuit": {
       "words": [
@@ -116,7 +152,11 @@
           "position": 0
         }
       ],
-      "example": "Bonne nuit, à demain."
+      "example": "Bonne nuit, à demain.",
+      "notes": {
+        "en": "Only when someone goes to bed; when parting in the evening, say \"bonne soirée\".",
+        "ko": "잠자리에 들 때만 씁니다. 저녁에 헤어질 때는 \"bonne soirée\"라고 합니다."
+      }
     },
     "d-accord-compris": {
       "words": [
@@ -130,7 +170,11 @@
           ]
         }
       ],
-      "example": "D'accord, j'ai compris."
+      "example": "D'accord, j'ai compris.",
+      "notes": {
+        "en": "\"D'accord\" is the everyday \"OK\"; \"compris\" means understood.",
+        "ko": "\"d'accord\"는 일상적으로 쓰는 \"좋아요, 알겠어요\"이고, \"compris\"는 이해했다는 뜻입니다."
+      }
     },
     "comment-allez-vous": {
       "words": [
@@ -140,7 +184,11 @@
           "position": 0
         }
       ],
-      "example": "Comment allez-vous aujourd'hui ?"
+      "example": "Comment allez-vous aujourd'hui ?",
+      "notes": {
+        "en": "Formal (vous form); between friends: \"ça va ?\".",
+        "ko": "vous를 쓰는 격식 있는 표현입니다. 친구 사이에는 \"ça va ?\"라고 합니다."
+      }
     },
     "je-moi-forme-humble": {
       "words": [
@@ -150,7 +198,11 @@
           "position": 0
         }
       ],
-      "example": "Je suis étudiant."
+      "example": "Je suis étudiant.",
+      "notes": {
+        "en": "\"Je\" comes before a verb (j' before a vowel); \"moi\" stands alone or after a preposition. French has no humble form.",
+        "ko": "동사 앞에는 \"je\"(모음 앞에서는 j'), 단독이나 전치사 뒤에는 \"moi\"를 씁니다. 프랑스어에는 겸양 형태가 없습니다."
+      }
     },
     "nom": {
       "words": [
@@ -163,7 +215,11 @@
           ]
         }
       ],
-      "example": "Quel est votre nom ?"
+      "example": "Quel est votre nom ?",
+      "notes": {
+        "en": "On forms, \"nom\" is the family name and \"prénom\" the first name.",
+        "ko": "서류에서 \"nom\"은 성, \"prénom\"은 이름입니다."
+      }
     },
     "ami": {
       "words": [
@@ -179,7 +235,11 @@
           ]
         }
       ],
-      "example": "Mon ami arrive demain."
+      "example": "Mon ami arrive demain.",
+      "notes": {
+        "en": "Feminine: \"amie\" (same sound). \"Copain\", \"copine\" can mean a friend, but also a boyfriend or girlfriend.",
+        "ko": "여성형은 \"amie\"이며 발음은 같습니다. \"copain\", \"copine\"은 친구를 뜻하기도 하지만 남자 친구, 여자 친구를 뜻하기도 합니다."
+      }
     },
     "professeur": {
       "words": [
@@ -196,7 +256,11 @@
           ]
         }
       ],
-      "example": "Bonjour, professeur !"
+      "example": "Bonjour, professeur !",
+      "notes": {
+        "en": "Casual: \"prof\"; a woman teacher is \"une professeure\" or \"une prof\".",
+        "ko": "구어로는 \"prof\"라고 합니다. 여성 교사는 \"une professeure\" 또는 \"une prof\"입니다."
+      }
     },
     "personne": {
       "words": [
@@ -209,7 +273,11 @@
           ]
         }
       ],
-      "example": "Il y a beaucoup de personnes ici."
+      "example": "Il y a beaucoup de personnes ici.",
+      "notes": {
+        "en": "Always feminine (\"une personne\"), even for a man; \"ne… personne\" means nobody.",
+        "ko": "남자를 가리켜도 항상 여성 명사(une personne)입니다. \"ne… personne\"는 \"아무도 … 않다\"라는 뜻입니다."
+      }
     },
     "un": {
       "words": [
@@ -219,7 +287,11 @@
           "position": 0
         }
       ],
-      "example": "Un café, s'il vous plaît."
+      "example": "Un café, s'il vous plaît.",
+      "notes": {
+        "en": "\"Un\" before a masculine noun, \"une\" before a feminine one.",
+        "ko": "남성 명사 앞에서는 \"un\", 여성 명사 앞에서는 \"une\"를 씁니다."
+      }
     },
     "deux": {
       "words": [
@@ -259,7 +331,11 @@
           "position": 0
         }
       ],
-      "example": "Nous sommes cinq."
+      "example": "Nous sommes cinq.",
+      "notes": {
+        "en": "The final q is pronounced: [sɛ̃k].",
+        "ko": "끝의 q를 발음합니다: [sɛ̃k]."
+      }
     },
     "six": {
       "words": [
@@ -269,7 +345,11 @@
           "position": 0
         }
       ],
-      "example": "Je me lève à six heures."
+      "example": "Je me lève à six heures.",
+      "notes": {
+        "en": "Alone [sis], before a consonant [si], before a vowel [siz]: six heures.",
+        "ko": "단독으로는 [sis], 자음 앞에서는 [si], 모음 앞에서는 [siz]로 발음합니다: six heures."
+      }
     },
     "sept": {
       "words": [
@@ -279,7 +359,11 @@
           "position": 0
         }
       ],
-      "example": "Le dîner est à sept heures."
+      "example": "Le dîner est à sept heures.",
+      "notes": {
+        "en": "The p is silent: [sɛt].",
+        "ko": "p는 발음하지 않습니다: [sɛt]."
+      }
     },
     "huit": {
       "words": [
@@ -289,7 +373,11 @@
           "position": 0
         }
       ],
-      "example": "Je travaille huit heures par jour."
+      "example": "Je travaille huit heures par jour.",
+      "notes": {
+        "en": "Alone the t is pronounced [ɥit]; before a consonant it often drops: huit jours [ɥi ʒuʁ].",
+        "ko": "단독으로는 t를 발음하고 [ɥit], 자음 앞에서는 흔히 생략합니다: huit jours [ɥi ʒuʁ]."
+      }
     },
     "neuf": {
       "words": [
@@ -299,7 +387,11 @@
           "position": 0
         }
       ],
-      "example": "Le magasin ouvre à neuf heures."
+      "example": "Le magasin ouvre à neuf heures.",
+      "notes": {
+        "en": "Before \"heures\" and \"ans\", the f sounds like v: neuf heures [nœvœʁ].",
+        "ko": "\"heures\"와 \"ans\" 앞에서는 f가 v로 소리 납니다: neuf heures [nœvœʁ]."
+      }
     },
     "dix": {
       "words": [
@@ -309,7 +401,11 @@
           "position": 0
         }
       ],
-      "example": "Le train part à dix heures."
+      "example": "Le train part à dix heures.",
+      "notes": {
+        "en": "Like six: [dis] alone, [di] before a consonant, [diz] before a vowel.",
+        "ko": "six와 같습니다: 단독으로는 [dis], 자음 앞에서는 [di], 모음 앞에서는 [diz]."
+      }
     },
     "aujourd-hui": {
       "words": [
@@ -362,7 +458,11 @@
           ]
         }
       ],
-      "example": "Vous avez le temps demain ?"
+      "example": "Vous avez le temps demain ?",
+      "notes": {
+        "en": "\"Le temps\" is time in general (and also the weather); \"une heure\" is an hour or the time on the clock.",
+        "ko": "\"le temps\"는 시간 일반이며 날씨라는 뜻도 있습니다. \"une heure\"는 한 시간 또는 시각입니다."
+      }
     },
     "matin": {
       "words": [
@@ -378,7 +478,11 @@
           ]
         }
       ],
-      "example": "Je bois du café le matin."
+      "example": "Je bois du café le matin.",
+      "notes": {
+        "en": "\"Le matin\" means in the morning (as a habit); \"ce matin\" means this morning.",
+        "ko": "\"le matin\"은 \"아침마다\", \"ce matin\"은 \"오늘 아침\"이라는 뜻입니다."
+      }
     },
     "soir": {
       "words": [
@@ -394,7 +498,11 @@
           ]
         }
       ],
-      "example": "Qu'est-ce que vous faites ce soir ?"
+      "example": "Qu'est-ce que vous faites ce soir ?",
+      "notes": {
+        "en": "\"Ce soir\" means tonight; \"bonsoir\" means good evening.",
+        "ko": "\"ce soir\"는 \"오늘 저녁\", \"bonsoir\"는 저녁 인사입니다."
+      }
     },
     "journee": {
       "words": [
@@ -410,7 +518,11 @@
           ]
         }
       ],
-      "example": "Bonne journée !"
+      "example": "Bonne journée !",
+      "notes": {
+        "en": "\"Journée\" is the day as a span of time; \"jour\" counts days: trois jours.",
+        "ko": "\"journée\"는 하루 동안이라는 시간의 길이, \"jour\"는 날을 셀 때 씁니다: trois jours."
+      }
     },
     "riz-repas": {
       "words": [
@@ -423,7 +535,11 @@
           ]
         }
       ],
-      "example": "Je mange du riz."
+      "example": "Je mange du riz.",
+      "notes": {
+        "en": "French has two words here: \"le riz\" is rice, \"le repas\" is a meal.",
+        "ko": "한국어 \"밥\"은 프랑스어에서 \"riz\"(쌀밥)와 \"repas\"(식사) 두 단어로 나뉩니다."
+      }
     },
     "eau": {
       "words": [
@@ -436,7 +552,11 @@
           ]
         }
       ],
-      "example": "De l'eau, s'il vous plaît."
+      "example": "De l'eau, s'il vous plaît.",
+      "notes": {
+        "en": "Feminine: l'eau; \"some water\" is \"de l'eau\".",
+        "ko": "여성 명사입니다: l'eau. \"물 좀\"은 \"de l'eau\"라고 합니다."
+      }
     },
     "kimchi": {
       "words": [
@@ -462,7 +582,11 @@
           ]
         }
       ],
-      "example": "Je ne mange pas de viande."
+      "example": "Je ne mange pas de viande.",
+      "notes": {
+        "en": "After \"ne… pas\", \"de la viande\" becomes \"de viande\": je ne mange pas de viande.",
+        "ko": "\"ne… pas\" 뒤에서는 \"de la viande\"가 \"de viande\"가 됩니다: je ne mange pas de viande."
+      }
     },
     "fruit": {
       "words": [
@@ -514,7 +638,11 @@
           ]
         }
       ],
-      "example": "Un café, s'il vous plaît."
+      "example": "Un café, s'il vous plaît.",
+      "notes": {
+        "en": "\"Un café\" is also the place, a café.",
+        "ko": "\"un café\"는 카페라는 장소도 뜻합니다."
+      }
     },
     "lait": {
       "words": [
@@ -540,7 +668,11 @@
           ]
         }
       ],
-      "example": "Je voudrais du pain."
+      "example": "Je voudrais du pain.",
+      "notes": {
+        "en": "For an unspecified amount, French uses du, de la, des: du pain, de la viande.",
+        "ko": "양을 정하지 않을 때는 du, de la, des를 씁니다: du pain, de la viande."
+      }
     },
     "poisson-aliment": {
       "words": [
@@ -553,7 +685,11 @@
           ]
         }
       ],
-      "example": "Le poisson est frais ?"
+      "example": "Le poisson est frais ?",
+      "notes": {
+        "en": "Same word for the animal and the food; with one s, \"poison\" means poison.",
+        "ko": "동물과 음식 모두 \"poisson\"입니다. s가 하나인 \"poison\"은 \"독\"이라는 뜻입니다."
+      }
     },
     "legume": {
       "words": [
@@ -576,7 +712,11 @@
           "position": 0
         }
       ],
-      "example": "Je mange du pain le matin."
+      "example": "Je mange du pain le matin.",
+      "notes": {
+        "en": "\"Nous mangeons\" keeps the e so the g stays soft.",
+        "ko": "\"nous mangeons\"처럼 g 뒤에 e를 남겨 [ʒ] 소리를 유지합니다."
+      }
     },
     "boire": {
       "words": [
@@ -586,7 +726,11 @@
           "position": 0
         }
       ],
-      "example": "Je bois un café maintenant."
+      "example": "Je bois un café maintenant.",
+      "notes": {
+        "en": "Irregular: je bois, nous buvons, ils boivent.",
+        "ko": "불규칙 동사입니다: je bois, nous buvons, ils boivent."
+      }
     },
     "delicieux": {
       "words": [
@@ -596,7 +740,11 @@
           "position": 0
         }
       ],
-      "example": "C'est délicieux !"
+      "example": "C'est délicieux !",
+      "notes": {
+        "en": "Feminine: \"délicieuse\"; in daily speech \"c'est bon !\" is more common.",
+        "ko": "여성형은 \"délicieuse\"입니다. 일상에서는 \"c'est bon !\"이 더 자주 쓰입니다."
+      }
     },
     "mauvais-au-gout": {
       "words": [
@@ -610,7 +758,11 @@
           ]
         }
       ],
-      "example": "Ce café est mauvais."
+      "example": "Ce café est mauvais.",
+      "notes": {
+        "en": "Spoken French often says \"c'est pas bon\".",
+        "ko": "구어에서는 \"c'est pas bon\"이라고 자주 말합니다."
+      }
     },
     "avoir-faim": {
       "words": [
@@ -620,7 +772,11 @@
           "position": 0
         }
       ],
-      "example": "J'ai faim !"
+      "example": "J'ai faim !",
+      "notes": {
+        "en": "French uses avoir (to have), not être (to be): j'ai faim.",
+        "ko": "être가 아니라 avoir를 씁니다: j'ai faim."
+      }
     },
     "restaurant": {
       "words": [
@@ -646,7 +802,11 @@
           ]
         }
       ],
-      "example": "Je rentre à la maison maintenant."
+      "example": "Je rentre à la maison maintenant.",
+      "notes": {
+        "en": "\"At home\" is \"à la maison\" or \"chez moi\".",
+        "ko": "\"집에\"는 \"à la maison\" 또는 \"chez moi\"라고 합니다."
+      }
     },
     "ecole": {
       "words": [
@@ -659,7 +819,11 @@
           ]
         }
       ],
-      "example": "Mon école est près d'ici."
+      "example": "Mon école est près d'ici.",
+      "notes": {
+        "en": "\"École\" means school; primary school is \"école primaire\" and university is \"l'université\".",
+        "ko": "\"école\"은 학교라는 뜻입니다. 초등학교는 \"école primaire\", 대학교는 \"université\"라고 합니다."
+      }
     },
     "entreprise-bureau": {
       "words": [
@@ -675,7 +839,11 @@
           ]
         }
       ],
-      "example": "Je vais au bureau en bus."
+      "example": "Je vais au bureau en bus.",
+      "notes": {
+        "en": "\"Bureau\" means both the office and a desk.",
+        "ko": "\"bureau\"는 사무실과 책상을 모두 뜻합니다."
+      }
     },
     "dormir": {
       "words": [
@@ -685,7 +853,11 @@
           "position": 0
         }
       ],
-      "example": "Je dors maintenant."
+      "example": "Je dors maintenant.",
+      "notes": {
+        "en": "Irregular: je dors, nous dormons.",
+        "ko": "불규칙 동사입니다: je dors, nous dormons."
+      }
     },
     "se-lever": {
       "words": [
@@ -695,7 +867,11 @@
           "position": 0
         }
       ],
-      "example": "Demain, je me lève tôt."
+      "example": "Demain, je me lève tôt.",
+      "notes": {
+        "en": "Reflexive: je me lève (with è), nous nous levons.",
+        "ko": "대명동사입니다: je me lève(è), nous nous levons."
+      }
     },
     "aller": {
       "words": [
@@ -705,7 +881,11 @@
           "position": 0
         }
       ],
-      "example": "Je vais à l'école."
+      "example": "Je vais à l'école.",
+      "notes": {
+        "en": "Irregular: je vais, tu vas, il va, nous allons, ils vont.",
+        "ko": "불규칙 동사입니다: je vais, tu vas, il va, nous allons, ils vont."
+      }
     },
     "venir": {
       "words": [
@@ -715,7 +895,11 @@
           "position": 0
         }
       ],
-      "example": "Mon ami vient demain."
+      "example": "Mon ami vient demain.",
+      "notes": {
+        "en": "Irregular: je viens, nous venons, ils viennent; \"venir de\" means to come from.",
+        "ko": "불규칙 동사입니다: je viens, nous venons, ils viennent. \"venir de\"는 \"…에서 오다\"입니다."
+      }
     },
     "voir-regarder": {
       "words": [
@@ -725,7 +909,11 @@
           "position": 0
         }
       ],
-      "example": "Je regarde un film ce soir."
+      "example": "Je regarde un film ce soir.",
+      "notes": {
+        "en": "\"Voir\" is to see; \"regarder\" is to watch or look at on purpose.",
+        "ko": "\"voir\"는 그냥 보다, \"regarder\"는 의도적으로 보다, 시청하다입니다."
+      }
     },
     "faire": {
       "words": [
@@ -735,7 +923,11 @@
           "position": 0
         }
       ],
-      "example": "Qu'est-ce que vous faites le week-end ?"
+      "example": "Qu'est-ce que vous faites le week-end ?",
+      "notes": {
+        "en": "Irregular: je fais, nous faisons, vous faites, ils font.",
+        "ko": "불규칙 동사입니다: je fais, nous faisons, vous faites, ils font."
+      }
     },
     "etudier": {
       "words": [
@@ -745,7 +937,11 @@
           "position": 0
         }
       ],
-      "example": "J'étudie le matin."
+      "example": "J'étudie le matin.",
+      "notes": {
+        "en": "\"Étudier\" is to study (school, books); \"apprendre\" is to learn.",
+        "ko": "\"étudier\"는 공부하다, \"apprendre\"는 배우다입니다."
+      }
     },
     "travailler": {
       "words": [
@@ -765,7 +961,11 @@
           "position": 0
         }
       ],
-      "example": "Je lis un livre."
+      "example": "Je lis un livre.",
+      "notes": {
+        "en": "Irregular: je lis, nous lisons.",
+        "ko": "불규칙 동사입니다: je lis, nous lisons."
+      }
     },
     "acheter": {
       "words": [
@@ -775,7 +975,11 @@
           "position": 0
         }
       ],
-      "example": "J'achète du pain."
+      "example": "J'achète du pain.",
+      "notes": {
+        "en": "J'achète, tu achètes, il achète (with è), but nous achetons.",
+        "ko": "j'achète, tu achètes, il achète처럼 è가 되지만 nous achetons는 그대로입니다."
+      }
     },
     "ecouter": {
       "words": [
@@ -785,7 +989,11 @@
           "position": 0
         }
       ],
-      "example": "J'écoute de la musique coréenne."
+      "example": "J'écoute de la musique coréenne.",
+      "notes": {
+        "en": "\"Écouter\" is to listen on purpose; \"entendre\" is to hear.",
+        "ko": "\"écouter\"는 일부러 듣다, \"entendre\"는 들리다입니다."
+      }
     },
     "aimer-apprecier": {
       "words": [
@@ -795,7 +1003,11 @@
           "position": 0
         }
       ],
-      "example": "J'aime le café."
+      "example": "J'aime le café.",
+      "notes": {
+        "en": "With a person, \"aimer\" means to love; \"aimer bien\" means to like.",
+        "ko": "사람에게 \"aimer\"를 쓰면 사랑한다는 뜻입니다. \"aimer bien\"은 좋아하다입니다."
+      }
     },
     "vivre-habiter": {
       "words": [
@@ -805,7 +1017,11 @@
           "position": 0
         }
       ],
-      "example": "J'habite près d'ici."
+      "example": "J'habite près d'ici.",
+      "notes": {
+        "en": "\"Habiter\" is for where you live: j'habite à Paris.",
+        "ko": "사는 곳을 말할 때는 \"habiter\"를 씁니다: j'habite à Paris."
+      }
     },
     "livre": {
       "words": [
@@ -818,7 +1034,11 @@
           ]
         }
       ],
-      "example": "Ce livre est intéressant."
+      "example": "Ce livre est intéressant.",
+      "notes": {
+        "en": "Masculine: un livre; \"une livre\" is a pound.",
+        "ko": "남성 명사입니다: un livre. \"une livre\"는 파운드라는 뜻입니다."
+      }
     },
     "telephone-portable": {
       "words": [
@@ -835,7 +1055,11 @@
           ]
         }
       ],
-      "example": "Mon téléphone n'a plus de batterie."
+      "example": "Mon téléphone n'a plus de batterie.",
+      "notes": {
+        "en": "Often just \"un portable\".",
+        "ko": "흔히 \"un portable\"이라고만 합니다."
+      }
     },
     "etudiant": {
       "words": [
@@ -851,7 +1075,11 @@
           ]
         }
       ],
-      "example": "Je suis étudiant."
+      "example": "Je suis étudiant.",
+      "notes": {
+        "en": "Feminine: \"étudiante\"; a school pupil is \"un élève\".",
+        "ko": "여성형은 \"étudiante\"입니다. 초중고 학생은 \"un élève\"라고 합니다."
+      }
     },
     "etre-occupe": {
       "words": [
@@ -864,7 +1092,11 @@
           ]
         }
       ],
-      "example": "Je suis occupé aujourd'hui."
+      "example": "Je suis occupé aujourd'hui.",
+      "notes": {
+        "en": "A woman says \"je suis occupée\".",
+        "ko": "여성은 \"je suis occupée\"라고 합니다."
+      }
     },
     "metro": {
       "words": [
@@ -929,7 +1161,11 @@
           ]
         }
       ],
-      "example": "Je ne connais pas le chemin."
+      "example": "Je ne connais pas le chemin.",
+      "notes": {
+        "en": "\"Rue\" is a street in town; \"chemin\" is the way or a path.",
+        "ko": "\"rue\"는 시내의 거리, \"chemin\"은 가는 길이나 오솔길입니다."
+      }
     },
     "gare-station": {
       "words": [
@@ -942,7 +1178,11 @@
           ]
         }
       ],
-      "example": "Où est la gare ?"
+      "example": "Où est la gare ?",
+      "notes": {
+        "en": "\"Gare\" for trains, \"station\" for the subway.",
+        "ko": "기차역은 \"gare\", 지하철역은 \"station\"입니다."
+      }
     },
     "aeroport": {
       "words": [
@@ -965,7 +1205,11 @@
           "position": 0
         }
       ],
-      "example": "Je vais en Corée cet été."
+      "example": "Je vais en Corée cet été.",
+      "notes": {
+        "en": "Feminine countries take \"en\": en Corée, en France.",
+        "ko": "여성 국가명 앞에는 \"en\"을 씁니다: en Corée, en France."
+      }
     },
     "france": {
       "words": [
@@ -975,7 +1219,11 @@
           "position": 0
         }
       ],
-      "example": "Je viens de France."
+      "example": "Je viens de France.",
+      "notes": {
+        "en": "Feminine countries take \"en\": en France, en Corée.",
+        "ko": "여성 국가명 앞에는 \"en\"을 씁니다: en France, en Corée."
+      }
     },
     "seoul": {
       "words": [
@@ -985,7 +1233,11 @@
           "position": 0
         }
       ],
-      "example": "Séoul est une grande ville."
+      "example": "Séoul est une grande ville.",
+      "notes": {
+        "en": "Cities take \"à\": à Séoul, à Paris.",
+        "ko": "도시 이름 앞에는 \"à\"를 씁니다: à Séoul, à Paris."
+      }
     },
     "paris": {
       "words": [
@@ -995,7 +1247,11 @@
           "position": 0
         }
       ],
-      "example": "Vous connaissez Paris ?"
+      "example": "Vous connaissez Paris ?",
+      "notes": {
+        "en": "Cities take \"à\": à Paris, à Séoul.",
+        "ko": "도시 이름 앞에는 \"à\"를 씁니다: à Paris, à Séoul."
+      }
     },
     "ici": {
       "words": [
@@ -1015,7 +1271,11 @@
           "position": 0
         }
       ],
-      "example": "Les toilettes sont là-bas."
+      "example": "Les toilettes sont là-bas.",
+      "notes": {
+        "en": "\"Là-bas\" means over there. \"Là\" normally means there, but in speech it often means here: je suis là.",
+        "ko": "\"là-bas\"는 저기입니다. \"là\"는 보통 거기를 뜻하지만, 구어에서는 여기를 뜻할 때가 많습니다: je suis là."
+      }
     },
     "ou": {
       "words": [
@@ -1025,7 +1285,11 @@
           "position": 0
         }
       ],
-      "example": "Où est le métro ?"
+      "example": "Où est le métro ?",
+      "notes": {
+        "en": "The accent tells \"où\" (where) from \"ou\" (or).",
+        "ko": "악센트 기호로 \"où\"(어디)와 \"ou\"(또는)를 구별합니다."
+      }
     },
     "marcher": {
       "words": [
@@ -1035,7 +1299,11 @@
           "position": 0
         }
       ],
-      "example": "J'aime marcher en ville."
+      "example": "J'aime marcher en ville.",
+      "notes": {
+        "en": "Also means \"to work\" for a device: ça marche.",
+        "ko": "기계가 \"작동하다\"라는 뜻도 있습니다: ça marche."
+      }
     },
     "prendre-un-transport": {
       "words": [
@@ -1045,7 +1313,11 @@
           "position": 0
         }
       ],
-      "example": "Je prends le bus."
+      "example": "Je prends le bus.",
+      "notes": {
+        "en": "\"Prendre le bus, le métro, le train\"; \"en bus\" means by bus. Irregular: je prends, nous prenons.",
+        "ko": "\"prendre le bus, le métro, le train\"이라고 합니다. \"en bus\"는 버스로라는 뜻입니다. 불규칙 동사: je prends, nous prenons."
+      }
     },
     "descendre-d-un-transport": {
       "words": [
@@ -1055,7 +1327,11 @@
           "position": 0
         }
       ],
-      "example": "Je descends au prochain arrêt."
+      "example": "Je descends au prochain arrêt.",
+      "notes": {
+        "en": "\"Descendre du bus\" is to get off the bus; it also means to go down.",
+        "ko": "\"descendre du bus\"는 버스에서 내리다입니다. 내려가다라는 뜻도 있습니다."
+      }
     },
     "arriver": {
       "words": [
@@ -1065,7 +1341,11 @@
           "position": 0
         }
       ],
-      "example": "J'arrive dans cinq minutes."
+      "example": "J'arrive dans cinq minutes.",
+      "notes": {
+        "en": "Compound past with être: je suis arrivé(e).",
+        "ko": "복합 과거에서 être를 씁니다: je suis arrivé(e)."
+      }
     },
     "partir": {
       "words": [
@@ -1075,7 +1355,11 @@
           "position": 0
         }
       ],
-      "example": "Le bus part à quelle heure ?"
+      "example": "Le bus part à quelle heure ?",
+      "notes": {
+        "en": "Irregular: je pars, nous partons; compound past with être.",
+        "ko": "불규칙 동사입니다: je pars, nous partons. 복합 과거에서 être를 씁니다."
+      }
     },
     "aider": {
       "words": [
@@ -1085,7 +1369,11 @@
           "position": 0
         }
       ],
-      "example": "Vous pouvez m'aider ?"
+      "example": "Vous pouvez m'aider ?",
+      "notes": {
+        "en": "Takes a direct object: aider quelqu'un, vous pouvez m'aider ?",
+        "ko": "직접 목적어를 씁니다: aider quelqu'un, vous pouvez m'aider ?"
+      }
     },
     "ko-particule-de-theme-apres-consonne": {
       "words": [
