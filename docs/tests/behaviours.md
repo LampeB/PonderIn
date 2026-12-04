@@ -152,9 +152,9 @@ mesureront sur la logique cœur.
 | LIST-05 | Nom déjà utilisé → créer → deux listes distinctes | F | ❌ |  |
 | LIST-06 | Création en échec → créer → message traduit, rien créé | M | ✅ | `widget/screens/lists_screen#a failed creation keeps the dialog open` |
 | LIST-07 | Une liste → Renommer → nouveau nom partout | M | ✅ | `widget/screens/lists_screen#renaming a list through the tile menu` |
-| LIST-08 | Une liste → Supprimer puis Annuler → rien supprimé | E | ❌ |  |
+| LIST-08 | Une liste → Supprimer puis Annuler → rien supprimé | E | ✅ | `flows/list_delete_flow#cancelling a list deletion keeps everything` |
 | LIST-09 | Une liste → Supprimer et confirmer → elle disparaît | E | ✅ | `widget/screens/lists_screen#deleting a list confirms first` |
-| LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ❌ (aucun test ne supprime une liste puis relit les autres) | |
+| LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ✅ | `flows/list_delete_flow#leaves the other lists and their progress intact` |
 | LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ❌ |  |
 | LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/list_stats#deleting a list removes its words from mastery` |
 | LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → seulement la paire courante | E | 🟡 (écran Mes listes non vérifié) | `integration/smart_lists#opposite ordered language pairs do not share` |
@@ -173,7 +173,7 @@ mesureront sur la logique cœur.
 | WORD-05 | Un mot → Modifier et enregistrer → la nouvelle forme s'affiche | E | ✅ | `widget/screens/list_detail_screen#editing a word updates the tile` |
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |
-| WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | ❌ (règle de Thomas, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md), lecture à confirmer ; test à écrire avec la correction) |  |
+| WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | ❌ (règle de Thomas, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md), un mot modifié compte comme supprimé puis ajouté et repart de zéro ; test à écrire avec la correction) |  |
 | WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
@@ -225,7 +225,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | QUIZ-01 | Une carte → la noter → sa planification FSRS est enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer`<br>`integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
-| QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ❌ (aucun test ne touche deux fois la note) |  |
+| QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ✅ | `flows/double_tap_flow#a grade tapped twice on a flashcard records one grade only`<br>`flows/double_tap_flow#tapped twice in a typed session`<br>`integration/quiz_session_history#a flashcard graded twice records one review event` |
 | QUIZ-03 | Carte notée → afficher → « Prochaine révision … » correspond à la date enregistrée | M | ✅ | `widget/screens/quiz_screen#vocabulary verdict shows the interval returned by the saved rating` |
 | QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | 🟡 (compteurs de l’état seulement ; le retour à l’écran n’est pas vérifié) | `unit/quiz/quiz_state#distinguish planned cards from requeued` |
 | QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ❌ |  |

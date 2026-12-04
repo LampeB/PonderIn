@@ -49,6 +49,17 @@ Thomas y a répondu le 4 décembre 2026 :
    apprenant révise à 23 h 30 puis à 0 h 01 et enchaîne deux jours est
    accepté.
 
+## Précision de Thomas du 4 décembre 2026
+
+Thomas a tranché le même jour les deux lectures du point 2 :
+
+> un mot modifié faut le considéré comme un mot supprimé puis l'ajout d'un
+> nouveau mot, donc on oublie l'ancien et on repart de zéro sur le nouveau
+
+Un mot modifié compte donc comme un mot supprimé puis un nouveau mot
+ajouté : la progression de l'ancienne forme est retirée et la nouvelle forme
+repart de zéro. La correction de WORD-08 suit cette lecture.
+
 ## Conséquences
 
 - V1-09 doit garder la tolérance du « = » et du « ' » oubliés, et la

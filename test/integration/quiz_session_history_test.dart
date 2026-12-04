@@ -573,4 +573,74 @@ void main() {
       expect(auth.attempts, isEmpty);
     },
   );
+
+  test('a flashcard graded twice records one review event and one '
+      'rating', () async {
+    SharedPreferences.setMockInitialValues({});
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final remote = FakeRemote();
+    final repository = VocabularyRepositoryImpl(
+      db.vocabularyListDao,
+      db.conceptDao,
+      remote,
+      'u',
+      db,
+    );
+    final list = (await repository.createList(name: 'Animaux')).valueOrNull!;
+    await repository.addConceptWithVariants(
+      listId: list.id,
+      wordA: 'chat',
+      wordB: '고양이',
+    );
+    final user = AppUser(
+      id: 'u',
+      email: 'u@example.com',
+      username: 'learner',
+      createdAt: _now,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        vocabularyRemoteProvider.overrideWithValue(remote),
+        currentUserProvider.overrideWithValue(user),
+        audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
+        authRepositoryProvider.overrideWithValue(
+          _FakeAuthRepo()..currentUser = user,
+        ),
+        authStateProvider.overrideWith(_FakeAuthNotifier.new),
+        notificationServiceProvider.overrideWithValue(_FakeNotifService()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final session = container.listen(_quiz, (_, _) {});
+    final quiz = container.read(_quiz.notifier);
+    await quiz.loadCards(
+      QuizArgs(
+        listId: list.id,
+        mode: QuizMode.flashcard,
+        direction: QuizDirectionChoice.frToKo,
+        cardLimit: 1,
+      ),
+    );
+    quiz.flipCard();
+    // QUIZ-02 at the quiz itself, whatever the screen does: the second
+    // grade of the same card, even a different one, is ignored.
+    quiz.gradeFlashcard(FsrsRating.good);
+    quiz.gradeFlashcard(FsrsRating.again);
+    expect(session.read().answerState, QuizAnswerState.correct);
+    quiz.advance();
+    expect(session.read().isComplete, isTrue);
+
+    for (var i = 0; i < 50; i++) {
+      final rows = await db.select(db.variantProgressTable).get();
+      if (rows.isNotEmpty && rows.single.reps > 0) break;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final events = await db.select(db.reviewEventsTable).get();
+    expect(events.map((event) => event.rating), ['good']);
+    final rows = await db.select(db.variantProgressTable).get();
+    expect(rows.single.reps, 1);
+  });
 }
