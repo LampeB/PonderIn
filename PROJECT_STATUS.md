@@ -131,6 +131,11 @@ de contenu avant bêta pédagogique.
   signalé ; la généralisation des plongées reste à terminer.
 - Migrer les écrans non inclus : bibliothèque globale, leçons, voix/écrire,
   profil, réglages, shell/navigation, social et paiement.
+- Sur un écran de téléphone, le bouton « Nouvelle liste » couvre le milieu de
+  la dernière carte de l'onglet Listes (marge basse trop courte), et une liste
+  créée peut y finir (tri à la seconde sans second critère) ; trouvé par
+  le parcours `word_change_flow_test` le 4 décembre, à corriger dans une PR qui
+  touche `lib/`.
 
 ### Validation avant bêta
 
@@ -182,15 +187,19 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-42 vérifiés, 65 partiels, 3 défauts connus enregistrés, **32 sans test**, 2
+46 vérifiés, 63 partiels, 4 défauts connus enregistrés, **29 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 32. Une session mains libres va
+chaque preuve en CI et refuse toute hausse des 29. Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
 écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
 (même fichier de base, mêmes préférences) garde listes, mots, sessions, dates
 de révision, listes de départ modifiées ou supprimées et langue ; sans réseau,
-la série affichée tombe à 0 (défaut enregistré, V1-03 et V1-04). Chaque version de la base présente dans `main` (1, 2, 10 à 15) est testée en
+la série affichée tombe à 0 (défaut enregistré, V1-03 et V1-04). Un mot
+modifié montre sa nouvelle forme à la session suivante et son ancienne forme est
+refusée ; un mot supprimé quitte les révisions et le compte de l'accueil. Un
+mot collé en forme décomposée est gardé tel quel et le même mot tapé
+normalement est refusé au quiz (défaut enregistré). Chaque version de la base présente dans `main` (1, 2, 10 à 15) est testée en
 mise à jour avec les données de l'apprenant ; une mise à jour arrêtée au milieu
 laisse désormais l'ancienne base intacte (transaction, 3 décembre). Les règles de série
 (`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
