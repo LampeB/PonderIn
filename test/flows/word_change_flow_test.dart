@@ -14,7 +14,7 @@ void main() {
   testWidgets('words typed with Hangul, accents and apostrophes are saved and '
       'shown exactly as typed', (tester) async {
     final app = await launchFlowApp(tester);
-    await _openNewList(tester, 'Écritures');
+    await openNewFlowList(tester, 'Écritures');
 
     // Precomposed (NFC) text, as phone keyboards type it, including both
     // the straight and the typographic apostrophe.
@@ -24,7 +24,7 @@ void main() {
       ('œuf, Noël, garçon', '달걀, 크리스마스, 소년'),
     ];
     for (final (french, korean) in pairs) {
-      await _addWord(tester, french, korean);
+      await addFlowWord(tester, french, korean);
     }
 
     final words = await _liveWords(app, 'Écritures');
@@ -40,10 +40,10 @@ void main() {
   testWidgets('a word pasted in decomposed form is kept so and refuses the '
       'same word typed composed (known defect)', (tester) async {
     final app = await launchFlowApp(tester);
-    await _openNewList(tester, 'Collé');
+    await openNewFlowList(tester, 'Collé');
     // "été" as some sources paste it: each e followed by a combining accent.
     const pasted = 'e\u0301te\u0301';
-    await _addWord(tester, pasted, '여름');
+    await addFlowWord(tester, pasted, '여름');
     expect((await _liveWords(app, 'Collé')).keys, contains(pasted));
     await _startTyping(tester, QuizDirectionChoice.koToFr);
     final asked = <String>[];
@@ -55,9 +55,9 @@ void main() {
   testWidgets('a rewritten word shows its new form in the next session and '
       'its old form is no longer accepted', (tester) async {
     final app = await launchFlowApp(tester);
-    await _openNewList(tester, 'Au marché');
-    await _addWord(tester, 'pomme', '사과');
-    await _addWord(tester, 'poire', '배');
+    await openNewFlowList(tester, 'Au marché');
+    await addFlowWord(tester, 'pomme', '사과');
+    await addFlowWord(tester, 'poire', '배');
     await _studyOnce(tester);
 
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
@@ -108,9 +108,9 @@ void main() {
   testWidgets('a deleted word leaves the next session and the home count of '
       'cards to review', (tester) async {
     final app = await launchFlowApp(tester);
-    await _openNewList(tester, 'Au marché');
-    await _addWord(tester, 'pomme', '사과');
-    await _addWord(tester, 'poire', '배');
+    await openNewFlowList(tester, 'Au marché');
+    await addFlowWord(tester, 'pomme', '사과');
+    await addFlowWord(tester, 'poire', '배');
     await _studyOnce(tester);
 
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
@@ -153,55 +153,6 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
     await closeFlowApp(tester);
   });
-}
-
-/// Creates a list from the lists tab and opens it.
-Future<void> _openNewList(WidgetTester tester, String name) async {
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-  await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
-  await tester.enterText(byFlowKey(WidgetKeys.listNameField), name);
-  await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
-  // The dialog's field holds the name too: wait for it to close.
-  for (var i = 0; i < 50; i++) {
-    if (byFlowKey(WidgetKeys.listNameField).evaluate().isEmpty) break;
-    await settleFlow(tester);
-  }
-  expect(byFlowKey(WidgetKeys.listNameField), findsNothing);
-  await pumpUntilFound(tester, find.text(name));
-  await _tapUncovered(tester, find.text(name));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-}
-
-/// Taps the first point of [target] that is not under another widget, as a
-/// finger would. Lists sort by last change and seeded lists can tie, so the
-/// new list can land last, where the "new list" button covers its middle.
-Future<void> _tapUncovered(WidgetTester tester, Finder target) async {
-  await tester.ensureVisible(target);
-  await settleFlow(tester);
-  final box = tester.renderObject(target);
-  final rect = tester.getRect(target);
-  for (var y = rect.top + 1; y < rect.bottom; y += 2) {
-    for (var x = rect.left + 1; x < rect.right; x += 4) {
-      final hits = tester.hitTestOnBinding(Offset(x, y));
-      if (hits.path.any((entry) => identical(entry.target, box))) {
-        await tester.tapAt(Offset(x, y));
-        await settleFlow(tester);
-        return;
-      }
-    }
-  }
-  fail('every point of $target is covered');
-}
-
-Future<void> _addWord(WidgetTester tester, String french, String korean) async {
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
-  await tester.enterText(byFlowKey(WidgetKeys.addWordFr), french);
-  await tester.enterText(byFlowKey(WidgetKeys.addWordKo), korean);
-  await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
-  await pumpUntilFound(tester, find.text(korean));
 }
 
 /// Studies the open list once with flashcards and comes back to it.

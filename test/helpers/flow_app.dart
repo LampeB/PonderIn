@@ -421,6 +421,60 @@ Future<void> pumpUntilFound(
   }
 }
 
+/// Creates a list from the lists tab and opens it.
+Future<void> openNewFlowList(WidgetTester tester, String name) async {
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
+  await tester.enterText(byFlowKey(WidgetKeys.listNameField), name);
+  await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
+  // The dialog's field holds the name too: wait for it to close.
+  for (var i = 0; i < 50; i++) {
+    if (byFlowKey(WidgetKeys.listNameField).evaluate().isEmpty) break;
+    await settleFlow(tester);
+  }
+  expect(byFlowKey(WidgetKeys.listNameField), findsNothing);
+  await pumpUntilFound(tester, find.text(name));
+  await tapUncovered(tester, find.text(name));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+}
+
+/// Taps the first point of [target] that is not under another widget, as a
+/// finger would. Lists sort by last change and seeded lists can tie, so the
+/// new list can land last, where the "new list" button covers its middle.
+Future<void> tapUncovered(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await settleFlow(tester);
+  final box = tester.renderObject(target);
+  final rect = tester.getRect(target);
+  for (var y = rect.top + 1; y < rect.bottom; y += 2) {
+    for (var x = rect.left + 1; x < rect.right; x += 4) {
+      final hits = tester.hitTestOnBinding(Offset(x, y));
+      if (hits.path.any((entry) => identical(entry.target, box))) {
+        await tester.tapAt(Offset(x, y));
+        await settleFlow(tester);
+        return;
+      }
+    }
+  }
+  fail('every point of $target is covered');
+}
+
+/// Adds a word pair to the open list through the add dialog.
+Future<void> addFlowWord(
+  WidgetTester tester,
+  String french,
+  String korean,
+) async {
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
+  await tester.enterText(byFlowKey(WidgetKeys.addWordFr), french);
+  await tester.enterText(byFlowKey(WidgetKeys.addWordKo), korean);
+  await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
+  await pumpUntilFound(tester, find.text(korean));
+}
+
 /// Unmounts the app so Drift streams and AppLinks close before teardown.
 Future<void> closeFlowApp(WidgetTester tester) async {
   await unmountScreen(tester);
