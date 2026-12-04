@@ -235,10 +235,17 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     mots ») et en haut des réglages hors de l'écran, nom de langue resté
     en français, infobulles restées en français (« Exporter », « Quitter »),
     débordement en coréen seulement.
-13. **Série** : QUIZ-14, STRK-01 à STRK-04. Le calcul testé
-    (`computeStreak`) n'est appelé nulle part ; la série vient de la RPC
-    `record_study_day`, donc du serveur. Hors ligne en V1, il faut d'abord
-    savoir qui la calcule.
+13. **Série** : QUIZ-14, STRK-01 à STRK-04. Fait le 4 décembre
+    (`test/flows/streak_flow_test.dart`), après la décision de Thomas :
+    l'app calcule la série sur l'appareil, puis la synchronise
+    ([ADR](../decisions/2026-12-04-offline-streak.md)). Un seul calcul
+    (`displayedStreakProvider`) sert l'accueil, le profil et les
+    statistiques ; l'outil Flow simule le serveur (`FlowServer`), coupé puis
+    rejoint pendant le parcours. Changement visible : après un jour manqué,
+    la série affichée tombe à 0 au lieu de garder l'ancien chiffre du
+    serveur. LIFE-05 reste un défaut connu : le profil serveur n'est pas
+    gardé sur l'appareil (V1-03). Mutations attrapées : accueil qui lit le
+    profil serveur, chaîne serveur ignorée.
 14. **Polices et réseau** : OFF-05, OFF-06, OFF-07, avec le lot F.
 15. **Moteur Whisper** : VOICE-13, VOICE-14, sur appareil.
 16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Leurs tests
@@ -276,8 +283,6 @@ réelle.
 
 ## Décisions attendues de Thomas
 
-- **Série hors ligne** (étape 13) : qui calcule la série en V1, sans le
-  serveur. Les tests QUIZ-14 et STRK-01 à STRK-04 attendent cette réponse.
 - **Planchers par dossier de l'app** : la couverture minimale de chaque
   dossier de `lib/`, que cite [PROJECT_STATUS](../../PROJECT_STATUS.md).
 
@@ -291,6 +296,12 @@ sa journée (SRS-02). Thomas accepte aussi toute amélioration de la
 couverture ou de la qualité des tests, à condition qu'on lui dise à chaque
 fois ce qui est mis en place ; la dépendance `mutation_test` du lot D en est
 une application, à lui annoncer au moment de l'ajout.
+
+## Décision de Thomas sur la série (4 décembre)
+
+[La série se calcule sur l'appareil, puis se synchronise](../decisions/2026-12-04-offline-streak.md),
+avec un principe général : calculer en local, puis synchroniser avec le
+serveur.
 
 ## Défauts connus
 
