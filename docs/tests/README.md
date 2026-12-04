@@ -396,8 +396,9 @@ scheduler are recording fakes.
   and count unchanged
 - `killed_app_flow_test.dart`: an import and a list deletion are recorded
   write by write; whichever write the app is killed after, the list is
-  absent or whole (import) or whole or deleted with its words and progress
-  (deletion), never half; relaunched from the middle of either, the app
+  absent or whole (import) or whole or deleted with all its concepts, word
+  forms and progress (deletion), never half; each kill is read from a
+  throwaway copy, so the relaunch opens what the kill left, journal included; relaunched from the middle of either, the app
   shows no such list and imports the file whole again, or still shows the
   list with its words. Three cards graded then "Quitter", or then a kill,
   keep their three grades after a relaunch
