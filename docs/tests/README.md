@@ -39,7 +39,7 @@ Global floor for layers 1–4: 90 % of lines without generated code.
 |---|---|---|---|---|
 | B1 | Server unit (`SU`) | `supabase/functions/_shared/*_test.ts` | every PR | 90 % of `_shared/` |
 | B2 | Edge function (`SF`) | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of their own code |
-| B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of SQL function statements |
+| B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of PL/pgSQL function statements, all together and each one |
 | B4 | Local Supabase (`SL`) — planned | to create | backend PRs + nightly | auth journeys, storage, Edge functions, sensitive rules |
 | B5 | Contract (`SC`) — planned | to create | backend PRs + nightly | every remote datasource method |
 | B6 | Backend E2E (`SE`) | `patrol_test/` (Supabase suites) | V2 | deferred to V2 |
