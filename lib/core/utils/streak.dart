@@ -77,13 +77,19 @@ int displayedStreak({
   DateTime? lastStudyDate,
   ({DateTime first, DateTime last})? localStudyRun,
 }) {
+  final day = civilDate(today);
+  // A profile dated after today (a trip west across time zones, a clock
+  // behind) keeps the length the server confirmed, as if studied today.
+  final confirmed =
+      lastStudyDate != null && civilDate(lastStudyDate).isAfter(day)
+      ? day
+      : lastStudyDate;
   final chain = latestStudyChain(
     today: today,
     currentStreak: currentStreak,
-    lastStudyDate: lastStudyDate,
+    lastStudyDate: confirmed,
     localStudyRun: localStudyRun,
   );
-  final day = civilDate(today);
   return chain != null &&
           !chain.last.isBefore(day.subtract(const Duration(days: 1)))
       ? _length(chain)

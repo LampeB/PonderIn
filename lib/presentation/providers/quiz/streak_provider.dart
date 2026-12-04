@@ -1,3 +1,6 @@
+import 'dart:async' show Timer;
+
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/streak.dart';
@@ -5,16 +8,31 @@ import '../auth/auth_provider.dart';
 import '../lists/vocabulary_provider.dart';
 import '../notifications/notification_provider.dart';
 
-/// The latest run of study days recorded on this device for an account, up
-/// to today, updated as sessions are recorded (offline too).
+/// Today's civil date, read again at midnight and when the app comes back
+/// to the foreground, so that a screen left open across the day change
+/// shows the streak of the new day.
+final currentStudyDayProvider = Provider.autoDispose<DateTime>((ref) {
+  final now = ref.watch(notificationClockProvider)();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  final resumed = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(() {
+    timer.cancel();
+    resumed.dispose();
+  });
+  return civilDate(now);
+});
+
+/// The latest run of study days recorded on this device for an account,
+/// updated as sessions are recorded (offline too). Runs after today, which
+/// only a clock moved back can leave, are set aside by [latestStudyChain].
 final _localStudyRunProvider = StreamProvider.autoDispose
-    .family<({DateTime first, DateTime last})?, String>((ref, userId) {
-      final today = civilDate(ref.read(notificationClockProvider)());
-      return ref
+    .family<({DateTime first, DateTime last})?, String>(
+      (ref, userId) => ref
           .watch(appDatabaseProvider)
           .quizSessionDao
-          .watchLatestStudyDayRun(userId, today);
-    });
+          .watchLatestStudyDayRun(userId, DateTime.utc(9999, 12, 31)),
+    );
 
 /// The streak shown to the learner, computed on the device: the profile's
 /// chain as the server last confirmed it, extended by the study days
@@ -32,7 +50,7 @@ final displayedStreakProvider = Provider.autoDispose<int>((ref) {
   final (userId, currentStreak, lastStudyDate) = profile;
   final localRun = ref.watch(_localStudyRunProvider(userId)).valueOrNull;
   return displayedStreak(
-    today: ref.read(notificationClockProvider)(),
+    today: ref.watch(currentStudyDayProvider),
     currentStreak: currentStreak,
     lastStudyDate: lastStudyDate,
     localStudyRun: localRun,

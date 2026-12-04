@@ -262,5 +262,16 @@ void main() {
         6,
       );
     });
+
+    test('a profile dated after today keeps the confirmed streak', () {
+      expect(
+        displayedStreak(
+          today: today,
+          currentStreak: 5,
+          lastStudyDate: DateTime(2026, 12, 5),
+        ),
+        5,
+      );
+    });
   });
 }

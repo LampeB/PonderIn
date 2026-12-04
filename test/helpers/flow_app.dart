@@ -198,7 +198,10 @@ class FlowServer {
   void recordStudyDay(String day) {
     studyDays.add(day);
     final last = profile['last_study_date'] as String?;
-    if (last != null && day.compareTo(last) <= 0) return;
+    if (last == day) return;
+    if (last != null && day.compareTo(last) < 0) {
+      throw UnsupportedError('FlowServer models study days in order only');
+    }
     final yesterday = DateTime.parse(
       '${day}T00:00:00Z',
     ).subtract(const Duration(days: 1)).toIso8601String().substring(0, 10);
