@@ -205,8 +205,12 @@ typedef FlowSnapshot = ({
 ///
 /// The database runs on the test's isolate, so a copy taken between two
 /// statements is exactly what SQLite left on disk: the file and its rollback
-/// journal. Opening a copy replays that journal as SQLite does after a
-/// crash, so a transaction cut in the middle leaves nothing of itself.
+/// journal. Not counted as a transaction: `exclusively` blocks, which the
+/// app does not use. For the small transactions of the flows, SQLite keeps an open
+/// transaction's pages in its cache until the commit, so the file holds
+/// none of it yet; a transaction large enough to spill pages would leave
+/// them in the file with a journal, which SQLite rolls back when the copy
+/// is opened (not exercised by these flows).
 class FlowCrashRecorder extends QueryInterceptor {
   FlowCrashRecorder(this.databaseFile);
 
@@ -264,6 +268,17 @@ class FlowCrashRecorder extends QueryInterceptor {
     _snapshot();
   }
 
+  /// Drift runs `insertReturning` and its kin as a select: a write too.
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    final rows = super.runSelect(executor, statement, args);
+    return statement.toUpperCase().contains('RETURNING') ? _write(rows) : rows;
+  }
+
   @override
   Future<void> runBatched(
     QueryExecutor executor,
@@ -299,15 +314,29 @@ class FlowCrashRecorder extends QueryInterceptor {
   ) => _write(super.runDelete(executor, statement, args));
 }
 
-/// Opens [snapshot] outside the app, as the app would after the kill, and
-/// returns what [read] finds in it.
+/// Numbers the throwaway copies of [readFlowSnapshot].
+var _reads = 0;
+
+/// Opens a throwaway copy of [snapshot] outside the app, as the app would
+/// after the kill, and returns what [read] finds in it. The snapshot itself
+/// stays as the kill left it, journal included, for [relaunchFlowApp].
 Future<T> readFlowSnapshot<T>(
   WidgetTester tester,
   FlowSnapshot snapshot,
   Future<T> Function(AppDatabase db) read,
 ) async =>
     (await tester.runAsync(() async {
-          final db = AppDatabase.forTesting(NativeDatabase(snapshot.file));
+          final folder = Directory(
+            '${snapshot.file.parent.path}/read-${_reads++}',
+          )..createSync();
+          final copy = File(
+            '${folder.path}/${snapshot.file.uri.pathSegments.last}',
+          );
+          for (final suffix in ['', '-journal', '-wal', '-shm']) {
+            final source = File('${snapshot.file.path}$suffix');
+            if (source.existsSync()) source.copySync('${copy.path}$suffix');
+          }
+          final db = AppDatabase.forTesting(NativeDatabase(copy));
           try {
             return await read(db);
           } finally {

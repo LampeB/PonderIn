@@ -285,21 +285,40 @@ String get _allWords => ([
 
 /// Where the deletion of [listId] stands: whether the list is deleted, its
 /// live words, and how many progress rows are left.
-Future<({bool deleted, String words, int progress})> _deletion(
-  AppDatabase db,
-  String listId,
-) async => (
-  deleted: (await (db.select(
-    db.vocabularyListsTable,
-  )..where((t) => t.id.equals(listId))).getSingle()).isDeleted,
-  words: await _liveWords(db, listId),
-  progress: (await db.select(db.variantProgressTable).get()).length,
-);
+/// Where the deletion of [listId] stands: whether the list is deleted, its
+/// live words, how many of its concepts and word forms are still live (a
+/// word form of a deleted concept counts too), and how many progress rows
+/// are left.
+Future<({bool deleted, String words, int concepts, int variants, int progress})>
+_deletion(AppDatabase db, String listId) async {
+  final concepts = await (db.select(
+    db.conceptsTable,
+  )..where((c) => c.listId.equals(listId))).get();
+  final ids = {for (final concept in concepts) concept.id};
+  final variants = await db.select(db.wordVariantsTable).get();
+  return (
+    deleted: (await (db.select(
+      db.vocabularyListsTable,
+    )..where((t) => t.id.equals(listId))).getSingle()).isDeleted,
+    words: await _liveWords(db, listId),
+    concepts: concepts.where((concept) => !concept.isDeleted).length,
+    variants: variants
+        .where((v) => ids.contains(v.conceptId) && !v.isDeleted)
+        .length,
+    progress: (await db.select(db.variantProgressTable).get()).length,
+  );
+}
 
-Matcher get _intact =>
-    equals((deleted: false, words: _allWords, progress: _words.length * 2));
+Matcher get _intact => equals((
+  deleted: false,
+  words: _allWords,
+  concepts: _words.length,
+  variants: _words.length * 2,
+  progress: _words.length * 2,
+));
 
-Matcher get _deleted => equals((deleted: true, words: '', progress: 0));
+Matcher get _deleted =>
+    equals((deleted: true, words: '', concepts: 0, variants: 0, progress: 0));
 
 Future<String> _listId(AppDatabase db) async => (await (db.select(
   db.vocabularyListsTable,
