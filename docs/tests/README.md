@@ -324,7 +324,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (40 tests)
+### `test/flows/` — Flow layer (42 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -402,6 +402,12 @@ scheduler are recording fakes.
   shows no such list and imports the file whole again, or still shows the
   list with its words. Three cards graded then "Quitter", or then a kill,
   keep their three grades after a relaunch
+- `content_update_flow_test.dart`: a new release's starter content (a word
+  added to the greetings list, two words corrected), served in place of the
+  bundled files; on an install already seeded it is not applied (known
+  defect: seeding runs once per pair and the content version is never
+  read); applied again, it adds its word and keeps the word the learner
+  rewrote and the one they deleted
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 

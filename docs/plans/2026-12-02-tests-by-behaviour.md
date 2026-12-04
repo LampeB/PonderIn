@@ -196,7 +196,17 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     cartes notées puis « Quitter », ou puis un arrêt brutal, gardent leurs
     notes ; LIFE-10 passe ainsi en vérifié. Mutations attrapées : écriture
     hors transaction (import et suppression), notes enregistrées en différé.
-11. **Contenu mis à jour** : LIFE-15.
+11. **Contenu mis à jour** : LIFE-15. Fait le 4 décembre
+    (`test/flows/content_update_flow_test.dart`). L'outil Flow sait servir
+    d'autres fichiers de contenu, comme une nouvelle version de l'app
+    (`serveFlowAssets`). Le test a trouvé un défaut : une nouvelle version du
+    contenu n'atteint pas une installation déjà servie, car les listes de
+    départ ne sont créées qu'une fois par paire et la version du contenu
+    n'est lue nulle part (LIFE-14 passe en défaut connu). Quand le contenu
+    est appliqué de nouveau, son mot ajouté arrive et les mots que
+    l'apprenant a réécrits ou supprimés restent tels quels : LIFE-15 vérifié.
+    Mutations attrapées : contenu appliqué sans reconnaître les mots
+    existants, contenu qui réécrit les mots existants.
 12. **Interface en coréen** : SETG-04, UI-04.
 13. **Série** : QUIZ-14, STRK-01 à STRK-04. Le calcul testé
     (`computeStreak`) n'est appelé nulle part ; la série vient de la RPC

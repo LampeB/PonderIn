@@ -97,8 +97,8 @@ mesureront sur la logique cœur.
 | LIFE-11 | Session interrompue → rouvrir → elle n'apparaît pas comme une session terminée | M | ❌ |  |
 | LIFE-12 | Import en cours → l'app est tuée → aucune liste à moitié créée | E | ✅ | `flows/killed_app_flow#an import killed midway leaves no half-created list` |
 | LIFE-13 | Suppression de liste en cours → l'app est tuée → la liste est entière ou supprimée, jamais à moitié | E | ✅ | `flows/killed_app_flow#a list deletion killed midway leaves the list whole or` |
-| LIFE-14 | Nouvelle version du contenu embarqué → lancement → les listes de départ sont complétées | M | 🟡 (réparation d’une liste abîmée ; une nouvelle version du contenu n’est pas testée) | `integration/seed_starter_lists#healing: a list whose concepts lost every variant` |
-| LIFE-15 | Nouvelle version du contenu → lancement → les mots modifiés par l'apprenant ne sont pas écrasés | E | ❌ |  |
+| LIFE-14 | Nouvelle version du contenu embarqué → lancement → les listes de départ sont complétées | M | 🐞 (une nouvelle version n’atteint pas une installation déjà servie : les listes de départ ne sont créées qu’une fois par paire, et la version du contenu n’est lue nulle part ; complétées seulement si le contenu est relancé, ce qu’aucune mise à jour ne fait) | `flows/content_update_flow#a new content version does not reach an install already`<br>`flows/content_update_flow#new starter content run again adds its new word`<br>`integration/seed_starter_lists#healing: a list whose concepts lost every variant` |
+| LIFE-15 | Nouvelle version du contenu → lancement → les mots modifiés par l'apprenant ne sont pas écrasés | E | ✅ | `flows/content_update_flow#a new content version does not reach an install already`<br>`flows/content_update_flow#keeps the words the learner rewrote or deleted` |
 | LIFE-16 | Stockage plein → une écriture échoue → message, et rien de déjà enregistré n'est perdu | M | ❌ |  |
 
 ## 3. Démarrage et hors ligne

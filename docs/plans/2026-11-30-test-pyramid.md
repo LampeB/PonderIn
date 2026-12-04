@@ -125,6 +125,8 @@ M11 et M12 sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28
 - **Page introuvable (lot 3, hors V1-14)** : une adresse inconnue affiche le texte anglais codé en dur « Page not found » suivi de l'erreur brute du routeur, même en français. `navigation_flow_test.dart` enregistre ce comportement ; à traiter avec la navigation V1 (**V1-06**), puis à durcir dans ce test.
 - **Fichier de liste illisible (lot 3, hors V1-14)** : l'import d'un fichier abîmé affiche le message anglais brut « Invalid JSON file », même en français. `import_list_flow_test.dart` enregistre ce comportement ; `export_import_flow_test.dart` enregistre aussi « Invalid JSON file » pour un fichier vide et « Invalid export format » pour le fichier d'une autre app. À traiter avec les imports locaux (**V1-10**), puis à durcir dans ces deux tests. Les critères actuels de V1-10 ne parlent pas de la traduction de ce message : critère à y ajouter.
 
+- **Contenu de départ mis à jour (4 décembre, LIFE-14)** : une nouvelle version du contenu embarqué n'atteint pas une installation déjà servie. `StarterSeeder` ne tourne qu'une fois par paire (drapeau `seeded_starter_v3_…` dans les préférences) et le champ `version` de `assets/seed/vocab/registry.json` n'est lu par aucun code. `content_update_flow_test.dart` enregistre ce comportement, puis montre qu'un contenu relancé (comme le ferait une nouvelle clé de drapeau) ajoute ses mots sans écraser ceux que l'apprenant a réécrits ou supprimés. Lot V1 à choisir par Thomas ; à durcir dans ce test une fois corrigé.
+
 ## Le choix à faire sur l'E2E
 
 | Option | Pour | Contre |
