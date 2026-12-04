@@ -109,6 +109,47 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u5-answer-variants-codex-review.md"
+    },
+    {
+      "id": "u4-fr-en-notes",
+      "scope": [
+        "assets/seed/vocab/lang/fr.json: notes (en, ko) on 72 entries",
+        "assets/seed/vocab/lang/en.json: notes (fr, ko) on 49 entries"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "CECRL A1, compétences lexicale, grammaticale et phonologique (fr, en) ; registre coréen 합니다체 pour les notes lues en coréen"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u4-fr-en-notes-codex-review.md"
+    },
+    {
+      "id": "u10a-script-pilot",
+      "scope": [
+        "assets/seed/script/ko.json: Niveau 0 pilot cluster basic-vowels (10 vowels, 10 syllables, 5 words)",
+        "lib/core/script/: syllable composition, isolated-syllable Revised Romanization, exercise generator"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "Romanisation révisée du coréen (Institut national de la langue coréenne, 2000) ; programme de l'Institut King Sejong, niveau 1"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u10a-script-pilot-codex-review.md"
+    },
+    {
+      "id": "u10b-script-clusters",
+      "scope": [
+        "assets/seed/script/ko.json: clusters basic-consonants, aspirated-tense, compound-vowels, final-consonants (letters, syllables, 40 words with fr and en meanings)"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "Romanisation révisée du coréen (Institut national de la langue coréenne, 2000) ; programme de l'Institut King Sejong, niveau 1"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u10b-script-clusters-codex-review.md"
     }
   ]
 }

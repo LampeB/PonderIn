@@ -219,7 +219,9 @@ target's lists; `title`, `description`, `explanation` and every worked-example
 translation in the base locale for every rule of the target; and non-empty
 `lesson_pages` whose text, example translations and details carry the base
 locale, with at least one well-formed `check` page whose feedback carries the
-base locale.
+base locale; and, for a target entry that has `notes`, a note in the base
+locale (notes stay selective: register, false friends, gender, irregular
+forms, pronunciation; the fr layer carries `en` + `ko`, the en layer `fr` + `ko`).
 
 Missing items live in `test/seed/v1_known_gaps.json`. The file is a ratchet: a
 new gap fails, and a filled gap fails until its line is removed, so the list
@@ -257,6 +259,23 @@ translations carry identical keys, and the review manifest below.
 disputed}. A non-draft unit needs a reviewer different from its author, at
 least one cited reference and an existing report file. A disputed unit is
 escalated to Thomas before integration.
+
+## Niveau 0 hangul (`assets/seed/script/ko.json`)
+
+The writing course of a language with its own script (design:
+`docs/design/map/niveau-0.md`). One file per language, `clusters` in teaching
+order; each cluster has `id`, `title` and `intro` in fr + en, `letters`
+(`glyph`, `rr`), `syllables` (`glyph`, `rr`) and `words` (`glyph`, `rr`,
+`meaning` in fr + en). `rr` is the Revised Romanization.
+`test/seed/script_course_test.dart` checks that every syllable romanises as
+the RR rules for an isolated syllable say, that a cluster only uses letters
+taught in it or before (ㅇ is allowed from the start, silent before a vowel),
+and that glyphs and romanizations are unique within a cluster. Words take
+their usual RR, which the test does not compute: pick words whose reading
+has no sound change (linking, nasalisation) so that the RR spells them
+letter by letter. A later cluster may teach a known letter again with
+another sound (the 받침 cluster has ㄱ = k); the exercise generator keeps
+every reading of a glyph out of its distractors.
 
 ## Generation prompt (for LLM-drafted layers)
 

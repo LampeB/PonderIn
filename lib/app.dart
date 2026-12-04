@@ -38,6 +38,8 @@ import 'presentation/navigation/shell_route_visibility.dart';
 import 'presentation/widgets/app_shell.dart';
 import 'presentation/widgets/session_bootstrap.dart';
 import 'services/incoming_link_dispatcher.dart';
+import 'presentation/screens/script/script_course_screen.dart';
+import 'presentation/screens/script/script_practice_screen.dart';
 
 // Set via --dart-define-from-file in integration tests to skip page-transition
 // animations, which cause mid-layout semantics errors in the test framework.
@@ -219,6 +221,19 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
               child: GrammarLessonScreen(
                 ruleId: state.pathParameters['ruleId']!,
               ),
+            ),
+          ),
+          // Niveau 0: learning to read a new script (hangul in V1).
+          GoRoute(
+            path: '/script/:lang',
+            builder: (_, state) =>
+                ScriptCourseScreen(lang: state.pathParameters['lang']!),
+          ),
+          GoRoute(
+            path: '/script/:lang/:clusterId',
+            builder: (_, state) => ScriptPracticeScreen(
+              lang: state.pathParameters['lang']!,
+              clusterId: state.pathParameters['clusterId']!,
             ),
           ),
           GoRoute(path: '/social', builder: (_, _) => const SocialScreen()),

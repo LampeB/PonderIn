@@ -81,6 +81,11 @@ void main() {
               (t?['example'] as String?)?.trim().isNotEmpty == true &&
               (b?['example'] as String?)?.trim().isNotEmpty == true;
           if (!ok) gaps.add('$dir example $id');
+          // A teaching note, when there is one, must be readable in the base.
+          final notes = t?['notes'] as Map<String, dynamic>?;
+          if (notes != null && !hasText(notes, base)) {
+            gaps.add('$dir note $id');
+          }
         }
       }
 
