@@ -284,8 +284,6 @@ String get _allWords => ([
 ]..sort()).join(' ');
 
 /// Where the deletion of [listId] stands: whether the list is deleted, its
-/// live words, and how many progress rows are left.
-/// Where the deletion of [listId] stands: whether the list is deleted, its
 /// live words, how many of its concepts and word forms are still live (a
 /// word form of a deleted concept counts too), and how many progress rows
 /// are left.
