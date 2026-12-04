@@ -110,7 +110,16 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    lot E le prouvera sur appareil.
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
    WORD-11, WORD-12 dans un parcours. WORD-08 attend la règle (progression gardée ou
-   remise à zéro), à écrire avec Thomas.
+   remise à zéro), à écrire avec Thomas. Fait le 4 décembre
+   (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
+   WORD-12 sont vérifiés. WORD-04 reste 🟡 : un texte tapé déjà composé est
+   gardé à l'identique, mais un texte collé en forme décomposée (é écrit
+   e + accent) est enregistré tel quel, sans passage en NFC. La réponse au
+   quiz reste juste, car la vérification normalise ; la règle d'enregistrement
+   est à trancher. Le test a aussi montré que le bouton « Nouvelle liste »
+   couvre le milieu de la dernière carte de liste sur un écran de téléphone :
+   le test touche la partie visible, une correction de l'écran relève d'une PR
+   qui touche `lib/`.
 4. **Niveau 0 hangul** : HAN-01 à HAN-05 restent ⏳ ; leurs tests arrivent avec
    la fonction.
 5. **Révision espacée sur plusieurs jours** : SRS-03, SRS-04, SRS-08, SRS-11,
@@ -167,6 +176,8 @@ réelle.
 - **Ordre des comportements « à classer »** du lot B.
 - **Dépendance `mutation_test`** pour le lot D.
 - **Règle de WORD-08** : un mot modifié garde-t-il sa progression ?
+- **Forme des mots enregistrés (WORD-04)** : un mot collé en forme décomposée
+  doit-il être enregistré en NFC, comme le contenu de départ ?
 - **Échéance d'une carte (SRS-02)** : aujourd'hui une carte est due à l'heure
   exacte prévue (notée hier à 20 h, elle n'est pas due ce matin à 9 h). Doit-elle
   l'être dès le début du jour civil ?
