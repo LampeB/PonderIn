@@ -431,8 +431,8 @@ mesureront sur la logique cœur.
 |---|---|---|---|---|
 | SETG-01 | Thème sombre → choisir → toute l'app en sombre | F | ✅ | `flows/settings_flow#the dark theme and the English language`<br>`widget/screens/settings_screen#tapping the dark theme pill` |
 | SETG-02 | Thème système → choisir → suit le téléphone | F | ✅ | `flows/settings_flow#the dark theme and the English language` |
-| SETG-03 | Langue anglaise → choisir → toute l'interface en anglais | E | 🟡 (un seul libellé vérifié) | `flows/settings_flow#the dark theme and the English language` |
-| SETG-04 | Langue coréenne → choisir → toute l'interface en coréen | E | ❌ |  |
+| SETG-03 | Langue anglaise → choisir → toute l'interface en anglais | E | 🟡 (écrans principaux (chaque onglet, parcours du jour, liste et ses mots) et une session de cartes jusqu’au bilan ; mains libres, leçon de grammaire, import et export non parcourus) | `flows/interface_language_flow#English chosen in the settings leaves no French`<br>`flows/settings_flow#the dark theme and the English language` |
+| SETG-04 | Langue coréenne → choisir → toute l'interface en coréen | E | 🟡 (écrans principaux (chaque onglet, parcours du jour, liste et ses mots) et une session de cartes jusqu’au bilan ; mains libres, leçon de grammaire, import et export non parcourus) | `flows/interface_language_flow#Korean chosen in the settings leaves no French` |
 | SETG-05 | Langue choisie → relancer → langue gardée | E | ✅ | `flows/relaunch_flow#the app language chosen in the settings is kept after a` |
 | SETG-06 | Vitesse de lecture lente → lire un mot → lu plus lentement | M | 🟡 (vitesse enregistrée ; la lecture plus lente n’est pas vérifiée) | `widget/screens/settings_screen#selecting the fast speech option persists rate 1.1` |
 | SETG-07 | Tonalité → lire un mot → tonalité appliquée | F | 🟡 (tonalité enregistrée ; son application n’est pas vérifiée) | `unit/settings/settings_provider#setPitch updates + persists` |
@@ -447,8 +447,8 @@ mesureront sur la logique cœur.
 |---|---|---|---|---|
 | UI-01 | Fichiers de traduction → comparer → fr, en, ko ont les mêmes clés | E | ✅ | `seed/v1_content_matrix#fr, en and ko interfaces carry the same translation keys` |
 | UI-02 | Écrans V1 → analyse automatique → aucun texte affiché codé en dur | E | 🐞 (deux textes codés en dur connus) | `flows/navigation_flow#an unknown address shows the not-found page`<br>`flows/import_list_flow#damaged one is refused` |
-| UI-03 | Chaque parcours V1 → en anglais → aucun texte français | E | 🟡 (un seul parcours) | `flows/settings_flow#the dark theme and the English language` |
-| UI-04 | Chaque parcours V1 → en coréen → aucun texte français ni débordement | E | ❌ |  |
+| UI-03 | Chaque parcours V1 → en anglais → aucun texte français | E | 🟡 (écrans principaux (chaque onglet, parcours du jour, liste et ses mots) et une session de cartes jusqu’au bilan ; mains libres, leçon de grammaire, import et export non parcourus) | `flows/interface_language_flow#English chosen in the settings leaves no French` |
+| UI-04 | Chaque parcours V1 → en coréen → aucun texte français ni débordement | E | 🟡 (écrans principaux (chaque onglet, parcours du jour, liste et ses mots) et une session de cartes jusqu’au bilan ; mains libres, leçon de grammaire, import et export non parcourus) | `flows/interface_language_flow#Korean chosen in the settings leaves no French` |
 | UI-05 | Chaque bouton des écrans V1 → lecteur d'écran → un nom compréhensible (V1-11) | M | 🟡 (un écran seulement) | `widget/screens/list_detail_screen#list actions have distinct accessible names` |
 | UI-06 | Chaque bouton des écrans V1 → mesurer → zone tactile ≥ 48 dp (V1-11) | M | ❌ |  |
 | UI-07 | Textes en clair et en sombre → mesurer → contraste suffisant (V1-11) | M | 🟡 (barre de navigation seulement) | `widget/screens/app_shell#all nav labels meet small-text contrast` |

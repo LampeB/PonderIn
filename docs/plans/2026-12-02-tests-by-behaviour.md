@@ -208,7 +208,20 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     l'apprenant a réécrits ou supprimés restent tels quels : LIFE-15 vérifié.
     Mutations attrapées : contenu appliqué sans reconnaître les mots
     existants, contenu qui réécrit les mots existants.
-12. **Interface en coréen** : SETG-04, UI-04.
+12. **Interface en coréen** : SETG-04, UI-04. Fait le 4 décembre
+    (`test/flows/interface_language_flow_test.dart`), en anglais aussi
+    (SETG-03, UI-03). Choisie dans les réglages, la langue s'applique à
+    chaque onglet, au parcours du jour, à une liste et ses mots, et à une
+    session de cartes jusqu'au bilan : aucun texte d'interface français
+    (repéré grâce à `fr.json`) et aucun débordement. L'outil Flow charge
+    désormais toutes les langues de l'app, avec le français en secours,
+    comme l'app. Les quatre lignes restent partielles : mains libres, leçon
+    de grammaire, import et export ne sont pas parcourus. Constat : les
+    noms des listes de départ restent dans la langue du premier lancement
+    (données de l'apprenant, modifiables), et deux textes de l'option de
+    développement des réglages sont en français, à dessein et en mode debug
+    seulement. Mutations attrapées : traduction coréenne manquante (le
+    français s'affiche en secours), débordement en coréen seulement.
 13. **Série** : QUIZ-14, STRK-01 à STRK-04. Le calcul testé
     (`computeStreak`) n'est appelé nulle part ; la série vient de la RPC
     `record_study_day`, donc du serveur. Hors ligne en V1, il faut d'abord
