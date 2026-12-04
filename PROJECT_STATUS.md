@@ -52,7 +52,8 @@ manques le 29 novembre, 42 après l'ouverture des six directions et l'ajout des
 56 exemples manquants, 26 depuis l'ajout des textes coréens des règles
 anglaises le 4 décembre, 20 depuis les trois leçons pilotes avec quick-checks
 fixes, 12 depuis les leçons des quatre autres règles coréennes, 6 depuis celles des
-trois autres règles françaises ; liste à cliquet `test/seed/v1_known_gaps.json`) et
+trois autres règles françaises, 0 depuis celles des trois autres règles
+anglaises (4 décembre) ; liste à cliquet `test/seed/v1_known_gaps.json`) et
 sert de contrôle de sortie V1 avec `V1_RELEASE_GATE=true`. Le modèle de données et les listes
 libres restent génériques pour d'autres langues.
 

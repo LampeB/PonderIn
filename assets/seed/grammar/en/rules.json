@@ -221,6 +221,114 @@
             "translations": { "en": "My friend goes to school.", "fr": "Mon ami va à l'école.", "ko": "제 친구는 학교에 가요." }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Au présent simple, le verbe garde sa forme de base avec I, you, we et they.",
+              "ko": "단순 현재에서 I, you, we, they 뒤에는 동사 원형을 그대로 씁니다."
+            },
+            "example": {
+              "target": "I work in the morning.",
+              "translations": {
+                "fr": "Je travaille le matin.",
+                "ko": "저는 아침에 일해요."
+              },
+              "detail": {
+                "fr": "work reste work avec I : I work, you work, we work, they work.",
+                "ko": "I 뒤에서 work는 형태가 바뀌지 않습니다. I work, you work, we work, they work."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Avec he, she ou it (une seule personne ou chose), le verbe prend un -s.",
+              "ko": "he, she, it(한 사람이나 하나의 사물) 뒤에서는 동사에 -s를 붙입니다."
+            },
+            "example": {
+              "target": "My friend works in a café.",
+              "translations": {
+                "fr": "Mon ami travaille dans un café.",
+                "ko": "제 친구는 카페에서 일해요."
+              },
+              "detail": {
+                "fr": "my friend est un sujet à la troisième personne du singulier : work devient works. He works, she works, it works.",
+                "ko": "my friend는 3인칭 단수 주어이므로 work가 works가 됩니다. He works, she works, it works."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Règles d'orthographe : les verbes en -s, -sh, -ch, -x ou -o prennent -es (he goes, she watches). Après une consonne + y, le y devient -ies (he studies). Après une voyelle + y, on ajoute seulement -s (he buys).",
+              "ko": "철자 규칙: -s, -sh, -ch, -x, -o로 끝나는 동사는 -es를 붙입니다(he goes, she watches). 자음 + y로 끝나는 동사는 y를 -ies로 바꿉니다(he studies). 모음 + y로 끝나면 -s만 붙입니다(he buys)."
+            },
+            "example": {
+              "target": "She studies in the morning.",
+              "translations": {
+                "fr": "Elle étudie le matin.",
+                "ko": "그녀는 아침에 공부해요."
+              },
+              "detail": {
+                "fr": "study se termine par une consonne + y : she studies.",
+                "ko": "study는 자음 + y로 끝나므로 she studies가 됩니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Le verbe be (être) est complètement irrégulier : I am ; you, we, they are ; he, she, it is.",
+              "ko": "be 동사는 완전히 불규칙합니다. I am, you/we/they are, he/she/it is."
+            },
+            "example": {
+              "target": "I'm from Paris, and she is from Seoul.",
+              "translations": {
+                "fr": "Je viens de Paris, et elle vient de Séoul.",
+                "ko": "저는 파리에서 왔고, 그녀는 서울에서 왔어요."
+              },
+              "detail": {
+                "fr": "I'm = I am. Avec she : is.",
+                "ko": "I'm은 I am의 줄임말입니다. she 뒤에서는 is를 씁니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu expliques où va ton ami le matin : « Mon ami va à l'école. » (go) Quelle phrase est correcte ?",
+              "ko": "친구가 아침에 어디에 가는지 설명합니다. ‘제 친구는 학교에 가요.’(go) 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "My friend goes to school.",
+              "My friend go to school.",
+              "My friend gos to school."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "my friend est à la troisième personne du singulier, et go se termine par -o : on ajoute -es, goes.",
+              "ko": "my friend는 3인칭 단수 주어이고, go는 -o로 끝나므로 -es를 붙여 goes가 됩니다."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu parles de ta sœur, qui étudie l'anglais. (study) Quelle phrase est correcte ?",
+              "ko": "영어를 공부하는 여동생에 대해 말합니다(study). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "My sister studies English.",
+              "My sister studys English.",
+              "My sister study English."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "my sister est à la troisième personne du singulier, et study se termine par une consonne + y : studies.",
+              "ko": "my sister는 3인칭 단수 주어이고, study는 자음 + y로 끝나므로 studies가 됩니다."
+            }
+          }
+        ],
         "test_vectors": [
           { "input": "to work", "context": "p1sg", "expected": "work" },
           { "input": "to work", "context": "p3sg", "expected": "works" },
@@ -281,6 +389,114 @@
           {
             "target": "I'm not busy right now.",
             "translations": { "en": "I'm not busy right now.", "fr": "Je ne suis pas occupé en ce moment.", "ko": "저는 지금 바쁘지 않아요." }
+          }
+        ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Avec I, place don't devant le verbe à sa forme de base.",
+              "ko": "I 뒤에서는 동사 원형 앞에 don't를 씁니다."
+            },
+            "example": {
+              "target": "I don't drink coffee.",
+              "translations": {
+                "fr": "Je ne bois pas de café.",
+                "ko": "저는 커피를 마시지 않아요."
+              },
+              "detail": {
+                "fr": "don't + drink : le verbe reste à sa forme de base.",
+                "ko": "don't 뒤에는 동사 원형 drink를 씁니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "don't est la forme courte de do not. Les deux sont corrects : I don't work ou I do not work. Dans l'exercice, tu peux aussi répondre sans I : don't work, do not work.",
+              "ko": "don't는 do not의 줄임말입니다. I don't work와 I do not work 모두 맞습니다. 연습 문제에서는 I 없이 don't work, do not work라고 답해도 됩니다."
+            },
+            "example": {
+              "target": "I do not work on Sundays.",
+              "translations": {
+                "fr": "Je ne travaille pas le dimanche.",
+                "ko": "저는 일요일에는 일하지 않아요."
+              },
+              "detail": {
+                "fr": "do not est un peu plus soutenu que don't, mais le sens est le même.",
+                "ko": "do not은 don't보다 조금 격식 있는 표현이지만 뜻은 같습니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Avec be, on n'utilise pas don't : on met not après am. I am not busy, ou en plus court I'm not busy. Dans l'exercice, am not busy est aussi accepté.",
+              "ko": "be 동사에는 don't를 쓰지 않고 am 뒤에 not을 씁니다. I am not busy, 줄여서 I'm not busy라고 합니다. 연습 문제에서는 am not busy도 정답입니다."
+            },
+            "example": {
+              "target": "I'm not busy right now.",
+              "translations": {
+                "fr": "Je ne suis pas occupé en ce moment.",
+                "ko": "저는 지금 바쁘지 않아요."
+              },
+              "detail": {
+                "fr": "I'm not = I am not. Jamais I don't busy.",
+                "ko": "I'm not은 I am not의 줄임말입니다. I don't busy라고 하지 않습니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Avec he, she ou it, utilise doesn't, et le verbe principal reprend sa forme de base : she works devient she doesn't work.",
+              "ko": "he, she, it 뒤에서는 doesn't를 쓰고 본동사는 원형으로 씁니다. she works → she doesn't work."
+            },
+            "example": {
+              "target": "She doesn't eat meat.",
+              "translations": {
+                "fr": "Elle ne mange pas de viande.",
+                "ko": "그녀는 고기를 먹지 않아요."
+              },
+              "detail": {
+                "fr": "she eats → she doesn't eat : doesn't porte déjà la marque de la troisième personne, donc le verbe principal reste à sa forme de base.",
+                "ko": "she eats → she doesn't eat. doesn't가 이미 3인칭 단수를 나타내므로 본동사는 원형으로 씁니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu dis que tu ne parles pas coréen. (speak) Quelle phrase est correcte ?",
+              "ko": "한국어를 할 줄 모른다고 말합니다(speak). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "I don't speak Korean.",
+              "I not speak Korean.",
+              "I don't speaks Korean."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "Avec I : don't + verbe à sa forme de base, I don't speak.",
+              "ko": "I 뒤에서는 don't 다음에 동사 원형을 씁니다. I don't speak."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu dis que tu n'es pas fatigué. (be tired) Quelle phrase est correcte ?",
+              "ko": "피곤하지 않다고 말합니다(be tired). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "I'm not tired.",
+              "I don't tired.",
+              "I don't be tired."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "Avec be, on met not après am : I'm not tired (I am not tired).",
+              "ko": "be 동사는 am 뒤에 not을 씁니다. I'm not tired (I am not tired)."
+            }
           }
         ],
         "test_vectors": [
@@ -345,6 +561,113 @@
           {
             "target": "Two coffees, please.",
             "translations": { "en": "Two coffees, please.", "fr": "Deux cafés, s'il vous plaît.", "ko": "커피 두 잔 주세요." }
+          }
+        ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "La plupart des noms anglais prennent -s au pluriel.",
+              "ko": "한국어에서는 복수 표시를 자주 생략하지만, 영어에서는 셀 수 있는 명사가 둘 이상이면 복수형을 씁니다. 대부분의 명사는 -s를 붙입니다."
+            },
+            "example": {
+              "target": "Two tickets, please.",
+              "translations": {
+                "fr": "Deux billets, s'il vous plaît.",
+                "ko": "표 두 장 주세요."
+              },
+              "detail": {
+                "fr": "ticket → tickets.",
+                "ko": "ticket → tickets."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Les noms en -s, -sh, -ch, -x ou -o prennent -es : bus → buses, box → boxes, tomato → tomatoes. Quelques noms en -o prennent seulement -s, comme photo → photos.",
+              "ko": "-s, -sh, -ch, -x, -o로 끝나는 명사에는 -es를 붙입니다. bus → buses, box → boxes, tomato → tomatoes. photo → photos처럼 -o로 끝나도 -s만 붙이는 명사도 있습니다."
+            },
+            "example": {
+              "target": "The buses stop here.",
+              "translations": {
+                "fr": "Les bus s'arrêtent ici.",
+                "ko": "버스가 여기서 서요."
+              },
+              "detail": {
+                "fr": "bus se termine par -s : buses.",
+                "ko": "bus는 -s로 끝나므로 buses가 됩니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Après une consonne + y, le y devient -ies : city → cities. Après une voyelle + y, on ajoute juste -s : day → days.",
+              "ko": "자음 + y로 끝나는 명사는 y를 -ies로 바꿉니다. city → cities. 모음 + y로 끝나면 -s만 붙입니다. day → days."
+            },
+            "example": {
+              "target": "I like big cities.",
+              "translations": {
+                "fr": "J'aime les grandes villes.",
+                "ko": "저는 대도시를 좋아해요."
+              },
+              "detail": {
+                "fr": "city : consonne t + y, donc cities.",
+                "ko": "city는 자음 t + y로 끝나므로 cities가 됩니다."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Certains pluriels sont irréguliers : person → people, child → children. Les noms indénombrables (water, milk, bread, rice) n'ont normalement pas de pluriel : ils restent identiques, water reste water. Mais quand on commande, a coffee désigne une tasse : two coffees.",
+              "ko": "불규칙 복수형도 있습니다. person → people, child → children. 셀 수 없는 명사(water, milk, bread, rice 등)는 보통 복수형이 없고 형태가 그대로입니다. water는 water 그대로입니다. 하지만 주문할 때 a coffee는 커피 한 잔을 뜻하므로 two coffees라고 합니다."
+            },
+            "example": {
+              "target": "Three people are waiting.",
+              "translations": {
+                "fr": "Trois personnes attendent.",
+                "ko": "세 사람이 기다리고 있어요."
+              },
+              "detail": {
+                "fr": "person → people, le pluriel usuel. persons s'emploie surtout dans des contextes formels ou juridiques.",
+                "ko": "person의 일반적인 복수형은 people입니다. persons는 주로 공식적이거나 법률적인 문맥에서 씁니다."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Au café, tu commandes deux cafés. Quelle phrase est correcte ?",
+              "ko": "카페에서 커피 두 잔을 주문합니다. 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "Two coffees, please.",
+              "Two coffee, please."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "Quand on commande, un coffee est une tasse et se compte : two coffees.",
+              "ko": "주문할 때 coffee는 한 잔을 뜻하므로 셀 수 있습니다. two coffees."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu dis que tu as deux enfants. (child) Quelle phrase est correcte ?",
+              "ko": "아이가 둘 있다고 말합니다(child). 어느 문장이 맞습니까?"
+            },
+            "choices": [
+              "I have two children.",
+              "I have two childs.",
+              "I have two childrens."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "child a un pluriel irrégulier : children, sans -s.",
+              "ko": "child의 복수형은 불규칙하게 children이며, -s를 붙이지 않습니다."
+            }
           }
         ],
         "test_vectors": [
