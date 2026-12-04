@@ -100,11 +100,22 @@ Deux repères utilisés pour recalibrer le pacing :
   même page que l'explication, jamais la règle nue en premier.
   [PACE Model](https://wlclassroom.com/2017/04/08/pace-model/)
 
+## Décidé (2026-12-04) — gabarit V1 et quick-check fixe
+- Exercices fixes V1 = pages `check` de la leçon : une question localisée,
+  2 choix ou plus dans la langue étudiée, la bonne réponse et une
+  explication affichée après n'importe quel choix. Non noté, rien
+  n'est enregistré ; l'apprenant peut réessayer.
+- Gabarit : 5-6 pages, explication + exemple réel sur la même page,
+  paradigme complet avant le premier check, 2 checks par leçon dont le
+  dernier ferme la leçon. Les pages remplacent l'explication dans le
+  lecteur : elles couvrent tout, exceptions comprises.
+- Pilotes : particule de thème 은/는 (base fr, en), le/la/l' (base en,
+  ko), a/an (base fr, ko). Contrat : `seed-content-authoring.md`.
+
 ## À trancher 🔴
-- **Gabarits des leçons** (le modèle est tranché 2026-08-09, voir
-  Décidé) : reste le ton, la langue d'explication (français ? langue
-  UI ?), le gabarit par type de règle, la validation pédagogique, et
-  P3 — où vivent les textes (`content-roadmap.md`)
+- **Gabarits des leçons** : gabarit V1 tranché le 2026-12-04 (voir
+  ci-dessus) ; restent le gabarit par type de règle au-delà de l'A1 et
+  la place du dialogue
 - Fréquence exacte des quick-checks ; place du dialogue dans une petite
   leçon vs au Mélange
 

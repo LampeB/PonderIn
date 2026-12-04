@@ -113,14 +113,39 @@ class GrammarRule {
 /// can introduce a presentation type that an older app renders as normal text
 /// instead of failing to load the entire curriculum. An example carries both
 /// a short source-language translation and an optional contextual popup detail.
+///
+/// A `check` page is a fixed, authored, non-graded quick check: [texts] holds
+/// the localized question, [choices] the target-language options, [answer]
+/// the index of the right one and [feedbacks] the localized explanation shown
+/// after any choice. A check page whose answer is out of range is read as text.
 class LessonPage {
-  const LessonPage({required this.type, required this.texts, this.example});
+  const LessonPage({
+    required this.type,
+    required this.texts,
+    this.example,
+    this.choices = const [],
+    this.answer,
+    this.feedbacks = const {},
+  });
 
   final String type;
   final Map<String, String> texts;
   final LessonExample? example;
+  final List<String> choices;
+  final int? answer;
+  final Map<String, String> feedbacks;
 
   String text(String locale) => GrammarRule._resolve(texts, locale);
+
+  String feedback(String locale) => GrammarRule._resolve(feedbacks, locale);
+
+  /// Whether this page is a well-formed quick check the reader can run.
+  bool get isCheck =>
+      type == 'check' &&
+      choices.length >= 2 &&
+      answer != null &&
+      answer! >= 0 &&
+      answer! < choices.length;
 
   factory LessonPage.fromJson(Map<String, dynamic> json) {
     final example = json['example'];
@@ -130,6 +155,9 @@ class LessonPage {
       example: example is Map<String, dynamic>
           ? LessonExample.fromJson(example)
           : null,
+      choices: (json['choices'] as List? ?? const []).cast<String>(),
+      answer: json['answer'] as int?,
+      feedbacks: GrammarRule._localeMap(json, 'feedback'),
     );
   }
 }

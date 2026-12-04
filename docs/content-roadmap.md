@@ -41,7 +41,8 @@ Supersedes the V0 focus below for release scope. See the
   `test/seed/v1_known_gaps.json` (381 gaps on 2026-11-29: 336 missing
   examples, 16 Korean texts for English rules, 26 rule lessons, 3 directions
   not offered; 42 left after the six directions and U3 landed the same day; 26
-  left, all rule lessons, once the English rules got Korean texts on 2026-12-04). Contract in
+  left, all rule lessons, once the English rules got Korean texts on 2026-12-04;
+  20 once the three pilot lessons with fixed quick checks landed the same day). Contract in
   [seed-content-authoring.md](seed-content-authoring.md#v1-direction-matrix-and-review-manifest-2026-11-29).
 
 ## V0 content focus (decision 2026-09-12)

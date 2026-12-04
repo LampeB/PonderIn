@@ -404,6 +404,65 @@ void main() {
     );
   });
 
+  testWidgets('a fixed quick check reveals the answer and its feedback', (
+    tester,
+  ) async {
+    final rule = GrammarRule(
+      id: 'ko-topic',
+      titles: _rule.titles,
+      descriptions: _rule.descriptions,
+      explanations: _rule.explanations,
+      workedExamples: _rule.workedExamples,
+      lessonPages: const [
+        LessonPage(
+          type: 'check',
+          texts: {'fr': 'Tu parles de ton ami (친구).'},
+          choices: ['친구은', '친구는'],
+          answer: 1,
+          feedbacks: {'fr': '친구 se termine par une voyelle : 친구는.'},
+        ),
+      ],
+      prerequisiteLists: const [],
+      appliesToCategories: const ['nom'],
+      minKnownWords: const {'nom': 5},
+      mechanics: _rule.mechanics,
+      testVectors: const [],
+    );
+    await pumpScreen(
+      tester,
+      screen: const GrammarLessonScreen(ruleId: 'ko-topic'),
+      overrides: [
+        grammarRulesProvider.overrideWith((ref, lang) async => [rule]),
+      ],
+      settle: false,
+    );
+
+    expect(find.text('Tu parles de ton ami (친구).'), findsOneWidget);
+    expect(find.text('lesson.check_label'.tr()), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.lessonCheckVerdict)),
+      findsNothing,
+    );
+    expect(find.text('친구 se termine par une voyelle : 친구는.'), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey(WidgetKeys.lessonCheckChoice(0))));
+    await tester.pump();
+    expect(
+      find.text('lesson.check_wrong'.tr(namedArgs: {'answer': '친구는'})),
+      findsOneWidget,
+    );
+    expect(find.text('친구 se termine par une voyelle : 친구는.'), findsOneWidget);
+
+    await tester.tap(find.byKey(ValueKey(WidgetKeys.lessonCheckChoice(1))));
+    await tester.pump();
+    expect(find.text('lesson.check_correct'.tr()), findsOneWidget);
+    // The quick check is not graded: the reader still leads to practice.
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.grammarLessonPractice)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('continues from the final lesson page to practice', (
     tester,
   ) async {

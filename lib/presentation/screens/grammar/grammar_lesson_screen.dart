@@ -233,7 +233,14 @@ class _LessonPage extends StatelessWidget {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (page.check != null)
+          Text('lesson.check_label'.tr(), style: AppTextStyles.eyebrow),
+        if (page.check != null) const SizedBox(height: 6),
         Text(page.text, style: AppTextStyles.body.copyWith(height: 1.55)),
+        if (page.check != null) ...[
+          const SizedBox(height: 16),
+          _QuickCheck(check: page.check!),
+        ],
         for (final example in page.examples) ...[
           const SizedBox(height: 20),
           _TappableExample(example: example),
@@ -361,10 +368,11 @@ class _TappableExample extends StatelessWidget {
 }
 
 class _ReaderPage {
-  const _ReaderPage({required this.text, this.examples = const []});
+  const _ReaderPage({required this.text, this.examples = const [], this.check});
 
   final String text;
   final List<_ReaderExample> examples;
+  final _ReaderCheck? check;
 
   static List<_ReaderPage> fromRule(GrammarRule rule, String locale) {
     if (rule.lessonPages.isNotEmpty) {
@@ -372,6 +380,13 @@ class _ReaderPage {
         for (final page in rule.lessonPages)
           _ReaderPage(
             text: page.text(locale),
+            check: page.isCheck
+                ? _ReaderCheck(
+                    choices: page.choices,
+                    answer: page.answer!,
+                    feedback: page.feedback(locale),
+                  )
+                : null,
             examples: page.example == null
                 ? const []
                 : [
@@ -410,4 +425,91 @@ class _ReaderExample {
   final String target;
   final String translation;
   final String detail;
+}
+
+class _ReaderCheck {
+  const _ReaderCheck({
+    required this.choices,
+    required this.answer,
+    required this.feedback,
+  });
+
+  final List<String> choices;
+  final int answer;
+  final String feedback;
+}
+
+/// A fixed, non-graded quick check: one tap reveals whether the choice was
+/// right, marks the right answer and shows the authored explanation. Nothing
+/// is recorded; the learner can try again.
+class _QuickCheck extends StatefulWidget {
+  const _QuickCheck({required this.check});
+
+  final _ReaderCheck check;
+
+  @override
+  State<_QuickCheck> createState() => _QuickCheckState();
+}
+
+class _QuickCheckState extends State<_QuickCheck> {
+  int? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final check = widget.check;
+    final picked = _picked;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < check.choices.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton(
+              key: ValueKey(WidgetKeys.lessonCheckChoice(i)),
+              style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                backgroundColor: picked == null
+                    ? null
+                    : i == check.answer
+                    ? AppColors.teal.withValues(alpha: 0.16)
+                    : i == picked
+                    ? AppColors.rose.withValues(alpha: 0.14)
+                    : null,
+              ),
+              onPressed: () => setState(() => _picked = i),
+              child: Text(
+                check.choices[i],
+                style: AppTextStyles.grotesk(19, FontWeight.w600),
+              ),
+            ),
+          ),
+        if (picked != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              picked == check.answer
+                  ? 'lesson.check_correct'.tr()
+                  : 'lesson.check_wrong'.tr(
+                      namedArgs: {'answer': check.choices[check.answer]},
+                    ),
+              key: const ValueKey(WidgetKeys.lessonCheckVerdict),
+              style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          if (check.feedback.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              check.feedback,
+              style: AppTextStyles.body.copyWith(height: 1.5),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
 }

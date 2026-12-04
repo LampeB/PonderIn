@@ -42,6 +42,20 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u6-en-rules-ko-texts-codex-review.md"
+    },
+    {
+      "id": "u7-pilot-lessons",
+      "scope": [
+        "assets/seed/grammar/{ko,fr,en}/rules.json: lesson_pages with fixed quick checks for particule-theme-eun-neun (fr, en), fr-articles-le-la (en, ko) and en-articles-a-an (fr, ko)"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "Institut Sejong, Sejong Korean 1 (은/는 avec l'auto-présentation et 이에요/예요)",
+        "CECRL A1, compétence grammaticale : articles définis (fr) et indéfinis (en)"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u7-pilot-lessons-codex-review.md"
     }
   ]
 }
