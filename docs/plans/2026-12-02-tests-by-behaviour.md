@@ -213,15 +213,27 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     (SETG-03, UI-03). Choisie dans les réglages, la langue s'applique à
     chaque onglet, au parcours du jour, à une liste et ses mots, et à une
     session de cartes jusqu'au bilan : aucun texte d'interface français
-    (repéré grâce à `fr.json`) et aucun débordement. L'outil Flow charge
-    désormais toutes les langues de l'app, avec le français en secours,
-    comme l'app. Les quatre lignes restent partielles : mains libres, leçon
-    de grammaire, import et export ne sont pas parcourus. Constat : les
+    (repéré grâce à `fr.json`, partout dans un texte affiché, une infobulle
+    ou un libellé du lecteur d'écran, à chaque position des listes) et
+    aucun débordement. L'outil Flow charge désormais toutes les langues de
+    l'app, avec le français en secours, comme l'app ; un test vérifie que
+    sa liste reste celle de `PonderinLocalization`. Les quatre lignes
+    restent partielles : seule l'absence de français est vérifiée, et mains
+    libres, modes écrire et voix, leçon de grammaire, import et export,
+    premier lancement, statistiques avec des sessions, sous-écrans du profil,
+    modification ou suppression d'un mot, dialogues et messages éphémères ne
+    sont pas parcourus. Constat : les
     noms des listes de départ restent dans la langue du premier lancement
-    (données de l'apprenant, modifiables), et deux textes de l'option de
+    (données de l'apprenant, modifiables), et les textes de la section de
     développement des réglages sont en français, à dessein et en mode debug
-    seulement. Mutations attrapées : traduction coréenne manquante (le
-    français s'affiche en secours), débordement en coréen seulement.
+    seulement. À trancher par Thomas : en coréen, l'onglet Grammaire montre
+    trois titres de règles en anglais (« The topic particle 은/는 »…), car
+    `assets/seed/grammar/ko/rules.json` n'a que les titres français et
+    anglais et l'app se replie sur l'anglais. Mutations attrapées : traduction coréenne manquante (le
+    français s'affiche en secours), y compris dans un texte composé (« 18
+    mots ») et en haut des réglages hors de l'écran, nom de langue resté
+    en français, infobulles restées en français (« Exporter », « Quitter »),
+    débordement en coréen seulement.
 13. **Série** : QUIZ-14, STRK-01 à STRK-04. Le calcul testé
     (`computeStreak`) n'est appelé nulle part ; la série vient de la RPC
     `record_study_day`, donc du serveur. Hors ligne en V1, il faut d'abord

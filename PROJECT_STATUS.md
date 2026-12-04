@@ -220,8 +220,9 @@ une nouvelle version du contenu n'atteint pas une installation déjà servie
 (défaut enregistré : contenu appliqué une fois par paire, de nouveau
 seulement si une version change à la main la clé du drapeau ; version du
 contenu jamais lue). En anglais comme en coréen, les écrans principaux et une
-session de cartes ne montrent aucun texte d'interface français et rien ne
-déborde. Les règles de série
+session de cartes ne montrent aucun texte d'interface français (texte
+affiché, infobulles, lecteur d'écran) et rien ne déborde ; les dialogues et
+les autres modes de révision ne sont pas parcourus. Les règles de série
 (`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
 la RPC `record_study_day`.
 
