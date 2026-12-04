@@ -37,8 +37,8 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  testWidgets('a word pasted in decomposed form is kept so and refuses the '
-      'same word typed composed (known defect)', (tester) async {
+  testWidgets('a word pasted in decomposed form is kept so and accepts the '
+      'same word typed composed', (tester) async {
     final app = await launchFlowApp(tester);
     await openNewFlowList(tester, 'Collé');
     // "été" as some sources paste it: each e followed by a combining accent.
@@ -47,7 +47,8 @@ void main() {
     expect((await _liveWords(app, 'Collé')).keys, contains(pasted));
     await _startTyping(tester, QuizDirectionChoice.koToFr);
     final asked = <String>[];
-    await _answerTyped(tester, asked, (_) => ('été', false), words: {'여름'});
+    // V1-09: typed answers compare after Unicode normalisation.
+    await _answerTyped(tester, asked, (_) => ('été', true), words: {'여름'});
     expect(asked.toSet(), {'여름'});
     await closeFlowApp(tester);
   });

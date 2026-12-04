@@ -907,9 +907,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
     final outcome = await race.run(
       langCode: langCode,
-      acceptedAnswers: card.answerWords,
+      acceptedAnswers: card.acceptedAnswers,
       preserveGrammar: widget.args.source == QuizSource.grammar,
-      promptHints: card.answerWords,
+      promptHints: card.acceptedAnswers,
       // Shared capture: time to START answering — the window never cuts a
       // learner mid-word and awaits every analysis in flight. The phone
       // recognizer ends its own session after one utterance, so its window

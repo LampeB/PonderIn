@@ -70,6 +70,7 @@ import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
+import 'package:vocab_kr/data/seed/declared_answers.dart';
 
 /// Quiz screen end-to-end at the widget level: flashcard flip + self-grade
 /// through to the summary, and the typing mode verdict flow. Runs against a
@@ -834,9 +835,11 @@ void main() {
     Future<void>? pendingInitialLoad,
     ConceptDao Function(AppDatabase)? quizConceptDao,
     int initialTicks = 4,
+    Map<String, String> seedIds = const {},
   }) async {
     navigatedTo = null;
     final dueCards = <VariantProgress>[];
+    final declared = DeclaredAnswers();
     await tester.runAsync(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
@@ -854,6 +857,9 @@ void main() {
           wordA: fr,
           wordB: ko,
         )).valueOrNull!;
+        if (seedIds[fr] case final seedId?) {
+          await db.conceptDao.stampSeedId(concept.id, seedId);
+        }
         final variants = await db.conceptDao.getVariantsByConcept(concept.id);
         final variant = variants.firstWhere((v) => v.langCode == 'fr');
         dueCards.add(due(variant.id));
@@ -868,6 +874,12 @@ void main() {
         }
       }
     });
+    // Asset reads need real async: warm the declared variants here.
+    for (final seedId in seedIds.values) {
+      await tester.runAsync(
+        () => declared.forWord(seedId: seedId, lang: 'ko', word: ''),
+      );
+    }
     progressRepo = _FakeProgressRepo(dueCards, loadFailure: loadFailure)
       ..pendingInitialLoad = pendingInitialLoad;
     if (importRemote != null) {
@@ -933,6 +945,7 @@ void main() {
             ),
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        declaredAnswersProvider.overrideWithValue(declared),
         if (quizConceptDao != null)
           conceptDaoProvider.overrideWithValue(quizConceptDao(db)),
         vocabularyRemoteProvider.overrideWithValue(
@@ -1402,6 +1415,51 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('고양이'), findsWidgets); // the correct answer is revealed
+  });
+
+  testWidgets('typing: a declared variant of a starter word is accepted', (
+    tester,
+  ) async {
+    // Starter word "oui" → 네 declares 예 (V1-09).
+    await pump(
+      tester,
+      mode: QuizMode.typing,
+      words: [('oui', '네')],
+      seedIds: {'oui': 'oui'},
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+      '예',
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
+    await tick(tester, times: 4);
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('typing: a wrong answer never reveals a declared variant', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      mode: QuizMode.typing,
+      words: [('oui', '네')],
+      seedIds: {'oui': 'oui'},
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+      'nope',
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
+    await tick(tester, times: 4);
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+      findsOneWidget,
+    );
+    expect(find.text('네'), findsWidgets);
+    expect(find.textContaining('예'), findsNothing);
   });
 
   testWidgets('typing submits and continues to the next card by keyboard', (
