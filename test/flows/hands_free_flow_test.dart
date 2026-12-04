@@ -48,6 +48,8 @@ void main() {
     for (final (word, lang) in spoken) {
       expect(lang, _hangul.hasMatch(word) ? 'ko' : 'fr', reason: word);
     }
+    // Both directions were asked, so both languages were read.
+    expect(spoken.map((s) => s.$2).toSet(), {'fr', 'ko'});
 
     // HF-05: every right answer is stored with the "good" rating.
     final events = await (app.db.select(
@@ -62,7 +64,19 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);
-    expect(find.textContaining('${session.cardCount} cartes'), findsWidgets);
+    final tile = find.ancestor(
+      of: find.byIcon(Icons.headphones_rounded),
+      matching: find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_SessionTile',
+      ),
+    );
+    expect(
+      find.descendant(
+        of: tile,
+        matching: find.textContaining('${session.cardCount} cartes'),
+      ),
+      findsOneWidget,
+    );
     await closeFlowApp(tester);
   });
 
