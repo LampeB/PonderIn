@@ -31,8 +31,8 @@ def snapshot_main(commit, destination):
         snapshot.extractall(destination)
 
 
-def prepare_bundles(source, stage):
-    functions = source / FUNCTIONS
+def load_manifest(functions):
+    """The validated deployable function names and their source entrypoints."""
     manifest = json.loads((functions / 'deployable-functions.json').read_text(encoding='utf-8'))
     if (not isinstance(manifest, list) or not manifest
             or any(not isinstance(name, str) or not re.fullmatch('[a-z][a-z0-9-]*', name) for name in manifest)
@@ -43,23 +43,50 @@ def prepare_bundles(source, stage):
         raise ValueError('every deployable function needs a source entrypoint')
     if not (functions / 'deno.lock').is_file():
         raise ValueError('the tracked Deno lockfile is required')
+    return manifest, entries
 
-    locked = ('--config', functions / 'deno.json', '--frozen')
-    run('deno', 'check', *locked, *entries)
-    run('deno', 'test', *locked, '--allow-env', functions / '_shared')
 
-    (stage / 'functions').mkdir(parents=True)
-    config = 'project_id = "ponderin-edge"\n'
+def function_config(manifest):
+    """The per-function CLI settings, shared with tool/local-supabase.py."""
+    config = ''
     if 'seed-audio-publish' in manifest:
         # This endpoint authenticates server keys with Supabase Auth itself.
         config += '\n[functions.seed-audio-publish]\nverify_jwt = false\n'
-    (stage / 'config.toml').write_text(config, encoding='utf-8')
+    return config
+
+
+def bundle_functions(functions, entries, stage):
+    """Write one frozen bundle per entrypoint under <stage>/functions/."""
+    locked = ('--config', functions / 'deno.json', '--frozen')
+    (stage / 'functions').mkdir(parents=True, exist_ok=True)
     bundles = []
     for entry in entries:
         bundle = stage / 'functions' / entry.parent.name / 'index.ts'
         bundle.parent.mkdir()
         run('deno', 'bundle', *locked, '--output', bundle, entry)
         bundles.append(bundle.as_uri())
+    return bundles
+
+
+def deno_version_error():
+    version = subprocess.check_output(['deno', '--version'], text=True).splitlines()[0]
+    if version.split()[:2] != ['deno', DENO_VERSION]:
+        return f'Deno {DENO_VERSION} is required'
+    return None
+
+
+def prepare_bundles(source, stage):
+    functions = source / FUNCTIONS
+    manifest, entries = load_manifest(functions)
+
+    locked = ('--config', functions / 'deno.json', '--frozen')
+    run('deno', 'check', *locked, *entries)
+    run('deno', 'test', *locked, '--allow-env', functions / '_shared')
+
+    stage.mkdir(parents=True)
+    config = 'project_id = "ponderin-edge"\n' + function_config(manifest)
+    (stage / 'config.toml').write_text(config, encoding='utf-8')
+    bundles = bundle_functions(functions, entries, stage)
 
     # Exercise exactly the staged files, with no npm/URL resolution or network.
     run('deno', 'run', '--no-config', '--no-remote', '--no-npm',
@@ -80,9 +107,8 @@ def main(argv=None):
         parser.error('--project-ref and --commit must be used together')
     if args.commit is not None and not re.fullmatch('[0-9a-f]{40}', args.commit):
         parser.error('expected a full, lowercase 40-character commit SHA')
-    version = subprocess.check_output(['deno', '--version'], text=True).splitlines()[0]
-    if version.split()[:2] != ['deno', DENO_VERSION]:
-        parser.error(f'Deno {DENO_VERSION} is required')
+    if (error := deno_version_error()) is not None:
+        parser.error(error)
 
     with TemporaryDirectory(prefix='ponderin-edge-') as directory:
         temp = Path(directory)

@@ -1,0 +1,39 @@
+name: Nightly local Supabase
+
+# Layer B4 every night on main, whatever the day's PRs touched
+# (docs/tests/writing-tests.md §1.3). The same commands as the PR job.
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-supabase:
+    name: Nightly / Local Supabase
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.6
+      - name: Install the pinned Supabase CLI
+        run: |
+          cli=$(python3 tool/local-supabase.py install "$RUNNER_TEMP/supabase-cli")
+          echo "SUPABASE_CLI=$cli" >> "$GITHUB_ENV"
+      - name: Start local Supabase with every migration and Edge function
+        run: python3 tool/local-supabase.py start "$RUNNER_TEMP/supabase-local"
+      - name: Test accounts, storage, Edge functions and REST rules on local Supabase
+        run: python3 supabase/tests/local_stack.py "$RUNNER_TEMP/supabase-local"
+      - name: Stop local Supabase
+        if: always()
+        run: |
+          if [ -n "${SUPABASE_CLI:-}" ]; then
+            python3 tool/local-supabase.py stop "$RUNNER_TEMP/supabase-local"
+          fi

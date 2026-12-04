@@ -74,5 +74,5 @@ backend :
 | **S2 — Supabase local et contrat** | `supabase start` en CI, objectifs B4, tests de contrat B5 des datasources Dart, matrice B3 par table et `storage.objects`, migrations 001 à 003 rejouées ou déclarées remplacées, fonctions SQL sans test, couverture SQL (`plpgsql_check`) | CI verte |
 | S2a | Matrice d'accès B3 (`access_matrix.sql`), migrations 001 à 003 archivées comme remplacées par 000, listes migrations et fonctions SQL appelées vérifiées en CI (`tool/test_backend_lists.py`) | Livré (PR nº 45) |
 | S2b | Couverture des instructions SQL (`plpgsql_check`), plancher 90 % | Livré |
-| S2c | `supabase start` en CI, objectifs B4 (comptes, buckets, fonctions Edge par la vraie pile), `storage.buckets` | — |
+| S2c | `supabase start` en CI, objectifs B4 (comptes, buckets, fonctions Edge par la vraie pile), `storage.buckets` | Livré |
 | S2d | Tests de contrat B5 des datasources Dart contre Supabase local | — |
