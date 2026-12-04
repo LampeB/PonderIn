@@ -353,8 +353,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Le pronom humble 저 (« je, moi ») change avec la particule de sujet : 저 + 가 devient 제가. Avec l'objet, on dit 저를, et avec le thème 저는.",
-              "en": "The humble pronoun 저 (\"I, me\") changes with the subject particle: 저 + 가 becomes 제가. With the object, say 저를, and with the topic 저는."
+              "fr": "Le pronom humble 저 (« je, moi ») change avec la particule de sujet : 저 + 가 devient 제가. Avec l'objet, on dit 저를. Avec le thème, on dit 저는 : 은/는 indique ce dont on parle, tandis que 이/가 met le sujet en avant.",
+              "en": "The humble pronoun 저 (\"I, me\") changes with the subject particle: 저 + 가 becomes 제가. With the object, say 저를. With the topic, say 저는: 은/는 marks what you are talking about, while 이/가 puts the subject forward."
             },
             "example": {
               "target": "제가 할게요.",
@@ -637,8 +637,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Quelques verbes courants sont irréguliers : 듣다 → 들어요, 돕다 → 도와요, 걷다 → 걸어요, 바쁘다 → 바빠요. Apprends-les tels quels.",
-              "en": "A few common verbs are irregular: 듣다 → 들어요, 돕다 → 도와요, 걷다 → 걸어요, 바쁘다 → 바빠요. Learn them as they are."
+              "fr": "Quelques verbes courants changent de forme et s'apprennent tels quels : 듣다 → 들어요, 돕다 → 도와요, 걷다 → 걸어요. Et quand le radical se termine par ㅡ, le ㅡ tombe : l'adjectif 바쁘다 (être occupé) donne 바빠요.",
+              "en": "A few common verbs change form and are learned as they are: 듣다 → 들어요, 돕다 → 도와요, 걷다 → 걸어요. And when the stem ends in ㅡ, the ㅡ drops: the adjective 바쁘다 (to be busy) gives 바빠요."
             },
             "example": {
               "target": "저는 음악을 들어요.",
@@ -682,8 +682,8 @@
             ],
             "answer": 0,
             "feedback": {
-              "fr": "바쁘다 est irrégulier : le ㅡ tombe, et la voyelle d'avant (ㅏ) appelle 아요 → 바빠요.",
-              "en": "바쁘다 is irregular: the ㅡ drops, and the vowel before it (ㅏ) calls for 아요 → 바빠요."
+              "fr": "Le ㅡ de 바쁘 tombe, et la voyelle d'avant (ㅏ) appelle 아요 → 바빠요.",
+              "en": "The ㅡ of 바쁘 drops, and the vowel before it (ㅏ) calls for 아요 → 바빠요."
             }
           }
         ],
