@@ -166,8 +166,11 @@ lot S1 (3 décembre), les planchers Deno : B1 à 97,2 % et B2 à 94,7 % (planche
 90 %, chaque fonction comprise), les 4 fichiers critiques serveur à 100 %
 (plancher 95 %) et la liste B2 à 7/7 : six fonctions Edge testées en accès
 accepté et refusé jusqu'à leur handler, le point retiré `elevenlabs-proxy` par
-son 410. Supabase local, les tests de contrat et
-la matrice B3 sont **planifiés, pas livrés** (lot S2 ; les
+son 410. Depuis le lot S2a, la CI vérifie aussi la matrice d'accès B3
+(chaque table × opération × profil, résultat autorisé ou refusé), le rejeu de
+chaque migration (001 à 003 archivées, 000 les remplace pour toute nouvelle base) et un test pour
+chaque fonction SQL appelée. Supabase local, les tests de contrat et la
+couverture SQL sont **planifiés, pas livrés** (lots S2b à S2d ; les
 planchers par dossier de l'app attendent la décision de Thomas dans le
 [plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
@@ -199,7 +202,7 @@ Les checks de chaque nouvelle tête sont suivis dans la PR ; un résultat
 antérieur ne satisfait jamais le sas du nouveau commit. Aucun APK/IPA n'est
 publié par ces contrôles.
 
-La validation serveur locale passe **18 suites PostgreSQL** après migrations
+La validation serveur locale passe **19 suites PostgreSQL** (au lot S2a) après migrations
 réelles, les upgrades historiques 012/015/017, l'activation générée et quatre
 courses à deux connexions (reset, purge, jour étudié, bail seed). Le contrat
 Patrol actuel est **`study-catalog-v5`**, après **029** : consentement vrai et

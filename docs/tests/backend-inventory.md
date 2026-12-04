@@ -55,44 +55,84 @@ loses its refusal test (or the 410 test).
 ## 2. Database tables (list B3)
 
 “Tests” counts the files of `supabase/tests/` that name the table, without the
-migration copies of `supabase/tests/fixtures/`. The
-*allowed/refused* matrix per operation and profile is not checked yet: lot S2
-builds it from this list.
+migration copies of `supabase/tests/fixtures/` and without
+`access_matrix.sql`, which names them all.
+
+Since lot S2a, [`access_matrix.sql`](../../supabase/tests/access_matrix.sql)
+holds the *allowed/refused* outcome of every (table, operation, profile) and
+checks it on every PR: 27 targets (the tables below, the subscription fields
+of `profiles` apart, two kinds of `storage.objects` rows, the private tables
+and the `vocabulary_private.current_vocab_audio_objects` view) × select, insert,
+update, delete × anonymous, other user, owner, service role. It fails when an
+outcome changes, when a statement errors for another reason than a refusal
+(SQLSTATE 42501 or no row reached), when a target has no fixture row (so a
+refusal is never an empty table), and when a table or view outside the
+system schemas and `auth` is missing from it. It runs on the database built
+from `000` and on the three upgraded databases (from `012`, `015` and `017`);
+a database that once received the archived `001` to `003` is not covered. A friend's access (lists shared
+with friends, the challenged side of a challenge) stays with
+`friendship_consent.sql` and `challenge_list_boundaries.sql`.
+The file is the reference for each cell; `storage.buckets` belongs to Supabase
+and waits for lot S2c (local Supabase).
+
+The bootstrap now grants every new `public` table to `anon` as Supabase does,
+so anonymous access is decided by the migrations, as in production.
+
+Allowed today and already tracked by the
+[release triage](../audits/2026-11-28-release-triage.md) (the matrix records
+the current outcome; the fix changes the cell):
+
+- **M01**, closed by V2-04: a signed-in user can set `subscription_type` and
+  `is_premium` on their own profile and write their own `subscriptions` row.
+  The app already reads `subscription_type` to lift the free list and word
+  limits (`isPremiumProvider`, `vocabulary_provider.dart`), so a free account
+  can lift them through the API today;
+- **M19**: a signed-in user can write their own `leaderboard_entries` score;
+- public profile fields, an open decision of the triage before any social
+  return: `profiles` and `leaderboard_entries` are readable without a session.
 
 | Table | Used by | Test files | Status |
 |---|---|---|---|
-| `vocabulary_lists` | app sync | 21 | ⚠️ matrix to check |
-| `word_variants` | app sync | 16 | ⚠️ matrix to check |
-| `concepts` | app sync | 15 | ⚠️ matrix to check |
-| `variant_progress` | app sync | 8 | ⚠️ matrix to check |
-| `friendships` | social | 7 | ⚠️ matrix to check |
-| `profiles` | accounts, streak | 7 | ⚠️ matrix to check |
-| `challenges` | social (stub) | 5 | ⚠️ matrix to check |
-| `review_events` | app sync | 5 | ⚠️ matrix to check |
-| `vocabulary_private` (schema) | sync guards | 6 | ⚠️ matrix to check |
-| `friend_requests` | social | 4 | ⚠️ matrix to check |
-| `published_audio_assets` | seed audio | 5 | ⚠️ matrix to check |
-| `audio_generation_leases` | seed audio | 2 | ⚠️ matrix to check |
-| `leaderboard_entries` | social | 1 | ⚠️ matrix to check |
-| `notifications` | social | 1 | ⚠️ matrix to check |
-| `study_private` (schema) | study days | 2 | ⚠️ matrix to check |
-| `subscriptions` | V3 | 1 | ⚠️ matrix to check |
-| `provider_quota_buckets` | provider quotas | 1 | ⚠️ matrix to check |
-| `provider_speech_leases` | remote speech | 1 | ⚠️ matrix to check |
-| `e2e_private.accounts` (E2E accounts and isolation) | Patrol | 2 | ⚠️ matrix to check |
-| `storage.objects`, audio bucket (policies of migrations 007, 012, 025, 027) | seed and private audio (dedicated suites: `audio_storage_*.sql`) | 9 | ⚠️ matrix to check |
+| `vocabulary_lists` | app sync | 21 | ✅ matrix |
+| `word_variants` | app sync | 16 | ✅ matrix |
+| `concepts` | app sync | 15 | ✅ matrix |
+| `variant_progress` | app sync | 8 | ✅ matrix |
+| `friendships` | social | 7 | ✅ matrix |
+| `profiles` | accounts, streak | 7 | ✅ matrix |
+| `challenges` | social (stub) | 5 | ✅ matrix |
+| `review_events` | app sync | 5 | ✅ matrix |
+| `vocabulary_private` (schema) | sync guards | 6 | ✅ matrix |
+| `friend_requests` | social | 4 | ✅ matrix |
+| `published_audio_assets` | seed audio | 5 | ✅ matrix |
+| `audio_generation_leases` | seed audio | 2 | ✅ matrix |
+| `leaderboard_entries` | social | 1 | ✅ matrix |
+| `notifications` | social | 1 | ✅ matrix |
+| `study_private` (schema) | study days | 2 | ✅ matrix |
+| `subscriptions` | V3 | 1 | ✅ matrix |
+| `provider_quota_buckets` | provider quotas | 1 | ✅ matrix |
+| `provider_speech_leases` | remote speech | 1 | ✅ matrix |
+| `e2e_private.accounts` (E2E accounts and isolation) | Patrol | 2 | ✅ matrix |
+| `storage.objects`, audio bucket (policies of migrations 007, 012, 025, 027) | seed and private audio (dedicated suites: `audio_storage_*.sql`) | 9 | ✅ matrix |
 
 ## 3. SQL functions and migrations (list B3)
 
-- **Migrations:** 28 of the 31 files of `supabase/migrations/` are replayed
-  from scratch on every PR, starting from `000_complete_setup`, with upgrade
+- **Migrations:** all 28 files of `supabase/migrations/` are replayed from
+  scratch on every PR, starting from `000_complete_setup`, with upgrade
   scenarios from older states (fixtures `90a8298` and `017`).
-  `001_initial_schema`, `002_social_tables` and `003_fix_schema` are never
-  replayed. ⚠️ — lot S2 replays them or records why they are superseded.
+  `tool/test_backend_lists.py` fails CI if a file there is not replayed, or
+  replayed twice. ✅ The first drafts `001_initial_schema`,
+  `002_social_tables` and `003_fix_schema` (`001` fails on an empty
+  database) moved to
+  [`supabase/archive/migrations/`](../../supabase/archive/migrations/README.md)
+  in lot S2a: `000` replaces them for every new database and for CI. Whether
+  an existing database received them is unknown; its README says what to
+  check before reactivating one.
 - **SQL functions:** 49 distinct functions (several are redefined by later
-  migrations). Every function called by the app or an Edge function is named
-  by at least one test file (fixtures excluded). Functions not named by any
-  test, 16:
+  migrations). Every function called by the app or an Edge function is called
+  (`name(`, outside a comment) by at least one test file that CI runs
+  (fixtures excluded); `tool/test_backend_lists.py` checks it on every PR, E2E
+  tools included, and fails on an `.rpc(` call whose name it cannot read. ✅ Functions not named by any
+  test, 16 (the triggers among them now run in the access matrix):
   - triggers and guards: `handle_new_user` (sign-up), `bind_vocabulary_owner`
     (binds a row to its owner), `guard_vocabulary_child_tombstone`,
     `keep_vocabulary_tombstone`, `vocabulary_reference_guards_ready`;
@@ -105,7 +145,7 @@ builds it from this list.
     `e2e_isolation_ready`; `content_read_policies_ready`,
     `guard_trigger_scope_ready` and `review_event_boundary_ready` are reached
     through `e2e_patrol_contract`; `e2e_isolation_ready` itself.
-  ⚠️ — lot S2 checks each one and measures statement coverage.
+  ⚠️ — lot S2b measures their statement coverage (`plpgsql_check`).
 
 
 ## 4. Critical files

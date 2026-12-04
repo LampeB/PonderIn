@@ -98,6 +98,8 @@ jobs:
         run: node --test tool/test_generate_seed_audio.mjs
       - name: Test path guards and the installed Unix Git hook
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
+      - name: Verify every migration and called SQL function has its test
+        run: python3 -m unittest discover -s tool -p 'test_backend_lists.py'
       - name: Verify the seed-content skill copies have not diverged
         run: python3 -m unittest discover -s tool -p 'test_seed_content_skill_mirror.py'
       - name: Test quotas, RLS and concurrent reset on disposable PostgreSQL
@@ -128,7 +130,7 @@ jobs:
               021_*) psql -v ON_ERROR_STOP=1 -f supabase/tests/study_days_before_upgrade.sql ;;
             esac
           done
-          for test in provider_quota security_boundaries review_event_privileges audio_storage_write_boundaries reset_e2e_account e2e_scenario_accounts e2e_isolation vocabulary_tombstones vocabulary_owner_namespace vocabulary_write_order vocabulary_pull_catchup vocabulary_progress_boundaries challenge_list_boundaries vocabulary_physical_purges friendship_consent study_days vocabulary_purge_catalog_identity seed_audio_provenance; do
+          for test in provider_quota security_boundaries review_event_privileges audio_storage_write_boundaries reset_e2e_account e2e_scenario_accounts e2e_isolation vocabulary_tombstones vocabulary_owner_namespace vocabulary_write_order vocabulary_pull_catchup vocabulary_progress_boundaries challenge_list_boundaries vocabulary_physical_purges friendship_consent study_days vocabulary_purge_catalog_identity seed_audio_provenance access_matrix; do
             if [[ "$test" == vocabulary_purge_catalog_identity ]]; then
               psql -XqAt -v ON_ERROR_STOP=1 -f "supabase/tests/${test}.sql" |
                 python3 -c 'import json, pathlib, sys; expected = json.loads(pathlib.Path("test/fixtures/starter_catalog_purge.json").read_text(encoding="utf-8")); sys.exit(0 if json.load(sys.stdin) == expected else "PostgreSQL catalogue purge payload differs from the Flutter fixture")'
@@ -152,6 +154,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/review_event_privileges.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/e2e_isolation.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/friendship_consent.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/access_matrix.sql
 
           # Byte-for-byte snapshots of the installed 012 and 015 from 90a8298.
           for historical in 012 015; do
@@ -177,7 +180,7 @@ jobs:
             if [[ "$historical" == 012 ]]; then
               psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_audio_legacy_012_assert.sql
             fi
-            for suite in audio_storage_write_boundaries review_event_privileges e2e_isolation; do
+            for suite in audio_storage_write_boundaries review_event_privileges e2e_isolation access_matrix; do
               psql -v ON_ERROR_STOP=1 -f "supabase/tests/${suite}.sql"
             done
           done
