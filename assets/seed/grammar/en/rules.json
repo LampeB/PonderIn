@@ -6,15 +6,18 @@
         "id": "en-articles-a-an",
         "title": {
           "en": "The indefinite articles a / an",
-          "fr": "Les articles indéfinis a / an"
+          "fr": "Les articles indéfinis a / an",
+          "ko": "부정관사 a / an"
         },
         "description": {
           "en": "With a singular countable noun, use a before a consonant sound and an before a vowel sound.",
-          "fr": "Avec un nom dénombrable au singulier, utilise a devant un son consonne et an devant un son voyelle."
+          "fr": "Avec un nom dénombrable au singulier, utilise a devant un son consonne et an devant un son voyelle.",
+          "ko": "셀 수 있는 단수 명사 앞에는 자음 소리 앞에서 a, 모음 소리 앞에서 an을 씁니다."
         },
         "explanation": {
           "en": "Use a or an with a singular countable noun. English has no grammatical gender. Use a before a consonant sound, as in a book, a train or a university (you-). Use an before a vowel sound, as in an apple, an airport or an hour (silent h). For an unspecified amount of milk or water, use the noun on its own. In a café, a coffee means one serving.",
-          "fr": "On emploie a ou an avec un nom dénombrable au singulier. En anglais, les noms n'ont pas de genre grammatical. Utilise a devant un son consonne, comme dans a book, a train ou a university (qui commence par le son « you »). Utilise an devant un son voyelle, comme dans an apple, an airport ou an hour (h muet). Pour parler d'une quantité indéterminée de lait ou d'eau, emploie milk ou water sans article. Dans un café, a coffee désigne une tasse de café."
+          "fr": "On emploie a ou an avec un nom dénombrable au singulier. En anglais, les noms n'ont pas de genre grammatical. Utilise a devant un son consonne, comme dans a book, a train ou a university (qui commence par le son « you »). Utilise an devant un son voyelle, comme dans an apple, an airport ou an hour (h muet). Pour parler d'une quantité indéterminée de lait ou d'eau, emploie milk ou water sans article. Dans un café, a coffee désigne une tasse de café.",
+          "ko": "셀 수 있는 명사가 하나일 때는 앞에 a나 an을 붙입니다. 영어 명사에는 문법적 성이 없습니다. 자음 소리 앞에서는 a를 씁니다. 예: a book, a train, a university(‘you’ 소리로 시작). 모음 소리 앞에서는 an을 씁니다. 예: an apple, an airport, an hour(h가 묵음). 정해지지 않은 양의 우유나 물을 말할 때는 milk나 water를 관사 없이 씁니다. 카페에서 a coffee는 커피 한 잔을 뜻합니다."
         },
         "prerequisite_lists": ["starter-food", "starter-greetings"],
         "min_known_words": { "nom": 5 },
@@ -37,15 +40,15 @@
         "worked_examples": [
           {
             "target": "a book",
-            "translations": { "en": "a book", "fr": "un livre" }
+            "translations": { "en": "a book", "fr": "un livre", "ko": "책 한 권" }
           },
           {
             "target": "an apple",
-            "translations": { "en": "an apple", "fr": "une pomme" }
+            "translations": { "en": "an apple", "fr": "une pomme", "ko": "사과 한 개" }
           },
           {
             "target": "A coffee, please.",
-            "translations": { "en": "A coffee, please.", "fr": "Un café, s'il vous plaît." }
+            "translations": { "en": "A coffee, please.", "fr": "Un café, s'il vous plaît.", "ko": "커피 한 잔 주세요." }
           }
         ],
         "test_vectors": [
@@ -72,15 +75,18 @@
         "id": "en-present-3sg-s",
         "title": {
           "en": "The present simple and the third-person -s",
-          "fr": "Le présent simple et le -s de la 3e personne"
+          "fr": "Le présent simple et le -s de la 3e personne",
+          "ko": "현재 시제와 3인칭 단수 -s"
         },
         "description": {
           "en": "The verb keeps its base form, except he/she/it which adds -s (-es, -ies).",
-          "fr": "Le verbe garde sa forme de base, sauf he/she/it qui ajoute -s (-es, -ies)."
+          "fr": "Le verbe garde sa forme de base, sauf he/she/it qui ajoute -s (-es, -ies).",
+          "ko": "동사는 원형을 그대로 쓰지만, he/she/it 뒤에서는 -s(-es, -ies)를 붙입니다."
         },
         "explanation": {
           "en": "In the present simple, the verb is the bare form for I/you/we/they: I work, you eat. Only the third person singular (he/she/it) changes, adding -s: he works. Spelling: verbs in -s, -sh, -ch, -x, -o add -es (he goes, she watches); verbs in consonant + y change to -ies (he studies). The verb be is fully irregular: I am, you are, he is.",
-          "fr": "Au présent simple, le verbe garde sa forme de base pour I/you/we/they : I work, you eat. Seule la troisième personne du singulier (he/she/it) change, en ajoutant -s : he works. Orthographe : les verbes en -s, -sh, -ch, -x, -o ajoutent -es (he goes, she watches) ; les verbes en consonne + y passent à -ies (he studies). Le verbe be est complètement irrégulier : I am, you are, he is."
+          "fr": "Au présent simple, le verbe garde sa forme de base pour I/you/we/they : I work, you eat. Seule la troisième personne du singulier (he/she/it) change, en ajoutant -s : he works. Orthographe : les verbes en -s, -sh, -ch, -x, -o ajoutent -es (he goes, she watches) ; les verbes en consonne + y passent à -ies (he studies). Le verbe be est complètement irrégulier : I am, you are, he is.",
+          "ko": "현재 시제에서 I/you/we/they 뒤에는 동사 원형을 씁니다. 예: I work, you eat. 3인칭 단수(he/she/it) 뒤에서만 형태가 바뀌어 -s가 붙습니다. 예: he works. 철자: -s, -sh, -ch, -x, -o로 끝나는 동사는 -es를 붙입니다(he goes, she watches). 자음 + y로 끝나는 동사는 y를 -ies로 바꿉니다(he studies). be 동사는 완전히 불규칙합니다. 예: I am, you are, he is."
         },
         "prerequisite_lists": ["starter-daily-life"],
         "min_known_words": { "verbe": 5 },
@@ -98,15 +104,15 @@
         "worked_examples": [
           {
             "target": "I work in the morning.",
-            "translations": { "en": "I work in the morning.", "fr": "Je travaille le matin." }
+            "translations": { "en": "I work in the morning.", "fr": "Je travaille le matin.", "ko": "저는 아침에 일해요." }
           },
           {
             "target": "She studies in the morning.",
-            "translations": { "en": "She studies in the morning.", "fr": "Elle étudie le matin." }
+            "translations": { "en": "She studies in the morning.", "fr": "Elle étudie le matin.", "ko": "그녀는 아침에 공부해요." }
           },
           {
             "target": "My friend goes to school.",
-            "translations": { "en": "My friend goes to school.", "fr": "Mon ami va à l'école." }
+            "translations": { "en": "My friend goes to school.", "fr": "Mon ami va à l'école.", "ko": "제 친구는 학교에 가요." }
           }
         ],
         "test_vectors": [
@@ -128,15 +134,18 @@
         "id": "en-negation-dont",
         "title": {
           "en": "Negation with don't",
-          "fr": "La négation avec don't"
+          "fr": "La négation avec don't",
+          "ko": "don't를 사용한 부정문"
         },
         "description": {
           "en": "Practise the present negative with I. Use don't or do not before the base verb.",
-          "fr": "Entraîne-toi à former la négation au présent avec I (je). Place don't ou do not devant le verbe à sa forme de base."
+          "fr": "Entraîne-toi à former la négation au présent avec I (je). Place don't ou do not devant le verbe à sa forme de base.",
+          "ko": "I를 주어로 현재 시제 부정문을 연습합니다. 동사 원형 앞에 don't 또는 do not을 씁니다."
         },
         "explanation": {
           "en": "With I, put don't or do not before the base form of the verb. In this exercise, you can answer don't work or do not work, or include the subject and say I don't work or I do not work. With be, put not after am. You can answer am not busy, I am not busy or I'm not busy. With he, she or it, use doesn't and drop the final -s from the main verb. For example, she works becomes she doesn't work.",
-          "fr": "Avec I (je), place don't ou do not devant le verbe à sa forme de base. Dans cet exercice, tu peux répondre don't work ou do not work, ou ajouter le sujet et dire I don't work ou I do not work. Avec be, place not après am. Tu peux répondre am not busy, I am not busy ou I'm not busy. Avec he, she ou it, utilise doesn't et retire le -s final du verbe principal. Par exemple, she works devient she doesn't work."
+          "fr": "Avec I (je), place don't ou do not devant le verbe à sa forme de base. Dans cet exercice, tu peux répondre don't work ou do not work, ou ajouter le sujet et dire I don't work ou I do not work. Avec be, place not après am. Tu peux répondre am not busy, I am not busy ou I'm not busy. Avec he, she ou it, utilise doesn't et retire le -s final du verbe principal. Par exemple, she works devient she doesn't work.",
+          "ko": "I 뒤에서는 동사 원형 앞에 don't 또는 do not을 씁니다. 이 연습에서는 don't work나 do not work로 답해도 되고, 주어를 넣어 I don't work나 I do not work로 답해도 됩니다. be 동사는 am 뒤에 not을 씁니다. am not busy, I am not busy, I'm not busy 중 하나로 답할 수 있습니다. he, she, it 뒤에서는 doesn't를 쓰고 본동사 끝의 -s를 뺍니다. 예를 들어 she works는 she doesn't work가 됩니다."
         },
         "prerequisite_lists": ["starter-daily-life"],
         "min_known_words": { "verbe": 5 },
@@ -153,19 +162,19 @@
         "worked_examples": [
           {
             "target": "I don't work today.",
-            "translations": { "en": "I don't work today.", "fr": "Je ne travaille pas aujourd'hui." }
+            "translations": { "en": "I don't work today.", "fr": "Je ne travaille pas aujourd'hui.", "ko": "저는 오늘 일하지 않아요." }
           },
           {
             "target": "I don't drink coffee.",
-            "translations": { "en": "I don't drink coffee.", "fr": "Je ne bois pas de café." }
+            "translations": { "en": "I don't drink coffee.", "fr": "Je ne bois pas de café.", "ko": "저는 커피를 마시지 않아요." }
           },
           {
             "target": "I do not work on Sundays.",
-            "translations": { "en": "I do not work on Sundays.", "fr": "Je ne travaille pas le dimanche." }
+            "translations": { "en": "I do not work on Sundays.", "fr": "Je ne travaille pas le dimanche.", "ko": "저는 일요일에는 일하지 않아요." }
           },
           {
             "target": "I'm not busy right now.",
-            "translations": { "en": "I'm not busy right now.", "fr": "Je ne suis pas occupé en ce moment." }
+            "translations": { "en": "I'm not busy right now.", "fr": "Je ne suis pas occupé en ce moment.", "ko": "저는 지금 바쁘지 않아요." }
           }
         ],
         "test_vectors": [
@@ -185,15 +194,18 @@
         "id": "en-plural-s-es",
         "title": {
           "en": "The plural in -s / -es",
-          "fr": "Le pluriel en -s / -es"
+          "fr": "Le pluriel en -s / -es",
+          "ko": "-s / -es 복수형"
         },
         "description": {
           "en": "Add -s; -es after s/sh/ch/x/o; -ies after consonant + y; some nouns are irregular or uncountable.",
-          "fr": "Ajouter -s ; -es après s/sh/ch/x/o ; -ies après consonne + y ; certains noms sont irréguliers ou indénombrables."
+          "fr": "Ajouter -s ; -es après s/sh/ch/x/o ; -ies après consonne + y ; certains noms sont irréguliers ou indénombrables.",
+          "ko": "명사 뒤에 -s를 붙입니다. s/sh/ch/x/o 뒤에는 -es, 자음 + y 뒤에는 -ies를 씁니다. 불규칙 명사와 셀 수 없는 명사도 있습니다."
         },
         "explanation": {
           "en": "Most nouns add -s: book → books. Nouns in -s, -sh, -ch, -x, -o add -es: bus → buses. Consonant + y becomes -ies: city → cities. Some plurals are irregular: person → people. And uncountable nouns (water, milk, bread, rice…) normally have no plural at all — they stay the same. When ordering, a coffee means one cup. To order two, say “Two coffees, please.”",
-          "fr": "La plupart des noms ajoutent -s : book → books. Les noms en -s, -sh, -ch, -x, -o ajoutent -es : bus → buses. Consonne + y devient -ies : city → cities. Certains pluriels sont irréguliers : person → people. Et les indénombrables (water, milk, bread, rice…) n'ont normalement pas de pluriel — ils restent identiques. Quand tu commandes, a coffee désigne une tasse de café. Pour en commander deux, dis « Two coffees, please. »"
+          "fr": "La plupart des noms ajoutent -s : book → books. Les noms en -s, -sh, -ch, -x, -o ajoutent -es : bus → buses. Consonne + y devient -ies : city → cities. Certains pluriels sont irréguliers : person → people. Et les indénombrables (water, milk, bread, rice…) n'ont normalement pas de pluriel — ils restent identiques. Quand tu commandes, a coffee désigne une tasse de café. Pour en commander deux, dis « Two coffees, please. »",
+          "ko": "대부분의 명사는 -s를 붙입니다: book → books. -s, -sh, -ch, -x, -o로 끝나는 명사는 -es를 붙입니다: bus → buses. 자음 + y는 -ies가 됩니다: city → cities. 불규칙한 복수형도 있습니다: person → people. 셀 수 없는 명사(water, milk, bread, rice 등)는 보통 복수형이 없고 형태가 그대로입니다. 한국어에서는 ‘-들’을 자주 생략하지만, 영어에서는 셀 수 있는 명사가 둘 이상이면 복수형을 씁니다. 주문할 때 a coffee는 커피 한 잔입니다. 두 잔을 주문하려면 “Two coffees, please.”라고 말하세요."
         },
         "prerequisite_lists": ["starter-food"],
         "min_known_words": { "nom": 5 },
@@ -218,15 +230,15 @@
         "worked_examples": [
           {
             "target": "two apples",
-            "translations": { "en": "two apples", "fr": "deux pommes" }
+            "translations": { "en": "two apples", "fr": "deux pommes", "ko": "사과 두 개" }
           },
           {
             "target": "three people",
-            "translations": { "en": "three people", "fr": "trois personnes" }
+            "translations": { "en": "three people", "fr": "trois personnes", "ko": "세 사람" }
           },
           {
             "target": "Two coffees, please.",
-            "translations": { "en": "Two coffees, please.", "fr": "Deux cafés, s'il vous plaît." }
+            "translations": { "en": "Two coffees, please.", "fr": "Deux cafés, s'il vous plaît.", "ko": "커피 두 잔 주세요." }
           }
         ],
         "test_vectors": [

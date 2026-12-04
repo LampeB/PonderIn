@@ -28,8 +28,8 @@ Supersedes the V0 focus below for release scope. See the
 
 - Six directions: fr→ko, en→ko, ko→fr, ko→en, fr→en, en→fr. No new concepts:
   the current A1 catalogue (111 concepts) is the V1 volume.
-- Required before release: U3 (56 missing examples), Korean texts on the four
-  English rules, declared answer variants for strict typing (V1-09), U4 notes
+- Required before release: U3 (56 missing examples, done 2026-11-29), Korean
+  texts on the four English rules (done 2026-12-04), declared answer variants for strict typing (V1-09), U4 notes
   on the fr and en layers, U7 `lesson_pages` plus fixed authored exercises for
   all 13 A1 rules in both base languages (26 lessons, no per-line audio), and
   U10 Niveau 0 hangul without audio (script mechanics first).
@@ -40,7 +40,8 @@ Supersedes the V0 focus below for release scope. See the
 - Gate: `test/seed/v1_content_matrix_test.dart` and its ratchet
   `test/seed/v1_known_gaps.json` (381 gaps on 2026-11-29: 336 missing
   examples, 16 Korean texts for English rules, 26 rule lessons, 3 directions
-  not offered; 42 left after the six directions and U3 landed the same day). Contract in
+  not offered; 42 left after the six directions and U3 landed the same day; 26
+  left, all rule lessons, once the English rules got Korean texts on 2026-12-04). Contract in
   [seed-content-authoring.md](seed-content-authoring.md#v1-direction-matrix-and-review-manifest-2026-11-29).
 
 ## V0 content focus (decision 2026-09-12)
