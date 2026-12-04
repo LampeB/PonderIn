@@ -111,7 +111,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
    WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a tranché le
    4 décembre : un mot modifié compte comme un mot supprimé puis un nouveau
-   mot, qui repart de zéro ; le test viendra avec la correction. Fait le 4 décembre
+   mot, qui repart de zéro (précision ajoutée à l'ADR) ; le test viendra avec
+   la correction. Fait le 4 décembre
    (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
    WORD-12 sont vérifiés. WORD-04 est enregistré en défaut connu : un texte
    tapé déjà composé est gardé à l'identique, mais un texte collé en forme
@@ -222,7 +223,10 @@ réelle.
 
 ## Décisions attendues de Thomas
 
-Aucune pour l'instant.
+- **Série hors ligne** (étape 13) : qui calcule la série en V1, sans le
+  serveur. Les tests QUIZ-14 et STRK-01 à STRK-04 attendent cette réponse.
+- **Planchers par dossier de l'app** : la couverture minimale de chaque
+  dossier de `lib/`, que cite [PROJECT_STATUS](../../PROJECT_STATUS.md).
 
 ## Décisions de Thomas du 4 décembre
 

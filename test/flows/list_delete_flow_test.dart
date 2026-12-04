@@ -12,22 +12,28 @@ void main() {
   testWidgets('cancelling a list deletion keeps everything, and deleting it '
       'leaves the other lists and their progress intact', (tester) async {
     final app = await launchFlowApp(tester);
-    // Two studied lists, so that both have words and progress rows.
+    // Two own lists and a starter list, each studied once, so that all
+    // three have words and progress rows.
     await _studiedList(tester, 'Au marché', [('pomme', '사과'), ('poire', '배')]);
     await _studiedList(tester, 'À la gare', [('train', '기차'), ('billet', '표')]);
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await tapUncovered(tester, find.text(_starter));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+    await _practise(tester);
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
     final station = await _listId(app, 'À la gare');
     final market = await _listId(app, 'Au marché');
+    final starter = await _listId(app, _starter);
     final before = await _snapshot(app);
-    expect(
-      before.where((row) => row.startsWith('progress $station')),
-      isNotEmpty,
-    );
-    expect(
-      before.where((row) => row.startsWith('progress $market')),
-      isNotEmpty,
-    );
+    for (final id in [station, market, starter]) {
+      expect(
+        before.where((row) => row.startsWith('progress $id ')),
+        isNotEmpty,
+        reason: id,
+      );
+    }
 
     // LIST-08: delete, then cancel in the dialog: nothing is removed.
     await _openDeleteDialog(tester, station);
@@ -73,6 +79,8 @@ void main() {
   });
 }
 
+const _starter = 'Salutations & politesse';
+
 /// Creates [name] with [words], practises it once and comes back to the
 /// home screen.
 Future<void> _studiedList(
@@ -104,6 +112,9 @@ Finder _card(String id) => find.byKey(ValueKey(id));
 
 /// Opens the ⋮ menu of the list [id] and picks "Supprimer".
 Future<void> _openDeleteDialog(WidgetTester tester, String id) async {
+  // Lists sort by last change: the three studied lists lead, at the top.
+  await tester.drag(find.byType(ListView).first, const Offset(0, 5000));
+  await settleFlow(tester);
   await tapUncovered(
     tester,
     find.descendant(of: _card(id), matching: find.byIcon(Icons.more_vert)),

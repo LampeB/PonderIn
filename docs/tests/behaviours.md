@@ -225,7 +225,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | QUIZ-01 | Une carte → la noter → sa planification FSRS est enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer`<br>`integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
-| QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ✅ | `flows/double_tap_flow#a grade tapped twice on a flashcard records one grade only`<br>`flows/double_tap_flow#tapped twice in a typed session` |
+| QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ✅ | `flows/double_tap_flow#a grade tapped twice on a flashcard records one grade only`<br>`flows/double_tap_flow#tapped twice in a typed session`<br>`integration/quiz_session_history#a flashcard graded twice records one review event` |
 | QUIZ-03 | Carte notée → afficher → « Prochaine révision … » correspond à la date enregistrée | M | ✅ | `widget/screens/quiz_screen#vocabulary verdict shows the interval returned by the saved rating` |
 | QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | 🟡 (compteurs de l’état seulement ; le retour à l’écran n’est pas vérifié) | `unit/quiz/quiz_state#distinguish planned cards from requeued` |
 | QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ❌ |  |

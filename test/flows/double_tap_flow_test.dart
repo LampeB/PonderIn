@@ -17,8 +17,10 @@ void main() {
     await tapFlow(tester, find.text('Pratique libre'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
 
-    // QUIZ-02: each card is turned, then "Je savais" is tapped twice at
-    // once, and once more while the card leaves.
+    // QUIZ-02: each card is turned, then "Je savais" is tapped twice with no
+    // frame between, so both taps reach the button (the screen and the quiz
+    // both guard against the second). A third tap while the card leaves
+    // checks that the button is disabled meanwhile.
     var shown = 0;
     while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {
       expect(shown, lessThan(10), reason: 'the session never ended');
