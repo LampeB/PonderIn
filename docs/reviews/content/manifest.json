@@ -109,6 +109,20 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u5-answer-variants-codex-review.md"
+    },
+    {
+      "id": "u10a-script-pilot",
+      "scope": [
+        "assets/seed/script/ko.json: Niveau 0 pilot cluster basic-vowels (10 vowels, 10 syllables, 5 words)",
+        "lib/core/script/: syllable composition, isolated-syllable Revised Romanization, exercise generator"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "Romanisation révisée du coréen (Institut national de la langue coréenne, 2000) ; programme de l'Institut King Sejong, niveau 1"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u10a-script-pilot-codex-review.md"
     }
   ]
 }

@@ -80,4 +80,15 @@ void main() {
     expect(run(7), run(7));
     expect(ScriptExerciseGenerator.forCluster(_course, 'nope'), isEmpty);
   });
+
+  test('every session holds each format the cluster offers', () {
+    for (var seed = 0; seed < 100; seed++) {
+      final kinds = ScriptExerciseGenerator.forCluster(
+        _course,
+        'vowels',
+        seed: seed,
+      ).map((e) => e.kind).toSet();
+      expect(kinds, ScriptExerciseKind.values.toSet(), reason: 'seed $seed');
+    }
+  });
 }

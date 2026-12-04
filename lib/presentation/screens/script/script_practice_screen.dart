@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +16,7 @@ import '../../widgets/dotted_ground.dart';
 /// Practice of one Niveau 0 cluster, without audio: multiple choice between
 /// romanisation and hangul in both directions, syllables built from letter
 /// chips and words to read. The best score is kept per cluster.
-class ScriptPracticeScreen extends ConsumerWidget {
+class ScriptPracticeScreen extends ConsumerStatefulWidget {
   const ScriptPracticeScreen({
     super.key,
     required this.lang,
@@ -29,7 +31,32 @@ class ScriptPracticeScreen extends ConsumerWidget {
   final int? seed;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ScriptPracticeScreen> createState() =>
+      _ScriptPracticeScreenState();
+}
+
+class _ScriptPracticeScreenState extends ConsumerState<ScriptPracticeScreen> {
+  // A session is drawn once: a rebuild (locale, provider refresh) must not
+  // swap the exercises under the learner's current index and score.
+  List<ScriptExercise>? _exercises;
+  late int _seed = widget.seed ?? Random().nextInt(1 << 31);
+
+  String get lang => widget.lang;
+  String get clusterId => widget.clusterId;
+
+  @override
+  void didUpdateWidget(ScriptPracticeScreen old) {
+    super.didUpdateWidget(old);
+    if (old.lang != lang ||
+        old.clusterId != clusterId ||
+        old.seed != widget.seed) {
+      _exercises = null;
+      _seed = widget.seed ?? Random().nextInt(1 << 31);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final course = ref.watch(scriptCourseProvider(lang));
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenScriptPractice),
@@ -58,17 +85,18 @@ class ScriptPracticeScreen extends ConsumerWidget {
             ),
             error: (_, _) => Center(child: Text('common.error'.tr())),
             data: (course) {
-              final exercises = course == null
+              final exercises = _exercises ??= course == null
                   ? const <ScriptExercise>[]
                   : ScriptExerciseGenerator.forCluster(
                       course,
                       clusterId,
-                      seed: seed,
+                      seed: _seed,
                     );
               if (exercises.isEmpty) {
                 return Center(child: Text('common.error'.tr()));
               }
               return _Practice(
+                key: ValueKey('$lang/$clusterId/$_seed'),
                 exercises: exercises,
                 onFinished: (score) => ref
                     .read(scriptBestScoresProvider(lang).notifier)
@@ -88,6 +116,7 @@ class ScriptPracticeScreen extends ConsumerWidget {
 
 class _Practice extends StatefulWidget {
   const _Practice({
+    super.key,
     required this.exercises,
     required this.onFinished,
     required this.onDone,

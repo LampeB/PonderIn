@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -162,5 +163,55 @@ void main() {
       verdict.data,
       startsWith('script.wrong'.tr(namedArgs: {'answer': e.answer})),
     );
+  });
+
+  testWidgets('a rebuild mid-session keeps the drawn exercises', (
+    tester,
+  ) async {
+    // The second load returns other items: a session redrawn on rebuild
+    // would show a prompt from them.
+    final other = ScriptCourse(
+      lang: 'ko',
+      clusters: [
+        ScriptCluster(
+          id: 'vowels',
+          titles: const {'en': 'Vowels'},
+          intros: const {},
+          letters: [_i('ㅣ', 'i'), _i('ㅡ', 'eu'), _i('ㅑ', 'ya'), _i('ㅕ', 'yeo')],
+          syllables: [
+            _i('이', 'i'),
+            _i('으', 'eu'),
+            _i('야', 'ya'),
+            _i('여', 'yeo'),
+          ],
+          words: [_i('여우', 'yeou'), _i('이유', 'iyu')],
+        ),
+      ],
+    );
+    var loads = 0;
+    await pumpScreen(
+      tester,
+      screen: const ScriptPracticeScreen(lang: 'ko', clusterId: 'vowels'),
+      overrides: [
+        scriptCourseProvider.overrideWith(
+          (_, _) async => loads++ == 0 ? _course : other,
+        ),
+      ],
+    );
+    final screen = find.byType(ScriptPracticeScreen);
+    String prompt() => tester
+        .widgetList<Text>(
+          find.descendant(of: screen, matching: find.byType(Text)),
+        )
+        .map((t) => t.data)
+        .whereType<String>()
+        .join('|');
+    final before = prompt();
+    ProviderScope.containerOf(
+      tester.element(screen),
+    ).invalidate(scriptCourseProvider('ko'));
+    await tester.pumpAndSettle();
+    expect(loads, 2);
+    expect(prompt(), before);
   });
 }

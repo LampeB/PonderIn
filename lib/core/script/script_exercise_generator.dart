@@ -136,10 +136,20 @@ abstract final class ScriptExerciseGenerator {
         ),
       );
     }
-    exercises.shuffle(random);
-    return exercises
-        .where((e) => e.isAssemble || e.choices.length >= 2)
-        .take(sessionLength)
-        .toList();
+    final valid =
+        exercises.where((e) => e.isAssemble || e.choices.length >= 2).toList()
+          ..shuffle(random);
+    // Every format the cluster offers appears at least once, so a session
+    // never drops the assembling or the words with their meaning.
+    final session = <ScriptExercise>[];
+    for (final kind in ScriptExerciseKind.values) {
+      final first = valid.where((e) => e.kind == kind).firstOrNull;
+      if (first != null) session.add(first);
+    }
+    for (final e in valid) {
+      if (session.length >= sessionLength) break;
+      if (!session.contains(e)) session.add(e);
+    }
+    return session.take(sessionLength).toList()..shuffle(random);
   }
 }

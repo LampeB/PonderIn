@@ -40,4 +40,23 @@ void main() {
       expect(HangulSyllables.romanize(s), rr, reason: s);
     }
   });
+
+  test('every final keeps its representative sound', () {
+    // Independent of the implementation's table: 아 + each of the 27 finals,
+    // in Unicode order.
+    const expected = [
+      'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', //
+      'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't',
+    ];
+    const finals = [
+      'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', //
+      'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ',
+      'ㅌ', 'ㅍ', 'ㅎ',
+    ];
+    for (var i = 0; i < 27; i++) {
+      final s = String.fromCharCode(0xC544 + i + 1);
+      expect(HangulSyllables.letters(s).last, finals[i], reason: s);
+      expect(HangulSyllables.romanize(s), 'a${expected[i]}', reason: s);
+    }
+  });
 }
