@@ -356,8 +356,10 @@ scheduler are recording fakes.
   list shows its new form in the next typed session, and its old form is
   refused; a deleted word leaves the next review and the home count of cards
   to review
-- `spaced_review_flow_test.dart`: time passes by moving the stored dates
-  back; a card known today is not due an hour before its date, then the home
+- `spaced_review_flow_test.dart`: time passes by moving the stored review
+  dates back (progress, sessions, answers; not study days or the streak), and
+  the app is opened again on the same database after 30 days and after the
+  clock is set back; a card known today is not due an hour before its date, then the home
   screen counts it and the daily review proposes it; after 30 days away
   every card is due and the review runs to its summary; with the phone clock
   set two days back, a new review schedules no card in the past

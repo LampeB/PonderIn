@@ -138,6 +138,14 @@ void _expectSoundSchedule(
     expect(row.difficulty.isFinite, isTrue, reason: row.variantId);
     expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
     expect(row.lastReview!.isAfter(now), isFalse, reason: row.variantId);
+    // Stored to the second, so allow the second the two dates may straddle.
+    final gap = row.nextReview!.difference(row.lastReview!);
+    final planned = Duration(days: row.scheduledDays);
+    expect(
+      (gap - planned).inSeconds.abs(),
+      lessThanOrEqualTo(1),
+      reason: '${row.variantId}: $gap for ${row.scheduledDays} days',
+    );
   }
 }
 
@@ -170,19 +178,15 @@ Future<void> _practiceOpenList(
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
 }
 
-/// Studies "Salutations & politesse" once with flashcards. [miss] picks the
-/// cards answered "Pas encore", by position.
-Future<void> _studyGreetings(
-  WidgetTester tester, {
-  bool Function(int shown)? miss,
-}) async {
+/// Studies "Salutations & politesse" once with flashcards, every card known.
+Future<void> _studyGreetings(WidgetTester tester) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
   await tapFlow(tester, find.text('Salutations & politesse'));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
   await tapFlow(tester, find.text('Pratique libre'));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
-  await answerFlashcards(tester, miss: miss);
+  await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
