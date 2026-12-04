@@ -2,9 +2,10 @@
 // the cards come back on the day they are due, after a long absence too, and
 // even when the phone's clock is set back.
 //
-// Time passes by moving every stored date of the learner back (or forward
-// for a clock set back): to the app, which only compares those dates with
-// the current time, it is the same as the days going by.
+// Time passes by moving the review dates of the learner back (or forward for
+// a clock set back): to the due cards and their scheduling, which only
+// compare those dates with the current time, it is the same as the days
+// going by. Study days and the streak are not moved.
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
@@ -27,6 +28,8 @@ void main() {
         .map((row) => row.nextReview!)
         .reduce((a, b) => a.isBefore(b) ? a : b);
     final wait = first.difference(now);
+    // A new card known once waits a day: the hour before its date is ahead.
+    expect(wait, greaterThan(const Duration(hours: 2)));
     // Cards answered a few seconds apart fall due a few seconds apart: count
     // those due by the time the test reaches, an hour after the first date.
     final cardsOnFirstDay = rows
@@ -62,67 +65,106 @@ void main() {
   });
 
   testWidgets('after 30 days away every card is due and the review runs to '
-      'its summary', (tester) async {
-    final app = await launchFlowApp(tester);
-    // One card missed, so the cards were left in different states.
-    await _studyGreetings(tester, miss: (shown) => shown == 0);
+      'its summary when the app is opened again', (tester) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    // Three practices leave the cards learned (review) and one card
+    // forgotten again (relearning), as a learner who comes back would have.
+    await _openMarketList(tester);
+    await _practiceOpenList(tester);
+    await _practiceOpenList(tester);
+    await _practiceOpenList(tester, miss: (shown) => shown == 0);
     final rows = await _progress(app);
+    expect(rows, hasLength(10));
+    expect(rows.map((row) => row.state).toSet(), {'review', 'relearning'});
 
-    // SRS-08: a month later, all of them are late and all are counted.
+    // SRS-08: a month later the learner opens the app again; all the cards
+    // are late and all are counted.
     await _passTime(tester, app, const Duration(days: 30));
-    await _openHome(tester);
-    await pumpUntilFound(tester, find.text('${rows.length} cartes à revoir'));
-    expect(await _dueKeys(app), hasLength(rows.length));
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await pumpUntilFound(tester, find.text('10 cartes à revoir'));
+    expect(await _dueKeys(app), hasLength(10));
 
     final shown = await _reviewDue(tester);
-    expect(shown, greaterThanOrEqualTo(rows.length));
-    final now = DateTime.now();
-    for (final row in await _progress(app)) {
-      expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
-      expect(row.lastReview!.isAfter(now), isFalse, reason: row.variantId);
-    }
+    expect(shown, 10);
+    _expectSoundSchedule(await _progress(app), reps: 4);
     await closeFlowApp(tester);
   });
 
   testWidgets('with the phone clock set two days back, a new review never '
-      'schedules a card in the past', (tester) async {
-    final app = await launchFlowApp(tester);
-    // Five words make the ten cards of one practice: the second practice
-    // asks each card exactly once more.
-    await openNewFlowList(tester, 'Au marché');
-    for (final (french, korean) in [
-      ('pomme', '사과'),
-      ('poire', '배'),
-      ('raisin', '포도'),
-      ('fraise', '딸기'),
-      ('pêche', '복숭아'),
-    ]) {
-      await addFlowWord(tester, french, korean);
-    }
+      'schedules a card in the past after the app is opened again', (
+    tester,
+  ) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    // Two practices leave every card learned (review), the state whose
+    // schedule depends on the time since the last review.
+    await _openMarketList(tester);
     await _practiceOpenList(tester);
-    expect(await _progress(app), hasLength(10));
+    await _practiceOpenList(tester);
+    expect(
+      (await _progress(app)).map((row) => row.state),
+      everyElement('review'),
+    );
 
-    // SRS-12: the dates written so far are two days ahead of the clock.
+    // SRS-12: the learner opens the app again with the clock two days behind
+    // the dates written so far, and practises once more.
     await _passTime(tester, app, const Duration(days: -2));
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, find.text('Au marché'));
+    await tapUncovered(tester, find.text('Au marché'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await _practiceOpenList(tester);
-    final now = DateTime.now();
-    final rows = await _progress(app);
-    expect(rows.map((row) => row.reps), everyElement(2));
-    for (final row in rows) {
-      expect(row.elapsedDays, greaterThanOrEqualTo(0), reason: row.variantId);
-      expect(row.scheduledDays, greaterThan(0), reason: row.variantId);
-      expect(row.stability, greaterThan(0), reason: row.variantId);
-      expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
-    }
+    _expectSoundSchedule(await _progress(app), reps: 3);
     await closeFlowApp(tester);
   });
 }
 
-/// Practises the open list once with flashcards, every card known.
-Future<void> _practiceOpenList(WidgetTester tester) async {
+/// Each card was asked [reps] times, and its next review is a whole number
+/// of days ahead, with a finite positive stability.
+void _expectSoundSchedule(
+  List<VariantProgressTableData> rows, {
+  required int reps,
+}) {
+  final now = DateTime.now();
+  expect(rows, hasLength(10));
+  for (final row in rows) {
+    expect(row.reps, reps, reason: row.variantId);
+    expect(row.elapsedDays, greaterThanOrEqualTo(0), reason: row.variantId);
+    expect(row.scheduledDays, greaterThan(0), reason: row.variantId);
+    expect(row.stability.isFinite, isTrue, reason: row.variantId);
+    expect(row.stability, greaterThan(0), reason: row.variantId);
+    expect(row.difficulty.isFinite, isTrue, reason: row.variantId);
+    expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
+    expect(row.lastReview!.isAfter(now), isFalse, reason: row.variantId);
+  }
+}
+
+/// Creates "Au marché" with five words and opens it. Ten cards make one
+/// practice, so each practice asks every card exactly once.
+Future<void> _openMarketList(WidgetTester tester) async {
+  await openNewFlowList(tester, 'Au marché');
+  for (final (french, korean) in [
+    ('pomme', '사과'),
+    ('poire', '배'),
+    ('raisin', '포도'),
+    ('fraise', '딸기'),
+    ('pêche', '복숭아'),
+  ]) {
+    await addFlowWord(tester, french, korean);
+  }
+}
+
+/// Practises the open list once with flashcards. [miss] picks the cards
+/// answered "Pas encore", by position.
+Future<void> _practiceOpenList(
+  WidgetTester tester, {
+  bool Function(int shown)? miss,
+}) async {
   await tapFlow(tester, find.text('Pratique libre'));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
-  await answerFlashcards(tester);
+  await answerFlashcards(tester, miss: miss);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
@@ -167,8 +209,10 @@ Future<int> _reviewDue(WidgetTester tester) async {
   return shown;
 }
 
-/// Moves every stored date of the learner's progress, sessions and answers
-/// back by [elapsed], as if that much time had passed.
+/// Moves the stored dates of the learner's progress, sessions and answers
+/// back by [elapsed], as if that much time had passed for the review
+/// schedule. Study days, the streak and list or word dates are not moved:
+/// this stands in for a clock only on the paths of spaced review.
 Future<void> _passTime(WidgetTester tester, FlowApp app, Duration elapsed) =>
     whileFlowSettles(
       tester,

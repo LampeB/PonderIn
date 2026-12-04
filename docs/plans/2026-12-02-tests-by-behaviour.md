@@ -135,9 +135,17 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    (`test/flows/spaced_review_flow_test.dart`) : l'app lit l'heure partout
    avec `DateTime.now()`, et une horloge contrôlée demanderait une dépendance
    (`clock`) et de toucher `lib/`. Le test fait donc passer le temps en
-   reculant toutes les dates enregistrées (progression, sessions, réponses),
-   ce qui revient au même pour une app qui compare ces dates à l'heure
-   actuelle. SRS-01, SRS-03, SRS-04, SRS-08 et SRS-12 sont vérifiés. SRS-11
+   reculant les dates de révision enregistrées (progression, sessions,
+   réponses), puis rouvre l'app sur la même base pour l'absence de 30 jours
+   et l'heure reculée. Cela revient au même pour les cartes dues et leur
+   planification, qui comparent ces dates à l'heure actuelle ; les jours
+   d'étude et la série ne sont pas décalés, ce substitut ne vaut donc pas
+   pour eux. L'ancien libellé de SRS-04 citait « Prendre la carte », qui
+   ouvre la découverte d'une liste : la ligne cite désormais la révision du
+   jour, comme HOME-04, prouvée par le même parcours. Avant les 30 jours et
+   l'heure reculée, les cartes sont apprises (état « review ») et l'une est
+   oubliée (« relearning ») : c'est dans ces états que la planification
+   dépend du temps écoulé. SRS-01, SRS-03, SRS-04, SRS-08 et SRS-12 sont vérifiés. SRS-11
    (changement de fuseau) reste ❌ : le fuseau du processus de test ne se
    change pas en cours de route ; il demandera l'horloge contrôlée ou le
    lot E. SRS-02 reste 🟡 en attendant la règle du début de jour.
