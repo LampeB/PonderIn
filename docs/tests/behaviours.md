@@ -169,15 +169,15 @@ mesureront sur la logique cœur.
 | WORD-01 | Une liste → Ajouter un mot avec les deux champs → le mot apparaît | E | ✅ | `widget/screens/list_detail_screen#adding a word through the dialog` |
 | WORD-02 | Un champ vide → Ajouter → refusé | M | ✅ | `widget/screens/list_detail_screen#both empty field errors use` |
 | WORD-03 | Liste EN→KO → ouvrir l'ajout → les champs s'appellent Anglais et Coréen | M | ✅ | `widget/screens/list_detail_screen#displays and edits ordered` |
-| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | ❌ (le test cité écrivait le mot en base sans l’enregistrer et ne relisait pas le texte) | |
+| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🐞 (un texte tapé déjà composé est gardé à l'identique ; un texte collé en forme décomposée est enregistré tel quel, sans NFC, et le même mot tapé normalement est alors refusé au quiz) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes`, `flows/word_change_flow#a word pasted in decomposed form is kept so` |
 | WORD-05 | Un mot → Modifier et enregistrer → la nouvelle forme s'affiche | E | ✅ | `widget/screens/list_detail_screen#editing a word updates the tile` |
-| WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ❌ |  |
-| WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ❌ |  |
+| WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
+| WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |
 | WORD-08 | Mot modifié → sa progression suit la règle écrite (gardée ou remise à zéro) | E | ❌ (règle à écrire) |  |
 | WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
-| WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | 🟡 (données seulement) | `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
-| WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
+| WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
+| WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | ✅ | `flows/word_change_flow#and the home count of cards to review`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
 | WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | 🟡 (chargement des cartes ; acceptation au quiz non vérifiée) | `integration/quiz_load_cards#while other synonyms are accepted` |
 | WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ❌ |  |
 | WORD-15 | La liste change pendant l'édition → enregistrer → « La liste a changé » | F | ✅ | `widget/screens/list_detail_screen#a changed pair rejects an already open` |
