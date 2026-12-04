@@ -109,6 +109,20 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u5-answer-variants-codex-review.md"
+    },
+    {
+      "id": "u4-fr-en-notes",
+      "scope": [
+        "assets/seed/vocab/lang/fr.json: notes (en, ko) on 72 entries",
+        "assets/seed/vocab/lang/en.json: notes (fr, ko) on 49 entries"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "CECRL A1, compétences lexicale, grammaticale et phonologique (fr, en) ; registre coréen 합니다체 pour les notes lues en coréen"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u4-fr-en-notes-codex-review.md"
     }
   ]
 }
