@@ -19,7 +19,11 @@ plan. Le code de l'app n'est pas touché.
    local (B4) tournent en CI sans sortie par test ; les mesurer demande de
    toucher à leurs scripts (une entrée par script SQL, un cas par vérification
    de `local_stack.py`). L'E2E iOS n'a aucun lancement en CI, donc rien à
-   mesurer tant qu'il n'existe pas.
+   mesurer tant qu'il n'existe pas. Les suites Patrol Android mesurées
+   dépendent de comptes Supabase (étage B6, en pause, lancées seulement sur
+   `main` avec `PATROL_E2E_ACTIVATION`) : la page les montre-t-elle sous
+   l'E2E de l'app, qui doit être hors ligne et n'a pas encore de suite, ou
+   sous le backend ?
 2. **Page** — une seule page statique, adaptée des fichiers fournis, pour la
    seule équipe PonderIn. Dimensions : plateforme, niveau de test et
    comportement du [catalogue](../tests/behaviours.md) (ids comme `DATA-01`).

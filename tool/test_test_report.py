@@ -281,6 +281,11 @@ class TestReport(unittest.TestCase):
         self.assertEqual(len(keys), len(set(keys)))
         self.assertIn('_shared/a_test.ts|passes #2|deno', keys)
 
+    def test_numbered_keys_never_collide(self):
+        tests = [test_report.make_test('unit', 'host', 'f', name, 'passed', 0) for name in ('x', 'x #2', 'x')]
+        keys = [t['key'] for t in test_report.unique_keys(tests)]
+        self.assertEqual(keys, ['f|x|host', 'f|x #2|host', 'f|x #3|host'])
+
     def test_merge_refuses_an_unknown_schema(self):
         other = self.file('other.json', json.dumps({'schema': 99, 'tests': []}))
         with self.assertRaises(SystemExit):

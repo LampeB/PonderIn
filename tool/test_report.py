@@ -106,14 +106,18 @@ def summarize(tests: list[dict]) -> list[dict]:
 
 
 def unique_keys(tests: list[dict]) -> list[dict]:
-    """Name the 2nd, 3rd… test of the same key `name #2`, in run order."""
-    seen: dict[str, int] = {}
+    """Name the 2nd, 3rd… test of the same key `name #2`, in run order.
+
+    The suffix skips any key already taken, an input's own `#2` included.
+    """
+    taken: set[str] = set()
     for test in tests:
-        count = seen.get(test['key'], 0) + 1
-        seen[test['key']] = count
-        if count > 1:
-            test['name'] = f"{test['name']} #{count}"
+        name, count = test['name'], 1
+        while test['key'] in taken:
+            count += 1
+            test['name'] = f'{name} #{count}'
             test['key'] = f"{test['file']}|{test['name']}|{test['platform']}"
+        taken.add(test['key'])
     return tests
 
 

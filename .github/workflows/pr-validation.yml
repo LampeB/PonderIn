@@ -102,7 +102,10 @@ jobs:
           deno-version: v2.9.6
       - name: Verify frozen Edge bundles and request boundaries
         run: python3 tool/deploy-edge-functions.py
+      # Runs even when the bundle check, which also runs the Deno tests, fails:
+      # a failed Deno test then still has its own entry in the server report.
       - name: Enforce Edge function coverage floors
+        if: ${{ !cancelled() }}
         env:
           DENO_JUNIT_PATH: ${{ runner.temp }}/deno-tests.xml
         run: python3 tool/check-deno-coverage.py

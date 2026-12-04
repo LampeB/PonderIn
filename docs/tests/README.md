@@ -80,6 +80,17 @@ its tests are `tool/test_test_report.py`.
 | `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
+The `e2e` reports come from today's Patrol suites. They depend on Supabase
+accounts, so by [writing-tests.md §1](writing-tests.md#1-the-test-pyramids)
+they belong to B6 rather than to the offline Device E2E layer, they are
+paused, and `e2e.yml` only runs on `main` when `PATROL_E2E_ACTIVATION` is
+set. The offline layer 5 has no suite yet, so nothing measures it. Where the
+page shows these reports is an open point of the
+[dashboard plan](../plans/2026-12-04-test-dashboard.md). The root
+`test/widget_test.dart`, a placeholder, counts under `unit`, as does any
+file outside the pyramid's folders. The coverage step runs even when the
+bundle check before it fails, so a failed Deno test keeps its own entry.
+
 Not measured yet: the database (B3) and local Supabase (B4) scripts, which
 have no per-test output, iOS E2E, which has no CI run, and the Python tests
 of the repository tooling. The second Flutter
