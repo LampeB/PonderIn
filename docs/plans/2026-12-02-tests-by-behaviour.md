@@ -109,8 +109,9 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    carte à carte, mais aucun ne va jusqu'au bilan. HF-01 reste donc 🟡 ; le
    lot E le prouvera sur appareil.
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
-   WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a fixé la règle le
-   4 décembre (voir ses décisions) ; le test viendra avec la correction. Fait le 4 décembre
+   WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a fixé le principe le
+   4 décembre (lecture à confirmer, voir « Décisions attendues ») ; le test
+   viendra avec la correction. Fait le 4 décembre
    (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
    WORD-12 sont vérifiés. WORD-04 est enregistré en défaut connu : un texte
    tapé déjà composé est gardé à l'identique, mais un texte collé en forme
