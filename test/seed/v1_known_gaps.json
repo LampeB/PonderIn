@@ -1,10 +1,3 @@
 {
-  "gaps": [
-    "fr->en lesson-pages en-negation-dont",
-    "fr->en lesson-pages en-plural-s-es",
-    "fr->en lesson-pages en-present-3sg-s",
-    "ko->en lesson-pages en-negation-dont",
-    "ko->en lesson-pages en-plural-s-es",
-    "ko->en lesson-pages en-present-3sg-s"
-  ]
+  "gaps": []
 }
