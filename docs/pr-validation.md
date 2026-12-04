@@ -282,8 +282,13 @@ exige :
   secrets de projet et sans publication de binaire ;
   l'Info.plist compilé confirme la même propriété exclusive des liens ;
 - un contrôle de la frontière de licence Whisper et des tests des fonctions
-  cloud/quota sur une base PostgreSQL jetable.
-Ce dernier contrôle applique aussi les migrations de production de sécurité.
+  cloud/quota sur une base PostgreSQL jetable ;
+- quand la PR touche `supabase/`, `lib/data/` ou l'outillage de la pile, la
+  couche B4 : la vraie pile Supabase locale (CLI 3.2.0 épinglée par SHA-256)
+  avec toutes les migrations et fonctions Edge, et ses parcours de compte,
+  buckets, fonctions et règles REST, listes des buckets et des fonctions
+  vérifiées à l'exécution (voir [docs/tests/README.md](tests/README.md)).
+Le contrôle sur base PostgreSQL jetable applique aussi les migrations de production de sécurité.
 Il vérifie que `vocab-audio` reste fermé aux clients entre 007 et 012, puis
 exerce les lectures publiques, la confidentialité et l'immuabilité des clips
 malgré une règle Storage permissive préexistante. Les tests des outils admin

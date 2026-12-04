@@ -176,8 +176,10 @@ son 410. Depuis le lot S2a, la CI vérifie aussi la matrice d'accès B3
 chaque migration (001 à 003 archivées, 000 les remplace pour toute nouvelle base) et un test pour
 chaque fonction SQL appelée. Depuis le lot S2b, elle mesure aussi la
 couverture des instructions PL/pgSQL (`plpgsql_check`) : 98,0 % le
-4 décembre, chaque fonction au-dessus du plancher de 90 %. Supabase local et
-les tests de contrat sont **planifiés, pas livrés** (lots S2c et S2d ; les
+4 décembre, chaque fonction au-dessus du plancher de 90 %. Depuis le lot S2c,
+sur les PR qui touchent le backend et chaque nuit, elle démarre la vraie pile
+Supabase en local et y vérifie les parcours de compte, le bucket audio, les
+7 fonctions Edge et les règles sensibles par l'API REST. Les tests de contrat sont **planifiés, pas livrés** (lot S2d ; les
 planchers par dossier de l'app attendent la décision de Thomas dans le
 [plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
