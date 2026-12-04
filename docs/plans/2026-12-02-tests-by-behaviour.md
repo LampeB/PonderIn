@@ -256,11 +256,12 @@ dans le catalogue, ce sont les lignes 🐞.
 
 À examiner plus tard, sans correction pour l'instant (relevé le 4 décembre
 2026 en stabilisant `vocabulary_network_deadline_test.dart`) : le budget de
-restauration démarre avant l'ouverture de la base SQLite et le travail
-local du début de la restauration
+restauration compte tout le travail SQLite local de la restauration, pas
+seulement le réseau : l'ouverture et la migration de la base, le chargement
+du point de reprise et l'écriture de chaque page reçue
 (`lib/data/repositories/vocabulary_repository_impl.dart`, `_restore`). Sur
-un appareil lent, ce travail local peut consommer une part du temps prévu
-pour le réseau. À confirmer par un test avant de décider s'il s'agit d'un
+un appareil lent avec un gros catalogue, ce travail local peut consommer une
+part du temps prévu pour le réseau. À confirmer par un test avant de décider s'il s'agit d'un
 défaut.
 
 ## Sources
