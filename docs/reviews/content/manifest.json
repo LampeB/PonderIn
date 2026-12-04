@@ -35,11 +35,13 @@
         "assets/seed/grammar/en/rules.json: Korean title, description, explanation and worked-example translations for en-articles-a-an, en-present-3sg-s, en-negation-dont and en-plural-s-es (unblocks ko->en)"
       ],
       "author": "claude",
-      "status": "draft",
+      "status": "reviewed",
       "references": [
         "CECRL A1, compétence grammaticale : articles, présent simple, négation, pluriel (en)",
         "Institut Sejong, programme standard de coréen, débutant 1 (해요체 et 합니다체 des consignes)"
-      ]
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/u6-en-rules-ko-texts-codex-review.md"
     }
   ]
 }
