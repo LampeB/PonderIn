@@ -46,6 +46,9 @@ import 'rendered_text_contrast.dart';
 /// The learner restored by every flow.
 const flowUserId = 'flow-learner';
 
+/// The interface languages of the app, as `PonderinLocalization` lists them.
+const flowAppLanguages = ['fr', 'en', 'es', 'de', 'it', 'ja', 'ko'];
+
 class _BundledTranslations extends AssetLoader {
   const _BundledTranslations(this.translations);
 
@@ -423,7 +426,7 @@ Future<FlowApp> launchFlowApp(
   final translations = <String, Map<String, dynamic>>{};
   await tester.runAsync(() async {
     await EasyLocalization.ensureInitialized();
-    for (final code in ['fr', 'en']) {
+    for (final code in flowAppLanguages) {
       translations[code] =
           jsonDecode(
                 await rootBundle.loadString('assets/translations/$code.json'),
@@ -464,8 +467,11 @@ Future<FlowApp> launchFlowApp(
   final audio = FlowAudio();
   await tester.pumpWidget(
     EasyLocalization(
-      supportedLocales: const [Locale('fr'), Locale('en')],
+      // As in the app (PonderinLocalization): every interface language,
+      // French for a missing key.
+      supportedLocales: [for (final code in flowAppLanguages) Locale(code)],
       fallbackLocale: const Locale('fr'),
+      useFallbackTranslations: true,
       startLocale: const Locale('fr'),
       path: 'assets/translations',
       assetLoader: _BundledTranslations(translations),
