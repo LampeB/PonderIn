@@ -1,0 +1,66 @@
+---
+status: accepted
+date: 2026-12-04
+owners: [Thomas]
+supersedes: []
+---
+
+# Décision — Forme des mots, mot modifié et échéance à la journée
+
+## Contexte
+
+Les tests par comportement du lot B
+([plan](../plans/2026-12-02-tests-by-behaviour.md)) ont posé trois questions
+que le code ne tranchait pas :
+
+- un mot collé en forme décomposée (é écrit e + accent) est enregistré tel
+  quel, puis le même mot tapé normalement est refusé au quiz (WORD-04) ;
+- quand un mot est modifié, sa progression n'a pas de règle écrite
+  (WORD-08) ; aujourd'hui la variante garde son identifiant, donc sa
+  progression ;
+- une carte est due à l'heure exacte prévue, pas dès le début de sa journée
+  (SRS-02).
+
+Thomas y a répondu le 4 décembre 2026 :
+
+> oui de manière générale il faut normaliser pour eviter au maximum les
+> soucis lié a des standard différents, et si pas exemple on oublie un "="
+> c'est ok, pareil pour "'"
+>
+> si on edit un mot on edit sa progression et on retire celle du mot aavnt
+> edit pour ne pas polluer les datas
+>
+> les due date sont sur la journée, ce qui fait que techniquement un mec
+> pourrait faire un a 23h30, et un a 00h01 et enchaine deux jours mais c'est
+> ok, on accepte
+
+## Décision
+
+1. **Forme des mots.** Les mots sont normalisés pour éviter les écarts de
+   standard : forme Unicode (NFC) et variantes d'apostrophe (’ et '). Dans
+   une réponse, un « = » ou un « ' » oublié est toléré. Le reste de la
+   ponctuation est à confirmer avec Thomas dans la PR de correction.
+2. **Mot modifié.** Modifier un mot modifie sa progression, et la
+   progression de l'ancienne forme est retirée pour ne pas polluer les
+   données. Deux lectures restent à départager avec Thomas avant la
+   correction : la progression suit le mot modifié, ou la nouvelle forme
+   repart de zéro.
+3. **Échéance.** Une carte est due dès le début de sa journée. Qu'un
+   apprenant révise à 23 h 30 puis à 0 h 01 et enchaîne deux jours est
+   accepté.
+
+## Conséquences
+
+- V1-09 doit garder la tolérance du « = » et du « ' » oubliés, et la
+  normalisation Unicode et des apostrophes, parmi les tolérances documentées.
+- WORD-04 (défaut connu) et SRS-02 (partiel) se corrigent dans des PR qui
+  touchent `lib/`, présentées à Thomas avant ; leurs tests passent alors à
+  la règle cible. WORD-08 reçoit son test avec la correction.
+
+## Références
+
+- [Catalogue des comportements](../tests/behaviours.md) : WORD-04, WORD-08,
+  SRS-02.
+- [Plan V1 hors ligne](../plans/2026-11-29-offline-v1.md) : V1-09.
+- Tests : `test/flows/word_change_flow_test.dart`,
+  `test/integration/progress_repository_test.dart`.

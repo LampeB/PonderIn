@@ -90,7 +90,7 @@ Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
 
 *Planned* layers do not exist yet. Flow tests launch the whole app through
 `test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
-[the tests README](README.md#testflows--flow-layer-30-tests).
+[the tests README](README.md#testflows--flow-layer-32-tests).
 The current Patrol suites still depend on Supabase accounts and are paused; the
 offline Device E2E layer replaces them for V1.
 

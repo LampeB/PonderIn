@@ -116,10 +116,8 @@ void main() {
     // IO-01: the imported list shows among the lists, next to the original.
     // The new pair seeded its own starter lists, so the lists run past the
     // screen: scroll through them and note each card named "Au marché".
-    expect(
-      await _cardsNamed(tester, 'Au marché'),
-      lists.map((list) => ValueKey(list.id)).toSet(),
-    );
+    final ids = lists.map((list) => list.id).toSet();
+    expect(await _cardsNamed(tester, ids, 'Au marché'), ids);
     final imported = lists.singleWhere((list) => list.id != exported.$1);
     expect(await _wordsOf(app, imported.id), exported.$2);
     await closeFlowApp(tester);
@@ -181,51 +179,50 @@ void main() {
   });
 }
 
-/// Scrolls the lists screen from top to bottom and returns the keys of the
-/// list cards that show [name].
-Future<Set<Key>> _cardsNamed(WidgetTester tester, String name) async {
-  final scroller = find.byType(ListView).first;
-  await tester.drag(scroller, const Offset(0, 5000));
+/// Scrolls the lists screen from top to bottom and returns the ids among
+/// [ids] whose card (keyed by its list id) shows [name].
+Future<Set<String>> _cardsNamed(
+  WidgetTester tester,
+  Iterable<String> ids,
+  String name,
+) async {
+  final list = find.byType(ListView).first;
+  await tester.drag(list, const Offset(0, 5000));
   await settleFlow(tester);
-  final seen = <Key>{};
-  for (var step = 0; step < 30; step++) {
-    for (final element in find.text(name).evaluate()) {
-      element.visitAncestorElements((ancestor) {
-        final key = ancestor.widget.key;
-        if (key is ValueKey<String> &&
-            ancestor.widget.runtimeType.toString() == '_ListCard') {
-          seen.add(key);
-          return false;
-        }
-        return true;
-      });
+  final seen = <String>{};
+  for (var step = 0; step < 40; step++) {
+    for (final id in ids) {
+      final card = find.byKey(ValueKey(id));
+      if (find
+          .descendant(of: card, matching: find.text(name))
+          .evaluate()
+          .isNotEmpty) {
+        seen.add(id);
+      }
     }
     final position = tester
         .state<ScrollableState>(
-          find
-              .descendant(of: scroller, matching: find.byType(Scrollable))
-              .first,
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
         )
         .position;
     if (position.pixels >= position.maxScrollExtent) break;
-    await tester.drag(scroller, const Offset(0, -200));
+    await tester.drag(list, const Offset(0, -200));
     await settleFlow(tester);
   }
   return seen;
 }
 
-/// The id of the live list called [name] and its words, as (word, language).
-Future<(String, Set<(String, String)>)> _listWords(
-  FlowApp app,
-  String name,
-) async {
+/// The id of the live list called [name] and its concepts (see [_wordsOf]).
+Future<(String, Set<String>)> _listWords(FlowApp app, String name) async {
   final list = await (app.db.select(
     app.db.vocabularyListsTable,
   )..where((t) => t.name.equals(name) & t.isDeleted.equals(false))).getSingle();
   return (list.id, await _wordsOf(app, list.id));
 }
 
-Future<Set<(String, String)>> _wordsOf(FlowApp app, String listId) async {
+/// Each concept of the list as its words joined, so that a pair split across
+/// concepts would not compare equal.
+Future<Set<String>> _wordsOf(FlowApp app, String listId) async {
   final concepts = await (app.db.select(
     app.db.conceptsTable,
   )..where((c) => c.listId.equals(listId) & c.isDeleted.equals(false))).get();
@@ -236,7 +233,13 @@ Future<Set<(String, String)>> _wordsOf(FlowApp app, String listId) async {
                 v.isDeleted.equals(false),
           ))
           .get();
-  return {for (final v in variants) (v.word, v.langCode)};
+  return {
+    for (final concept in concepts)
+      ([
+        for (final v in variants.where((v) => v.conceptId == concept.id))
+          '${v.langCode}:${v.word}',
+      ]..sort()).join(' = '),
+  };
 }
 
 Future<Set<String>> _liveListIds(FlowApp app) async {
