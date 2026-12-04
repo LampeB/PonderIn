@@ -169,10 +169,10 @@ un plancher CI de **90 %** sur ce chiffre.
 
 Tableau de bord des tests ([plan du 4 décembre](docs/plans/2026-12-04-test-dashboard.md)) :
 lot 1 livré, chaque job de tests de l'app, des fonctions Edge et de l'E2E Android
-écrit un rapport JSON par niveau (B3, B4 et l'E2E iOS ne sont pas mesurés :
-point ouvert soumis à Thomas) (artefacts `test-report-*`, voir
-[Test report](docs/tests/README.md#test-report)) ; la page et sa publication
-de nuit sont les lots 2 et 3, **pas livrés**.
+écrit un rapport JSON par niveau (artefacts `test-report-*`, voir
+[Test report](docs/tests/README.md#test-report)). B3, B4 et l'E2E iOS ne sont
+pas mesurés : point ouvert soumis à Thomas. La page et sa publication de nuit
+sont les lots 2 et 3, **pas livrés**.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
