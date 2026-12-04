@@ -403,6 +403,12 @@ Pattern (see [`test/integration/vocabulary_repository_test.dart`](../../test/int
   that deletes **don't cascade** where the app relies on that.
 - Timestamp tests that depend on `updatedAt` changing use a **>1s wait** (the
   column is second-precision).
+- A test whose fake server stops answering on purpose, to make a deadline
+  strike, gives that deadline **ample room** (2 s in
+  `vocabulary_network_deadline_test.dart`): it must run out while the code
+  waits on the silent reply, after every reply and SQLite write before it.
+  A budget of a few hundred milliseconds ran out early on loaded CI runners
+  and made the test fail now and then.
 
 > On Linux the host suite needs the sqlite native lib on the path:
 > `LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test`.
