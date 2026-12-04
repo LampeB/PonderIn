@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
+import 'package:vocab_kr/core/utils/answer_validator.dart';
 import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart'
     show guidedLearningPairs;
 
@@ -19,7 +20,10 @@ import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.d
 /// 2. **Text hygiene** — every shipped seed and UI string is NFC-normalised
 ///    and has no double spaces; seed strings also have no outer whitespace.
 /// 3. **Interface parity** — fr, en and ko UI translations carry the same keys.
-/// 4. **Review manifest** — `docs/reviews/content/manifest.json` follows the
+/// 4. **Declared answer variants** — every `accept` form of a seed word is a
+///    new answer once normalised, and no declared form also answers another
+///    concept of the same list.
+/// 5. **Review manifest** — `docs/reviews/content/manifest.json` follows the
 ///    cross-review contract (two different models per reviewed unit).
 void main() {
   const releaseGate = bool.fromEnvironment('V1_RELEASE_GATE');
@@ -162,6 +166,75 @@ void main() {
         reason: 'V1 release gate: every direction must be complete.',
       );
     }
+  });
+
+  test('declared answer variants are new and unambiguous', () {
+    final problems = <String>[];
+    for (final lang in ['fr', 'en', 'ko', 'es', 'de', 'it']) {
+      final entries = layer(lang);
+      Set<String> keys(String id, {required bool withAccept}) => {
+        for (final w
+            in ((entries[id] as Map?)?['words'] as List? ?? const [])
+                .cast<Map<String, dynamic>>()) ...[
+          for (final form in AnswerValidator.typedForms(
+            w['word'] as String,
+            lang,
+          ))
+            AnswerValidator.typedKey(form),
+          if (withAccept)
+            for (final a in (w['accept'] as List? ?? const []))
+              for (final form in AnswerValidator.typedForms('$a', lang))
+                AnswerValidator.typedKey(form),
+        ],
+      };
+
+      for (final MapEntry(key: id, value: e) in entries.entries) {
+        for (final w
+            in ((e as Map)['words'] as List).cast<Map<String, dynamic>>()) {
+          final accept = w['accept'];
+          if (accept == null) continue;
+          if (accept is! List || accept.isEmpty) {
+            problems.add('$lang $id: accept must be a non-empty list');
+            continue;
+          }
+          final own = keys(id, withAccept: false);
+          final seen = <String>{};
+          for (final a in accept) {
+            final key = a is String ? AnswerValidator.typedKey(a) : '';
+            if (key.isEmpty) {
+              problems.add('$lang $id: empty accept form');
+            } else if (own.contains(key)) {
+              problems.add('$lang $id: "$a" is already accepted as the word');
+            } else if (!seen.add(key)) {
+              problems.add('$lang $id: "$a" is declared twice');
+            }
+          }
+        }
+      }
+
+      // A declared form must not answer another concept of the same list.
+      // Homonyms the curriculum already pairs (the two "au revoir") stay.
+      for (final list in lists) {
+        final ids = (list['concepts'] as List).cast<String>();
+        for (final id in ids) {
+          final declared = keys(
+            id,
+            withAccept: true,
+          ).difference(keys(id, withAccept: false));
+          for (final other in ids) {
+            if (other == id) continue;
+            for (final key in declared.intersection(
+              keys(other, withAccept: true),
+            )) {
+              problems.add(
+                '$lang ${list['id']}: "$key" answers both $id and $other',
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(problems, isEmpty);
   });
 
   group('text hygiene of shipped strings', () {

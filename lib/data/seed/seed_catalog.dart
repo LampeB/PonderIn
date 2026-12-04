@@ -96,6 +96,7 @@ class SeedLanguageLayer {
               isPrimary: w['is_primary'] as bool? ?? false,
               position: w['position'] as int? ?? 0,
               tags: (w['tags'] as List?)?.cast<String>() ?? const [],
+              accept: (w['accept'] as List?)?.cast<String>() ?? const [],
             ),
         ],
         example: map['example'] as String?,
@@ -140,6 +141,7 @@ class SeedWord {
     required this.isPrimary,
     required this.position,
     this.tags = const [],
+    this.accept = const [],
   });
 
   final String word;
@@ -149,6 +151,11 @@ class SeedWord {
   /// Grammatical metadata ('f', 'm', 'n', …) consumed by grammar drills via
   /// word_variants.context_tags.
   final List<String> tags;
+
+  /// Declared answer variants (V1-09): other spellings or synonyms a typed
+  /// or spoken answer may give for this word. They are answers only, never
+  /// study cards of their own.
+  final List<String> accept;
 }
 
 /// Resolves `seed.list.*` display strings from the bundled translation files,
