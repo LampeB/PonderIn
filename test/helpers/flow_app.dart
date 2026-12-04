@@ -20,6 +20,7 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -179,6 +180,39 @@ class FlowApp {
 
   /// The file behind [db], when the flow relaunches the app on it.
   final File? databaseFile;
+}
+
+/// Serves [replaced] (asset key → file content) in place of the bundled
+/// assets, as a new release of the app would ship them; every other asset is
+/// served as `flutter test` serves it. Set it before [launchFlowApp] or
+/// [relaunchFlowApp], which start with an empty asset cache. The test's end
+/// restores the bundled assets.
+void serveFlowAssets(Map<String, String> replaced) {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  void serve(Map<String, String> replaced) {
+    final folder = Platform.environment['UNIT_TEST_ASSETS']!;
+    final prefix = 'packages/${Platform.environment['APP_NAME']!}/';
+    messenger.setMockMessageHandler('flutter/assets', (message) {
+      var key = utf8.decode(message!.buffer.asUint8List());
+      final Uint8List bytes;
+      if (replaced[key] case final content?) {
+        bytes = utf8.encode(content);
+      } else {
+        var asset = File('$folder/$key');
+        if (!asset.existsSync() && key.startsWith(prefix)) {
+          key = key.replaceFirst(prefix, '');
+          asset = File('$folder/$key');
+        }
+        if (!asset.existsSync()) return null;
+        bytes = asset.readAsBytesSync();
+      }
+      return SynchronousFuture(bytes.buffer.asByteData());
+    });
+  }
+
+  serve(replaced);
+  addTearDown(() => serve(const {}));
 }
 
 /// A database file that outlives one launch, removed after the test.

@@ -191,9 +191,9 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-64 vérifiés, 54 partiels, 6 défauts connus enregistrés, **18 sans test**, 2
+65 vérifiés, 54 partiels, 6 défauts connus enregistrés, **17 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 18. Une session mains libres va
+chaque preuve en CI et refuse toute hausse des 17. Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
 écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
@@ -214,7 +214,12 @@ mise à jour avec les données de l'apprenant ; une mise à jour arrêtée au mi
 laisse désormais l'ancienne base intacte (transaction, 3 décembre). L'app tuée
 au milieu d'un import ou d'une suppression de liste laisse la liste entière ou
 absente, jamais à moitié, et les cartes notées avant un arrêt brutal ou un
-« Quitter » restent notées. Les règles de série
+« Quitter » restent notées. Un mot de départ réécrit ou supprimé par
+l'apprenant le reste quand le contenu de départ est appliqué de nouveau ; mais
+une nouvelle version du contenu n'atteint pas une installation déjà servie
+(défaut enregistré : contenu appliqué une fois par paire, de nouveau
+seulement si une version change à la main la clé du drapeau ; version du
+contenu jamais lue). Les règles de série
 (`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
 la RPC `record_study_day`.
 
