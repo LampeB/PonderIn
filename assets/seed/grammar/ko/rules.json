@@ -295,6 +295,114 @@
             }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "La particule 이/가 marque le sujet : la personne ou la chose qui fait l'action, ou qui est dans un état. Elle met souvent en avant une information nouvelle, par exemple en réponse à « qui ? ».",
+              "en": "The particle 이/가 marks the subject: the person or thing that does the action, or that is in a state. It often highlights new information, as when answering \"who?\"."
+            },
+            "example": {
+              "target": "친구가 와요.",
+              "translations": {
+                "fr": "Mon ami vient.",
+                "en": "My friend is coming."
+              },
+              "detail": {
+                "fr": "친구가 : le sujet, c'est l'ami. La phrase répond à « qui vient ? ».",
+                "en": "친구가: the subject is the friend. The sentence answers \"who is coming?\"."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Comme pour 은/는, la forme dépend de la dernière syllabe : 이 après une consonne finale (batchim), 가 après une voyelle.",
+              "en": "As with 은/는, the form depends on the last syllable: 이 after a final consonant (batchim), 가 after a vowel."
+            },
+            "example": {
+              "target": "물이 맛없어요.",
+              "translations": {
+                "fr": "L'eau n'est pas bonne.",
+                "en": "The water tastes bad."
+              },
+              "detail": {
+                "fr": "물 se termine par la consonne ㄹ, donc 이 : 물이. 친구, qui se termine par une voyelle, donne 친구가.",
+                "en": "물 ends in the consonant ㄹ, so 이: 물이. 친구 ends in a vowel, so 친구가."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "La particule 을/를 marque l'objet direct : ce qu'on mange, boit, achète ou regarde. Même règle : 을 après une consonne finale, 를 après une voyelle.",
+              "en": "The particle 을/를 marks the direct object: what you eat, drink, buy or watch. Same rule: 을 after a final consonant, 를 after a vowel."
+            },
+            "example": {
+              "target": "저는 밥을 먹어요.",
+              "translations": {
+                "fr": "Je mange du riz.",
+                "en": "I eat rice."
+              },
+              "detail": {
+                "fr": "밥 se termine par la consonne ㅂ : 밥을. Avec 우유, qui se termine par une voyelle : 우유를.",
+                "en": "밥 ends in the consonant ㅂ: 밥을. With 우유, which ends in a vowel: 우유를."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Le pronom humble 저 (« je, moi ») change avec la particule de sujet : 저 + 가 devient 제가. Avec l'objet, on dit 저를, et avec le thème 저는.",
+              "en": "The humble pronoun 저 (\"I, me\") changes with the subject particle: 저 + 가 becomes 제가. With the object, say 저를, and with the topic 저는."
+            },
+            "example": {
+              "target": "제가 할게요.",
+              "translations": {
+                "fr": "Je m'en occupe.",
+                "en": "I'll do it."
+              },
+              "detail": {
+                "fr": "제가 insiste sur « moi » : c'est moi qui le fais. On ne dit jamais 저가.",
+                "en": "제가 stresses \"me\": I'm the one doing it. 저가 is never used."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu commandes et tu dis : « Je bois du lait. » Quelle phrase est correcte ?",
+              "en": "You are ordering and you say: \"I drink milk.\" Which sentence is correct?"
+            },
+            "choices": [
+              "저는 우유를 마셔요.",
+              "저는 우유을 마셔요.",
+              "저는 우유가 마셔요."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "우유 est l'objet (ce qu'on boit) et se termine par une voyelle : 우유를.",
+              "en": "우유 is the object (what you drink) and ends in a vowel: 우유를."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Au restaurant, on se demande qui va payer. Tu réponds : « C'est moi qui paie. » Quelle phrase est correcte ?",
+              "en": "At the restaurant, everyone wonders who will pay. You answer: \"I'll pay.\" Which sentence is correct?"
+            },
+            "choices": [
+              "저가 낼게요.",
+              "제가 낼게요.",
+              "저를 낼게요."
+            ],
+            "answer": 1,
+            "feedback": {
+              "fr": "Avec la particule de sujet, 저 devient 제가. 제가 낼게요 veut dire « C'est moi qui paie ».",
+              "en": "With the subject particle, 저 becomes 제가. 제가 낼게요 means \"I'll pay\"."
+            }
+          }
+        ],
         "test_vectors": [
           {
             "input": "저",
@@ -471,6 +579,114 @@
             }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Pour le présent poli, retire 다 de la forme du dictionnaire : il reste le radical. Si la dernière voyelle du radical est ㅏ ou ㅗ, ajoute 아요.",
+              "en": "For the polite present, remove 다 from the dictionary form: what remains is the stem. If the stem's last vowel is ㅏ or ㅗ, add 아요."
+            },
+            "example": {
+              "target": "저는 서울에 살아요.",
+              "translations": {
+                "fr": "J'habite à Séoul.",
+                "en": "I live in Seoul."
+              },
+              "detail": {
+                "fr": "살다 → radical 살, dont la voyelle est ㅏ → 살아요.",
+                "en": "살다 → stem 살, whose vowel is ㅏ → 살아요."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Si la dernière voyelle n'est ni ㅏ ni ㅗ, ajoute 어요. Les verbes en 하다 deviennent 해요.",
+              "en": "If the last vowel is neither ㅏ nor ㅗ, add 어요. Verbs ending in 하다 become 해요."
+            },
+            "example": {
+              "target": "저는 한국어를 공부해요.",
+              "translations": {
+                "fr": "J'étudie le coréen.",
+                "en": "I study Korean."
+              },
+              "detail": {
+                "fr": "공부하다 → 공부해요. Avec 어요 : 먹다 → 먹어요, 읽다 → 읽어요 (voyelles ㅓ et ㅣ).",
+                "en": "공부하다 → 공부해요. With 어요: 먹다 → 먹어요, 읽다 → 읽어요 (vowels ㅓ and ㅣ)."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Quand le radical se termine par une voyelle, les sons fusionnent : 가 + 아요 → 가요, 오 + 아요 → 와요, 보 + 아요 → 봐요, 마시 + 어요 → 마셔요.",
+              "en": "When the stem ends in a vowel, the sounds merge: 가 + 아요 → 가요, 오 + 아요 → 와요, 보 + 아요 → 봐요, 마시 + 어요 → 마셔요."
+            },
+            "example": {
+              "target": "저는 아침에 커피를 마셔요.",
+              "translations": {
+                "fr": "Je bois un café le matin.",
+                "en": "I drink coffee in the morning."
+              },
+              "detail": {
+                "fr": "마시 + 어요 → 마셔요 : 이 et 어 fusionnent en 여.",
+                "en": "마시 + 어요 → 마셔요: 이 and 어 merge into 여."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Quelques verbes courants sont irréguliers : 듣다 → 들어요, 돕다 → 도와요, 걷다 → 걸어요, 바쁘다 → 바빠요. Apprends-les tels quels.",
+              "en": "A few common verbs are irregular: 듣다 → 들어요, 돕다 → 도와요, 걷다 → 걸어요, 바쁘다 → 바빠요. Learn them as they are."
+            },
+            "example": {
+              "target": "저는 음악을 들어요.",
+              "translations": {
+                "fr": "J'écoute de la musique.",
+                "en": "I listen to music."
+              },
+              "detail": {
+                "fr": "듣다 : le ㄷ final devient ㄹ devant une voyelle → 들어요.",
+                "en": "듣다: the final ㄷ becomes ㄹ before a vowel → 들어요."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu dis à un ami : « Je vais à la gare. » (가다, aller) Quelle phrase est correcte ?",
+              "en": "You tell a friend: \"I'm going to the station.\" (가다, to go) Which sentence is correct?"
+            },
+            "choices": [
+              "저는 역에 가요.",
+              "저는 역에 가아요.",
+              "저는 역에 가어요."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "La voyelle de 가 est ㅏ, donc 아요, et 가 + 아요 se contracte en 가요.",
+              "en": "The vowel of 가 is ㅏ, so 아요, and 가 + 아요 contracts to 가요."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "On te propose de sortir. Tu réponds : « Aujourd'hui, je suis occupé. » (바쁘다, être occupé) Quelle phrase est correcte ?",
+              "en": "Someone invites you out. You answer: \"I'm busy today.\" (바쁘다, to be busy) Which sentence is correct?"
+            },
+            "choices": [
+              "오늘은 바빠요.",
+              "오늘은 바쁘어요.",
+              "오늘은 바쁘아요."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "바쁘다 est irrégulier : le ㅡ tombe, et la voyelle d'avant (ㅏ) appelle 아요 → 바빠요.",
+              "en": "바쁘다 is irregular: the ㅡ drops, and the vowel before it (ㅏ) calls for 아요 → 바빠요."
+            }
+          }
+        ],
         "test_vectors": [
           {
             "input": "가다",
@@ -613,6 +829,112 @@
             }
           }
         ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "La particule 에 marque la destination d'un déplacement, avec des verbes comme 가다 (aller), 오다 (venir) ou 도착하다 (arriver).",
+              "en": "The particle 에 marks the destination of a movement, with verbs like 가다 (to go), 오다 (to come) or 도착하다 (to arrive)."
+            },
+            "example": {
+              "target": "내일 공항에 가요.",
+              "translations": {
+                "fr": "Demain, je vais à l'aéroport.",
+                "en": "Tomorrow I'm going to the airport."
+              },
+              "detail": {
+                "fr": "공항에 : 에 indique où l'on va.",
+                "en": "공항에: 에 shows where you are going."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "에 marque aussi le moment, avec les mots de temps comme 아침 (le matin) ou 저녁 (le soir).",
+              "en": "에 also marks time, with time words like 아침 (morning) or 저녁 (evening)."
+            },
+            "example": {
+              "target": "저는 아침에 커피를 마셔요.",
+              "translations": {
+                "fr": "Je bois un café le matin.",
+                "en": "I drink coffee in the morning."
+              },
+              "detail": {
+                "fr": "아침에 : « le matin ». Ici 에 n'indique pas un lieu mais un moment.",
+                "en": "아침에: \"in the morning\". Here 에 marks a time, not a place."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "La particule 에서 marque le lieu où une action se déroule : on y mange, on y travaille, on y étudie.",
+              "en": "The particle 에서 marks the place where an action happens: where you eat, work or study."
+            },
+            "example": {
+              "target": "식당에서 밥을 먹어요.",
+              "translations": {
+                "fr": "Je mange au restaurant.",
+                "en": "I eat at the restaurant."
+              },
+              "detail": {
+                "fr": "식당에서 : c'est au restaurant que l'action (manger) a lieu.",
+                "en": "식당에서: the restaurant is where the action (eating) takes place."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Ni 에 ni 에서 ne changent de forme, après une consonne comme après une voyelle. Avec 오다, 에서 indique aussi la provenance. Astuce : aller vers → 에 ; faire quelque chose sur place → 에서.",
+              "en": "Neither 에 nor 에서 changes form, after a consonant or a vowel. With 오다, 에서 also shows where someone comes from. Tip: moving toward → 에; doing something on the spot → 에서."
+            },
+            "example": {
+              "target": "친구가 프랑스에서 와요.",
+              "translations": {
+                "fr": "Mon ami vient de France.",
+                "en": "My friend comes from France."
+              },
+              "detail": {
+                "fr": "프랑스에서 와요 : « vient de France ». À comparer avec 프랑스에 가요, « va en France ».",
+                "en": "프랑스에서 와요: \"comes from France\". Compare 프랑스에 가요, \"goes to France\"."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Le soir, tu dis : « Je rentre à la maison. » Quelle phrase est correcte ?",
+              "en": "In the evening, you say: \"I'm going home.\" Which sentence is correct?"
+            },
+            "choices": [
+              "집에 가요.",
+              "집에서 가요."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "On se déplace vers la maison : 에. 집에서 가요 voudrait dire « je pars de la maison ».",
+              "en": "You are moving toward home: 에. 집에서 가요 would mean \"I'm leaving from home\"."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu expliques où tu prends ton café : « Je bois un café au café. » Quelle phrase est correcte ?",
+              "en": "You explain where you have your coffee: \"I drink coffee at the café.\" Which sentence is correct?"
+            },
+            "choices": [
+              "카페에 커피를 마셔요.",
+              "카페에서 커피를 마셔요."
+            ],
+            "answer": 1,
+            "feedback": {
+              "fr": "Boire est une action qui se fait sur place : 에서. 카페에 irait avec un déplacement : 카페에 가요.",
+              "en": "Drinking is an action done on the spot: 에서. 카페에 goes with a movement: 카페에 가요."
+            }
+          }
+        ],
         "test_vectors": [
           {
             "input": "학교",
@@ -743,6 +1065,114 @@
             "translations": {
               "fr": "Demain, je ne travaille pas.",
               "en": "Tomorrow I'm not working."
+            }
+          }
+        ],
+        "lesson_pages": [
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Pour dire non, place 안 juste avant le verbe conjugué, séparé par une espace : 마셔요 → 안 마셔요.",
+              "en": "To make a sentence negative, put 안 right before the conjugated verb, with a space: 마셔요 → 안 마셔요."
+            },
+            "example": {
+              "target": "저는 커피를 안 마셔요.",
+              "translations": {
+                "fr": "Je ne bois pas de café.",
+                "en": "I don't drink coffee."
+              },
+              "detail": {
+                "fr": "안 se place juste devant 마셔요, pas devant 커피를.",
+                "en": "안 goes right before 마셔요, not before 커피를."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "안 nie aussi un état ou une qualité : 바빠요 → 안 바빠요.",
+              "en": "안 also negates a state or a quality: 바빠요 → 안 바빠요."
+            },
+            "example": {
+              "target": "오늘은 안 바빠요.",
+              "translations": {
+                "fr": "Aujourd'hui, je ne suis pas occupé.",
+                "en": "I'm not busy today."
+              },
+              "detail": {
+                "fr": "바쁘다 (être occupé) se conjugue en 바빠요, puis 안 se place devant.",
+                "en": "바쁘다 (to be busy) becomes 바빠요, then 안 goes in front."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Pour les verbes formés d'un nom + 하다, comme 공부하다 ou 일하다, 안 se glisse entre le nom et 하다 : 공부 안 해요, et non 안 공부해요.",
+              "en": "For verbs made of a noun + 하다, like 공부하다 or 일하다, 안 goes between the noun and 하다: 공부 안 해요, not 안 공부해요."
+            },
+            "example": {
+              "target": "내일은 일 안 해요.",
+              "translations": {
+                "fr": "Demain, je ne travaille pas.",
+                "en": "Tomorrow I'm not working."
+              },
+              "detail": {
+                "fr": "일하다 = 일 (travail) + 하다 : 안 se place entre les deux.",
+                "en": "일하다 = 일 (work) + 하다: 안 goes between them."
+              }
+            }
+          },
+          {
+            "type": "explain",
+            "text": {
+              "fr": "Deux exceptions à retenir. 좋아하다 (aimer) donne 안 좋아해요, car 좋아 n'est pas un nom. Et pour 맛있다 (être bon), on préfère le contraire 맛없어요 à 안 맛있어요.",
+              "en": "Two exceptions to remember. 좋아하다 (to like) gives 안 좋아해요, because 좋아 is not a noun. And for 맛있다 (to taste good), the opposite 맛없어요 is preferred to 안 맛있어요."
+            },
+            "example": {
+              "target": "저는 매운 음식을 안 좋아해요.",
+              "translations": {
+                "fr": "Je n'aime pas la nourriture épicée.",
+                "en": "I don't like spicy food."
+              },
+              "detail": {
+                "fr": "좋아하다 garde 안 devant : 안 좋아해요.",
+                "en": "좋아하다 keeps 안 in front: 안 좋아해요."
+              }
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu dis que tu n'étudies pas aujourd'hui. (공부하다, étudier) Quelle phrase est correcte ?",
+              "en": "You say you're not studying today. (공부하다, to study) Which sentence is correct?"
+            },
+            "choices": [
+              "오늘은 안 공부해요.",
+              "오늘은 공부 안 해요.",
+              "오늘은 공부해요 안."
+            ],
+            "answer": 1,
+            "feedback": {
+              "fr": "공부하다 est formé de 공부 + 하다 : 안 se place entre les deux, 공부 안 해요.",
+              "en": "공부하다 is 공부 + 하다: 안 goes between them, 공부 안 해요."
+            }
+          },
+          {
+            "type": "check",
+            "text": {
+              "fr": "Tu dis que demain, tu ne vas pas au bureau. (가다, aller) Quelle phrase est correcte ?",
+              "en": "You say you're not going to the office tomorrow. (가다, to go) Which sentence is correct?"
+            },
+            "choices": [
+              "내일은 회사에 안 가요.",
+              "내일은 안 회사에 가요.",
+              "내일은 회사에 가요 안."
+            ],
+            "answer": 0,
+            "feedback": {
+              "fr": "안 se place juste devant le verbe : 안 가요. Il ne se met pas devant le lieu.",
+              "en": "안 goes right before the verb: 안 가요. It does not go before the place."
             }
           }
         ],
