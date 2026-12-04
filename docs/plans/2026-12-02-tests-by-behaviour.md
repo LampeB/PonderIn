@@ -200,8 +200,9 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     (`test/flows/content_update_flow_test.dart`). L'outil Flow sait servir
     d'autres fichiers de contenu, comme une nouvelle version de l'app
     (`serveFlowAssets`). Le test a trouvé un défaut : une nouvelle version du
-    contenu n'atteint pas une installation déjà servie, car les listes de
-    départ ne sont créées qu'une fois par paire et la version du contenu
+    contenu n'atteint pas une installation déjà servie : le contenu de
+    départ n'est appliqué qu'une fois par paire, de nouveau seulement si une
+    version change à la main la clé du drapeau, et la version du contenu
     n'est lue nulle part (LIFE-14 passe en défaut connu). Quand le contenu
     est appliqué de nouveau, son mot ajouté arrive et les mots que
     l'apprenant a réécrits ou supprimés restent tels quels : LIFE-15 vérifié.

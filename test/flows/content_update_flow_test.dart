@@ -30,9 +30,14 @@ void main() {
     serveFlowAssets(_newRelease());
     app = await relaunchFlowApp(tester, app);
     await _openGreetings(tester);
+    // Leave the seeder the time it takes in the second test to add its word.
+    for (var i = 0; i < 10; i++) {
+      await settleFlow(tester);
+    }
 
-    // LIFE-14, current behaviour: the added word is missing.
-    expect(find.text(_added), findsNothing);
+    // LIFE-14, current behaviour: the added word is missing. Checked in the
+    // database: the list builds its rows lazily, so the screen cannot show
+    // the absence of a word at its end.
     expect(await _frenchWords(app), before);
     await closeFlowApp(tester);
   });

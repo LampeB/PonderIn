@@ -216,8 +216,9 @@ absente, jamais à moitié, et les cartes notées avant un arrêt brutal ou un
 « Quitter » restent notées. Un mot de départ réécrit ou supprimé par
 l'apprenant le reste quand le contenu de départ est appliqué de nouveau ; mais
 une nouvelle version du contenu n'atteint pas une installation déjà servie
-(défaut enregistré : création une seule fois par paire, version du contenu
-jamais lue). Les règles de série
+(défaut enregistré : contenu appliqué une fois par paire, de nouveau
+seulement si une version change à la main la clé du drapeau ; version du
+contenu jamais lue). Les règles de série
 (`computeStreak`) sont testées mais jamais appelées : la série affichée vient de
 la RPC `record_study_day`.
 
