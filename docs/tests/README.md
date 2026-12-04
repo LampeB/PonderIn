@@ -40,11 +40,11 @@ Global floor for layers 1–4: 90 % of lines without generated code.
 | B1 | Server unit (`SU`) | `supabase/functions/_shared/*_test.ts` | every PR | 90 % of `_shared/` |
 | B2 | Edge function (`SF`) | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of their own code |
 | B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of PL/pgSQL function statements, all together and each one |
-| B4 | Local Supabase (`SL`) — planned | to create | backend PRs + nightly | auth journeys, storage, Edge functions, sensitive rules |
+| B4 | Local Supabase (`SL`) | `supabase/tests/local_stack.py` | every PR | every account journey, bucket and Edge function (7/7), sensitive REST rules |
 | B5 | Contract (`SC`) — planned | to create | backend PRs + nightly | every remote datasource method |
 | B6 | Backend E2E (`SE`) | `patrol_test/` (Supabase suites) | V2 | deferred to V2 |
 
-The backend layers B1–B3 run in the `PR / Provider boundaries` job of
+The backend layers B1–B4 run in the `PR / Provider boundaries` job of
 `.github/workflows/pr-validation.yml`. Its step
 `python3 tool/check-deno-coverage.py` runs the Deno tests with coverage, writes
 the line table to the job summary and fails below the B1 and B2 floors, the
@@ -52,6 +52,10 @@ the line table to the job summary and fails below the B1 and B2 floors, the
 in `handler_refusals_test.ts`, compares the functions with a refusal test (or
 the 410 test) to `deployable-functions.json`: list B2 cannot lose a function.
 Run it locally from the repository root (Deno v2.9.6).
+
+B4 starts the real stack with `python3 tool/local-supabase.py start <workdir>`
+(Supabase CLI 3.2.0 and Docker), then runs
+`python3 supabase/tests/local_stack.py <workdir>`; `stop <workdir>` removes it.
 
 ## Verify a change before opening a PR
 
