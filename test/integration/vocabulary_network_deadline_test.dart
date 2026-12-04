@@ -132,6 +132,13 @@ class _AudioObservedRemote extends VocabularyRemoteDataSource {
   }
 }
 
+/// The restore budget of a test whose server stops answering on purpose.
+/// The budget must run out while the restore waits on that silent reply, so
+/// it leaves ample time for every reply and SQLite write before it, even on
+/// a loaded CI runner. A budget of a few hundred milliseconds ran out early
+/// there now and then, before the restore had reached the silent reply.
+const _stallDeadline = Duration(seconds: 2);
+
 void main() {
   late AppDatabase db;
   setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
@@ -509,12 +516,9 @@ void main() {
         }
         return silent.future;
       });
-      final repo = repository(
-        datasource,
-        restoreTimeout: const Duration(milliseconds: 450),
-      );
+      final repo = repository(datasource, restoreTimeout: _stallDeadline);
       await expectLater(
-        repo.syncFromRemote().timeout(const Duration(seconds: 2)),
+        repo.syncFromRemote().timeout(_stallDeadline * 3),
         throwsA(isA<NetworkException>()),
       );
       expect(requests, ['vocabulary_pull_inventory', 'a', 'b']);
@@ -881,7 +885,7 @@ void main() {
       repository(
         datasource,
         device: device,
-        restoreTimeout: const Duration(milliseconds: 200),
+        restoreTimeout: _stallDeadline,
       ).syncFromRemote(),
       throwsA(isA<NetworkException>()),
     );
@@ -901,7 +905,7 @@ void main() {
       repository(
         datasource,
         device: device,
-        restoreTimeout: const Duration(milliseconds: 200),
+        restoreTimeout: _stallDeadline,
       ).syncFromRemote(),
       throwsA(isA<NetworkException>()),
     );
@@ -1008,7 +1012,7 @@ void main() {
         repository(
           datasource,
           device: device,
-          restoreTimeout: const Duration(milliseconds: 350),
+          restoreTimeout: _stallDeadline,
         ).syncFromRemote(),
         throwsA(isA<NetworkException>()),
       );
