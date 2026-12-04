@@ -313,7 +313,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (27 tests)
+### `test/flows/` — Flow layer (30 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`), real bundled seed content, no network. Supabase gets
@@ -356,6 +356,11 @@ scheduler are recording fakes.
   list shows its new form in the next typed session, and its old form is
   refused; a deleted word leaves the next review and the home count of cards
   to review
+- `spaced_review_flow_test.dart`: time passes by moving the stored dates
+  back; a card known today is not due an hour before its date, then the home
+  screen counts it and the daily review proposes it; after 30 days away
+  every card is due and the review runs to its summary; with the phone clock
+  set two days back, a new review schedules no card in the past
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 

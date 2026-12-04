@@ -131,7 +131,16 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 4. **Niveau 0 hangul** : HAN-01 à HAN-05 restent ⏳ ; leurs tests arrivent avec
    la fonction.
 5. **Révision espacée sur plusieurs jours** : SRS-03, SRS-04, SRS-08, SRS-11,
-   SRS-12, avec une horloge contrôlée.
+   SRS-12, avec une horloge contrôlée. Fait le 4 décembre
+   (`test/flows/spaced_review_flow_test.dart`) : l'app lit l'heure partout
+   avec `DateTime.now()`, et une horloge contrôlée demanderait une dépendance
+   (`clock`) et de toucher `lib/`. Le test fait donc passer le temps en
+   reculant toutes les dates enregistrées (progression, sessions, réponses),
+   ce qui revient au même pour une app qui compare ces dates à l'heure
+   actuelle. SRS-01, SRS-03, SRS-04, SRS-08 et SRS-12 sont vérifiés. SRS-11
+   (changement de fuseau) reste ❌ : le fuseau du processus de test ne se
+   change pas en cours de route ; il demandera l'horloge contrôlée ou le
+   lot E. SRS-02 reste 🟡 en attendant la règle du début de jour.
 6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
    par l'interface, IO-09, IO-10, IO-12.
 
