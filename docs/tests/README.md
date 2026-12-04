@@ -324,10 +324,12 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (36 tests)
+### `test/flows/` — Flow layer (40 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
-with `relaunchFlowApp`), real bundled seed content, no network. Supabase gets
+with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
+copy of that file taken in the middle of a write, as after an OS kill), real
+bundled seed content, no network. Supabase gets
 a local fake HTTP client and a restored session, because the app still routes
 on a signed-in account until V1-03/V1-04; device voice and the OS reminder
 scheduler are recording fakes.
@@ -392,6 +394,14 @@ scheduler are recording fakes.
   left) and its own count, never the other's, its daily review asks those
   cards and no other, and switching back finds the first direction's path
   and count unchanged
+- `killed_app_flow_test.dart`: an import and a list deletion are recorded
+  write by write; whichever write the app is killed after, the list is
+  absent or whole (import) or whole or deleted with all its concepts, word
+  forms and progress (deletion), never half; each kill is read from a
+  throwaway copy, so the relaunch opens what the kill left, journal included; relaunched from the middle of either, the app
+  shows no such list and imports the file whole again, or still shows the
+  list with its words. Three cards graded then "Quitter", or then a kill,
+  keep their three grades after a relaunch
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 

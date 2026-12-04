@@ -10,6 +10,13 @@ import 'dart:io';
 
 import 'package:audioplayers_platform_interface/audioplayers_platform_interface.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:drift/drift.dart'
+    show
+        ApplyInterceptor,
+        BatchedStatements,
+        QueryExecutor,
+        QueryInterceptor,
+        TransactionExecutor;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
@@ -181,6 +188,163 @@ File flowDatabaseFile() {
   return File('${dir.path}/app.sqlite');
 }
 
+/// What the database file held on disk at one moment of a flow: the files a
+/// phone keeps when the OS kills the app right then.
+typedef FlowSnapshot = ({
+  /// The copy of the database file, beside a copy of its journal.
+  File file,
+
+  /// Whether a write transaction was still open: the app was killed in the
+  /// middle of it.
+  bool inTransaction,
+});
+
+/// Takes a [FlowSnapshot] of the database file after every write while
+/// [recording], as if the OS killed the app right after that write. Pass it
+/// to [launchFlowApp] with a `databaseFile`.
+///
+/// The database runs on the test's isolate, so a copy taken between two
+/// statements is exactly what SQLite left on disk: the file and its rollback
+/// journal. Not counted as a transaction: `exclusively` blocks, which the
+/// app does not use. For the small transactions of the flows, SQLite keeps an open
+/// transaction's pages in its cache until the commit, so the file holds
+/// none of it yet; a transaction large enough to spill pages would leave
+/// them in the file with a journal, which SQLite rolls back when the copy
+/// is opened (not exercised by these flows).
+class FlowCrashRecorder extends QueryInterceptor {
+  FlowCrashRecorder(this.databaseFile);
+
+  final File databaseFile;
+  final snapshots = <FlowSnapshot>[];
+  bool recording = false;
+  int _depth = 0;
+
+  /// Kills the app now: returns what the database file holds on disk at
+  /// this moment, whether [recording] or not.
+  FlowSnapshot killNow() {
+    _snapshot(always: true);
+    return snapshots.last;
+  }
+
+  void _snapshot({bool always = false}) {
+    if (!recording && !always) return;
+    final folder = Directory(
+      '${databaseFile.parent.path}/kill-${snapshots.length}',
+    )..createSync();
+    final name = databaseFile.uri.pathSegments.last;
+    for (final suffix in ['', '-journal', '-wal', '-shm']) {
+      final source = File('${databaseFile.path}$suffix');
+      if (source.existsSync()) source.copySync('${folder.path}/$name$suffix');
+    }
+    snapshots.add((
+      file: File('${folder.path}/$name'),
+      inTransaction: _depth > 0,
+    ));
+  }
+
+  Future<T> _write<T>(Future<T> write) async {
+    final result = await write;
+    _snapshot();
+    return result;
+  }
+
+  @override
+  TransactionExecutor beginTransaction(QueryExecutor parent) {
+    _depth++;
+    return super.beginTransaction(parent);
+  }
+
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) async {
+    await super.commitTransaction(inner);
+    _depth--;
+    _snapshot();
+  }
+
+  @override
+  Future<void> rollbackTransaction(TransactionExecutor inner) async {
+    await super.rollbackTransaction(inner);
+    _depth--;
+    _snapshot();
+  }
+
+  /// Drift runs `insertReturning` and its kin as a select: a write too.
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    final rows = super.runSelect(executor, statement, args);
+    return statement.toUpperCase().contains('RETURNING') ? _write(rows) : rows;
+  }
+
+  @override
+  Future<void> runBatched(
+    QueryExecutor executor,
+    BatchedStatements statements,
+  ) => _write(super.runBatched(executor, statements));
+
+  @override
+  Future<void> runCustom(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(super.runCustom(executor, statement, args));
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(super.runUpdate(executor, statement, args));
+
+  @override
+  Future<int> runDelete(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(super.runDelete(executor, statement, args));
+}
+
+/// Numbers the throwaway copies of [readFlowSnapshot].
+var _reads = 0;
+
+/// Opens a throwaway copy of [snapshot] outside the app, as the app would
+/// after the kill, and returns what [read] finds in it. The snapshot itself
+/// stays as the kill left it, journal included, for [relaunchFlowApp].
+Future<T> readFlowSnapshot<T>(
+  WidgetTester tester,
+  FlowSnapshot snapshot,
+  Future<T> Function(AppDatabase db) read,
+) async =>
+    (await tester.runAsync(() async {
+          final folder = Directory(
+            '${snapshot.file.parent.path}/read-${_reads++}',
+          )..createSync();
+          final copy = File(
+            '${folder.path}/${snapshot.file.uri.pathSegments.last}',
+          );
+          for (final suffix in ['', '-journal', '-wal', '-shm']) {
+            final source = File('${snapshot.file.path}$suffix');
+            if (source.existsSync()) source.copySync('${copy.path}$suffix');
+          }
+          final db = AppDatabase.forTesting(NativeDatabase(copy));
+          try {
+            return await read(db);
+          } finally {
+            await db.close();
+          }
+        }))
+        as T;
+
 /// Launches the whole app on a phone-sized view, in French, signed in as
 /// [flowUserId] unless [signedIn] is false. [preferences] seeds
 /// SharedPreferences (e.g. saved reminder settings). [databaseFile] keeps
@@ -194,6 +358,7 @@ Future<FlowApp> launchFlowApp(
   File? databaseFile,
   Map<String, Object?> profile = const {},
   bool network = true,
+  FlowCrashRecorder? crashRecorder,
 }) async {
   // google_fonts would fetch over the network: keep the fallback font.
   useFallbackFontsForContrast();
@@ -254,10 +419,11 @@ Future<FlowApp> launchFlowApp(
   _supabaseLive = true;
   addTearDown(_disposeSupabase);
 
+  final executor = databaseFile == null
+      ? NativeDatabase.memory()
+      : NativeDatabase(databaseFile);
   final db = AppDatabase.forTesting(
-    databaseFile == null
-        ? NativeDatabase.memory()
-        : NativeDatabase(databaseFile),
+    crashRecorder == null ? executor : executor.interceptWith(crashRecorder),
   );
   addTearDown(db.close);
   final reminders = FlowReminders();
@@ -294,14 +460,18 @@ Future<FlowApp> launchFlowApp(
 /// the app again on the same database file and the same saved preferences.
 /// It does not simulate a kill by the OS, which runs no dispose and no close:
 /// a write made while closing would survive here and be lost on a phone.
-/// [profile] and [network] apply to the new launch.
+/// For a kill, pass a [killedAt] snapshot of a [FlowCrashRecorder]: the new
+/// launch opens that copy of the database instead, so nothing written after
+/// it, closing included, survives. (Saved preferences are still read at
+/// closing time.) [profile] and [network] apply to the new launch.
 Future<FlowApp> relaunchFlowApp(
   WidgetTester tester,
   FlowApp app, {
   Map<String, Object?> profile = const {},
   bool network = true,
+  FlowSnapshot? killedAt,
 }) async {
-  final file = app.databaseFile;
+  final file = killedAt?.file ?? app.databaseFile;
   if (file == null) {
     throw StateError('launch with databaseFile to relaunch the app');
   }

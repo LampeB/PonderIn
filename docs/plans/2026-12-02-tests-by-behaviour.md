@@ -186,8 +186,16 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    révision du jour ne pose que ses cartes ; revenir à la première direction
    retrouve son parcours et son compteur. HOME-01 (« N cartes à revoir » sur
    l'accueil) est prouvé au passage.
-10. **App tuée en plein travail** : LIFE-12, LIFE-13, QUIZ-07. L'outil Flow
-    doit d'abord savoir simuler un arrêt brutal.
+10. **App tuée en plein travail** : LIFE-12, LIFE-13, QUIZ-07. Fait le
+    4 décembre (`test/flows/killed_app_flow_test.dart`). L'outil Flow sait
+    simuler un arrêt brutal : `FlowCrashRecorder` copie le fichier de la base
+    et son journal après chaque écriture, et `relaunchFlowApp(killedAt:)`
+    relance l'app sur une de ces copies, comme après un arrêt par le système.
+    Un import et une suppression de liste tués après n'importe quelle
+    écriture laissent la liste absente ou entière, jamais à moitié. Trois
+    cartes notées puis « Quitter », ou puis un arrêt brutal, gardent leurs
+    notes ; LIFE-10 passe ainsi en vérifié. Mutations attrapées : écriture
+    hors transaction (import et suppression), notes enregistrées en différé.
 11. **Contenu mis à jour** : LIFE-15.
 12. **Interface en coréen** : SETG-04, UI-04.
 13. **Série** : QUIZ-14, STRK-01 à STRK-04. Le calcul testé
