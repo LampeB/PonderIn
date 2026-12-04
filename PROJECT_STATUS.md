@@ -189,9 +189,9 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-58 vérifiés, 56 partiels, 6 défauts connus enregistrés, **22 sans test**, 2
+59 vérifiés, 56 partiels, 6 défauts connus enregistrés, **21 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 22. Une session mains libres va
+chaque preuve en CI et refuse toute hausse des 21. Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
 écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app

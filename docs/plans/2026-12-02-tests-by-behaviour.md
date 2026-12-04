@@ -177,7 +177,12 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    puis encore pendant que la carte part, note la carte une seule fois ;
    « Valider » et « Continuer » touchés deux fois en saisie enregistrent une
    seule réponse et ne sautent aucune carte.
-9. **Accueil** : HOME-10 (chaque direction garde son parcours).
+9. **Accueil** : HOME-10 (chaque direction garde son parcours). Fait le
+   4 décembre (`test/flows/two_directions_flow_test.dart`) : français →
+   coréen et coréen → français sont étudiés chacun depuis leur parcours du
+   jour ; une fois les cartes dues, l'accueil de chaque direction compte ses
+   propres cartes, sa révision du jour ne pose qu'elles, et revenir à
+   l'autre direction la retrouve telle qu'elle était.
 10. **App tuée en plein travail** : LIFE-12, LIFE-13, QUIZ-07. L'outil Flow
     doit d'abord savoir simuler un arrêt brutal.
 11. **Contenu mis à jour** : LIFE-15.
