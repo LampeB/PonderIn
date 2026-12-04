@@ -122,7 +122,7 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HOME-01 | N cartes dues → ouvrir l'accueil → « N cartes à revoir » | E | 🟡 (compteur en données ; le texte de l’accueil n’est pas vérifié) | `integration/smart_lists#the path counter follows the active answer variant` |
+| HOME-01 | N cartes dues → ouvrir l'accueil → « N cartes à revoir » | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own path`<br>`integration/smart_lists#the path counter follows the active answer variant` |
 | HOME-02 | Aucune carte due → ouvrir → « Rien à revoir » | M | 🟡 (un seul cas d’affichage ; le texte « Rien à revoir » n’est pas vérifié) | `widget/screens/daily_path_screen#no due cards do not imply` |
 | HOME-03 | M mots jamais vus → ouvrir → « M mots à découvrir » | M | ❌ |  |
 | HOME-04 | Cartes dues → la révision du jour (« Choisir le mode ») → la session contient ces cartes dues | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
@@ -131,7 +131,7 @@ mesureront sur la logique cœur.
 | HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
 | HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ❌ (défaut probable) |  |
 | HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur prouvé en données ; listes affichées non vérifiées) | `widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
-| HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own cards to review` |
+| HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own path` |
 | HOME-11 | Série de N jours → ouvrir → « N JOURS » | M | ❌ |  |
 | HOME-12 | Chemin du jour préparé → étudier en journée → le chemin ne change pas avant le lendemain | M | ❌ |  |
 | HOME-13 | Lecture des cartes dues en échec → ouvrir → message d'erreur, le reste reste utilisable | M | ✅ | `widget/screens/v3_home_screen#review counts fail and recover`<br>`widget/screens/home_lesson_availability#Home lesson reads fail and recover` |

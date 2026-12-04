@@ -386,10 +386,12 @@ scheduler are recording fakes.
   card leaves, grades the card once; "Valider" and "Continuer" tapped twice
   in a typed session record one answer and skip no card
 - `two_directions_flow_test.dart`: French → Korean and Korean → French are
-  each studied once from their daily path; once the cards are due, the home
-  screen of each direction counts its own cards and its daily review asks
-  those cards and no other, and switching back finds the other direction as
-  it was left
+  each studied once from their daily path, which opens the list their home
+  screen names; once ten cards of one and four of the other are due, the
+  home screen of each direction shows its own path (current list, lessons
+  left) and its own count, never the other's, its daily review asks those
+  cards and no other, and switching back finds the first direction's path
+  and count unchanged
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
 

@@ -18,6 +18,7 @@ void main() {
     await _studiedList(tester, 'À la gare', [('train', '기차'), ('billet', '표')]);
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await _scrollTo(tester, find.text(_starter));
     await tapUncovered(tester, find.text(_starter));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await _practise(tester);
@@ -110,11 +111,23 @@ Future<void> _practise(WidgetTester tester) async {
 /// The card of the list [id] on the lists screen (keyed by its id).
 Finder _card(String id) => find.byKey(ValueKey(id));
 
+/// Scrolls the lists screen from its top until [target] is built. The
+/// screen builds its cards lazily, and lists changed in the same second
+/// (the starter lists) come in any order, so a card may sit at the bottom.
+Future<void> _scrollTo(WidgetTester tester, Finder target) async {
+  final list = find.byType(ListView).first;
+  await tester.drag(list, const Offset(0, 5000));
+  await settleFlow(tester);
+  for (var step = 0; step < 40 && target.evaluate().isEmpty; step++) {
+    await tester.drag(list, const Offset(0, -200));
+    await settleFlow(tester);
+  }
+  await pumpUntilFound(tester, target);
+}
+
 /// Opens the ⋮ menu of the list [id] and picks "Supprimer".
 Future<void> _openDeleteDialog(WidgetTester tester, String id) async {
-  // Lists sort by last change: the three studied lists lead, at the top.
-  await tester.drag(find.byType(ListView).first, const Offset(0, 5000));
-  await settleFlow(tester);
+  await _scrollTo(tester, _card(id));
   await tapUncovered(
     tester,
     find.descendant(of: _card(id), matching: find.byIcon(Icons.more_vert)),

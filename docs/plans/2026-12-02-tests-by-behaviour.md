@@ -180,9 +180,12 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
 9. **Accueil** : HOME-10 (chaque direction garde son parcours). Fait le
    4 décembre (`test/flows/two_directions_flow_test.dart`) : français →
    coréen et coréen → français sont étudiés chacun depuis leur parcours du
-   jour ; une fois les cartes dues, l'accueil de chaque direction compte ses
-   propres cartes, sa révision du jour ne pose qu'elles, et revenir à
-   l'autre direction la retrouve telle qu'elle était.
+   jour. Une fois dix cartes de l'un et quatre de l'autre dues, l'accueil de
+   chaque direction montre son propre bloc « Mon parcours » (liste en cours,
+   leçons à découvrir) et son propre compteur, jamais ceux de l'autre ; sa
+   révision du jour ne pose que ses cartes ; revenir à la première direction
+   retrouve son parcours et son compteur. HOME-01 (« N cartes à revoir » sur
+   l'accueil) est prouvé au passage.
 10. **App tuée en plein travail** : LIFE-12, LIFE-13, QUIZ-07. L'outil Flow
     doit d'abord savoir simuler un arrêt brutal.
 11. **Contenu mis à jour** : LIFE-15.
