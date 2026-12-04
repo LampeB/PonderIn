@@ -1,0 +1,263 @@
+{
+  "lang": "ko",
+  "_pending_native_review": ["clusters drafted 2026-12-04 (basic-vowels as the Niveau 0 pilot, the other four in lot 10b), Codex cross-review per unit; native review pending"],
+  "clusters": [
+    {
+      "id": "basic-vowels",
+      "title": {
+        "fr": "Voyelles de base",
+        "en": "Basic vowels"
+      },
+      "intro": {
+        "fr": "Dix voyelles faites de traits et de points. Une syllabe ne commence jamais par une voyelle seule : on écrit devant elle ㅇ, muet en début de syllabe (아 = a).",
+        "en": "Ten vowels made of strokes and dots. A syllable never starts with a bare vowel: it is written after ㅇ, silent at the start of a syllable (아 = a)."
+      },
+      "letters": [
+        {"glyph": "ㅏ", "rr": "a"},
+        {"glyph": "ㅓ", "rr": "eo"},
+        {"glyph": "ㅗ", "rr": "o"},
+        {"glyph": "ㅜ", "rr": "u"},
+        {"glyph": "ㅡ", "rr": "eu"},
+        {"glyph": "ㅣ", "rr": "i"},
+        {"glyph": "ㅑ", "rr": "ya"},
+        {"glyph": "ㅕ", "rr": "yeo"},
+        {"glyph": "ㅛ", "rr": "yo"},
+        {"glyph": "ㅠ", "rr": "yu"}
+      ],
+      "syllables": [
+        {"glyph": "아", "rr": "a"},
+        {"glyph": "어", "rr": "eo"},
+        {"glyph": "오", "rr": "o"},
+        {"glyph": "우", "rr": "u"},
+        {"glyph": "으", "rr": "eu"},
+        {"glyph": "이", "rr": "i"},
+        {"glyph": "야", "rr": "ya"},
+        {"glyph": "여", "rr": "yeo"},
+        {"glyph": "요", "rr": "yo"},
+        {"glyph": "유", "rr": "yu"}
+      ],
+      "words": [
+        {"glyph": "아이", "rr": "ai", "meaning": {"fr": "enfant", "en": "child"}},
+        {"glyph": "오이", "rr": "oi", "meaning": {"fr": "concombre", "en": "cucumber"}},
+        {"glyph": "우유", "rr": "uyu", "meaning": {"fr": "lait", "en": "milk"}},
+        {"glyph": "여우", "rr": "yeou", "meaning": {"fr": "renard", "en": "fox"}},
+        {"glyph": "이유", "rr": "iyu", "meaning": {"fr": "raison", "en": "reason"}}
+      ]
+    },
+    {
+      "id": "basic-consonants",
+      "title": {
+        "fr": "Consonnes de base",
+        "en": "Basic consonants"
+      },
+      "intro": {
+        "fr": "Neuf consonnes simples. Une consonne se place à gauche d'une voyelle verticale (가) ou au-dessus d'une voyelle horizontale (고). En romanisation révisée, ㄱ, ㄷ, ㅂ et ㅈ s'écrivent g, d, b et j en début de syllabe, et ㄹ s'écrit r devant une voyelle.",
+        "en": "Nine plain consonants. A consonant sits left of a vertical vowel (가) or above a horizontal one (고). In the Revised Romanization, ㄱ, ㄷ, ㅂ and ㅈ are written g, d, b and j at the start of a syllable, and ㄹ is written r before a vowel."
+      },
+      "letters": [
+        {"glyph": "ㄱ", "rr": "g"},
+        {"glyph": "ㄴ", "rr": "n"},
+        {"glyph": "ㄷ", "rr": "d"},
+        {"glyph": "ㄹ", "rr": "r"},
+        {"glyph": "ㅁ", "rr": "m"},
+        {"glyph": "ㅂ", "rr": "b"},
+        {"glyph": "ㅅ", "rr": "s"},
+        {"glyph": "ㅈ", "rr": "j"},
+        {"glyph": "ㅎ", "rr": "h"}
+      ],
+      "syllables": [
+        {"glyph": "가", "rr": "ga"},
+        {"glyph": "나", "rr": "na"},
+        {"glyph": "다", "rr": "da"},
+        {"glyph": "라", "rr": "ra"},
+        {"glyph": "마", "rr": "ma"},
+        {"glyph": "바", "rr": "ba"},
+        {"glyph": "사", "rr": "sa"},
+        {"glyph": "자", "rr": "ja"},
+        {"glyph": "하", "rr": "ha"},
+        {"glyph": "고", "rr": "go"},
+        {"glyph": "누", "rr": "nu"},
+        {"glyph": "도", "rr": "do"},
+        {"glyph": "리", "rr": "ri"},
+        {"glyph": "무", "rr": "mu"},
+        {"glyph": "보", "rr": "bo"},
+        {"glyph": "서", "rr": "seo"},
+        {"glyph": "주", "rr": "ju"},
+        {"glyph": "허", "rr": "heo"}
+      ],
+      "words": [
+        {"glyph": "나무", "rr": "namu", "meaning": {"fr": "arbre", "en": "tree"}},
+        {"glyph": "바다", "rr": "bada", "meaning": {"fr": "mer", "en": "sea"}},
+        {"glyph": "하루", "rr": "haru", "meaning": {"fr": "journée", "en": "day"}},
+        {"glyph": "모자", "rr": "moja", "meaning": {"fr": "chapeau", "en": "hat"}},
+        {"glyph": "고기", "rr": "gogi", "meaning": {"fr": "viande", "en": "meat"}},
+        {"glyph": "사자", "rr": "saja", "meaning": {"fr": "lion", "en": "lion"}},
+        {"glyph": "머리", "rr": "meori", "meaning": {"fr": "tête", "en": "head"}},
+        {"glyph": "어머니", "rr": "eomeoni", "meaning": {"fr": "mère", "en": "mother"}},
+        {"glyph": "지도", "rr": "jido", "meaning": {"fr": "carte (géographique)", "en": "map"}},
+        {"glyph": "가수", "rr": "gasu", "meaning": {"fr": "chanteur, chanteuse", "en": "singer"}}
+      ]
+    },
+    {
+      "id": "aspirated-tense",
+      "title": {
+        "fr": "Consonnes aspirées et tendues",
+        "en": "Aspirated and tense consonants"
+      },
+      "intro": {
+        "fr": "Un trait de plus donne une consonne aspirée, prononcée avec un souffle : ㄱ devient ㅋ (k), ㄷ devient ㅌ (t), ㅂ devient ㅍ (p), ㅈ devient ㅊ (ch). Une consonne doublée est tendue, prononcée sans souffle : ㄲ (kk), ㄸ (tt), ㅃ (pp), ㅆ (ss), ㅉ (jj).",
+        "en": "One more stroke gives an aspirated consonant, said with a puff of air: ㄱ becomes ㅋ (k), ㄷ becomes ㅌ (t), ㅂ becomes ㅍ (p), ㅈ becomes ㅊ (ch). A doubled consonant is tense, said with no puff of air: ㄲ (kk), ㄸ (tt), ㅃ (pp), ㅆ (ss), ㅉ (jj)."
+      },
+      "letters": [
+        {"glyph": "ㅋ", "rr": "k"},
+        {"glyph": "ㅌ", "rr": "t"},
+        {"glyph": "ㅍ", "rr": "p"},
+        {"glyph": "ㅊ", "rr": "ch"},
+        {"glyph": "ㄲ", "rr": "kk"},
+        {"glyph": "ㄸ", "rr": "tt"},
+        {"glyph": "ㅃ", "rr": "pp"},
+        {"glyph": "ㅆ", "rr": "ss"},
+        {"glyph": "ㅉ", "rr": "jj"}
+      ],
+      "syllables": [
+        {"glyph": "카", "rr": "ka"},
+        {"glyph": "타", "rr": "ta"},
+        {"glyph": "파", "rr": "pa"},
+        {"glyph": "차", "rr": "cha"},
+        {"glyph": "까", "rr": "kka"},
+        {"glyph": "따", "rr": "tta"},
+        {"glyph": "빠", "rr": "ppa"},
+        {"glyph": "싸", "rr": "ssa"},
+        {"glyph": "짜", "rr": "jja"},
+        {"glyph": "코", "rr": "ko"},
+        {"glyph": "토", "rr": "to"},
+        {"glyph": "포", "rr": "po"},
+        {"glyph": "추", "rr": "chu"},
+        {"glyph": "꼬", "rr": "kko"},
+        {"glyph": "또", "rr": "tto"},
+        {"glyph": "뽀", "rr": "ppo"},
+        {"glyph": "쓰", "rr": "sseu"},
+        {"glyph": "찌", "rr": "jji"}
+      ],
+      "words": [
+        {"glyph": "커피", "rr": "keopi", "meaning": {"fr": "café", "en": "coffee"}},
+        {"glyph": "기차", "rr": "gicha", "meaning": {"fr": "train", "en": "train"}},
+        {"glyph": "토마토", "rr": "tomato", "meaning": {"fr": "tomate", "en": "tomato"}},
+        {"glyph": "우표", "rr": "upyo", "meaning": {"fr": "timbre", "en": "stamp"}},
+        {"glyph": "아빠", "rr": "appa", "meaning": {"fr": "papa", "en": "dad"}},
+        {"glyph": "까치", "rr": "kkachi", "meaning": {"fr": "pie (oiseau)", "en": "magpie"}},
+        {"glyph": "토끼", "rr": "tokki", "meaning": {"fr": "lapin", "en": "rabbit"}},
+        {"glyph": "치마", "rr": "chima", "meaning": {"fr": "jupe", "en": "skirt"}},
+        {"glyph": "피자", "rr": "pija", "meaning": {"fr": "pizza", "en": "pizza"}},
+        {"glyph": "아저씨", "rr": "ajeossi", "meaning": {"fr": "homme", "en": "man"}}
+      ]
+    },
+    {
+      "id": "compound-vowels",
+      "title": {
+        "fr": "Voyelles composées",
+        "en": "Compound vowels"
+      },
+      "intro": {
+        "fr": "Onze voyelles formées en combinant les voyelles de base : ㅏ + ㅣ donne ㅐ (ae), ㅗ + ㅏ donne ㅘ (wa), ㅜ + ㅓ donne ㅝ (wo). Aujourd'hui, ㅐ et ㅔ se prononcent presque pareil, tout comme ㅙ, ㅚ et ㅞ ; après une consonne, ㅖ se dit souvent comme ㅔ (시계 se lit « sigé »), mais la romanisation garde ye.",
+        "en": "Eleven vowels built by combining the basic ones: ㅏ + ㅣ gives ㅐ (ae), ㅗ + ㅏ gives ㅘ (wa), ㅜ + ㅓ gives ㅝ (wo). Today ㅐ and ㅔ sound almost the same, and so do ㅙ, ㅚ and ㅞ; after a consonant, ㅖ is often said like ㅔ (시계 sounds like \"sige\"), but the romanization keeps ye."
+      },
+      "letters": [
+        {"glyph": "ㅐ", "rr": "ae"},
+        {"glyph": "ㅔ", "rr": "e"},
+        {"glyph": "ㅒ", "rr": "yae"},
+        {"glyph": "ㅖ", "rr": "ye"},
+        {"glyph": "ㅘ", "rr": "wa"},
+        {"glyph": "ㅙ", "rr": "wae"},
+        {"glyph": "ㅚ", "rr": "oe"},
+        {"glyph": "ㅝ", "rr": "wo"},
+        {"glyph": "ㅞ", "rr": "we"},
+        {"glyph": "ㅟ", "rr": "wi"},
+        {"glyph": "ㅢ", "rr": "ui"}
+      ],
+      "syllables": [
+        {"glyph": "애", "rr": "ae"},
+        {"glyph": "에", "rr": "e"},
+        {"glyph": "얘", "rr": "yae"},
+        {"glyph": "예", "rr": "ye"},
+        {"glyph": "와", "rr": "wa"},
+        {"glyph": "왜", "rr": "wae"},
+        {"glyph": "외", "rr": "oe"},
+        {"glyph": "워", "rr": "wo"},
+        {"glyph": "웨", "rr": "we"},
+        {"glyph": "위", "rr": "wi"},
+        {"glyph": "의", "rr": "ui"},
+        {"glyph": "개", "rr": "gae"},
+        {"glyph": "네", "rr": "ne"},
+        {"glyph": "과", "rr": "gwa"},
+        {"glyph": "뭐", "rr": "mwo"},
+        {"glyph": "쥐", "rr": "jwi"},
+        {"glyph": "회", "rr": "hoe"},
+        {"glyph": "계", "rr": "gye"}
+      ],
+      "words": [
+        {"glyph": "노래", "rr": "norae", "meaning": {"fr": "chanson", "en": "song"}},
+        {"glyph": "사과", "rr": "sagwa", "meaning": {"fr": "pomme", "en": "apple"}},
+        {"glyph": "의자", "rr": "uija", "meaning": {"fr": "chaise", "en": "chair"}},
+        {"glyph": "시계", "rr": "sigye", "meaning": {"fr": "montre, horloge", "en": "watch, clock"}},
+        {"glyph": "돼지", "rr": "dwaeji", "meaning": {"fr": "cochon", "en": "pig"}},
+        {"glyph": "가게", "rr": "gage", "meaning": {"fr": "magasin", "en": "shop"}},
+        {"glyph": "회사", "rr": "hoesa", "meaning": {"fr": "entreprise", "en": "company"}},
+        {"glyph": "귀", "rr": "gwi", "meaning": {"fr": "oreille", "en": "ear"}},
+        {"glyph": "과자", "rr": "gwaja", "meaning": {"fr": "biscuit", "en": "snack"}},
+        {"glyph": "세계", "rr": "segye", "meaning": {"fr": "monde", "en": "world"}}
+      ]
+    },
+    {
+      "id": "final-consonants",
+      "title": {
+        "fr": "Consonnes finales (받침)",
+        "en": "Final consonants (받침)"
+      },
+      "intro": {
+        "fr": "Une consonne peut fermer la syllabe, sous la voyelle : c'est le 받침 (한 = ㅎ + ㅏ + ㄴ). En fin de syllabe, toutes les consonnes se ramènent à sept sons : k, n, t, l, m, p et ng. ㄱ se lit donc k, ㄹ se lit l, et ㅇ, muet au début, se lit ng à la fin (강 = gang).",
+        "en": "A consonant can close the syllable, under the vowel: that is the 받침 (한 = ㅎ + ㅏ + ㄴ). At the end of a syllable, every consonant comes down to seven sounds: k, n, t, l, m, p and ng. So ㄱ reads k, ㄹ reads l, and ㅇ, silent at the start, reads ng at the end (강 = gang)."
+      },
+      "letters": [
+        {"glyph": "ㄱ", "rr": "k"},
+        {"glyph": "ㄴ", "rr": "n"},
+        {"glyph": "ㄷ", "rr": "t"},
+        {"glyph": "ㄹ", "rr": "l"},
+        {"glyph": "ㅁ", "rr": "m"},
+        {"glyph": "ㅂ", "rr": "p"},
+        {"glyph": "ㅇ", "rr": "ng"}
+      ],
+      "syllables": [
+        {"glyph": "각", "rr": "gak"},
+        {"glyph": "안", "rr": "an"},
+        {"glyph": "곧", "rr": "got"},
+        {"glyph": "말", "rr": "mal"},
+        {"glyph": "감", "rr": "gam"},
+        {"glyph": "밥", "rr": "bap"},
+        {"glyph": "강", "rr": "gang"},
+        {"glyph": "옷", "rr": "ot"},
+        {"glyph": "낮", "rr": "nat"},
+        {"glyph": "꽃", "rr": "kkot"},
+        {"glyph": "앞", "rr": "ap"},
+        {"glyph": "밖", "rr": "bak"},
+        {"glyph": "산", "rr": "san"},
+        {"glyph": "물", "rr": "mul"},
+        {"glyph": "몸", "rr": "mom"},
+        {"glyph": "집", "rr": "jip"},
+        {"glyph": "방", "rr": "bang"}
+      ],
+      "words": [
+        {"glyph": "한국", "rr": "hanguk", "meaning": {"fr": "Corée", "en": "Korea"}},
+        {"glyph": "사람", "rr": "saram", "meaning": {"fr": "personne", "en": "person"}},
+        {"glyph": "하늘", "rr": "haneul", "meaning": {"fr": "ciel", "en": "sky"}},
+        {"glyph": "선생님", "rr": "seonsaengnim", "meaning": {"fr": "professeur", "en": "teacher"}},
+        {"glyph": "친구", "rr": "chingu", "meaning": {"fr": "ami, amie", "en": "friend"}},
+        {"glyph": "가방", "rr": "gabang", "meaning": {"fr": "sac", "en": "bag"}},
+        {"glyph": "음식", "rr": "eumsik", "meaning": {"fr": "nourriture", "en": "food"}},
+        {"glyph": "공항", "rr": "gonghang", "meaning": {"fr": "aéroport", "en": "airport"}},
+        {"glyph": "책", "rr": "chaek", "meaning": {"fr": "livre", "en": "book"}},
+        {"glyph": "빵", "rr": "ppang", "meaning": {"fr": "pain", "en": "bread"}}
+      ]
+    }
+  ]
+}

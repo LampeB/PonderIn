@@ -260,6 +260,23 @@ disputed}. A non-draft unit needs a reviewer different from its author, at
 least one cited reference and an existing report file. A disputed unit is
 escalated to Thomas before integration.
 
+## Niveau 0 hangul (`assets/seed/script/ko.json`)
+
+The writing course of a language with its own script (design:
+`docs/design/map/niveau-0.md`). One file per language, `clusters` in teaching
+order; each cluster has `id`, `title` and `intro` in fr + en, `letters`
+(`glyph`, `rr`), `syllables` (`glyph`, `rr`) and `words` (`glyph`, `rr`,
+`meaning` in fr + en). `rr` is the Revised Romanization.
+`test/seed/script_course_test.dart` checks that every syllable romanises as
+the RR rules for an isolated syllable say, that a cluster only uses letters
+taught in it or before (ㅇ is allowed from the start, silent before a vowel),
+and that glyphs and romanizations are unique within a cluster. Words take
+their usual RR, which the test does not compute: pick words whose reading
+has no sound change (linking, nasalisation) so that the RR spells them
+letter by letter. A later cluster may teach a known letter again with
+another sound (the 받침 cluster has ㄱ = k); the exercise generator keeps
+every reading of a glyph out of its distractors.
+
 ## Generation prompt (for LLM-drafted layers)
 
 Give the model: the registry concept ids with categories + the fr layer as

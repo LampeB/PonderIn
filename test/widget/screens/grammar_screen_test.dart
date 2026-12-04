@@ -69,6 +69,13 @@ void main() {
       ],
       routes: [
         GoRoute(
+          path: '/script/:lang',
+          builder: (_, state) {
+            navigatedTo = state.uri.toString();
+            return const SizedBox();
+          },
+        ),
+        GoRoute(
           path: '/grammar/:ruleId',
           builder: (_, state) {
             navigatedTo = state.uri.toString();
@@ -189,6 +196,33 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(navigatedTo, '/grammar/r2');
+  });
+
+  testWidgets('the Korean hub offers the optional Niveau 0 first', (
+    tester,
+  ) async {
+    await pump(tester, [
+      RuleStatus(
+        rule: _rule('r2', 'Le présent poli'),
+        availability: RuleAvailability.unlocked,
+        missingLists: const [],
+        enoughWords: true,
+        correct: 0,
+      ),
+    ]);
+    final entry = find.byKey(const ValueKey(WidgetKeys.grammarScriptEntry));
+    expect(entry, findsOneWidget);
+    expect(
+      tester.getTopLeft(entry).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(ValueKey(WidgetKeys.grammarRuleCard('r2'))))
+            .dy,
+      ),
+    );
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(navigatedTo, '/script/ko');
   });
 
   testWidgets(

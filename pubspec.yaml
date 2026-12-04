@@ -120,6 +120,7 @@ flutter:
     - assets/seed/grammar/fr/
     - assets/seed/grammar/en/
     - assets/seed/grammar/de/
+    - assets/seed/script/
     - assets/sounds/
     - assets/images/
     - assets/translations/
