@@ -169,7 +169,7 @@ mesureront sur la logique cœur.
 | WORD-01 | Une liste → Ajouter un mot avec les deux champs → le mot apparaît | E | ✅ | `widget/screens/list_detail_screen#adding a word through the dialog` |
 | WORD-02 | Un champ vide → Ajouter → refusé | M | ✅ | `widget/screens/list_detail_screen#both empty field errors use` |
 | WORD-03 | Liste EN→KO → ouvrir l'ajout → les champs s'appellent Anglais et Coréen | M | ✅ | `widget/screens/list_detail_screen#displays and edits ordered` |
-| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🟡 (saisie déjà composée, comme sur un clavier de téléphone ; un texte collé en forme décomposée est gardé tel quel, sans passage en NFC : règle à trancher) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes` |
+| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🐞 (un texte tapé déjà composé est gardé à l'identique ; un texte collé en forme décomposée est enregistré tel quel, sans NFC, et le même mot tapé normalement est alors refusé au quiz) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes`, `flows/word_change_flow#a word pasted in decomposed form is kept so` |
 | WORD-05 | Un mot → Modifier et enregistrer → la nouvelle forme s'affiche | E | ✅ | `widget/screens/list_detail_screen#editing a word updates the tile` |
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |

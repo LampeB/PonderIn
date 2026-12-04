@@ -37,6 +37,21 @@ void main() {
     await closeFlowApp(tester);
   });
 
+  testWidgets('a word pasted in decomposed form is kept so and refuses the '
+      'same word typed composed (known defect)', (tester) async {
+    final app = await launchFlowApp(tester);
+    await _openNewList(tester, 'Collé');
+    // "été" as some sources paste it: each e followed by a combining accent.
+    const pasted = 'e\u0301te\u0301';
+    await _addWord(tester, pasted, '여름');
+    expect((await _liveWords(app, 'Collé')).keys, contains(pasted));
+    await _startTyping(tester, QuizDirectionChoice.koToFr);
+    final asked = <String>[];
+    await _answerTyped(tester, asked, (_) => ('été', false), words: {'여름'});
+    expect(asked.toSet(), {'여름'});
+    await closeFlowApp(tester);
+  });
+
   testWidgets('a rewritten word shows its new form in the next session and '
       'its old form is no longer accepted', (tester) async {
     final app = await launchFlowApp(tester);
@@ -219,11 +234,12 @@ Future<void> _startTyping(
 Future<void> _answerTyped(
   WidgetTester tester,
   List<String> asked,
-  (String, bool) Function(String prompt) reply,
-) async {
+  (String, bool) Function(String prompt) reply, {
+  Set<String> words = _market,
+}) async {
   while (byFlowKey(WidgetKeys.ecrireInput).evaluate().isNotEmpty) {
     expect(asked.length, lessThan(10), reason: 'the session never ended');
-    final prompt = _prompt(tester, WidgetKeys.quizPrompt, _market);
+    final prompt = _prompt(tester, WidgetKeys.quizPrompt, words);
     asked.add(prompt);
     final (answer, right) = reply(prompt);
     await tester.enterText(byFlowKey(WidgetKeys.ecrireInput), answer);

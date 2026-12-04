@@ -313,7 +313,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (26 tests)
+### `test/flows/` — Flow layer (27 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`), real bundled seed content, no network. Supabase gets
@@ -350,7 +350,9 @@ scheduler are recording fakes.
   language, each answer is stored as "good", and the session shows in the
   history
 - `word_change_flow_test.dart`: words typed with Hangul, accents and both
-  apostrophes are saved and shown as typed; a studied word rewritten in its
+  apostrophes are saved and shown as typed; a word pasted in decomposed
+  form is kept so and the same word typed normally is refused (known
+  defect); a studied word rewritten in its
   list shows its new form in the next typed session, and its old form is
   refused; a deleted word leaves the next review and the home count of cards
   to review
