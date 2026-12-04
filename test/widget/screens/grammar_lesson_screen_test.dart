@@ -100,20 +100,22 @@ void main() {
           Intl.defaultLocale = previousLocale;
         });
         addTearDown(initTestLocalization);
-        final rule = !paged
-            ? actualRule
-            : GrammarRule(
-                id: actualRule.id,
-                titles: actualRule.titles,
-                descriptions: actualRule.descriptions,
-                explanations: actualRule.explanations,
-                workedExamples: actualRule.workedExamples,
-                prerequisiteLists: actualRule.prerequisiteLists,
-                appliesToCategories: actualRule.appliesToCategories,
-                minKnownWords: actualRule.minKnownWords,
-                mechanics: actualRule.mechanics,
-                testVectors: actualRule.testVectors,
-                lessonPages: [
+        // paged=false keeps the legacy one-page reader (no lesson_pages);
+        // the shipped rule now has authored pages, so strip them here.
+        final rule = GrammarRule(
+          id: actualRule.id,
+          titles: actualRule.titles,
+          descriptions: actualRule.descriptions,
+          explanations: actualRule.explanations,
+          workedExamples: actualRule.workedExamples,
+          prerequisiteLists: actualRule.prerequisiteLists,
+          appliesToCategories: actualRule.appliesToCategories,
+          minKnownWords: actualRule.minKnownWords,
+          mechanics: actualRule.mechanics,
+          testVectors: actualRule.testVectors,
+          lessonPages: !paged
+              ? const []
+              : [
                   LessonPage(
                     type: 'explain',
                     texts: {'en': actualRule.explanation('en')},
@@ -123,7 +125,7 @@ void main() {
                     texts: {'en': actualRule.workedExamples.first.target},
                   ),
                 ],
-              );
+        );
         var practiced = false;
         final router = GoRouter(
           initialLocation: '/grammar/lesson',
