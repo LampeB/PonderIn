@@ -147,8 +147,11 @@ unit supplies reviewed pages. Each page uses this compact shape:
 types); the reader must degrade unknown types to readable text. `example` is optional. If
 present, its `target` is in the studied language; `translations` is shown on
 the page and `detail` is the short, localized copy for its contextual popup.
-For V0, every displayed page and example must include fr, en and ko: never
-fall back to English for the Korean → French learner path.
+Every displayed page and example must carry each base language that reads it,
+so a learner never falls back to English (for instance on the Korean → French
+path). Since V1 that means the two base languages of the rule's directions
+(listed below), not every UI locale: the V0 rule "fr, en and ko on every page"
+is superseded, and the studied language itself is not required.
 
 A `check` page is a fixed, authored quick check (V1 decision: fixed exercises
 written in advance). It is not graded and records nothing:
