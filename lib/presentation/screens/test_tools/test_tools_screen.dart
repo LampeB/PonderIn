@@ -56,7 +56,13 @@ class TestToolsScreen extends ConsumerWidget {
               .when(
                 data: (lists) => lists.isEmpty
                     ? [const ListTile(title: Text('Aucune liste'))]
-                    : [for (final list in lists) _ListRow(list)],
+                    : [
+                        for (final list in lists)
+                          _ListRow(
+                            list,
+                            key: ValueKey('test-tools-list-${list.id}'),
+                          ),
+                      ],
                 loading: () => [
                   const Padding(
                     padding: EdgeInsets.all(16),
@@ -74,7 +80,7 @@ class TestToolsScreen extends ConsumerWidget {
 /// One list with its « Marquer connue » action: every word goes to review,
 /// 21 days, 3 reps, for the signed-in account (MarkListKnown).
 class _ListRow extends ConsumerStatefulWidget {
-  const _ListRow(this.list);
+  const _ListRow(this.list, {super.key});
 
   final VocabularyList list;
 
@@ -88,12 +94,13 @@ class _ListRowState extends ConsumerState<_ListRow> {
   Future<void> _markKnown() async {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
+    final list = widget.list;
     String message;
     try {
-      final count = await ref.read(markListKnownProvider)(widget.list);
-      message = '${widget.list.name} : $count mots marqués connus';
+      final count = await ref.read(markListKnownProvider)(list);
+      message = '${list.name} : $count cartes marquées connues';
     } catch (e) {
-      message = 'Échec pour ${widget.list.name} : $e';
+      message = 'Échec pour ${list.name} : $e';
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -104,7 +111,6 @@ class _ListRowState extends ConsumerState<_ListRow> {
   Widget build(BuildContext context) {
     final list = widget.list;
     return ListTile(
-      key: ValueKey('test-tools-list-${list.id}'),
       title: Text(list.name),
       subtitle: Text('${list.langA} → ${list.langB}'),
       trailing: _busy

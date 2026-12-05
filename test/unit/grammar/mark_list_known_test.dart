@@ -1,8 +1,14 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vocab_kr/core/errors/app_exception.dart';
+import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
+import 'package:vocab_kr/domain/repositories/progress_repository.dart';
+import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
 import 'package:vocab_kr/domain/entities/variant_progress.dart';
@@ -77,20 +83,47 @@ void main() {
       includeScheduled: false,
     );
 
+    // A word with a second question-language variant: the quiz serves both.
+    final firstList = lists.singleWhere(
+      (l) =>
+          l.seedId?.startsWith(
+            '${before.rule.prerequisiteLists.first}:fr>ko',
+          ) ==
+          true,
+    );
+    final firstConcept = (await db.conceptDao.getConceptsByList(
+      firstList.id,
+    )).first;
+    await db.conceptDao.upsertVariant(
+      WordVariantsTableCompanion.insert(
+        id: 'extra-fr-variant',
+        conceptId: firstConcept.id,
+        word: 'synonyme',
+        langCode: 'fr',
+        position: const Value(9),
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    );
+
     for (final token in before.rule.prerequisiteLists) {
       final list = lists.singleWhere(
         (l) => l.seedId?.startsWith('$token:fr>ko') == true,
       );
       final concepts = await db.conceptDao.getConceptsByList(list.id);
       final fresh = await quizCards(list.id);
-      expect(fresh, hasLength(concepts.length), reason: token);
+      expect(
+        fresh,
+        hasLength(concepts.length + (list.id == firstList.id ? 1 : 0)),
+        reason: token,
+      );
       expect(fresh.map((c) => c.progress), everyElement(isNull));
 
       final marked = await container.read(markListKnownProvider)(list);
-      expect(marked, concepts.length, reason: token);
+      expect(marked, fresh.length, reason: token);
       // The quiz's own cards were marked: none is new or due any more.
       final served = await quizCards(list.id);
-      expect(served, hasLength(concepts.length), reason: token);
+      expect(served, hasLength(fresh.length), reason: token);
       for (final card in served) {
         expect(card.progress?.state, 'review');
         expect(card.progress?.scheduledDays, 21);
@@ -104,4 +137,69 @@ void main() {
     // Known words also feed the drills: the lesson has exercises.
     expect(after.enoughWords, isTrue);
   });
+
+  test('an empty list or a failed save is reported, never hidden', () async {
+    final list = VocabularyList(
+      id: 'l',
+      ownerId: 'u',
+      name: 'Vide',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final empty = _FakeProgress(cards: const []);
+    await expectLater(
+      MarkListKnown(empty, 'u')(list),
+      throwsA(isA<StateError>()),
+    );
+
+    final card = VariantProgress(
+      id: 'p',
+      userId: 'u',
+      variantId: 'v',
+      direction: QuizDirection.frToKo,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final failing = _FakeProgress(cards: [card, card], failSaves: true);
+    await expectLater(
+      MarkListKnown(failing, 'u')(list),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('0 of 2'),
+        ),
+      ),
+    );
+  });
+}
+
+class _FakeProgress implements ProgressRepository {
+  _FakeProgress({required this.cards, this.failSaves = false});
+
+  final List<VariantProgress> cards;
+  final bool failSaves;
+
+  @override
+  Future<Result<List<VariantProgress>>> getDueCards({
+    required String userId,
+    required String listId,
+    required QuizDirection direction,
+    String? langA,
+    String? langB,
+    int limit = 20,
+    bool includeScheduled = false,
+  }) async => Success(cards);
+
+  @override
+  Future<Result<VariantProgress>> mutateProgress({
+    required String variantId,
+    required QuizDirection direction,
+    required VariantProgress Function(VariantProgress) mutate,
+  }) async => failSaves
+      ? const Failure(StorageException('disk full'))
+      : Success(mutate(cards.first));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
