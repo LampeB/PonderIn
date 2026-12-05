@@ -23,7 +23,8 @@ measured, how every change is reviewed and where the results are published.
 ## At a glance
 
 Test counts from the nightly run of 5 December 2026, catalogue figures from
-`main` on the same day. The dashboard has the current ones.
+`main` on the same day. The dashboard shows the last published night, so it
+can lag `main` by a day.
 
 | | |
 |---|---|
@@ -31,7 +32,7 @@ Test counts from the nightly run of 5 December 2026, catalogue figures from
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | 4 independent AI reviewer profiles per PR, read-only, until each is clean on the same commit (on both engines when Codex runs) |
+| PR review | merge rule: 4 independent AI reviewer profiles, read-only, each clean on the same commit (on both engines when Codex runs) |
 
 ## 1. Two test pyramids
 
@@ -46,7 +47,7 @@ most behaviour is provable far below a device or a running server.
 | Widget | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
 | Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
-| Device E2E (Patrol, Android) | `patrol_test/` | nightly and on demand, **paused** (see §6) | every critical journey |
+| Device E2E (Patrol, Android) | `patrol_test/` | on demand; nightly runs gated (see §6) | every critical journey |
 | Golden | `test/golden/` | planned | every V1 journey screen |
 
 **Backend (Supabase)**
@@ -87,8 +88,9 @@ device only, not delivered) and references to the tests that prove it.
 
 ## 3. Mechanical gates in CI
 
-[`pr-validation.yml`](.github/workflows/pr-validation.yml) must be green
-before a merge. `main` is protected: up-to-date branch, signed commits,
+[`pr-validation.yml`](.github/workflows/pr-validation.yml) and the push test
+workflow ([`test.yml`](.github/workflows/test.yml)) must be green before a
+merge. `main` is protected: up-to-date branch, signed commits,
 resolved conversations, no force-push.
 
 - Flutter analysis, format and the host suite with its **90 % coverage floor**
@@ -122,8 +124,8 @@ How the loop works:
 
 1. Each reviewer starts **without the author's context**, reads the diff
    against `main` and cannot change the branch.
-2. Each finding is typed `Blocking`, `Important` or `Suggestion`; each
-   reviewer ends with a verdict, clean or blocked. Blocking and Important
+2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
+   each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
    findings stop the merge.
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
@@ -131,8 +133,12 @@ How the loop works:
    on both engines when Codex runs. A
    cycle is capped at 10 passes; past that, a human decides.
 
-The PR body records the reviewed commit and each verdict, as in
-[PR #91](https://github.com/LampeB/PonderIn/pull/91). The profiles live in
+The PR body records the reviewed commit, each pass and each verdict, as in
+[PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
+only). The loop is a rule kept by the session that prepares the PR, not a
+GitHub check: some small PRs, and some updates from `main` after the last
+pass, were merged without a recorded pass. Restoring a GitHub status for it
+is under discussion. The profiles live in
 [`.codex/agents/`](.codex/agents/), and every process change is a dated
 decision in [`docs/decisions/`](docs/decisions/README.md).
 
@@ -147,19 +153,21 @@ decision in [`docs/decisions/`](docs/decisions/README.md).
   pyramid, coverage by feature and level, new failures, flaky and chronic
   tests, most frequent errors. It works without JavaScript; with it, the
   board can be customised. <https://lampeb.github.io/PonderIn/tests/>
-- **Release build.** `build-apk.yml` validates the Android release build with
+- **Release build.** `build-apk.yml`, on manual dispatch, validates the Android release build with
   `.env.json` from repository secrets. iOS delivery is deferred until
   archive, signing and device testing are validated.
-- **Device acceptance (recette).** Manual runs on a real Android phone
-  against a dedicated test environment
+- **Device acceptance (recette).** Manual runs of a release build on an
+  Android phone, pointed at the hosted dev/test Supabase project through a
+  staging relay
   ([runbook](docs/runbooks/recette-staging.md)).
 
 ## 6. Known gaps
 
 The strategy is written down before it is complete. Open items:
 
-- Device E2E suites still depend on test accounts and are paused until the
-  offline V1 suite lands; iOS E2E is not in CI yet.
+- Device E2E suites still depend on Supabase test accounts: they run on
+  demand, and the nightly run stays gated until the offline V1 suite lands.
+  iOS E2E is not in CI yet.
 - Golden and contract layers are planned, not built.
 - Behaviour catalogue on 5 December 2026: of 148 high-risk behaviours, 71 are
   verified, 56 partly verified, 15 have a known defect recorded by a test

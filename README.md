@@ -20,16 +20,15 @@ human role is to own the plan, the decisions and the quality bar:
 - a **90 % coverage floor** enforced in CI, and a **catalogue of V1
   behaviours** checked on every PR, where no high-risk behaviour is currently
   marked untested (CI ceiling at 0);
-- **every PR reviewed by four independent AI reviewer profiles** (product,
-  code quality, correctness, security) until each profile is clean on the
-  same commit;
+- a **merge rule of four independent AI reviewer profiles** (product, code
+  quality, correctness, security), each clean on the same commit;
 - a **test dashboard** published every night.
 
 | | |
 |---|---|
 | Test strategy | [`TESTS.md`](TESTS.md) |
 | Live test dashboard | <https://lampeb.github.io/PonderIn/tests/> |
-| PR review process | [`docs/pr-validation.md`](docs/pr-validation.md) · example: [PR #91](https://github.com/LampeB/PonderIn/pull/91) |
+| PR review process | [`docs/pr-validation.md`](docs/pr-validation.md) · example: [PR #81](https://github.com/LampeB/PonderIn/pull/81) |
 | Decision log | [`docs/decisions/`](docs/decisions/README.md) |
 
 ## Status
@@ -108,7 +107,7 @@ for every layer (Deno, local Supabase, Patrol E2E; the SQL suite runs in CI) are
 [`docs/tests/README.md`](docs/tests/README.md).
 
 CI runs the host tests on every push and pull request; `build-apk.yml`
-validates an Android release build with `.env.json` from repository secrets.
+(manual dispatch) validates an Android release build with `.env.json` from repository secrets.
 iOS delivery is deferred.
 
 Discipline: run the suite and read its verdict **before** building or
