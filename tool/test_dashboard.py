@@ -107,14 +107,16 @@ PALETTES = [
     ('high-contrast', 'Contraste élevé', 'dark',
      '#000000 #0b0b0b #ffffff #d6d6d6 #6f6f6f #38e1ff #3dff6e #ff5c5c #ffe14d #c0c0c0'),
 ]
-# The page's own colours: light (the default) and dark (also the default when the system is dark).
-LIGHT = ('color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;'
-         '--axis:#c2c2c2;--series:#257de0;--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--bad:#dc3c3d;'
-         '--bad-ink:#b42324;--ring:rgba(11,11,11,.10);--risk:#fdecec')
-DARK = ('color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;'
-        '--axis:#474747;--series:#338ced;--good:#0aac23;--good-ink:#53c556;--warn:#fbb315;--bad:#dc3c3d;'
-        '--bad-ink:#ff7b7b;--ring:rgba(255,255,255,.10);--risk:#3a1d1d')
-THEMES = [('', 'Système'), ('light', 'Clair'), ('dark', 'Sombre')] + [(i, label) for i, label, _, _ in PALETTES]
+# The page's own colours: light (the default) and dark (also the default when the system is dark), with
+# the text inks and backgrounds they keep instead of the ones derived for the named palettes.
+BASE_PALETTES = [
+    ('light', 'Clair', 'light', '#f9f9f9 #ffffff #191919 #666666 #e7e7e7 #257de0 #0aac23 #dc3c3d #fbb315 #c2c2c2',
+     {'good-ink': '#006c10', 'bad-ink': '#b42324', 'risk': '#fdecec', 'ring': 'rgba(11,11,11,.10)'}),
+    ('dark', 'Sombre', 'dark', '#0b0b0b #191919 #efefef #9c9c9c #303030 #338ced #0aac23 #dc3c3d #fbb315 #474747',
+     {'good-ink': '#53c556', 'bad-ink': '#ff7b7b', 'risk': '#3a1d1d', 'ring': 'rgba(255,255,255,.10)'}),
+]
+TEXT_CONTRAST = 4.5       # WCAG AA for body text: every text ink against the backgrounds it sits on
+THEMES = [('', 'Système')] + [(i, label) for i, label, *_ in BASE_PALETTES + PALETTES]
 MONTHS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
           'août', 'septembre', 'octobre', 'novembre', 'décembre')
 
@@ -465,17 +467,59 @@ def ci_link(url, text: str) -> str:
     return ''
 
 
+def rgb(colour: str) -> tuple[int, int, int]:
+    return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
+
+
+def mix(a: str, b: str, share: float) -> str:
+    """`share` of colour a, the rest of b (sRGB, like CSS color-mix)."""
+    return '#' + ''.join(f'{round(x * share + y * (1 - share)):02x}' for x, y in zip(rgb(a), rgb(b)))
+
+
+def contrast(a: str, b: str) -> float:
+    """WCAG contrast ratio of two #rrggbb colours."""
+    def luminance(colour: str) -> float:
+        c = [v / 255 for v in rgb(colour)]
+        c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def readable(colour: str, ink: str, backgrounds: list[str]) -> str:
+    """`colour`, moved towards the text colour until it reads on every background."""
+    for step in range(21):
+        out = mix(ink, colour, step / 20)
+        if all(contrast(out, bg) >= TEXT_CONTRAST for bg in backgrounds):
+            return out
+    return ink
+
+
+def theme_vars() -> dict[str, dict[str, str]]:
+    """The page's variables per theme. Bright colours stay for marks (bars, dots, borders); text gets inks
+    that keep TEXT_CONTRAST on the surface and on the red background of risky rows."""
+    out = {}
+    for name, _, scheme, colours, *keep in BASE_PALETTES + PALETTES:
+        fixed = keep[0] if keep else {}
+        ground, surface, ink, muted, hair, accent, ok, ko, warn, idle = colours.split()
+        risk = fixed.get('risk', mix(ko, surface, 0.16))
+        backgrounds = [surface, risk, ground]
+        out[name] = {
+            'color-scheme': scheme, '--page': ground, '--surface': surface, '--ink': ink,
+            '--ink2': readable(muted, ink, [surface, ground]), '--grid': hair, '--axis': idle, '--series': accent,
+            '--link': readable(accent, ink, backgrounds), '--good': ok,
+            '--good-ink': readable(fixed.get('good-ink', ok), ink, backgrounds), '--warn': warn, '--bad': ko,
+            '--bad-ink': readable(fixed.get('bad-ink', ko), ink, backgrounds),
+            '--ring': fixed.get('ring', hair), '--risk': risk,
+        }
+    return out
+
+
 def theme_css() -> str:
     """The colours of each theme, as the page's variables (CSS)."""
-    out = [f':root{{{LIGHT}}}@media (prefers-color-scheme:dark){{:root{{{DARK}}}}}',
-           f':root[data-palette="light"]{{{LIGHT}}}:root[data-palette="dark"]{{{DARK}}}']
-    for name, _, scheme, colours in PALETTES:
-        ground, surface, ink, muted, hair, accent, ok, ko, warn, idle = colours.split()
-        out.append(f':root[data-palette="{name}"]{{color-scheme:{scheme};--page:{ground};--surface:{surface};'
-                   f'--ink:{ink};--ink2:{muted};--grid:{hair};--axis:{idle};--series:{accent};--good:{ok};'
-                   f'--good-ink:{ok};--warn:{warn};--bad:{ko};--bad-ink:{ko};--ring:{hair};'
-                   f'--risk:color-mix(in srgb,{ko} 16%,{surface})}}')
-    return ''.join(out)
+    rules = {name: ';'.join(f'{k}:{v}' for k, v in values.items()) for name, values in theme_vars().items()}
+    return (f':root{{{rules["light"]}}}@media (prefers-color-scheme:dark){{:root{{{rules["dark"]}}}}}'
+            + ''.join(f':root[data-palette="{name}"]{{{rule}}}' for name, rule in rules.items()))
 
 
 def board(blocks: dict[str, list[str]]) -> str:
@@ -756,7 +800,7 @@ CSS = """
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
 font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
-h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:16px}a{color:var(--series)}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:16px}a{color:var(--link)}
 .eyebrow{margin:0;color:var(--ink2);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .muted{color:var(--ink2)}.small{font-size:13px}code{font-size:13px}
 .banner{background:var(--risk);border-radius:8px;padding:10px 14px}
@@ -776,13 +820,14 @@ border-radius:8px 8px 0 0;cursor:pointer;color:var(--ink2)}
 header{position:relative}.controls[hidden]{display:none}.controls{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
 select,button,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--grid);
 border-radius:6px;padding:4px 8px}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
-button.on,button[aria-pressed="true"]{border-color:var(--series);color:var(--series);font-weight:600}
+button.on,button[aria-pressed="true"]{border-color:var(--series);color:var(--link);font-weight:600}
 #board{display:flex;flex-direction:column;gap:16px}
 .board-row{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 .slot{min-width:0}.block{min-width:0}
 .w-third{grid-column:var(--c,auto)/span 2}.w-half{grid-column:var(--c,auto)/span 3}
 .w-two{grid-column:var(--c,auto)/span 4}.w-full{grid-column:1/-1}
-@media (max-width:800px){.board-row{grid-template-columns:minmax(0,1fr)}.slot{grid-column:1/-1}}
+@media (max-width:800px){.board-row{grid-template-columns:minmax(0,1fr)}.slot{grid-column:1/-1}
+[data-nudge],.drop-ghost{display:none}}
 #board.editing .slot{outline:1px dashed var(--axis);outline-offset:4px;border-radius:6px}
 .bbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:4px;
 background:var(--page);border-radius:6px;cursor:grab}
@@ -792,7 +837,7 @@ background:var(--page);border-radius:6px;cursor:grab}
 color:var(--ink2)}.spacer-gap{min-height:1px}
 .row-gap{border:1px dashed var(--grid);border-radius:6px;padding:2px;text-align:center;font-size:12px;
 color:var(--ink2)}
-.drop-gap{border-color:var(--series);color:var(--series)}.drop-into{outline:1px dashed var(--series)}
+.drop-gap{border-color:var(--series);color:var(--link)}.drop-into{outline:1px dashed var(--series)}
 .drop-before{box-shadow:-4px 0 0 var(--series)}.drop-after{box-shadow:4px 0 0 var(--series)}
 .drop-ghost{position:absolute;top:0;bottom:0;border:2px dashed var(--series);border-radius:6px;pointer-events:none}
 .addbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.addbar .reset{margin-left:auto}

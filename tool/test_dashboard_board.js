@@ -11,16 +11,24 @@
   var ID = /^b[a-z0-9]{1,12}$/;
 
   function uid() { return "b" + Math.random().toString(36).slice(2, 9); }
+  function own(table, key) { return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key); }
 
-  // A saved layout, kept only where it still makes sense: known block types (or empty spaces), a known
-  // width, a number for the row. Anything else falls back to the default layout.
+  // A saved layout, kept only where it still makes sense: known block types (or empty spaces), each block
+  // once, unique ids, a known width, a number for the row. With nothing left, the default layout.
   function load(saved, defaults, known) {
-    var list = Array.isArray(saved) ? saved : defaults;
-    list = list.filter(function (b) { return b && typeof b === "object" && (known[b.type] || b.type === "spacer"); });
+    var list = Array.isArray(saved) ? saved : defaults, types = {}, ids = {};
+    list = list.filter(function (b) {
+      if (!b || typeof b !== "object" || !(own(known, b.type) || b.type === "spacer")) return false;
+      if (b.type !== "spacer" && types[b.type]) return false;
+      types[b.type] = true;
+      return true;
+    });
     if (!list.length) list = defaults;
     return normalize(list.map(function (b, i) {
+      var id = ID.test(b.id) && !own(ids, b.id) ? b.id : uid();
+      ids[id] = true;
       return {
-        id: ID.test(b.id) ? b.id : uid(), type: b.type, width: SPAN[b.width] ? b.width : "full",
+        id: id, type: b.type, width: own(SPAN, b.width) ? b.width : "full",
         row: typeof b.row === "number" && isFinite(b.row) ? b.row : i,
         col: typeof b.col === "number" && isFinite(b.col) ? Math.max(0, Math.min(5, Math.floor(b.col))) : undefined,
         title: typeof b.title === "string" ? b.title.slice(0, 80) : ""
@@ -64,7 +72,49 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, SPAN: SPAN };
+  function at(layout, id) { return layout.findIndex(function (b) { return b.id === id; }); }
+  // a block one column left or right; the others of its row keep the columns they stand at
+  function nudge(layout, id, step) {
+    var i = at(layout, id);
+    if (i < 0) return layout;
+    var line = layout.filter(function (b) { return b.row === layout[i].row; }), st = starts(line);
+    line.forEach(function (b) { b.col = st[b.id]; });
+    layout[i].col = Math.max(0, Math.min(6 - SPAN[layout[i].width], st[id] + step));
+    return layout;
+  }
+  // a dragged block dropped: { gap: r } a new row before row r; { row: r, col: c } into the free space of row r
+  // from column c; { beside: id, after: bool } next to another block, in its row
+  function drop(layout, id, target) {
+    var i = at(layout, id);
+    if (i < 0 || target.beside === id) return layout;
+    var moving = layout.splice(i, 1)[0];
+    delete moving.col;
+    if (typeof target.gap === "number") {
+      layout.forEach(function (b) { if (b.row >= target.gap) b.row++; });
+      moving.row = target.gap;
+      layout.push(moving);
+    } else if (typeof target.row === "number") {
+      moving.row = target.row;
+      moving.col = target.col;
+      var line = layout.filter(function (b) { return b.row === moving.row; }), st = starts(line);
+      line.forEach(function (b) { b.col = st[b.id]; });
+      var k = layout.findIndex(function (b) { return b.row === moving.row && st[b.id] >= target.col; });
+      if (k < 0) {
+        k = layout.length;
+        for (var j = layout.length - 1; j >= 0; j--) if (layout[j].row === moving.row) { k = j + 1; break; }
+      }
+      layout.splice(k, 0, moving);
+    } else {
+      var t = at(layout, target.beside);
+      if (t < 0) { layout.splice(i, 0, moving); return layout; }
+      moving.row = layout[t].row;
+      layout.splice(t + (target.after ? 1 : 0), 0, moving);
+    }
+    return normalize(layout);
+  }
+
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, nudge: nudge,
+    drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
 
@@ -91,7 +141,7 @@
   if (!board || !source) return;
   var LAYOUT_KEY = "ponderin-tests:layout";
   var DEFAULT = JSON.parse(source.textContent);
-  var statics = {}, names = {};
+  var statics = Object.create(null), names = Object.create(null);
   board.querySelectorAll("[data-block]").forEach(function (el) {
     statics[el.dataset.block] = el;
     var h = el.querySelector("h2");
@@ -102,7 +152,7 @@
   var layout = load(read(LAYOUT_KEY), DEFAULT, statics);
 
   function save() { store(LAYOUT_KEY, layout); }
-  function find(id) { return layout.findIndex(function (b) { return b.id === id; }); }
+  function find(id) { return at(layout, id); }
   function nameOf(b) { return b.title || (b.type === "spacer" ? "Espace vide" : names[b.type]); }
   function button(attrs, label, text) {
     var el = document.createElement("button");
@@ -177,7 +227,26 @@
     el.textContent = "Nouvelle rangée";
     return el;
   }
-  function render() {
+  // The control to focus again after a render: the same one in the same block, else that block's title
+  // field, else the first button of the add bar. A render replaces every control of the board.
+  function focusKey() {
+    var el = document.activeElement;
+    if (!el || !board.contains(el)) return null;
+    var slot = el.closest(".slot"), sel = null;
+    ["data-width", "data-nudge", "data-row-move", "data-title", "data-reset"].forEach(function (a) {
+      if (!sel && el.hasAttribute(a)) sel = "[" + a + (el.getAttribute(a) ? '="' + el.getAttribute(a) + '"' : "") + "]";
+    });
+    return { id: slot ? slot.dataset.id : null, sel: sel };
+  }
+  function refocus(key) {
+    if (!key) return;
+    var slot = key.id ? board.querySelector('.slot[data-id="' + key.id + '"]') : null;
+    var el = key.sel ? (slot || board).querySelector(key.sel) : null;
+    if (!el || el.disabled) el = slot ? slot.querySelector("[data-title]") : null;
+    if (!el) el = board.querySelector(".addbar button");
+    if (el) el.focus();
+  }
+  function render(key) {
     board.classList.toggle("editing", editing);
     board.textContent = "";
     var all = rows(layout);
@@ -212,34 +281,48 @@
     reset.className = "reset";
     add.appendChild(reset);
     board.appendChild(add);
+    refocus(key);
   }
 
   board.addEventListener("click", function (e) {
     var t = e.target.closest("button");
     if (!t || !editing) return;
-    var slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1;
-    if (t.dataset.width && i >= 0) layout[i].width = t.dataset.width;
-    else if (t.dataset.nudge && i >= 0) {
-      var line = layout.filter(function (b) { return b.row === layout[i].row; }), st = starts(line);
-      line.forEach(function (b) { b.col = st[b.id]; });  // the others stay where they stand
-      layout[i].col = st[layout[i].id] + Number(t.dataset.nudge);
-    } else if (t.dataset.rowMove && i >= 0) layout = moveRow(layout, layout[i].id, Number(t.dataset.rowMove));
-    else if (t.hasAttribute("data-remove") && i >= 0) { layout.splice(i, 1); layout = normalize(layout); }
-    else if (t.dataset.add) {
+    var slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1, key = focusKey();
+    if (t.dataset.width && i >= 0 && own(SPAN, t.dataset.width)) layout[i].width = t.dataset.width;
+    else if (t.dataset.nudge && i >= 0) layout = nudge(layout, layout[i].id, Number(t.dataset.nudge));
+    else if (t.dataset.rowMove && i >= 0) layout = moveRow(layout, layout[i].id, Number(t.dataset.rowMove));
+    else if (t.hasAttribute("data-remove") && i >= 0) {
+      // focus goes to the next block, else the one before, else the add bar
+      var next = layout[i + 1] || layout[i - 1];
+      key = next ? { id: next.id, sel: "[data-title]" } : { id: null, sel: null };
+      layout.splice(i, 1);
+      layout = normalize(layout);
+    } else if (t.dataset.add) {
       var kind = t.dataset.add;
-      if (kind !== "spacer" && !statics[kind]) return;
-      layout.push({ id: uid(), type: kind, width: kind === "spacer" ? "third" : "full", title: "", row: rows(layout).length });
+      if (kind !== "spacer" && !own(statics, kind)) return;
+      var added = { id: uid(), type: kind, width: kind === "spacer" ? "third" : "full", title: "", row: rows(layout).length };
+      layout.push(added);
+      key = { id: added.id, sel: "[data-title]" };
     } else if (t.hasAttribute("data-reset")) layout = load(null, DEFAULT, statics);
     else return;
     save();
-    render();
+    render(key || { id: null, sel: null });
   });
+  // a new title changes the block in place: rebuilding the board here would lose the reader's place
   board.addEventListener("change", function (e) {
     var t = e.target, slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1;
     if (i < 0 || !t.hasAttribute("data-title")) return;
-    layout[i].title = t.value.trim().slice(0, 80);
+    var b = layout[i];
+    b.title = t.value.trim().slice(0, 80);
     save();
-    render();
+    var h = slot.querySelector("[data-block] h2");
+    if (h) h.textContent = b.title || names[b.type];
+    slot.querySelectorAll("[data-row-move],[data-remove]").forEach(function (el) {
+      var label = el.hasAttribute("data-remove") ? "Retirer " + nameOf(b)
+        : nameOf(b) + (el.dataset.rowMove === "-1" ? " : rangée au-dessus" : " : rangée en dessous");
+      el.setAttribute("aria-label", label);
+      el.title = label;
+    });
   });
 
   // ---------- drag and drop: beside a block, in a row's free space, or on a strip between rows ----------
@@ -289,30 +372,10 @@
     e.preventDefault();
     var mark = board.querySelector(".drop-before,.drop-after,.drop-into,.drop-gap");
     if (mark) {
-      var moving = layout.splice(find(dragged), 1)[0];
-      delete moving.col;
-      if (mark.dataset.gap !== undefined) {
-        var g = Number(mark.dataset.gap);
-        layout.forEach(function (b) { if (b.row >= g) b.row++; });
-        moving.row = g;
-        layout.push(moving);
-      } else if (mark.dataset.row !== undefined) {
-        moving.row = Number(mark.dataset.row);
-        moving.col = dropCol;
-        var line = layout.filter(function (b) { return b.row === moving.row; }), st = starts(line);
-        line.forEach(function (b) { b.col = st[b.id]; });
-        var at = layout.findIndex(function (b) { return b.row === moving.row && st[b.id] >= dropCol; });
-        if (at < 0) {
-          at = layout.length;
-          for (var k = layout.length - 1; k >= 0; k--) if (layout[k].row === moving.row) { at = k + 1; break; }
-        }
-        layout.splice(at, 0, moving);
-      } else {
-        var target = find(mark.dataset.id);
-        moving.row = layout[target].row;
-        layout.splice(target + (mark.classList.contains("drop-after") ? 1 : 0), 0, moving);
-      }
-      layout = normalize(layout);
+      var target = mark.dataset.gap !== undefined ? { gap: Number(mark.dataset.gap) }
+        : mark.dataset.row !== undefined ? { row: Number(mark.dataset.row), col: dropCol }
+        : { beside: mark.dataset.id, after: mark.classList.contains("drop-after") };
+      layout = drop(layout, dragged, target);
       save();
     }
     dragged = null;

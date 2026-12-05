@@ -33,7 +33,9 @@ B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
    donne « n / N » et le pourcentage, avec la méthode dans l'en-tête : « par
    comportement » pour l'instant, « par ligne » le jour où une table fichiers
    → fonctionnalité existera. E2E et Golden restent à 0 tant que le catalogue
-   ne cite pas ces tests.
+   ne cite pas ces tests. Une disposition déjà enregistrée ne montre pas
+   d'elle-même un nouveau bloc : ce lot décide comment il y apparaît (par
+   exemple ajouté en fin de tableau une seule fois).
 C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : période
    de la tendance, nombre d'erreurs affichées, dimension d'une matrice ou d'une
    répartition, seuils des tests instables et chroniques.

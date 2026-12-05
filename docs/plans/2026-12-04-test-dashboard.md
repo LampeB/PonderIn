@@ -31,8 +31,8 @@ plan. Le code de l'app n'est pas touché.
    d'après le catalogue et `tool/check-behaviours.ps1`, tests liés, taux,
    comportements à risque élevé sans test en rouge, courbe nuit après nuit).
    Gardés : tuiles, échecs groupés, tests instables, archive. Laissés de côté :
-   thèmes secrets et décorations. Livré : `tool/test_dashboard.py`, page sans
-   JavaScript, détaillée dans [docs/tests/README.md, « Test dashboard page »](../tests/README.md#test-dashboard-page).
+   thèmes secrets et décorations. Livré : `tool/test_dashboard.py`, page lisible
+   sans JavaScript, détaillée dans [docs/tests/README.md, « Test dashboard page »](../tests/README.md#test-dashboard-page).
    Aussi laissé de côté pour rester simple : le bouton d'aide par IA. La mise
    en page de blocs personnalisable et les thèmes au choix, laissés de côté
    ici, sont repris par le [plan du 5 décembre](2026-12-05-dashboard-widgets.md).

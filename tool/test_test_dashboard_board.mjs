@@ -69,3 +69,52 @@ test("a block moves to the row above or below, or to a new row past the edges", 
   assert.equal(layout.find((b) => b.id === "bverified").col, undefined);
   assert.deepEqual(board.moveRow(fresh(), "nope", 1).map((b) => b.id), ["btiles", "brate", "bverified"]);
 });
+
+test("inherited names, repeated blocks and repeated ids are not kept", () => {
+  const layout = board.load([
+    { id: "bx", type: "constructor", width: "half", row: 0 },
+    { id: "by", type: "__proto__", width: "half", row: 0 },
+    { id: "bz", type: "rate", width: "toString", row: 0 },
+    { id: "bz", type: "spacer", width: "third", row: 1 },
+    { id: "bw", type: "rate", width: "half", row: 1 },
+    { id: "bz", type: "spacer", width: "third", row: 1 },
+  ], DEFAULTS, KNOWN);
+  assert.deepEqual(layout.map((b) => [b.type, b.width]), [["rate", "full"], ["spacer", "third"], ["spacer", "third"]]);
+  assert.equal(new Set(layout.map((b) => b.id)).size, 3);
+  assert.equal(layout[0].id, "bz");
+  // nothing usable: the default layout
+  assert.deepEqual(board.load([{ type: "hasOwnProperty" }, { type: "toString" }], DEFAULTS, KNOWN).map((b) => b.id),
+    ["btiles", "brate", "bverified"]);
+});
+
+test("a nudge moves one column, stays in the grid, and pins the others of the row", () => {
+  const fresh = () => board.load([
+    { id: "ba", type: "tiles", width: "third", row: 0 },
+    { id: "bb", type: "rate", width: "third", row: 0 },
+  ], DEFAULTS, KNOWN);
+  let layout = board.nudge(fresh(), "bb", 1);
+  assert.deepEqual(layout.map((b) => [b.id, b.col]), [["ba", 0], ["bb", 3]]);
+  layout = board.nudge(fresh(), "ba", -1);
+  assert.equal(layout[0].col, 0);
+  layout = board.nudge(board.nudge(board.nudge(board.nudge(fresh(), "bb", 1), "bb", 1), "bb", 1), "bb", 1);
+  assert.equal(layout[1].col, 4);
+});
+
+test("a drop on a strip, in a row's free space, or beside a block", () => {
+  const fresh = () => board.load(null, DEFAULTS, KNOWN);
+  const shape = (layout) => layout.map((b) => [b.id, b.row]);
+  assert.deepEqual(shape(board.drop(fresh(), "bverified", { gap: 0 })),
+    [["bverified", 0], ["btiles", 1], ["brate", 2]]);
+  assert.deepEqual(shape(board.drop(fresh(), "btiles", { gap: 2 })), [["brate", 0], ["bverified", 0], ["btiles", 1]]);
+  let layout = board.drop(fresh(), "brate", { row: 0, col: 3 });
+  assert.deepEqual(shape(layout), [["btiles", 0], ["brate", 0], ["bverified", 1]]);
+  assert.equal(layout[1].col, 3);
+  layout = board.drop(fresh(), "bverified", { beside: "brate", after: false });
+  assert.deepEqual(layout.map((b) => b.id), ["btiles", "bverified", "brate"]);
+  assert.equal(layout[1].col, undefined);
+  layout = board.drop(fresh(), "btiles", { beside: "bverified", after: true });
+  assert.deepEqual(shape(layout), [["brate", 0], ["bverified", 0], ["btiles", 0]]);
+  // onto itself or an unknown block: unchanged
+  assert.deepEqual(shape(board.drop(fresh(), "brate", { beside: "brate" })), shape(fresh()));
+  assert.deepEqual(shape(board.drop(fresh(), "brate", { beside: "nope" })), shape(fresh()));
+});

@@ -249,6 +249,14 @@ class Page(unittest.TestCase):
         self.assertEqual(listed, [t for t, _ in dash.THEMES if t])
         self.assertEqual(len(dash.THEMES), len({t for t, _ in dash.THEMES}))
 
+    def test_every_theme_keeps_its_text_readable(self):
+        self.assertAlmostEqual(dash.contrast('#000000', '#ffffff'), 21, places=3)
+        for name, v in dash.theme_vars().items():
+            for ink in ('--ink', '--ink2', '--link', '--good-ink', '--bad-ink'):
+                for background in ('--surface', '--page') + (('--risk',) if ink != '--ink2' else ()):
+                    with self.subTest(theme=name, ink=ink, background=background):
+                        self.assertGreaterEqual(dash.contrast(v[ink], v[background]), dash.TEXT_CONTRAST)
+
     def test_a_script_that_would_close_its_tag_is_refused(self):
         original = dash.BOARD_JS
         bad = self.dir / 'bad.js'

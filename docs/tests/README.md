@@ -129,7 +129,8 @@ run and commit of each input, since they may come from different runs.
 
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) turns a report into
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
-inline SVG with a tooltip per night), light or dark with the system. Its
+inline SVG with a tooltip per night), light or dark with the system by
+default, with a theme picker when JavaScript runs. Its
 tests are `tool/test_test_dashboard.py`.
 
 The overview is a board of blocks
@@ -138,9 +139,12 @@ JavaScript it shows the default layout (`DEFAULT_LAYOUT` in the tool). With
 it, « Personnaliser » lets the reader add, remove, move (drag, or the row and
 column arrows), size (⅓, ½, ⅔, full of a 6-column grid) and rename blocks, add
 empty spaces and go back to the default layout, and a menu picks the colour
-theme (system, light, dark and ten named palettes). Both stay in that
-browser's `localStorage` (`ponderin-tests:layout`, `ponderin-tests:theme`); a
-saved layout keeps only known blocks and valid values. The script,
+theme (system, light, dark and ten named palettes; text colours keep a
+4.5:1 contrast in each). Both stay in that browser's `localStorage`
+(`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
+known blocks, each once, with valid values, and an empty one gives the
+default layout back. After each change, keyboard focus returns to the same
+control. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout rules.
