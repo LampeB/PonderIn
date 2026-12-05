@@ -137,18 +137,18 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.signature('row 123e4567-e89b-12d3-a456-426614174000 missing'), 'row <id> missing')
         self.assertEqual(dash.signature('row 9F1C2B3A-AB12-4CDE-BF01-0A1B2C3D4E5F missing'), 'row <id> missing')
         self.assertEqual(dash.signature('took 12345678 ms'), dash.signature('took 1234567 ms'))
-        self.assertEqual(dash.signature(''), '(sans message)')
+        self.assertEqual(dash.signature(''), '(no message)')
 
     def test_public_messages(self):
         # A JWT-shaped value, assembled so the secret scan does not read it as a key.
         token = '.'.join(('eyJ' + 'hbGciOiJIUzI1NiJ9', 'eyJ' + 'zdWIiOiIxIn0', 'c2lnbmF0dXJl'))
         text = f'GET https://abc.supabase.co/rest/v1/x?k=1 as e2e@ponderin.test with {token}'
-        self.assertEqual(dash.scrub(text), 'GET <url> as <e-mail> with <jeton>')
+        self.assertEqual(dash.scrub(text), 'GET <url> as <e-mail> with <token>')
         self.assertEqual(dash.shown_message(test('a', 'patrol_test/q_test.dart', 'failed', 'e2e', 'android',
                                                  'login e2e@ponderin.test refused')), '')
         self.assertIn('<url>', dash.signature('timeout on https://abc.supabase.co/auth'))
         self.assertEqual(dash.scrub("host 'abcdefghij.supabase.co' key sb_secret_x1Y2 Bearer abc.def"),
-                         "host '<hôte>' key <jeton> Bearer <jeton>")
+                         "host '<host>' key <token> Bearer <token>")
 
     def test_rerun_commands(self):
         self.assertEqual(dash.rerun(test('a "b"', 'test/unit/x_test.dart')),
@@ -165,16 +165,16 @@ class Failures(unittest.TestCase):
                          '--dart-define-from-file=test.accounts.env.json -d <device-id>')
 
     def test_one_rounding(self):
-        self.assertEqual(dash.show_percent(dash.pass_rate(2, 1)), '66,7 %')
+        self.assertEqual(dash.show_percent(dash.pass_rate(2, 1)), '66.7%')
         self.assertEqual(dash.show_percent(dash.pass_rate(0, 0)), '—')
-        self.assertEqual(dash.show_duration(65000), '65,0 s')
+        self.assertEqual(dash.show_duration(65000), '65.0 s')
         self.assertEqual(dash.show_duration(125000), '2 min 05 s')
 
 
 def list_card(page: str, source: str) -> str:
     """The list card of the default layout (the page read without JavaScript) whose source is `source`."""
     board = page[:page.index('<template id="block-')]
-    card = board[board.index(f'<section class="block" data-block="list" data-name="Liste"><h2><span data-show-source="{source}">'):]
+    card = board[board.index(f'<section class="block" data-block="list" data-name="List"><h2><span data-show-source="{source}">'):]
     return card[:card.index('</section>')]
 
 
@@ -223,8 +223,8 @@ class Page(unittest.TestCase):
         page = self.page([test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart',
                                level='data'),
                           test(test_report.NO_RESULTS, 'supabase/functions', 'failed', 'server', 'deno', 'none')])
-        for text in ('Pyramide', 'Couverture par fonctionnalité', 'Tests instables', 'Échecs <span class="cnt">· 1</span>',
-                     'Archive <span class="cnt">· 1</span>', 'Nuit du <b>5 décembre 2026</b>', 'lancement(s) cassé(s)', 'UPG-02', 'Données <span class="muted">· hôte'):
+        for text in ('Pyramid', 'Coverage by feature', 'Flaky tests', 'Failures <span class="cnt">· 1</span>',
+                     'Archive <span class="cnt">· 1</span>', 'Night of <b>5 December 2026</b>', 'broken or incomplete run(s)', 'UPG-02', 'Data <span class="muted">· host'):
             self.assertIn(text, page)
 
     def test_the_board_reads_without_javascript(self):
@@ -234,19 +234,19 @@ class Page(unittest.TestCase):
         self.assertEqual(re.findall(r'data-block="([a-z]+)"', board), [b['type'] for b in dash.DEFAULT_LAYOUT])
         self.assertEqual(board.count('class="board-row"'), len({b['row'] for b in dash.DEFAULT_LAYOUT}))
         # the generic blocks show their default settings: only the variants those choose are in the page
-        self.assertIn('<div class="slot w-half"><section class="block" data-block="chart" data-name="Graphique">'
-                      '<h2><span data-show-metric="rate">Taux de réussite, nuit après nuit</span></h2>', board)
-        self.assertIn('<h2><span data-show-metric="verified">Comportements vérifiés, nuit après nuit</span></h2>', board)
+        self.assertIn('<div class="slot w-half"><section class="block" data-block="chart" data-name="Chart">'
+                      '<h2><span data-show-metric="rate">Pass rate, night after night</span></h2>', board)
+        self.assertIn('<h2><span data-show-metric="verified">Behaviours verified, night after night</span></h2>', board)
         self.assertNotIn(' hidden', board[:board.index('data-block="features"')])
-        self.assertIn('<section class="block" data-block="table" data-name="Tableau"><h2>'
-                      '<span data-show-rows="pair" data-show-cols="measures">Pyramide</span></h2>', board)
+        self.assertIn('<section class="block" data-block="table" data-name="Table"><h2>'
+                      '<span data-show-rows="pair" data-show-cols="measures">Pyramid</span></h2>', board)
         self.assertIn('<h2><span data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours">'
-                      'Couverture par fonctionnalité et niveau</span></h2>', board)
+                      'Coverage by feature and level</span></h2>', board)
         # the script clones a template that holds every variant for each generic block
         for kind in dash.MULTI:
             self.assertIn(f'<template id="block-{kind}"><section class="block" data-block="{kind}"', page)
         self.assertNotIn('<script', board)
-        # The theme picker and "Personnaliser" stay hidden until the script shows them.
+        # The theme picker and "Customise" stay hidden until the script shows them.
         self.assertIn('<div id="controls" class="controls" hidden>', page)
         self.assertIn('.sr-only{', page)
         self.assertIn('.controls[hidden]{display:none}', page)
@@ -259,9 +259,9 @@ class Page(unittest.TestCase):
         template = page[page.index('<template id="block-table">'):]
         block = template[template.index('<div data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours"'):]
         block = block[:block.index('</table>')]
-        heads = re.findall(r'<th class="num">([^<]+)<br><span class="muted small">par comportement</span>', block)
-        self.assertEqual(heads, ['Unitaire', 'Widget', 'Intégration', 'Flow', 'E2E', 'Golden', 'Tous niveaux'])
-        self.assertIn('<span>1 / 3</span> <span class="muted small">33,3 %</span>', block)
+        heads = re.findall(r'<th class="num">([^<]+)<br><span class="muted small">by behaviour</span>', block)
+        self.assertEqual(heads, ['Unit', 'Widget', 'Integration', 'Flow', 'E2E', 'Golden', 'All levels'])
+        self.assertIn('<span>1 / 3</span> <span class="muted small">33.3%</span>', block)
         self.assertIn('<tr class="total"><th scope="row">Total</th>', block)
         self.assertIn('data-first-blocks="tiles pyramid rate verified features changes flaky"', page)
 
@@ -305,12 +305,12 @@ class Page(unittest.TestCase):
         table = table[:table.index('</table>')]
         rows = {head: re.findall(r'<span>(\d+ / \d+)</span>', cells)
                 for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
-        # E, M, F, then the unknown risk; columns Unitaire, Widget, Intégration, Flow, E2E, Golden, Tous niveaux
-        self.assertEqual(list(rows), ['Risque élevé', 'Risque moyen', 'Risque faible', 'Risque X', 'Total'])
-        self.assertEqual(rows['Risque élevé'], ['0 / 2', '0 / 2', '1 / 2', '0 / 2', '0 / 2', '0 / 2', '1 / 2'])
-        self.assertEqual(rows['Risque moyen'], ['0 / 3'] * 7)
-        self.assertEqual(rows['Risque faible'], ['0 / 1', '0 / 1', '0 / 1', '1 / 1', '0 / 1', '0 / 1', '1 / 1'])
-        self.assertEqual(rows['Risque X'], ['1 / 1'] + ['0 / 1'] * 5 + ['1 / 1'])
+        # E, M, F, then the unknown risk; columns Unit, Widget, Integration, Flow, E2E, Golden, All levels
+        self.assertEqual(list(rows), ['High risk', 'Medium risk', 'Low risk', 'X risk', 'Total'])
+        self.assertEqual(rows['High risk'], ['0 / 2', '0 / 2', '1 / 2', '0 / 2', '0 / 2', '0 / 2', '1 / 2'])
+        self.assertEqual(rows['Medium risk'], ['0 / 3'] * 7)
+        self.assertEqual(rows['Low risk'], ['0 / 1', '0 / 1', '0 / 1', '1 / 1', '0 / 1', '0 / 1', '1 / 1'])
+        self.assertEqual(rows['X risk'], ['1 / 1'] + ['0 / 1'] * 5 + ['1 / 1'])
         self.assertEqual(rows['Total'], ['1 / 7', '0 / 7', '1 / 7', '1 / 7', '0 / 7', '0 / 7', '3 / 7'])
 
     def test_the_charts_follow_their_period(self):
@@ -326,17 +326,17 @@ class Page(unittest.TestCase):
             charts = dict(re.findall(shown + r' data-show-period="(\d+)"(?: hidden)?>(.*?)</svg></div>', template))
             points = {value: chart.count('<circle') for value, chart in charts.items()}
             self.assertEqual(points, {'7': 7, '14': 14, '30': 21}, shown)
-            first = {value: re.search(r'<title>([^ ]*) : ', chart).group(1) for value, chart in charts.items()}
+            first = {value: re.search(r'<title>([^ ]*): ', chart).group(1) for value, chart in charts.items()}
             self.assertEqual(first, {'7': '2026-11-15', '14': '2026-11-08', '30': '2026-11-01'}, shown)
         # the rate of one level or platform: the data test always passes, the unit test fails 2 nights in 3
         def last_rates(which):
             chart = re.search(rf'data-show-metric="rate" data-show-filter="{which}" data-show-period="7"'
                               r'(?: hidden)?>(.*?)</svg></div>', template).group(1)
-            return re.findall(r'<title>[^ ]* : ([^<]*)</title>', chart)
-        self.assertEqual(last_rates('data'), ['100,0 %'] * 6)
-        self.assertEqual(last_rates('unit'), ['100,0 %', '0,0 %', '0,0 %', '100,0 %', '0,0 %', '0,0 %', '100,0 %'])
-        self.assertEqual(last_rates('host')[-1], '100,0 %')
-        self.assertIn('pas encore assez de nuits', re.search(
+            return re.findall(r'<title>[^ ]*: ([^<]*)</title>', chart)
+        self.assertEqual(last_rates('data'), ['100.0%'] * 6)
+        self.assertEqual(last_rates('unit'), ['100.0%', '0.0%', '0.0%', '100.0%', '0.0%', '0.0%', '100.0%'])
+        self.assertEqual(last_rates('host')[-1], '100.0%')
+        self.assertIn('not enough nights yet', re.search(
             r'data-show-filter="android" data-show-period="7" hidden>(.*?)</div>', template).group(1))
         # without settings, the template shows the rate of every test over 30 nights
         shown = re.findall(r'<div (data-show-[^>]*?)>', template)
@@ -354,10 +354,10 @@ class Page(unittest.TestCase):
         items = re.findall(r'<li data-show-source="errors" data-item-count( hidden)?><strong>×(\d+)</strong> '
                            r'<span class="sig">([^<]+)</span> <span class="muted">· ([^<]+)</span>', template)
         self.assertEqual([(n, sig, levels) for _, n, sig, levels in items],
-                         [('3', 'kaboom alpha', 'Unitaires, Widgets'), ('2', 'broken beta', 'Unitaires'),
-                          ('1', 'lone delta', 'Unitaires'), ('1', 'lone epsilon', 'Unitaires'),
-                          ('1', 'lone eta', 'Unitaires'), ('1', 'lone gamma', 'Unitaires'),
-                          ('1', 'lone zeta', 'Unitaires')])
+                         [('3', 'kaboom alpha', 'Unit, Widget'), ('2', 'broken beta', 'Unit'),
+                          ('1', 'lone delta', 'Unit'), ('1', 'lone epsilon', 'Unit'),
+                          ('1', 'lone eta', 'Unit'), ('1', 'lone gamma', 'Unit'),
+                          ('1', 'lone zeta', 'Unit')])
         # the default errors list shows the first 5
         self.assertEqual(re.findall(r'<span class="sig">([^<]+)</span>', list_card(page, 'errors')),
                          [sig for _, _, sig, _ in items[:5]])
@@ -370,15 +370,15 @@ class Page(unittest.TestCase):
         page = self.page([test('a', 'test/unit/x_test.dart')])
         flaky = list_card(page, 'flaky')
         self.assertIn('<p class="muted" data-none="count"><span data-show-source="flaky" data-show-flips="2">'
-                      'Aucun test n’a basculé au moins 2 fois', flaky)
-        self.assertEqual(flaky.count('Aucun'), 1)
+                      'No test flipped at least 2 times', flaky)
+        self.assertEqual(flaky.count('No test'), 1)
         # the template holds a sentence per threshold, for the flaky and the chronic tests
         template = page[page.index('<template id="block-list">'):]
         template = template[:template.index('</template>')]
         for value, _ in dash.OPTIONS['list']['flips']['values']:
-            self.assertIn(f'data-show-flips="{value}" hidden>Aucun test n’a basculé au moins {value} fois', template)
+            self.assertIn(f'data-show-flips="{value}" hidden>No test flipped at least {value} times', template)
         for value, _ in dash.OPTIONS['list']['nights']['values']:
-            self.assertIn(f'data-show-nights="{value}" hidden>Aucun test n’est rouge depuis au moins {value} nuits', template)
+            self.assertIn(f'data-show-nights="{value}" hidden>No test has been red for at least {value} nights', template)
 
     def test_a_variant_may_list_several_values(self):
         self.assertEqual(dash.shows('number', {'metric': 'all rate'}), ' data-show-metric="all rate"')
@@ -411,12 +411,12 @@ class Page(unittest.TestCase):
         slots = re.findall(r'<div class="tile-slot" data-show-metric="([a-z ]+)"[^>]*><div class="tile[^"]*">'
                            r'<p class="tile-label">([^<]+)</p>', template)
         metrics = [v for v, _ in dash.OPTIONS['number']['metric']['values'] if v != 'all']
-        # each tile shows for « all » and for its own metric
+        # each tile shows for “all” and for its own metric
         self.assertEqual(sorted({m for m, _ in slots}), sorted(f'all {m}' for m in metrics))
-        self.assertIn(('all failed', 'Échoués'), slots)
+        self.assertIn(('all failed', 'Failed'), slots)
         titles = dict(re.findall(r'<span data-show-metric="([a-z]+)"(?: hidden)?>([^<]+)</span>', template))
-        self.assertEqual(titles['all'], 'Chiffres de la nuit')
-        self.assertEqual(titles['failed'], 'Échoués')
+        self.assertEqual(titles['all'], 'Tonight’s numbers')
+        self.assertEqual(titles['failed'], 'Failed')
 
     def test_feature_by_level_counts_behaviours(self):
         tests = [test('an old database opens at v1', 'test/integration/database_upgrade_test.dart', level='data'),
@@ -430,13 +430,13 @@ class Page(unittest.TestCase):
             table = table[table.index('<tbody>'):table.index('</table>')]
             return {head: re.findall(r'<span>(\d+) / \d+</span>', cells)
                     for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
-        # columns: Unitaire, Widget, Intégration, Flow, E2E, Golden, Tous niveaux
+        # columns: Unit, Widget, Integration, Flow, E2E, Golden, All levels
         features = matrix(tests)
         # UPG-03 counts in both levels its proofs reach; a failed test still covers it
         self.assertEqual(features['Données : mise à jour'], ['0', '0', '2', '1', '0', '0', '2'])
         # STRK-01's only test was skipped: it did not run, so it covers nothing
         self.assertEqual(features['Série'], ['0'] * 7)
-        self.assertEqual(features['Sans fonctionnalité'], ['0'] * 7)
+        self.assertEqual(features['No feature'], ['0'] * 7)
         # a server test, outside the table's levels, changes nothing
         server = tests + [test('keeps its lists on the server', 'test/integration/database_upgrade_test.dart',
                                level='server')]
@@ -465,49 +465,49 @@ class Page(unittest.TestCase):
                     for head, cells in re.findall(r'<tr[^>]*><t[hd](?: scope="row")?>(.*?)</t[hd]>(.*?)</tr>', found)}
         # by feature: behaviours tested tonight, tests, failures, rate, total and average time
         by_feature = table('feature', 'measures')
-        self.assertEqual(list(by_feature), ['Sans fonctionnalité', 'Données : mise à jour', 'Série', 'Sans comportement'])
-        self.assertEqual(by_feature['Sans fonctionnalité'][:2], ['0 / 1', '0'])
-        self.assertEqual(by_feature['Données : mise à jour'][:4], ['1 / 3', '1', '0', '100,0 %'])
-        self.assertEqual(by_feature['Série'][:4], ['1 / 2', '1', '1', '0,0 %'])
-        self.assertEqual(by_feature['Sans comportement'][:4], ['—', '3', '1', '66,7 %'])
+        self.assertEqual(list(by_feature), ['No feature', 'Données : mise à jour', 'Série', 'No behaviour'])
+        self.assertEqual(by_feature['No feature'][:2], ['0 / 1', '0'])
+        self.assertEqual(by_feature['Données : mise à jour'][:4], ['1 / 3', '1', '0', '100.0%'])
+        self.assertEqual(by_feature['Série'][:4], ['1 / 2', '1', '1', '0.0%'])
+        self.assertEqual(by_feature['No behaviour'][:4], ['—', '3', '1', '66.7%'])
         # by level and platform: tests, a column per platform, every platform, and the total
         by_level = table('level', 'platform', 'tests')
-        self.assertEqual(by_level['Unitaires'], ['1', '0', '0', '0', '1'])
-        self.assertEqual(by_level['Serveur'], ['0', '1', '0', '0', '1'])
+        self.assertEqual(by_level['Unit'], ['1', '0', '0', '0', '1'])
+        self.assertEqual(by_level['Server'], ['0', '1', '0', '0', '1'])
         self.assertEqual(by_level['E2E'], ['0', '0', '1', '0', '1'])
         self.assertEqual(by_level['Total'], ['3', '1', '1', '0', '5'])
         # a level has one name, in the rows as in the columns (but by behaviour: BEHAVIOURS_NOTE explains it)
         level_by_level = template[template.index('<div data-show-rows="level" data-show-cols="level" data-show-measure="tests"'):]
         level_by_level = level_by_level[:level_by_level.index('</thead>')]
         self.assertEqual(re.findall(r'<th class="num">([^<]+)</th>', level_by_level),
-                         ['Unitaires', 'Widgets', 'Données', 'Flow', 'E2E', 'Golden', 'Serveur', 'Tous niveaux'])
+                         ['Unit', 'Widget', 'Data', 'Flow', 'E2E', 'Golden', 'Server', 'All levels'])
         # failures by feature and level: the e2e failure proves no behaviour
         failed = table('feature', 'level', 'failed')
-        self.assertEqual(failed['Sans comportement'], ['0', '0', '0', '0', '1', '0', '0', '1'])
+        self.assertEqual(failed['No behaviour'], ['0', '0', '0', '0', '1', '0', '0', '1'])
         self.assertEqual(failed['Série'], ['0', '0', '0', '1', '0', '0', '0', '1'])
         # by level, the measures: the levels of the report, summed over platforms, with their rate night after night
-        self.assertEqual(list(table('level', 'measures')), ['Unitaires', 'Données', 'Flow', 'E2E', 'Serveur'])
-        self.assertIn('taux server : pas encore assez de nuits', template)
-        self.assertIn('>Mesures par niveau</span>', template)
-        self.assertIn('>Tests par niveau</span>', template)
-        self.assertIn('>Échecs par niveau et plateforme, puis par niveau</span>', template)
+        self.assertEqual(list(table('level', 'measures')), ['Unit', 'Data', 'Flow', 'E2E', 'Server'])
+        self.assertIn('rate server: not enough nights yet', template)
+        self.assertIn('>Measures by level</span>', template)
+        self.assertIn('>Tests by level</span>', template)
+        self.assertIn('>Failures by level and platform, then by level</span>', template)
         # titles follow the settings
         self.assertIn('<span data-show-rows="feature" data-show-cols="platform" data-show-measure="rate" hidden>'
-                      'Taux de réussite par fonctionnalité et plateforme</span>', template)
-        self.assertIn('<span data-show-rows="risk" data-show-cols="measures" hidden>Mesures par risque</span>', template)
+                      'Pass rate by feature and platform</span>', template)
+        self.assertIn('<span data-show-rows="risk" data-show-cols="measures" hidden>Measures by risk</span>', template)
         # the notes: the pyramid's for tests, the behaviours' for coverage
         notes = re.findall(r'<p class="muted small" ([^>]*)>(\w+)', template)
-        self.assertEqual(notes, [('data-show-cols="measures" hidden', 'Temps'),
+        self.assertEqual(notes, [('data-show-cols="measures" hidden', 'Total'),
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" hidden',
-                                  'Temps'),
-                                 ('data-show-cols="level" data-show-measure="behaviours"', 'Par'),
-                                 ('data-show-cols="platform" data-show-measure="behaviours" hidden', 'Par'),
-                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements'),
-                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Un'),
-                                 ('data-show-cols="level platform" data-show-measure="tests failed rate duration" data-show-rows="feature risk" hidden', 'Un'),
-                                 ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Lignes')])
+                                  'Total'),
+                                 ('data-show-cols="level" data-show-measure="behaviours"', 'By'),
+                                 ('data-show-cols="platform" data-show-measure="behaviours" hidden', 'By'),
+                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Behaviours'),
+                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'A'),
+                                 ('data-show-cols="level platform" data-show-measure="tests failed rate duration" data-show-rows="feature risk" hidden', 'A'),
+                                 ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Rows')])
         # by measures, no total row: the note says the rows do not add up instead
-        note = template[template.index('<p class="muted small" data-show-cols="measures" data-show-rows="feature risk" hidden>Un'):]
+        note = template[template.index('<p class="muted small" data-show-cols="measures" data-show-rows="feature risk" hidden>A '):]
         self.assertNotIn('total', note[:note.index('</p>')])
 
     def test_platforms_have_one_order_and_name_in_rows_and_columns(self):
@@ -519,14 +519,14 @@ class Page(unittest.TestCase):
         by_platform = by_platform[:by_platform.index('</table>')]
         # a platform the dashboard does not know still gets its column, and the totals count it
         self.assertEqual(re.findall(r'<th class="num">([^<]+)</th>', by_platform),
-                         ['Hôte', 'Deno', 'Android', 'iOS', 'web', 'Toutes plateformes'])
-        self.assertEqual(re.findall(r'<th scope="row">([^<]+)</th>', by_platform), ['Hôte', 'web', 'Total'])
+                         ['Host', 'Deno', 'Android', 'iOS', 'web', 'All platforms'])
+        self.assertEqual(re.findall(r'<th scope="row">([^<]+)</th>', by_platform), ['Host', 'web', 'Total'])
         total = by_platform[by_platform.index('<tr class="total">'):]
         self.assertEqual(re.findall(r'<td class="num[^"]*">(?:<span>)?([^<]*)<', total), ['1', '0', '0', '0', '1', '2'])
         self.assertNotIn('IOS', template)
         # the platform's notes speak of platforms, not levels
         note = template[template.index('<p class="muted small" data-show-cols="platform" data-show-measure="behaviours"'):]
-        self.assertIn('de cette plateforme', note[:note.index('</p>')])
+        self.assertIn('of this platform', note[:note.index('</p>')])
 
     def test_the_board_tests_use_the_table_presets_of_the_page(self):
         # tool/test_test_dashboard_board.mjs copies these to test the migration of a board of lot 1
@@ -641,8 +641,8 @@ class Page(unittest.TestCase):
         history = self.dir / 'history.json'
         self.page([test('a', 'test/unit/x_test.dart')], history, '2026-12-04')
         page = self.page([test('a', 'test/unit/x_test.dart', 'failed', message='boom')], history)
-        self.assertIn('1 nouveau(x)', page)
-        self.assertIn('✖ nouveau', page)
+        self.assertIn('1 new', page)
+        self.assertIn('✖ new', page)
         self.assertIn('Archive <span class="cnt">· 2</span>', page)
         self.assertEqual(len(json.loads(history.read_text())['nights']), 2)
 
@@ -655,7 +655,7 @@ class Page(unittest.TestCase):
         self.assertEqual(dash.main(args), 0)
         page = (self.dir / 'demo.html').read_text(encoding='utf-8')
         self.assertEqual(page, (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8'))
-        for text in ('bascules', 'rouge depuis', '✖ nouveau', '✔ rétabli'):
+        for text in ('flips', 'red for', '✖ new', '✔ recovered'):
             self.assertIn(text, page)
         self.assertGreater(page.count('<circle'), 30)
 
@@ -664,9 +664,9 @@ class Page(unittest.TestCase):
         self.page([test('a', 'test/unit/a_test.dart')], history, '20261204')
         page = self.page([test('a', 'test/unit/a_test.dart'), test('b', 'test/unit/b_test.dart', 'failed')],
                          history, '2026-12-05')
-        self.assertIn('1 nouveau(x)', page)
+        self.assertIn('1 new', page)
         failures = page.split('id="panel-failures"')[1]
-        self.assertIn('· nouveau', failures)
+        self.assertIn('· new', failures)
         self.assertEqual([n['night'] for n in json.loads(history.read_text())['nights']],
                          ['2026-12-05', '2026-12-04'])
         self.assertFalse((self.dir / 'history.json.partial').exists())
@@ -696,30 +696,30 @@ class Page(unittest.TestCase):
         kpis = page[page.index('<section class="kpis"'):page.index('<div class="tabwrap">')]
         kpi = lambda key: re.search(rf'data-kpi="{key}" class="kpi k-([a-z]+)"><div class="lbl">[^<]*</div>'
                                     r'<div class="val">([^<]*)</div>', kpis).groups()
-        self.assertEqual(kpi('ratio'), ('fail', '50,0 %'))
-        self.assertIn('<span class="delta good" title="vs nuit d’avant">▲16,7 pt</span>', kpis)
+        self.assertEqual(kpi('ratio'), ('fail', '50.0%'))
+        self.assertIn('<span class="delta good" title="vs the night before">▲16.7 pt</span>', kpis)
         self.assertEqual(kpi('chronic'), ('crit', '1'))
         self.assertEqual(kpi('failed'), ('fail', '2'))
         self.assertEqual(kpi('passed'), ('pass', '2'))
         self.assertEqual(kpi('skipped'), ('idle', '0'))
-        # the « Chiffre » block, out of the default layout, keeps the name the « Ajouter » bar shows
-        self.assertIn('<template id="block-number"><section class="block" data-block="number" data-name="Chiffre">', page)
+        # the Number block, out of the default layout, keeps the name the Add bar shows
+        self.assertIn('<template id="block-number"><section class="block" data-block="number" data-name="Number">', page)
         # the number block's tiles shown without settings: the variant not hidden
         number = page[page.index('<template id="block-number">'):]
         visible = re.sub(r'<div class="tile-slot"[^>]* hidden>.*?</div></div>', '', number[:number.index('</template>')])
         tile = lambda label: re.search(rf'{label}</p><p class="tile-value">([^<]*)</p><p class="tile-detail">([^<]*)',
                                        visible).groups()
-        self.assertEqual(tile('Instables'), ('1', f'≥ 3 bascules sur {dash.FLAKY_WINDOW} nuits'))
-        self.assertEqual(tile('Chroniques')[0], '1')
+        self.assertEqual(tile('Flaky'), ('1', f'≥ 3 flips over {dash.FLAKY_WINDOW} nights'))
+        self.assertEqual(tile('Chronic')[0], '1')
         # every threshold has its own tile: c flips 4 times and r twice; k is red 8 nights, c 1
         def variants(name):
             return dict(re.findall(rf'data-show-{name}="([0-9])"(?: hidden)?><div class="tile[^"]*">'
                                    r'<p class="tile-label">[^<]+</p><p class="tile-value">([0-9]+)', page))
         self.assertEqual(variants('flips'), {'2': '2', '3': '1', '4': '1'})
         self.assertEqual(variants('chronic'), {'3': '1', '5': '1', '7': '1'})
-        self.assertEqual(tile('Passés'), ('2', '1 rétabli(s)'))
-        self.assertEqual(tile('Échoués'), ('2', '1 nouveau(x)'))
-        self.assertEqual(tile('Taux de réussite'), ('50,0 %', '▲ 16,7 pt vs nuit d’avant'))
+        self.assertEqual(tile('Passed'), ('2', '1 recovered'))
+        self.assertEqual(tile('Failed'), ('2', '1 new'))
+        self.assertEqual(tile('Pass rate'), ('50.0%', '▲ 16.7 pt vs the night before'))
         # the list's sources: each its items, the thresholds on the items they count for
         template = page[page.index('<template id="block-list">'):]
         template = template[:template.index('</template>')]
@@ -737,8 +737,8 @@ class Page(unittest.TestCase):
         self.assertIn('<ul class="list" data-show-source="changes new recovered"', template)
         self.assertEqual([at for at, _ in listed('flaky')], [' data-atleast-flips="4"', ' data-atleast-flips="2"'])
         self.assertEqual([at for at, _ in listed('chronic')], [' data-atleast-nights="8"'])
-        self.assertIn('rouge depuis 8 nuits', listed('chronic')[0][1])
-        self.assertIn('<span data-show-source="chronic" hidden>Échecs chroniques</span>', template)
+        self.assertIn('red for 8 nights', listed('chronic')[0][1])
+        self.assertIn('<span data-show-source="chronic" hidden>Chronic failures</span>', template)
 
     def test_e2e_messages_are_not_published(self):
         page = self.page([test('login', 'patrol_test/login_test.dart', 'failed', 'e2e', 'android',
@@ -747,7 +747,7 @@ class Page(unittest.TestCase):
         self.assertNotIn('e2e@ponderin.test', page)
         self.assertNotIn('supabase.co', page)
         self.assertNotIn('a@b.io', page)
-        self.assertIn('Message E2E non publié', page)
+        self.assertIn('E2E message not published', page)
         self.assertIn('see &lt;url&gt; for &lt;e-mail&gt;', page)
 
     def test_e2e_note_links_the_e2e_run(self):
@@ -762,7 +762,7 @@ class Page(unittest.TestCase):
         dash.main(['page', '--report', str(self.dir / 'merged.json'), '--night', '2026-12-05', '--catalogue',
                    str(self.dir / 'behaviours.md'), '-o', str(self.dir / 'm.html')])
         page = (self.dir / 'm.html').read_text(encoding='utf-8')
-        self.assertIn('<a href="https://github.com/LampeB/PonderIn/actions/runs/77">lancement E2E</a>', page)
+        self.assertIn('<a href="https://github.com/LampeB/PonderIn/actions/runs/77">E2E run</a>', page)
 
     def test_unknown_report_schema_is_refused(self):
         path = self.dir / 'bad.json'
