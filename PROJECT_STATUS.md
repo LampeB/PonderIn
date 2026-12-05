@@ -201,9 +201,9 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-70 vérifiés, 56 partiels, 6 défauts connus enregistrés, **10 sans test**, 2
+70 vérifiés, 56 partiels, 9 défauts connus enregistrés, **7 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 10. Une session mains libres va
+chaque preuve en CI et refuse toute hausse des 7. Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
 écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
@@ -238,7 +238,10 @@ calculée sur l'appareil depuis le 4 décembre
 ([ADR](docs/decisions/2026-12-04-offline-streak.md)) : une session compte
 tout de suite, hors ligne aussi (première série, jour suivant, deux sessions
 le même jour, jour manqué), et le serveur arrive au même chiffre quand les
-jours lui sont rejoués.
+jours lui sont rejoués. Sans réseau, un parcours V1 tente encore le serveur
+du compte (profil, série) et le téléchargement des polices : aucune police
+de l'interface, hangul compris, n'est livrée avec l'app (défauts
+enregistrés, V1-04 et V1-07).
 
 La CI obligatoire comprend les tests sur push, la qualité Flutter, les
 frontières fournisseurs, les secrets, les dépendances, la sécurité des
