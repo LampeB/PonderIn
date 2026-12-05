@@ -152,8 +152,9 @@ et police 1.3 passent. Neuf anomalies d'affichage relevées ; A1 à A8 corrigée
 de la série, noms de listes dans la langue de l'interface, libellés des
 boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
 
-- A9 (mineur) : le libellé de fermeture du sélecteur de langue reste dans la
-  langue précédente pour les lecteurs d'écran.
+- A9 (mineur) : le sélecteur de langue a maintenant un bouton « Fermer » qui
+  suit la nouvelle langue ; le libellé du fond (toucher en dehors) reste fixé
+  à l'ouverture, limite de Flutter acceptée.
 - Barre du bas : quand un libellé ne tient pas sur une ligne (petit écran,
   grande police), tous les onglets passent en icônes seules, le nom restant en
   info-bulle et pour les lecteurs d'écran (décision de Thomas).
