@@ -43,9 +43,9 @@ most behaviour is provable far below a device or a running server.
 
 | Layer | Folder | Runs | Target |
 |---|---|---|---|
-| Unit | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core`, 90 % of `lib/services` |
-| Widget | `test/widget/` | every PR | 90 % of `lib/presentation` |
-| Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
+| Unit | `test/unit/`, `test/seed/` | every PR | the global floor: 90 % of app lines |
+| Widget | `test/widget/` | every PR | the global floor |
+| Data (Drift on real SQLite) | `test/integration/` | every PR | the global floor |
 | Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
 | Device E2E (Patrol, Android) | `patrol_test/` | on demand; nightly runs gated (see §6) | every critical journey |
 | Golden | `test/golden/` | planned | every V1 journey screen |
@@ -61,10 +61,10 @@ most behaviour is provable far below a device or a running server.
 | Contract | to create | planned | every remote data source method |
 
 Coverage rules: no target below 90 %, and top layers are measured as lists (a
-journey either has its test or not). What CI enforces today: on the app side,
-only the global 90 % floor (per-folder floors are targets); on the backend
-side, the per-layer floors and 95 % per critical file. Critical app files
-await a decision.
+journey either has its test or not). The app has one line floor, 90 % of all
+its lines, enforced by CI; per-folder app floors were dropped by the
+[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre); the behaviour catalogue below is the
+main measure of the app. The backend has per-layer floors and a 95 % floor per critical file.
 Details: [writing tests §1](docs/tests/writing-tests.md#1-the-test-pyramids).
 
 ## 2. Tests measured by behaviour
@@ -80,8 +80,9 @@ device only, not delivered) and references to the tests that prove it.
 - each cited test must exist and be active (not skipped);
 - a verified row needs a proof, an untested row must not claim one;
 - the number of **high-risk** behaviours marked untested (❌) has a ceiling.
-  Each new proof lowers it; it may rise by one only for a row noted "added:"
-  (newly found) or "downgraded:" (a proof that proved nothing), visible in
+  Each new proof lowers it; it may rise by one only for a row noted "ajouté :"
+  (added: newly found) or "rétrogradé :" (downgraded: a proof that proved
+  nothing), visible in
   review. It reached **0** on 5 December 2026. "Not marked
   untested" is not "fully proven": partial rows and known defects are listed
   in §6.
@@ -96,6 +97,9 @@ resolved conversations, no force-push.
 - Flutter analysis, format and the host suite with its **90 % coverage floor**
   ([`tool/check-coverage.ps1`](tool/check-coverage.ps1)).
 - The behaviour catalogue check above.
+- Content gates: the seed validity test checks every curriculum file against
+  its format contract, and each grammar rule's test vectors run against its
+  language module ([content authoring](docs/seed-content-authoring.md)).
 - Deno tests with coverage floors per layer and per critical file
   ([`tool/check-deno-coverage.py`](tool/check-deno-coverage.py)).
 - SQL tests with a 90 % floor on PL/pgSQL statements

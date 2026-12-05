@@ -1,9 +1,10 @@
 # Ponderin
 
-Offline-first language-learning app (Flutter): vocabulary and grammar for any
-ordered pair among **fr · en · it · de · es · ko**, with FSRS spaced
-repetition, hands-free voice quizzes (speech recognition and text-to-speech), a seeded starter curriculum and a grammar engine per
-language.
+Offline-first language-learning app (Flutter): vocabulary and grammar, with
+free word lists for any pair among **fr · en · it · de · es · ko** and a
+guided curriculum for the six V1 directions among fr, en and ko (content
+still in progress), FSRS spaced repetition, hands-free voice quizzes (speech
+recognition and text-to-speech) and a grammar engine per language.
 
 > **En bref (FR) :** application Flutter d'apprentissage des langues, hors
 > ligne d'abord, construite avec des agents IA sous des garde-fous qualité

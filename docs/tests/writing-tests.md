@@ -69,18 +69,18 @@ delivers the missing layers and measurements one PR at a time.
   S2b it enforces the 90 % statement floor of the PL/pgSQL functions, all
   together and each one (`tool/check-sql-coverage.py`). The other
   floors on this page are targets; the rest of lot S2 adds the other backend
-  lists of the [backend inventory](backend-inventory.md). The per-folder app floors wait
-  for Thomas's decision on line floors in the
-  [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md), whose
-  [catalogue](behaviours.md) is the main measure of the app.
+  lists of the [backend inventory](backend-inventory.md). Per-folder app floors are
+  dropped: Thomas decided on 5 December that the app keeps one global 90 %
+  floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)); its [catalogue](behaviours.md) is the main measure of the
+  app.
 
 ### 1.2 App pyramid (Flutter)
 
 | # | Layer (code) | Proves | Runs on | Folder | When CI runs it | Target | CI floor today |
 |---|---|---|---|---|---|---|---|
-| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines; 90 % of `lib/services` lines | global floor only; per-folder to measure |
-| 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only; per-folder to measure |
-| 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only; per-folder to measure |
+| 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines; 90 % of `lib/services` lines | global floor only (per-folder dropped on 5 December) |
+| 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor only (per-folder dropped on 5 December) |
+| 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor only (per-folder dropped on 5 December) |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#testflows--flow-layer-57-tests) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
 | 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December; lot F of the behaviour plan starts with 5 captures, the extension is to discuss with it) | none yet |

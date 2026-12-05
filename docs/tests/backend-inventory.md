@@ -169,9 +169,9 @@ Target and floor: [writing-tests.md §1.1](writing-tests.md#11-coverage-rules).
 | `supabase/functions/_shared/fetch_without_redirects.ts` | no secret or personal data sent on a redirect |
 
 The backend files are checked on every PR by `tool/check-deno-coverage.py`
-(95 % floor per file; all four at 100 % on 3 December 2026). For the app files
-the check waits for Thomas's decision on line floors in the
-[behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-attendues-de-thomas).
+(95 % floor per file; all four at 100 % on 3 December 2026). The app files have
+no per-file floor: Thomas decided on 5 December that the app keeps one global
+90 % floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)).
 
 ## 5. Local Supabase (list B4)
 
