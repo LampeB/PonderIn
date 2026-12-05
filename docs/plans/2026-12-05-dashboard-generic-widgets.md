@@ -58,6 +58,7 @@ Règles communes :
    enregistrée deviennent ce bloc (`RENAMED`), avec leur ancien nombre affiché
    par défaut quand le lecteur n'en avait pas choisi (`defaults`). Le seuil
    est celui de la source : bascules pour les instables, nuits rouges pour
-   les chroniques (`when`). Pour que « Depuis la nuit d'avant » reste un
-   préréglage identique, une source réunit les nouveaux échecs et les
-   rétablis. La page de démo gagne environ 8 Ko.
+   les chroniques (`when`). Validé par Thomas le 2026-12-05 : pour que
+   « Depuis la nuit d'avant » reste un préréglage identique, une source
+   réunit les nouveaux échecs et les rétablis ; c'est la source d'une Liste
+   ajoutée. La page de démo gagne environ 8 Ko.
