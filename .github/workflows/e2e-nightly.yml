@@ -5,15 +5,16 @@ on:
     - cron: '17 13 * * *' # 22:17 Asia/Seoul
   workflow_dispatch:
 
-permissions:
-  actions: write
-  contents: read
+permissions: {}
 
 jobs:
   dispatch:
     if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION == 'study-catalog-v5'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
     steps:
       - name: Run the integrated E2E suite on main
         env:
@@ -28,6 +29,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION != 'study-catalog-v5'
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions: {}
     steps:
       - name: Report why the Patrol suites did not run
         env:
