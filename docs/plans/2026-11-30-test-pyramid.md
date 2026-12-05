@@ -129,6 +129,8 @@ M11 et M12 sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28
 
 - **Réseau et polices hors ligne (4 décembre, OFF-05 à OFF-07)** : sans réseau, un parcours V1 tente encore le serveur du compte au démarrage et après une session (`/rest/v1/profiles`, `record_study_day`), et toutes les polices de l'interface viennent de `google_fonts`, téléchargées au premier affichage ; aucune n'est livrée avec l'app, la police du hangul comprise. `offline_flow_test.dart` enregistre ce comportement ; à durcir avec V1-04 (démarrage sans compte) et V1-07 (polices embarquées). Il ne voit que les clients HTTP Dart et ne lance pas `main()` : le vrai démarrage (réglages de Supabase, configuration de RevenueCat, SDK natif) reste à vérifier avec V1-04.
 
+- **Modèle Whisper sans accord (5 décembre, VOICE-13 et VOICE-14)** : en mode vocal Course, celui par défaut, la première réponse vocale lance `ensureModel()`, qui télécharge le modèle Whisper de 142 Mo, sans fenêtre d'accord ni moyen de refuser. Seul le mode Système des réglages l'évite. `quiz_screen_test.dart` enregistre ce comportement avec un faux moteur ; le vrai téléchargement reste à voir sur appareil.
+
 ## Le choix à faire sur l'E2E
 
 | Option | Pour | Contre |

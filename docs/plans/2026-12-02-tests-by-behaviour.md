@@ -257,7 +257,14 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     police de l'interface n'est livrée avec l'app, hangul compris : seule la
     police d'icônes l'est (V1-07). Les glyphes du hangul seront vérifiés par
     les captures du lot F, une fois les polices embarquées.
-15. **Moteur Whisper** : VOICE-13, VOICE-14, sur appareil.
+15. **Moteur Whisper** : VOICE-13, VOICE-14. Fait le 5 décembre sur
+    l'ordinateur et non sur appareil
+    (`test/widget/screens/quiz_screen_test.dart`), deux défauts connus : le
+    mode Course, celui par défaut, demande le modèle de 142 Mo à la première
+    réponse vocale, sans accord ni refus possible ; seul le mode Système
+    l'évite. Un faux moteur compte les demandes de modèle ; le vrai
+    téléchargement reste à voir sur appareil. Mutations attrapées : demande
+    supprimée, demande aussi en mode Système.
 16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Leurs tests
     échoueront tant que V1-04, V1-05 et V1-06 ne sont pas livrés : ils
     deviennent 🐞 avec leur lot V1.

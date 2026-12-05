@@ -320,13 +320,15 @@ class _FakeCaptureSession implements PcmCaptureSession {
 class _FakeWhisper implements WhisperSpeechService {
   int decodes = 0;
   bool ready = true;
+  int modelRequests = 0;
   Completer<String?>? pendingDecode;
 
   @override
   bool get isReady => ready;
 
+  /// The real service downloads the 142 MB model here on first use.
   @override
-  Future<void> ensureModel() async {}
+  Future<void> ensureModel() async => modelRequests++;
 
   @override
   bool get isListening => false;
@@ -2532,6 +2534,53 @@ void main() {
     expect(checks, 0);
     expect(voice.systemListens, 1);
     expect(voice.capture.opens, 0);
+    expect(tester.takeException(), isNull);
+    await unmountScreen(tester);
+  });
+
+  // VOICE-13 and VOICE-14, known defect: the real service downloads the
+  // 142 MB Whisper model inside ensureModel(). The default Course mode asks
+  // for it at the first voice answer, with no consent dialog and no way to
+  // refuse; only switching to System in the settings avoids it. When the
+  // consent is built, the test asserts the dialog and no model request.
+  testWidgets(
+    'voice Course starts the Whisper download without asking first (known defect)',
+    (tester) async {
+      final voice = _VoiceHarness();
+      voice.whisper.ready = false;
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      expect(voice.whisper.modelRequests, 0);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 4);
+      expect(voice.whisper.modelRequests, 1);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    },
+  );
+
+  testWidgets('voice System never asks for the Whisper model', (tester) async {
+    final voice = _VoiceHarness();
+    voice.whisper.ready = false;
+    final mode = _DelayedSttMode()..preference.complete(SttEngineMode.system);
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+      sttMode: mode,
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+    await tick(tester, times: 4);
+    expect(voice.systemListens, 1);
+    expect(voice.whisper.modelRequests, 0);
     expect(tester.takeException(), isNull);
     await unmountScreen(tester);
   });
