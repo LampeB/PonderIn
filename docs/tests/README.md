@@ -82,8 +82,9 @@ its tests are `tool/test_test_report.py`.
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
 The `e2e` reports come from today's Patrol suites, which depend on Supabase
-accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set; it has
-been set since 5 December, and a skipped night turns the nightly dispatch red. Thomas decided on 5 December that the dashboard counts them as the
+accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set. It has
+been set since 5 December. A skipped night turns the nightly dispatch red,
+unless the variable is `paused`. Thomas decided on 5 December that the dashboard counts them as the
 app's E2E layer (see the [dashboard plan](../plans/2026-12-04-test-dashboard.md)).
 The root
 `test/widget_test.dart`, a placeholder, counts under `unit`, as does any
@@ -367,8 +368,8 @@ account, with server-side enrollment binding it to its stable scenario ID.
 The catalog includes 36 scenarios, including legacy targets. See the
 [activation and isolation runbook](../runbooks/e2e-account.md).
 The E2E workflow has a shared concurrency lock. A separate nightly dispatcher
-on `main` runs the integrated `main` at 22:17 Asia/Seoul after this PR merges
-and the hosted migrations are applied.
+on `main` runs the integrated `main` at 22:17 Asia/Seoul; the hosted
+migrations were applied and the variable set on 5 December.
 `auth_test.dart`, `vocab_list_test.dart`, and `sign_up_test.dart` remain legacy
 standalone targets; the maintained coverage lives in the suites above.
 

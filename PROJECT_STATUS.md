@@ -316,8 +316,11 @@ tests Python E2E et le test Node de refus des redirections passent localement.
 Les workflows et les politiques de chemins/documentation sont vérifiés.
 Le projet de test hébergé est activé depuis le 5 décembre 2026 : migrations
 jusqu'à 029, contrat `study-catalog-v5`, 40 comptes de scénario et
-`PATROL_E2E_ACTIVATION` posée. La première suite complète sur `main` est verte
-(10 groupes, 40 scénarios). Le cluster jetable est arrêté.
+`PATROL_E2E_ACTIVATION` posée. La première suite complète sur `main`
+([run 47540331468](https://github.com/LampeB/PonderIn/actions/runs/47540331468))
+a ses 10 groupes verts, après une relance de deux jobs en échec
+d'infrastructure (Maven 429, plantage de l'émulateur au démarrage). Le
+cluster jetable est arrêté.
 
 Les comportements actuellement livrés et leurs preuves sont regroupés par
 contrat, plutôt que par ancien passage de validation :
