@@ -73,12 +73,14 @@ repart de zéro. La correction de WORD-08 suit cette lecture.
 Avec l'accord de Thomas de poursuivre vers les seuils de tests, le test de
 WORD-08 est écrit avant la correction : il enregistre le comportement actuel
 en défaut connu (la paire modifiée garde la progression de son ancienne
-forme) et s'inversera avec la correction.
+forme) et s'inversera avec la correction. Le même jour, Thomas a laissé
+choisir le lot : la correction de WORD-08 va au lot V1-08, celle de
+WORD-04 (normalisation à l'enregistrement) est une suite de V1-09.
 
 ## Références
 
 - [Catalogue des comportements](../tests/behaviours.md) : WORD-04, WORD-08,
   SRS-02.
-- [Plan V1 hors ligne](../plans/2026-11-29-offline-v1.md) : V1-09.
+- [Plan V1 hors ligne](../plans/2026-11-29-offline-v1.md) : V1-08, V1-09.
 - Tests : `test/flows/word_change_flow_test.dart`,
   `test/integration/progress_repository_test.dart`.

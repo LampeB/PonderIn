@@ -55,8 +55,8 @@ backend :
 - l'inventaire de l'app prévu au lot P2 est abandonné (PR nº 40 fermée) ; P2
   ne livre que l'[inventaire backend](../tests/backend-inventory.md) et la
   liste des fichiers critiques ;
-- la mesure par dossier de l'app (ancien P3) attend la décision de Thomas sur
-  les planchers de lignes, dans le plan « tests par comportement » ; la
+- la mesure par dossier de l'app (ancien P3) est abandonnée : Thomas garde
+  le seuil global de lignes le 5 décembre (plan « tests par comportement ») ; la
   couverture Deno passe au lot S1 ;
 - les lots app (4 E2E Android, 5a et 5b golden, iOS, 6 doc) sont repris par
   les lots E, F et G du plan « tests par comportement ». Thomas avait validé
