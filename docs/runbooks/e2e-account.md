@@ -96,6 +96,12 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
    la variable pour suspendre les lancements. Lancer ensuite une suite et
    vérifier son résultat réel.
 
+   Chaque soir sur `main`, si la variable n'a pas cette valeur, le workflow
+   *Nightly E2E dispatch* échoue avec un message qui dit pourquoi les suites
+   n'ont pas tourné, et GitHub envoie sa notification d'échec. Pour une pause
+   voulue, mettre la variable à `paused` : le workflow reste vert et note
+   seulement la pause.
+
 L'outil crée les comptes via l'API administrateur, avec email confirmé et
 métadonnées administrateur identifiant le scénario. Il les inscrit via une RPC
 réservée au rôle serveur. Une relance reprend une création interrompue sans
