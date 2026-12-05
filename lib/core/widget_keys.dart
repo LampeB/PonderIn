@@ -23,6 +23,7 @@ abstract final class WidgetKeys {
   static const screenProfile = 'screen.profile';
   static const screenStats = 'screen.stats';
   static const screenSettings = 'screen.settings';
+  static const settingsLanguageClose = 'settings.language.close';
   static const screenNotifications = 'screen.notifications';
   // Retained for the legacy Home screen, which remains covered by widget tests.
   // The active Parcours home does not render this control; notifications are
