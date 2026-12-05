@@ -142,8 +142,11 @@ How the loop works:
 The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
 only). The loop is a rule kept by the session that prepares the PR, not a
-GitHub check: some small PRs, and some updates from `main` after the last
-pass, were merged without a recorded pass. The profiles live in
+GitHub check: more than a third of the last 40 PRs
+merged up to 5 December have no recorded pass in their body, feature PRs
+included, and
+some updates from `main` came after the last pass. Content PRs follow the
+per-unit review of the seed pipeline instead. The profiles live in
 [`.codex/agents/`](.codex/agents/), and every process change is a dated
 decision in [`docs/decisions/`](docs/decisions/README.md).
 
@@ -176,7 +179,7 @@ The strategy is written down before it is complete. Open items:
 - Golden and contract layers are planned, not built.
 - Behaviour catalogue on 5 December 2026: of 148 high-risk behaviours, 71 are
   verified, 56 partly verified, 15 have a known defect recorded by a test
-  (fixed by a planned V1 lot), 4 are not delivered yet and 2 are device only.
+  (14 of them tied to a planned V1 lot), 4 are not delivered yet and 2 are device only.
   35 of 122 medium-risk and 5 of 21 low-risk behaviours are untested. The CI
   summary of each run shows the current table by risk.
 

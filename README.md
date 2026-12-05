@@ -22,7 +22,8 @@ human role is to own the plan, the decisions and the quality bar:
   behaviours** checked on every PR, where no high-risk behaviour is currently
   marked untested (CI ceiling at 0);
 - a **merge rule of four independent AI reviewer profiles** (product, code
-  quality, correctness, security), each clean on the same commit;
+  quality, correctness, security), each clean on the same commit; how
+  consistently it was applied is stated in [`TESTS.md`](TESTS.md#4-ai-review-loop-four-independent-agents);
 - a **test dashboard** published every night.
 
 | | |
