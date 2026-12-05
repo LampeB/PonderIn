@@ -37,7 +37,20 @@ Règles communes :
    plateforme), les colonnes (niveaux, plateformes) et la mesure
    (comportements testés, tests, taux, durée). La Pyramide et le tableau
    fonctionnalité × niveau deviennent des préréglages : la Pyramide devient
-   donc réglable.
+   donc réglable. Livré : bloc `table` (dans `MULTI`) ; les blocs `pyramid`
+   et `matrix` d'une disposition enregistrée deviennent ce bloc (`RENAMED`).
+   Les tests qui ne prouvent aucun comportement ont leur ligne. La liste des
+   blocs vus garde le préréglage d'un bloc générique (`preset` dans
+   `DEFAULT_LAYOUT`), pour qu'un nouveau préréglage arrive une fois avec ses
+   réglages. Validé par Thomas le 2026-12-05 : un menu ne
+   s'affiche que s'il change le bloc (`when`, « Filtre du taux » devient
+   « Filtre ») ; ajouts pour que la Pyramide reste un préréglage identique : les lignes « Niveau
+   et plateforme » et les colonnes « Mesures » (tests, échoués, taux, temps
+   total et moyen) ; la mesure « Échecs » reprend la colonne « Échoués » de
+   la Pyramide. Coût, validé aussi : le modèle porte les 55 variantes du Tableau, la page
+   de démo passe d'environ 266 à 491 Ko (environ 44 Ko compressée). Le
+   lot 3 ne doit pas la faire grossir d'autant ; sinon, construire les
+   variantes dans le script à partir des agrégats.
 3. **Liste** — on choisit la source (nouveaux échecs, rétablis, instables,
    chroniques, erreurs fréquentes), le nombre et le seuil. Les trois listes
    d'aujourd'hui deviennent des préréglages.
