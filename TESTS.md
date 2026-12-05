@@ -118,8 +118,9 @@ resolved conversations, no force-push.
 - A repository policy check: no build output or private configuration
   committed, and documentation updated with code
   ([`tool/check-pr-policy.ps1`](tool/check-pr-policy.ps1)).
-- The review table check `PR / Review report`
-  ([`review-report.yml`](.github/workflows/review-report.yml)), described in §4.
+- Separate from the workflows above: the review table check
+  `PR / Review report` ([`review-report.yml`](.github/workflows/review-report.yml)),
+  described in §4. It is advisory until it becomes a required check of `main`.
 
 ## 4. AI review loop: four independent agents
 
@@ -151,13 +152,18 @@ How the loop works:
 
 The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
-only). Since 5 December, the PR body also carries a review table, with one row
-per reviewer, one column per pass and `X,Y,Z` counts (Blocking, Important,
-Suggestion). The `PR / Review report` check
+only). From the merge of the gate on 5 December
+([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
+carry a review table: one row per reviewer profile and engine (Claude, and
+Codex when launched), one column per pass, and `X,Y,Z` counts (Blocking,
+Important, Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless the last column is on the PR head and shows no Blocking or Important
-finding. It blocks a merge once it is a required check of `main`. It checks
-the report, not that the agents ran. Before this gate, the loop was only a
+finding. It runs `main`'s script, but a PR can edit the workflow file that
+calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
+so workflow changes are reviewed. On 5 December it is advisory: it
+blocks a merge only once it is a required check of `main`. It checks the
+report, not that the agents ran. Until this check, the loop was only a
 rule kept by the session preparing the PR: more than a third of the last 40
 PRs merged up to 5 December have no recorded pass in their body, feature PRs
 included, and some updates from `main` came after the last pass. Several
