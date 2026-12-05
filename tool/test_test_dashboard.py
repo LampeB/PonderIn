@@ -133,7 +133,7 @@ class Failures(unittest.TestCase):
     def test_rerun_commands(self):
         self.assertEqual(dash.rerun(test('a "b"', 'test/unit/x_test.dart')),
                          'flutter test test/unit/x_test.dart --plain-name "a \\"b\\""')
-        self.assertIn('deno test', dash.rerun(test('a', 'supabase/functions/_shared/x_test.ts',
+        self.assertIn('deno test --config deno.json --frozen', dash.rerun(test('a', 'supabase/functions/_shared/x_test.ts',
                                                    level='server', platform='deno')))
         self.assertEqual(dash.rerun(test('a', 'patrol_test/q_test.dart', level='e2e', platform='android')),
                          'patrol test --target patrol_test/q_test.dart')
@@ -167,6 +167,23 @@ class Page(unittest.TestCase):
         self.assertNotIn('<img src=x', page)
         self.assertIn('&lt;script&gt;', page)
 
+    def test_odd_levels_and_run_links_stay_inert(self):
+        bad = test('a', 'test/unit/x_test.dart', level='<b>x</b>')
+        data = report([bad])
+        data['run_url'] = 'javascript:alert(1)'
+        path = self.dir / 'odd.json'
+        path.write_text(json.dumps(data), encoding='utf-8')
+        dash.main(['page', '--report', str(path), '--night', '2026-12-05', '--catalogue',
+                   str(self.dir / 'behaviours.md'), '-o', str(self.dir / 'odd.html')])
+        page = (self.dir / 'odd.html').read_text(encoding='utf-8')
+        self.assertNotIn('<b>x</b>', page)
+        self.assertNotIn('javascript:', page)
+        data['run_url'] = 'https://github.com/LampeB/PonderIn/actions/runs/1'
+        path.write_text(json.dumps(data), encoding='utf-8')
+        dash.main(['page', '--report', str(path), '--night', '2026-12-05', '--catalogue',
+                   str(self.dir / 'behaviours.md'), '-o', str(self.dir / 'odd.html')])
+        self.assertIn('href="https://github.com/LampeB/', (self.dir / 'odd.html').read_text(encoding='utf-8'))
+
     def test_blocks_and_a_broken_run_banner(self):
         page = self.page([test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart',
                                level='data'),
@@ -193,9 +210,39 @@ class Page(unittest.TestCase):
                 str(self.dir / 'demo' / 'history.json'), '--night', '2026-12-05', '-o', str(self.dir / 'demo.html')]
         self.assertEqual(dash.main(args), 0)
         page = (self.dir / 'demo.html').read_text(encoding='utf-8')
-        self.assertIn('bascules', page)
-        self.assertIn('rouge depuis', page)
+        self.assertEqual(page, (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8'))
+        for text in ('bascules', 'rouge depuis', '✖ nouveau', '✔ rétabli'):
+            self.assertIn(text, page)
         self.assertGreater(page.count('<circle'), 30)
+
+    def test_an_older_night_is_refused(self):
+        history = self.dir / 'history.json'
+        self.page([test('a', 'test/unit/x_test.dart')], history, '2026-12-03')
+        with self.assertRaises(SystemExit):
+            self.page([test('a', 'test/unit/x_test.dart', 'failed')], history, '2026-12-02')
+        self.assertEqual(len(json.loads(history.read_text())['nights']), 1)
+
+    def test_tiles_count_chronic_flaky_delta_and_recovered(self):
+        history = self.dir / 'history.json'
+        days = ['F'] * 8 + ['P', 'F', 'P', 'F']   # c: red 8 nights then flips
+        for day, c in enumerate(days, start=1):
+            self.page([test('c', 'test/unit/c_test.dart', 'failed' if c == 'F' else 'passed'),
+                       test('r', 'test/unit/r_test.dart', 'failed' if day == len(days) - 1 else 'passed'),
+                       test('k', 'test/unit/k_test.dart', 'failed' if day > len(days) - 8 else 'passed')],
+                      history, f'2026-11-{day:02d}')
+        # Last night: c fails again (new, 4 flips), r recovers, k red 8 nights (chronic), z is new.
+        page = self.page([test('c', 'test/unit/c_test.dart', 'failed'),
+                          test('r', 'test/unit/r_test.dart'),
+                          test('k', 'test/unit/k_test.dart', 'failed'),
+                          test('z', 'test/unit/z_test.dart')],
+                         history, f'2026-11-{len(days):02d}')
+        tile = lambda label: re.search(rf'{label}</p><p class="tile-value">([^<]*)</p><p class="tile-detail">([^<]*)',
+                                       page).groups()
+        self.assertEqual(tile('Instables'), ('1', f'≥ 3 bascules sur {dash.FLAKY_WINDOW} nuits'))
+        self.assertEqual(tile('Chroniques')[0], '1')
+        self.assertEqual(tile('Passés'), ('2', '1 rétabli(s)'))
+        self.assertEqual(tile('Échoués'), ('2', '1 nouveau(x)'))
+        self.assertEqual(tile('Taux de réussite'), ('50,0 %', '▲ 16,7 pt vs nuit d’avant'))
 
     def test_unknown_report_schema_is_refused(self):
         path = self.dir / 'bad.json'

@@ -9,9 +9,10 @@ Plan: docs/plans/2026-12-04-test-dashboard.md (lot 2). Inputs:
 
   page  --report <r.json> [--history <h.json>] [--night YYYY-MM-DD] -o <index.html>
         Adds the night to the history (written back in place), then writes the
-        page. Without --history the page shows that night alone.
-  demo  -o <folder>   Invented report and history (tests, errors, 30 nights)
-        for demos and tests: `page` on them shows every block.
+        page. Without --history the page shows that night alone. A night older
+        than the newest recorded one is refused.
+  demo  -o <folder>   Invented history (30 nights), report (the night after)
+        and their page, index.html: every block of the page shows.
 
 Every number is computed here, once, so the page never shows two roundings of
 the same value. Standard library only.
@@ -37,12 +38,16 @@ MAX_NIGHTS = 365
 PAGE_NIGHTS = 30          # nights drawn on the page
 FLAKY_WINDOW = 14         # recipe: >= 3 pass/fail flips in 14 nights is flaky
 CHRONIC_NIGHTS = 7        # red this many nights in a row or more
+DEMO_NIGHTS = 30          # nights in the demo history
 BAND = 7                  # nights in a test's dot band
 
 LEVEL_NAMES = {
     'unit': 'Unitaires', 'widget': 'Widgets', 'data': 'Données', 'flow': 'Flow',
     'e2e': 'E2E', 'golden': 'Golden', 'server': 'Serveur',
 }
+# Kept in step with docs/tests/README.md, « Test report ».
+NOT_MEASURED = ('Pas encore mesurés : la base de données (B3), Supabase local (B4) et l’E2E iOS '
+                '(voir docs/tests/README.md). Golden : étage prévu, sans test pour l’instant.')
 PLATFORM_NAMES = {'host': 'hôte', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
 STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
 # behaviours.md, "Lire une ligne": the first symbol of the status column.
@@ -247,7 +252,7 @@ def rerun(test: dict) -> str:
     if test['platform'] == 'host':
         return f'flutter test {test["file"]} --plain-name "{name}"'
     if test['level'] == 'server':
-        return f'cd supabase/functions && deno test --allow-env {test["file"].removeprefix("supabase/functions/")} --filter "{name}"'
+        return f'cd supabase/functions && deno test --config deno.json --frozen --allow-env {test["file"].removeprefix("supabase/functions/")} --filter "{name}"'
     if test['level'] == 'e2e':
         return f'patrol test --target {test["file"]}'
     return test['file']
@@ -315,11 +320,13 @@ def band(chars: str) -> str:
     """The last nights of a test as dots, oldest on the left."""
     names = {'P': ('ok', 'passé'), 'F': ('ko', 'échoué'), 'S': ('skip', 'ignoré'),
              '-': ('none', 'absent')}
-    dots = []
+    dots, words = [], []
     for char in reversed(chars[:BAND].ljust(BAND, '-')):
         css, word = names.get(char, names['-'])
         dots.append(f'<span class="pip {css}" title="{word}"></span>')
-    return f'<span class="band" aria-label="{BAND} dernières nuits">{"".join(dots)}</span>'
+        words.append(word)
+    summary = f'{BAND} dernières nuits, de la plus ancienne : {", ".join(words)}'
+    return f'<span class="band" role="img" aria-label="{summary}">{"".join(dots)}</span>'
 
 
 def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
@@ -328,16 +335,26 @@ def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
 
 
 def level_name(level: dict) -> str:
-    return (f'{LEVEL_NAMES.get(level["level"], level["level"])} '
+    return (f'{esc(LEVEL_NAMES.get(level["level"], level["level"]))} '
             f'<span class="muted">· {esc(PLATFORM_NAMES.get(level["platform"], level["platform"]))}</span>')
 
 
+def ci_link(url, text: str) -> str:
+    """A link to a CI run, only toward GitHub: anything else stays plain text."""
+    if isinstance(url, str) and url.startswith('https://github.com/'):
+        return f'<a href="{esc(url)}">{esc(text)}</a>'
+    return ''
+
+
 def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, night: str) -> str:
+    """The page of `night`, which must be the newest night of `history`."""
     tests = report['tests']
     results = {t['key']: t['status'] for t in tests}
     links = link_behaviours(rows, tests)
     cover = coverage(rows, links, results)
     nights = history['nights']
+    if not nights or nights[0]['night'] != night:
+        raise ValueError(f'{night} is not the newest night of the history')
     page_nights = list(reversed(nights[:PAGE_NIGHTS]))
     chars = series(history)
     behaviours_of: dict[str, list[str]] = {}
@@ -378,10 +395,11 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     commit = report.get('commit', '')[:7]
     w('<header><p class="eyebrow">Tableau de bord des tests</p><h1>PonderIn</h1>'
       f'<p class="muted">Nuit du {esc(long_date(night))}'
-      + (f' · <a href="{esc(run)}">lancement CI</a>' if run else '')
+      + (f' · {ci_link(run, "lancement CI")}' if ci_link(run, "") else '')
       + (f' · commit <code>{esc(commit)}</code>' if commit else '')
       + f' · page générée le {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p></header>')
-    missing = [t for t in tests if t['name'] in (test_report.NO_RESULTS, test_report.RUNNER_FAILED)]
+    broken = (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
+    missing = [t for t in tests if t['name'].split(' #')[0] in broken]
     if missing:
         w(f'<p class="banner">⚠ {len(missing)} lancement(s) cassé(s) ou incomplet(s) cette nuit : '
           'les chiffres de ces niveaux sont partiels. Voir l’onglet Échecs.</p>')
@@ -401,7 +419,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
            f'plafond CI : {ceiling}' if ceiling is not None else '', high_css))
     w('</section>')
 
-    w('<nav class="tabs">'
+    w('<div class="tabs">'
       '<input type="radio" name="tab" id="tab-overview" checked><label for="tab-overview">Vue d’ensemble</label>'
       f'<input type="radio" name="tab" id="tab-failures"><label for="tab-failures">Échecs · {failed}</label>'
       '<input type="radio" name="tab" id="tab-behaviours"><label for="tab-behaviours">Comportements</label>'
@@ -428,7 +446,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     if not report['levels']:
         w('<tr><td colspan="7" class="muted">Aucun test dans ce rapport.</td></tr>')
     w('</tbody></table></div><p class="muted small">Temps total : somme des temps des tests '
-      '(les fichiers tournent en parallèle, la durée du job est plus courte). Taux : passés / (passés + échoués).</p></section>')
+      '(les fichiers tournent en parallèle, la durée du job est plus courte). Taux : passés / (passés + échoués). '
+      f'{esc(NOT_MEASURED)}</p></section>')
 
     w('<section class="block half"><h2>Taux de réussite, nuit après nuit</h2>')
     w(svg_line([(n['night'], pass_rate(sum(l['passed'] for l in n['levels']),
@@ -547,8 +566,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         w(f'<tr><td>{esc(long_date(n["night"]))}</td><td class="num">{esc(show_percent(pass_rate(p, f)))}</td>'
           f'<td class="num">{p}</td><td class="num">{f}</td><td class="num">{s}</td>'
           f'<td class="num">{c.get("verified", "—")}/{c.get("total", "—")}</td>'
-          f'<td>{f"<a href={chr(34)}{esc(n["run"])}{chr(34)}>CI</a>" if n.get("run") else ""}</td></tr>')
-    w('</tbody></table></div></div></nav>')
+          f'<td>{ci_link(n.get("run"), "CI")}</td></tr>')
+    w('</tbody></table></div></div></div>')
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
       'plan : <code>docs/plans/2026-12-04-test-dashboard.md</code></footer></div></body></html>')
     return ''.join(out)
@@ -607,7 +626,12 @@ footer{margin-top:24px}
 # ------------------------------------------------------------------ demo
 
 def demo(folder: Path) -> None:
-    """Invented tests and nights (recipe §5): every block of the page shows."""
+    """Invented tests and nights (recipe §5).
+
+    Writes `history.json` (30 nights), `report.json` (the night after them,
+    with a new failure and a recovered test) and `index.html` built from both,
+    so every block of the page shows. Rerun `page --night 2026-12-05` on the
+    first two to rebuild the page."""
     rng = random.Random(4)
     catalogue = read_catalogue(CATALOGUE)
     files = {'unit': 'test/unit/demo/schedule_test.dart', 'widget': 'test/widget/demo/home_test.dart',
@@ -628,7 +652,7 @@ def demo(folder: Path) -> None:
               'Null check operator used on a null value']
     history = empty_history()
     start = datetime.date(2026, 11, 5)
-    for day in range(30):
+    for day in range(DEMO_NIGHTS + 1):
         night = (start + datetime.timedelta(days=day)).isoformat()
         night_tests = []
         for i, base in enumerate(tests):
@@ -639,6 +663,8 @@ def demo(folder: Path) -> None:
                 status = 'failed'          # broken for the last nights
             if i % 31 == 5:
                 status = 'skipped'
+            if day == DEMO_NIGHTS and i in (0, 7):
+                status = 'failed' if i == 0 else 'passed'   # one new failure, one recovery
             test = test_report.make_test(base['level'], base['platform'], base['file'], base['name'],
                                          status, rng.randint(5, 900), errors[i % 3] + f' (id {i})')
             night_tests.append(test)
@@ -646,10 +672,15 @@ def demo(folder: Path) -> None:
         report['run_url'] = f'https://github.com/example/demo/actions/runs/{1000 + day}'
         links = link_behaviours(catalogue, night_tests)
         results = {t['key']: t['status'] for t in night_tests}
-        history = add_night(history, report, night, coverage(catalogue, links, results))
+        cover = coverage(catalogue, links, results)
+        if day < DEMO_NIGHTS:
+            history = add_night(history, report, night, cover)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
     (folder / 'history.json').write_text(json.dumps(history, ensure_ascii=False), encoding='utf-8')
+    shown = add_night(history, report, night, cover)
+    (folder / 'index.html').write_text(build(report, shown, catalogue, read_ceiling(CHECK_SCRIPT), night),
+                                       encoding='utf-8')
 
 
 # ------------------------------------------------------------------- cli
@@ -682,6 +713,10 @@ def main(argv: list[str]) -> int:
     history = empty_history()
     if args.history and args.history.is_file():
         history = json.loads(args.history.read_text(encoding='utf-8'))
+    newest = history.get('nights') and history['nights'][0]['night']
+    if newest and night < newest:
+        raise SystemExit(f'{night} is older than the newest recorded night {newest}: '
+                         'the page only shows the newest night')
     history = add_night(history, report, night, cover)
     if args.history:
         args.history.parent.mkdir(parents=True, exist_ok=True)

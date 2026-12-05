@@ -133,13 +133,21 @@ tests are `tool/test_test_dashboard.py`.
 
 ```
 python3 tool/test_dashboard.py page --report <report.json> --history <history.json> -o <index.html>
-python3 tool/test_dashboard.py demo -o <folder>   # invented report and 30 nights, for a look
+python3 tool/test_dashboard.py demo -o <folder>   # invented data and its index.html, for a look
 ```
+
+`demo` writes 30 invented nights (`history.json`), the night after them
+(`report.json`, with a new failure and a recovered test) and the page built
+from both (`index.html`); `page --night 2026-12-05` on the first two rebuilds
+it.
 
 `page` adds the night to the compact history (one line per night, one
 character per test: `P` passed, `F` failed, `S` skipped, `-` absent; the
 level and coverage counts of the night; newest first, 365 nights at most,
-tests no kept night ran are dropped) and writes it back. The page shows:
+tests no kept night ran are dropped) and writes it back. The night defaults
+to the report date; a night older than the newest recorded one is refused,
+because the page always compares a night with the one before it. The page
+shows:
 
 - tiles: pass rate and its change since the night before, passed, failed
   (new), skipped, flaky (at least 3 pass/fail flips over 14 nights), chronic
@@ -147,7 +155,7 @@ tests no kept night ran are dropped) and writes it back. The page shows:
   test against the ceiling of `tool/check-behaviours.ps1`;
 - **Pyramid**: per level and platform, tests, failures, pass rate
   (passed / (passed + failed)), total and average time, and the rate over the
-  last 30 nights;
+  last 30 nights, and a note naming the layers not measured yet;
 - **Coverage**: per feature of the [behaviour catalogue](behaviours.md),
   behaviours, with a test (✅, 🟡, 🐞), verified (✅), High-risk without a test
   in red, behaviours whose cited tests fail tonight, and the verified share
@@ -161,7 +169,8 @@ tests no kept night ran are dropped) and writes it back. The page shows:
 - **Behaviours**: every catalogue line with tonight's result of its tests;
 - **Archive**: one row per recorded night.
 
-Test names and messages are escaped. Nothing publishes the page yet (lot 3 of
+Every value from the report is escaped, and CI run links are kept only
+toward `https://github.com/`. Nothing publishes the page yet (lot 3 of
 the [plan](../plans/2026-12-04-test-dashboard.md)).
 
 ## Verify a change before opening a PR
