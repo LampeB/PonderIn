@@ -265,9 +265,14 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     l'évite. Un faux moteur compte les demandes de modèle ; le vrai
     téléchargement reste à voir sur appareil. Mutations attrapées : demande
     supprimée, demande aussi en mode Système.
-16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Leurs tests
-    échoueront tant que V1-04, V1-05 et V1-06 ne sont pas livrés : ils
-    deviennent 🐞 avec leur lot V1.
+16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Fait le
+    5 décembre (`test/flows/v1_scope_flow_test.dart`), trois défauts connus
+    qui s'inverseront avec V1-04, V1-05 et V1-06 : sans compte, le premier
+    lancement s'ouvre sur l'écran de connexion ; les réglages gardent
+    COMPTE, ABONNEMENT et « Se déconnecter » ; le profil, le menu d'une liste
+    et la liste des listes proposent déconnexion, Premium, suggestions IA et
+    lien de partage. Le social n'a plus d'onglet. Mutations attrapées : section
+    compte retirée, lien de partage retiré.
 
 ### Lot C — Les comportements M
 Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.

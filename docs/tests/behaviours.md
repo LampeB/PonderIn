@@ -106,7 +106,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | OFF-01 | Aucun réseau, premier lancement → ouvrir → l'accueil apparaît | E | 🟡 (compte simulé jusqu’à V1-04) | `flows/first_launch_flow#first launch lands on the French to Korean path` |
-| OFF-02 | Premier lancement → ouvrir → aucun compte à créer ni écran de connexion (V1-04) | E | ❌ |  |
+| OFF-02 | Premier lancement → ouvrir → aucun compte à créer ni écran de connexion (V1-04) | E | 🐞 (sans compte, l'app s'ouvre sur l'écran d'accueil de connexion et non sur l'accueil ; à inverser avec V1-04) | `flows/v1_scope_flow#a first launch without an account opens on the Welcome sign-in` |
 | OFF-03 | Premier lancement → ouvrir → les listes FR→KO sont prêtes | E | ✅ | `flows/first_launch_flow#first launch lands on the French to Korean path`<br>`flows/first_launch_flow#seeds its lists and runs a first ` |
 | OFF-04 | Pour chacune des 6 directions → la choisir → ses listes de départ sont prêtes | E | ✅ | `flows/first_launch_flow#seeds its lists and runs a first ` |
 | OFF-05 | Parcours V1 complet → à tout moment → aucune requête réseau | E | 🐞 (sans réseau, l’app tente encore le serveur du compte au démarrage et après une session (profil, `record_study_day`) et télécharge ses polices ; V1-04 et V1-07 ; parcours : accueil, liste et mots, session de cartes, bilan ; seuls les clients HTTP Dart sont vus (Supabase, polices, `dart:io`) : les SDK natifs comme RevenueCat, configuré par `main()` que l’outil Flow ne lance pas, restent à prouver sur appareil) | `flows/offline_flow#a V1 journey without network still sends requests to the` |
@@ -116,7 +116,7 @@ mesureront sur la logique cœur.
 | OFF-09 | Préparation en échec → afficher → message et « Réessayer » | M | 🟡 (écran « Réessayer » non vérifié) | `integration/seed_starter_lists#an import failure does not mark the pair complete` |
 | OFF-10 | Aucun réseau → toute l'app → aucune bannière « pas de connexion » (V1-06) | M | 🐞 (le test fige le comportement hors V1 (V1-06)) | `widget/screens/app_shell#offline: shows the banner above the content` |
 | OFF-11 | Aucun réseau → toute l'app → aucun texte « Synchronisation » (V1-06) | M | ❌ |  |
-| OFF-12 | V1 → naviguer partout → aucun écran compte, social, abonnement, IA, lien de partage (V1-05, V1-06) | E | ❌ |  |
+| OFF-12 | V1 → naviguer partout → aucun écran compte, social, abonnement, IA, lien de partage (V1-05, V1-06) | E | 🐞 (le profil montre la déconnexion et « Passer Premium », le menu d'une liste propose « Suggestions IA » et la liste des listes un « Lien de partage » ; le social n'a plus d'onglet ; parcours : profil, une liste créée, liste des listes ; à inverser avec V1-05 et V1-06) | `flows/v1_scope_flow#a V1 learner still reaches sign-out, subscription, AI and` |
 
 ## 4. Accueil et parcours du jour
 
@@ -439,7 +439,7 @@ mesureront sur la logique cœur.
 | SETG-08 | Tolérance vocale → répondre → tolérance appliquée | M | ❌ |  |
 | SETG-09 | Temps d'écoute de N s → écouter → l'écoute dure N s | M | 🟡 (bornes du réglage ; la durée d’écoute n’est pas vérifiée) | `unit/settings/settings_provider#values are clamped to 3–15 seconds` |
 | SETG-10 | Moteur vocal → choisir → ce moteur est utilisé | M | ❌ |  |
-| SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | ❌ |  |
+| SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | 🐞 (les réglages montrent encore COMPTE, ABONNEMENT avec « Upgrade », et « Se déconnecter » ; à inverser avec V1-06) | `flows/v1_scope_flow#the V1 settings still show the account, subscription and` |
 
 ## 21. Interface, langue et accessibilité
 

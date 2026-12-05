@@ -131,6 +131,8 @@ M11 et M12 sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28
 
 - **Modèle Whisper sans accord (5 décembre, VOICE-13 et VOICE-14)** : en mode vocal Course, celui par défaut, la première réponse vocale lance `ensureModel()`, qui télécharge le modèle Whisper de 142 Mo, sans fenêtre d'accord ni moyen de refuser. Seul le mode Système des réglages l'évite. `quiz_screen_test.dart` enregistre ce comportement avec un faux moteur ; le vrai téléchargement reste à voir sur appareil.
 
+- **Écrans hors V1 encore visibles (5 décembre, OFF-02, OFF-12, SETG-11)** : sans compte, le premier lancement s'ouvre sur l'écran de connexion ; les réglages gardent les sections compte, abonnement et déconnexion ; le profil, le menu d'une liste et la liste des listes proposent déconnexion, « Passer Premium », « Suggestions IA » et « Lien de partage ». `v1_scope_flow_test.dart` enregistre ce comportement ; à inverser avec V1-04, V1-05 et V1-06.
+
 ## Le choix à faire sur l'E2E
 
 | Option | Pour | Contre |
