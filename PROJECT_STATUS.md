@@ -197,9 +197,9 @@ Depuis le 2 décembre, la mesure principale est le
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse des 2. Les écrans hors V1 (connexion au premier
 lancement, compte, abonnement, IA, lien de partage) restent visibles
-(défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Le mode vocal Course
-demande le modèle Whisper de 142 Mo dès la première réponse, sans accord
-(défaut enregistré, VOICE-13 et VOICE-14). Une session mains libres va
+(défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
+vocal Course, celui par défaut, demande le modèle Whisper de 142 Mo dès que
+l'écoute démarre, sans accord (défaut enregistré, VOICE-13 et VOICE-14, V1-23). Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
 écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app

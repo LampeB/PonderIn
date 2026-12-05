@@ -2538,11 +2538,15 @@ void main() {
     await unmountScreen(tester);
   });
 
-  // VOICE-13 and VOICE-14, known defect: the real service downloads the
-  // 142 MB Whisper model inside ensureModel(). The default Course mode asks
-  // for it at the first voice answer, with no consent dialog and no way to
-  // refuse; only switching to System in the settings avoids it. When the
-  // consent is built, the test asserts the dialog and no model request.
+  // VOICE-13 and VOICE-14, known defect (V1-23): on Android the real
+  // service downloads the 142 MB Whisper model inside ensureModel(). The
+  // default Course setting asks for it as soon as listening starts, in voice
+  // and hands-free alike, with no consent and no way to refuse; the phone
+  // recognizer meanwhile listens when on-device recognition exists, and only
+  // System in the settings never asks for the model. The fake replaces
+  // ensureModel(), so these tests flip only if the consent comes before that
+  // call (screen or provider); a consent built inside the service or the
+  // plugin needs these tests rewritten with it.
   testWidgets(
     'voice Course starts the Whisper download without asking first (known defect)',
     (tester) async {
@@ -2565,6 +2569,46 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     },
   );
+
+  testWidgets(
+    'hands-free Course also starts the Whisper download without asking (known defect)',
+    (tester) async {
+      final voice = _VoiceHarness();
+      voice.whisper.ready = false;
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tick(tester, times: 8);
+      expect(voice.whisper.modelRequests, 1);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    },
+  );
+
+  testWidgets('voice Course listens with the phone recognizer while the '
+      'Whisper model is missing', (tester) async {
+    final voice = _VoiceHarness(localSystemSupport: (_) => true);
+    voice.whisper.ready = false;
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+    await tick(tester, times: 4);
+    expect(voice.whisper.modelRequests, 1);
+    expect(voice.systemListens, 1);
+    expect(tester.takeException(), isNull);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
 
   testWidgets('voice System never asks for the Whisper model', (tester) async {
     final voice = _VoiceHarness();

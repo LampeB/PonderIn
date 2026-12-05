@@ -259,10 +259,12 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     les captures du lot F, une fois les polices embarquées.
 15. **Moteur Whisper** : VOICE-13, VOICE-14. Fait le 5 décembre sur
     l'ordinateur et non sur appareil
-    (`test/widget/screens/quiz_screen_test.dart`), deux défauts connus : le
-    mode Course, celui par défaut, demande le modèle de 142 Mo à la première
-    réponse vocale, sans accord ni refus possible ; seul le mode Système
-    l'évite. Un faux moteur compte les demandes de modèle ; le vrai
+    (`test/widget/screens/quiz_screen_test.dart`), deux défauts connus
+    (V1-23) : sur Android, le réglage Course, celui par défaut, demande le
+    modèle de 142 Mo dès que l'écoute démarre, en mode vocal comme en mains
+    libres, sans accord ni refus possible. Le moteur du téléphone écoute déjà
+    pendant que le modèle manque ; seul le réglage Système ne le demande
+    jamais. Un faux moteur compte les demandes de modèle ; le vrai
     téléchargement reste à voir sur appareil. Mutations attrapées : demande
     supprimée, demande aussi en mode Système.
 16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Fait le
