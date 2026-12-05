@@ -60,4 +60,4 @@ Règles communes :
    est celui de la source : bascules pour les instables, nuits rouges pour
    les chroniques (`when`). Pour que « Depuis la nuit d'avant » reste un
    préréglage identique, une source réunit les nouveaux échecs et les
-   rétablis. La page de démo gagne environ 9 Ko.
+   rétablis. La page de démo gagne environ 8 Ko.

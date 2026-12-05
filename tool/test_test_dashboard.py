@@ -577,6 +577,14 @@ class Page(unittest.TestCase):
         self.assertEqual(hidden, [True] * 2 + [False] * 5 + [True] * 2)
         hidden, _ = dash.decide('list', errors, {'count': 'all'})
         self.assertEqual(hidden, [False] * 2 + [True] * 7)
+        # the chronic tests by their nights, at least 7 by default
+        chronic = [entry('chronic', nights=3), entry('chronic', nights=8)]
+        self.assertEqual(dash.decide('list', chronic, {'source': 'chronic'})[0], [True, False])
+        self.assertEqual(dash.decide('list', chronic, {'source': 'chronic', 'nights': '3'})[0], [False, False])
+        # an item listed for several sources shows for each of them
+        both = [entry('changes new'), entry('changes recovered')]
+        self.assertEqual(dash.decide('list', both, {'source': 'new'})[0], [False, True])
+        self.assertEqual(dash.decide('list', both, {})[0], [False, False])
 
     def test_every_theme_has_its_colours_and_an_option(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
@@ -688,13 +696,16 @@ class Page(unittest.TestCase):
         template = template[:template.index('</template>')]
 
         def listed(source):
-            return re.findall(rf'<li data-show-source="{source}" data-item-count((?: data-atleast-[a-z]+="[0-9]+")*)'
+            return re.findall(rf'<li data-show-source="(?:[a-z]+ )*{source}(?: [a-z]+)*" data-item-count((?: data-atleast-[a-z]+="[0-9]+")*)'
                               r'(?: hidden)?>(.*?)</li>', template)
         names = lambda source: [re.sub(r'<[^>]+>', '', html).split(' test/')[0].split(' · ')[0].split()[-1]
                                 for _, html in listed(source)]
         self.assertEqual(names('changes'), ['c', 'r'])
         self.assertEqual(names('new'), ['c'])
         self.assertEqual(names('recovered'), ['r'])
+        # each new failure and recovered test once in the template, shown for its source and for both
+        self.assertEqual(template.count('c_test.dart</span></li>'), 1)
+        self.assertIn('<ul class="list" data-show-source="changes new recovered"', template)
         self.assertEqual([at for at, _ in listed('flaky')], [' data-atleast-flips="4"', ' data-atleast-flips="2"'])
         self.assertEqual([at for at, _ in listed('chronic')], [' data-atleast-nights="8"'])
         self.assertIn('rouge depuis 8 nuits', listed('chronic')[0][1])

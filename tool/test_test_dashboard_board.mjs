@@ -395,6 +395,10 @@ test("the three lists become lists that keep the old defaults and the reader's s
     ["bc", "list", "", { source: "changes", count: "all" }],    // the old default count, not the list's
     ["be", "list", "", { count: "10", source: "errors" }],      // the reader's count wins over the old default
     ["bf", "list", "Mes instables", { flips: "3", source: "flaky", count: "20" }]]);
+  // a count the list does not have gives the old default too
+  const odd = board.load([{ id: "be", type: "errors", width: "half", row: 0, opts: { count: "7" } }], LIST_DEFAULTS,
+    { list: 1 }, LIST_OPTIONS, LIST_RENAMED, ["list"]);
+  assert.deepEqual(odd[0].opts, { count: "5", source: "errors" });
   // the seen list of lot 1 holds the old names, which are the presets: nothing joins
   const visit = board.upgrade(saved, layout, ["changes", "errors", "flaky"], [], LIST_DEFAULTS, { list: 1 }, ["list"],
     LIST_OPTIONS);

@@ -15,14 +15,18 @@
 
   // A block that became a generic block (`renamed`, RENAMED in test_dashboard.py): its new type, its
   // settings on top of the preset's
-  function rename(b, renamed) {
+  function rename(b, renamed, options) {
     if (!b || typeof b !== "object" || !renamed || !own(renamed, b.type)) return b;
     var r = renamed[b.type], out = {}, opts = {};
     Object.keys(b).forEach(function (k) { out[k] = b[k]; });
     if (b.opts && typeof b.opts === "object") Object.keys(b.opts).forEach(function (k) { opts[k] = b.opts[k]; });
     Object.keys(r.opts || {}).forEach(function (k) { opts[k] = r.opts[k]; });
-    // the old block's defaults, where the reader chose nothing
-    Object.keys(r.defaults || {}).forEach(function (k) { if (!own(opts, k)) opts[k] = r.defaults[k]; });
+    // the old block's defaults, where the reader chose nothing (or a value the block no longer has)
+    var spec = options && own(options, r.type) ? options[r.type] : {};
+    Object.keys(r.defaults || {}).forEach(function (k) {
+      var known = own(spec, k) && spec[k].values.some(function (v) { return v[0] === opts[k]; });
+      if (!own(opts, k) || !known) opts[k] = r.defaults[k];
+    });
     out.type = r.type;
     out.opts = opts;
     return out;
@@ -33,7 +37,7 @@
   function load(saved, defaults, known, options, renamed, multi) {
     if (Array.isArray(saved) && !saved.length) return [];  // the reader removed every block
     var list = Array.isArray(saved) ? saved : defaults, types = {}, ids = {};
-    list = list.map(function (b) { return rename(b, renamed); }).filter(function (b) {
+    list = list.map(function (b) { return rename(b, renamed, options); }).filter(function (b) {
       if (!b || typeof b !== "object" || !(own(known, b.type) || b.type === "spacer")) return false;
       if (b.type !== "spacer" && types[b.type] && (multi || []).indexOf(b.type) < 0) return false;
       types[b.type] = true;
@@ -191,7 +195,7 @@
   // atleast: {name: number}, items: [names] }, as read from data-show-*, data-atleast-* and data-item-*,
   // in page order. `show` and `atleast` hide what does not match; then each `limit` keeps the first n of its
   // items still shown. Returns one boolean per entry (true: hidden), and per limit whether nothing is left.
-  // mirrors listed() in tool/test_dashboard.py, which writes the default settings into the page
+  // mirrors decide() in tool/test_dashboard.py, which writes the default settings into the page
   function decide(entries, spec, opts) {
     function value(name) { return own(opts || {}, name) ? opts[name] : spec[name].default; }
     var hidden = entries.map(function (e) {

@@ -148,7 +148,7 @@ OPTIONS = {
                   'values': [('2', '≥ 2'), ('3', '≥ 3'), ('4', '≥ 4')]},
         'nights': {'label': 'Rouges depuis', 'kind': 'atleast', 'default': str(CHRONIC_NIGHTS),
                    'when': {'source': ['chronic']}, 'values': CHRONIC_VALUES},
-        'count': {'label': 'Affichés', 'kind': 'limit', 'default': '10', 'values': LIMITS},
+        'count': {'label': 'Nombre', 'kind': 'limit', 'default': '10', 'values': LIMITS},
     },
 }
 # The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
@@ -787,6 +787,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     recovered = [t for t in tests if t['status'] == 'passed' and chars.get(t['key'], '')[1:2] == 'F']
     flaky = sorted(((flips(chars.get(t['key'], '')), t) for t in tests
                     if flips(chars.get(t['key'], '')) >= 2), key=lambda p: (-p[0], p[1]['key']))
+    # red at least the smallest chronic threshold, longest first (the tile counts them by threshold)
+    chronic = sorted(((n, t) for n, t in ((streak(chars.get(t['key'], 'F')), t) for t in failing)
+                      if n >= min(int(v) for v, _ in CHRONIC_VALUES)), key=lambda p: (-p[0], p[1]['key']))
     rate_css = '' if rate is None else 'good' if rate >= 99 else 'warn' if rate >= 95 else 'bad'
     verified = percent(cover['verified'], cover['total'])
 
@@ -853,8 +856,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             out.append(one('flaky', tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
                                          f'≥ {value} bascules sur {FLAKY_WINDOW} nuits'), flips=value))
         for value, _ in OPTIONS['number']['chronic']['values']:
-            red = [t for t in failing if streak(chars.get(t['key'], 'F')) >= int(value)]
-            out.append(one('chronic', tile('Chroniques', str(len(red)), f'rouges ≥ {value} nuits',
+            red = sum(1 for n, _ in chronic if n >= int(value))
+            out.append(one('chronic', tile('Chroniques', str(red), f'rouges ≥ {value} nuits',
                                            'bad' if red else ''), chronic=value))
         out.append(one('verified', tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
                                         esc(show_percent(verified)))))
@@ -1105,14 +1108,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     def named(t: dict) -> str:
         return f'{esc(t["name"])} <span class="muted">{esc(t["file"])}</span>'
-    chronic = sorted(((streak(chars.get(t['key'], 'F')), t) for t in failing
-                      if streak(chars.get(t['key'], 'F')) >= min(int(v) for v, _ in CHRONIC_VALUES)),
-                     key=lambda p: (-p[0], p[1]['key']))
     sources = {
-        'changes': [(f'<span class="flag">✖ nouveau</span> {named(t)}', {}) for t in new_failures]
-        + [(f'<span class="ok-text">✔ rétabli</span> {named(t)}', {}) for t in recovered],
-        'new': [(f'<span class="flag">✖ nouveau</span> {named(t)}', {}) for t in new_failures],
-        'recovered': [(f'<span class="ok-text">✔ rétabli</span> {named(t)}', {}) for t in recovered],
+        # the new failures and recovered tests once, each shown for its own source and for both together
+        'changes new': [(f'<span class="flag">✖ nouveau</span> {named(t)}', {}) for t in new_failures],
+        'changes recovered': [(f'<span class="ok-text">✔ rétabli</span> {named(t)}', {}) for t in recovered],
         'flaky': [(f'{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
                    f'{"instable" if count >= 3 else "peut-être instable"}</span>', {'flips': count}) for count, t in flaky],
         'chronic': [(f'{band(chars.get(t["key"], ""))} {named(t)} <span class="muted">· rouge depuis {n} nuits</span>',
@@ -1129,16 +1128,18 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
               for v, _ in CHRONIC_VALUES]
 
     def list_card(opts: dict[str, str], full: bool) -> str:
-        items = [(k, html, at) for k, _, _, _ in LIST_SOURCES for html, at in sources[k]]
+        items = [(k, html, at) for k, more in sources.items() for html, at in more]
         hidden, empty = decide('list', [{'show': {'source': k}, 'atleast': at, 'items': ['count']}
                                         for k, _, at in items], opts)
         out = [title('list', opts, full)]
-        for key, _, _, _ in LIST_SOURCES:
+        # a list per source, the new failures and recovered tests in one (shown for any of their sources)
+        for group in (('changes new', 'changes recovered'), ('flaky',), ('chronic',), ('errors',)):
             lis = ''.join(
-                f'<li data-show-source="{key}" data-item-count'
+                f'<li data-show-source="{k}" data-item-count'
                 + ''.join(f' data-atleast-{n}="{v}"' for n, v in at.items()) + (' hidden' if gone else '') + f'>{html}</li>'
-                for (k, html, at), gone in zip(items, hidden) if k == key and (full or not gone))
-            out.append(part('list', 'ul class="list"', {'source': key}, opts, full, lis))
+                for (k, html, at), gone in zip(items, hidden) if k in group and (full or not gone))
+            shown = ' '.join(dict.fromkeys(' '.join(group).split(' ')))
+            out.append(part('list', 'ul class="list"', {'source': shown}, opts, full, lis))
         out.append(f'<p class="muted" data-none="count"{"" if empty["count"] else " hidden"}>'
                    + ''.join(part('list', 'span', values, opts, full, esc(text)) for values, text in notes) + '</p>')
         out.append('</section>')
