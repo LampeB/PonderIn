@@ -68,6 +68,13 @@ repart de zéro. La correction de WORD-08 suit cette lecture.
   touchent `lib/`, présentées à Thomas avant ; leurs tests passent alors à
   la règle cible. WORD-08 reçoit son test avec la correction.
 
+## Suivi du 5 décembre 2026
+
+Avec l'accord de Thomas de poursuivre vers les seuils de tests, le test de
+WORD-08 est écrit avant la correction : il enregistre le comportement actuel
+en défaut connu (la paire modifiée garde la progression de son ancienne
+forme) et s'inversera avec la correction.
+
 ## Références
 
 - [Catalogue des comportements](../tests/behaviours.md) : WORD-04, WORD-08,

@@ -512,10 +512,10 @@ Fuzzy answer matching (Dice-coefficient bigrams).
 - enum serialization: frToKo/koToFr/newCard/review
 - nullable dates: null→null in map, non-null→ISO 8601 string
 
-### `test/integration/vocabulary_repository_test.dart` (19 tests)
+### `test/integration/vocabulary_repository_test.dart` (25 tests)
 Import/export, Drift DB operations, and word count correctness.
 
-- importFromJson: returns Success, inserts concepts and variants, streams data, handles errors
+- importFromJson: returns Success, inserts concepts and variants, streams data, handles errors; a write failing midway rolls the whole import back (IO-12)
 - exportToJson: Failure for unknown id, correct data, round-trip preserves everything
 - createConcept / deleteConcept: appears/disappears in watchConcepts
 - wordCount: add 3→3, delete 1→2, delete all→0
@@ -546,7 +546,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (56 tests)
+### `test/flows/` — Flow layer (57 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -593,8 +593,9 @@ scheduler are recording fakes.
   form is kept so and the same word typed normally is refused (known
   defect); a studied word rewritten in its
   list shows its new form in the next typed session, and its old form is
-  refused; a deleted word leaves the next review and the home count of cards
-  to review
+  refused, but it keeps the progress of its old form (known defect, WORD-08);
+  a deleted word leaves the next review and the home count of cards to
+  review
 - `spaced_review_flow_test.dart`: time passes by moving the stored review
   dates back (progress, sessions, answers; not study days or the streak), and
   the app is opened again on the same database after 30 days and after the

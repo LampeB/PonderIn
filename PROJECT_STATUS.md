@@ -240,9 +240,13 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-70 vérifiés, 56 partiels, 14 défauts connus enregistrés, **2 sans test**, 2
+71 vérifiés, 56 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 2. Les écrans hors V1 (connexion au premier
+chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
+risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
+ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la
+progression de son ancienne forme, contre la règle de Thomas (défaut
+enregistré, WORD-08). Les écrans hors V1 (connexion au premier
 lancement, compte, abonnement, IA, lien de partage) restent visibles, et
 la 4e liste créée ouvre l'offre d'abonnement
 (défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
