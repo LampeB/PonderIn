@@ -1,0 +1,40 @@
+name: Review report
+run-name: 'Review table of PR #${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}'
+
+# Checks the review table in the PR description (docs/pr-validation.md,
+# "Tableau de revue"). pull_request_target runs this workflow and its script
+# from main, never from the PR, so a PR cannot weaken the gate it is judged by.
+# The job checks out main only, runs no PR code, holds no secret and only
+# reads the PR description and head SHA from the event.
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] reads the event only, runs main's code
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-report-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-table:
+    name: PR / Review report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No ref: pull_request_target checks out the main commit that holds this
+      # workflow, so the workflow and its script always come from one commit.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Test the review table checker
+        run: python3 -m unittest discover -s tool -p 'test_check_review_report.py'
+
+      - name: Check the review table of the PR
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tool/check_review_report.py --head-sha "$HEAD_SHA" --body-env PR_BODY
