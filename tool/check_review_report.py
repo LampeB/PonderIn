@@ -25,6 +25,7 @@ import argparse
 import os
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 
 PROFILES = {
@@ -66,10 +67,35 @@ def split_row(line: str) -> list[str]:
     return [cell.strip().strip('*').strip() for cell in inner.split('|')]
 
 
+def visible_lines(body: str) -> list[str]:
+    """Lines GitHub renders as text: no HTML comment, fenced or indented code."""
+    body = unicodedata.normalize('NFC', body).replace('\r\n', '\n')
+    body = re.sub(r'<!--.*?(-->|\Z)', '', body, flags=re.DOTALL)
+    lines = []
+    fence = None
+    for line in body.split('\n'):
+        stripped = line.lstrip()
+        marker = re.match(r'(`{3,}|~{3,})', stripped)
+        if fence:
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence):
+                fence = None
+            lines.append('')
+            continue
+        if marker and len(line) - len(stripped) < 4:
+            fence = marker.group(1)
+            lines.append('')
+            continue
+        if line.startswith('    ') or line.startswith('\t'):
+            lines.append('')
+            continue
+        lines.append(line)
+    return lines
+
+
 def find_tables(body: str) -> list[list[list[str]]]:
-    """Return every Markdown table whose first header cell is "Relecteur"."""
+    """Return every visible Markdown table whose first header cell is "Relecteur"."""
     tables = []
-    lines = body.replace('\r\n', '\n').split('\n')
+    lines = visible_lines(body)
     i = 0
     while i < len(lines):
         line = lines[i].strip()
@@ -143,7 +169,7 @@ def check(body: str, head_sha: str) -> Report:
         else:
             err(f'pass P{number} follows P{previous}: number passes 1, 2, 3, ... '
                 'and restart at P1 only for a new cycle')
-        if cycle_length > MAX_PASSES_PER_CYCLE:
+        if cycle_length == MAX_PASSES_PER_CYCLE + 1:
             err(f'more than {MAX_PASSES_PER_CYCLE} passes in one cycle: '
                 'the loop stops and a human decides')
         previous = number
@@ -156,6 +182,8 @@ def check(body: str, head_sha: str) -> Report:
     seen: dict[tuple[str, str], list[str]] = {}
     for row in rows:
         if not row or not row[0]:
+            if any(cell for cell in row[1:]):
+                err('a row without a reviewer name holds results: name it')
             continue
         profile, engine = classify(row[0])
         if profile is None or engine is None:
@@ -184,11 +212,13 @@ def check(body: str, head_sha: str) -> Report:
         for index, cell in enumerate(cells):
             title = passes[index]
             last = index == len(cells) - 1
-            if cell in NOT_RUN and not last:
+            # "-": engine not run on that pass. Codex may skip the last pass
+            # ("Codex non lancé"); the four Claude rows never may.
+            if cell in NOT_RUN and (not last or engine == 'codex'):
                 continue
             match = CELL.match(cell)
             if not match:
-                expected = 'X,Y,Z' if last else 'X,Y,Z or "-" when not run'
+                expected = 'X,Y,Z' if last and engine == 'claude' else 'X,Y,Z or "-" when not run'
                 err(f'{label}, {title}: "{cell}" must read {expected}')
                 continue
             if last:

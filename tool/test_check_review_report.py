@@ -145,6 +145,42 @@ class ReviewTableTest(unittest.TestCase):
         body = table(claude_rows(last=('**0,0,0**', '0,0,0', '0,0,0', '0,0,0'))).replace('\n', '\r\n')
         self.assertEqual(errors(body), [])
 
+    def test_codex_may_skip_the_last_pass(self):
+        codex = [(label.replace('Claude', 'Codex'), ['0,1,0', '-']) for label, _ in claude_rows()]
+        self.assertEqual(errors(table(claude_rows() + codex)), [])
+
+    def test_codex_counts_on_the_last_pass_must_be_clean(self):
+        codex = [(label.replace('Claude', 'Codex'), ['0,0,0', '0,1,0']) for label, _ in claude_rows()]
+        self.assertTrue(any('(Codex)' in e and '1 Important(s)' in e for e in errors(table(claude_rows() + codex))))
+
+    def test_example_in_a_code_fence_is_ignored(self):
+        example = '```text\n' + table(claude_rows(last=('9,9,9',) * 4)) + '\n```'
+        self.assertEqual(errors(example + '\n\n' + table(claude_rows())), [])
+        tilde = '~~~\n' + table(claude_rows()) + '\n~~~'
+        self.assertIn('no review table', errors(tilde)[0])
+
+    def test_table_in_an_html_comment_is_ignored(self):
+        self.assertIn('no review table', errors('<!--\n' + table(claude_rows()) + '\n-->')[0])
+
+    def test_indented_table_is_code_and_ignored(self):
+        indented = '\n'.join('    ' + line for line in table(claude_rows()).split('\n'))
+        self.assertIn('no review table', errors(indented)[0])
+
+    def test_row_without_name_but_results_fails(self):
+        rows = claude_rows() + [('', ['0,0,0', '5,5,5'])]
+        self.assertTrue(any('without a reviewer name' in e for e in errors(table(rows))))
+
+    def test_decomposed_accents_are_read(self):
+        import unicodedata
+        body = unicodedata.normalize('NFD', table(claude_rows()))
+        self.assertEqual(errors(body), [])
+
+    def test_cycle_overflow_is_reported_once(self):
+        passes = [(f'P{n}', OLD[:7]) for n in range(1, 13)] + [('P13', HEAD[:7])]
+        rows = [(label, ['0,0,0'] * 13) for label, _ in claude_rows()]
+        found = [e for e in errors(table(rows, passes)) if 'more than 10 passes' in e]
+        self.assertEqual(len(found), 1)
+
     def test_short_head_sha_is_refused(self):
         self.assertIn('not a full commit id', errors(table(claude_rows()), head=HEAD[:7])[0])
 

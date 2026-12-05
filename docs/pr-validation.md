@@ -208,9 +208,9 @@ Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 
   Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
   les Suggestions sont consignées. Un nouveau commit annule les rapports :
   tout repart sur le nouveau SHA.
-- **Où consigner le moteur.** Dans le compte rendu de la PR (voir plus bas),
-  chaque verdict indique son moteur (Codex ou Claude), son profil, son
-  itération et le commit relu.
+- **Où consigner le moteur.** Dans le [tableau de revue](#tableau-de-revue)
+  de la PR : la ligne donne le profil et le moteur, la colonne `P<k>` le commit
+  relu et l'itération (`2k-1` pour Codex, `2k` pour Claude).
 
 ## Conditions de fusion
 
@@ -268,10 +268,17 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
   dix passes.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
-  non bloquants (Suggestions). `-` marque un moteur non lancé sur une passe,
-  sauf sur la dernière.
+  non bloquants (Suggestions). `-` marque un moteur non lancé sur une passe.
+  Les lignes Codex peuvent porter `-` sur la dernière passe (« Codex non
+  lancé ») ; les quatre lignes Claude jamais.
 - **Fusion possible** seulement si la dernière colonne porte le SHA de la tête
-  de la PR et ne contient que des cellules `0,0,Z`.
+  de la PR et ne contient que des cellules `0,0,Z` (ou `-` pour Codex).
+- La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
+  (lignes Claude) de la [numérotation](#boucle-de-revue).
+- Le check ne lit que le tableau visible : un tableau dans un bloc de code ou
+  un commentaire HTML ne compte pas. Il ne vérifie pas qu'un nouveau cycle a
+  été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
+  le … »).
 
 Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
 script [`tool/check_review_report.py`](../tool/check_review_report.py)) le

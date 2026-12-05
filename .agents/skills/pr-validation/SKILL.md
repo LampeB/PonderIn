@@ -106,8 +106,9 @@ Every PR body carries the review table of
 [docs/pr-validation.md](../../../docs/pr-validation.md#tableau-de-revue): one
 row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
 titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
-other comments), `-` for an engine not run on a pass before the last. The
-check fails unless the last column names the PR head and holds only `0,0,Z`.
+other comments), `-` for an engine not run on a pass (Codex only, on the last
+pass). The check fails unless the last column names the PR head and holds only
+`0,0,Z` (or `-` for Codex). Keep the table out of code blocks and comments.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Bloquants and Importants with their fix and the
 Suggestions kept for a human decision. Then

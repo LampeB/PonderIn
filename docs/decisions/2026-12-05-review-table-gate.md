@@ -30,6 +30,13 @@ de revue renseigné qui montre qu'on peut fusionner**, et la CI le vérifie.
   contient un Bloquant ou un Important.
 - Aucune exemption, petites PR comprises.
 
+Mise en forme de la consigne « une ligne par reviewer, une colonne par
+itération » : chaque moteur a ses lignes, et la colonne d'une passe `P<k>`
+regroupe les itérations `2k-1` (Codex) et `2k` (Claude) de la numérotation
+existante. Codex peut ne pas être lancé sur la dernière passe (`-`), comme le
+permet déjà « Revue Codex et Claude » ; les quatre lignes Claude doivent
+toujours y être renseignées.
+
 ## Conséquences
 
 - Tout nouveau commit, mise à jour depuis `main` comprise, fait échouer le
