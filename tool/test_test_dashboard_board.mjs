@@ -327,7 +327,7 @@ const TABLE_DEFAULTS = [
 const TABLE_OPTIONS = { table: {
   rows: { kind: "show", default: "feature", values: [["feature", ""], ["risk", ""], ["pair", ""]] },
   cols: { kind: "show", default: "level", values: [["measures", ""], ["level", ""]] },
-  measure: { kind: "show", default: "behaviours", values: [["behaviours", ""], ["tests", ""]] } } };
+  measure: { kind: "show", default: "behaviours", values: [["behaviours", ""], ["tests", ""]], when: { cols: ["level"] } } } };
 
 test("the pyramid and the matrix become tables, keep their settings and do not come back once removed", () => {
   // a board of lot 1: the reader's matrix by risk keeps its rows
@@ -359,6 +359,11 @@ test("the pyramid and the matrix become tables, keep their settings and do not c
     visit = board.upgrade(migrated, migrated, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
     assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
   }
+  // a setting without effect is not compared: by measures, the measure does not matter
+  const byMeasures = [{ id: "bt", type: "table", width: "full", row: 0, opts: { rows: "pair", cols: "measures", measure: "tests" } },
+    current[1]];
+  visit = board.upgrade(byMeasures, byMeasures, null, [], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bt", "bm"]);
   // a table that shows something else does not hold the preset
   const other = [current[0], { id: "bx", type: "table", width: "full", row: 1, opts: { rows: "risk" } }];
   visit = board.upgrade(other, other, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);

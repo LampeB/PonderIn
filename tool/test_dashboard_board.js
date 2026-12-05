@@ -100,14 +100,16 @@
   function seenAs(d) { return typeof d.preset === "string" ? d.preset : d.type; }
   // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
   // the end, with its default width and settings; a block the reader removed after seeing it stays removed.
-  // a block of the preset's type shows what the preset shows (a setting left out is its default): a list of
-  // seen blocks that was lost must not bring a preset back twice
+  // a block of the preset's type shows what the preset shows (a setting left out is its default, a setting
+  // without effect is not compared): a list of seen blocks that was lost must not bring a preset back twice
   function holds(layout, d, options) {
     var spec = (options || {})[d.type] || {};
     function value(opts, k) {
       return own(opts || {}, k) ? opts[k] : (spec[k] || {}).default;
     }
-    var names = Object.keys(spec).concat(Object.keys(d.opts || {}));
+    var names = Object.keys(spec).concat(Object.keys(d.opts || {})).filter(function (k) {
+      return !own(spec, k) || relevant(spec, k, d.opts);
+    });
     return layout.some(function (b) {
       return b.type === d.type && names.every(function (k) { return value(b.opts, k) === value(d.opts, k); });
     });

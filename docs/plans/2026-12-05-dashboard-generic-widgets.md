@@ -42,11 +42,12 @@ Règles communes :
    Les tests qui ne prouvent aucun comportement ont leur ligne. La liste des
    blocs vus garde le préréglage d'un bloc générique (`preset` dans
    `DEFAULT_LAYOUT`), pour qu'un nouveau préréglage arrive une fois avec ses
-   réglages. Un menu ne s'affiche que s'il change le bloc (`when`). Ajouts
-   pour que la Pyramide reste un préréglage identique : les lignes « Niveau
+   réglages. Proposé, en attente de la décision de Thomas : un menu ne
+   s'affiche que s'il change le bloc (`when`, « Filtre du taux » devient
+   « Filtre ») ; ajouts pour que la Pyramide reste un préréglage identique : les lignes « Niveau
    et plateforme » et les colonnes « Mesures » (tests, échoués, taux, temps
    total et moyen) ; la mesure « Échecs » reprend la colonne « Échoués » de
-   la Pyramide. Coût : le modèle porte les 55 variantes du Tableau, la page
+   la Pyramide. Coût, proposé aussi : le modèle porte les 55 variantes du Tableau, la page
    de démo passe d'environ 266 à 491 Ko (environ 44 Ko compressée). Le
    lot 3 ne doit pas la faire grossir d'autant ; sinon, construire les
    variantes dans le script à partir des agrégats.

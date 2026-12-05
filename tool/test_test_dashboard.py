@@ -492,6 +492,7 @@ class Page(unittest.TestCase):
                                  ('data-show-cols="level" data-show-measure="behaviours"', 'Par'),
                                  ('data-show-cols="platform" data-show-measure="behaviours" hidden', 'Par'),
                                  ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements'),
+                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Un'),
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" data-show-rows="feature risk" hidden', 'Un'),
                                  ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Par')])
 

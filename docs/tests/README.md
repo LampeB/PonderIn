@@ -171,7 +171,9 @@ their title follows them:
   time) with a column for all of them and a total row, or a column per
   measure (tests, failures, rate, total and average time; by level or platform
   the rate night after night, by feature or risk the behaviours tested
-  tonight). Tests that prove no behaviour have their own row (except by behaviour). A level has
+  tonight). Tests that prove no behaviour have their own row (except by behaviour); by
+  feature or risk, a test counts in the row of each feature (or risk) it
+  proves a behaviour of, and once in the total. A level has
   the Pyramid's name in rows and columns, but by behaviour the columns keep
   the catalogue's (Intégration = Données, said in the table's note).
   Platforms come in one order (host, Deno, Android, iOS, then any other in

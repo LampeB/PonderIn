@@ -1052,6 +1052,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                  ({'cols': 'level', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
                  ({'cols': 'platform', 'measure': 'behaviours'}, PLATFORM_BEHAVIOURS_NOTE),
                  ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE),
+                 ({'cols': 'measures', 'rows': 'feature risk'}, PROVEN_NOTE),
                  ({'cols': 'level platform', 'measure': 'tests failed rate duration', 'rows': 'feature risk'},
                   PROVEN_NOTE),
                  ({'cols': 'level platform', 'measure': 'behaviours', 'rows': 'pair level platform'}, BY_TEST_NOTE)]
