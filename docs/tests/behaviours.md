@@ -291,8 +291,8 @@ mesureront sur la logique cœur.
 | VOICE-10 | Tolérance stricte → la même réponse → refusée | M | 🟡 (seuil réglable dans le validateur ; le réglage de l’app n’est pas relié) | `unit/core/answer_validator#drivingThreshold is tunable` |
 | VOICE-11 | « Voir la réponse » → toucher → réponse affichée, carte notée à revoir | M | ❌ |  |
 | VOICE-12 | « Clavier » → toucher → passage à la saisie | M | ❌ |  |
-| VOICE-13 | Whisper absent → choisir le moteur → demande d'accord avant téléchargement | E | ❌ |  |
-| VOICE-14 | Accord refusé → répondre → rien n'est téléchargé, repli sur le moteur du téléphone | E | ❌ |  |
+| VOICE-13 | Whisper absent → choisir le moteur → demande d'accord avant téléchargement | E | 🐞 (sur Android, le réglage Course, celui par défaut, demande le modèle de 142 Mo dès que l'écoute démarre, en mode vocal comme en mains libres, sans aucun accord ; seul le réglage Système ne le demande jamais ; prouvé sur l'ordinateur avec un faux moteur, le vrai téléchargement reste à voir sur appareil ; V1-23) | `widget/screens/quiz_screen#voice Course starts the Whisper download without asking first`, `widget/screens/quiz_screen#hands-free Course also starts the Whisper download without asking` |
+| VOICE-14 | Accord refusé → répondre → rien n'est téléchargé, repli sur le moteur du téléphone | E | 🐞 (aucun accord n'est demandé, donc rien ne peut être refusé : le modèle est demandé quand même ; le moteur du téléphone écoute déjà pendant que le modèle manque, quand la reconnaissance sur l'appareil existe ; V1-23) | `widget/screens/quiz_screen#voice Course starts the Whisper download without asking first`, `widget/screens/quiz_screen#voice Course listens with the phone recognizer while the`, `widget/screens/quiz_screen#voice System never asks for the Whisper model` |
 | VOICE-15 | Vrai micro, vraie voix → répondre → reconnu | E | 📵 (recette physique V1-20) |  |
 
 ## 13. Mode mains libres (fonction clé)
