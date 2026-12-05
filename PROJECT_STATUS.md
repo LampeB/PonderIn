@@ -214,7 +214,10 @@ plateforme) ; les tuiles et les deux courbes en sont des préréglages. Lot 2
 dont la Pyramide et la couverture par fonctionnalité et niveau sont des
 préréglages. Lot 3 (Liste) livré : widget « Liste » (source, nombre et seuil
 au choix), dont « Depuis la nuit d'avant », les erreurs les plus fréquentes et
-les tests instables sont des préréglages.
+les tests instables sont des préréglages. La page prend l'allure de l'exemple
+de Thomas ([plan](docs/plans/2026-12-05-dashboard-example-look.md)) : lot 1
+livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
+« Affichage », les tuiles KPI au-dessus des onglets et ses onglets.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
@@ -414,6 +417,9 @@ résultats sont conservés dans les registres du
   Importants et commentaires) vérifié par le check `PR / Review report`. Thomas
   doit l'ajouter aux checks obligatoires de `main` une fois le workflow
   fusionné ; voir la [décision](docs/decisions/2026-12-05-review-table-gate.md).
+  GitHub bloquant `pull_request_target` sur les dépôts publics, le check tourne
+  sur `pull_request` avec le script de `main`
+  ([décision](docs/decisions/2026-12-05-review-table-pull-request.md)).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette

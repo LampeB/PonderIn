@@ -75,22 +75,25 @@ BLOCKS = {
 # for a generic block its settings and its preset: the name the reader saw it under, kept in the list of
 # blocks they have seen (test_dashboard_board.js, `arrive`).
 DEFAULT_LAYOUT = [
-    {'id': 'btiles', 'type': 'number', 'preset': 'tiles', 'width': 'full', 'row': 0, 'opts': {'metric': 'all'}},
-    {'id': 'bpyramid', 'type': 'table', 'preset': 'pyramid', 'width': 'full', 'row': 1,
+    {'id': 'bpyramid', 'type': 'table', 'preset': 'pyramid', 'width': 'full', 'row': 0,
      'opts': {'rows': 'pair', 'cols': 'measures'}},
-    {'id': 'brate', 'type': 'chart', 'preset': 'rate', 'width': 'half', 'row': 2, 'opts': {'metric': 'rate'}},
-    {'id': 'bverified', 'type': 'chart', 'preset': 'verified', 'width': 'half', 'row': 2,
+    {'id': 'brate', 'type': 'chart', 'preset': 'rate', 'width': 'half', 'row': 1, 'opts': {'metric': 'rate'}},
+    {'id': 'bverified', 'type': 'chart', 'preset': 'verified', 'width': 'half', 'row': 1,
      'opts': {'metric': 'verified'}},
-    {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
-    {'id': 'bmatrix', 'type': 'table', 'preset': 'matrix', 'width': 'full', 'row': 4,
+    {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 2},
+    {'id': 'bmatrix', 'type': 'table', 'preset': 'matrix', 'width': 'full', 'row': 3,
      'opts': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}},
-    {'id': 'bchanges', 'type': 'list', 'preset': 'changes', 'width': 'half', 'row': 5,
+    {'id': 'bchanges', 'type': 'list', 'preset': 'changes', 'width': 'half', 'row': 4,
      'opts': {'source': 'changes', 'count': 'all'}},
-    {'id': 'berrors', 'type': 'list', 'preset': 'errors', 'width': 'half', 'row': 5,
+    {'id': 'berrors', 'type': 'list', 'preset': 'errors', 'width': 'half', 'row': 4,
      'opts': {'source': 'errors', 'count': '5'}},
-    {'id': 'bflaky', 'type': 'list', 'preset': 'flaky', 'width': 'full', 'row': 6,
+    {'id': 'bflaky', 'type': 'list', 'preset': 'flaky', 'width': 'full', 'row': 5,
      'opts': {'source': 'flaky', 'count': '20'}},
 ]
+# Presets of the first boards that left the default layout: the night's numbers now sit in the KPI row above
+# the tabs (plan 2026-12-05-dashboard-example-look.md). A saved board keeps them; a « Chiffre » block adds
+# one back. A fixed history.
+RETIRED = ('tiles',)
 # Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
 # every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
 # `atleast` those whose data-atleast-<name> is at least the value, `limit` the first n of the elements
@@ -211,6 +214,10 @@ PLATFORM_BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la lign
                             'plateforme qui le teste. Les preuves ne citent que des tests de <code>test/</code>, qui '
                             'tournent sur l’hôte : les autres plateformes restent à 0.')
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
+# The look of the dashboard Thomas provided, verbatim: its stylesheet (dashboard.css) and its named themes
+# (themes.css, without the secret themes). The page's own CSS (CSS below) comes after them.
+EXAMPLE_CSS = Path(__file__).resolve().parent / 'test_dashboard_example.css'
+THEMES_CSS = Path(__file__).resolve().parent / 'test_dashboard_themes.css'
 THEME_KEY = 'ponderin-tests:theme'   # the same key as in test_dashboard_board.js
 # Colour themes, from the dashboard Thomas provided (themes.css): id, label, light or dark, and the colours
 # ground, surface, ink, muted, hair, accent, pass, fail, warn, idle.
@@ -236,16 +243,21 @@ PALETTES = [
     ('high-contrast', 'Contraste élevé', 'dark',
      '#000000 #0b0b0b #ffffff #d6d6d6 #6f6f6f #38e1ff #3dff6e #ff5c5c #ffe14d #c0c0c0'),
 ]
-# The page's own colours: light (the default) and dark (also the default when the system is dark), with
-# the text inks and backgrounds they keep instead of the ones derived for the named palettes.
+# The base colours of dashboard.css: light (the default) and dark (also the default when the system is
+# dark), with the background of risky rows they keep (its --fail-soft).
 BASE_PALETTES = [
-    ('light', 'Clair', 'light', '#f9f9f9 #ffffff #191919 #666666 #e7e7e7 #257de0 #0aac23 #dc3c3d #fbb315 #c2c2c2',
-     {'good-ink': '#006c10', 'bad-ink': '#b42324', 'risk': '#fdecec', 'ring': 'rgba(11,11,11,.10)'}),
-    ('dark', 'Sombre', 'dark', '#0b0b0b #191919 #efefef #9c9c9c #303030 #338ced #0aac23 #dc3c3d #fbb315 #474747',
-     {'good-ink': '#53c556', 'bad-ink': '#ff7b7b', 'risk': '#3a1d1d', 'ring': 'rgba(255,255,255,.10)'}),
+    ('light', 'Clair', 'light', '#eef1f6 #ffffff #1b2436 #5c6678 #e0e5ee #2b5c8a #2e9e6b #d8434f #db8b17 #8a94a6',
+     {'risk': '#fdecec'}),
+    ('dark', 'Sombre', 'dark', '#10151d #18202b #e5eaf2 #9aa5b6 #2a3442 #6fa3d6 #4cc28b #f06a73 #eca73f #8a94a6',
+     {'risk': '#3b1d22'}),
 ]
 TEXT_CONTRAST = 4.5       # WCAG AA for body text: every text ink against the backgrounds it sits on
 THEMES = [('', 'Système')] + [(i, label) for i, label, *_ in BASE_PALETTES + PALETTES]
+THEME_BASES = {i: scheme for i, _, scheme, *_ in PALETTES}   # a named theme's base, light or dark
+# The « Affichage » menu's groups of themes, as in the example.
+THEME_GROUPS = [('Par défaut', [('', 'Système')] + [(i, label) for i, label, *_ in BASE_PALETTES]),
+                ('Clairs', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'light']),
+                ('Sombres', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'dark'])]
 MONTHS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
           'août', 'septembre', 'octobre', 'novembre', 'décembre')
 
@@ -636,6 +648,13 @@ def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
             f'<p class="tile-value">{value}</p><p class="tile-detail">{detail}</p></div>')
 
 
+def kpi(key: str, label: str, value: str, sub: str = '', css: str = 'idle', bar: str = '') -> str:
+    """A tile of the KPI row (the example's markup): `css` its colour (pass, fail, warn, crit, idle), `bar` the
+    ratio bar's HTML."""
+    return (f'<div data-kpi="{key}" class="kpi k-{css}"><div class="lbl">{esc(label)}</div>'
+            f'<div class="val">{value}</div>{bar}<div class="sub">{sub}</div></div>')
+
+
 def level_name(level: dict) -> str:
     return (f'{esc(LEVEL_NAMES.get(level["level"], level["level"]))} '
             f'<span class="muted">· {esc(PLATFORM_NAMES.get(level["platform"], level["platform"]))}</span>')
@@ -710,11 +729,29 @@ def theme_vars() -> dict[str, dict[str, str]]:
     return out
 
 
+# The page's own variables, on top of those dashboard.css and themes.css set (--ground, --surface, --ink…).
+OWN_VARS = ('--page', '--ink2', '--axis', '--series', '--link', '--good', '--good-ink', '--bad', '--bad-ink',
+            '--ring', '--risk')
+
+
 def theme_css() -> str:
-    """The colours of each theme, as the page's variables (CSS)."""
-    rules = {name: ';'.join(f'{k}:{v}' for k, v in values.items()) for name, values in theme_vars().items()}
-    return (f':root{{{rules["light"]}}}@media (prefers-color-scheme:dark){{:root{{{rules["dark"]}}}}}'
-            + ''.join(f':root[data-palette="{name}"]{{{rule}}}' for name, rule in rules.items()))
+    """The page's own colours for each theme (CSS), with the selectors of dashboard.css: the light base, the
+    dark one (the system's or chosen), then the named themes."""
+    rules = {name: ';'.join(f'{k}:{v}' for k, v in values.items() if k in OWN_VARS)
+             for name, values in theme_vars().items()}
+    return (f':root{{{rules["light"]}}}'
+            f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{{rules["dark"]}}}}}'
+            f':root[data-theme="dark"]{{{rules["dark"]}}}'
+            + ''.join(f':root[data-palette="{name}"]{{{rule}}}' for name, rule in rules.items()
+                      if name not in ('light', 'dark')))
+
+
+def stylesheet() -> str:
+    """The page's CSS: the example's two sheets, verbatim, then the page's colours and its own rules."""
+    sheets = [EXAMPLE_CSS.read_text(encoding='utf-8'), THEMES_CSS.read_text(encoding='utf-8')]
+    if any('</style' in sheet.lower() for sheet in sheets):
+        raise ValueError('a stylesheet cannot be inlined: it contains </style')
+    return ''.join(sheets) + theme_css() + CSS
 
 
 def board(blocks: dict[str, list[str]], cards: dict[str, Callable[[dict[str, str], bool], str]]) -> str:
@@ -722,7 +759,9 @@ def board(blocks: dict[str, list[str]], cards: dict[str, Callable[[dict[str, str
     itself for tool/test_dashboard_board.js, and that script, which lets the reader change it. `blocks`
     holds the HTML of a block, `cards` makes the card of a generic block (MULTI) for its settings, every variant in it or only those
     chosen; the script clones a type's <template> for each of its blocks."""
-    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks) | set(cards) or set(cards) != set(MULTI):
+    if not set(RETIRED) <= set(RENAMED):
+        raise ValueError('RETIRED names a preset RENAMED does not know')
+    if {b['type'] for b in DEFAULT_LAYOUT} - set(MULTI) != set(blocks) or set(cards) != set(MULTI):
         raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
     if not {RENAMED.get(b, {'type': b})['type'] for b in FIRST_BLOCKS} <= set(blocks) | set(cards):
         raise ValueError('FIRST_BLOCKS names a block the overview does not have')
@@ -775,11 +814,13 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     rate = pass_rate(passed, failed)
     previous = nights[1] if len(nights) > 1 else None
     previous_rate = night_rate(previous) if previous else None
-    delta = ''
+    delta = delta_css = short_delta = ''
     if rate is not None and previous_rate is not None:
         diff = round(rate - previous_rate, 1)
-        arrow = '▲' if diff > 0 else '▼' if diff < 0 else '='
+        arrow = '▲' if diff > 0 else '▼' if diff < 0 else '±'
         delta = f'{arrow} {abs(diff):.1f} pt vs nuit d’avant'.replace('.', ',')
+        delta_css = 'good' if diff > 0 else 'bad' if diff < 0 else 'flat'
+        short_delta = f'{arrow}{abs(diff):.1f} pt'.replace('.', ',')
     failing = [t for t in tests if t['status'] == 'failed']
     # New: not failed the night before (passed, skipped, absent or never seen).
     new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] != 'F']
@@ -797,23 +838,31 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w = out.append
     w('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
       '<meta name="viewport" content="width=device-width,initial-scale=1">'
-      f'<title>Tests PonderIn · {esc(long_date(night))}</title><style>{theme_css()}{CSS}</style>'
-      # The saved theme, before the page paints (test_dashboard_board.js keeps the picker in step).
-      f'<script>try{{var p=JSON.parse(localStorage.getItem({json.dumps(THEME_KEY)}));'
-      f'if({json.dumps([t for t, _ in THEMES if t])}.indexOf(p)>=0)document.documentElement.dataset.palette=p}}'
+      f'<title>Tests PonderIn · {esc(long_date(night))}</title><style>{stylesheet()}</style>'
+      # The saved theme, before the page paints, as the example sets it: light or dark on data-theme, a named
+      # theme on data-palette over its base (test_dashboard_board.js keeps the picker in step).
+      f'<script>try{{var p=JSON.parse(localStorage.getItem({json.dumps(THEME_KEY)})),'
+      f'b={json.dumps(THEME_BASES)},d=document.documentElement;'
+      'if(p===\'light\'||p===\'dark\')d.dataset.theme=p;else if(b[p]){d.dataset.theme=b[p];d.dataset.palette=p}}'
       'catch(e){}</script></head><body><div class="wrap">')
     run = report.get('run_url')
     commit = report.get('commit', '')[:7]
-    w('<header><p class="eyebrow">Tableau de bord des tests</p><h1>PonderIn</h1>'
-      f'<p class="muted">Nuit du {esc(long_date(night))}'
-      + (f' · {ci_link(run, "lancement CI")}' if is_ci_url(run) else '')
-      + (f' · commit <code>{esc(commit)}</code>' if commit else '')
-      + f' · rapport du {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p>'
+    built = report.get('generated_at', '')[:16].replace('T', ' ')
+    w('<header class="head"><div><p class="eyebrow">Santé des tests · nuit · PonderIn</p><h1>PonderIn</h1></div>'
+      f'<div class="meta"><div>Nuit du <b>{esc(long_date(night))}</b></div>'
+      + (f'<div>Lancement : <a href="{esc(run)}"><b>CI de la nuit</b></a></div>' if is_ci_url(run) else '')
+      + (f'<div>Commit <b><code>{esc(commit)}</code></b></div>' if commit else '')
+      + (f'<div>Généré <b>{esc(built)} UTC</b></div>' if built else '')
       # Shown by the script: without JavaScript the page keeps the system's colours and the default layout.
-      '<div id="controls" class="controls" hidden><label>Thème <select id="theme-pick">'
-      + ''.join(f'<option value="{esc(t)}">{esc(label)}</option>' for t, label in THEMES)
-      + '</select></label><button type="button" id="board-edit">Personnaliser</button>'
-      '</div></header>')
+      + '<div id="controls" class="controls" hidden>'
+      '<button type="button" id="board-edit" class="ctl-link">Personnaliser</button>'
+      '<details class="settings"><summary>Affichage</summary><div class="settings-panel">'
+      '<label for="theme-pick"><span class="lbl2">Thème</span></label><select id="theme-pick">'
+      + ''.join(f'<optgroup label="{esc(group)}">'
+                + ''.join(f'<option value="{esc(t)}"' + (f' data-base="{THEME_BASES[t]}"' if t in THEME_BASES else '')
+                          + f'>{esc(label)}</option>' for t, label in themes) + '</optgroup>'
+                for group, themes in THEME_GROUPS)
+      + '</select></div></details></div></div></header>')
     missing = [t for t in tests if is_broken(t)]
     if missing:
         w(f'<p class="banner">⚠ {len(missing)} lancement(s) cassé(s) ou incomplet(s) cette nuit : '
@@ -1147,18 +1196,46 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     cards['list'] = list_card
 
     w = out.append
-    w('<div class="tabs">'
-      '<input type="radio" name="tab" id="tab-overview" checked><label for="tab-overview">Vue d’ensemble</label>'
-      f'<input type="radio" name="tab" id="tab-failures"><label for="tab-failures">Échecs · {failed}</label>'
-      '<input type="radio" name="tab" id="tab-behaviours"><label for="tab-behaviours">Comportements</label>'
-      f'<input type="radio" name="tab" id="tab-archive"><label for="tab-archive">Archive · {len(nights)}</label>')
+    # ---- the KPI row, above the tabs (the example's markup)
+    shown_rate = rate if rate is not None else 0
+    red = sum(1 for n, _ in chronic if n >= CHRONIC_NIGHTS)
+    w('<section class="kpis" id="kpis">'
+      + kpi('ratio', 'Taux de réussite', esc(show_percent(rate)),
+            f'{passed} / {passed + failed}'
+            + (f' <span class="delta {delta_css}" title="vs nuit d’avant">{esc(short_delta)}</span>'
+               if delta else ''),
+            {'good': 'pass', 'warn': 'warn', 'bad': 'fail'}.get(rate_css, 'idle'),
+            f'<div class="ratiobar"><span class="{rate_css}" style="width:{shown_rate:g}%"></span></div>')
+      + kpi('passed', 'Passés', str(passed), f'{len(recovered)} rétabli(s)', 'pass')
+      + kpi('failed', 'Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'fail' if failed else 'idle')
+      + kpi('skipped', 'Ignorés', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' des tests')
+      + kpi('chronic', 'Chroniques', str(red), f'rouges ≥ {CHRONIC_NIGHTS} nuits d’affilée',
+            'crit' if red else 'idle')
+      + kpi('verified', 'Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
+            esc(show_percent(verified)) + ' du catalogue', 'pass' if cover['verified'] else 'idle')
+      + kpi('high', 'Risque élevé sans test', str(cover['high_untested']),
+            f'plafond CI : {ceiling}' if ceiling is not None else '', 'fail' if cover['high_untested'] else 'pass')
+      + '</section>')
 
-    w('<div class="panel" id="panel-overview">')
+    first_tab = ' class="first"'
+    tabs = [('overview', 'Vue d’ensemble', ''), ('failures', 'Échecs', str(failed)),
+            ('behaviours', 'Comportements', ''), ('archive', 'Archive', str(len(nights)))]
+    w('<div class="tabwrap">'
+      + ''.join(f'<input type="radio" name="tab" id="tab-{k}"{" checked" if i == 0 else ""}>'
+                for i, (k, _, _) in enumerate(tabs))
+      + '<nav class="tabbar">'
+      + ''.join(f'<label for="tab-{k}"{first_tab if i == 0 else ""}>{esc(label)}'
+                + (f' <span class="cnt">· {cnt}</span>' if cnt else '') + '</label>'
+                for i, (k, label, cnt) in enumerate(tabs))
+      + (f'<a class="ext" href="{esc(run)}">Lancement CI ↗</a>' if is_ci_url(run) else '')
+      + '</nav>')
+
+    w('<div class="tabpanel" id="panel-overview">')
     w(board(blocks, cards))
     w('</div>')
 
     # ---- failures, grouped by signature
-    w('<div class="panel" id="panel-failures">')
+    w('<div class="tabpanel" id="panel-failures">')
     if not top:
         w('<p class="muted">Aucun échec cette nuit.</p>')
     for sig, members in top:   # the groups of the errors block
@@ -1193,7 +1270,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</div>')
 
     # ---- behaviours
-    w('<div class="panel" id="panel-behaviours"><p class="muted small">Chaque comportement du catalogue, '
+    w('<div class="tabpanel" id="panel-behaviours"><p class="muted small">Chaque comportement du catalogue, '
       'son risque, son statut, et le résultat de cette nuit des tests que ses preuves citent.</p>')
     for feature in cover['features']:
         w(f'<details><summary><strong>{esc(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} vérifiés'
@@ -1218,7 +1295,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</div>')
 
     # ---- archive
-    w('<div class="panel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Nuit</th>'
+    w('<div class="tabpanel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Nuit</th>'
       '<th class="num">Taux</th><th class="num">Passés</th><th class="num">Échoués</th>'
       '<th class="num">Ignorés</th><th class="num">Vérifiés</th><th>Lancement</th></tr></thead><tbody>')
     for n in nights:
@@ -1232,32 +1309,40 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
       'plans : <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
       '<code>docs/plans/2026-12-05-dashboard-widgets.md</code>, '
-      '<code>docs/plans/2026-12-05-dashboard-generic-widgets.md</code></footer></div></body></html>')
+      '<code>docs/plans/2026-12-05-dashboard-generic-widgets.md</code>, '
+      '<code>docs/plans/2026-12-05-dashboard-example-look.md</code></footer></div></body></html>')
     return ''.join(out)
 
 
 CSS = """
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
-font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
-h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:16px}a{color:var(--link)}
-.eyebrow{margin:0;color:var(--ink2);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
-.muted{color:var(--ink2)}.small{font-size:13px}code{font-size:13px}
-.banner{background:var(--risk);border-radius:8px;padding:10px 14px}
+body{font-size:14px}
+a,.eyebrow,.controls select,.settings>summary,.ctl-link{color:var(--link)}
+.controls select,.settings>summary,.ctl-link{border-color:var(--link)}
+.head .meta,.kpi .lbl,.tabbar label,.tabbar a,.tabbar .cnt{color:var(--ink2)}.tabbar .cnt{opacity:1}
+#tab-overview:checked~.tabbar label[for="tab-overview"],#tab-failures:checked~.tabbar label[for="tab-failures"],
+#tab-archive:checked~.tabbar label[for="tab-archive"],#tab-behaviours:checked~.tabbar label[for="tab-behaviours"]{
+background:var(--link);border-color:var(--link);color:var(--surface)}
+#tab-overview:checked~.tabbar label .cnt,#tab-failures:checked~.tabbar label .cnt,
+#tab-archive:checked~.tabbar label .cnt,#tab-behaviours:checked~.tabbar label .cnt{color:inherit}
+.matrix tbody th{text-transform:none;letter-spacing:0;text-align:left;white-space:normal}
+table.matrix td.num,table.matrix th.num{text-align:right}
+.matrix thead th:first-child{text-align:left}th .small{font-size:11px;font-weight:500;text-transform:none;letter-spacing:0}
+.muted{color:var(--ink2)}.small{font-size:13px}
+.banner{background:var(--risk);border-radius:8px;padding:10px 14px;margin:0 0 22px}
+.controls[hidden]{display:none}details.settings{border:0;padding:0}.settings>summary::after{content:" ▾"}
+.kpi .sub{color:var(--ink2)}.delta.good{color:var(--good-ink)}.delta.bad{color:var(--bad-ink)}
+.ratiobar span.bad{background:var(--fail)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;margin:20px 0}
 .tile{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 14px}
 .tile-label{margin:0;color:var(--ink2);font-size:13px}.tile-value{margin:2px 0;font-size:26px;font-weight:600}
 .tile-detail{margin:0;color:var(--ink2);font-size:12px;min-height:1em}
 .tile.good{border-top:4px solid var(--good)}.tile.warn{border-top:4px solid var(--warn)}
 .tile.bad{border-top:4px solid var(--bad)}
-.tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:8px 14px;margin-right:4px;
-border-radius:8px 8px 0 0;cursor:pointer;color:var(--ink2)}
-.tabs>input:checked+label{background:var(--surface);color:var(--ink);font-weight:600;border:1px solid var(--ring);border-bottom:0}
-.tabs>input:focus-visible+label{outline:2px solid var(--series)}
-.panel{display:none;background:var(--surface);border:1px solid var(--ring);border-radius:0 10px 10px 10px;padding:16px}
-#tab-overview:checked~#panel-overview,#tab-failures:checked~#panel-failures,
-#tab-behaviours:checked~#panel-behaviours,#tab-archive:checked~#panel-archive{display:block}
-header{position:relative}.controls[hidden]{display:none}.controls{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#tab-behaviours:checked~#panel-behaviours{display:block}
+#tab-behaviours:focus-visible~.tabbar label[for=tab-behaviours]{outline:2px solid var(--accent);outline-offset:2px}
+#panel-failures,#panel-behaviours,#panel-archive,#board .block{background:var(--surface);border:1px solid var(--hair);
+border-radius:12px;padding:20px 22px;min-width:0}
+#board .block h2,.tabpanel h2{font-size:14px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 12px}
 select,button,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--grid);
 border-radius:6px;padding:4px 8px}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 ::placeholder{color:var(--ink2);opacity:1}
@@ -1284,8 +1369,7 @@ color:var(--ink2)}
 .drop-ghost{position:absolute;top:0;bottom:0;border:2px dashed var(--series);border-radius:6px;pointer-events:none}
 .addbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.addbar .reset{margin-left:auto}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
-th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
+th{color:var(--ink2)}td.num,th.num{text-align:right}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
 .tile-slot{display:contents}.tile-slot[hidden]{display:none}.list .sig{font-family:ui-monospace,monospace;font-size:13px}

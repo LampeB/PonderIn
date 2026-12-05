@@ -131,7 +131,13 @@ run and commit of each input, since they may come from different runs.
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
 inline SVG with a tooltip per night), light or dark with the system by
 default, with a theme picker when JavaScript runs. Its
-tests are `tool/test_test_dashboard.py`.
+tests are `tool/test_test_dashboard.py`. It takes the look of the dashboard
+Thomas provided ([example plan](../plans/2026-12-05-dashboard-example-look.md)):
+its stylesheets verbatim (`tool/test_dashboard_example.css`,
+`tool/test_dashboard_themes.css`), its header with the « Affichage » menu, a
+row of KPI tiles above the tabs (pass rate with its bar and change, passed,
+failed, skipped, chronic, behaviours verified, High-risk without a test) and
+its pill tabs.
 
 The overview is a board of blocks
 ([widgets plan](../plans/2026-12-05-dashboard-widgets.md)). Without
@@ -188,7 +194,8 @@ their title follows them:
 
 The tiles, the two charts, the Pyramid, the coverage by feature and level,
 the changes since the night before, the most frequent errors and the flaky
-tests are their presets; a saved layout reads those blocks as their generic
+tests are their presets (the tiles left the default layout for the KPI row,
+`RETIRED`: a saved layout keeps them); a saved layout reads those blocks as their generic
 block (`RENAMED`), place, width, title and settings kept (a list keeps its old
 default count when the reader chose none). The page holds each generic block's every variant
 once, in a `<template>` the script clones; the default layout's cards hold
@@ -222,8 +229,9 @@ to the report date; a night older than the newest recorded one is refused,
 because the page always compares a night with the one before it. The page
 shows:
 
-- tiles (« Chiffres de la nuit »): pass rate and its change since the night before, passed, failed
-  (new), skipped, flaky (by default at least 3 pass/fail flips over 14 nights), chronic
+- KPI tiles above the tabs: pass rate (bar, change since the night before), passed, failed
+  (new), skipped, chronic (red 7 nights or more), behaviours verified, High-risk behaviours
+  without a test; the « Chiffre » block (« Chiffres de la nuit ») adds flaky (by default at least 3 pass/fail flips over 14 nights), chronic
   (by default red 7 nights or more), behaviours verified, High-risk behaviours without a
   test against the ceiling of `tool/check-behaviours.ps1`;
 - **Pyramid**: per level and platform, tests, failures, pass rate
