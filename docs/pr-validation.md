@@ -321,6 +321,9 @@ exige :
 - `flutter analyze`, les tests hôte et le seuil de couverture ;
 - les diagnostics STT testés en debug avec et sans opt-in et une sonde Dart
   compilée en mode produit avec l'opt-in actif pour vérifier le refus ;
+- l'écran des outils de test absent d'une build produit : une sonde Dart
+  compilée en mode produit sans drapeau, avec `TEST_TOOLS` et un autre
+  serveur, puis avec le relais staging ([outils de test](test-tools.md)) ;
 - une revue des dépendances, un scan de secrets et `actionlint` ;
 - un audit `zizmor` de tous les workflows, avec actions épinglées par SHA ;
 - une compilation Android intégrant le moteur natif Whisper épinglé et la

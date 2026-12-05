@@ -15,6 +15,7 @@ import '../../../domain/repositories/progress_repository.dart';
 import '../../../domain/repositories/vocabulary_repository.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart';
 import '../../../domain/usecases/quiz/submit_answer_usecase.dart';
+import '../../../core/config/test_tools.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/utils/answer_validator.dart';
@@ -707,7 +708,10 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
 
     final generator = GrammarDrillGenerator(module);
     final vocabUnlocked = grammarPrerequisitesAreKnown(rule, prerequisites);
-    final devUnlock = kDebugMode && ref.read(devGrammarUnlockProvider);
+    final devUnlock =
+        testToolsCompiled &&
+        testToolsEnabled &&
+        ref.read(devGrammarUnlockProvider);
     if (!devUnlock && (!vocabUnlocked || !generator.canGenerate(rule, words))) {
       final tokens = [...rule.prerequisiteLists];
       if (!vocabUnlocked) {

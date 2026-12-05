@@ -43,6 +43,10 @@ premier segment n'est pas `staging`, `test` ou `recette`, seul ou en suffixe
 (`ponderin-staging`). `.env.recette.json`
 reste hors de Git.
 
+Il ajoute aussi `TEST_TOOLS=true` et le commit (`GIT_SHA`) : la build de
+recette a l'écran admin caché, ouvert par un appui long à deux doigts
+([outils de test](../test-tools.md)).
+
 Les identifiants des comptes que Claude crée pour la recette restent sur la
 machine qui les a créés, hors du dépôt.
 

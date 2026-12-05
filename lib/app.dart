@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/app_theme.dart';
+import 'core/config/test_tools.dart';
 import 'core/utils/stt_diagnostics.dart';
 import 'presentation/screens/onboarding/splash_screen.dart';
 import 'presentation/screens/onboarding/welcome_screen.dart';
@@ -28,6 +29,7 @@ import 'presentation/screens/settings/settings_screen.dart';
 import 'presentation/screens/settings/near_miss_session_screen.dart';
 import 'presentation/screens/settings/stt_lab_screen.dart';
 import 'presentation/screens/stats/stats_screen.dart';
+import 'presentation/screens/test_tools/test_tools_screen.dart';
 import 'presentation/providers/auth/auth_provider.dart'
     show authRemoteDataSourceProvider;
 import 'presentation/providers/quiz/quiz_provider.dart' show QuizArgs;
@@ -37,6 +39,7 @@ import 'presentation/navigation/auth_redirect.dart';
 import 'presentation/navigation/shell_route_visibility.dart';
 import 'presentation/widgets/app_shell.dart';
 import 'presentation/widgets/session_bootstrap.dart';
+import 'presentation/widgets/two_finger_long_press.dart';
 import 'services/incoming_link_dispatcher.dart';
 import 'presentation/screens/script/script_course_screen.dart';
 import 'presentation/screens/script/script_practice_screen.dart';
@@ -61,6 +64,32 @@ List<GoRoute> get sttDiagnosticsRoutes => [
     ),
   ],
 ];
+
+/// The hidden admin screen of the test builds (docs/test-tools.md). Absent
+/// from production: [testToolsCompiled] is constant, so the route is dropped.
+@visibleForTesting
+List<GoRoute> get testToolsRoutes => [
+  if (testToolsCompiled && testToolsEnabled)
+    GoRoute(
+      path: TestToolsScreen.routePath,
+      builder: (_, _) => const TestToolsScreen(),
+    ),
+];
+
+/// Wraps every screen with the gesture that opens the admin screen, and
+/// returns [child] unchanged when test tools are off.
+@visibleForTesting
+Widget withTestToolsGesture(GoRouter router, Widget child) {
+  if (!testToolsCompiled || !testToolsEnabled) return child;
+  return TwoFingerLongPress(
+    onTriggered: () {
+      if (router.state.matchedLocation != TestToolsScreen.routePath) {
+        router.push(TestToolsScreen.routePath);
+      }
+    },
+    child: child,
+  );
+}
 
 class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
   const _NoAnimationPageTransitionsBuilder();
@@ -165,6 +194,7 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+      ...testToolsRoutes,
       GoRoute(
         path: '/auth',
         builder: (_, state) {
@@ -278,6 +308,8 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
             : AppTheme.dark,
         themeMode: themeMode,
         routerConfig: _router,
+        builder: (_, child) =>
+            withTestToolsGesture(_router, child ?? const SizedBox()),
         debugShowCheckedModeBanner: false,
         localizationsDelegates: context.localizationDelegates,
         supportedLocales: context.supportedLocales,
