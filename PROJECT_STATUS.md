@@ -141,6 +141,26 @@ de contenu avant bêta pédagogique.
   le parcours `word_change_flow_test` le 4 décembre, à corriger dans une PR qui
   touche `lib/`.
 
+### Recette V1 sur téléphone (5 décembre 2026)
+
+Recette faite par Claude sur un Galaxy S22 Ultra avec la build de recette, qui
+passe par le relais `ponderin-staging` (voir
+`docs/runbooks/recette-staging.md`). Inscription, Niveau 0 (5 groupes), les
+six directions en écriture, hors ligne, trois langues d'interface, deux thèmes
+et police 1.3 passent. Neuf anomalies d'affichage relevées ; A1 à A8 corrigées
+(barre du bas, contraste des boutons en sombre, pastille de défilement, pluriel
+de la série, noms de listes dans la langue de l'interface, libellés des
+boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
+
+- A9 (mineur) : le libellé de fermeture du sélecteur de langue reste dans la
+  langue précédente pour les lecteurs d'écran.
+- En police 1.3, « VOCABULAIRE » passe encore à la ligne dans la barre du bas
+  (le texte n'est volontairement pas réduit) ; un libellé plus court est à
+  décider.
+- Bonne réponse tapée en hangul (FR→KO, EN→KO) non testée à la main, faute de
+  clavier coréen sur le téléphone ; couverte par le scénario Patrol EN→KO.
+- QCM de grammaire non testés : leçons verrouillées pour un compte neuf.
+
 ### Validation avant bêta
 
 - Vérification visuelle V3 sur petits écrans, grandes polices, deux thèmes et

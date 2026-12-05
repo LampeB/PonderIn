@@ -250,6 +250,7 @@ void main() {
                 },
                 names: const <String, String>{},
                 listIds: const <String, String>{},
+                sources: const <String, String>{},
               ),
               words: switch ((ruleId: rule.id, targetLang: targetLang)) {
                 (

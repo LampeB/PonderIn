@@ -670,6 +670,8 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
                             token,
                             st.prereqNames,
                             catalogNames,
+                            sources: st.prereqSources,
+                            source: _langA,
                           ),
                         )
                         .join(', '),

@@ -25,7 +25,7 @@ class GrammarScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The grammar hub shows the curriculum of the default pair's studied
     // language (seam for the future header language chip).
-    final targetLang = ref.watch(defaultPairProvider).$2;
+    final (sourceLang, targetLang) = ref.watch(defaultPairProvider);
     final statusesAsync = ref.watch(ruleStatusesProvider(targetLang));
     final catalogNames =
         ref.watch(grammarPrerequisiteNameKeysProvider).valueOrNull ??
@@ -77,7 +77,11 @@ class GrammarScreen extends ConsumerWidget {
                         const SizedBox(height: 12),
                       ],
                       for (final s in statuses) ...[
-                        _RuleCard(status: s, catalogNames: catalogNames),
+                        _RuleCard(
+                          status: s,
+                          catalogNames: catalogNames,
+                          sourceLang: sourceLang,
+                        ),
                         const SizedBox(height: 12),
                       ],
                     ],
@@ -131,9 +135,14 @@ class _ScriptEntryCard extends ConsumerWidget {
 }
 
 class _RuleCard extends StatelessWidget {
-  const _RuleCard({required this.status, required this.catalogNames});
+  const _RuleCard({
+    required this.status,
+    required this.catalogNames,
+    required this.sourceLang,
+  });
   final RuleStatus status;
   final Map<String, String> catalogNames;
+  final String sourceLang;
 
   @override
   Widget build(BuildContext context) {
@@ -209,6 +218,8 @@ class _RuleCard extends StatelessWidget {
                   name,
                   status.prereqNames,
                   catalogNames,
+                  sources: status.prereqSources,
+                  source: sourceLang,
                 ),
                 fraction: (status.prereqProgress[name] ?? 0).clamp(0.0, 1.0),
                 color: AppColors.clay,

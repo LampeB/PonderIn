@@ -36,6 +36,7 @@ typedef GrammarPrerequisiteRow = ({
   String listId,
   String token,
   String name,
+  String sourceLang,
   int known,
   int total,
 });
@@ -132,7 +133,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     return customSelect(
       '''
       WITH tokens(value) AS (VALUES $tokenValues)
-      SELECT l.id, tokens.value AS token, l.name, COUNT(c.id) AS total,
+      SELECT l.id, tokens.value AS token, l.name, l.lang_a, COUNT(c.id) AS total,
         COUNT(CASE WHEN EXISTS (
           SELECT 1 FROM word_variants w
           WHERE w.concept_id = c.id AND w.is_deleted = 0
@@ -160,6 +161,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         listId: row.read<String>('id'),
         token: row.read<String>('token'),
         name: row.read<String>('name'),
+        sourceLang: row.read<String>('lang_a'),
         known: row.read<int>('known'),
         total: row.read<int>('total'),
       ),
