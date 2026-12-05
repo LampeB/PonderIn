@@ -234,6 +234,8 @@ class Page(unittest.TestCase):
         page = self.page([test('a', 'test/unit/a_test.dart'), test('b', 'test/unit/b_test.dart', 'failed')],
                          history, '2026-12-05')
         self.assertIn('1 nouveau(x)', page)
+        failures = page.split('id="panel-failures"')[1]
+        self.assertIn('· nouveau', failures)
         self.assertEqual([n['night'] for n in json.loads(history.read_text())['nights']],
                          ['2026-12-05', '2026-12-04'])
         self.assertFalse((self.dir / 'history.json.partial').exists())

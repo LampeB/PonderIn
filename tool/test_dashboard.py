@@ -49,7 +49,7 @@ LEVEL_NAMES = {
 }
 # Kept in step with docs/tests/README.md, « Test report ».
 NOT_MEASURED = ('Pas encore mesurés : la base de données (B3), Supabase local (B4) et l’E2E iOS '
-                '(voir docs/tests/README.md). Golden : étage prévu, sans test pour l’instant.')
+                '(voir docs/tests/README.md). Golden et contrat (B5) : étages prévus, sans test pour l’instant.')
 PLATFORM_NAMES = {'host': 'hôte', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
 STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
 # behaviours.md, "Lire une ligne": the first symbol of the status column.
@@ -351,6 +351,11 @@ def band(chars: str) -> str:
     return f'<span class="band" role="img" aria-label="{summary}">{"".join(dots)}</span>'
 
 
+def flag(mark: str, text: str) -> str:
+    """Red text with its mark, so the colour is never the only signal; empty without text."""
+    return f'<span class="flag">{mark} {esc(text)}</span>' if text else ''
+
+
 def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
     return (f'<div class="tile {css}"><p class="tile-label">{esc(label)}</p>'
             f'<p class="tile-value">{value}</p><p class="tile-detail">{detail}</p></div>')
@@ -412,6 +417,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     failing = [t for t in tests if t['status'] == 'failed']
     # New: not failed the night before (passed, skipped, absent or never seen).
     new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] != 'F']
+    new_keys = {t['key'] for t in new_failures}
     recovered = [t for t in tests if t['status'] == 'passed' and chars.get(t['key'], '')[1:2] == 'F']
     chronic = [t for t in failing if streak(chars.get(t['key'], 'F')) >= CHRONIC_NIGHTS]
     flaky = sorted(((flips(chars.get(t['key'], '')), t) for t in tests
@@ -500,8 +506,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         w(f'<tr><td>{esc(feature["name"])}</td><td class="num">{feature["total"]}</td>'
           f'<td class="num">{feature["tested"]}</td><td class="num">{feature["verified"]}</td>'
           f'<td class="num">{esc(show_percent(percent(feature["verified"], feature["total"])))}</td>'
-          f'<td>{"<span class=" + chr(34) + "flag" + chr(34) + ">⛔ " + esc(high) + "</span>" if high else ""}</td>'
-          f'<td>{"<span class=" + chr(34) + "flag" + chr(34) + ">✖ " + esc(fail) + "</span>" if fail else ""}</td></tr>')
+          f'<td>{flag("⛔", high)}</td><td>{flag("✖", fail)}</td></tr>')
     w(f'<tr class="total"><td>Total</td><td class="num">{cover["total"]}</td><td class="num">{cover["tested"]}</td>'
       f'<td class="num">{cover["verified"]}</td><td class="num">{esc(show_percent(verified))}</td>'
       f'<td>{cover["high_untested"]}{f" (plafond CI {ceiling})" if ceiling is not None else ""}</td><td></td></tr>')
@@ -512,7 +517,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     if new_failures or recovered:
         w('<ul class="list">')
         for t in new_failures:
-            w(f'<li><span class="flag">✖ nouveau</span> <label class="link" for="tab-failures">{esc(t["name"])}</label> <span class="muted">{esc(t["file"])}</span></li>')
+            w(f'<li><span class="flag">✖ nouveau</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
         for t in recovered:
             w(f'<li><span class="ok-text">✔ rétabli</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
         w('</ul>')
@@ -548,7 +553,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         w(f'<pre>{esc(members[0].get("message", ""))}</pre><ul class="list">')
         for t in members:
             tags = []
-            if chars.get(t['key'], 'F')[1:2] == 'P':
+            if t['key'] in new_keys:
                 tags.append('nouveau')
             if flips(chars.get(t['key'], '')) >= 3:
                 tags.append('instable')
@@ -579,7 +584,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             else:
                 tonight = f'<span class="ok-text">✔ {len(linked)}</span>'
             risky = row['risk'] == 'E' and row['status'] == '❌'
-            w(f'<tr{" class=" + chr(34) + "risk" + chr(34) if risky else ""}><td><code>{esc(row["id"])}</code></td>'
+            row_class = ' class="risk"' if risky else ''
+            w(f'<tr{row_class}><td><code>{esc(row["id"])}</code></td>'
               f'<td>{esc(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
               f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "inconnu"))}</td><td>{tonight}</td></tr>')
         w('</tbody></table></div></details>')
@@ -641,7 +647,6 @@ tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .chart .line{fill:none;stroke:var(--series);stroke-width:2}
 .chart .dot{fill:var(--series);stroke:var(--surface);stroke-width:2}
 .spark .chart .dot{stroke-width:0}.spark .chart .line{stroke-width:1.5}
-.link{color:var(--series);text-decoration:underline;cursor:pointer}
 .list{list-style:none;margin:0;padding:0}.list li{padding:6px 0;border-bottom:1px solid var(--grid)}
 .band{display:inline-flex;gap:2px;vertical-align:middle}.pip{width:9px;height:9px;border-radius:2px;background:var(--grid)}
 .pip.ok{background:var(--good)}.pip.ko{background:var(--bad)}.pip.skip{background:var(--axis)}
