@@ -265,21 +265,39 @@ test("blocks that became generic keep their place, title and settings, and may r
   assert.equal(saved[0].type, "tiles");
 });
 
-test("a seen block that became generic counts as seen under its new type", () => {
+test("blocks are seen by their preset: a new preset of a generic block arrives with its settings", () => {
   const defaults = [
-    { id: "btiles", type: "number", width: "full", row: 0, opts: { metric: "all" } },
-    { id: "brate", type: "chart", width: "half", row: 1, opts: { metric: "rate" } },
-    { id: "bverified", type: "chart", width: "half", row: 1, opts: { metric: "verified" } },
+    { id: "btiles", type: "number", preset: "tiles", width: "full", row: 0, opts: { metric: "all" } },
+    { id: "brate", type: "chart", preset: "rate", width: "half", row: 1, opts: { metric: "rate" } },
+    { id: "bverified", type: "chart", preset: "verified", width: "half", row: 1, opts: { metric: "verified" } },
     { id: "bpyramid", type: "pyramid", width: "full", row: 2 },
   ];
   // the reader removed both charts before they became generic: they do not come back
   const saved = [{ id: "bt", type: "tiles", width: "full", row: 0 }];
   const layout = board.load(saved, defaults, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
-  let visit = board.upgrade(saved, layout, ["tiles", "rate", "verified"], [], defaults, GENERIC, RENAMED);
+  let visit = board.upgrade(saved, layout, ["tiles", "rate", "verified"], [], defaults, GENERIC, ["number", "chart"]);
   assert.deepEqual(visit.layout.map((b) => b.type), ["number", "pyramid"]);
-  assert.deepEqual(visit.seen, ["number", "chart", "pyramid"]);
+  // seen by preset, never by the type of a generic block
+  assert.deepEqual(visit.seen, ["tiles", "rate", "verified", "pyramid"]);
   // with no seen list, the first blocks are read the same way
-  visit = board.upgrade(saved, layout, null, ["tiles", "rate", "verified", "pyramid"], defaults, GENERIC, RENAMED);
+  visit = board.upgrade(saved, layout, null, ["tiles", "rate", "verified", "pyramid"], defaults, GENERIC, ["number", "chart"]);
   assert.deepEqual(visit.layout.map((b) => b.type), ["number"]);
   assert.equal(visit.changed, false);
+  // a new preset of a generic block arrives, with its settings, even next to another block of its type
+  const more = defaults.concat([{ id: "bnew", type: "chart", preset: "trend", width: "half", row: 3,
+    opts: { metric: "verified", period: "7" } }]);
+  visit = board.upgrade(saved, layout, ["tiles", "rate", "verified", "pyramid"], [], more, GENERIC, ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => [b.id, b.type, b.opts]),
+    [["bt", "number", { metric: "all" }], ["bnew", "chart", { metric: "verified", period: "7" }]]);
+  assert.equal(visit.seen.indexOf("trend") >= 0, true);
+  // a list kept when generic blocks were seen by type (lot 1) counts every preset of that type as seen
+  visit = board.upgrade(saved, layout, ["number", "chart", "pyramid"], [], more, GENERIC, ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bt"]);
+});
+
+test("a menu shows only where its block's other settings give it an effect", () => {
+  const spec = { metric: { default: "rate" }, filter: { default: "all", when: { metric: ["rate"] } } };
+  assert.equal(board.relevant(spec, "filter", {}), true);
+  assert.equal(board.relevant(spec, "filter", { metric: "verified" }), false);
+  assert.equal(board.relevant(spec, "metric", { metric: "verified" }), true);
 });

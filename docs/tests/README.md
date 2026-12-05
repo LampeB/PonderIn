@@ -148,11 +148,12 @@ control. A block the reader has never been offered (`ponderin-tests:seen`)
 joins a saved, non-empty layout once, on a new row at the end.
 
 In « Personnaliser », a block with settings shows its menus under its bar
-(`OPTIONS` in the tool), kept with the block in the saved layout: the rows of
-the coverage table (by feature or by risk), and how many items the lists show
-(changes, flaky tests with their flip threshold, most frequent errors). The
-page holds every variant and shows the default one, so without JavaScript
-nothing changes.
+(`OPTIONS` in the tool), kept with the block in the saved layout: how many
+items the lists show (changes, flaky tests with their flip threshold, most
+frequent errors). A menu shows only where it changes the block (`when`: the
+chart's filter for the pass rate, the table's measure for a column per level
+or platform). The page holds every variant and shows the default one, so
+without JavaScript nothing changes.
 
 Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-widgets.md),
 `MULTI` in the tool) can be added several times, each with its settings, and
@@ -163,13 +164,24 @@ their title follows them:
   test), with the flaky and chronic thresholds;
 - **Graphique**: the pass rate or the verified behaviours, night after night,
   over 7, 14 or 30 nights; the pass rate of every test, of one level or of one
-  platform.
+  platform;
+- **Tableau**: a row per feature, risk, level and platform, level or
+  platform; a column per level or per platform, each cell one measure
+  (behaviours tested « par comportement », tests, failures, pass rate, total
+  time) with a column for all of them and a total row, or a column per
+  measure (tests, failures, rate, total and average time; by level or platform
+  the rate night after night, by feature or risk the behaviours tested
+  tonight). Tests that prove no behaviour have their own row.
 
-The tiles and the two charts of the first board are their presets; a saved
-layout reads those blocks as their generic block (`RENAMED`), place, width,
+The tiles, the two charts, the Pyramid and the coverage by feature and level
+are their presets; a saved layout reads those blocks as their generic block
+(`RENAMED`), place, width,
 title and settings kept. The page holds each generic block's every variant
 once, in a `<template>` the script clones; the default layout's cards hold
-only the variants their settings choose. The script,
+only the variants their settings choose, and the script drops from a card
+what its settings hide (a card is built again when they change). The list of
+blocks seen keeps a generic block's preset, so that a new preset still joins
+a saved board once, with its settings. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout and settings rules.

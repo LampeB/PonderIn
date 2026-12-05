@@ -95,16 +95,23 @@
     });
     return out;
   }
+  // the name a default block is seen under: its preset for a generic block (the block it was before it
+  // became generic, or its own name), else its type
+  function seenAs(d) { return typeof d.preset === "string" ? d.preset : d.type; }
   // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
-  // the end, with its default width; a block the reader removed after seeing it stays removed
-  function arrive(layout, defaults, seen) {
+  // the end, with its default width and settings; a block the reader removed after seeing it stays removed.
+  // A generic block's preset counts as seen once its type is (`seen` kept types of generic blocks for a while)
+  function arrive(layout, defaults, seen, multi) {
     layout = layout.slice();
     var have = {}, row = rows(layout).length;
     layout.forEach(function (b) { have[b.type] = true; });
     defaults.forEach(function (d) {
-      if (seen.indexOf(d.type) >= 0 || have[d.type]) return;
+      var generic = (multi || []).indexOf(d.type) >= 0;
+      if (seen.indexOf(seenAs(d)) >= 0 || seen.indexOf(d.type) >= 0 || (!generic && have[d.type])) return;
+      var opts = {};
+      Object.keys(d.opts || {}).forEach(function (k) { opts[k] = d.opts[k]; });
       layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,
-        width: own(SPAN, d.width) ? d.width : "full", row: row++, title: "" });
+        width: own(SPAN, d.width) ? d.width : "full", row: row++, title: "", opts: opts });
       have[d.type] = true;
     });
     return normalize(layout);
@@ -113,15 +120,15 @@
   // reader has now seen every block of this page, on top of those seen before (an older page on the same
   // site must not forget newer blocks); `changed` says whether the board has to be saved again. Known limit:
   // an older page still open that saves the board drops blocks it does not know, which then count as seen,
-  // and the settings it does not know. A seen
-  // block that became a generic block counts as that block (`renamed`)
-  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, renamed) {
-    var seen = (Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
-      : firstBlocks).map(function (t) { return renamed && own(renamed, t) ? renamed[t].type : t; })
-      .filter(function (t, i, all) { return all.indexOf(t) === i; }), before = layout.length;
-    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen);
+  // and the settings it does not know. The list holds the blocks seen by the name they were offered under
+  // (`seenAs`): a generic block's type is never added, so that a later preset of it still arrives
+  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, multi) {
+    var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
+      : firstBlocks, before = layout.length;
+    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen, multi);
     var all = seen.slice();
-    Object.keys(known).forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
+    defaults.map(seenAs).concat(Object.keys(known).filter(function (t) { return (multi || []).indexOf(t) < 0; }))
+      .forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
     return { layout: layout, seen: all, changed: layout.length !== before };
   }
   // whether a block can go to the row above, and below: not when alone in the first or the last row
@@ -221,7 +228,15 @@
     return normalize(layout);
   }
 
-  var api = { rename: rename, load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, cleanOpts: cleanOpts, decide: decide, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
+  // a menu shows only where it changes the card: `when` names the values of other settings it needs
+  function relevant(spec, name, opts) {
+    var when = spec[name].when || {};
+    return Object.keys(when).every(function (other) {
+      var value = own(opts || {}, other) ? opts[other] : spec[other].default;
+      return when[other].indexOf(value) >= 0;
+    });
+  }
+  var api = { rename: rename, seenAs: seenAs, relevant: relevant, load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, cleanOpts: cleanOpts, decide: decide, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -271,7 +286,7 @@
   var saved = read(LAYOUT_KEY);
   var layout = load(saved, DEFAULT, statics, OPTIONS, RENAMED, MULTI);
   var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
-    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics, RENAMED);
+    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics, MULTI);
   layout = visit.layout;
   // a board saved before blocks became generic is saved again under their new type
   if (visit.changed || (Array.isArray(saved) && saved.some(function (b) { return b && own(RENAMED, b.type); })))
@@ -303,12 +318,10 @@
     holder.querySelectorAll("[hidden]").forEach(function (el) { el.remove(); });
     return holder.textContent.trim() || names[b.type];
   }
-  // a card's title: the reader's, else the card's own, its variants as the settings say
+  // a card's title: the reader's, else the card's own, its variants as the settings say (see apply)
   function heading(card, b) {
-    var h = card.querySelector("h2"), own_ = statics[b.type] && statics[b.type].querySelector("h2");
-    if (!h) return;
-    if (b.title) { h.textContent = b.title; return; }
-    if (own_) h.replaceWith(own_.cloneNode(true));
+    var h = card.querySelector("h2");
+    if (h && b.title) h.textContent = b.title;
   }
   function button(attrs, label, text) {
     var el = document.createElement("button");
@@ -394,8 +407,22 @@
       if (any) { marked.push(el); entries.push(e); }
     });
     var result = decide(entries, spec, b.opts);
-    marked.forEach(function (el, i) { el.hidden = result.hidden[i]; });
+    // a card is built again for each change of its settings: what they hide goes
+    marked.forEach(function (el, i) { if (result.hidden[i]) el.remove(); else el.hidden = false; });
     card.querySelectorAll("[data-none]").forEach(function (el) { el.hidden = !result.empty[el.dataset.none]; });
+  }
+  // a block's card from its template: its title, then its settings applied
+  function cardOf(b) {
+    var card = statics[b.type].cloneNode(true);
+    heading(card, b);
+    apply(card, b);
+    return card;
+  }
+  function showRelevant(row, b) {
+    var spec = OPTIONS[b.type];
+    row.querySelectorAll("select[data-opt]").forEach(function (select) {
+      select.parentNode.hidden = !relevant(spec, select.getAttribute("data-opt"), b.opts);
+    });
   }
   function optionsBar(b) {
     var spec = own(OPTIONS, b.type) ? OPTIONS[b.type] : null;
@@ -418,6 +445,7 @@
       row.appendChild(label);
     });
     name(row, b);
+    showRelevant(row, b);
     return row;
   }
   function blockEl(b, start, room) {
@@ -436,10 +464,7 @@
       if (editing) hole.textContent = "Espace vide";
       wrap.appendChild(hole);
     } else {
-      var card = statics[b.type].cloneNode(true);
-      heading(card, b);
-      apply(card, b);
-      wrap.appendChild(card);
+      wrap.appendChild(cardOf(b));
     }
     return wrap;
   }
@@ -548,10 +573,11 @@
       layout[i].opts = cleanOpts(layout[i].type, opts, OPTIONS);
       save();
       var card = slot.querySelector("[data-block]");
-      if (card) apply(card, layout[i]);
+      if (card) card.replaceWith(cardOf(layout[i]));
       // a generic block's title follows its settings: the labels of its controls too
       name(slot.querySelector(".bbar"), layout[i]);
       name(slot.querySelector(".bopts"), layout[i]);
+      showRelevant(slot.querySelector(".bopts"), layout[i]);
       var title = slot.querySelector("[data-title]");
       if (title) title.placeholder = autoName(layout[i]);
       return;
@@ -561,7 +587,7 @@
     b.title = t.value.trim().slice(0, 80);
     save();
     var card = slot.querySelector("[data-block]");
-    if (card) { heading(card, b); apply(card, b); }
+    if (card) card.replaceWith(cardOf(b));
     name(slot.querySelector(".bbar"), b);
     if (slot.querySelector(".bopts")) name(slot.querySelector(".bopts"), b);
   });

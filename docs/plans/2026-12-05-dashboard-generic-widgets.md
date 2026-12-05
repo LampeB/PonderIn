@@ -37,7 +37,12 @@ Règles communes :
    plateforme), les colonnes (niveaux, plateformes) et la mesure
    (comportements testés, tests, taux, durée). La Pyramide et le tableau
    fonctionnalité × niveau deviennent des préréglages : la Pyramide devient
-   donc réglable.
+   donc réglable. Livré : bloc `table` (dans `MULTI`) ; les blocs `pyramid`
+   et `matrix` d'une disposition enregistrée deviennent ce bloc (`RENAMED`).
+   Les tests qui ne prouvent aucun comportement ont leur ligne. La liste des
+   blocs vus garde le préréglage d'un bloc générique (`preset` dans
+   `DEFAULT_LAYOUT`), pour qu'un nouveau préréglage arrive une fois avec ses
+   réglages. Un menu ne s'affiche que s'il change le bloc (`when`).
 3. **Liste** — on choisit la source (nouveaux échecs, rétablis, instables,
    chroniques, erreurs fréquentes), le nombre et le seuil. Les trois listes
    d'aujourd'hui deviennent des préréglages.
