@@ -130,11 +130,13 @@ run and commit of each input, since they may come from different runs.
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) turns a report into
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
 inline SVG with a tooltip per night), light or dark with the system by
-default, with a theme picker when JavaScript runs. Its
+default, with a theme picker when JavaScript runs. The page is in English, for an
+international audience; the catalogue's feature and behaviour names stay as
+[behaviours.md](behaviours.md) writes them. Its
 tests are `tool/test_test_dashboard.py`. It takes the look of the dashboard
 Thomas provided ([example plan](../plans/2026-12-05-dashboard-example-look.md)):
 its stylesheets verbatim (`tool/test_dashboard_example.css`,
-`tool/test_dashboard_themes.css`), its header with the « Affichage » menu, a
+`tool/test_dashboard_themes.css`), its header with the “Display” menu, a
 row of KPI tiles above the tabs (pass rate with its bar and change, passed,
 failed, skipped, chronic, behaviours verified, High-risk without a test) and
 its pill tabs.
@@ -142,18 +144,18 @@ its pill tabs.
 The overview is a board of blocks
 ([widgets plan](../plans/2026-12-05-dashboard-widgets.md)). Without
 JavaScript it shows the default layout (`DEFAULT_LAYOUT` in the tool). With
-it, « Personnaliser » lets the reader add, remove, move (drag, or the row and
+it, “Customise” lets the reader add, remove, move (drag, or the row and
 column arrows), size (⅓, ½, ⅔, full of a 6-column grid) and rename blocks, add
 empty spaces and go back to the default layout, and a menu picks the colour
 theme (system, light, dark and ten named palettes; text colours keep a
 4.5:1 contrast in each). Both stay in that browser's `localStorage`
 (`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
 known blocks, each once but generic ones, with valid values (an empty board stays empty;
-« Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
+“Default layout” brings the default back). After each change, keyboard focus returns to the same
 control. A block the reader has never been offered (`ponderin-tests:seen`)
 joins a saved, non-empty layout once, on a new row at the end.
 
-In « Personnaliser », a block with settings shows its menus under its bar
+In “Customise”, a block with settings shows its menus under its bar
 (`OPTIONS` in the tool), kept with the block in the saved layout: how many
 items a list shows and its threshold. A menu shows only where it changes the block (`when`: the
 number's flaky and chronic thresholds for those numbers, the chart's filter
@@ -165,15 +167,15 @@ Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-wid
 `MULTI` in the tool) can be added several times, each with its settings, and
 their title follows them:
 
-- **Chiffre**: every number of the night, or one of them (pass rate, passed,
+- **Number**: every number of the night, or one of them (pass rate, passed,
   failed, skipped, flaky, chronic, behaviours verified, High-risk without a
   test), with the flaky and chronic thresholds;
-- **Graphique**: the pass rate or the verified behaviours, night after night,
+- **Chart**: the pass rate or the verified behaviours, night after night,
   over 7, 14 or 30 nights; the pass rate of every test, of one level or of one
   platform;
-- **Tableau**: a row per feature, risk, level and platform, level or
+- **Table**: a row per feature, risk, level and platform, level or
   platform; a column per level or per platform, each cell one measure
-  (behaviours tested « par comportement », tests, failures, pass rate, total
+  (behaviours tested “by behaviour”, tests, failures, pass rate, total
   time) with a column for all of them and a total row, or a column per
   measure (tests, failures, rate, total and average time; by level or platform
   the rate night after night, by feature or risk the behaviours tested
@@ -187,7 +189,7 @@ their title follows them:
   Platforms come in one order (host, Deno, Android, iOS, then any other in
   the report), named alike in rows and columns; by behaviour, a column per
   platform has its own note (only host tests are cited as proofs);
-- **Liste**: new failures and recovered tests together, new failures,
+- **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
   (red at least 3, 5 or 7 nights in a row) or the most frequent errors, 3, 5,
   10, 20 or every item; a note says when nothing is left.
@@ -231,7 +233,7 @@ shows:
 
 - KPI tiles above the tabs: pass rate (bar, change since the night before), passed, failed
   (new), skipped, chronic (red 7 nights or more), behaviours verified, High-risk behaviours
-  without a test; the « Chiffre » block (« Chiffres de la nuit ») adds flaky (by default at least 3 pass/fail flips over 14 nights), chronic
+  without a test; the Number block (“Tonight’s numbers”) adds flaky (by default at least 3 pass/fail flips over 14 nights), chronic
   (by default red 7 nights or more), behaviours verified, High-risk behaviours without a
   test against the ceiling of `tool/check-behaviours.ps1`;
 - **Pyramid**: per level and platform, tests, failures, pass rate
@@ -243,18 +245,18 @@ shows:
   night after night. A behaviour's tests are tonight's tests whose file and
   title its proofs cite;
 - **Coverage by feature and level**: per feature, one column per pyramid
-  level (Unitaire, Widget, Intégration, Flow, E2E, Golden) and « Tous
-  niveaux », each cell « n / N » and its share, measured « par comportement »:
+  level (Unit, Widget, Integration, Flow, E2E, Golden) and “All
+  levels”, each cell “n / N” and its share, measured “by behaviour”:
   n behaviours of the feature have at least one test of that level, cited by
   their proofs, that ran tonight (passed or failed; a skipped test does not
   count). Proofs cite `test/…_test.dart` files only: golden stays at 0 until
   they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
-  cannot be cited yet. A « par ligne » measure needs a files → feature table
+  cannot be cited yet. A “by row” measure needs a files → feature table
   first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
-  their last 7 nights (the list adds tests with 2 flips, marked « peut-être
-  instable »; the words « instable » and « peut-être instable » follow the
+  their last 7 nights (the list adds tests with 2 flips, marked “maybe
+  flaky”; the words “flaky” and “maybe flaky” follow the
   fixed recipe, 3 flips or more, whatever threshold the settings pick); the most frequent errors: failure signatures by number of
   tests, with their levels;
 - **Failures**: grouped by message signature (numbers, ids, e-mails, URLs,
