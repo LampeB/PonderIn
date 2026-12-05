@@ -154,9 +154,9 @@ boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
 
 - A9 (mineur) : le libellé de fermeture du sélecteur de langue reste dans la
   langue précédente pour les lecteurs d'écran.
-- En police 1.3, « VOCABULAIRE » passe encore à la ligne dans la barre du bas
-  (le texte n'est volontairement pas réduit) ; un libellé plus court est à
-  décider.
+- Barre du bas : quand un libellé ne tient pas sur une ligne (petit écran,
+  grande police), tous les onglets passent en icônes seules, le nom restant en
+  info-bulle et pour les lecteurs d'écran (décision de Thomas).
 - Bonne réponse tapée en hangul (FR→KO, EN→KO) non testée à la main, faute de
   clavier coréen sur le téléphone ; couverte par le scénario Patrol EN→KO.
 - QCM de grammaire non testés : leçons verrouillées pour un compte neuf.
