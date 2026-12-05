@@ -66,6 +66,11 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
    5 décembre 2026 sur le projet de test, corrigé en recréant les fonctions
    sans `\r`.
 
+   Premier lancement hébergé (5 décembre 2026) : toutes les suites échouaient
+   avant leur premier écran, car l'appel GET de `e2e_patrol_contract` sans
+   `params` lève une ArgumentError dans postgrest avant toute requête. Le
+   helper passe désormais une map vide.
+
    Les chemins historiques 012/015 vérifiés sont ceux de `90a8298`. Une version
    antérieure de 012 sans les politiques SELECT restrictives reste refusée
    dès 013 : diagnostiquer ce schéma avant de poursuivre, sans contourner le
