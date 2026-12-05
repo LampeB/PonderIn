@@ -127,6 +127,11 @@ void main() {
         ('nobody eats', 'eat', 'en'),
         ('안 좋아요', '좋아요', 'ko'),
         ('좋지 않아요', '좋아요', 'ko'),
+        ('좋지않아요', '좋아요', 'ko'),
+        ('no bueno', 'bueno', 'es'),
+        ('non buono', 'buono', 'it'),
+        ('nicht gut', 'gut', 'de'),
+        ('pas beau', 'beau', 'pt'),
         ('못 가요', '가요', 'ko'),
       ]) {
         final r = validate(spoken, [answer], driving: true, langCode: lang);

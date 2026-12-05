@@ -259,9 +259,10 @@ abstract final class AnswerValidator {
   /// ("안녕히가세요", "peut etre", "aujourdhui") but never added
   /// ("잘 못했어요" is not "잘못했어요"). A noun may take a leading article
   /// ("le chat", "l'eau", "leau", "the cat") and an English verb may drop or
-  /// add its infinitive marker ("buy", "to watch"). [category] is the
-  /// concept's category ('nom', 'verbe'…); null (a learner's own word) allows
-  /// articles but not the infinitive marker. No similarity, phonetics, word
+  /// add its infinitive marker ("buy", "to watch"), as may a "to be …"
+  /// phrase of any category. [category] is the concept's category ('nom',
+  /// 'verbe'…); null (a learner's own word) allows articles but not the
+  /// infinitive marker, except before "be". No similarity, phonetics, word
   /// splitting or particle stripping: those accepted "pas beau" for "beau",
   /// "impossible" for "possible" and "사과나무" for "사과". Speech keeps its
   /// own tolerances.
@@ -341,7 +342,8 @@ abstract final class AnswerValidator {
       (category == 'verbe' || typed.startsWith('to be '));
 
   /// The normalised forms a typed answer is compared in: as typed, without a
-  /// leading article (nouns), and without "to" (English verbs).
+  /// leading article (nouns), and without "to" (English verbs and "to be …"
+  /// phrases).
   static Set<String> typedInputs(
     String text,
     String? langCode,
@@ -361,8 +363,8 @@ abstract final class AnswerValidator {
   /// string, its annotation-free form ("café (boisson)" → "café"), each side
   /// of a slash ("riz / repas"), both readings of an attached optional ending
   /// ("enchanté(e)" → "enchanté", "enchantée"), each without a leading
-  /// article for nouns ("l'eau" → "eau"), and for English verbs without
-  /// "to" ("to buy" → "buy").
+  /// article for nouns ("l'eau" → "eau"), and for English verbs and "to be …"
+  /// phrases without "to" ("to buy" → "buy", "to be hungry" → "be hungry").
   static Set<String> typedForms(
     String answer,
     String? langCode, [
@@ -550,9 +552,10 @@ abstract final class AnswerValidator {
 
   /// Negation words of the V1 languages, after [_normalize]: French (the
   /// elided « n' » is stripped, « ne » and « pas » remain), English and
-  /// Korean (안/못 before the verb, 아니 as the word for no, 않- for the long
-  /// form -지 않다). Each language has its own list: « dont » is a French
-  /// relative pronoun, not "don't" without its apostrophe.
+  /// Korean (안/못 before the verb, 아니 as the word for no, 않 for the long
+  /// form -지 않다), and the other studiable languages (es, it, de). Each
+  /// language has its own list: « dont » is a French relative pronoun, not
+  /// "don't" without its apostrophe.
   static const _negations = <String, Set<String>>{
     'fr': {'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien'},
     'en': {
@@ -562,6 +565,9 @@ abstract final class AnswerValidator {
       'hasnt', 'hadnt', 'aint', 'mustnt',
     },
     'ko': {'안', '못', '아니', '아니요', '아뇨'},
+    'es': {'no', 'nunca', 'jamas', 'nada', 'nadie', 'ninguno', 'ninguna'},
+    'it': {'non', 'mai', 'niente', 'nulla', 'nessuno', 'nessuna'},
+    'de': {'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'nie'},
   };
 
   static Set<String> _words(String normalized) => normalized
@@ -572,13 +578,16 @@ abstract final class AnswerValidator {
   static bool _isNegation(String word, String? langCode) {
     bool inLanguage(String lang) => switch (lang) {
       'en' => word.endsWith("n't") || _negations['en']!.contains(word),
-      'ko' => _negations['ko']!.contains(word) || word.startsWith('않'),
-      _ => _negations[lang]?.contains(word) ?? false,
+      // 않 only ever spells the long negation -지 않다, glued or not
+      // (« 좋지않아요 » from dictation).
+      'ko' => _negations['ko']!.contains(word) || word.contains('않'),
+      _ => _negations[lang]!.contains(word),
     };
-    // A learner's own word has no language: any V1 negation counts.
-    return langCode == null
-        ? _negations.keys.any(inLanguage)
-        : inLanguage(langCode);
+    // A learner's own word, or a language without its own list: any known
+    // negation counts.
+    return _negations.containsKey(langCode)
+        ? inLanguage(langCode!)
+        : _negations.keys.any(inLanguage);
   }
 
   static bool _hasNegation(String normalized, String? langCode) =>
@@ -614,13 +623,12 @@ abstract final class AnswerValidator {
       "'",
     );
     if (!french) return normalized;
-    final apostrophes = normalized;
-    final bare = apostrophes.replaceAll(
+    final bare = normalized.replaceAll(
       RegExp(r"\b(?:l|d|j|m|n|s|t|c|qu)'"),
       '',
     );
     // An isolated elision can itself be a study entry. It carries its literal
     // identity; stripping it cannot make every other elision an exact answer.
-    return bare.trim().isEmpty ? apostrophes : bare;
+    return bare.trim().isEmpty ? normalized : bare;
   }
 }
