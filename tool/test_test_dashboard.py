@@ -1,0 +1,208 @@
+"""Tests of tool/test_dashboard.py: catalogue, history, failures and the page."""
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_dashboard as dash  # noqa: E402
+import test_report  # noqa: E402
+
+CATALOGUE = """# Comportements
+
+| ID | Comportement | R | Statut | Preuve |
+|---|---|---|---|---|
+| NOT-01 | before any feature heading | M | ❌ |  |
+
+## 1. Données : mise à jour
+
+| ID | Comportement | R | Statut | Preuve |
+|---|---|---|---|---|
+| UPG-01 | Base ancienne → l'app s'ouvre | E | ✅ | `integration/database_upgrade#an old database opens` |
+| UPG-02 | Réglages gardés | E | ❌ |  |
+| UPG-03 | Listes gardées | M | 🟡 (noms seulement) | `integration/database_upgrade#keeps its lists`<br>`flows/relaunch_flow#a new list` |
+
+## 2. Série
+
+| ID | Comportement | R | Statut | Preuve |
+|---|---|---|---|---|
+| STRK-01 | Série affichée | F | 🐞 (perdue hors ligne) | `flows/relaunch_flow#a 4-day streak` |
+| STRK-02 | Appareil | M | 📵 (recette) |  |
+"""
+
+
+def test(name, file, status='passed', level='unit', platform='host', message=''):
+    return test_report.make_test(level, platform, file, name, status, 10, message)
+
+
+def report(tests):
+    data = test_report.report(test_report.unique_keys(tests), ['flutter'])
+    data['run_url'] = 'https://ci/run/1'
+    data['generated_at'] = '2026-12-05T02:00:00Z'
+    return data
+
+
+class Catalogue(unittest.TestCase):
+    def setUp(self):
+        self.path = Path(tempfile.mkdtemp()) / 'behaviours.md'
+        self.path.write_text(CATALOGUE, encoding='utf-8')
+        self.rows = dash.read_catalogue(self.path)
+
+    def test_rows_features_and_proofs(self):
+        self.assertEqual([r['id'] for r in self.rows], ['NOT-01', 'UPG-01', 'UPG-02', 'UPG-03', 'STRK-01', 'STRK-02'])
+        upg3 = self.rows[3]
+        self.assertEqual((upg3['feature'], upg3['risk'], upg3['status'], upg3['note']),
+                         ('Données : mise à jour', 'M', '🟡', '(noms seulement)'))
+        self.assertEqual(upg3['proofs'], [('integration/database_upgrade', 'keeps its lists'),
+                                          ('flows/relaunch_flow', 'a new list')])
+
+    def test_links_follow_file_and_title_fragment(self):
+        tests = [test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart'),
+                 test('an upgraded database keeps its lists, names', 'test/integration/database_upgrade_test.dart', 'failed'),
+                 test('a new list, its words', 'test/flows/relaunch_flow_test.dart'),
+                 test('a new list, its words', 'test/unit/other_test.dart')]
+        links = dash.link_behaviours(self.rows, tests)
+        self.assertEqual(links['UPG-01'], ['test/integration/database_upgrade_test.dart|an old database opens at the current schema|host'])
+        self.assertEqual(len(links['UPG-03']), 2)
+        self.assertEqual(links['UPG-02'], [])
+        cover = dash.coverage(self.rows, links, {t['key']: t['status'] for t in tests})
+        self.assertEqual((cover['total'], cover['tested'], cover['verified'], cover['high_untested']), (6, 3, 1, 1))
+        feature = cover['features'][1]
+        self.assertEqual((feature['high_untested'], feature['failing']), (['UPG-02'], ['UPG-03']))
+
+    def test_real_catalogue_and_ceiling(self):
+        rows = dash.read_catalogue(dash.CATALOGUE)
+        text = dash.CATALOGUE.read_text(encoding='utf-8')
+        self.assertEqual(len(rows), len(re.findall(r'^\|\s*[A-Z]+-\d+\s*\|', text, re.M)))
+        self.assertNotIn('?', {r['status'] for r in rows})
+        self.assertTrue(all(r['feature'] for r in rows))
+        ceiling = dash.read_ceiling(dash.CHECK_SCRIPT)
+        self.assertIsInstance(ceiling, int)
+        # check-behaviours.ps1 keeps the ceiling equal to the real count.
+        self.assertEqual(ceiling, sum(r['risk'] == 'E' and r['status'] == '❌' for r in rows))
+
+
+class History(unittest.TestCase):
+    cover = {'total': 2, 'tested': 1, 'verified': 1, 'high_untested': 0}
+
+    def test_nights_newest_first_replaced_and_compacted(self):
+        history = dash.empty_history()
+        first = report([test('a', 'f'), test('gone', 'f', 'failed')])
+        history = dash.add_night(history, first, '2026-12-01', self.cover)
+        second = report([test('a', 'f', 'failed'), test('new', 'f', 'skipped')])
+        history = dash.add_night(history, second, '2026-12-02', self.cover)
+        self.assertEqual([n['night'] for n in history['nights']], ['2026-12-02', '2026-12-01'])
+        self.assertEqual(dash.series(history), {'f|a|host': 'FP', 'f|gone|host': '-F', 'f|new|host': 'S-'})
+        again = report([test('a', 'f'), test('new', 'f')])
+        history = dash.add_night(history, again, '2026-12-02', self.cover)
+        self.assertEqual(len(history['nights']), 2)
+        self.assertEqual(dash.series(history)['f|a|host'], 'PP')
+        self.assertEqual(history['nights'][0]['coverage'], self.cover)
+        self.assertEqual(history['nights'][0]['run'], 'https://ci/run/1')
+
+    def test_old_nights_and_their_tests_leave(self):
+        history = dash.empty_history()
+        history = dash.add_night(history, report([test('old', 'f')]), '2025-01-01', self.cover)
+        for day in range(dash.MAX_NIGHTS):
+            night = f'2026-{1 + day // 28:02d}-{1 + day % 28:02d}' if day < 336 else f'2027-01-{day - 335:02d}'
+            history = dash.add_night(history, report([test('a', 'f')]), night, self.cover)
+        self.assertEqual(len(history['nights']), dash.MAX_NIGHTS)
+        self.assertEqual([t['key'] for t in history['tests']], ['f|a|host'])
+
+    def test_unknown_schema_is_refused(self):
+        with self.assertRaises(SystemExit):
+            dash.add_night({'schema': 9, 'tests': [], 'nights': []}, report([]), '2026-12-01', self.cover)
+
+    def test_streak_and_flips(self):
+        self.assertEqual(dash.streak('FFFP'), 3)
+        self.assertEqual(dash.streak('PFF'), 0)
+        self.assertEqual(dash.flips('PFPFSP'), 4)
+        self.assertEqual(dash.flips('P' * 14 + 'FPFPFP'), 0)
+
+
+class Failures(unittest.TestCase):
+    def test_signature_drops_what_changes(self):
+        self.assertEqual(dash.signature('Expected: <2>\n  Actual: <1>'), 'Expected: <<n>>')
+        self.assertEqual(dash.signature('user a.b@x.io failed at /home/runner/work/x.dart:12:3'),
+                         dash.signature('user c@y.com failed at /tmp/y.dart:9'))
+        self.assertEqual(dash.signature('row deadbeefcafe missing'), 'row <id> missing')
+        self.assertEqual(dash.signature(''), '(sans message)')
+
+    def test_rerun_commands(self):
+        self.assertEqual(dash.rerun(test('a "b"', 'test/unit/x_test.dart')),
+                         'flutter test test/unit/x_test.dart --plain-name "a \\"b\\""')
+        self.assertIn('deno test', dash.rerun(test('a', 'supabase/functions/_shared/x_test.ts',
+                                                   level='server', platform='deno')))
+        self.assertEqual(dash.rerun(test('a', 'patrol_test/q_test.dart', level='e2e', platform='android')),
+                         'patrol test --target patrol_test/q_test.dart')
+
+    def test_one_rounding(self):
+        self.assertEqual(dash.show_percent(dash.pass_rate(2, 1)), '66,7 %')
+        self.assertEqual(dash.show_percent(dash.pass_rate(0, 0)), '—')
+        self.assertEqual(dash.show_duration(65000), '65,0 s')
+        self.assertEqual(dash.show_duration(125000), '2 min 05 s')
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        (self.dir / 'behaviours.md').write_text(CATALOGUE, encoding='utf-8')
+
+    def page(self, tests, history=None, night='2026-12-05'):
+        path = self.dir / 'report.json'
+        path.write_text(json.dumps(report(tests)), encoding='utf-8')
+        args = ['page', '--report', str(path), '--night', night, '--catalogue', str(self.dir / 'behaviours.md'),
+                '-o', str(self.dir / 'index.html')]
+        if history:
+            args += ['--history', str(history)]
+        self.assertEqual(dash.main(args), 0)
+        return (self.dir / 'index.html').read_text(encoding='utf-8')
+
+    def test_names_and_messages_are_escaped(self):
+        page = self.page([test('<script>alert(1)</script>', 'test/unit/x_test.dart', 'failed',
+                               message='<img src=x onerror=alert(1)>')])
+        self.assertNotIn('<script>alert', page)
+        self.assertNotIn('<img src=x', page)
+        self.assertIn('&lt;script&gt;', page)
+
+    def test_blocks_and_a_broken_run_banner(self):
+        page = self.page([test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart',
+                               level='data'),
+                          test(test_report.NO_RESULTS, 'supabase/functions', 'failed', 'server', 'deno', 'none')])
+        for text in ('Pyramide', 'Couverture par fonctionnalité', 'Tests instables', 'Échecs · 1', 'Archive · 1',
+                     'Nuit du 5 décembre 2026', 'lancement(s) cassé(s)', 'UPG-02', 'Données <span class="muted">· hôte'):
+            self.assertIn(text, page)
+        self.assertNotIn('<script', page)
+
+    def test_history_drives_new_failures_and_archive(self):
+        history = self.dir / 'history.json'
+        self.page([test('a', 'test/unit/x_test.dart')], history, '2026-12-04')
+        page = self.page([test('a', 'test/unit/x_test.dart', 'failed', message='boom')], history)
+        self.assertIn('1 nouveau(x)', page)
+        self.assertIn('✖ nouveau', page)
+        self.assertIn('Archive · 2', page)
+        self.assertEqual(len(json.loads(history.read_text())['nights']), 2)
+
+    def test_demo_shows_every_block(self):
+        dash.main(['demo', '-o', str(self.dir / 'demo')])
+        data = json.loads((self.dir / 'demo' / 'history.json').read_text())
+        self.assertEqual(len(data['nights']), 30)
+        args = ['page', '--report', str(self.dir / 'demo' / 'report.json'), '--history',
+                str(self.dir / 'demo' / 'history.json'), '--night', '2026-12-05', '-o', str(self.dir / 'demo.html')]
+        self.assertEqual(dash.main(args), 0)
+        page = (self.dir / 'demo.html').read_text(encoding='utf-8')
+        self.assertIn('bascules', page)
+        self.assertIn('rouge depuis', page)
+        self.assertGreater(page.count('<circle'), 30)
+
+    def test_unknown_report_schema_is_refused(self):
+        path = self.dir / 'bad.json'
+        path.write_text(json.dumps({'schema': 7, 'tests': []}), encoding='utf-8')
+        with self.assertRaises(SystemExit):
+            dash.main(['page', '--report', str(path), '-o', str(self.dir / 'x.html')])
+
+
+if __name__ == '__main__':
+    unittest.main()

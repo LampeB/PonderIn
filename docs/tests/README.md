@@ -124,6 +124,46 @@ the message of a failed step.
 numbers repeated keys the same way; its `inputs` list keeps the `sources`,
 run and commit of each input, since they may come from different runs.
 
+### Test dashboard page
+
+[`tool/test_dashboard.py`](../../tool/test_dashboard.py) turns a report into
+one static HTML page, readable without JavaScript (tabs are CSS, charts are
+inline SVG with a tooltip per night), light or dark with the system. Its
+tests are `tool/test_test_dashboard.py`.
+
+```
+python3 tool/test_dashboard.py page --report <report.json> --history <history.json> -o <index.html>
+python3 tool/test_dashboard.py demo -o <folder>   # invented report and 30 nights, for a look
+```
+
+`page` adds the night to the compact history (one line per night, one
+character per test: `P` passed, `F` failed, `S` skipped, `-` absent; the
+level and coverage counts of the night; newest first, 365 nights at most,
+tests no kept night ran are dropped) and writes it back. The page shows:
+
+- tiles: pass rate and its change since the night before, passed, failed
+  (new), skipped, flaky (at least 3 pass/fail flips over 14 nights), chronic
+  (red 7 nights or more), behaviours verified, High-risk behaviours without a
+  test against the ceiling of `tool/check-behaviours.ps1`;
+- **Pyramid**: per level and platform, tests, failures, pass rate
+  (passed / (passed + failed)), total and average time, and the rate over the
+  last 30 nights;
+- **Coverage**: per feature of the [behaviour catalogue](behaviours.md),
+  behaviours, with a test (✅, 🟡, 🐞), verified (✅), High-risk without a test
+  in red, behaviours whose cited tests fail tonight, and the verified share
+  night after night. A behaviour's tests are tonight's tests whose file and
+  title its proofs cite;
+- since the night before (new failures, recovered), flaky tests with their
+  last 7 nights;
+- **Failures**: grouped by message signature (numbers, ids, e-mails and paths
+  removed), with scope, red streak, behaviours, each test's last 7 nights and
+  a command to rerun it;
+- **Behaviours**: every catalogue line with tonight's result of its tests;
+- **Archive**: one row per recorded night.
+
+Test names and messages are escaped. Nothing publishes the page yet (lot 3 of
+the [plan](../plans/2026-12-04-test-dashboard.md)).
+
 ## Verify a change before opening a PR
 
 Pull-request validation (`.github/workflows/pr-validation.yml`, job
