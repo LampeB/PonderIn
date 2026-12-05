@@ -230,8 +230,8 @@ couverture des instructions PL/pgSQL (`plpgsql_check`) : 98,0 % le
 4 décembre, chaque fonction au-dessus du plancher de 90 %. Depuis le lot S2c,
 sur les PR qui touchent le backend et chaque nuit, elle démarre la vraie pile
 Supabase en local et y vérifie les parcours de compte, le bucket audio, les
-7 fonctions Edge et les règles sensibles par l'API REST. Les tests de contrat sont **planifiés, pas livrés** (lot S2d ; les
-planchers par dossier de l'app attendent la décision de Thomas dans le
+7 fonctions Edge et les règles sensibles par l'API REST. Les tests de contrat sont **planifiés, pas livrés** (lot S2d ; pas de
+plancher par dossier de l'app, Thomas garde le seuil global le 5 décembre,
 [plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
 au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventory.md)
@@ -246,7 +246,7 @@ chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
 risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
 ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la
 progression de son ancienne forme, contre la règle de Thomas (défaut
-enregistré, WORD-08). Les écrans hors V1 (connexion au premier
+enregistré, WORD-08, correction au lot V1-08). Les écrans hors V1 (connexion au premier
 lancement, compte, abonnement, IA, lien de partage) restent visibles, et
 la 4e liste créée ouvre l'offre d'abonnement
 (défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage

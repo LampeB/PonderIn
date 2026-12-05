@@ -289,7 +289,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     progression de son ancienne forme, alors que la règle de Thomas la fait
     repartir de zéro ; le test précède la correction, avec l'accord de Thomas
     de poursuivre vers les seuils (5 décembre). La correction touche `lib/`
-    et lui sera présentée ; aucun lot V1 ne la porte encore. Sur un échec
+    et lui sera présentée ; elle est rattachée au lot V1-08 (choix du
+    5 décembre). Sur un échec
     d'écriture, l'écran affiche le message technique brut de l'exception,
     comme IO-09 et IO-10 (V1-10).
 
@@ -324,10 +325,16 @@ réelle.
 
 ## Décisions attendues de Thomas
 
-- **Planchers par dossier de l'app** : la couverture minimale de chaque
-  dossier de `lib/`, que cite [PROJECT_STATUS](../../PROJECT_STATUS.md).
-- **Lot de la correction de WORD-08 et WORD-04** : aucun lot V1 ne porte
-  encore la progression d'un mot modifié ni la normalisation des mots.
+Aucune pour l'instant.
+
+## Décisions de Thomas du 5 décembre
+
+- **Pas de plancher par dossier de l'app** : le seuil reste global, 90 % des
+  lignes de toute l'app, imposé par la CI.
+- **Lot des corrections de WORD-08 et WORD-04** : la progression d'un mot
+  modifié (WORD-08) va au lot V1-08, qui porte la durabilité de la
+  progression ; la normalisation des mots à l'enregistrement (WORD-04) est
+  une suite de V1-09, déjà livré pour la saisie au quiz.
 
 ## Décisions de Thomas du 4 décembre
 
