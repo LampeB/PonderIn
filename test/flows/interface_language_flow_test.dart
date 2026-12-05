@@ -173,11 +173,9 @@ class _FrenchInterface {
 
   final _patterns = <String, RegExp>{};
 
-  /// The settings' DEV section, shown in debug builds only and deliberately
-  /// not translated (settings_screen.dart).
+  /// The settings' DEV section, shown in STT diagnostics builds only and
+  /// deliberately not translated (settings_screen.dart).
   static const _debugOnly = {
-    'Grammaire : tout débloquer',
-    'Ignore les prérequis (test uniquement)',
     'Laboratoire STT',
     'Enregistre des mots pour mesurer la reconnaissance',
   };

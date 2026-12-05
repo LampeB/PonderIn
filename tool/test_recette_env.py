@@ -7,8 +7,9 @@ DEV = {'SUPABASE_URL': 'https://example-ref.supabase.co', 'SUPABASE_ANON_KEY': '
 
 class RecetteEnvTest(unittest.TestCase):
     def test_points_the_build_at_the_relay_and_keeps_other_keys(self):
-        env = recette_env(DEV, ' https://staging.acme.workers.dev/ ')
-        self.assertEqual(env, dict(DEV, SUPABASE_URL='https://staging.acme.workers.dev'))
+        env = recette_env(DEV, ' https://staging.acme.workers.dev/ ', 'abc1234')
+        self.assertEqual(env, dict(DEV, SUPABASE_URL='https://staging.acme.workers.dev',
+                                   TEST_TOOLS='true', GIT_SHA='abc1234'))
         self.assertEqual(DEV['SUPABASE_URL'], 'https://example-ref.supabase.co')
         self.assertEqual(recette_env(DEV, 'https://ponderin-staging.acme.workers.dev')['SUPABASE_URL'],
                          'https://ponderin-staging.acme.workers.dev')

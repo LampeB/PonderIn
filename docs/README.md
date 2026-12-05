@@ -53,6 +53,7 @@ et décrivent les lots à exécuter et les décisions encore ouvertes.
 | Persistance et synchronisation | [synchronization.md](synchronization.md) |
 | Comportements V1 et leurs tests | [behaviours.md](tests/behaviours.md) · [test-scenarios.md](tests/test-scenarios.md) |
 | Validation des pull requests | [pr-validation.md](pr-validation.md) |
+| Écran admin caché des builds de test (debug, recette) | [test-tools.md](test-tools.md) |
 
 ## Règle d'entretien
 

@@ -98,6 +98,15 @@ libres restent génériques pour d'autres langues.
 - Les audios de quiz sont provisionnés à la création/publication puis téléchargés
   en cache local ; un quiz ne génère pas de TTS ElevenLabs à chaque carte.
 
+### Outils de test
+
+- Écran admin caché des builds debug et de recette (lot 1 sur 3) : appui long
+  à deux doigts n'importe où, environnement affiché (serveur, commit, compte)
+  et interrupteur « Grammaire : tout débloquer », déplacé depuis Paramètres et
+  actif aussi en recette. Absent des builds de production, vérifié en CI.
+  Lots suivants : marquer une liste comme connue, puis remise à zéro.
+  Voir [outils de test](docs/test-tools.md).
+
 ### Slice V3 livrée
 
 Le flux visible suivant est implémenté et relié :
