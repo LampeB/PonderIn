@@ -1,12 +1,12 @@
 // The overview of the test dashboard as a board of blocks the reader moves, sizes, renames, adds and
-// removes ("Personnaliser"), and the colour theme of the page. Both are kept in this browser only.
+// removes ("Customise"), and the colour theme of the page. Both are kept in this browser only.
 // Adapted from the dashboard files Thomas provided (board.js, themes.css). Plan:
 // docs/plans/2026-12-05-dashboard-widgets.md and 2026-12-05-dashboard-generic-widgets.md. Inlined in the page by tool/test_dashboard.py; the pure
 // layout functions are tested by tool/test_test_dashboard_board.mjs (node --test).
 (function () {
   "use strict";
 
-  var WIDTHS = { third: "⅓", half: "½", two: "⅔", full: "Pleine" };
+  var WIDTHS = { third: "⅓", half: "½", two: "⅔", full: "Full" };
   var SPAN = { third: 2, half: 3, two: 4, full: 6 };
   var ID = /^b[a-z0-9]{1,12}$/;
 
@@ -313,7 +313,7 @@
   MULTI.forEach(function (t) {
     var tpl = document.getElementById("block-" + t), card = tpl && tpl.content.querySelector("[data-block]");
     if (card) statics[t] = card;
-    // a generic block left out of the default layout still has its name (the « Ajouter » bar)
+    // a generic block left out of the default layout still has its name (the "Add" bar)
     if (card && !names[t]) names[t] = card.dataset.name || t;
   });
   var editing = false;
@@ -338,11 +338,11 @@
     var i = find(id);
     if (i < 0) return;
     var b = layout[i], line = layout.filter(function (x) { return x.row === b.row; });
-    status.textContent = nameOf(b) + " : rangée " + (b.row + 1) + ", colonne " + (starts(line)[id] + 1)
-      + ", largeur " + WIDTHS[b.width];
+    status.textContent = nameOf(b) + ": row " + (b.row + 1) + ", column " + (starts(line)[id] + 1)
+      + ", width " + WIDTHS[b.width];
   }
   function find(id) { return at(layout, id); }
-  function nameOf(b) { return b.title || (b.type === "spacer" ? "Espace vide" : autoName(b)); }
+  function nameOf(b) { return b.title || (b.type === "spacer" ? "Empty space" : autoName(b)); }
   // the title a block shows when the reader gave it none: a generic block's says what its settings show
   function autoName(b) {
     var h = statics[b.type] && statics[b.type].querySelector("h2");
@@ -373,14 +373,14 @@
     var grip = document.createElement("span");
     grip.className = "grip";
     grip.draggable = true;
-    grip.title = "Glisser pour déplacer";
+    grip.title = "Drag to move";
     grip.textContent = "⠿";
     bar.appendChild(grip);
     var input = document.createElement("input");
     input.type = "text";
     input.maxLength = 80;
     input.value = b.title;
-    input.placeholder = b.type === "spacer" ? "Espace vide" : autoName(b);
+    input.placeholder = b.type === "spacer" ? "Empty space" : autoName(b);
     input.setAttribute("data-title", "");
     bar.appendChild(input);
     var widths = document.createElement("span");
@@ -413,12 +413,12 @@
   function name(bar, b) {
     var n = nameOf(b);
     bar.querySelectorAll("input,button,select").forEach(function (el) {
-      var label = el.hasAttribute("data-opt") ? n + " : " + el.getAttribute("data-label")
-        : el.hasAttribute("data-title") ? "Titre de " + n
-        : el.dataset.width ? n + " : largeur " + WIDTHS[el.dataset.width]
-        : el.dataset.nudge ? n + (el.dataset.nudge === "-1" ? " : une colonne à gauche" : " : une colonne à droite")
-        : el.dataset.rowMove ? n + (el.dataset.rowMove === "-1" ? " : rangée au-dessus" : " : rangée en dessous")
-        : "Retirer " + n;
+      var label = el.hasAttribute("data-opt") ? n + ": " + el.getAttribute("data-label")
+        : el.hasAttribute("data-title") ? "Title of " + n
+        : el.dataset.width ? n + ": width " + WIDTHS[el.dataset.width]
+        : el.dataset.nudge ? n + (el.dataset.nudge === "-1" ? ": one column left" : ": one column right")
+        : el.dataset.rowMove ? n + (el.dataset.rowMove === "-1" ? ": row above" : ": row below")
+        : "Remove " + n;
       el.setAttribute("aria-label", label);
       if (el.tagName === "BUTTON") el.title = label;
     });
@@ -495,7 +495,7 @@
     if (b.type === "spacer") {
       var hole = document.createElement("div");
       hole.className = editing ? "spacer-edit" : "spacer-gap";
-      if (editing) hole.textContent = "Espace vide";
+      if (editing) hole.textContent = "Empty space";
       wrap.appendChild(hole);
     } else {
       wrap.appendChild(cardOf(b));
@@ -507,7 +507,7 @@
     el.className = "row-gap";
     el.setAttribute("aria-hidden", "true");  // a drop target only: the keyboard uses ↑ ↓
     el.dataset.gap = r;
-    el.textContent = "Nouvelle rangée";
+    el.textContent = "New row";
     return el;
   }
   // The control to focus again after a render: the same one in the same block, else that block's title
@@ -546,7 +546,7 @@
       if (!all.length) {
         var empty = document.createElement("p");
         empty.className = "muted";
-        empty.textContent = "Tableau vide : « Personnaliser » permet d’ajouter des blocs ou de revenir à la disposition de départ.";
+        empty.textContent = "Empty board: “Customise” adds blocks or brings the default layout back.";
         board.appendChild(empty);
       }
       return;
@@ -556,14 +556,14 @@
     add.className = "addbar";
     var label = document.createElement("span");
     label.className = "muted small";
-    label.textContent = "Ajouter un bloc";
+    label.textContent = "Add a block";
     add.appendChild(label);
     var present = layout.map(function (b) { return b.type; });
     Object.keys(statics).filter(function (t) { return present.indexOf(t) < 0 || MULTI.indexOf(t) >= 0; }).forEach(function (t) {
-      add.appendChild(button({ "data-add": t }, "Ajouter " + names[t], "+ " + names[t]));
+      add.appendChild(button({ "data-add": t }, "Add " + names[t], "+ " + names[t]));
     });
-    add.appendChild(button({ "data-add": "spacer" }, "Ajouter un espace vide", "+ Espace vide"));
-    var reset = button({ "data-reset": "" }, "Revenir à la disposition de départ", "Disposition de départ");
+    add.appendChild(button({ "data-add": "spacer" }, "Add an empty space", "+ Empty space"));
+    var reset = button({ "data-reset": "" }, "Back to the default layout", "Default layout");
     reset.className = "reset";
     add.appendChild(reset);
     board.appendChild(add);
@@ -646,7 +646,7 @@
     line.appendChild(ghost);
   }
   board.addEventListener("dragstart", function (e) {
-    if (!editing) return;  // links and text keep their usual drag outside "Personnaliser"
+    if (!editing) return;  // links and text keep their usual drag outside "Customise"
     var el = e.target.nodeType === 1 ? e.target : e.target.parentElement, w = el && el.closest(".slot");
     if (!w || !el.classList.contains("grip")) { e.preventDefault(); return; }
     dragged = w.dataset.id;
@@ -693,7 +693,7 @@
   if (toggle) {
     toggle.addEventListener("click", function () {
       editing = !editing;
-      toggle.textContent = editing ? "Terminé" : "Personnaliser";
+      toggle.textContent = editing ? "Done" : "Customise";
       var overview = document.getElementById("tab-overview");
       if (editing && overview) overview.checked = true;
       render();

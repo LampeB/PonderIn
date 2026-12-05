@@ -45,31 +45,32 @@ DEMO_NIGHTS = 30          # nights in the demo history
 BAND = 7                  # nights in a test's dot band
 
 LEVEL_NAMES = {
-    'unit': 'Unitaires', 'widget': 'Widgets', 'data': 'Données', 'flow': 'Flow',
-    'e2e': 'E2E', 'golden': 'Golden', 'server': 'Serveur',
+    'unit': 'Unit', 'widget': 'Widget', 'data': 'Data', 'flow': 'Flow',
+    'e2e': 'E2E', 'golden': 'Golden', 'server': 'Server',
 }
-# Kept in step with docs/tests/README.md, « Test report ».
-NOT_MEASURED = ('Pas encore mesurés : la base de données (B3), Supabase local (B4) et l’E2E iOS '
-                '(voir docs/tests/README.md). Golden et contrat (B5) : étages prévus, sans test pour l’instant.')
-PLATFORM_NAMES = {'host': 'hôte', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
+# Kept in step with docs/tests/README.md, “Test report”.
+NOT_MEASURED = ('Not measured yet: the database (B3), local Supabase (B4) and the iOS E2E '
+                '(see docs/tests/README.md). Golden and contract (B5): planned levels, no test yet.')
+PLATFORM_NAMES = {'host': 'host', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
+NO_FEATURE = 'No feature'   # the feature of a behaviour above every `## n.` heading
 STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
 # behaviours.md, "Lire une ligne": the first symbol of the status column.
 STATUSES = {
-    '✅': 'vérifié', '🟡': 'partiel', '🐞': 'défaut connu',
-    '❌': 'non testé', '📵': 'appareil seulement', '⏳': 'pas encore livré',
+    '✅': 'verified', '🟡': 'partial', '🐞': 'known defect',
+    '❌': 'not tested', '📵': 'device only', '⏳': 'not shipped yet',
 }
 TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
-RISKS = {'E': 'élevé', 'M': 'moyen', 'F': 'faible'}
+RISKS = {'E': 'high', 'M': 'medium', 'F': 'low'}
 RISK_ORDER = {k: i for i, k in enumerate(RISKS)}   # E, M, F; an unknown risk comes last
 # The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
-# remove and add them back in the page ("Personnaliser", tool/test_dashboard_board.js).
+# remove and add them back in the page ("Customise", tool/test_dashboard_board.js).
 # A generic block (MULTI) is named by its type here, by its settings in its title (BLOCK_TITLES).
 BLOCKS = {
-    'number': 'Chiffre',
-    'table': 'Tableau',
-    'chart': 'Graphique',
-    'features': 'Couverture par fonctionnalité',
-    'list': 'Liste',
+    'number': 'Number',
+    'table': 'Table',
+    'chart': 'Chart',
+    'features': 'Coverage by feature',
+    'list': 'List',
 }
 # The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns), and
 # for a generic block its settings and its preset: the name the reader saw it under, kept in the list of
@@ -91,67 +92,67 @@ DEFAULT_LAYOUT = [
      'opts': {'source': 'flaky', 'count': '20'}},
 ]
 # Presets of the first boards that left the default layout: the night's numbers now sit in the KPI row above
-# the tabs (plan 2026-12-05-dashboard-example-look.md). A saved board keeps them; a « Chiffre » block adds
+# the tabs (plan 2026-12-05-dashboard-example-look.md). A saved board keeps them; a Number block adds
 # one back. A fixed history.
 RETIRED = ('tiles',)
-# Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
+# Each block's settings (“Customise” → its menus), kept per block in the saved layout. The page holds
 # every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
 # `atleast` those whose data-atleast-<name> is at least the value, `limit` the first n of the elements
 # marked data-item-<name> still shown. test_dashboard_board.js applies them. A data-show-<name> may list
 # several values, separated by spaces: the element shows for each of them. `when` names the values of the
 # block's other settings under which a menu shows (the others leave it without effect).
-LIMITS = [('3', '3'), ('5', '5'), ('10', '10'), ('20', '20'), ('all', 'Tout')]
-PERIODS = [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]
-NUMBERS = [('all', 'Tous les chiffres'), ('rate', 'Taux de réussite'), ('passed', 'Passés'), ('failed', 'Échoués'),
-           ('skipped', 'Ignorés'), ('flaky', 'Instables'), ('chronic', 'Chroniques'),
-           ('verified', 'Comportements vérifiés'), ('high', 'Risque élevé sans test')]
-CHARTS = [('rate', 'Taux de réussite'), ('verified', 'Comportements vérifiés')]
+LIMITS = [('3', '3'), ('5', '5'), ('10', '10'), ('20', '20'), ('all', 'All')]
+PERIODS = [('7', '7 nights'), ('14', '14 nights'), ('30', '30 nights')]
+NUMBERS = [('all', 'Every number'), ('rate', 'Pass rate'), ('passed', 'Passed'), ('failed', 'Failed'),
+           ('skipped', 'Skipped'), ('flaky', 'Flaky'), ('chronic', 'Chronic'),
+           ('verified', 'Behaviours verified'), ('high', 'High risk, no test')]
+CHARTS = [('rate', 'Pass rate'), ('verified', 'Behaviours verified')]
 # The table's rows (key, label, words in its title), columns and measure (when the columns are a dimension).
-TABLE_ROWS = [('feature', 'Fonctionnalité', 'fonctionnalité'), ('risk', 'Risque', 'risque'),
-              ('pair', 'Niveau et plateforme', 'niveau et plateforme'), ('level', 'Niveau', 'niveau'),
-              ('platform', 'Plateforme', 'plateforme')]
-TABLE_COLS = [('measures', 'Mesures'), ('level', 'Niveaux'), ('platform', 'Plateformes')]
-TABLE_MEASURES = [('behaviours', 'Comportements testés'), ('tests', 'Tests'), ('failed', 'Échecs'),
-                  ('rate', 'Taux de réussite'), ('duration', 'Temps total')]
+TABLE_ROWS = [('feature', 'Feature', 'feature'), ('risk', 'Risk', 'risk'),
+              ('pair', 'Level and platform', 'level and platform'), ('level', 'Level', 'level'),
+              ('platform', 'Platform', 'platform')]
+TABLE_COLS = [('measures', 'Measures'), ('level', 'Levels'), ('platform', 'Platforms')]
+TABLE_MEASURES = [('behaviours', 'Behaviours tested'), ('tests', 'Tests'), ('failed', 'Failures'),
+                  ('rate', 'Pass rate'), ('duration', 'Total time')]
 # The list's sources: key, menu label, the card's title, and the note when nothing is left.
-LIST_SOURCES = [('changes', 'Nouveaux échecs et rétablis', 'Depuis la nuit d’avant', 'Rien de nouveau.'),
-                ('new', 'Nouveaux échecs', 'Nouveaux échecs', 'Aucun nouvel échec cette nuit.'),
-                ('recovered', 'Rétablis', 'Tests rétablis', 'Aucun test rétabli cette nuit.'),
-                ('flaky', 'Instables', 'Tests instables', ''),
-                ('chronic', 'Chroniques', 'Échecs chroniques', ''),
-                ('errors', 'Erreurs fréquentes', 'Erreurs les plus fréquentes', 'Aucun échec cette nuit.')]
-CHRONIC_VALUES = [('3', '≥ 3 nuits'), ('5', '≥ 5 nuits'), ('7', '≥ 7 nuits')]
+LIST_SOURCES = [('changes', 'New failures and recovered', 'Since the night before', 'Nothing new.'),
+                ('new', 'New failures', 'New failures', 'No new failure tonight.'),
+                ('recovered', 'Recovered', 'Recovered tests', 'No test recovered tonight.'),
+                ('flaky', 'Flaky', 'Flaky tests', ''),
+                ('chronic', 'Chronic', 'Chronic failures', ''),
+                ('errors', 'Frequent errors', 'Most frequent errors', 'No failure tonight.')]
+CHRONIC_VALUES = [('3', '≥ 3 nights'), ('5', '≥ 5 nights'), ('7', '≥ 7 nights')]
 # The chart's filter: every test, a level or a platform (the rate only).
-FILTERS = ([('all', 'Tous les tests')] + [(k, f'Niveau : {v}') for k, v in LEVEL_NAMES.items()]
-           + [(k, f'Plateforme : {v}') for k, v in PLATFORM_NAMES.items()])
+FILTERS = ([('all', 'Every test')] + [(k, f'Level: {v}') for k, v in LEVEL_NAMES.items()]
+           + [(k, f'Platform: {v}') for k, v in PLATFORM_NAMES.items()])
 OPTIONS = {
     'number': {
-        'metric': {'label': 'Chiffre', 'kind': 'show', 'default': 'all', 'values': NUMBERS},
-        'flips': {'label': 'Instables', 'kind': 'show', 'default': '3', 'when': {'metric': ['all', 'flaky']},
-                  'values': [('2', '≥ 2 bascules'), ('3', '≥ 3 bascules'), ('4', '≥ 4 bascules')]},
-        'chronic': {'label': 'Chroniques', 'kind': 'show', 'default': str(CHRONIC_NIGHTS),
+        'metric': {'label': 'Number', 'kind': 'show', 'default': 'all', 'values': NUMBERS},
+        'flips': {'label': 'Flaky', 'kind': 'show', 'default': '3', 'when': {'metric': ['all', 'flaky']},
+                  'values': [('2', '≥ 2 flips'), ('3', '≥ 3 flips'), ('4', '≥ 4 flips')]},
+        'chronic': {'label': 'Chronic', 'kind': 'show', 'default': str(CHRONIC_NIGHTS),
                     'when': {'metric': ['all', 'chronic']},
                     'values': CHRONIC_VALUES},
     },
     'chart': {
-        'metric': {'label': 'Indicateur', 'kind': 'show', 'default': 'rate', 'values': CHARTS},
-        'filter': {'label': 'Filtre', 'kind': 'show', 'default': 'all', 'values': FILTERS,
+        'metric': {'label': 'Measure', 'kind': 'show', 'default': 'rate', 'values': CHARTS},
+        'filter': {'label': 'Filter', 'kind': 'show', 'default': 'all', 'values': FILTERS,
                    'when': {'metric': ['rate']}},
-        'period': {'label': 'Période', 'kind': 'show', 'default': '30', 'values': PERIODS},
+        'period': {'label': 'Period', 'kind': 'show', 'default': '30', 'values': PERIODS},
     },
     'table': {
-        'rows': {'label': 'Lignes', 'kind': 'show', 'default': 'feature', 'values': [(k, v) for k, v, _ in TABLE_ROWS]},
-        'cols': {'label': 'Colonnes', 'kind': 'show', 'default': 'level', 'values': TABLE_COLS},
-        'measure': {'label': 'Mesure', 'kind': 'show', 'default': 'behaviours', 'values': TABLE_MEASURES,
+        'rows': {'label': 'Rows', 'kind': 'show', 'default': 'feature', 'values': [(k, v) for k, v, _ in TABLE_ROWS]},
+        'cols': {'label': 'Columns', 'kind': 'show', 'default': 'level', 'values': TABLE_COLS},
+        'measure': {'label': 'Measure', 'kind': 'show', 'default': 'behaviours', 'values': TABLE_MEASURES,
                     'when': {'cols': ['level', 'platform']}},
     },
     'list': {
-        'source': {'label': 'Liste', 'kind': 'show', 'default': 'changes', 'values': [(k, v) for k, v, _, _ in LIST_SOURCES]},
-        'flips': {'label': 'Bascules', 'kind': 'atleast', 'default': '2', 'when': {'source': ['flaky']},
+        'source': {'label': 'List', 'kind': 'show', 'default': 'changes', 'values': [(k, v) for k, v, _, _ in LIST_SOURCES]},
+        'flips': {'label': 'Flips', 'kind': 'atleast', 'default': '2', 'when': {'source': ['flaky']},
                   'values': [('2', '≥ 2'), ('3', '≥ 3'), ('4', '≥ 4')]},
-        'nights': {'label': 'Rouges depuis', 'kind': 'atleast', 'default': str(CHRONIC_NIGHTS),
+        'nights': {'label': 'Red for', 'kind': 'atleast', 'default': str(CHRONIC_NIGHTS),
                    'when': {'source': ['chronic']}, 'values': CHRONIC_VALUES},
-        'count': {'label': 'Nombre', 'kind': 'limit', 'default': '10', 'values': LIMITS},
+        'count': {'label': 'Count', 'kind': 'limit', 'default': '10', 'values': LIMITS},
     },
 }
 # The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
@@ -175,44 +176,43 @@ RENAMED = {
 }
 # The title of a generic block, by the value of its settings (a title's spans show as the settings say).
 BLOCK_TITLES = {
-    'number': {'metric': [('all', 'Chiffres de la nuit')] + NUMBERS[1:]},
-    'chart': {'metric': [('rate', 'Taux de réussite, nuit après nuit'),
-                         ('verified', 'Comportements vérifiés, nuit après nuit')]},
+    'number': {'metric': [('all', 'Tonight’s numbers')] + NUMBERS[1:]},
+    'chart': {'metric': [('rate', 'Pass rate, night after night'),
+                         ('verified', 'Behaviours verified, night after night')]},
     'list': {'source': [(k, title) for k, _, title, _ in LIST_SOURCES]},
 }
 # The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
 # behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
 # (patrol_test/) cannot be cited yet.
-MATRIX_LEVELS = (('unit', 'Unitaire'), ('widget', 'Widget'), ('data', 'Intégration'), ('flow', 'Flow'),
+MATRIX_LEVELS = (('unit', 'Unit'), ('widget', 'Widget'), ('data', 'Integration'), ('flow', 'Flow'),
                  ('e2e', 'E2E'), ('golden', 'Golden'))
 # The words of the table's title by its measure, and its notes.
-TABLE_TITLES = [('behaviours', 'Couverture'), ('tests', 'Tests'), ('failed', 'Échecs'), ('rate', 'Taux de réussite'),
-                ('duration', 'Temps des tests')]
-PYRAMID_NOTE = ('Temps total : somme des temps des tests (les fichiers tournent en parallèle, la durée du job est '
-                'plus courte). Taux : passés / (passés + échoués). ' + html.escape(NOT_MEASURED, quote=True))
-TESTED_NOTE = ('Comportements testés : n / N = comportements de la ligne dont au moins un test, cité par leurs '
-               'preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué). '
-               'Sans comportement : tests qu’aucune preuve ne cite.')
-PROVEN_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
-               'cité par les preuves de <code>docs/tests/behaviours.md</code> ; le total le compte une fois. '
-               'Sans comportement : tests qu’aucune preuve ne cite.')
-PROVEN_ROWS_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
-                    'cité par les preuves de <code>docs/tests/behaviours.md</code> : les lignes ne s’additionnent pas. '
-                    'Sans comportement : tests qu’aucune preuve ne cite.')
-BY_TEST_NOTE = ('Lignes par niveau ou plateforme : N = tous les comportements du catalogue ; n = ceux dont un test de '
-                'cette ligne et de cette colonne a tourné cette nuit.')
-BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de ce niveau, cité par '
-                   'leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué ; '
-                   'un test ignoré ne compte pas). Un comportement compte dans chaque niveau qui le teste. Golden reste '
-                   'à 0 tant que les preuves ne citent pas de test de <code>test/golden/</code>. E2E reste à 0 : les '
-                   'preuves ne citent que des tests de <code>test/</code>, et l’E2E vit dans <code>patrol_test/</code>. '
-                   'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). Une mesure « par '
-                   'ligne » viendra quand une table fichiers → fonctionnalité existera.')
-PLATFORM_BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de cette '
-                            'plateforme, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette '
-                            'nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
-                            'plateforme qui le teste. Les preuves ne citent que des tests de <code>test/</code>, qui '
-                            'tournent sur l’hôte : les autres plateformes restent à 0.')
+TABLE_TITLES = [('behaviours', 'Coverage'), ('tests', 'Tests'), ('failed', 'Failures'), ('rate', 'Pass rate'),
+                ('duration', 'Test time')]
+PYRAMID_NOTE = ('Total time: the sum of the tests’ times (files run in parallel, so the job is shorter). '
+                'Rate: passed / (passed + failed). ' + html.escape(NOT_MEASURED, quote=True))
+TESTED_NOTE = ('Behaviours tested: n / N = behaviours of the row with at least one test, cited by their proofs in '
+               '<code>docs/tests/behaviours.md</code>, that ran tonight (passed or failed). '
+               'No behaviour: tests no proof cites.')
+PROVEN_NOTE = ('A test counts in the row of each feature (or risk) it proves a behaviour of, as cited by the proofs '
+               'of <code>docs/tests/behaviours.md</code>; the total counts it once. No behaviour: tests no proof cites.')
+PROVEN_ROWS_NOTE = ('A test counts in the row of each feature (or risk) it proves a behaviour of, as cited by the '
+                    'proofs of <code>docs/tests/behaviours.md</code>: the rows do not add up. '
+                    'No behaviour: tests no proof cites.')
+BY_TEST_NOTE = ('Rows by level or platform: N = every behaviour of the catalogue; n = the behaviours with a test of '
+                'this row and column that ran tonight.')
+BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this level, cited by their '
+                   'proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or failed; a skipped test '
+                   'does not count). A behaviour counts in every level that tests it. Golden stays at 0 until the '
+                   'proofs cite a test of <code>test/golden/</code>. E2E stays at 0: the proofs only cite tests of '
+                   '<code>test/</code>, and the E2E lives in <code>patrol_test/</code>. Integration = the pyramid’s '
+                   '“Data” level (<code>test/integration/</code>). A line-coverage measure will come once a '
+                   'files → feature table exists.')
+PLATFORM_BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this platform, '
+                            'cited by their proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or '
+                            'failed; a skipped test does not count). A behaviour counts in every platform that tests '
+                            'it. The proofs only cite tests of <code>test/</code>, which run on the host: the other '
+                            'platforms stay at 0.')
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
 # The look of the dashboard Thomas provided, verbatim: its stylesheet (dashboard.css) and its named themes
 # (themes.css, without the secret themes). The page's own CSS (CSS below) comes after them.
@@ -222,13 +222,13 @@ THEME_KEY = 'ponderin-tests:theme'   # the same key as in test_dashboard_board.j
 # Colour themes, from the dashboard Thomas provided (themes.css): id, label, light or dark, and the colours
 # ground, surface, ink, muted, hair, accent, pass, fail, warn, idle.
 PALETTES = [
-    ('solarized-light', 'Solarized clair', 'light',
+    ('solarized-light', 'Solarized Light', 'light',
      '#eee8d5 #fdf6e3 #073642 #586e75 #e2dabf #268bd2 #6f8a00 #dc322f #b58900 #93a1a1'),
-    ('solarized-dark', 'Solarized sombre', 'dark',
+    ('solarized-dark', 'Solarized Dark', 'dark',
      '#002b36 #073642 #eee8d5 #93a1a1 #1a4b56 #268bd2 #859900 #dc322f #b58900 #839496'),
-    ('github-light', 'GitHub clair', 'light',
+    ('github-light', 'GitHub Light', 'light',
      '#f6f8fa #ffffff #1f2328 #59636e #d1d9e0 #0969da #1a7f37 #d1242f #9a6700 #818b98'),
-    ('github-dark', 'GitHub sombre', 'dark',
+    ('github-dark', 'GitHub Dark', 'dark',
      '#010409 #0d1117 #e6edf3 #9198a1 #30363d #4493f8 #3fb950 #f85149 #d29922 #9198a1'),
     ('monokai', 'Monokai', 'dark',
      '#1e1f1c #272822 #f8f8f2 #a59f85 #3e3d32 #66d9ef #a6e22e #f92672 #e6db74 #75715e'),
@@ -240,26 +240,26 @@ PALETTES = [
      '#1d2021 #282828 #ebdbb2 #a89984 #3c3836 #83a598 #b8bb26 #fb4934 #fabd2f #928374'),
     ('one-dark', 'One Dark', 'dark',
      '#21252b #282c34 #dcdfe4 #9da5b4 #3a3f4b #61afef #98c379 #e06c75 #e5c07b #7f848e'),
-    ('high-contrast', 'Contraste élevé', 'dark',
+    ('high-contrast', 'High contrast', 'dark',
      '#000000 #0b0b0b #ffffff #d6d6d6 #6f6f6f #38e1ff #3dff6e #ff5c5c #ffe14d #c0c0c0'),
 ]
 # The base colours of dashboard.css: light (the default) and dark (also the default when the system is
 # dark), with the background of risky rows they keep (its --fail-soft).
 BASE_PALETTES = [
-    ('light', 'Clair', 'light', '#eef1f6 #ffffff #1b2436 #5c6678 #e0e5ee #2b5c8a #2e9e6b #d8434f #db8b17 #8a94a6',
+    ('light', 'Light', 'light', '#eef1f6 #ffffff #1b2436 #5c6678 #e0e5ee #2b5c8a #2e9e6b #d8434f #db8b17 #8a94a6',
      {'risk': '#fdecec'}),
-    ('dark', 'Sombre', 'dark', '#10151d #18202b #e5eaf2 #9aa5b6 #2a3442 #6fa3d6 #4cc28b #f06a73 #eca73f #8a94a6',
+    ('dark', 'Dark', 'dark', '#10151d #18202b #e5eaf2 #9aa5b6 #2a3442 #6fa3d6 #4cc28b #f06a73 #eca73f #8a94a6',
      {'risk': '#3b1d22'}),
 ]
 TEXT_CONTRAST = 4.5       # WCAG AA for body text: every text ink against the backgrounds it sits on
-THEMES = [('', 'Système')] + [(i, label) for i, label, *_ in BASE_PALETTES + PALETTES]
+THEMES = [('', 'System')] + [(i, label) for i, label, *_ in BASE_PALETTES + PALETTES]
 THEME_BASES = {i: scheme for i, _, scheme, *_ in PALETTES}   # a named theme's base, light or dark
-# The « Affichage » menu's groups of themes, as in the example.
-THEME_GROUPS = [('Par défaut', [('', 'Système')] + [(i, label) for i, label, *_ in BASE_PALETTES]),
-                ('Clairs', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'light']),
-                ('Sombres', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'dark'])]
-MONTHS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
-          'août', 'septembre', 'octobre', 'novembre', 'décembre')
+# The “Display” menu's groups of themes, as in the example.
+THEME_GROUPS = [('Default', [('', 'System')] + [(i, label) for i, label, *_ in BASE_PALETTES]),
+                ('Light', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'light']),
+                ('Dark', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'dark'])]
+MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July',
+          'August', 'September', 'October', 'November', 'December')
 
 
 # ---------------------------------------------------------------- numbers
@@ -270,7 +270,7 @@ def percent(part: int, whole: int) -> float | None:
 
 
 def show_percent(value: float | None) -> str:
-    return '—' if value is None else f'{value:.1f}'.replace('.', ',') + ' %'
+    return '—' if value is None else f'{value:.1f}%'
 
 
 def show_duration(ms: int) -> str:
@@ -278,7 +278,7 @@ def show_duration(ms: int) -> str:
         return f'{ms} ms'
     seconds = ms / 1000
     if seconds < 120:
-        return f'{seconds:.1f} s'.replace('.', ',')
+        return f'{seconds:.1f} s'
     return f'{int(seconds // 60)} min {int(seconds % 60):02d} s'
 
 
@@ -296,7 +296,7 @@ def pass_rate(passed: int, failed: int) -> float | None:
 
 def read_catalogue(path: Path) -> list[dict]:
     """Every behaviour row, with its feature (the `## n. Title` above it)."""
-    feature = 'Sans fonctionnalité'
+    feature = NO_FEATURE
     rows: list[dict] = []
     for line in path.read_text(encoding='utf-8').splitlines():
         heading = re.match(r'^##\s+\d+\.\s+(.*)$', line)
@@ -448,13 +448,13 @@ def flips(chars: str, window: int = FLAKY_WINDOW) -> int:
 
 def scrub(text: str) -> str:
     """Remove what must not reach a public page: e-mails, URLs, tokens."""
-    text = re.sub(r'\beyJ[\w-]+\.[\w-]+\.[\w-]+', '<jeton>', text or '')
-    text = re.sub(r'\bsb_(secret|publishable)_[\w-]+', '<jeton>', text)
-    text = re.sub(r'\bBearer\s+\S+', 'Bearer <jeton>', text, flags=re.I)
+    text = re.sub(r'\beyJ[\w-]+\.[\w-]+\.[\w-]+', '<token>', text or '')
+    text = re.sub(r'\bsb_(secret|publishable)_[\w-]+', '<token>', text)
+    text = re.sub(r'\bBearer\s+\S+', 'Bearer <token>', text, flags=re.I)
     text = re.sub(r'\b[a-z][a-z0-9+.-]*://[^\s\'"<>]+', '<url>', text, flags=re.I)
     text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', text)
     # A Supabase project host without a scheme (its reference is a secret).
-    return re.sub(r'\b[\w-]+\.supabase\.(co|in|com)\b', '<hôte>', text, flags=re.I)
+    return re.sub(r'\b[\w-]+\.supabase\.(co|in|com)\b', '<host>', text, flags=re.I)
 
 
 def shown_message(test: dict) -> str:
@@ -470,9 +470,9 @@ def shown_message(test: dict) -> str:
 
 def signature(message: str) -> str:
     """Recipe §5: drop what changes from run to run before grouping."""
-    first = (message or '').strip().splitlines()[0] if (message or '').strip() else '(sans message)'
+    first = (message or '').strip().splitlines()[0] if (message or '').strip() else '(no message)'
     text = scrub(first)
-    text = re.sub(r'(/[\w.-]+)+(:\d+)*', '<chemin>', text)
+    text = re.sub(r'(/[\w.-]+)+(:\d+)*', '<path>', text)
     text = re.sub(r'\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b', '<id>', text)
     # A hex id holds at least one letter a-f; plain numbers become <n> whatever their length.
     text = re.sub(r'\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{8,}\b', '<id>', text)
@@ -519,12 +519,17 @@ def esc(value) -> str:
     return html.escape(str(value), quote=True)
 
 
+def catalogue_text(text: str) -> str:
+    """A name or text of the behaviour catalogue, which is in French on an English page (WCAG 3.1.2)."""
+    return esc(text) if text == NO_FEATURE else f'<span lang="fr">{esc(text)}</span>'
+
+
 def svg_line(points: list[tuple[str, float | None]], width: int, height: int,
              label: str, compact_mode: bool = False) -> str:
     """A single-series line, oldest night on the left; <title> on each point."""
     values = [(n, v) for n, v in points if v is not None]
     if len(values) < 2:
-        return f'<p class="muted">{esc(label)} : pas encore assez de nuits.</p>'
+        return f'<p class="muted">{esc(label)}: not enough nights yet.</p>'
     pad_l, pad_r, pad_t, pad_b = (2, 2, 4, 4) if compact_mode else (40, 12, 12, 26)
     lowest = min(v for _, v in values)
     # The scale starts at the round ten under the lowest value, never above 90.
@@ -545,7 +550,7 @@ def svg_line(points: list[tuple[str, float | None]], width: int, height: int,
     if not compact_mode:
         for tick in (low, (low + high) / 2, high):
             parts.append(f'<line class="grid" x1="{pad_l}" x2="{width - pad_r}" y1="{y(tick):.1f}" y2="{y(tick):.1f}"/>')
-            parts.append(f'<text class="tick" x="{pad_l - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{tick:.0f} %</text>')
+            parts.append(f'<text class="tick" x="{pad_l - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{tick:.0f}%</text>')
         first, last = points[0][0], points[-1][0]
         parts.append(f'<text class="tick" x="{pad_l}" y="{height - 6}">{esc(first[5:])}</text>')
         parts.append(f'<text class="tick" x="{width - pad_r}" y="{height - 6}" text-anchor="end">{esc(last[5:])}</text>')
@@ -562,21 +567,21 @@ def svg_line(points: list[tuple[str, float | None]], width: int, height: int,
         if value is not None and (not compact_mode or i == len(points) - 1):
             radius = 2.5 if compact_mode else 4
             parts.append(f'<circle class="dot" cx="{x(i):.1f}" cy="{y(value):.1f}" r="{radius}">'
-                         f'<title>{esc(night)} : {esc(show_percent(value))}</title></circle>')
+                         f'<title>{esc(night)}: {esc(show_percent(value))}</title></circle>')
     parts.append('</svg>')
     return ''.join(parts)
 
 
 def band(chars: str) -> str:
     """The last nights of a test as dots, oldest on the left."""
-    names = {'P': ('ok', 'passé'), 'F': ('ko', 'échoué'), 'S': ('skip', 'ignoré'),
+    names = {'P': ('ok', 'passed'), 'F': ('ko', 'failed'), 'S': ('skip', 'skipped'),
              '-': ('none', 'absent')}
     dots, words = [], []
     for char in reversed(chars[:BAND].ljust(BAND, '-')):
         css, word = names.get(char, names['-'])
         dots.append(f'<span class="pip {css}" title="{word}"></span>')
         words.append(word)
-    summary = f'{BAND} dernières nuits, de la plus ancienne : {", ".join(words)}'
+    summary = f'Last {BAND} nights, oldest first: {", ".join(words)}'
     return f'<span class="band" role="img" aria-label="{summary}">{"".join(dots)}</span>'
 
 
@@ -625,8 +630,8 @@ def decide(block: str, entries: list[dict], opts: dict[str, str] | None = None) 
     return hidden, empty
 
 
-# A platform's name on its own (a header): « Hôte », not « hôte »; the others as in PLATFORM_NAMES (« iOS »).
-PLATFORM_HEADERS = {**PLATFORM_NAMES, 'host': 'Hôte'}
+# A platform's name on its own (a header): “Host”, not “host”; the others as in PLATFORM_NAMES (“iOS”).
+PLATFORM_HEADERS = {**PLATFORM_NAMES, 'host': 'Host'}
 
 
 def platform_label(key: str) -> str:
@@ -818,9 +823,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     if rate is not None and previous_rate is not None:
         diff = round(rate - previous_rate, 1)
         arrow = '▲' if diff > 0 else '▼' if diff < 0 else '±'
-        delta = f'{arrow} {abs(diff):.1f} pt vs nuit d’avant'.replace('.', ',')
+        delta = f'{arrow} {abs(diff):.1f} pt vs the night before'
         delta_css = 'good' if diff > 0 else 'bad' if diff < 0 else 'flat'
-        short_delta = f'{arrow}{abs(diff):.1f} pt'.replace('.', ',')
+        short_delta = f'{arrow}{abs(diff):.1f} pt'
     failing = [t for t in tests if t['status'] == 'failed']
     # New: not failed the night before (passed, skipped, absent or never seen).
     new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] != 'F']
@@ -836,9 +841,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     out: list[str] = []
     w = out.append
-    w('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+    w('<!doctype html><html lang="en"><head><meta charset="utf-8">'
       '<meta name="viewport" content="width=device-width,initial-scale=1">'
-      f'<title>Tests PonderIn · {esc(long_date(night))}</title><style>{stylesheet()}</style>'
+      f'<title>PonderIn tests · {esc(long_date(night))}</title><style>{stylesheet()}</style>'
       # The saved theme, before the page paints, as the example sets it: light or dark on data-theme, a named
       # theme on data-palette over its base (test_dashboard_board.js keeps the picker in step).
       f'<script>try{{var p=JSON.parse(localStorage.getItem({json.dumps(THEME_KEY)})),'
@@ -848,16 +853,16 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     run = report.get('run_url')
     commit = report.get('commit', '')[:7]
     built = report.get('generated_at', '')[:16].replace('T', ' ')
-    w('<header class="head"><div><p class="eyebrow">Santé des tests · nuit · PonderIn</p><h1>PonderIn</h1></div>'
-      f'<div class="meta"><div>Nuit du <b>{esc(long_date(night))}</b></div>'
-      + (f'<div>Lancement : <a href="{esc(run)}"><b>CI de la nuit</b></a></div>' if is_ci_url(run) else '')
+    w('<header class="head"><div><p class="eyebrow">Nightly test health · PonderIn</p><h1>PonderIn</h1></div>'
+      f'<div class="meta"><div>Night of <b>{esc(long_date(night))}</b></div>'
+      + (f'<div>Run: <a href="{esc(run)}"><b>nightly CI</b></a></div>' if is_ci_url(run) else '')
       + (f'<div>Commit <b><code>{esc(commit)}</code></b></div>' if commit else '')
-      + (f'<div>Généré <b>{esc(built)} UTC</b></div>' if built else '')
+      + (f'<div>Built <b>{esc(built)} UTC</b></div>' if built else '')
       # Shown by the script: without JavaScript the page keeps the system's colours and the default layout.
       + '<div id="controls" class="controls" hidden>'
-      '<button type="button" id="board-edit" class="ctl-link">Personnaliser</button>'
-      '<details class="settings"><summary>Affichage</summary><div class="settings-panel">'
-      '<label for="theme-pick"><span class="lbl2">Thème</span></label><select id="theme-pick">'
+      '<button type="button" id="board-edit" class="ctl-link">Customise</button>'
+      '<details class="settings"><summary>Display</summary><div class="settings-panel">'
+      '<label for="theme-pick"><span class="lbl2">Theme</span></label><select id="theme-pick">'
       + ''.join(f'<optgroup label="{esc(group)}">'
                 + ''.join(f'<option value="{esc(t)}"' + (f' data-base="{THEME_BASES[t]}"' if t in THEME_BASES else '')
                           + f'>{esc(label)}</option>' for t, label in themes) + '</optgroup>'
@@ -865,8 +870,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       + '</select></div></details></div></div></header>')
     missing = [t for t in tests if is_broken(t)]
     if missing:
-        w(f'<p class="banner">⚠ {len(missing)} lancement(s) cassé(s) ou incomplet(s) cette nuit : '
-          'les chiffres de ces niveaux sont partiels. Voir l’onglet Échecs.</p>')
+        w(f'<p class="banner">⚠ {len(missing)} broken or incomplete run(s) tonight: '
+          'the numbers of these levels are partial. See the Failures tab.</p>')
 
     blocks: dict[str, list[str]] = {}
 
@@ -896,22 +901,22 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         def one(metric: str, html: str, **more: str) -> str:
             return part('number', 'div class="tile-slot"', {'metric': 'all ' + metric, **more}, opts, full, html)
         out = [title('number', opts, full), '<div class="tiles">',
-               one('rate', tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css)),
-               one('passed', tile('Passés', str(passed), f'{len(recovered)} rétabli(s)')),
-               one('failed', tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else '')),
-               one('skipped', tile('Ignorés', str(skipped),
-                                   esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))]
+               one('rate', tile('Pass rate', esc(show_percent(rate)), esc(delta), rate_css)),
+               one('passed', tile('Passed', str(passed), f'{len(recovered)} recovered')),
+               one('failed', tile('Failed', str(failed), f'{len(new_failures)} new', 'bad' if failed else '')),
+               one('skipped', tile('Skipped', str(skipped),
+                                   esc(show_percent(percent(skipped, len(tests)))) + ' of the tests'))]
         for value, _ in OPTIONS['number']['flips']['values']:
-            out.append(one('flaky', tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
-                                         f'≥ {value} bascules sur {FLAKY_WINDOW} nuits'), flips=value))
+            out.append(one('flaky', tile('Flaky', str(sum(1 for n, _ in flaky if n >= int(value))),
+                                         f'≥ {value} flips over {FLAKY_WINDOW} nights'), flips=value))
         for value, _ in OPTIONS['number']['chronic']['values']:
             red = sum(1 for n, _ in chronic if n >= int(value))
-            out.append(one('chronic', tile('Chroniques', str(red), f'rouges ≥ {value} nuits',
+            out.append(one('chronic', tile('Chronic', str(red), f'red ≥ {value} nights',
                                            'bad' if red else ''), chronic=value))
-        out.append(one('verified', tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
+        out.append(one('verified', tile('Behaviours verified', f'{cover["verified"]}/{cover["total"]}',
                                         esc(show_percent(verified)))))
-        out.append(one('high', tile('Risque élevé sans test', str(cover['high_untested']),
-                                    f'plafond CI : {ceiling}' if ceiling is not None else '',
+        out.append(one('high', tile('High risk, no test', str(cover['high_untested']),
+                                    f'CI ceiling: {ceiling}' if ceiling is not None else '',
                                     'bad' if cover['high_untested'] else 'good')))
         out.append('</div></section>')
         return ''.join(out)
@@ -928,14 +933,14 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         for which, name in OPTIONS['chart']['filter']['values']:
             charts.append(({'metric': 'rate', 'filter': which, 'period': value}, svg_line(
                 [(n['night'], filtered_rate(n, which)) for n in shown_nights], 560, 200,
-                f'taux de réussite par nuit, {name[0].lower() + name[1:]}, {label}')))
+                f'pass rate per night, {name[0].lower() + name[1:]}, {label}')))
         charts.append(({'metric': 'verified', 'period': value}, svg_line(
             [(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
-             for n in shown_nights if n.get('coverage')], 560, 200, f'comportements vérifiés par nuit, {label}')))
+             for n in shown_nights if n.get('coverage')], 560, 200, f'behaviours verified per night, {label}')))
 
     def chart_card(opts: dict[str, str], full: bool) -> str:
         suffix = ''.join(part('chart', 'span', {'metric': 'rate', 'filter': which}, opts, full,
-                              ' · ' + esc(name.split(' : ')[1]))
+                              ' · ' + esc(name.split(': ')[1]))
                          for which, name in OPTIONS['chart']['filter']['values'] if which != 'all')
         return (title('chart', opts, full, suffix)
                 + ''.join(part('chart', 'div', values, opts, full, svg) for values, svg in charts) + '</section>')
@@ -965,12 +970,12 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         if dim == 'platform':   # in the order of the columns by platform
             return [(k, esc(platform_label(k))) for k in platform_order(platforms, False)]
         if dim == 'feature':
-            out = [(f['name'], esc(f['name'])) for f in cover['features']]
+            out = [(f['name'], catalogue_text(f['name'])) for f in cover['features']]
         else:
             risks = sorted(dict.fromkeys(r['risk'] for r in rows), key=lambda k: RISK_ORDER.get(k, len(RISK_ORDER)))
-            out = [(k, esc(f'Risque {RISKS.get(k, k)}')) for k in risks]
+            out = [(k, esc(f'{RISKS[k].capitalize() if k in RISKS else k} risk')) for k in risks]
         if unproven and any(row_keys(t, dim) == [None] for t in tests):
-            out.append((None, 'Sans comportement'))
+            out.append((None, 'No behaviour'))
         return out
 
     by_key = {t['key']: t for t in tests}
@@ -1010,26 +1015,26 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     def table_title(r: str, c: str, m: str) -> str:
         if c == 'measures':
-            return 'Pyramide' if r == 'pair' else f'Mesures par {row_words[r][1]}'
-        column = 'niveau' if c == 'level' else 'plateforme'
+            return 'Pyramid' if r == 'pair' else f'Measures by {row_words[r][1]}'
+        column = 'level' if c == 'level' else 'platform'
         if r == c:
-            return f'{dict(TABLE_TITLES)[m]} par {column}'
+            return f'{dict(TABLE_TITLES)[m]} by {column}'
         if r == 'pair':
-            return f'{dict(TABLE_TITLES)[m]} par niveau et plateforme, puis par {column}'
-        return f'{dict(TABLE_TITLES)[m]} par {row_words[r][1]} et {column}'
+            return f'{dict(TABLE_TITLES)[m]} by level and platform, then by {column}'
+        return f'{dict(TABLE_TITLES)[m]} by {row_words[r][1]} and {column}'
 
     def dimension_table(r: str, c: str, m: str) -> str:
         """Rows × levels or platforms, each cell measure `m`, a column for all of them and a total row."""
         if c == 'level':
-            # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Intégration = Données); else every level,
+            # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Integration = Data); else every level,
             # named as in the rows and the Pyramid
             columns = (list(MATRIX_LEVELS) if m == 'behaviours'
                        else [(k, LEVEL_NAMES.get(k, k)) for k in test_report.LEVELS])
-            every = 'Tous niveaux'
+            every = 'All levels'
         else:
-            columns, every = [(k, platform_label(k)) for k in platform_order(platforms, True)], 'Toutes plateformes'
+            columns, every = [(k, platform_label(k)) for k in platform_order(platforms, True)], 'All platforms'
         keys = [k for k, _ in columns]
-        sub = '<br><span class="muted small">par comportement</span>' if m == 'behaviours' else ''
+        sub = '<br><span class="muted small">by behaviour</span>' if m == 'behaviours' else ''
         out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, c, m))}">'
                f'<table class="matrix"><thead><tr><th>{esc(row_words[r][0])}</th>'
                + ''.join(f'<th class="num">{esc(label)}{sub}</th>' for _, label in columns)
@@ -1059,13 +1064,13 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         """Rows × tests, failures, rate, total and average time: the pyramid's table, by any rows; by level
         or platform the rate night after night, by feature or risk the behaviours tested tonight."""
         by_tests = r in ('pair', 'level', 'platform')
-        heads = (['Tests', 'Échoués', 'Taux', 'Temps total', 'Temps moyen'] if by_tests
-                 else ['Comportements testés', 'Tests', 'Échoués', 'Taux', 'Temps total', 'Temps moyen'])
+        heads = (['Tests', 'Failed', 'Rate', 'Total time', 'Average time'] if by_tests
+                 else ['Behaviours tested', 'Tests', 'Failed', 'Rate', 'Total time', 'Average time'])
         out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, "measures", ""))}">'
                '<table><thead><tr>'
-               f'<th>{esc("Niveau" if r == "pair" else row_words[r][0])}</th>'
+               f'<th>{esc("Level" if r == "pair" else row_words[r][0])}</th>'
                + ''.join(f'<th class="num">{h}</th>' for h in heads)
-               + ('<th>Évolution du taux</th>' if by_tests else '') + '</tr></thead><tbody>']
+               + ('<th>Rate over time</th>' if by_tests else '') + '</tr></thead><tbody>']
         listed_rows = row_list(r, True)
         for key, label in listed_rows:
             if by_tests:
@@ -1078,7 +1083,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                                                          sum(int(l['failed']) for l in night_same))
                                    if night_same else None))
                 name = key[0] if r == 'pair' else key
-                spark = f'<td class="spark">{svg_line(points, 160, 28, f"taux {name}", True)}</td>'
+                spark = f'<td class="spark">{svg_line(points, 160, 28, f"rate {name}", True)}</td>'
                 first = ''
             else:
                 chosen = [t for t in tests if key in row_keys(t, r)]
@@ -1095,7 +1100,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                        f'<td class="num">{esc(show_duration(average))}</td>{spark}</tr>')
         if not listed_rows:
             out.append(f'<tr><td colspan="{len(heads) + 2 - (not by_tests)}" class="muted">'
-                       'Aucun test dans ce rapport.</td></tr>')
+                       'No test in this report.</td></tr>')
         out.append('</tbody></table></div>')
         return ''.join(out)
 
@@ -1132,21 +1137,21 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     w = block('features')
     w('<div class="scroll"><table><thead><tr>'
-      '<th>Fonctionnalité</th><th class="num">Comportements</th><th class="num">Avec test</th>'
-      '<th class="num">Vérifiés</th><th class="num">Taux vérifié</th><th>Risque élevé sans test</th>'
-      '<th>En échec cette nuit</th></tr></thead><tbody>')
+      '<th>Feature</th><th class="num">Behaviours</th><th class="num">With a test</th>'
+      '<th class="num">Verified</th><th class="num">Verified rate</th><th>High risk, no test</th>'
+      '<th>Failing tonight</th></tr></thead><tbody>')
     for feature in cover['features']:
         high = ', '.join(feature['high_untested'])
         fail = ', '.join(feature['failing'])
-        w(f'<tr><td>{esc(feature["name"])}</td><td class="num">{feature["total"]}</td>'
+        w(f'<tr><td>{catalogue_text(feature["name"])}</td><td class="num">{feature["total"]}</td>'
           f'<td class="num">{feature["tested"]}</td><td class="num">{feature["verified"]}</td>'
           f'<td class="num">{esc(show_percent(percent(feature["verified"], feature["total"])))}</td>'
           f'<td>{flag("⛔", high)}</td><td>{flag("✖", fail)}</td></tr>')
     w(f'<tr class="total"><td>Total</td><td class="num">{cover["total"]}</td><td class="num">{cover["tested"]}</td>'
       f'<td class="num">{cover["verified"]}</td><td class="num">{esc(show_percent(verified))}</td>'
-      f'<td>{cover["high_untested"]}{f" (plafond CI {ceiling})" if ceiling is not None else ""}</td><td></td></tr>')
-    w('</tbody></table></div><p class="muted small">D’après <code>docs/tests/behaviours.md</code> : « avec test » = ✅, 🟡 ou 🐞 ; '
-      '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
+      f'<td>{cover["high_untested"]}{f" (CI ceiling {ceiling})" if ceiling is not None else ""}</td><td></td></tr>')
+    w('</tbody></table></div><p class="muted small">From <code>docs/tests/behaviours.md</code>: “with a test” = ✅, 🟡 '
+      'or 🐞; “verified” = ✅. The ceiling is that of <code>tool/check-behaviours.ps1</code>.</p></section>')
 
     # The lists: each source's items, in order (HTML, and the `atleast` settings they count for). The
     # failure signatures are also the groups of the Failures tab, in the same order.
@@ -1159,11 +1164,11 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         return f'{esc(t["name"])} <span class="muted">{esc(t["file"])}</span>'
     sources = {
         # the new failures and recovered tests once, each shown for its own source and for both together
-        'changes new': [(f'<span class="flag">✖ nouveau</span> {named(t)}', {}) for t in new_failures],
-        'changes recovered': [(f'<span class="ok-text">✔ rétabli</span> {named(t)}', {}) for t in recovered],
-        'flaky': [(f'{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
-                   f'{"instable" if count >= 3 else "peut-être instable"}</span>', {'flips': count}) for count, t in flaky],
-        'chronic': [(f'{band(chars.get(t["key"], ""))} {named(t)} <span class="muted">· rouge depuis {n} nuits</span>',
+        'changes new': [(f'<span class="flag">✖ new</span> {named(t)}', {}) for t in new_failures],
+        'changes recovered': [(f'<span class="ok-text">✔ recovered</span> {named(t)}', {}) for t in recovered],
+        'flaky': [(f'{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} flips · '
+                   f'{"flaky" if count >= 3 else "maybe flaky"}</span>', {'flips': count}) for count, t in flaky],
+        'chronic': [(f'{band(chars.get(t["key"], ""))} {named(t)} <span class="muted">· red for {n} nights</span>',
                      {'nights': n}) for n, t in chronic],
         'errors': [(f'<strong>×{len(members)}</strong> <span class="sig">{esc(sig)}</span> <span class="muted">· '
                     + esc(', '.join(sorted({LEVEL_NAMES.get(t['level'], t['level']) for t in members}))) + '</span>', {})
@@ -1171,9 +1176,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     }
     # the note when the settings leave nothing: by source, and by threshold where the source has one
     notes = [({'source': k}, text) for k, _, _, text in LIST_SOURCES if text]
-    notes += [({'source': 'flaky', 'flips': v}, f'Aucun test n’a basculé au moins {v} fois sur les {FLAKY_WINDOW} '
-               'dernières nuits.') for v, _ in OPTIONS['list']['flips']['values']]
-    notes += [({'source': 'chronic', 'nights': v}, f'Aucun test n’est rouge depuis au moins {v} nuits.')
+    notes += [({'source': 'flaky', 'flips': v}, f'No test flipped at least {v} times over the last {FLAKY_WINDOW} '
+               'nights.') for v, _ in OPTIONS['list']['flips']['values']]
+    notes += [({'source': 'chronic', 'nights': v}, f'No test has been red for at least {v} nights.')
               for v, _ in CHRONIC_VALUES]
 
     def list_card(opts: dict[str, str], full: bool) -> str:
@@ -1200,26 +1205,26 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     shown_rate = rate if rate is not None else 0
     red = sum(1 for n, _ in chronic if n >= CHRONIC_NIGHTS)
     w('<section class="kpis" id="kpis">'
-      + kpi('ratio', 'Taux de réussite', esc(show_percent(rate)),
+      + kpi('ratio', 'Pass rate', esc(show_percent(rate)),
             f'{passed} / {passed + failed}'
-            + (f' <span class="delta {delta_css}" title="vs nuit d’avant">{esc(short_delta)}</span>'
+            + (f' <span class="delta {delta_css}" title="vs the night before">{esc(short_delta)}</span>'
                if delta else ''),
             {'good': 'pass', 'warn': 'warn', 'bad': 'fail'}.get(rate_css, 'idle'),
             f'<div class="ratiobar"><span class="{rate_css}" style="width:{shown_rate:g}%"></span></div>')
-      + kpi('passed', 'Passés', str(passed), f'{len(recovered)} rétabli(s)', 'pass')
-      + kpi('failed', 'Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'fail' if failed else 'idle')
-      + kpi('skipped', 'Ignorés', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' des tests')
-      + kpi('chronic', 'Chroniques', str(red), f'rouges ≥ {CHRONIC_NIGHTS} nuits d’affilée',
+      + kpi('passed', 'Passed', str(passed), f'{len(recovered)} recovered', 'pass')
+      + kpi('failed', 'Failed', str(failed), f'{len(new_failures)} new', 'fail' if failed else 'idle')
+      + kpi('skipped', 'Skipped', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' of the tests')
+      + kpi('chronic', 'Chronic', str(red), f'red {CHRONIC_NIGHTS}+ nights in a row',
             'crit' if red else 'idle')
-      + kpi('verified', 'Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
-            esc(show_percent(verified)) + ' du catalogue', 'pass' if cover['verified'] else 'idle')
-      + kpi('high', 'Risque élevé sans test', str(cover['high_untested']),
-            f'plafond CI : {ceiling}' if ceiling is not None else '', 'fail' if cover['high_untested'] else 'pass')
+      + kpi('verified', 'Behaviours verified', f'{cover["verified"]}/{cover["total"]}',
+            esc(show_percent(verified)) + ' of the catalogue', 'pass' if cover['verified'] else 'idle')
+      + kpi('high', 'High risk, no test', str(cover['high_untested']),
+            f'CI ceiling: {ceiling}' if ceiling is not None else '', 'fail' if cover['high_untested'] else 'pass')
       + '</section>')
 
     first_tab = ' class="first"'
-    tabs = [('overview', 'Vue d’ensemble', ''), ('failures', 'Échecs', str(failed)),
-            ('behaviours', 'Comportements', ''), ('archive', 'Archive', str(len(nights)))]
+    tabs = [('overview', 'Overview', ''), ('failures', 'Failures', str(failed)),
+            ('behaviours', 'Behaviours', ''), ('archive', 'Archive', str(len(nights)))]
     w('<div class="tabwrap">'
       + ''.join(f'<input type="radio" name="tab" id="tab-{k}"{" checked" if i == 0 else ""}>'
                 for i, (k, _, _) in enumerate(tabs))
@@ -1227,7 +1232,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       + ''.join(f'<label for="tab-{k}"{first_tab if i == 0 else ""}>{esc(label)}'
                 + (f' <span class="cnt">· {cnt}</span>' if cnt else '') + '</label>'
                 for i, (k, label, cnt) in enumerate(tabs))
-      + (f'<a class="ext" href="{esc(run)}">Lancement CI ↗</a>' if is_ci_url(run) else '')
+      + (f'<a class="ext" href="{esc(run)}">CI run ↗</a>' if is_ci_url(run) else '')
       + '</nav>')
 
     w('<div class="tabpanel" id="panel-overview">')
@@ -1237,32 +1242,32 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     # ---- failures, grouped by signature
     w('<div class="tabpanel" id="panel-failures">')
     if not top:
-        w('<p class="muted">Aucun échec cette nuit.</p>')
+        w('<p class="muted">No failure tonight.</p>')
     for sig, members in top:   # the groups of the errors block
         scope = sorted({f'{LEVEL_NAMES.get(t["level"], t["level"])} · {PLATFORM_NAMES.get(t["platform"], t["platform"])}' for t in members})
         since = max(streak(chars.get(t['key'], 'F')) for t in members)
         ids = sorted({i for t in members for i in behaviours_of.get(t['key'], [])})
         w(f'<details class="failure"><summary><span class="count">×{len(members)}</span> '
           f'<span class="sig">{esc(sig)}</span><span class="muted"> · {esc(", ".join(scope))}'
-          f' · rouge depuis {since} nuit(s)' + (f' · comportements {esc(", ".join(ids))}' if ids else '')
+          f' · red for {since} night{"s" if since != 1 else ""}' + (f' · behaviours {esc(", ".join(ids))}' if ids else '')
           + '</span></summary>')
         shown = shown_message(members[0])
         if shown:
             w(f'<pre>{esc(shown)}</pre>')
         elif members[0].get('level') == 'e2e':
-            where = ', '.join(ci_link(url, 'lancement E2E') for url in e2e_runs) or 'le lancement E2E de la nuit'
-            w(f'<p class="muted small">Message E2E non publié : voir les rapports de {where} '
-              '(gardés 7 jours).</p>')
+            where = ', '.join(ci_link(url, 'E2E run') for url in e2e_runs) or 'tonight’s E2E run'
+            w(f'<p class="muted small">E2E message not published: see the reports of {where} '
+              '(kept 7 days).</p>')
         w('<ul class="list">')
         for t in members:
             tags = []
             if t['key'] in new_keys:
-                tags.append('nouveau')
+                tags.append('new')
             if flips(chars.get(t['key'], '')) >= 3:
-                tags.append('instable')
+                tags.append('flaky')
             n = streak(chars.get(t['key'], 'F'))
             if n > 1:
-                tags.append(f'{n} nuits')
+                tags.append(f'{n} nights')
             w(f'<li id="{anchor(t["key"])}">{band(chars.get(t["key"], "F"))} <strong>{esc(t["name"])}</strong> '
               f'<span class="muted">{esc(t["file"])}{" · " + esc(", ".join(tags)) if tags else ""}</span>'
               f'<code class="cmd">{esc(rerun(t))}</code></li>')
@@ -1270,34 +1275,34 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</div>')
 
     # ---- behaviours
-    w('<div class="tabpanel" id="panel-behaviours"><p class="muted small">Chaque comportement du catalogue, '
-      'son risque, son statut, et le résultat de cette nuit des tests que ses preuves citent.</p>')
+    w('<div class="tabpanel" id="panel-behaviours"><p class="muted small">Every behaviour of the catalogue, '
+      'its risk, its status, and tonight’s result of the tests its proofs cite.</p>')
     for feature in cover['features']:
-        w(f'<details><summary><strong>{esc(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} vérifiés'
-          + (f' · <span class="bad-text">{len(feature["high_untested"])} à risque élevé sans test</span>' if feature['high_untested'] else '')
-          + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Comportement</th><th>Risque</th>'
-          '<th>Statut</th><th>Tests liés cette nuit</th></tr></thead><tbody>')
+        w(f'<details><summary><strong>{catalogue_text(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} verified'
+          + (f' · <span class="bad-text">{len(feature["high_untested"])} high risk, no test</span>' if feature['high_untested'] else '')
+          + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Behaviour</th><th>Risk</th>'
+          '<th>Status</th><th>Linked tests tonight</th></tr></thead><tbody>')
         for row in feature['rows']:
             linked = links.get(row['id'], [])
             states = [results.get(k) for k in linked]
             if not linked:
                 tonight = '<span class="muted">—</span>'
             elif 'failed' in states:
-                tonight = f'<span class="flag">✖ {states.count("failed")} échoué(s) / {len(linked)}</span>'
+                tonight = f'<span class="flag">✖ {states.count("failed")} failed / {len(linked)}</span>'
             else:
                 tonight = f'<span class="ok-text">✔ {len(linked)}</span>'
             risky = row['risk'] == 'E' and row['status'] == '❌'
             row_class = ' class="risk"' if risky else ''
             w(f'<tr{row_class}><td><code>{esc(row["id"])}</code></td>'
-              f'<td>{esc(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
-              f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "inconnu"))}</td><td>{tonight}</td></tr>')
+              f'<td>{catalogue_text(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
+              f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "unknown"))}</td><td>{tonight}</td></tr>')
         w('</tbody></table></div></details>')
     w('</div>')
 
     # ---- archive
-    w('<div class="tabpanel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Nuit</th>'
-      '<th class="num">Taux</th><th class="num">Passés</th><th class="num">Échoués</th>'
-      '<th class="num">Ignorés</th><th class="num">Vérifiés</th><th>Lancement</th></tr></thead><tbody>')
+    w('<div class="tabpanel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Night</th>'
+      '<th class="num">Rate</th><th class="num">Passed</th><th class="num">Failed</th>'
+      '<th class="num">Skipped</th><th class="num">Verified</th><th>Run</th></tr></thead><tbody>')
     for n in nights:
         p, f, s = night_totals(n)
         c = n.get('coverage') or {}
@@ -1306,8 +1311,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
           f'<td class="num">{esc(c.get("verified", "—"))}/{esc(c.get("total", "—"))}</td>'
           f'<td>{ci_link(n.get("run"), "CI")}</td></tr>')
     w('</tbody></table></div></div></div>')
-    w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
-      'plans : <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
+    w('<footer class="muted small">Built by <code>tool/test_dashboard.py</code> · '
+      'plans: <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
       '<code>docs/plans/2026-12-05-dashboard-widgets.md</code>, '
       '<code>docs/plans/2026-12-05-dashboard-generic-widgets.md</code>, '
       '<code>docs/plans/2026-12-05-dashboard-example-look.md</code></footer></div></body></html>')
@@ -1414,11 +1419,11 @@ def demo(folder: Path) -> None:
     for level, file in files.items():
         for i in range(12 if level in ('unit', 'widget') else 5):
             tests.append({'level': level, 'platform': platform.get(level, 'host'), 'file': file,
-                          'name': f'démo {level} {i + 1}'})
+                          'name': f'demo {level} {i + 1}'})
     for file, fragment in proofs:   # some tests prove catalogue behaviours
         level = test_report.flutter_level(f'test/{file}_test.dart')
         tests.append({'level': level, 'platform': 'host', 'file': f'test/{file}_test.dart',
-                      'name': f'{fragment} (démo)'})
+                      'name': f'{fragment} (demo)'})
     errors = ['Expected: <2>\n  Actual: <1>', 'TimeoutException after 0:00:30.000000',
               'Null check operator used on a null value']
     history = empty_history()
