@@ -158,8 +158,8 @@ boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
 - Barre du bas : quand un libellé ne tient pas sur une ligne (petit écran,
   grande police), tous les onglets passent en icônes seules, le nom restant en
   info-bulle et pour les lecteurs d'écran (décision de Thomas).
-- Bonne réponse tapée en hangul (FR→KO, EN→KO) non testée à la main, faute de
-  clavier coréen sur le téléphone ; couverte par le scénario Patrol EN→KO.
+- Bonne réponse tapée en hangul testée à la main après ajout du clavier
+  coréen : FR→KO 7/10 avec 3 erreurs volontaires, EN→KO 5/5.
 - QCM de grammaire testés sur téléphone (5 leçons, build debug avec
   déverrouillage dev) : verdicts, explications, FR→KO et EN→KO, clair et
   sombre corrects. A10 : le verdict faux doublait le point final d'une
@@ -320,7 +320,13 @@ redirections avec clés ou corps privés.
 Les **tests Edge (108 au lot S1) et sept bundles gelés**, 46 tests Python du dépôt, dix
 tests Python E2E et le test Node de refus des redirections passent localement.
 Les workflows et les politiques de chemins/documentation sont vérifiés.
-Aucun projet hébergé n'est activé ; le cluster jetable est arrêté.
+Le projet de test hébergé est activé depuis le 5 décembre 2026 : migrations
+jusqu'à 029, contrat `study-catalog-v5`, 40 comptes de scénario et
+`PATROL_E2E_ACTIVATION` posée. La première suite complète sur `main`
+([run 47540331468](https://github.com/LampeB/PonderIn/actions/runs/47540331468))
+a ses 10 groupes verts, après une relance de deux jobs en échec
+d'infrastructure (Maven 429, plantage de l'émulateur au démarrage). Le
+cluster jetable est arrêté.
 
 Les comportements actuellement livrés et leurs preuves sont regroupés par
 contrat, plutôt que par ancien passage de validation :
