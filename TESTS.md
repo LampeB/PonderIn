@@ -22,7 +22,8 @@ measured, how every change is reviewed and where the results are published.
 
 ## At a glance
 
-Test counts from the nightly run of 5 December 2026, catalogue figures from
+Test counts from the nightly run of 5 December 2026 (commit `a823375`),
+catalogue figures from
 `main` on the same day. The dashboard shows the last published night, so it
 can lag `main` by a day.
 
@@ -66,8 +67,10 @@ are targets; CI enforces one floor, 90 % of all app lines, since the
 [decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)
 dropped per-folder app floors; the behaviour catalogue below is the main
 measure of the app. On the backend side, CI enforces the server-unit,
-Edge-function and PL/pgSQL floors and 95 % per critical file; the other
-backend targets are not enforced yet.
+Edge-function and PL/pgSQL floors, 95 % per critical backend file, and the
+lists already complete: 7/7 Edge functions, the access matrix, the replay of
+every migration and a test for every called SQL function. Details of what is
+enforced and what is still a target are in writing-tests §1.1.
 Details: [writing tests §1](docs/tests/writing-tests.md#1-the-test-pyramids).
 
 ## 2. Tests measured by behaviour
@@ -107,7 +110,9 @@ resolved conversations, no force-push.
   ([`tool/check-deno-coverage.py`](tool/check-deno-coverage.py)).
 - SQL tests with a 90 % floor on PL/pgSQL statements
   ([`tool/check-sql-coverage.py`](tool/check-sql-coverage.py)).
-- Android and iOS simulator builds, dependency review, secret scan (gitleaks).
+- Android and iOS simulator builds, dependency review, secret scan (gitleaks),
+  workflow security checks, and a license boundary check for the Whisper
+  engine. The full list is in the workflow file.
 - A repository policy check: no build output or private configuration
   committed, and documentation updated with code
   ([`tool/check-pr-policy.ps1`](tool/check-pr-policy.ps1)).
