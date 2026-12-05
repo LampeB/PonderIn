@@ -320,8 +320,9 @@
   // the labels of a block's controls, which carry its name (set again after a rename)
   function name(bar, b) {
     var n = nameOf(b);
-    bar.querySelectorAll("input,button").forEach(function (el) {
-      var label = el.hasAttribute("data-title") ? "Titre de " + n
+    bar.querySelectorAll("input,button,select").forEach(function (el) {
+      var label = el.hasAttribute("data-opt") ? n + " : " + el.getAttribute("data-label")
+        : el.hasAttribute("data-title") ? "Titre de " + n
         : el.dataset.width ? n + " : largeur " + WIDTHS[el.dataset.width]
         : el.dataset.nudge ? n + (el.dataset.nudge === "-1" ? " : une colonne à gauche" : " : une colonne à droite")
         : el.dataset.rowMove ? n + (el.dataset.rowMove === "-1" ? " : rangée au-dessus" : " : rangée en dessous")
@@ -360,6 +361,7 @@
       var label = document.createElement("label"), select = document.createElement("select");
       label.textContent = spec[name].label + " ";
       select.setAttribute("data-opt", name);
+      select.setAttribute("data-label", spec[name].label);
       spec[name].values.forEach(function (v) {
         var o = document.createElement("option");
         o.value = v[0];
@@ -370,6 +372,7 @@
       label.appendChild(select);
       row.appendChild(label);
     });
+    name(row, b);
     return row;
   }
   function blockEl(b, start, room) {
@@ -511,6 +514,7 @@
     var h = slot.querySelector("[data-block] h2");
     if (h) h.textContent = b.title || names[b.type];
     name(slot.querySelector(".bbar"), b);
+    if (slot.querySelector(".bopts")) name(slot.querySelector(".bopts"), b);
   });
 
   // ---------- drag and drop: beside a block, in a row's free space, or on a strip between rows ----------

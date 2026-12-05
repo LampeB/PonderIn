@@ -694,7 +694,6 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] != 'F']
     new_keys = {t['key'] for t in new_failures}
     recovered = [t for t in tests if t['status'] == 'passed' and chars.get(t['key'], '')[1:2] == 'F']
-    chronic = [t for t in failing if streak(chars.get(t['key'], 'F')) >= CHRONIC_NIGHTS]
     flaky = sorted(((flips(chars.get(t['key'], '')), t) for t in tests
                     if flips(chars.get(t['key'], '')) >= 2), key=lambda p: (-p[0], p[1]['key']))
     rate_css = '' if rate is None else 'good' if rate >= 99 else 'warn' if rate >= 95 else 'bad'
@@ -839,7 +838,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     groups: dict[str, list[dict]] = {}
     for t in failing:
         groups.setdefault(signature(t.get('message', '')), []).append(t)
-    top = sorted(groups.items(), key=lambda g: (-len(g[1]), g[0]))
+    top = sorted(groups.items(), key=lambda g: (-len(g[1]), g[0]))   # also the order of the Failures tab
     attrs = listed('errors', [(sig, None) for sig, _ in top])
     w('<ul class="list">' + ''.join(
         f'<li{a}><strong>×{len(members)}</strong> <span class="sig">{esc(sig)}</span> <span class="muted">· '
@@ -849,7 +848,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</section>')
 
     w = block('flaky')
-    shown_flaky = flaky[:50]
+    shown_flaky = flaky   # every one: the settings pick what shows
     attrs = listed('flaky', [(t['key'], count) for count, t in shown_flaky])
     w('<ul class="list">' + ''.join(
         f'<li{a}>{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
@@ -871,13 +870,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</div>')
 
     # ---- failures, grouped by signature
-    groups: dict[str, list[dict]] = {}
-    for t in failing:
-        groups.setdefault(signature(t.get('message', '')), []).append(t)
     w('<div class="panel" id="panel-failures">')
-    if not groups:
+    if not top:
         w('<p class="muted">Aucun échec cette nuit.</p>')
-    for sig, members in sorted(groups.items(), key=lambda g: (-len(g[1]), g[0])):
+    for sig, members in top:   # the groups of the errors block
         scope = sorted({f'{LEVEL_NAMES.get(t["level"], t["level"])} · {PLATFORM_NAMES.get(t["platform"], t["platform"])}' for t in members})
         since = max(streak(chars.get(t['key'], 'F')) for t in members)
         ids = sorted({i for t in members for i in behaviours_of.get(t['key'], [])})

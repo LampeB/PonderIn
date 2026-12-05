@@ -57,4 +57,5 @@ C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : péri
    bloc « Erreurs les plus fréquentes » (signatures d'échec, comme l'onglet
    Échecs) avec le nombre d'erreurs affichées. La page porte toutes les
    variantes et montre celle par défaut, donc elle reste lisible sans
-   JavaScript.
+   JavaScript. Le bloc « Pyramide » garde sa répartition fixe (niveau et
+   plateforme) et ses 30 nuits : c'est le tableau de référence de la page.
