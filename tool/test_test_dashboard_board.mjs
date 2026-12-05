@@ -370,6 +370,47 @@ test("the pyramid and the matrix become tables, keep their settings and do not c
   assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bx", "bmatrix"]);
 });
 
+// the presets of the list, as in RENAMED and DEFAULT_LAYOUT (tool/test_dashboard.py, checked by its tests)
+const LIST_RENAMED = {
+  changes: { type: "list", opts: { source: "changes" }, defaults: { count: "all" } },
+  errors: { type: "list", opts: { source: "errors" }, defaults: { count: "5" } },
+  flaky: { type: "list", opts: { source: "flaky" }, defaults: { count: "20" } },
+};
+const LIST_DEFAULTS = [
+  { id: "bchanges", type: "list", preset: "changes", width: "half", row: 0, opts: { source: "changes", count: "all" } },
+  { id: "berrors", type: "list", preset: "errors", width: "half", row: 0, opts: { source: "errors", count: "5" } },
+  { id: "bflaky", type: "list", preset: "flaky", width: "full", row: 1, opts: { source: "flaky", count: "20" } },
+];
+const LIST_OPTIONS = { list: {
+  source: { kind: "show", default: "changes", values: [["changes", ""], ["new", ""], ["flaky", ""], ["errors", ""]] },
+  flips: { kind: "atleast", default: "2", values: [["2", ""], ["3", ""]], when: { source: ["flaky"] } },
+  count: { kind: "limit", default: "10", values: [["5", ""], ["10", ""], ["20", ""], ["all", ""]] } } };
+
+test("the three lists become lists that keep the old defaults and the reader's settings", () => {
+  const saved = [{ id: "bc", type: "changes", width: "half", row: 0 },
+    { id: "be", type: "errors", width: "half", row: 0, opts: { count: "10" } },
+    { id: "bf", type: "flaky", width: "full", row: 1, title: "Mes instables", opts: { flips: "3" } }];
+  const layout = board.load(saved, LIST_DEFAULTS, { list: 1 }, LIST_OPTIONS, LIST_RENAMED, ["list"]);
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.title, b.opts]), [
+    ["bc", "list", "", { source: "changes", count: "all" }],    // the old default count, not the list's
+    ["be", "list", "", { count: "10", source: "errors" }],      // the reader's count wins over the old default
+    ["bf", "list", "Mes instables", { flips: "3", source: "flaky", count: "20" }]]);
+  // a count the list does not have gives the old default too
+  const odd = board.load([{ id: "be", type: "errors", width: "half", row: 0, opts: { count: "7" } }], LIST_DEFAULTS,
+    { list: 1 }, LIST_OPTIONS, LIST_RENAMED, ["list"]);
+  assert.deepEqual(odd[0].opts, { count: "5", source: "errors" });
+  // the seen list of lot 1 holds the old names, which are the presets: nothing joins
+  const visit = board.upgrade(saved, layout, ["changes", "errors", "flaky"], [], LIST_DEFAULTS, { list: 1 }, ["list"],
+    LIST_OPTIONS);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bc", "be", "bf"]);
+  assert.equal(visit.changed, false);
+  // a reader who removed the errors list does not get it back: the old name counts as seen
+  const noErrors = [saved[0], saved[2]];
+  const loaded = board.load(noErrors, LIST_DEFAULTS, { list: 1 }, LIST_OPTIONS, LIST_RENAMED, ["list"]);
+  assert.deepEqual(board.upgrade(noErrors, loaded, ["changes", "errors", "flaky"], [], LIST_DEFAULTS, { list: 1 },
+    ["list"], LIST_OPTIONS).layout.map((b) => b.id), ["bc", "bf"]);
+});
+
 test("a menu shows only where its block's other settings give it an effect", () => {
   const spec = { metric: { default: "rate" }, filter: { default: "all", when: { metric: ["rate"] } } };
   assert.equal(board.relevant(spec, "filter", {}), true);

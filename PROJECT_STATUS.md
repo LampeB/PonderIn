@@ -212,7 +212,9 @@ avec ses réglages (indicateur, seuils, période, filtre par niveau ou
 plateforme) ; les tuiles et les deux courbes en sont des préréglages. Lot 2
 (Tableau) livré : widget « Tableau » (lignes, colonnes et mesure au choix),
 dont la Pyramide et la couverture par fonctionnalité et niveau sont des
-préréglages. Lot 3 (Liste) à venir.
+préréglages. Lot 3 (Liste) livré : widget « Liste » (source, nombre et seuil
+au choix), dont « Depuis la nuit d'avant », les erreurs les plus fréquentes et
+les tests instables sont des préréglages.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
