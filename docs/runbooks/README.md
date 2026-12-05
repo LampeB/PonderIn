@@ -7,6 +7,7 @@ Elles ne contiennent jamais de secrets.
 | --- | --- |
 | [Documentation et commits](documentation-et-commits.md) | Installer le garde-fou documentaire et préparer un commit |
 | [Démarrage local](../../README.md#Getting-started) | Installer les dépendances, configurer `.env.json`, lancer l'app |
+| [Recette sur « staging »](recette-staging.md) | Mettre en place le relais de test et construire l'app de recette |
 | [Comptes E2E](e2e-account.md) | Activer le reset par scénario et les E2E du soir |
 | [Tests](../tests/README.md) | Choisir et lancer la suite pertinente |
 | [Budget fournisseurs IA](provider-budget.md) | Préparer et suivre le plafond bêta des appels cloud |
