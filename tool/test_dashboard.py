@@ -60,26 +60,27 @@ STATUSES = {
 }
 TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
 RISKS = {'E': 'élevé', 'M': 'moyen', 'F': 'faible'}
-RISK_ORDER = {'E': 0, 'M': 1, 'F': 2}   # an unknown risk comes last
+RISK_ORDER = {k: i for i, k in enumerate(RISKS)}   # E, M, F; an unknown risk comes last
 # The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
 # remove and add them back in the page ("Personnaliser", tool/test_dashboard_board.js).
+# A generic block (MULTI) is named by its type here, by its settings in its title (BLOCK_TITLES).
 BLOCKS = {
-    'tiles': 'Chiffres de la nuit',
+    'number': 'Chiffre',
     'pyramid': 'Pyramide',
-    'rate': 'Taux de réussite, nuit après nuit',
-    'verified': 'Comportements vérifiés, nuit après nuit',
+    'chart': 'Graphique',
     'features': 'Couverture par fonctionnalité',
     'matrix': 'Couverture par fonctionnalité et niveau',
     'changes': 'Depuis la nuit d’avant',
     'errors': 'Erreurs les plus fréquentes',
     'flaky': 'Tests instables',
 }
-# The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns).
+# The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns), and
+# the settings of a generic block.
 DEFAULT_LAYOUT = [
-    {'id': 'btiles', 'type': 'tiles', 'width': 'full', 'row': 0},
+    {'id': 'btiles', 'type': 'number', 'width': 'full', 'row': 0, 'opts': {'metric': 'all'}},
     {'id': 'bpyramid', 'type': 'pyramid', 'width': 'full', 'row': 1},
-    {'id': 'brate', 'type': 'rate', 'width': 'half', 'row': 2},
-    {'id': 'bverified', 'type': 'verified', 'width': 'half', 'row': 2},
+    {'id': 'brate', 'type': 'chart', 'width': 'half', 'row': 2, 'opts': {'metric': 'rate'}},
+    {'id': 'bverified', 'type': 'chart', 'width': 'half', 'row': 2, 'opts': {'metric': 'verified'}},
     {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
     {'id': 'bmatrix', 'type': 'matrix', 'width': 'full', 'row': 4},
     {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 5},
@@ -89,19 +90,30 @@ DEFAULT_LAYOUT = [
 # Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
 # every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
 # `atleast` those whose data-atleast-<name> is at least the value, `limit` the first n of the elements
-# marked data-item-<name> still shown. test_dashboard_board.js applies them.
+# marked data-item-<name> still shown. test_dashboard_board.js applies them. A data-show-<name> may list
+# several values, separated by spaces: the element shows for each of them.
 LIMITS = [('5', '5'), ('10', '10'), ('20', '20'), ('all', 'Tout')]
+PERIODS = [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]
+NUMBERS = [('all', 'Tous les chiffres'), ('rate', 'Taux de réussite'), ('passed', 'Passés'), ('failed', 'Échoués'),
+           ('skipped', 'Ignorés'), ('flaky', 'Instables'), ('chronic', 'Chroniques'),
+           ('verified', 'Comportements vérifiés'), ('high', 'Risque élevé sans test')]
+CHARTS = [('rate', 'Taux de réussite'), ('verified', 'Comportements vérifiés')]
+# The chart's filter: every test, a level or a platform (the rate only).
+FILTERS = ([('all', 'Tous les tests')] + [(k, f'Niveau : {v}') for k, v in LEVEL_NAMES.items()]
+           + [(k, f'Plateforme : {v}') for k, v in PLATFORM_NAMES.items()])
 OPTIONS = {
-    'tiles': {
+    'number': {
+        'metric': {'label': 'Chiffre', 'kind': 'show', 'default': 'all', 'values': NUMBERS},
         'flips': {'label': 'Instables', 'kind': 'show', 'default': '3',
                   'values': [('2', '≥ 2 bascules'), ('3', '≥ 3 bascules'), ('4', '≥ 4 bascules')]},
         'chronic': {'label': 'Chroniques', 'kind': 'show', 'default': str(CHRONIC_NIGHTS),
                     'values': [('3', '≥ 3 nuits'), ('5', '≥ 5 nuits'), ('7', '≥ 7 nuits')]},
     },
-    'rate': {'period': {'label': 'Période', 'kind': 'show', 'default': '30',
-                        'values': [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]}},
-    'verified': {'period': {'label': 'Période', 'kind': 'show', 'default': '30',
-                            'values': [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]}},
+    'chart': {
+        'metric': {'label': 'Indicateur', 'kind': 'show', 'default': 'rate', 'values': CHARTS},
+        'filter': {'label': 'Filtre du taux', 'kind': 'show', 'default': 'all', 'values': FILTERS},
+        'period': {'label': 'Période', 'kind': 'show', 'default': '30', 'values': PERIODS},
+    },
     'matrix': {'rows': {'label': 'Lignes', 'kind': 'show', 'default': 'feature',
                         'values': [('feature', 'Fonctionnalité'), ('risk', 'Risque')]}},
     'changes': {'count': {'label': 'Affichés', 'kind': 'limit', 'default': 'all', 'values': LIMITS}},
@@ -117,6 +129,21 @@ OPTIONS = {
 # once, at the end of their board (test_dashboard_board.js, `arrive`). A fixed history: never add later
 # blocks here.
 FIRST_BLOCKS = ('tiles', 'pyramid', 'rate', 'verified', 'features', 'changes', 'flaky')
+# Generic blocks: the board can hold several of each, each with its settings.
+MULTI = ('number', 'chart')
+# Blocks that became a generic block with settings (plan 2026-12-05-dashboard-generic-widgets.md, lot 1):
+# a saved layout, and the list of blocks the reader has seen, read them as their new block. A fixed history.
+RENAMED = {
+    'tiles': {'type': 'number', 'opts': {'metric': 'all'}},
+    'rate': {'type': 'chart', 'opts': {'metric': 'rate'}},
+    'verified': {'type': 'chart', 'opts': {'metric': 'verified'}},
+}
+# The title of a generic block, by the value of its settings (a title's spans show as the settings say).
+BLOCK_TITLES = {
+    'number': {'metric': [('all', 'Chiffres de la nuit')] + NUMBERS[1:]},
+    'chart': {'metric': [('rate', 'Taux de réussite, nuit après nuit'),
+                         ('verified', 'Comportements vérifiés, nuit après nuit')]},
+}
 # The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
 # behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
 # (patrol_test/) cannot be cited yet.
@@ -496,10 +523,18 @@ def flag(mark: str, text: str) -> str:
     return f'<span class="flag">{mark} {esc(text)}</span>' if text else ''
 
 
-def variant(block: str, name: str, value: str) -> str:
-    """The attributes of one variant of a `show` setting: hidden unless it is the default."""
-    hidden = '' if OPTIONS[block][name]['default'] == value else ' hidden'
-    return f' data-show-{name}="{esc(value)}"{hidden}'
+def shows(block: str, values: dict[str, str], opts: dict[str, str] | None = None) -> str:
+    """The attributes of an element shown for these values of `show` settings (each value may list several,
+    separated by spaces): hidden unless every setting, as `opts` sets it or by default, is among them."""
+    def chosen(name: str) -> str:
+        return (opts or {}).get(name, OPTIONS[block][name]['default'])
+    hidden = '' if all(chosen(n) in v.split(' ') for n, v in values.items()) else ' hidden'
+    return ''.join(f' data-show-{n}="{esc(v)}"' for n, v in values.items()) + hidden
+
+
+def variant(block: str, name: str, value: str, opts: dict[str, str] | None = None) -> str:
+    """The attributes of one variant of a `show` setting: hidden unless it is the one chosen."""
+    return shows(block, {name: value}, opts)
 
 
 def listed(block: str, items: list[tuple[str, int | None]]) -> list[str]:
@@ -634,25 +669,31 @@ def theme_css() -> str:
             + ''.join(f':root[data-palette="{name}"]{{{rule}}}' for name, rule in rules.items()))
 
 
-def board(blocks: dict[str, list[str]]) -> str:
+def board(blocks: dict[str, list[str]], cards: dict[str, Callable[[dict[str, str], bool], str]]) -> str:
     """The overview: its blocks in the default layout (the page as read without JavaScript), the layout
-    itself for tool/test_dashboard_board.js, and that script, which lets the reader change it."""
-    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks):
+    itself for tool/test_dashboard_board.js, and that script, which lets the reader change it. `blocks`
+    holds the HTML of a block, `cards` makes the card of a generic block (MULTI) for its settings, every variant in it or only those
+    chosen; the script clones a type's <template> for each of its blocks."""
+    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks) | set(cards) or set(cards) != set(MULTI):
         raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
-    if not set(FIRST_BLOCKS) <= set(blocks):
+    if not {RENAMED.get(b, {'type': b})['type'] for b in FIRST_BLOCKS} <= set(blocks) | set(cards):
         raise ValueError('FIRST_BLOCKS names a block the overview does not have')
-    out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}">']
+    out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}" data-multi="{" ".join(MULTI)}">']
     for row in sorted({b['row'] for b in DEFAULT_LAYOUT}):
         out.append('<div class="board-row">')
         for b in DEFAULT_LAYOUT:
             if b['row'] == row:
-                out.append(f'<div class="slot w-{b["width"]}">{"".join(blocks[b["type"]])}</div>')
+                card = cards[b['type']](b.get('opts', {}), False) if b['type'] in cards else ''.join(blocks[b['type']])
+                out.append(f'<div class="slot w-{b["width"]}">{card}</div>')
         out.append('</div>')
     out.append('</div>')
+    out.extend(f'<template id="block-{kind}">{cards[kind]({}, True)}</template>' for kind in MULTI)
     layout = json.dumps(DEFAULT_LAYOUT, ensure_ascii=False).replace('<', '\\u003c')
     out.append(f'<script id="board-default" type="application/json">{layout}</script>')
     options = json.dumps(OPTIONS, ensure_ascii=False).replace('<', '\\u003c')
     out.append(f'<script id="board-options" type="application/json">{options}</script>')
+    renamed = json.dumps(RENAMED, ensure_ascii=False).replace('<', '\\u003c')
+    out.append(f'<script id="board-renamed" type="application/json">{renamed}</script>')
     script = BOARD_JS.read_text(encoding='utf-8')
     # Either would end the inline script early, or make the browser read past its end.
     if any(mark in script.lower() for mark in ('</script', '<script', '<!--')):
@@ -734,26 +775,71 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         blocks[name] = [f'<section class="block" data-block="{name}"><h2>{esc(BLOCKS[name])}</h2>']
         return blocks[name].append
 
-    w = block('tiles')
-    w('<div class="tiles">')
-    w(tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css))
-    w(tile('Passés', str(passed), f'{len(recovered)} rétabli(s)'))
-    w(tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else ''))
-    w(tile('Ignorés', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))
-    for value, _ in OPTIONS['tiles']['flips']['values']:
-        w(f'<div class="tile-slot"{variant("tiles", "flips", value)}>'
-          + tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
-                 f'≥ {value} bascules sur {FLAKY_WINDOW} nuits') + '</div>')
-    for value, _ in OPTIONS['tiles']['chronic']['values']:
-        red = [t for t in failing if streak(chars.get(t['key'], 'F')) >= int(value)]
-        w(f'<div class="tile-slot"{variant("tiles", "chronic", value)}>'
-          + tile('Chroniques', str(len(red)), f'rouges ≥ {value} nuits', 'bad' if red else '') + '</div>')
-    w(tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
-           esc(show_percent(verified))))
-    high_css = 'bad' if cover['high_untested'] else 'good'
-    w(tile('Risque élevé sans test', str(cover['high_untested']),
-           f'plafond CI : {ceiling}' if ceiling is not None else '', high_css))
-    w('</div></section>')
+    # Generic blocks: their card for some settings. The template the script clones for every block of a
+    # type (`full`) holds every variant, those the settings do not choose hidden; a card of the default
+    # layout, as read without JavaScript, only those they choose.
+    cards: dict[str, Callable[[dict[str, str], bool], str]] = {}
+
+    def part(kind: str, tag: str, values: dict[str, str], opts: dict[str, str], full: bool, html: str) -> str:
+        attrs = shows(kind, values, opts)
+        if not full and attrs.endswith(' hidden'):
+            return ''
+        name = tag.split(' ')[0]
+        return f'<{tag}{attrs}>{html}</{name}>'
+
+    def title(kind: str, opts: dict[str, str], full: bool, extra: str = '') -> str:
+        return (f'<section class="block" data-block="{kind}" data-name="{esc(BLOCKS[kind])}"><h2>'
+                + ''.join(part(kind, 'span', {name: value}, opts, full, esc(text))
+                          for name, values in BLOCK_TITLES[kind].items() for value, text in values) + extra + '</h2>')
+
+    def number_card(opts: dict[str, str], full: bool) -> str:
+        def one(metric: str, html: str, **more: str) -> str:
+            return part('number', 'div class="tile-slot"', {'metric': 'all ' + metric, **more}, opts, full, html)
+        out = [title('number', opts, full), '<div class="tiles">',
+               one('rate', tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css)),
+               one('passed', tile('Passés', str(passed), f'{len(recovered)} rétabli(s)')),
+               one('failed', tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else '')),
+               one('skipped', tile('Ignorés', str(skipped),
+                                   esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))]
+        for value, _ in OPTIONS['number']['flips']['values']:
+            out.append(one('flaky', tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
+                                         f'≥ {value} bascules sur {FLAKY_WINDOW} nuits'), flips=value))
+        for value, _ in OPTIONS['number']['chronic']['values']:
+            red = [t for t in failing if streak(chars.get(t['key'], 'F')) >= int(value)]
+            out.append(one('chronic', tile('Chroniques', str(len(red)), f'rouges ≥ {value} nuits',
+                                           'bad' if red else ''), chronic=value))
+        out.append(one('verified', tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
+                                        esc(show_percent(verified)))))
+        out.append(one('high', tile('Risque élevé sans test', str(cover['high_untested']),
+                                    f'plafond CI : {ceiling}' if ceiling is not None else '',
+                                    'bad' if cover['high_untested'] else 'good')))
+        out.append('</div></section>')
+        return ''.join(out)
+    cards['number'] = number_card
+
+    def filtered_rate(night: dict, which: str) -> float | None:
+        levels = [l for l in night['levels'] if which in ('all', l['level'], l['platform'])]
+        return pass_rate(sum(int(l['passed']) for l in levels), sum(int(l['failed']) for l in levels))
+
+    # Every chart, drawn once: the cards of every chart block share them.
+    charts = []
+    for value, label in OPTIONS['chart']['period']['values']:
+        shown_nights = page_nights[-int(value):]
+        for which, name in OPTIONS['chart']['filter']['values']:
+            charts.append(({'metric': 'rate', 'filter': which, 'period': value}, svg_line(
+                [(n['night'], filtered_rate(n, which)) for n in shown_nights], 560, 200,
+                f'taux de réussite par nuit, {name[0].lower() + name[1:]}, {label}')))
+        charts.append(({'metric': 'verified', 'period': value}, svg_line(
+            [(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
+             for n in shown_nights if n.get('coverage')], 560, 200, f'comportements vérifiés par nuit, {label}')))
+
+    def chart_card(opts: dict[str, str], full: bool) -> str:
+        suffix = ''.join(part('chart', 'span', {'metric': 'rate', 'filter': which}, opts, full,
+                              ' · ' + esc(name.split(' : ')[1]))
+                         for which, name in OPTIONS['chart']['filter']['values'] if which != 'all')
+        return (title('chart', opts, full, suffix)
+                + ''.join(part('chart', 'div', values, opts, full, svg) for values, svg in charts) + '</section>')
+    cards['chart'] = chart_card
 
     # ---- overview
     w = block('pyramid')
@@ -778,20 +864,6 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</tbody></table></div><p class="muted small">Temps total : somme des temps des tests '
       '(les fichiers tournent en parallèle, la durée du job est plus courte). Taux : passés / (passés + échoués). '
       f'{esc(NOT_MEASURED)}</p></section>')
-
-    w = block('rate')
-    for value, label in OPTIONS['rate']['period']['values']:
-        w(f'<div{variant("rate", "period", value)}>'
-          + svg_line([(n['night'], night_rate(n)) for n in page_nights[-int(value):]],
-                     560, 200, f'taux de réussite par nuit, {label}') + '</div>')
-    w('</section>')
-    w = block('verified')
-    for value, label in OPTIONS['verified']['period']['values']:
-        w(f'<div{variant("verified", "period", value)}>'
-          + svg_line([(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
-                      for n in page_nights[-int(value):] if n.get('coverage')],
-                     560, 200, f'comportements vérifiés par nuit, {label}') + '</div>')
-    w('</section>')
 
     w = block('features')
     w('<div class="scroll"><table><thead><tr>'
@@ -871,7 +943,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       f'<input type="radio" name="tab" id="tab-archive"><label for="tab-archive">Archive · {len(nights)}</label>')
 
     w('<div class="panel" id="panel-overview">')
-    w(board(blocks))
+    w(board(blocks, cards))
     w('</div>')
 
     # ---- failures, grouped by signature
@@ -948,7 +1020,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</tbody></table></div></div></div>')
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
       'plans : <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
-      '<code>docs/plans/2026-12-05-dashboard-widgets.md</code></footer></div></body></html>')
+      '<code>docs/plans/2026-12-05-dashboard-widgets.md</code>, '
+      '<code>docs/plans/2026-12-05-dashboard-generic-widgets.md</code></footer></div></body></html>')
     return ''.join(out)
 
 
@@ -1004,7 +1077,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertic
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
-.tile-slot{display:contents}.tile-slot[hidden]{display:none}.errors .sig,.list .sig{font-family:ui-monospace,monospace;font-size:13px}
+.tile-slot{display:contents}.tile-slot[hidden]{display:none}.list .sig{font-family:ui-monospace,monospace;font-size:13px}
 .bopts{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13px}.bopts select{padding:2px 4px}
 .matrix .cell{white-space:nowrap}.matrix thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
 .matrix tbody th{position:sticky;left:0;z-index:1;background:var(--surface);

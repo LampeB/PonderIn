@@ -42,7 +42,7 @@ et décrivent les lots à exécuter et les décisions encore ouvertes.
 | Offres, droits, achats, quotas et recette sandbox | [Plan de réalisation V3](plans/2026-11-29-subscriptions-v3.md) |
 | Tests mesurés par comportement, contrôle CI et lots à venir | [Plan de tests par comportement](plans/2026-12-02-tests-by-behaviour.md) · [pyramide, lots 0 à 3](plans/2026-11-30-test-pyramid.md) |
 | Pyramides front + back, objectifs et planchers par étage | [Plan front + back](plans/2026-12-02-test-pyramid-front-back.md) |
-| Tableau de bord des tests : rapport JSON par niveau, page, publication de nuit, widgets et thèmes | [Plan du tableau de bord](plans/2026-12-04-test-dashboard.md) · [widgets](plans/2026-12-05-dashboard-widgets.md) |
+| Tableau de bord des tests : rapport JSON par niveau, page, publication de nuit, widgets et thèmes | [Plan du tableau de bord](plans/2026-12-04-test-dashboard.md) · [widgets](plans/2026-12-05-dashboard-widgets.md) · [widgets génériques](plans/2026-12-05-dashboard-generic-widgets.md) |
 | Retours d'audit classés par livraison | [audit et tri](audits/2026-11-28-release-triage.md) |
 | Boucle V0 complète et critères de sortie | [v0-daily-loop-plan.md](v0-daily-loop-plan.md) |
 | Interaction : plongée, flashcards, popups, scroll | [interaction-language.md](design/map/interaction-language.md) |

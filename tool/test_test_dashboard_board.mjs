@@ -221,3 +221,65 @@ test("settings decide which variants and items show", () => {
   assert.equal(board.decide([{ atleast: { flips: 2 }, items: ["count"] }], SPEC, { flips: "3" }).empty.count, true);
   assert.equal(board.decide([], SPEC, {}).empty.count, true);
 });
+
+test("a variant may list several values of a setting", () => {
+  const spec = { metric: { kind: "show", default: "all", values: [["all", ""], ["rate", ""], ["failed", ""]] } };
+  const entries = [{ show: { metric: "all rate" } }, { show: { metric: "all failed" } }];
+  assert.deepEqual(board.decide(entries, spec, {}).hidden, [false, false]);
+  assert.deepEqual(board.decide(entries, spec, { metric: "rate" }).hidden, [false, true]);
+  assert.deepEqual(board.decide(entries, spec, { metric: "failed" }).hidden, [true, false]);
+});
+
+const RENAMED = {
+  tiles: { type: "number", opts: { metric: "all" } },
+  rate: { type: "chart", opts: { metric: "rate" } },
+  verified: { type: "chart", opts: { metric: "verified" } },
+};
+const GENERIC = { number: 1, chart: 1, pyramid: 1 };
+const GENERIC_OPTIONS = {
+  number: { metric: { kind: "show", default: "all", values: [["all", ""], ["rate", ""]] },
+    flips: { kind: "show", default: "3", values: [["2", ""], ["3", ""]] } },
+  chart: { metric: { kind: "show", default: "rate", values: [["rate", ""], ["verified", ""]] },
+    period: { kind: "show", default: "30", values: [["7", ""], ["30", ""]] } },
+};
+
+test("blocks that became generic keep their place, title and settings, and may repeat", () => {
+  const saved = [
+    { id: "bt", type: "tiles", width: "full", row: 0, title: "Mes chiffres", opts: { flips: "2" } },
+    { id: "bv", type: "verified", width: "third", row: 1, col: 4, opts: { period: "7", metric: "rate" } },
+    { id: "br", type: "rate", width: "half", row: 1 },
+    { id: "bc", type: "chart", width: "half", row: 2, opts: { metric: "verified" } },
+    { id: "bp", type: "pyramid", width: "full", row: 3 },
+    { id: "bq", type: "pyramid", width: "full", row: 4 },
+  ];
+  const layout = board.load(saved, DEFAULTS, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row, b.title, b.opts]), [
+    ["bt", "number", "full", 0, "Mes chiffres", { metric: "all", flips: "2" }],
+    ["bv", "chart", "third", 1, "", { metric: "verified", period: "7" }],   // the preset wins over a stray value
+    ["br", "chart", "half", 1, "", { metric: "rate" }],
+    ["bc", "chart", "half", 2, "", { metric: "verified" }],
+    ["bp", "pyramid", "full", 3, "", {}],                                     // a block that is not generic: once
+  ]);
+  assert.equal(layout[1].col, 4);
+  // the saved entries are left as they were
+  assert.equal(saved[0].type, "tiles");
+});
+
+test("a seen block that became generic counts as seen under its new type", () => {
+  const defaults = [
+    { id: "btiles", type: "number", width: "full", row: 0, opts: { metric: "all" } },
+    { id: "brate", type: "chart", width: "half", row: 1, opts: { metric: "rate" } },
+    { id: "bverified", type: "chart", width: "half", row: 1, opts: { metric: "verified" } },
+    { id: "bpyramid", type: "pyramid", width: "full", row: 2 },
+  ];
+  // the reader removed both charts before they became generic: they do not come back
+  const saved = [{ id: "bt", type: "tiles", width: "full", row: 0 }];
+  const layout = board.load(saved, defaults, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
+  let visit = board.upgrade(saved, layout, ["tiles", "rate", "verified"], [], defaults, GENERIC, RENAMED);
+  assert.deepEqual(visit.layout.map((b) => b.type), ["number", "pyramid"]);
+  assert.deepEqual(visit.seen, ["number", "chart", "pyramid"]);
+  // with no seen list, the first blocks are read the same way
+  visit = board.upgrade(saved, layout, null, ["tiles", "rate", "verified", "pyramid"], defaults, GENERIC, RENAMED);
+  assert.deepEqual(visit.layout.map((b) => b.type), ["number"]);
+  assert.equal(visit.changed, false);
+});

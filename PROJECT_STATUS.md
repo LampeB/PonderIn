@@ -205,7 +205,12 @@ retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
 dans le navigateur. Lot B livré : bloc « Couverture par fonctionnalité et
 niveau » (une colonne par niveau de la pyramide, « par comportement »). Lot C
 livré : réglages par bloc (seuils, période, lignes par fonctionnalité ou par
-risque, nombre affiché) et bloc « Erreurs les plus fréquentes ».
+risque, nombre affiché) et bloc « Erreurs les plus fréquentes ». Widgets
+génériques ([plan](docs/plans/2026-12-05-dashboard-generic-widgets.md)) : lot 1
+livré, widgets « Chiffre » et « Graphique » ajoutables plusieurs fois, chacun
+avec ses réglages (indicateur, seuils, période, filtre par niveau ou
+plateforme) ; les tuiles et les deux courbes en sont des préréglages. Lots 2
+(Tableau) et 3 (Liste) à venir.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

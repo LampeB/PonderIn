@@ -142,21 +142,37 @@ empty spaces and go back to the default layout, and a menu picks the colour
 theme (system, light, dark and ten named palettes; text colours keep a
 4.5:1 contrast in each). Both stay in that browser's `localStorage`
 (`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
-known blocks, each once, with valid values (an empty board stays empty;
+known blocks, each once but generic ones, with valid values (an empty board stays empty;
 « Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
 control. A block the reader has never been offered (`ponderin-tests:seen`)
 joins a saved, non-empty layout once, on a new row at the end.
 
 In « Personnaliser », a block with settings shows its menus under its bar
-(`OPTIONS` in the tool), kept with the block in the saved layout: the
-thresholds of the flaky and chronic tiles, the period (7, 14 or 30 nights) of
-the two night-after-night charts, the rows of the coverage table (by feature
-or by risk), and how many items the lists show (changes, flaky tests with
-their flip threshold, most frequent errors). The page holds every variant
-and shows the default one, so without JavaScript nothing changes. The script,
+(`OPTIONS` in the tool), kept with the block in the saved layout: the rows of
+the coverage table (by feature or by risk), and how many items the lists show
+(changes, flaky tests with their flip threshold, most frequent errors). The
+page holds every variant and shows the default one, so without JavaScript
+nothing changes.
+
+Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-widgets.md),
+`MULTI` in the tool) can be added several times, each with its settings, and
+their title follows them:
+
+- **Chiffre**: every number of the night, or one of them (pass rate, passed,
+  failed, skipped, flaky, chronic, behaviours verified, High-risk without a
+  test), with the flaky and chronic thresholds;
+- **Graphique**: the pass rate or the verified behaviours, night after night,
+  over 7, 14 or 30 nights; the pass rate of every test, of one level or of one
+  platform.
+
+The tiles and the two charts of the first board are their presets; a saved
+layout reads those blocks as their generic block (`RENAMED`), place, width,
+title and settings kept. The page holds each generic block's every variant
+once, in a `<template>` the script clones; the default layout's cards hold
+only the variants their settings choose. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
-its layout rules.
+its layout and settings rules.
 
 ```
 python3 tool/test_dashboard.py page --report <report.json> --history <history.json> -o <index.html>
