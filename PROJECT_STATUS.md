@@ -172,8 +172,9 @@ lot 1 livré, chaque job de tests de l'app, des fonctions Edge et de l'E2E Andro
 écrit un rapport JSON par niveau (artefacts `test-report-*`, voir
 [Test report](docs/tests/README.md#test-report)). Les suites Patrol Android
 comptent comme l'E2E de l'app (décision de Thomas du 5 décembre). B3 et B4 ne
-sont pas encore mesurés (fil à part) ; l'E2E iOS n'a pas de lancement en CI. La page et sa publication de nuit
-sont les lots 2 et 3, **pas livrés**.
+sont pas encore mesurés (fil à part) ; l'E2E iOS n'a pas de lancement en CI. Lot 2 livré : `tool/test_dashboard.py`
+écrit la page (pyramide, couverture par comportement, échecs, instables,
+archive). Sa publication de nuit est le lot 3, **pas livrée**.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

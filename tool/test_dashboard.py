@@ -1,0 +1,770 @@
+#!/usr/bin/env python3
+"""Build the test dashboard: one static HTML page, readable without JavaScript.
+
+Plan: docs/plans/2026-12-04-test-dashboard.md (lot 2). Inputs:
+- the night's test report (tool/test_report.py, usually its `merge`);
+- the compact history of past nights, updated by this tool (`--history`);
+- the behaviour catalogue, docs/tests/behaviours.md, and the ceiling of
+  High-risk behaviours without a test in tool/check-behaviours.ps1.
+
+  page  --report <r.json> [--history <h.json>] [--night YYYY-MM-DD] -o <index.html>
+        Adds the night to the history (written back in place), then writes the
+        page. Without --history the page shows that night alone. A night older
+        than the newest recorded one is refused.
+  demo  -o <folder>   Invented history (30 nights), report (the night after)
+        and their page, index.html: every block of the page shows.
+
+Every number is computed here, once, so the page never shows two roundings of
+the same value. Standard library only.
+"""
+import argparse
+import datetime
+import hashlib
+import html
+import json
+import os
+import random
+import re
+import shlex
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_report  # noqa: E402  (LEVELS, the pyramid order)
+
+ROOT = Path(__file__).resolve().parent.parent
+CATALOGUE = ROOT / 'docs' / 'tests' / 'behaviours.md'
+CHECK_SCRIPT = ROOT / 'tool' / 'check-behaviours.ps1'
+HISTORY_SCHEMA = 1
+MAX_NIGHTS = 365
+PAGE_NIGHTS = 30          # nights drawn on the page
+FLAKY_WINDOW = 14         # recipe: >= 3 pass/fail flips in 14 nights is flaky
+CHRONIC_NIGHTS = 7        # red this many nights in a row or more
+DEMO_NIGHTS = 30          # nights in the demo history
+BAND = 7                  # nights in a test's dot band
+
+LEVEL_NAMES = {
+    'unit': 'Unitaires', 'widget': 'Widgets', 'data': 'Données', 'flow': 'Flow',
+    'e2e': 'E2E', 'golden': 'Golden', 'server': 'Serveur',
+}
+# Kept in step with docs/tests/README.md, « Test report ».
+NOT_MEASURED = ('Pas encore mesurés : la base de données (B3), Supabase local (B4) et l’E2E iOS '
+                '(voir docs/tests/README.md). Golden et contrat (B5) : étages prévus, sans test pour l’instant.')
+PLATFORM_NAMES = {'host': 'hôte', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
+STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
+# behaviours.md, "Lire une ligne": the first symbol of the status column.
+STATUSES = {
+    '✅': 'vérifié', '🟡': 'partiel', '🐞': 'défaut connu',
+    '❌': 'non testé', '📵': 'appareil seulement', '⏳': 'pas encore livré',
+}
+TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
+RISKS = {'E': 'élevé', 'M': 'moyen', 'F': 'faible'}
+MONTHS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
+          'août', 'septembre', 'octobre', 'novembre', 'décembre')
+
+
+# ---------------------------------------------------------------- numbers
+
+def percent(part: int, whole: int) -> float | None:
+    """One rounding for the whole page: one decimal, None when nothing ran."""
+    return round(100 * part / whole, 1) if whole else None
+
+
+def show_percent(value: float | None) -> str:
+    return '—' if value is None else f'{value:.1f}'.replace('.', ',') + ' %'
+
+
+def show_duration(ms: int) -> str:
+    if ms < 1000:
+        return f'{ms} ms'
+    seconds = ms / 1000
+    if seconds < 120:
+        return f'{seconds:.1f} s'.replace('.', ',')
+    return f'{int(seconds // 60)} min {int(seconds % 60):02d} s'
+
+
+def long_date(night: str) -> str:
+    day = datetime.date.fromisoformat(night)
+    return f'{day.day} {MONTHS[day.month - 1]} {day.year}'
+
+
+def pass_rate(passed: int, failed: int) -> float | None:
+    """Recipe: passed / executed; a skipped test is neither."""
+    return percent(passed, passed + failed)
+
+
+# ------------------------------------------------------------- catalogue
+
+def read_catalogue(path: Path) -> list[dict]:
+    """Every behaviour row, with its feature (the `## n. Title` above it)."""
+    feature = 'Sans fonctionnalité'
+    rows: list[dict] = []
+    for line in path.read_text(encoding='utf-8').splitlines():
+        heading = re.match(r'^##\s+\d+\.\s+(.*)$', line)
+        if heading:
+            feature = heading.group(1).strip()
+            continue
+        if not re.match(r'^\|\s*[A-Z]+-\d+\s*\|', line):
+            continue
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if len(cells) != 5:
+            continue
+        identifier, behaviour, risk, status_cell, proof_cell = cells
+        symbol = status_cell[:1]
+        rows.append({
+            'id': identifier, 'feature': feature, 'text': behaviour, 'risk': risk,
+            'status': symbol if symbol in STATUSES else '?',
+            'note': status_cell[1:].strip(),
+            'proofs': re.findall(r'`([^`#]+)#([^`]+)`', proof_cell),
+        })
+    return rows
+
+
+def read_ceiling(path: Path) -> int | None:
+    match = re.search(r'\[int\]\$MaxHighUntested\s*=\s*(\d+)', path.read_text(encoding='utf-8'))
+    return int(match.group(1)) if match else None
+
+
+def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]:
+    """Behaviour id → keys of tonight's tests that its proofs cite.
+
+    A proof `folder/file#fragment` names test/folder/file_test.dart and a
+    literal piece of a test or group title (behaviours.md, "Preuve").
+    """
+    by_file: dict[str, list[dict]] = {}
+    for test in tests:
+        by_file.setdefault(test['file'], []).append(test)
+    links: dict[str, list[str]] = {}
+    for row in rows:
+        keys: list[str] = []
+        for file, fragment in row['proofs']:
+            for test in by_file.get(f'test/{file}_test.dart', []):
+                if fragment in test['name'] and test['key'] not in keys:
+                    keys.append(test['key'])
+        links[row['id']] = keys
+    return links
+
+
+def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str]) -> dict:
+    features: dict[str, dict] = {}
+    for row in rows:
+        feature = features.setdefault(row['feature'], {
+            'name': row['feature'], 'total': 0, 'tested': 0, 'verified': 0,
+            'high_untested': [], 'failing': [], 'rows': []})
+        feature['total'] += 1
+        feature['tested'] += row['status'] in TESTED
+        feature['verified'] += row['status'] == '✅'
+        if row['risk'] == 'E' and row['status'] == '❌':
+            feature['high_untested'].append(row['id'])
+        linked = links.get(row['id'], [])
+        if any(results.get(key) == 'failed' for key in linked):
+            feature['failing'].append(row['id'])
+        feature['rows'].append(row)
+    total = len(rows)
+    return {
+        'total': total,
+        'tested': sum(f['tested'] for f in features.values()),
+        'verified': sum(f['verified'] for f in features.values()),
+        'high_untested': sum(len(f['high_untested']) for f in features.values()),
+        'features': list(features.values()),
+    }
+
+
+# --------------------------------------------------------------- history
+
+def empty_history() -> dict:
+    return {'schema': HISTORY_SCHEMA, 'tests': [], 'nights': []}
+
+
+def add_night(history: dict, report: dict, night: str, cover: dict) -> dict:
+    """Recipe §2: one line per night, one character per test; newest first.
+
+    A night already recorded is replaced (a rerun of the same night).
+    """
+    if history.get('schema') != HISTORY_SCHEMA:
+        raise SystemExit(f'unknown history schema {history.get("schema")!r}')
+    tests = list(history['tests'])
+    index = {t['key']: i for i, t in enumerate(tests)}
+    for test in report['tests']:
+        if test['key'] not in index:
+            index[test['key']] = len(tests)
+            tests.append({'key': test['key'], 'n': test['name'], 'f': test['file'],
+                          'l': test['level'], 'p': test['platform']})
+    line = ['-'] * len(tests)
+    for test in report['tests']:
+        line[index[test['key']]] = STATUS_CHAR[test['status']]
+    entry = {
+        'night': night, 'run': report.get('run_url', ''), 'commit': report.get('commit', ''),
+        's': ''.join(line),
+        'levels': [{k: lvl[k] for k in ('level', 'platform', 'tests', 'passed', 'failed',
+                                         'skipped', 'duration_ms')} for lvl in report['levels']],
+        'coverage': {k: cover[k] for k in ('total', 'tested', 'verified', 'high_untested')},
+    }
+    nights = [dict(n) for n in history['nights'] if n['night'] != night]
+    nights = sorted([entry, *nights], key=lambda n: n['night'], reverse=True)[:MAX_NIGHTS]
+    return compact({'schema': HISTORY_SCHEMA, 'tests': tests, 'nights': nights})
+
+
+def compact(history: dict) -> dict:
+    """Pad every night to the test list, then drop tests no kept night ran."""
+    count = len(history['tests'])
+    lines = [n['s'].ljust(count, '-') for n in history['nights']]
+    keep = [i for i in range(count) if any(line[i] != '-' for line in lines)]
+    history['tests'] = [history['tests'][i] for i in keep]
+    for night, line in zip(history['nights'], lines):
+        night['s'] = ''.join(line[i] for i in keep)
+    return history
+
+
+def series(history: dict) -> dict[str, str]:
+    """Test key → its characters, newest night first."""
+    lines = [n['s'] for n in history['nights']]
+    return {t['key']: ''.join(line[i] for line in lines)
+            for i, t in enumerate(history['tests'])}
+
+
+def streak(chars: str) -> int:
+    count = 0
+    for char in chars:
+        if char != 'F':
+            break
+        count += 1
+    return count
+
+
+def flips(chars: str, window: int = FLAKY_WINDOW) -> int:
+    ran = [c for c in chars[:window] if c in 'PF']
+    return sum(1 for a, b in zip(ran, ran[1:]) if a != b)
+
+
+# -------------------------------------------------------------- failures
+
+def signature(message: str) -> str:
+    """Recipe §5: drop what changes from run to run before grouping."""
+    first = (message or '').strip().splitlines()[0] if (message or '').strip() else '(sans message)'
+    text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', first)
+    text = re.sub(r'(/[\w.-]+)+(:\d+)*', '<chemin>', text)
+    text = re.sub(r'\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b', '<id>', text)
+    # A hex id holds at least one letter a-f; plain numbers become <n> whatever their length.
+    text = re.sub(r'\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{8,}\b', '<id>', text)
+    text = re.sub(r'\d+', '<n>', text)
+    return text[:200]
+
+
+def base_name(test: dict) -> str:
+    """The test name without the ` #n` that test_report.unique_keys may add."""
+    return re.sub(r' #\d+$', '', test['name'])
+
+
+def is_broken(test: dict) -> bool:
+    """A synthetic entry for a runner that failed or wrote no result."""
+    return base_name(test) in (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
+
+
+def rerun(test: dict) -> str:
+    """A shell command to rerun one test (the whole suite for a broken run)."""
+    name = base_name(test)
+    whole = is_broken(test)
+    file = test['file']
+    if test['platform'] == 'host':
+        return f'flutter test {shlex.quote(file)}' + ('' if whole else f' --plain-name {shlex.quote(name)}')
+    if test['level'] == 'server':
+        local = file.removeprefix('supabase/functions').removeprefix('/')
+        return ('cd supabase/functions && deno test --config deno.json --frozen --allow-env'
+                + (f' {shlex.quote(local)}' if local else '')
+                + ('' if whole else f' --filter {shlex.quote(name)}'))
+    if test['level'] == 'e2e':
+        # As docs/tests/README.md runs a suite locally: test accounts and a device.
+        return (f'patrol test --target {shlex.quote(file)} '
+                '--dart-define-from-file=test.accounts.env.json -d <device-id>')
+    return file
+
+
+def anchor(key: str) -> str:
+    return 't-' + hashlib.sha256(key.encode('utf-8')).hexdigest()[:10]
+
+
+# ---------------------------------------------------------------- render
+
+def esc(value) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def svg_line(points: list[tuple[str, float | None]], width: int, height: int,
+             label: str, compact_mode: bool = False) -> str:
+    """A single-series line, oldest night on the left; <title> on each point."""
+    values = [(n, v) for n, v in points if v is not None]
+    if len(values) < 2:
+        return f'<p class="muted">{esc(label)} : pas encore assez de nuits.</p>'
+    pad_l, pad_r, pad_t, pad_b = (2, 2, 4, 4) if compact_mode else (40, 12, 12, 26)
+    lowest = min(v for _, v in values)
+    # The scale starts at the round ten under the lowest value, never above 90.
+    low = 0.0 if compact_mode else float(min(90, int(lowest) // 10 * 10))
+    if compact_mode:
+        low = max(0.0, lowest - 1)
+    high = 100.0
+    span = (high - low) or 1
+    step = (width - pad_l - pad_r) / max(1, len(points) - 1)
+
+    def x(i: int) -> float:
+        return pad_l + i * step
+
+    def y(v: float) -> float:
+        return pad_t + (high - v) / span * (height - pad_t - pad_b)
+
+    parts = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="{esc(label)}">']
+    if not compact_mode:
+        for tick in (low, (low + high) / 2, high):
+            parts.append(f'<line class="grid" x1="{pad_l}" x2="{width - pad_r}" y1="{y(tick):.1f}" y2="{y(tick):.1f}"/>')
+            parts.append(f'<text class="tick" x="{pad_l - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{tick:.0f} %</text>')
+        first, last = points[0][0], points[-1][0]
+        parts.append(f'<text class="tick" x="{pad_l}" y="{height - 6}">{esc(first[5:])}</text>')
+        parts.append(f'<text class="tick" x="{width - pad_r}" y="{height - 6}" text-anchor="end">{esc(last[5:])}</text>')
+    path, pen = [], 'M'
+    for i, (_, value) in enumerate(points):
+        if value is None:
+            pen = 'M'
+            continue
+        path.append(f'{pen}{x(i):.1f},{y(value):.1f}')
+        pen = 'L'
+    parts.append(f'<path class="line" d="{" ".join(path)}"/>')
+    for i, (night, value) in enumerate(points):
+        # A sparkline marks only its last night; the full chart marks each one.
+        if value is not None and (not compact_mode or i == len(points) - 1):
+            radius = 2.5 if compact_mode else 4
+            parts.append(f'<circle class="dot" cx="{x(i):.1f}" cy="{y(value):.1f}" r="{radius}">'
+                         f'<title>{esc(night)} : {esc(show_percent(value))}</title></circle>')
+    parts.append('</svg>')
+    return ''.join(parts)
+
+
+def band(chars: str) -> str:
+    """The last nights of a test as dots, oldest on the left."""
+    names = {'P': ('ok', 'passé'), 'F': ('ko', 'échoué'), 'S': ('skip', 'ignoré'),
+             '-': ('none', 'absent')}
+    dots, words = [], []
+    for char in reversed(chars[:BAND].ljust(BAND, '-')):
+        css, word = names.get(char, names['-'])
+        dots.append(f'<span class="pip {css}" title="{word}"></span>')
+        words.append(word)
+    summary = f'{BAND} dernières nuits, de la plus ancienne : {", ".join(words)}'
+    return f'<span class="band" role="img" aria-label="{summary}">{"".join(dots)}</span>'
+
+
+def flag(mark: str, text: str) -> str:
+    """Red text with its mark, so the colour is never the only signal; empty without text."""
+    return f'<span class="flag">{mark} {esc(text)}</span>' if text else ''
+
+
+def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
+    return (f'<div class="tile {css}"><p class="tile-label">{esc(label)}</p>'
+            f'<p class="tile-value">{value}</p><p class="tile-detail">{detail}</p></div>')
+
+
+def level_name(level: dict) -> str:
+    return (f'{esc(LEVEL_NAMES.get(level["level"], level["level"]))} '
+            f'<span class="muted">· {esc(PLATFORM_NAMES.get(level["platform"], level["platform"]))}</span>')
+
+
+def night_totals(night: dict) -> tuple[int, int, int]:
+    """Passed, failed and skipped tests of a recorded night."""
+    return tuple(sum(int(l[k]) for l in night['levels']) for k in ('passed', 'failed', 'skipped'))
+
+
+def night_rate(night: dict) -> float | None:
+    passed, failed, _ = night_totals(night)
+    return pass_rate(passed, failed)
+
+
+def is_ci_url(url) -> bool:
+    return isinstance(url, str) and url.startswith('https://github.com/')
+
+
+def ci_link(url, text: str) -> str:
+    """A link to a CI run, only toward GitHub: anything else stays plain text."""
+    if is_ci_url(url):
+        return f'<a href="{esc(url)}">{esc(text)}</a>'
+    return ''
+
+
+def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, night: str) -> str:
+    """The page of `night`, which must be the newest night of `history`."""
+    tests = report['tests']
+    results = {t['key']: t['status'] for t in tests}
+    links = link_behaviours(rows, tests)
+    cover = coverage(rows, links, results)
+    nights = history['nights']
+    if not nights or nights[0]['night'] != night:
+        raise ValueError(f'{night} is not the newest night of the history')
+    page_nights = list(reversed(nights[:PAGE_NIGHTS]))
+    chars = series(history)
+    behaviours_of: dict[str, list[str]] = {}
+    for identifier, keys in links.items():
+        for key in keys:
+            behaviours_of.setdefault(key, []).append(identifier)
+
+    passed = sum(t['status'] == 'passed' for t in tests)
+    failed = sum(t['status'] == 'failed' for t in tests)
+    skipped = sum(t['status'] == 'skipped' for t in tests)
+    rate = pass_rate(passed, failed)
+    previous = nights[1] if len(nights) > 1 else None
+    previous_rate = night_rate(previous) if previous else None
+    delta = ''
+    if rate is not None and previous_rate is not None:
+        diff = round(rate - previous_rate, 1)
+        arrow = '▲' if diff > 0 else '▼' if diff < 0 else '='
+        delta = f'{arrow} {abs(diff):.1f} pt vs nuit d’avant'.replace('.', ',')
+    failing = [t for t in tests if t['status'] == 'failed']
+    # New: not failed the night before (passed, skipped, absent or never seen).
+    new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] != 'F']
+    new_keys = {t['key'] for t in new_failures}
+    recovered = [t for t in tests if t['status'] == 'passed' and chars.get(t['key'], '')[1:2] == 'F']
+    chronic = [t for t in failing if streak(chars.get(t['key'], 'F')) >= CHRONIC_NIGHTS]
+    flaky = sorted(((flips(chars.get(t['key'], '')), t) for t in tests
+                    if flips(chars.get(t['key'], '')) >= 2), key=lambda p: (-p[0], p[1]['key']))
+    rate_css = '' if rate is None else 'good' if rate >= 99 else 'warn' if rate >= 95 else 'bad'
+    verified = percent(cover['verified'], cover['total'])
+
+    out: list[str] = []
+    w = out.append
+    w('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+      '<meta name="viewport" content="width=device-width,initial-scale=1">'
+      f'<title>Tests PonderIn · {esc(long_date(night))}</title><style>{CSS}</style></head><body><div class="wrap">')
+    run = report.get('run_url')
+    commit = report.get('commit', '')[:7]
+    w('<header><p class="eyebrow">Tableau de bord des tests</p><h1>PonderIn</h1>'
+      f'<p class="muted">Nuit du {esc(long_date(night))}'
+      + (f' · {ci_link(run, "lancement CI")}' if is_ci_url(run) else '')
+      + (f' · commit <code>{esc(commit)}</code>' if commit else '')
+      + f' · rapport du {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p></header>')
+    missing = [t for t in tests if is_broken(t)]
+    if missing:
+        w(f'<p class="banner">⚠ {len(missing)} lancement(s) cassé(s) ou incomplet(s) cette nuit : '
+          'les chiffres de ces niveaux sont partiels. Voir l’onglet Échecs.</p>')
+
+    w('<section class="tiles">')
+    w(tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css))
+    w(tile('Passés', str(passed), f'{len(recovered)} rétabli(s)'))
+    w(tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else ''))
+    w(tile('Ignorés', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))
+    w(tile('Instables', str(sum(1 for n, _ in flaky if n >= 3)),
+           f'≥ 3 bascules sur {FLAKY_WINDOW} nuits'))
+    w(tile('Chroniques', str(len(chronic)), f'rouges ≥ {CHRONIC_NIGHTS} nuits', 'bad' if chronic else ''))
+    w(tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
+           esc(show_percent(verified))))
+    high_css = 'bad' if cover['high_untested'] else 'good'
+    w(tile('Risque élevé sans test', str(cover['high_untested']),
+           f'plafond CI : {ceiling}' if ceiling is not None else '', high_css))
+    w('</section>')
+
+    w('<div class="tabs">'
+      '<input type="radio" name="tab" id="tab-overview" checked><label for="tab-overview">Vue d’ensemble</label>'
+      f'<input type="radio" name="tab" id="tab-failures"><label for="tab-failures">Échecs · {failed}</label>'
+      '<input type="radio" name="tab" id="tab-behaviours"><label for="tab-behaviours">Comportements</label>'
+      f'<input type="radio" name="tab" id="tab-archive"><label for="tab-archive">Archive · {len(nights)}</label>')
+
+    # ---- overview
+    w('<div class="panel" id="panel-overview"><div class="grid">')
+    w('<section class="block full"><h2>Pyramide</h2><div class="scroll"><table><thead><tr>'
+      '<th>Niveau</th><th class="num">Tests</th><th class="num">Échoués</th><th class="num">Taux</th>'
+      '<th class="num">Temps total</th><th class="num">Temps moyen</th><th>Évolution du taux</th>'
+      '</tr></thead><tbody>')
+    for level in report['levels']:
+        history_points = []
+        for n in page_nights:
+            same = next((l for l in n['levels'] if l['level'] == level['level']
+                         and l['platform'] == level['platform']), None)
+            history_points.append((n['night'], pass_rate(same['passed'], same['failed']) if same else None))
+        w(f'<tr><td>{level_name(level)}</td><td class="num">{esc(level["tests"])}</td>'
+          f'<td class="num{" bad-text" if level["failed"] else ""}">{esc(level["failed"])}</td>'
+          f'<td class="num">{esc(show_percent(pass_rate(level["passed"], level["failed"])))}</td>'
+          f'<td class="num">{esc(show_duration(level["duration_ms"]))}</td>'
+          f'<td class="num">{esc(show_duration(level["average_ms"]))}</td>'
+          f'<td class="spark">{svg_line(history_points, 160, 28, "taux " + level["level"], True)}</td></tr>')
+    if not report['levels']:
+        w('<tr><td colspan="7" class="muted">Aucun test dans ce rapport.</td></tr>')
+    w('</tbody></table></div><p class="muted small">Temps total : somme des temps des tests '
+      '(les fichiers tournent en parallèle, la durée du job est plus courte). Taux : passés / (passés + échoués). '
+      f'{esc(NOT_MEASURED)}</p></section>')
+
+    w('<section class="block half"><h2>Taux de réussite, nuit après nuit</h2>')
+    w(svg_line([(n['night'], night_rate(n)) for n in page_nights],
+               560, 200, 'taux de réussite par nuit'))
+    w('</section>')
+    w('<section class="block half"><h2>Comportements vérifiés, nuit après nuit</h2>')
+    w(svg_line([(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
+                for n in page_nights if n.get('coverage')], 560, 200, 'comportements vérifiés par nuit'))
+    w('</section>')
+
+    w('<section class="block full"><h2>Couverture par fonctionnalité</h2><div class="scroll"><table><thead><tr>'
+      '<th>Fonctionnalité</th><th class="num">Comportements</th><th class="num">Avec test</th>'
+      '<th class="num">Vérifiés</th><th class="num">Taux vérifié</th><th>Risque élevé sans test</th>'
+      '<th>En échec cette nuit</th></tr></thead><tbody>')
+    for feature in cover['features']:
+        high = ', '.join(feature['high_untested'])
+        fail = ', '.join(feature['failing'])
+        w(f'<tr><td>{esc(feature["name"])}</td><td class="num">{feature["total"]}</td>'
+          f'<td class="num">{feature["tested"]}</td><td class="num">{feature["verified"]}</td>'
+          f'<td class="num">{esc(show_percent(percent(feature["verified"], feature["total"])))}</td>'
+          f'<td>{flag("⛔", high)}</td><td>{flag("✖", fail)}</td></tr>')
+    w(f'<tr class="total"><td>Total</td><td class="num">{cover["total"]}</td><td class="num">{cover["tested"]}</td>'
+      f'<td class="num">{cover["verified"]}</td><td class="num">{esc(show_percent(verified))}</td>'
+      f'<td>{cover["high_untested"]}{f" (plafond CI {ceiling})" if ceiling is not None else ""}</td><td></td></tr>')
+    w('</tbody></table></div><p class="muted small">D’après <code>docs/tests/behaviours.md</code> : « avec test » = ✅, 🟡 ou 🐞 ; '
+      '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
+
+    w('<section class="block half"><h2>Depuis la nuit d’avant</h2>')
+    if new_failures or recovered:
+        w('<ul class="list">')
+        for t in new_failures:
+            w(f'<li><span class="flag">✖ nouveau</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
+        for t in recovered:
+            w(f'<li><span class="ok-text">✔ rétabli</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
+        w('</ul>')
+    else:
+        w('<p class="muted">Rien de nouveau.</p>')
+    w('</section>')
+    w(f'<section class="block half"><h2>Tests instables</h2>')
+    if flaky:
+        w('<ul class="list">')
+        for count, t in flaky[:20]:
+            word = 'instable' if count >= 3 else 'peut-être instable'
+            w(f'<li>{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · {word}</span></li>')
+        w('</ul>')
+    else:
+        w(f'<p class="muted">Aucun test n’a basculé deux fois sur les {FLAKY_WINDOW} dernières nuits.</p>')
+    w('</section></div></div>')
+
+    # ---- failures, grouped by signature
+    groups: dict[str, list[dict]] = {}
+    for t in failing:
+        groups.setdefault(signature(t.get('message', '')), []).append(t)
+    w('<div class="panel" id="panel-failures">')
+    if not groups:
+        w('<p class="muted">Aucun échec cette nuit.</p>')
+    for sig, members in sorted(groups.items(), key=lambda g: (-len(g[1]), g[0])):
+        scope = sorted({f'{LEVEL_NAMES.get(t["level"], t["level"])} · {PLATFORM_NAMES.get(t["platform"], t["platform"])}' for t in members})
+        since = max(streak(chars.get(t['key'], 'F')) for t in members)
+        ids = sorted({i for t in members for i in behaviours_of.get(t['key'], [])})
+        w(f'<details class="failure"><summary><span class="count">×{len(members)}</span> '
+          f'<span class="sig">{esc(sig)}</span><span class="muted"> · {esc(", ".join(scope))}'
+          f' · rouge depuis {since} nuit(s)' + (f' · comportements {esc(", ".join(ids))}' if ids else '')
+          + '</span></summary>')
+        w(f'<pre>{esc(members[0].get("message", ""))}</pre><ul class="list">')
+        for t in members:
+            tags = []
+            if t['key'] in new_keys:
+                tags.append('nouveau')
+            if flips(chars.get(t['key'], '')) >= 3:
+                tags.append('instable')
+            n = streak(chars.get(t['key'], 'F'))
+            if n > 1:
+                tags.append(f'{n} nuits')
+            w(f'<li id="{anchor(t["key"])}">{band(chars.get(t["key"], "F"))} <strong>{esc(t["name"])}</strong> '
+              f'<span class="muted">{esc(t["file"])}{" · " + esc(", ".join(tags)) if tags else ""}</span>'
+              f'<code class="cmd">{esc(rerun(t))}</code></li>')
+        w('</ul></details>')
+    w('</div>')
+
+    # ---- behaviours
+    w('<div class="panel" id="panel-behaviours"><p class="muted small">Chaque comportement du catalogue, '
+      'son risque, son statut, et le résultat de cette nuit des tests que ses preuves citent.</p>')
+    for feature in cover['features']:
+        w(f'<details><summary><strong>{esc(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} vérifiés'
+          + (f' · <span class="bad-text">{len(feature["high_untested"])} à risque élevé sans test</span>' if feature['high_untested'] else '')
+          + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Comportement</th><th>Risque</th>'
+          '<th>Statut</th><th>Tests liés cette nuit</th></tr></thead><tbody>')
+        for row in feature['rows']:
+            linked = links.get(row['id'], [])
+            states = [results.get(k) for k in linked]
+            if not linked:
+                tonight = '<span class="muted">—</span>'
+            elif 'failed' in states:
+                tonight = f'<span class="flag">✖ {states.count("failed")} échoué(s) / {len(linked)}</span>'
+            else:
+                tonight = f'<span class="ok-text">✔ {len(linked)}</span>'
+            risky = row['risk'] == 'E' and row['status'] == '❌'
+            row_class = ' class="risk"' if risky else ''
+            w(f'<tr{row_class}><td><code>{esc(row["id"])}</code></td>'
+              f'<td>{esc(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
+              f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "inconnu"))}</td><td>{tonight}</td></tr>')
+        w('</tbody></table></div></details>')
+    w('</div>')
+
+    # ---- archive
+    w('<div class="panel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Nuit</th>'
+      '<th class="num">Taux</th><th class="num">Passés</th><th class="num">Échoués</th>'
+      '<th class="num">Ignorés</th><th class="num">Vérifiés</th><th>Lancement</th></tr></thead><tbody>')
+    for n in nights:
+        p, f, s = night_totals(n)
+        c = n.get('coverage') or {}
+        w(f'<tr><td>{esc(long_date(n["night"]))}</td><td class="num">{esc(show_percent(night_rate(n)))}</td>'
+          f'<td class="num">{p}</td><td class="num">{f}</td><td class="num">{s}</td>'
+          f'<td class="num">{esc(c.get("verified", "—"))}/{esc(c.get("total", "—"))}</td>'
+          f'<td>{ci_link(n.get("run"), "CI")}</td></tr>')
+    w('</tbody></table></div></div></div>')
+    w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
+      'plan : <code>docs/plans/2026-12-04-test-dashboard.md</code></footer></div></body></html>')
+    return ''.join(out)
+
+
+CSS = """
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;
+--axis:#c2c2c2;--series:#257de0;--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--bad:#dc3c3d;--bad-ink:#b42324;
+--ring:rgba(11,11,11,.10);--risk:#fdecec}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;
+--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--series:#338ced;--good-ink:#53c556;--bad-ink:#ff7b7b;--risk:#3a1d1d}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
+font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:16px}a{color:var(--series)}
+.eyebrow{margin:0;color:var(--ink2);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.muted{color:var(--ink2)}.small{font-size:13px}code{font-size:13px}
+.banner{background:var(--risk);border-radius:8px;padding:10px 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;margin:20px 0}
+.tile{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 14px}
+.tile-label{margin:0;color:var(--ink2);font-size:13px}.tile-value{margin:2px 0;font-size:26px;font-weight:600}
+.tile-detail{margin:0;color:var(--ink2);font-size:12px;min-height:1em}
+.tile.good{border-top:4px solid var(--good)}.tile.warn{border-top:4px solid var(--warn)}
+.tile.bad{border-top:4px solid var(--bad)}
+.tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:8px 14px;margin-right:4px;
+border-radius:8px 8px 0 0;cursor:pointer;color:var(--ink2)}
+.tabs>input:checked+label{background:var(--surface);color:var(--ink);font-weight:600;border:1px solid var(--ring);border-bottom:0}
+.tabs>input:focus-visible+label{outline:2px solid var(--series)}
+.panel{display:none;background:var(--surface);border:1px solid var(--ring);border-radius:0 10px 10px 10px;padding:16px}
+#tab-overview:checked~#panel-overview,#tab-failures:checked~#panel-failures,
+#tab-behaviours:checked~#panel-behaviours,#tab-archive:checked~#panel-archive{display:block}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}.block{min-width:0}
+.full{grid-column:span 6}.half{grid-column:span 3}
+@media (max-width:800px){.half{grid-column:span 6}}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
+.flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
+.chart{width:100%;height:auto;display:block}.spark .chart{width:160px}
+.chart .grid{stroke:var(--grid);stroke-width:1}.chart .tick{fill:var(--ink2);font-size:11px}
+.chart .line{fill:none;stroke:var(--series);stroke-width:2}
+.chart .dot{fill:var(--series);stroke:var(--surface);stroke-width:2}
+.spark .chart .dot{stroke-width:0}.spark .chart .line{stroke-width:1.5}
+.list{list-style:none;margin:0;padding:0}.list li{padding:6px 0;border-bottom:1px solid var(--grid)}
+.band{display:inline-flex;gap:2px;vertical-align:middle}.pip{width:9px;height:9px;border-radius:2px;background:var(--grid)}
+.pip.ok{background:var(--good)}.pip.ko{background:var(--bad)}.pip.skip{background:var(--axis)}
+details{border-bottom:1px solid var(--grid);padding:8px 0}summary{cursor:pointer}
+.failure .count{font-weight:700;margin-right:6px}.failure .sig{font-family:ui-monospace,monospace;font-size:13px}
+pre{white-space:pre-wrap;background:var(--page);padding:10px;border-radius:6px;font-size:12px;max-height:240px;overflow:auto}
+.cmd{display:block;margin-top:4px;color:var(--ink2);word-break:break-all}
+footer{margin-top:24px}
+"""
+
+
+# ------------------------------------------------------------------ demo
+
+def demo(folder: Path) -> None:
+    """Invented tests and nights (recipe §5).
+
+    Writes `history.json` (30 nights), `report.json` (the night after them,
+    with a new failure and a recovered test) and `index.html` built from both,
+    so every block of the page shows. Rerun `page --night 2026-12-05` on the
+    first two to rebuild the page."""
+    rng = random.Random(4)
+    catalogue = read_catalogue(CATALOGUE)
+    files = {'unit': 'test/unit/demo/schedule_test.dart', 'widget': 'test/widget/demo/home_test.dart',
+             'data': 'test/integration/demo/store_test.dart', 'flow': 'test/flows/demo_flow_test.dart',
+             'server': 'supabase/functions/_shared/demo_test.ts', 'e2e': 'patrol_test/demo_test.dart'}
+    platform = {'server': 'deno', 'e2e': 'android'}
+    proofs = [(f, frag) for row in catalogue for f, frag in row['proofs']][:12]
+    tests = []
+    for level, file in files.items():
+        for i in range(12 if level in ('unit', 'widget') else 5):
+            tests.append({'level': level, 'platform': platform.get(level, 'host'), 'file': file,
+                          'name': f'démo {level} {i + 1}'})
+    for file, fragment in proofs:   # some tests prove catalogue behaviours
+        level = 'flow' if file.startswith('flows/') else 'unit'
+        tests.append({'level': level, 'platform': 'host', 'file': f'test/{file}_test.dart',
+                      'name': f'{fragment} (démo)'})
+    errors = ['Expected: <2>\n  Actual: <1>', 'TimeoutException after 0:00:30.000000',
+              'Null check operator used on a null value']
+    history = empty_history()
+    start = datetime.date(2026, 11, 5)
+    for day in range(DEMO_NIGHTS + 1):
+        night = (start + datetime.timedelta(days=day)).isoformat()
+        night_tests = []
+        for i, base in enumerate(tests):
+            status = 'passed'
+            if i % 17 == 3 and rng.random() < 0.5:
+                status = 'failed'          # flaky
+            if i % 29 == 7 and day > 20:
+                status = 'failed'          # broken for the last nights
+            if i % 31 == 5:
+                status = 'skipped'
+            if day == DEMO_NIGHTS and i in (0, 7):
+                status = 'failed' if i == 0 else 'passed'   # one new failure, one recovery
+            test = test_report.make_test(base['level'], base['platform'], base['file'], base['name'],
+                                         status, rng.randint(5, 900), errors[i % 3] + f' (id {i})')
+            night_tests.append(test)
+        report = test_report.report(test_report.unique_keys(night_tests), ["demo"])
+        report['run_url'] = f'https://github.com/example/demo/actions/runs/{1000 + day}'
+        links = link_behaviours(catalogue, night_tests)
+        results = {t['key']: t['status'] for t in night_tests}
+        cover = coverage(catalogue, links, results)
+        if day < DEMO_NIGHTS:
+            history = add_night(history, report, night, cover)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
+    (folder / 'history.json').write_text(json.dumps(history, ensure_ascii=False), encoding='utf-8')
+    shown = add_night(history, report, night, cover)
+    (folder / 'index.html').write_text(build(report, shown, catalogue, read_ceiling(CHECK_SCRIPT), night),
+                                       encoding='utf-8')
+
+
+# ------------------------------------------------------------------- cli
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest='command', required=True)
+    page = commands.add_parser('page')
+    page.add_argument('--report', type=Path, required=True)
+    page.add_argument('--history', type=Path, help='compact history, read then written back')
+    page.add_argument('--night', help='YYYY-MM-DD; default: the report date (UTC)')
+    page.add_argument('--catalogue', type=Path, default=CATALOGUE)
+    page.add_argument('--check-script', type=Path, default=CHECK_SCRIPT)
+    page.add_argument('-o', '--output', type=Path, required=True)
+    sample = commands.add_parser('demo')
+    sample.add_argument('-o', '--output', type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    if args.command == 'demo':
+        demo(args.output)
+        return 0
+    report = json.loads(args.report.read_text(encoding='utf-8'))
+    if report.get('schema') != test_report.SCHEMA:
+        raise SystemExit(f'{args.report}: unknown report schema {report.get("schema")!r}')
+    night = args.night or (report.get('generated_at') or datetime.date.today().isoformat())[:10]
+    night = datetime.date.fromisoformat(night).isoformat()   # one spelling, so nights sort as text
+    rows = read_catalogue(args.catalogue)
+    links = link_behaviours(rows, report['tests'])
+    cover = coverage(rows, links, {t['key']: t['status'] for t in report['tests']})
+    history = empty_history()
+    if args.history and args.history.is_file():
+        history = json.loads(args.history.read_text(encoding='utf-8'))
+    newest = history.get('nights') and history['nights'][0]['night']
+    if newest and night < newest:
+        raise SystemExit(f'{night} is older than the newest recorded night {newest}: '
+                         'the page only shows the newest night')
+    history = add_night(history, report, night, cover)
+    if args.history:
+        args.history.parent.mkdir(parents=True, exist_ok=True)
+        # Written aside then swapped in: a cancelled job never leaves half a history.
+        partial = args.history.with_name(args.history.name + '.partial')
+        partial.write_text(json.dumps(history, ensure_ascii=False), encoding='utf-8')
+        os.replace(partial, args.history)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(build(report, history, rows, read_ceiling(args.check_script), night),
+                           encoding='utf-8')
+    print(f'{args.output}: {len(report["tests"])} tests, {len(history["nights"])} night(s)')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
