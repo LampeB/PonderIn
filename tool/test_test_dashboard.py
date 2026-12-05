@@ -659,6 +659,26 @@ class Page(unittest.TestCase):
             self.assertIn(text, page)
         self.assertGreater(page.count('<circle'), 30)
 
+    def test_the_page_is_in_english(self):
+        # every text and label of the page, but the catalogue's own words (feature and behaviour names)
+        dash.main(['demo', '-o', str(self.dir / 'demo')])
+        page = (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8')
+        catalogue = dash.CATALOGUE.read_text(encoding='utf-8')
+        body = re.sub(r'<(script|style)[^>]*>.*?</\1>', '', page[page.index('<body'):], flags=re.S)
+        texts = [html.unescape(t).strip() for t in re.split(r'<[^>]+>', body)]
+        texts += [html.unescape(a) for a in re.findall(r'(?:aria-label|title|placeholder|data-name)="([^"]*)"', body)]
+        texts += re.findall(r'"label": "([^"]*)"', page)
+        french = re.compile(r'[éèêàçùôîâ]|\b(nuits?|niveaux?|risque|comportements?|aucun|inconnu|sans|échecs?|'
+                            r'passés|ignorés|tous|toutes)\b', re.I)
+        left = sorted({t for t in texts if t and t not in catalogue and french.search(t)})
+        self.assertEqual(left, [])
+        for head in ('<th>Behaviour</th><th>Risk</th>', '<thead><tr><th>Night</th>'):
+            self.assertIn(head, page)
+        self.assertIn('<script', page)   # the script's own words: tool/test_dashboard_board.js
+        script = dash.BOARD_JS.read_text(encoding='utf-8')
+        strings = re.findall(r'"([^"\\]*)"', re.sub(r'//[^\n]*', '', script))
+        self.assertEqual([t for t in strings if french.search(t)], [])
+
     def test_a_first_seen_failure_is_new_and_nights_are_normalised(self):
         history = self.dir / 'history.json'
         self.page([test('a', 'test/unit/a_test.dart')], history, '20261204')

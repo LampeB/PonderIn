@@ -48,7 +48,7 @@ LEVEL_NAMES = {
     'unit': 'Unit', 'widget': 'Widget', 'data': 'Data', 'flow': 'Flow',
     'e2e': 'E2E', 'golden': 'Golden', 'server': 'Server',
 }
-# Kept in step with docs/tests/README.md, « Test report ».
+# Kept in step with docs/tests/README.md, “Test report”.
 NOT_MEASURED = ('Not measured yet: the database (B3), local Supabase (B4) and the iOS E2E '
                 '(see docs/tests/README.md). Golden and contract (B5): planned levels, no test yet.')
 PLATFORM_NAMES = {'host': 'host', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
@@ -62,7 +62,7 @@ TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
 RISKS = {'E': 'high', 'M': 'medium', 'F': 'low'}
 RISK_ORDER = {k: i for i, k in enumerate(RISKS)}   # E, M, F; an unknown risk comes last
 # The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
-# remove and add them back in the page ("Personnaliser", tool/test_dashboard_board.js).
+# remove and add them back in the page ("Customise", tool/test_dashboard_board.js).
 # A generic block (MULTI) is named by its type here, by its settings in its title (BLOCK_TITLES).
 BLOCKS = {
     'number': 'Number',
@@ -91,10 +91,10 @@ DEFAULT_LAYOUT = [
      'opts': {'source': 'flaky', 'count': '20'}},
 ]
 # Presets of the first boards that left the default layout: the night's numbers now sit in the KPI row above
-# the tabs (plan 2026-12-05-dashboard-example-look.md). A saved board keeps them; a « Chiffre » block adds
+# the tabs (plan 2026-12-05-dashboard-example-look.md). A saved board keeps them; a Number block adds
 # one back. A fixed history.
 RETIRED = ('tiles',)
-# Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
+# Each block's settings (“Customise” → its menus), kept per block in the saved layout. The page holds
 # every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
 # `atleast` those whose data-atleast-<name> is at least the value, `limit` the first n of the elements
 # marked data-item-<name> still shown. test_dashboard_board.js applies them. A data-show-<name> may list
@@ -198,8 +198,8 @@ PROVEN_NOTE = ('A test counts in the row of each feature (or risk) it proves a b
 PROVEN_ROWS_NOTE = ('A test counts in the row of each feature (or risk) it proves a behaviour of, as cited by the '
                     'proofs of <code>docs/tests/behaviours.md</code>: the rows do not add up. '
                     'No behaviour: tests no proof cites.')
-BY_TEST_NOTE = ('Rows by level or platform: N = every behaviour of the catalogue; n = those a test of this row and '
-                'column ran for tonight.')
+BY_TEST_NOTE = ('Rows by level or platform: N = every behaviour of the catalogue; n = the behaviours with a test of '
+                'this row and column that ran tonight.')
 BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this level, cited by their '
                    'proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or failed; a skipped test '
                    'does not count). A behaviour counts in every level that tests it. Golden stays at 0 until the '
@@ -253,7 +253,7 @@ BASE_PALETTES = [
 TEXT_CONTRAST = 4.5       # WCAG AA for body text: every text ink against the backgrounds it sits on
 THEMES = [('', 'System')] + [(i, label) for i, label, *_ in BASE_PALETTES + PALETTES]
 THEME_BASES = {i: scheme for i, _, scheme, *_ in PALETTES}   # a named theme's base, light or dark
-# The « Affichage » menu's groups of themes, as in the example.
+# The “Display” menu's groups of themes, as in the example.
 THEME_GROUPS = [('Default', [('', 'System')] + [(i, label) for i, label, *_ in BASE_PALETTES]),
                 ('Light', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'light']),
                 ('Dark', [(i, label) for i, label, scheme, *_ in PALETTES if scheme == 'dark'])]
@@ -624,7 +624,7 @@ def decide(block: str, entries: list[dict], opts: dict[str, str] | None = None) 
     return hidden, empty
 
 
-# A platform's name on its own (a header): « Hôte », not « hôte »; the others as in PLATFORM_NAMES (« iOS »).
+# A platform's name on its own (a header): “Host”, not “host”; the others as in PLATFORM_NAMES (“iOS”).
 PLATFORM_HEADERS = {**PLATFORM_NAMES, 'host': 'Host'}
 
 
@@ -967,7 +967,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             out = [(f['name'], esc(f['name'])) for f in cover['features']]
         else:
             risks = sorted(dict.fromkeys(r['risk'] for r in rows), key=lambda k: RISK_ORDER.get(k, len(RISK_ORDER)))
-            out = [(k, esc(f'{RISKS.get(k, k).capitalize()} risk')) for k in risks]
+            out = [(k, esc(f'{RISKS[k].capitalize() if k in RISKS else k} risk')) for k in risks]
         if unproven and any(row_keys(t, dim) == [None] for t in tests):
             out.append((None, 'No behaviour'))
         return out
@@ -1132,7 +1132,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w = block('features')
     w('<div class="scroll"><table><thead><tr>'
       '<th>Feature</th><th class="num">Behaviours</th><th class="num">With a test</th>'
-      '<th class="num">Verified</th><th class="num">Rate verified</th><th>High risk, no test</th>'
+      '<th class="num">Verified</th><th class="num">Verified rate</th><th>High risk, no test</th>'
       '<th>Failing tonight</th></tr></thead><tbody>')
     for feature in cover['features']:
         high = ', '.join(feature['high_untested'])
@@ -1274,7 +1274,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     for feature in cover['features']:
         w(f'<details><summary><strong>{esc(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} verified'
           + (f' · <span class="bad-text">{len(feature["high_untested"])} high risk, no test</span>' if feature['high_untested'] else '')
-          + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Comportement</th><th>Risque</th>'
+          + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Behaviour</th><th>Risk</th>'
           '<th>Status</th><th>Linked tests tonight</th></tr></thead><tbody>')
         for row in feature['rows']:
             linked = links.get(row['id'], [])
@@ -1289,12 +1289,12 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             row_class = ' class="risk"' if risky else ''
             w(f'<tr{row_class}><td><code>{esc(row["id"])}</code></td>'
               f'<td>{esc(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
-              f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "inconnu"))}</td><td>{tonight}</td></tr>')
+              f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "unknown"))}</td><td>{tonight}</td></tr>')
         w('</tbody></table></div></details>')
     w('</div>')
 
     # ---- archive
-    w('<div class="tabpanel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Nuit</th>'
+    w('<div class="tabpanel" id="panel-archive"><div class="scroll"><table><thead><tr><th>Night</th>'
       '<th class="num">Rate</th><th class="num">Passed</th><th class="num">Failed</th>'
       '<th class="num">Skipped</th><th class="num">Verified</th><th>Run</th></tr></thead><tbody>')
     for n in nights:
