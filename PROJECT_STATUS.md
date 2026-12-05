@@ -240,9 +240,12 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-70 vérifiés, 56 partiels, 11 défauts connus enregistrés, **5 sans test**, 2
+70 vérifiés, 56 partiels, 14 défauts connus enregistrés, **2 sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 5. Sur Android, le réglage
+chaque preuve en CI et refuse toute hausse des 2. Les écrans hors V1 (connexion au premier
+lancement, compte, abonnement, IA, lien de partage) restent visibles, et
+la 4e liste créée ouvre l'offre d'abonnement
+(défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
 vocal Course, celui par défaut, demande le modèle Whisper de 142 Mo dès que
 l'écoute démarre, sans accord (défaut enregistré, VOICE-13 et VOICE-14, V1-23). Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie

@@ -544,7 +544,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (52 tests)
+### `test/flows/` — Flow layer (56 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -647,6 +647,13 @@ scheduler are recording fakes.
   (known defects, V1-04/V1-07)
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
+- `v1_scope_flow_test.dart`: screens outside V1 still visible: a first launch
+  without an account opens on Welcome, the settings keep the account,
+  subscription and sign-out sections, and the profile, the add-word dialog, a
+  list's menu and the lists screen offer sign-out, Premium, AI and a share
+  link; the social route still opens its screen, and a fourth own list opens
+  the paywall (known defects, V1-04/V1-05/V1-06; word and AI quotas and deep
+  links not covered yet)
 
 ### `test/widget_test.dart` (1 test)
 - placeholder
