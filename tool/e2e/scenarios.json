@@ -142,5 +142,21 @@
   "vocab_list.cancelling_delete_confirmation_keeps_word_in_detail_screen": {
     "file": "patrol_test/vocab_list_test.dart",
     "description": "cancelling delete confirmation keeps word in detail screen"
+  },
+  "language_pairs.language_pairs_korean_to_english_list_studies_forward": {
+    "file": "patrol_test/language_pairs_test.dart",
+    "description": "Language pairs — Korean to English list studies forward"
+  },
+  "language_pairs.language_pairs_french_to_english_list_studies_forward": {
+    "file": "patrol_test/language_pairs_test.dart",
+    "description": "Language pairs — French to English list studies forward"
+  },
+  "language_pairs.language_pairs_english_to_french_list_studies_forward": {
+    "file": "patrol_test/language_pairs_test.dart",
+    "description": "Language pairs — English to French list studies forward"
+  },
+  "script_course.niveau_0_the_hangul_course_opens_from_lessons_and_keeps_a_best_score": {
+    "file": "patrol_test/script_course_test.dart",
+    "description": "Niveau 0 — the hangul course opens from Lessons and keeps a best score"
   }
 }
