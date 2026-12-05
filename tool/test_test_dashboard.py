@@ -489,7 +489,17 @@ class Page(unittest.TestCase):
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" hidden',
                                   'Temps'),
                                  ('data-show-cols="level platform" data-show-measure="behaviours"', 'Par'),
-                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements')])
+                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements'),
+                                 ('data-show-cols="level platform" data-show-measure="tests failed rate duration" data-show-rows="feature risk" hidden', 'Un'),
+                                 ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Par')])
+
+    def test_a_menu_depends_only_on_settings_of_its_block(self):
+        for block, spec in dash.OPTIONS.items():
+            for name, option in spec.items():
+                for other, values in option.get('when', {}).items():
+                    self.assertIn(other, spec, f'{block}.{name}')
+                    self.assertNotEqual(other, name)
+                    self.assertTrue(set(values) <= {v for v, _ in spec[other]['values']}, f'{block}.{name}')
 
     def test_setting_names_fit_the_script(self):
         # tool/test_dashboard_board.js reads data-(show|atleast|item)-<name> with [a-z]+

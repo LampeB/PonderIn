@@ -122,11 +122,14 @@
   // and the settings it does not know. The list holds the blocks seen by the name they were offered under
   // (`seenAs`): a generic block's type is never kept, so that a later preset of it still arrives. A list kept
   // when generic blocks were seen by type gets, for such a type, the presets this page has of it; a block of
-  // the saved board, under the name it was saved with, counts as seen
+  // the saved board that is not generic, under the name it was saved with, counts as seen
   function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, multi) {
     var seen = [], before = layout.length;
     (Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; }) : firstBlocks)
-      .concat(Array.isArray(saved) ? saved.map(function (b) { return b && typeof b.type === "string" ? b.type : ""; }) : [])
+      // (a generic block of the saved board says nothing of its type's other presets)
+      .concat(Array.isArray(saved) ? saved.map(function (b) {
+        return b && typeof b.type === "string" && (multi || []).indexOf(b.type) < 0 ? b.type : "";
+      }) : [])
       .forEach(function (t) {
         var names = (multi || []).indexOf(t) >= 0
           ? defaults.filter(function (d) { return d.type === t; }).map(seenAs) : [t];

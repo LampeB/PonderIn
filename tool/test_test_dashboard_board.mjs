@@ -302,6 +302,16 @@ test("blocks are seen by their preset: a new preset of a generic block arrives w
   const loaded = board.load(savedMatrix, table, known, {}, renamed, ["table"]);
   visit = board.upgrade(savedMatrix, loaded, null, ["tiles"], table, known, ["table"]);
   assert.deepEqual(visit.layout.map((b) => b.id), ["bm"]);
+  // a board that already holds a block of a generic type still gets that type's new preset, once
+  const savedChart = [{ id: "bt", type: "number", width: "full", row: 0, opts: { metric: "all" } },
+    { id: "br", type: "chart", width: "half", row: 1, opts: { metric: "rate" } }];
+  const loadedChart = board.load(savedChart, more, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
+  visit = board.upgrade(savedChart, loadedChart, ["tiles", "rate", "verified", "pyramid"], [], more, GENERIC,
+    ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => [b.id, b.opts]),
+    [["bt", { metric: "all" }], ["br", { metric: "rate" }], ["bnew", { metric: "verified", period: "7" }]]);
+  visit = board.upgrade(visit.layout, visit.layout, visit.seen, [], more, GENERIC, ["number", "chart"]);
+  assert.equal(visit.changed, false);
 });
 
 test("a menu shows only where its block's other settings give it an effect", () => {

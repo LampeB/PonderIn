@@ -176,6 +176,11 @@ PYRAMID_NOTE = ('Temps total : somme des temps des tests (les fichiers tournent 
 TESTED_NOTE = ('Comportements testés : n / N = comportements de la ligne dont au moins un test, cité par leurs '
                'preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué). '
                'Sans comportement : tests qu’aucune preuve ne cite.')
+PROVEN_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
+               'cité par les preuves de <code>docs/tests/behaviours.md</code> ; le total le compte une fois. '
+               'Sans comportement : tests qu’aucune preuve ne cite.')
+BY_TEST_NOTE = ('Par ligne de tests : N = tous les comportements du catalogue ; n = ceux dont un test de la ligne et de '
+                'la colonne a tourné cette nuit.')
 BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de ce niveau, cité par '
                    'leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué ; '
                    'un test ignoré ne compte pas). Un comportement compte dans chaque niveau qui le teste. Golden reste '
@@ -587,6 +592,12 @@ def none_note(block: str, body: str, empty: bool) -> str:
     return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{body}</p>'
 
 
+def platform_label(key: str) -> str:
+    """A platform's name on its own (a header): « Hôte », not « hôte »."""
+    name = PLATFORM_NAMES.get(key, key)
+    return name[:1].upper() + name[1:]
+
+
 def row_key_of(level: dict, dim: str):
     """A line of the report's levels (or of a night's) under a test dimension of the table."""
     return (level['level'], level['platform']) if dim == 'pair' else level[dim]
@@ -869,9 +880,12 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         """The rows of a dimension (key, label as HTML), the row of tests that prove nothing if `unproven`."""
         if dim == 'pair':
             return [((l['level'], l['platform']), level_name(l)) for l in report['levels']]
-        if dim in ('level', 'platform'):
-            names = LEVEL_NAMES if dim == 'level' else PLATFORM_NAMES
-            return [(k, esc(names.get(k, k))) for k in dict.fromkeys(l[dim] for l in report['levels'])]
+        if dim == 'level':
+            return [(k, esc(LEVEL_NAMES.get(k, k))) for k in dict.fromkeys(l[dim] for l in report['levels'])]
+        if dim == 'platform':   # in the order of the columns by platform
+            present = {l['platform'] for l in report['levels']}
+            order = [k for k in PLATFORM_NAMES if k in present] + sorted(present - set(PLATFORM_NAMES))
+            return [(k, esc(platform_label(k))) for k in order]
         if dim == 'feature':
             out = [(f['name'], esc(f['name'])) for f in cover['features']]
         else:
@@ -889,19 +903,19 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         return ran.get(identifier, [])
 
     # the tests of each (row, column) of a table, counted once for all its measures
-    grouped: dict[tuple[str, str], dict] = {}
+    grouped: dict[tuple, dict] = {}
     any_column, total_row = object(), object()
 
     def cell_tests(r: str, c: str, keys: list[str]) -> dict:
-        if (r, c) not in grouped:
+        if (r, c, tuple(keys)) not in grouped:
             out: dict = {}
             for t in tests:
                 columns = ([t[c]] if t[c] in keys else []) + [any_column] * (t[c] in keys)
                 for row in row_keys(t, r) + [total_row]:
                     for col in columns:
                         out.setdefault((row, col), []).append(t)
-            grouped[(r, c)] = out
-        return grouped[(r, c)]
+            grouped[(r, c, tuple(keys))] = out
+        return grouped[(r, c, tuple(keys))]
 
     def counts(chosen: list[dict]) -> dict:
         return {'tests': len(chosen), 'passed': sum(t['status'] == 'passed' for t in chosen),
@@ -933,10 +947,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Intégration = Données); else every level,
             # named as in the rows and the Pyramid
             columns = (list(MATRIX_LEVELS) if m == 'behaviours'
-                       else [(k, LEVEL_NAMES[k]) for k, _ in MATRIX_LEVELS] + [('server', LEVEL_NAMES['server'])])
+                       else [(k, LEVEL_NAMES.get(k, k)) for k in test_report.LEVELS])
             every = 'Tous niveaux'
         else:
-            columns, every = list(PLATFORM_NAMES.items()), 'Toutes plateformes'
+            columns, every = [(k, platform_label(k)) for k in PLATFORM_NAMES], 'Toutes plateformes'
         keys = [k for k, _ in columns]
         sub = '<br><span class="muted small">par comportement</span>' if m == 'behaviours' else ''
         out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, c, m))}">'
@@ -969,7 +983,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         by_tests = r in ('pair', 'level', 'platform')
         heads = (['Tests', 'Échoués', 'Taux', 'Temps total', 'Temps moyen'] if by_tests
                  else ['Comportements testés', 'Tests', 'Échoués', 'Taux', 'Temps total', 'Temps moyen'])
-        out = ['<div class="scroll"><table><thead><tr>'
+        out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, "measures", ""))}">'
+               '<table><thead><tr>'
                f'<th>{esc("Niveau" if r == "pair" else row_words[r][0])}</th>'
                + ''.join(f'<th class="num">{h}</th>' for h in heads)
                + ('<th>Évolution du taux</th>' if by_tests else '') + '</tr></thead><tbody>']
@@ -1026,7 +1041,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         notes = [({'cols': 'measures'}, PYRAMID_NOTE), ({'cols': 'level platform', 'measure': 'tests failed rate duration'},
                                                          PYRAMID_NOTE),
                  ({'cols': 'level platform', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
-                 ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE)]
+                 ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE),
+                 ({'cols': 'level platform', 'measure': 'tests failed rate duration', 'rows': 'feature risk'},
+                  PROVEN_NOTE),
+                 ({'cols': 'level platform', 'measure': 'behaviours', 'rows': 'pair level platform'}, BY_TEST_NOTE)]
         out += [part('table', 'p class="muted small"', values, opts, full, text) for values, text in notes]
         out.append('</section>')
         return ''.join(out)
