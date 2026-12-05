@@ -202,8 +202,9 @@ d'échec E2E n'y sont jamais publiés. Première publication faite le 5 décembr
 (https://lampeb.github.io/PonderIn/tests/). Suite ([plan du 5 décembre](docs/plans/2026-12-05-dashboard-widgets.md)) :
 lot A livré, la vue d'ensemble est un tableau de blocs à personnaliser (ajout,
 retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
-dans le navigateur ; lots B (couverture fonctionnalité × niveau) et C (widgets
-réglables) à venir.
+dans le navigateur. Lot B livré : bloc « Couverture par fonctionnalité et
+niveau » (une colonne par niveau de la pyramide, « par comportement »). Lot C
+(widgets réglables) à venir.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

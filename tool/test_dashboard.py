@@ -68,6 +68,7 @@ BLOCKS = {
     'rate': 'Taux de réussite, nuit après nuit',
     'verified': 'Comportements vérifiés, nuit après nuit',
     'features': 'Couverture par fonctionnalité',
+    'matrix': 'Couverture par fonctionnalité et niveau',
     'changes': 'Depuis la nuit d’avant',
     'flaky': 'Tests instables',
 }
@@ -78,9 +79,19 @@ DEFAULT_LAYOUT = [
     {'id': 'brate', 'type': 'rate', 'width': 'half', 'row': 2},
     {'id': 'bverified', 'type': 'verified', 'width': 'half', 'row': 2},
     {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
-    {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 4},
-    {'id': 'bflaky', 'type': 'flaky', 'width': 'half', 'row': 4},
+    {'id': 'bmatrix', 'type': 'matrix', 'width': 'full', 'row': 4},
+    {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 5},
+    {'id': 'bflaky', 'type': 'flaky', 'width': 'half', 'row': 5},
 ]
+# The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
+# once, at the end of their board (test_dashboard_board.js, `arrive`). A fixed history: never add later
+# blocks here.
+FIRST_BLOCKS = ('tiles', 'pyramid', 'rate', 'verified', 'features', 'changes', 'flaky')
+# The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
+# behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
+# (patrol_test/) cannot be cited yet.
+MATRIX_LEVELS = (('unit', 'Unitaire'), ('widget', 'Widget'), ('data', 'Intégration'), ('flow', 'Flow'),
+                 ('e2e', 'E2E'), ('golden', 'Golden'))
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
 THEME_KEY = 'ponderin-tests:theme'   # the same key as in test_dashboard_board.js
 # Colour themes, from the dashboard Thomas provided (themes.css): id, label, light or dark, and the colours
@@ -203,12 +214,27 @@ def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]
     return links
 
 
-def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str]) -> dict:
+def matrix_cell(part: int, whole: int) -> str:
+    share = percent(part, whole)
+    width = 0 if share is None else share
+    return (f'<td class="num cell"><span>{part} / {whole}</span> <span class="muted small">{esc(show_percent(share))}'
+            f'</span><span class="meter" aria-hidden="true"><span style="width:{width:.1f}%"></span></span></td>')
+
+
+def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str],
+             levels: dict[str, str] | None = None) -> dict:
+    """Per feature of the catalogue. With `levels` (test key → pyramid level), also the feature × level
+    counts, « par comportement »: per level of MATRIX_LEVELS, the behaviours with at least one test of that
+    level among the tests their proofs cite that ran tonight (passed or failed, not skipped); `any`, at any
+    of those levels."""
+    levels = levels or {}
+    matrix_levels = [level for level, _ in MATRIX_LEVELS]
     features: dict[str, dict] = {}
     for row in rows:
         feature = features.setdefault(row['feature'], {
             'name': row['feature'], 'total': 0, 'tested': 0, 'verified': 0,
-            'high_untested': [], 'failing': [], 'rows': []})
+            'high_untested': [], 'failing': [], 'rows': [],
+            'levels': dict.fromkeys(matrix_levels, 0), 'any': 0})
         feature['total'] += 1
         feature['tested'] += row['status'] in TESTED
         feature['verified'] += row['status'] == '✅'
@@ -217,6 +243,10 @@ def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, s
         linked = links.get(row['id'], [])
         if any(results.get(key) == 'failed' for key in linked):
             feature['failing'].append(row['id'])
+        ran = {levels.get(key) for key in linked if results.get(key) in ('passed', 'failed')} & set(matrix_levels)
+        feature['any'] += bool(ran)
+        for level in ran:
+            feature['levels'][level] += 1
         feature['rows'].append(row)
     total = len(rows)
     return {
@@ -527,7 +557,9 @@ def board(blocks: dict[str, list[str]]) -> str:
     itself for tool/test_dashboard_board.js, and that script, which lets the reader change it."""
     if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks):
         raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
-    out = ['<div id="board">']
+    if not set(FIRST_BLOCKS) <= set(blocks):
+        raise ValueError('FIRST_BLOCKS names a block the overview does not have')
+    out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}">']
     for row in sorted({b['row'] for b in DEFAULT_LAYOUT}):
         out.append('<div class="board-row">')
         for b in DEFAULT_LAYOUT:
@@ -550,7 +582,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     tests = report['tests']
     results = {t['key']: t['status'] for t in tests}
     links = link_behaviours(rows, tests)
-    cover = coverage(rows, links, results)
+    cover = coverage(rows, links, results, {t['key']: t['level'] for t in tests})
     # The E2E runs the merged report comes from (test_report.py merge keeps them).
     e2e_runs = sorted({i.get('run_url') for i in report.get('inputs', [])
                        if any(s.startswith('e2e-') for s in i.get('sources', [])) and is_ci_url(i.get('run_url'))})
@@ -686,6 +718,29 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</tbody></table></div><p class="muted small">D’après <code>docs/tests/behaviours.md</code> : « avec test » = ✅, 🟡 ou 🐞 ; '
       '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
 
+    w = block('matrix')
+    matrix = cover['features']
+    w(f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(BLOCKS["matrix"])}"><table class="matrix"><thead><tr><th>Fonctionnalité</th>'
+      + ''.join(f'<th class="num">{esc(label)}<br><span class="muted small">par comportement</span></th>'
+                for _, label in MATRIX_LEVELS)
+      + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead><tbody>')
+    for feature in matrix:
+        w(f'<tr><th scope="row">{esc(feature["name"])}</th>'
+          + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
+          + matrix_cell(feature['any'], feature['total']) + '</tr>')
+    whole = sum(f['total'] for f in matrix)
+    w('<tr class="total"><th scope="row">Total</th>'
+      + ''.join(matrix_cell(sum(f['levels'][level] for f in matrix), whole) for level, _ in MATRIX_LEVELS)
+      + matrix_cell(sum(f['any'] for f in matrix), whole) + '</tr>')
+    w('</tbody></table></div><p class="muted small">Par comportement : n / N = comportements de la fonctionnalité '
+      'dont au moins un test de ce niveau, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, '
+      'a tourné cette nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
+      'niveau qui le teste. Golden reste à 0 tant que les preuves ne citent pas de test de '
+      '<code>test/golden/</code>. E2E reste à 0 : les preuves ne citent que des tests de <code>test/</code>, '
+      'et l’E2E vit dans <code>patrol_test/</code>. '
+      'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). '
+      'Une mesure « par ligne » viendra quand une table fichiers → fonctionnalité existera.</p></section>')
+
     w = block('changes')
     if new_failures or recovered:
         w('<ul class="list">')
@@ -795,7 +850,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
           f'<td>{ci_link(n.get("run"), "CI")}</td></tr>')
     w('</tbody></table></div></div></div>')
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
-      'plan : <code>docs/plans/2026-12-04-test-dashboard.md</code></footer></div></body></html>')
+      'plans : <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
+      '<code>docs/plans/2026-12-05-dashboard-widgets.md</code></footer></div></body></html>')
     return ''.join(out)
 
 
@@ -851,6 +907,9 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertic
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
+.matrix .cell{white-space:nowrap}.matrix tbody th{position:sticky;left:0;background:var(--surface);
+font-weight:400;color:var(--ink);font-size:inherit}.matrix tr.total th{font-weight:600}.meter{display:block;height:4px;margin-top:4px;border-radius:2px;
+background:var(--grid)}.meter>span{display:block;height:100%;border-radius:2px;background:var(--series)}
 .chart{width:100%;height:auto;display:block}.spark .chart{width:160px}
 .chart .grid{stroke:var(--grid);stroke-width:1}.chart .tick{fill:var(--ink2);font-size:11px}
 .chart .line{fill:none;stroke:var(--series);stroke-width:2}
@@ -889,7 +948,7 @@ def demo(folder: Path) -> None:
             tests.append({'level': level, 'platform': platform.get(level, 'host'), 'file': file,
                           'name': f'démo {level} {i + 1}'})
     for file, fragment in proofs:   # some tests prove catalogue behaviours
-        level = 'flow' if file.startswith('flows/') else 'unit'
+        level = test_report.flutter_level(f'test/{file}_test.dart')
         tests.append({'level': level, 'platform': 'host', 'file': f'test/{file}_test.dart',
                       'name': f'{fragment} (démo)'})
     errors = ['Expected: <2>\n  Actual: <1>', 'TimeoutException after 0:00:30.000000',

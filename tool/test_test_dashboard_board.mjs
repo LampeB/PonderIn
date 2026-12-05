@@ -146,3 +146,44 @@ test("a block alone in the first or last row cannot go further", () => {
   assert.deepEqual(board.canMove(single, "ba"), [false, false]);
   assert.deepEqual(board.canMove(layout, "nope"), [false, false]);
 });
+
+test("a block the reader was never offered joins a saved board once, at the end", () => {
+  const saved = board.load([{ id: "brate", type: "rate", width: "half", row: 0 }], DEFAULTS, KNOWN);
+  // tiles and verified were seen, then removed: they stay out; pyramid is new
+  const defaults = DEFAULTS.concat([{ id: "bpyramid", type: "pyramid", width: "full", row: 2 }]);
+  let layout = board.arrive(saved, defaults, ["tiles", "rate", "verified"]);
+  assert.equal(saved.length, 1);  // the input is left as it was
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row]),
+    [["brate", "rate", "half", 0], ["bpyramid", "pyramid", "full", 1]]);
+  // seen now: nothing more joins, and a block already there is not added twice
+  layout = board.arrive(layout, defaults, ["tiles", "rate", "verified"]);
+  assert.equal(layout.length, 2);
+  // a taken id gets a fresh one
+  const taken = board.arrive([{ id: "bpyramid", type: "rate", width: "half", row: 0 }], defaults, ["tiles", "rate", "verified"]);
+  assert.notEqual(taken[1].id, "bpyramid");
+});
+
+test("a visit: new blocks join a saved board, an empty board stays empty, seen only grows", () => {
+  const known = { tiles: 1, rate: 1, verified: 1, pyramid: 1 };
+  const defaults = DEFAULTS.concat([{ id: "bpyramid", type: "pyramid", width: "full", row: 2 }]);
+  const first = ["tiles", "rate", "verified"];
+  const saved = [{ id: "brate", type: "rate", width: "half", row: 0 }];
+  // first visit since the new block, no seen list yet: the first blocks stand for it
+  let visit = board.upgrade(saved, board.load(saved, DEFAULTS, known), null, first, defaults, known);
+  assert.deepEqual(visit.layout.map((b) => b.type), ["rate", "pyramid"]);
+  assert.equal(visit.changed, true);
+  assert.deepEqual(visit.seen, ["tiles", "rate", "verified", "pyramid"]);
+  // next visit: nothing joins, nothing to save
+  visit = board.upgrade(visit.layout, visit.layout, visit.seen, first, defaults, known);
+  assert.equal(visit.changed, false);
+  // an emptied board stays empty
+  visit = board.upgrade([], [], null, first, defaults, known);
+  assert.deepEqual([visit.layout, visit.changed], [[], false]);
+  // no saved board: the default layout, untouched
+  visit = board.upgrade(null, board.load(null, defaults, known), "junk", first, defaults, known);
+  assert.equal(visit.changed, false);
+  // a page with fewer blocks keeps the blocks seen on a newer one
+  visit = board.upgrade(saved, saved, ["tiles", "rate", "verified", "pyramid", "matrix"], first, DEFAULTS,
+    { tiles: 1, rate: 1, verified: 1 });
+  assert.ok(visit.seen.includes("matrix"));
+});
