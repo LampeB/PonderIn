@@ -249,10 +249,17 @@ class Page(unittest.TestCase):
     def test_the_board_reads_without_javascript(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
         # Every block is in the page, in the default layout, before any script runs.
-        board = page[page.index('<div id="board"'):page.index('<script id="board-default"')]
-        self.assertEqual(re.findall(r'data-block="([a-z]+)"', board), list(dash.BLOCKS))
+        board = page[page.index('<div id="board"'):page.index('<template id="block-')]
+        self.assertEqual(re.findall(r'data-block="([a-z]+)"', board), [b['type'] for b in dash.DEFAULT_LAYOUT])
         self.assertEqual(board.count('class="board-row"'), len({b['row'] for b in dash.DEFAULT_LAYOUT}))
-        self.assertIn('<div class="slot w-half"><section class="block" data-block="rate">', board)
+        # the generic blocks show their default settings: only the variants those choose are in the page
+        self.assertIn('<div class="slot w-half"><section class="block" data-block="chart" data-name="Graphique">'
+                      '<h2><span data-show-metric="rate">Taux de réussite, nuit après nuit</span></h2>', board)
+        self.assertIn('<h2><span data-show-metric="verified">Comportements vérifiés, nuit après nuit</span></h2>', board)
+        self.assertNotIn(' hidden', board[:board.index('data-block="pyramid"')])
+        # the script clones a template that holds every variant for each generic block
+        for kind in dash.MULTI:
+            self.assertIn(f'<template id="block-{kind}"><section class="block" data-block="{kind}"', page)
         self.assertNotIn('<script', board)
         # The theme picker and "Personnaliser" stay hidden until the script shows them.
         self.assertIn('<div id="controls" class="controls" hidden>', page)
@@ -281,7 +288,13 @@ class Page(unittest.TestCase):
             for name, option in spec.items():
                 self.assertIn(option['kind'], ('show', 'atleast', 'limit'))
                 self.assertIn(option['default'], [v for v, _ in option['values']])
-                if option['kind'] == 'show':
+                if option['kind'] == 'show' and block in dash.MULTI:
+                    # the template holds a variant for every value (an attribute may list several values)
+                    template = page[page.index(f'<template id="block-{block}">'):]
+                    template = template[:template.index('</template>')]
+                    for value, _ in option['values']:
+                        self.assertRegex(template, rf'data-show-{name}="(?:[a-z0-9]+ )*{value}(?: [a-z0-9]+)*"')
+                elif option['kind'] == 'show':
                     # one variant per value, only the default one shown
                     for value, _ in option['values']:
                         hidden = '' if value == option['default'] else ' hidden'
@@ -322,14 +335,28 @@ class Page(unittest.TestCase):
                        test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data')],
                       history, f'2026-11-{day:02d}')
         page = self.page([test('a', 'test/unit/x_test.dart')], history, '2026-11-21')
-        for block in ('rate', 'verified'):
-            section = page[page.index(f'data-block="{block}"'):]
-            section = section[:section.index('</section>')]
-            charts = dict(re.findall(r'data-show-period="(\d+)"(?: hidden)?>(.*?)</svg></div>', section))
+        template = page[page.index('<template id="block-chart">'):]
+        template = template[:template.index('</template>')]
+        for shown in ('data-show-metric="rate" data-show-filter="all"', 'data-show-metric="verified"'):
+            charts = dict(re.findall(shown + r' data-show-period="(\d+)"(?: hidden)?>(.*?)</svg></div>', template))
             points = {value: chart.count('<circle') for value, chart in charts.items()}
-            self.assertEqual(points, {'7': 7, '14': 14, '30': 21}, block)
+            self.assertEqual(points, {'7': 7, '14': 14, '30': 21}, shown)
             first = {value: re.search(r'<title>([^ ]*) : ', chart).group(1) for value, chart in charts.items()}
-            self.assertEqual(first, {'7': '2026-11-15', '14': '2026-11-08', '30': '2026-11-01'}, block)
+            self.assertEqual(first, {'7': '2026-11-15', '14': '2026-11-08', '30': '2026-11-01'}, shown)
+        # the rate of one level or platform: the data test always passes, the unit test fails 2 nights in 3
+        def last_rates(which):
+            chart = re.search(rf'data-show-metric="rate" data-show-filter="{which}" data-show-period="7"'
+                              r'(?: hidden)?>(.*?)</svg></div>', template).group(1)
+            return re.findall(r'<title>[^ ]* : ([^<]*)</title>', chart)
+        self.assertEqual(last_rates('data'), ['100,0 %'] * 6)
+        self.assertEqual(last_rates('unit'), ['100,0 %', '0,0 %', '0,0 %', '100,0 %', '0,0 %', '0,0 %', '100,0 %'])
+        self.assertEqual(last_rates('host')[-1], '100,0 %')
+        self.assertIn('pas encore assez de nuits', re.search(
+            r'data-show-filter="android" data-show-period="7" hidden>(.*?)</div>', template).group(1))
+        # without settings, the template shows the rate of every test over 30 nights
+        shown = re.findall(r'<div (data-show-[^>]*?)>', template)
+        self.assertEqual([a for a in shown if not a.endswith(' hidden')],
+                         ['data-show-metric="rate" data-show-filter="all" data-show-period="30"'])
 
     def test_the_most_frequent_errors(self):
         failures = ([test(f'a{i}', 'test/unit/a_test.dart', 'failed', message='kaboom alpha') for i in range(2)]
@@ -361,6 +388,43 @@ class Page(unittest.TestCase):
         for value, _ in dash.OPTIONS['flaky']['flips']['values']:
             hidden = '' if value == dash.OPTIONS['flaky']['flips']['default'] else ' hidden'
             self.assertIn(f'<span data-show-flips="{value}"{hidden}>Aucun test n’a basculé au moins {value} fois', flaky)
+
+    def test_a_variant_may_list_several_values(self):
+        self.assertEqual(dash.shows('number', {'metric': 'all rate'}), ' data-show-metric="all rate"')
+        self.assertEqual(dash.shows('number', {'metric': 'all rate'}, {'metric': 'failed'}),
+                         ' data-show-metric="all rate" hidden')
+        self.assertEqual(dash.shows('chart', {'metric': 'rate', 'period': '7'}, {'metric': 'rate'}),
+                         ' data-show-metric="rate" data-show-period="7" hidden')
+        self.assertEqual(dash.variant('chart', 'period', '7', {'period': '7'}), ' data-show-period="7"')
+
+    def test_renamed_blocks_become_generic_blocks_with_their_settings(self):
+        for old, new in dash.RENAMED.items():
+            self.assertIn(old, dash.FIRST_BLOCKS)
+            self.assertNotIn(old, dash.BLOCKS)
+            self.assertIn(new['type'], dash.MULTI)
+            for name, value in new['opts'].items():
+                self.assertIn(value, [v for v, _ in dash.OPTIONS[new['type']][name]['values']])
+        for b in dash.DEFAULT_LAYOUT:
+            for name, value in b.get('opts', {}).items():
+                self.assertIn(value, [v for v, _ in dash.OPTIONS[b['type']][name]['values']])
+        # every title of a generic block names a value of its setting
+        for kind, titles in dash.BLOCK_TITLES.items():
+            for name, values in titles.items():
+                self.assertEqual([v for v, _ in values], [v for v, _ in dash.OPTIONS[kind][name]['values']])
+
+    def test_a_number_block_shows_one_number_or_all(self):
+        page = self.page([test('a', 'test/unit/x_test.dart'), test('b', 'test/unit/y_test.dart', 'failed')])
+        template = page[page.index('<template id="block-number">'):]
+        template = template[:template.index('</template>')]
+        slots = re.findall(r'<div class="tile-slot" data-show-metric="([a-z ]+)"[^>]*><div class="tile[^"]*">'
+                           r'<p class="tile-label">([^<]+)</p>', template)
+        metrics = [v for v, _ in dash.OPTIONS['number']['metric']['values'] if v != 'all']
+        # each tile shows for « all » and for its own metric
+        self.assertEqual(sorted({m for m, _ in slots}), sorted(f'all {m}' for m in metrics))
+        self.assertIn(('all failed', 'Échoués'), slots)
+        titles = dict(re.findall(r'<span data-show-metric="([a-z]+)"(?: hidden)?>([^<]+)</span>', template))
+        self.assertEqual(titles['all'], 'Chiffres de la nuit')
+        self.assertEqual(titles['failed'], 'Échoués')
 
     def test_setting_names_fit_the_script(self):
         # tool/test_dashboard_board.js reads data-(show|atleast|item)-<name> with [a-z]+
@@ -406,7 +470,8 @@ class Page(unittest.TestCase):
         for text in ('var a = "</SCRIPT>";', 'var a = "<!--";', 'var a = "<script";'):
             bad.write_text(text, encoding='utf-8')
             with self.assertRaises(ValueError):
-                dash.board({name: [''] for name in dash.BLOCKS})
+                dash.board({name: [''] for name in dash.BLOCKS if name not in dash.MULTI},
+                           {name: lambda opts, full: '' for name in dash.MULTI})
         # the page and the script read the theme from the same key
         self.assertIn(json.dumps(dash.THEME_KEY), original.read_text(encoding='utf-8'))
 

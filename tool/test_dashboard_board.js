@@ -1,7 +1,7 @@
 // The overview of the test dashboard as a board of blocks the reader moves, sizes, renames, adds and
 // removes ("Personnaliser"), and the colour theme of the page. Both are kept in this browser only.
 // Adapted from the dashboard files Thomas provided (board.js, themes.css). Plan:
-// docs/plans/2026-12-05-dashboard-widgets.md. Inlined in the page by tool/test_dashboard.py; the pure
+// docs/plans/2026-12-05-dashboard-widgets.md and 2026-12-05-dashboard-generic-widgets.md. Inlined in the page by tool/test_dashboard.py; the pure
 // layout functions are tested by tool/test_test_dashboard_board.mjs (node --test).
 (function () {
   "use strict";
@@ -13,15 +13,27 @@
   function uid() { return "b" + Math.random().toString(36).slice(2, 9); }
   function own(table, key) { return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key); }
 
+  // A block that became a generic block (`renamed`, RENAMED in test_dashboard.py): its new type, its
+  // settings on top of the preset's
+  function rename(b, renamed) {
+    if (!b || typeof b !== "object" || !renamed || !own(renamed, b.type)) return b;
+    var r = renamed[b.type], out = {}, opts = {};
+    Object.keys(b).forEach(function (k) { out[k] = b[k]; });
+    if (b.opts && typeof b.opts === "object") Object.keys(b.opts).forEach(function (k) { opts[k] = b.opts[k]; });
+    Object.keys(r.opts || {}).forEach(function (k) { opts[k] = r.opts[k]; });
+    out.type = r.type;
+    out.opts = opts;
+    return out;
+  }
   // A saved layout, kept only where it still makes sense: known block types (or empty spaces), each block
-  // once, unique ids, a known width, a number for the row. An empty board stays empty; a saved layout with
-  // nothing usable left gives the default layout.
-  function load(saved, defaults, known, options) {
+  // once but generic ones (`multi`), unique ids, a known width, a number for the row. An empty board stays
+  // empty; a saved layout with nothing usable left gives the default layout.
+  function load(saved, defaults, known, options, renamed, multi) {
     if (Array.isArray(saved) && !saved.length) return [];  // the reader removed every block
     var list = Array.isArray(saved) ? saved : defaults, types = {}, ids = {};
-    list = list.filter(function (b) {
+    list = list.map(function (b) { return rename(b, renamed); }).filter(function (b) {
       if (!b || typeof b !== "object" || !(own(known, b.type) || b.type === "spacer")) return false;
-      if (b.type !== "spacer" && types[b.type]) return false;
+      if (b.type !== "spacer" && types[b.type] && (multi || []).indexOf(b.type) < 0) return false;
       types[b.type] = true;
       return true;
     });
@@ -100,10 +112,13 @@
   // what a visit does with a saved board: blocks never offered join it (an empty board stays empty), and the
   // reader has now seen every block of this page, on top of those seen before (an older page on the same
   // site must not forget newer blocks); `changed` says whether the board has to be saved again. Known limit:
-  // an older page still open that saves the board drops blocks it does not know, which then count as seen
-  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known) {
-    var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
-      : firstBlocks, before = layout.length;
+  // an older page still open that saves the board drops blocks it does not know, which then count as seen,
+  // and the settings it does not know. A seen
+  // block that became a generic block counts as that block (`renamed`)
+  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, renamed) {
+    var seen = (Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
+      : firstBlocks).map(function (t) { return renamed && own(renamed, t) ? renamed[t].type : t; })
+      .filter(function (t, i, all) { return all.indexOf(t) === i; }), before = layout.length;
     if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen);
     var all = seen.slice();
     Object.keys(known).forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
@@ -147,7 +162,9 @@
   function decide(entries, spec, opts) {
     function value(name) { return own(opts || {}, name) ? opts[name] : spec[name].default; }
     var hidden = entries.map(function (e) {
-      return Object.keys(e.show || {}).some(function (n) { return own(spec, n) && e.show[n] !== value(n); })
+      return Object.keys(e.show || {}).some(function (n) {
+        return own(spec, n) && String(e.show[n]).split(" ").indexOf(value(n)) < 0;
+      })
         || Object.keys(e.atleast || {}).some(function (n) { return own(spec, n) && e.atleast[n] < Number(value(n)); });
     });
     var empty = {};
@@ -204,7 +221,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, cleanOpts: cleanOpts, decide: decide, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
+  var api = { rename: rename, load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, cleanOpts: cleanOpts, decide: decide, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -234,21 +251,31 @@
   var DEFAULT = JSON.parse(source.textContent);
   var optionsSource = document.getElementById("board-options");
   var OPTIONS = optionsSource ? JSON.parse(optionsSource.textContent) : {};
+  var renamedSource = document.getElementById("board-renamed");
+  var RENAMED = renamedSource ? JSON.parse(renamedSource.textContent) : {};
+  var MULTI = (board.dataset.multi || "").split(" ").filter(Boolean);
+  // a block's card: the one in the page, or for a generic block the template that holds every variant
   var statics = Object.create(null), names = Object.create(null);
   board.querySelectorAll("[data-block]").forEach(function (el) {
     statics[el.dataset.block] = el;
     var h = el.querySelector("h2");
-    names[el.dataset.block] = h ? h.textContent : el.dataset.block;
+    names[el.dataset.block] = el.dataset.name || (h ? h.textContent : el.dataset.block);
     el.remove();
+  });
+  MULTI.forEach(function (t) {
+    var tpl = document.getElementById("block-" + t), card = tpl && tpl.content.querySelector("[data-block]");
+    if (card) statics[t] = card;
   });
   var editing = false;
   var SEEN_KEY = "ponderin-tests:seen";
   var saved = read(LAYOUT_KEY);
-  var layout = load(saved, DEFAULT, statics, OPTIONS);
+  var layout = load(saved, DEFAULT, statics, OPTIONS, RENAMED, MULTI);
   var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
-    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics);
+    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics, RENAMED);
   layout = visit.layout;
-  if (visit.changed) store(LAYOUT_KEY, layout);
+  // a board saved before blocks became generic is saved again under their new type
+  if (visit.changed || (Array.isArray(saved) && saved.some(function (b) { return b && own(RENAMED, b.type); })))
+    store(LAYOUT_KEY, layout);
   store(SEEN_KEY, visit.seen);
 
   function save() { store(LAYOUT_KEY, layout); }
@@ -265,7 +292,24 @@
       + ", largeur " + WIDTHS[b.width];
   }
   function find(id) { return at(layout, id); }
-  function nameOf(b) { return b.title || (b.type === "spacer" ? "Espace vide" : names[b.type]); }
+  function nameOf(b) { return b.title || (b.type === "spacer" ? "Espace vide" : autoName(b)); }
+  // the title a block shows when the reader gave it none: a generic block's says what its settings show
+  function autoName(b) {
+    var h = statics[b.type] && statics[b.type].querySelector("h2");
+    if (!h) return names[b.type];
+    var holder = document.createElement("div");
+    holder.appendChild(h.cloneNode(true));
+    apply(holder, b);
+    holder.querySelectorAll("[hidden]").forEach(function (el) { el.remove(); });
+    return holder.textContent.trim() || names[b.type];
+  }
+  // a card's title: the reader's, else the card's own, its variants as the settings say
+  function heading(card, b) {
+    var h = card.querySelector("h2"), own_ = statics[b.type] && statics[b.type].querySelector("h2");
+    if (!h) return;
+    if (b.title) { h.textContent = b.title; return; }
+    if (own_) h.replaceWith(own_.cloneNode(true));
+  }
   function button(attrs, label, text) {
     var el = document.createElement("button");
     el.type = "button";
@@ -289,7 +333,7 @@
     input.type = "text";
     input.maxLength = 80;
     input.value = b.title;
-    input.placeholder = b.type === "spacer" ? "Espace vide" : names[b.type];
+    input.placeholder = b.type === "spacer" ? "Espace vide" : autoName(b);
     input.setAttribute("data-title", "");
     bar.appendChild(input);
     var widths = document.createElement("span");
@@ -393,8 +437,7 @@
       wrap.appendChild(hole);
     } else {
       var card = statics[b.type].cloneNode(true);
-      var h = card.querySelector("h2");
-      if (h && b.title) h.textContent = b.title;
+      heading(card, b);
       apply(card, b);
       wrap.appendChild(card);
     }
@@ -457,7 +500,7 @@
     label.textContent = "Ajouter un bloc";
     add.appendChild(label);
     var present = layout.map(function (b) { return b.type; });
-    Object.keys(statics).filter(function (t) { return present.indexOf(t) < 0; }).forEach(function (t) {
+    Object.keys(statics).filter(function (t) { return present.indexOf(t) < 0 || MULTI.indexOf(t) >= 0; }).forEach(function (t) {
       add.appendChild(button({ "data-add": t }, "Ajouter " + names[t], "+ " + names[t]));
     });
     add.appendChild(button({ "data-add": "spacer" }, "Ajouter un espace vide", "+ Espace vide"));
@@ -488,7 +531,7 @@
         row: rows(layout).length };
       layout.push(added);
       key = { id: added.id, sel: "[data-title]" };
-    } else if (t.hasAttribute("data-reset")) layout = load(null, DEFAULT, statics, OPTIONS);
+    } else if (t.hasAttribute("data-reset")) layout = load(null, DEFAULT, statics, OPTIONS, RENAMED, MULTI);
     else return;
     save();
     render(key || { id: null, sel: null });
@@ -506,14 +549,19 @@
       save();
       var card = slot.querySelector("[data-block]");
       if (card) apply(card, layout[i]);
+      // a generic block's title follows its settings: the labels of its controls too
+      name(slot.querySelector(".bbar"), layout[i]);
+      name(slot.querySelector(".bopts"), layout[i]);
+      var title = slot.querySelector("[data-title]");
+      if (title) title.placeholder = autoName(layout[i]);
       return;
     }
     if (i < 0 || !t.hasAttribute("data-title")) return;
     var b = layout[i];
     b.title = t.value.trim().slice(0, 80);
     save();
-    var h = slot.querySelector("[data-block] h2");
-    if (h) h.textContent = b.title || names[b.type];
+    var card = slot.querySelector("[data-block]");
+    if (card) { heading(card, b); apply(card, b); }
     name(slot.querySelector(".bbar"), b);
     if (slot.querySelector(".bopts")) name(slot.querySelector(".bopts"), b);
   });
