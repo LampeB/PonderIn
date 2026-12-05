@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Write .env.recette.json: .env.json with SUPABASE_URL set to the staging relay.
 
-    python3 tool/recette_env.py https://staging.<account>.workers.dev [--env .env.json] [--out .env.recette.json]
+    python3 tool/recette_env.py https://ponderin-staging.<account>.workers.dev [--env .env.json] [--out .env.recette.json]
 
 The recette build reaches the dev Supabase project through the Cloudflare
 Worker "staging" (tool/staging-relay/worker.mjs), so that its address says it
 is a test environment. The URL must be https and its first label must name a
-test environment. The output keeps every other key of the source file and,
+test environment (`staging` or `<project>-staging`). The output keeps every other key of the source file and,
 like every .env file, stays out of Git. See docs/runbooks/recette-staging.md.
 """
 import argparse
@@ -17,11 +17,16 @@ from urllib.parse import urlsplit
 TEST_LABELS = {'staging', 'test', 'recette'}
 
 
+def names_test_environment(label: str) -> bool:
+    """`staging` or `<project>-staging` (likewise test and recette)."""
+    return label in TEST_LABELS or label.rsplit('-', 1)[-1] in TEST_LABELS
+
+
 def recette_env(env: dict, relay_url: str) -> dict:
     parts = urlsplit(relay_url.strip())
     label = (parts.hostname or '').split('.')[0]
-    if parts.scheme != 'https' or label not in TEST_LABELS or parts.path not in ('', '/') or parts.query:
-        raise ValueError(f'expected https://staging.<account>.workers.dev, got {relay_url!r}')
+    if parts.scheme != 'https' or not names_test_environment(label) or parts.path not in ('', '/') or parts.query:
+        raise ValueError(f'expected https://[<project>-]staging.<account>.workers.dev, got {relay_url!r}')
     if 'SUPABASE_ANON_KEY' not in env:
         raise ValueError('the source env file has no SUPABASE_ANON_KEY')
     return {**env, 'SUPABASE_URL': f'https://{parts.netloc}'}

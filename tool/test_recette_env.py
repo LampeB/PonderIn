@@ -10,10 +10,12 @@ class RecetteEnvTest(unittest.TestCase):
         env = recette_env(DEV, ' https://staging.acme.workers.dev/ ')
         self.assertEqual(env, dict(DEV, SUPABASE_URL='https://staging.acme.workers.dev'))
         self.assertEqual(DEV['SUPABASE_URL'], 'https://example-ref.supabase.co')
+        self.assertEqual(recette_env(DEV, 'https://ponderin-staging.acme.workers.dev')['SUPABASE_URL'],
+                         'https://ponderin-staging.acme.workers.dev')
 
     def test_rejects_addresses_that_do_not_name_a_test_environment(self):
         for url in ['https://example-ref.supabase.co', 'http://staging.acme.workers.dev',
-                    'https://prod.acme.workers.dev', 'https://mystaging.acme.workers.dev',
+                    'https://prod.acme.workers.dev', 'https://staging-prod.acme.workers.dev', 'https://mystaging.acme.workers.dev',
                     'https://staging.acme.workers.dev/rest/v1', 'staging.acme.workers.dev']:
             with self.assertRaises(ValueError, msg=url):
                 recette_env(DEV, url)
