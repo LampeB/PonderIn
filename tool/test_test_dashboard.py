@@ -494,7 +494,10 @@ class Page(unittest.TestCase):
                                  ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements'),
                                  ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Un'),
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" data-show-rows="feature risk" hidden', 'Un'),
-                                 ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Par')])
+                                 ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Lignes')])
+        # by measures, no total row: the note says the rows do not add up instead
+        note = template[template.index('<p class="muted small" data-show-cols="measures" data-show-rows="feature risk" hidden>Un'):]
+        self.assertNotIn('total', note[:note.index('</p>')])
 
     def test_platforms_have_one_order_and_name_in_rows_and_columns(self):
         page = self.page([test('x', 'test/unit/x_test.dart'),
@@ -523,6 +526,8 @@ class Page(unittest.TestCase):
                                    'matrix': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}})
         self.assertEqual({k: v['default'] for k, v in dash.OPTIONS['table'].items()},
                          {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'})
+        self.assertEqual({k: v.get('when') for k, v in dash.OPTIONS['table'].items()},
+                         {'rows': None, 'cols': None, 'measure': {'cols': ['level', 'platform']}})
 
     def test_a_menu_depends_only_on_settings_of_its_block(self):
         for block, spec in dash.OPTIONS.items():

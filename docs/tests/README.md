@@ -173,7 +173,9 @@ their title follows them:
   the rate night after night, by feature or risk the behaviours tested
   tonight). Tests that prove no behaviour have their own row (except by behaviour); by
   feature or risk, a test counts in the row of each feature (or risk) it
-  proves a behaviour of, and once in the total. A level has
+  proves a behaviour of: with a column per level or platform the total row
+  counts it once; by measures there is no total row, and the note says the
+  rows do not add up. A level has
   the Pyramid's name in rows and columns, but by behaviour the columns keep
   the catalogue's (Intégration = Données, said in the table's note).
   Platforms come in one order (host, Deno, Android, iOS, then any other in

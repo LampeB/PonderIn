@@ -179,8 +179,11 @@ TESTED_NOTE = ('Comportements testés : n / N = comportements de la ligne dont a
 PROVEN_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
                'cité par les preuves de <code>docs/tests/behaviours.md</code> ; le total le compte une fois. '
                'Sans comportement : tests qu’aucune preuve ne cite.')
-BY_TEST_NOTE = ('Par ligne de tests : N = tous les comportements du catalogue ; n = ceux dont un test de la ligne et de '
-                'la colonne a tourné cette nuit.')
+PROVEN_ROWS_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
+                    'cité par les preuves de <code>docs/tests/behaviours.md</code> : les lignes ne s’additionnent pas. '
+                    'Sans comportement : tests qu’aucune preuve ne cite.')
+BY_TEST_NOTE = ('Lignes par niveau ou plateforme : N = tous les comportements du catalogue ; n = ceux dont un test de '
+                'cette ligne et de cette colonne a tourné cette nuit.')
 BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de ce niveau, cité par '
                    'leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué ; '
                    'un test ignoré ne compte pas). Un comportement compte dans chaque niveau qui le teste. Golden reste '
@@ -1052,7 +1055,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                  ({'cols': 'level', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
                  ({'cols': 'platform', 'measure': 'behaviours'}, PLATFORM_BEHAVIOURS_NOTE),
                  ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE),
-                 ({'cols': 'measures', 'rows': 'feature risk'}, PROVEN_NOTE),
+                 ({'cols': 'measures', 'rows': 'feature risk'}, PROVEN_ROWS_NOTE),
                  ({'cols': 'level platform', 'measure': 'tests failed rate duration', 'rows': 'feature risk'},
                   PROVEN_NOTE),
                  ({'cols': 'level platform', 'measure': 'behaviours', 'rows': 'pair level platform'}, BY_TEST_NOTE)]

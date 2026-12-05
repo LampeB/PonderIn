@@ -327,7 +327,7 @@ const TABLE_DEFAULTS = [
 const TABLE_OPTIONS = { table: {
   rows: { kind: "show", default: "feature", values: [["feature", ""], ["risk", ""], ["pair", ""]] },
   cols: { kind: "show", default: "level", values: [["measures", ""], ["level", ""]] },
-  measure: { kind: "show", default: "behaviours", values: [["behaviours", ""], ["tests", ""]], when: { cols: ["level"] } } } };
+  measure: { kind: "show", default: "behaviours", values: [["behaviours", ""], ["tests", ""]], when: { cols: ["level", "platform"] } } } };
 
 test("the pyramid and the matrix become tables, keep their settings and do not come back once removed", () => {
   // a board of lot 1: the reader's matrix by risk keeps its rows
