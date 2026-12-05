@@ -3,8 +3,9 @@
 > **En bref (FR) :** Ponderin est une app Flutter construite avec des agents IA,
 > sous un filet de tests strict. Deux pyramides de tests (app et backend), un
 > catalogue de comportements contrôlé en CI, un plancher de couverture à 90 %,
-> une relecture de chaque PR par quatre agents indépendants et un tableau de
-> bord des tests publié chaque nuit. Ce fichier résume la démarche ; le détail
+> une règle de fusion fondée sur la relecture par quatre profils d'agents
+> indépendants (appliquée de façon inégale, voir §4) et un tableau de bord des
+> tests publié chaque nuit. Ce fichier résume la démarche ; le détail
 > technique est dans [`docs/tests/`](docs/tests/README.md).
 
 This page is a summary for visitors. It sets no rule of its own: the
@@ -15,7 +16,8 @@ This page is a summary for visitors. It sets no rule of its own: the
 Ponderin is a side project in which most of the code is written by AI agents
 (Claude Code, Codex). The human role is to own the plan, the decisions and the
 quality bar. This page explains that quality bar: what is tested, how it is
-measured, how every change is reviewed and where the results are published.
+measured, how changes are meant to be reviewed (and how
+consistently that was done) and where the results are published.
 
 **Live test dashboard:** <https://lampeb.github.io/PonderIn/tests/>
 (published every night from `main`).
@@ -29,10 +31,10 @@ can lag `main` by a day.
 
 | | |
 |---|---|
-| Automated tests per run | ~1,900: 806 unit, 477 widget, 438 data, 52 flow (Flutter, host), 108 server (Deno) |
+| Flutter and Deno tests per run | ~1,900: 806 unit, 477 widget, 438 data, 52 flow (Flutter, host), 108 server (Deno) |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
-| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
+| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
 | PR review | merge rule: 4 independent AI reviewer profiles, read-only, each clean on the same commit (on both engines when Codex runs) |
 
 ## 1. Two test pyramids
