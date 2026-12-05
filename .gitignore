@@ -25,6 +25,7 @@ migrate_working_dir/
 
 # Secrets — env files may contain test credentials; commit only the .example template
 .env.json
+.env.recette.json
 test*.env.json
 
 # Local Codex desktop configuration (machine-specific paths and connectors).
