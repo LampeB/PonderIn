@@ -39,8 +39,9 @@ B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
    « Couverture par fonctionnalité et niveau » (`level_matrix` dans
    `tool/test_dashboard.py`), avec une colonne « Tous niveaux » ; un
    comportement compte dans un niveau quand un test de ce niveau, cité par ses
-   preuves, a tourné cette nuit. Décision du lot : un bloc que le lecteur n'a
-   jamais vu proposer rejoint une fois sa disposition enregistrée, sur une
+   preuves, a tourné cette nuit (un test ignoré ne compte pas). Décision du
+   lot : un bloc que le lecteur n'a jamais vu proposer rejoint une fois sa
+   disposition enregistrée (sauf un tableau vidé exprès), sur une
    nouvelle rangée en fin de tableau ; un bloc retiré après l'avoir vu reste
    retiré (`arrive` dans `tool/test_dashboard_board.js`).
 C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : période

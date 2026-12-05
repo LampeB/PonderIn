@@ -69,16 +69,22 @@ class Catalogue(unittest.TestCase):
                  test('keeps its lists', 'test/integration/database_upgrade_test.dart', 'failed', level='data'),
                  test('a new list survives', 'test/flows/relaunch_flow_test.dart', level='flow'),
                  test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'skipped', level='flow')]
-        matrix = dash.level_matrix(self.rows, dash.link_behaviours(self.rows, tests), tests)
-        upgrade = matrix[1]
+        def matrix(tests):
+            return dash.coverage(self.rows, dash.link_behaviours(self.rows, tests),
+                                 {t['key']: t['status'] for t in tests}, {t['key']: t['level'] for t in tests})['features']
+        features = matrix(tests)
+        upgrade = features[1]
         self.assertEqual((upgrade['name'], upgrade['total'], upgrade['any']), ('Données : mise à jour', 3, 2))
         # UPG-03 counts in both levels its proofs reach; a failed test still covers it
         self.assertEqual(upgrade['levels'], {'unit': 0, 'widget': 0, 'data': 2, 'flow': 1, 'e2e': 0, 'golden': 0})
-        self.assertEqual((matrix[2]['levels']['flow'], matrix[2]['any']), (1, 1))
-        self.assertEqual((matrix[0]['total'], matrix[0]['any']), (1, 0))
+        # STRK-01's only test was skipped: it did not run, so it covers nothing
+        self.assertEqual((features[2]['levels']['flow'], features[2]['any']), (0, 0))
+        self.assertEqual((features[0]['total'], features[0]['any']), (1, 0))
         # no test tonight: every cell is 0
-        empty = dash.level_matrix(self.rows, dash.link_behaviours(self.rows, []), [])
-        self.assertEqual(sum(sum(f['levels'].values()) + f['any'] for f in empty), 0)
+        self.assertEqual(sum(sum(f['levels'].values()) + f['any'] for f in matrix([])), 0)
+        # the table's levels are the pyramid's, server aside
+        self.assertEqual([level for level, _ in dash.MATRIX_LEVELS],
+                         [level for level in test_report.LEVELS if level != 'server'])
 
     def test_links_follow_file_and_title_fragment(self):
         tests = [test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart'),

@@ -145,7 +145,7 @@ theme (system, light, dark and ten named palettes; text colours keep a
 known blocks, each once, with valid values (an empty board stays empty;
 « Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
 control. A block the reader has never been offered (`ponderin-tests:seen`)
-joins a saved layout once, on a new row at the end. The script,
+joins a saved, non-empty layout once, on a new row at the end. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout rules.
@@ -184,9 +184,10 @@ shows:
   level (Unitaire, Widget, Intégration, Flow, E2E, Golden) and « Tous
   niveaux », each cell « n / N » and its share, measured « par comportement »:
   n behaviours of the feature have at least one test of that level, cited by
-  their proofs, that ran tonight (passed or not). Proofs cite
-  `test/…_test.dart` files, so E2E and golden stay at 0 until the catalogue
-  cites such tests; a « par ligne » measure needs a files → feature table
+  their proofs, that ran tonight (passed or failed; a skipped test does not
+  count). Proofs cite `test/…_test.dart` files only: golden stays at 0 until
+  they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
+  cannot be cited yet. A « par ligne » measure needs a files → feature table
   first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with

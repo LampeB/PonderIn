@@ -95,6 +95,17 @@
     });
     return normalize(layout);
   }
+  // what a visit does with a saved board: blocks never offered join it (an empty board stays empty), and the
+  // reader has now seen every block of this page, on top of those seen before (an older page on the same
+  // site must not forget newer blocks); `changed` says whether the board has to be saved again
+  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known) {
+    var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
+      : firstBlocks, before = layout.length;
+    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen);
+    var all = seen.slice();
+    Object.keys(known).forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
+    return { layout: layout, seen: all, changed: layout.length !== before };
+  }
   // whether a block can go to the row above, and below: not when alone in the first or the last row
   function canMove(layout, id) {
     var b = layout[at(layout, id)];
@@ -156,7 +167,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, arrive: arrive, canMove: canMove, room: room, nudge: nudge,
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -195,13 +206,11 @@
   var SEEN_KEY = "ponderin-tests:seen";
   var saved = read(LAYOUT_KEY);
   var layout = load(saved, DEFAULT, statics);
-  if (Array.isArray(saved)) {
-    var seen = read(SEEN_KEY);
-    if (!Array.isArray(seen)) seen = (board.dataset.firstBlocks || "").split(" ");
-    layout = arrive(layout, DEFAULT.filter(function (d) { return own(statics, d.type); }), seen);
-    store(LAYOUT_KEY, layout);
-  }
-  store(SEEN_KEY, Object.keys(statics));
+  var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
+    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics);
+  layout = visit.layout;
+  if (visit.changed) store(LAYOUT_KEY, layout);
+  store(SEEN_KEY, visit.seen);
 
   function save() { store(LAYOUT_KEY, layout); }
   // a screen reader hears where a moved or resized block now stands
