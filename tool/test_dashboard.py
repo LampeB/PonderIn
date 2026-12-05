@@ -60,6 +60,7 @@ STATUSES = {
 }
 TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
 RISKS = {'E': 'élevé', 'M': 'moyen', 'F': 'faible'}
+RISK_ORDER = {'E': 0, 'M': 1, 'F': 2}   # an unknown risk comes last
 # The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
 # remove and add them back in the page ("Personnaliser", tool/test_dashboard_board.js).
 BLOCKS = {
@@ -503,7 +504,8 @@ def variant(block: str, name: str, value: str) -> str:
 
 def listed(block: str, items: list[tuple[str, int | None]]) -> list[str]:
     """The attributes of a block's list items, given each item's value for the block's `atleast` setting
-    (None when it has none): marked for its `limit` setting, hidden as the default settings hide them."""
+    (None when it has none): marked for its `limit` setting, hidden as the default settings hide them.
+    Mirrors decide() in tool/test_dashboard_board.js, which applies the reader's settings."""
     spec = OPTIONS[block]
     at_least = next((n for n, o in spec.items() if o['kind'] == 'atleast'), None)
     limit = next(n for n, o in spec.items() if o['kind'] == 'limit')
@@ -521,10 +523,10 @@ def listed(block: str, items: list[tuple[str, int | None]]) -> list[str]:
     return out
 
 
-def none_note(block: str, text: str, empty: bool) -> str:
-    """The note a list block shows when its settings leave no item."""
+def none_note(block: str, body: str, empty: bool) -> str:
+    """The note a list block shows when its settings leave no item; `body` is HTML, already escaped."""
     limit = next(n for n, o in OPTIONS[block].items() if o['kind'] == 'limit')
-    return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{esc(text)}</p>'
+    return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{body}</p>'
 
 
 def matrix_table(features: list[dict], first: str) -> str:
@@ -811,7 +813,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     w = block('matrix')
     by_risk = coverage(sorted(({**r, 'feature': f'Risque {RISKS.get(r["risk"], r["risk"])}'} for r in rows),
-                              key=lambda r: 'EMF'.find(r['risk']) % 4), links, results,
+                              key=lambda r: RISK_ORDER.get(r['risk'], len(RISK_ORDER))), links, results,
                        {t['key']: t['level'] for t in tests})
     w(f'<div{variant("matrix", "rows", "feature")}>{matrix_table(cover["features"], "Fonctionnalité")}</div>')
     w(f'<div{variant("matrix", "rows", "risk")}>{matrix_table(by_risk["features"], "Risque")}</div>')
@@ -830,7 +832,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('<ul class="list">' + ''.join(
         f'<li{a}><span class="{css}">{word}</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>'
         for a, (css, word, t) in zip(attrs, changes)) + '</ul>')
-    w(none_note('changes', 'Rien de nouveau.', not changes))
+    w(none_note('changes', esc('Rien de nouveau.'), not changes))
     w('</section>')
 
     # The most frequent failure signatures (the Failures tab groups by the same signature).
@@ -844,18 +846,21 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         f'<li{a}><strong>×{len(members)}</strong> <span class="sig">{esc(sig)}</span> <span class="muted">· '
         + esc(', '.join(sorted({LEVEL_NAMES.get(t['level'], t['level']) for t in members}))) + '</span></li>'
         for a, (sig, members) in zip(attrs, top)) + '</ul>')
-    w(none_note('errors', 'Aucun échec cette nuit.', not top))
+    w(none_note('errors', esc('Aucun échec cette nuit.'), not top))
     w('</section>')
 
     w = block('flaky')
-    shown_flaky = flaky   # every one: the settings pick what shows
-    attrs = listed('flaky', [(t['key'], count) for count, t in shown_flaky])
+    attrs = listed('flaky', [(t['key'], count) for count, t in flaky])   # every one: the settings pick what shows
     w('<ul class="list">' + ''.join(
         f'<li{a}>{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
         f'{"instable" if count >= 3 else "peut-être instable"}</span></li>'
-        for a, (count, t) in zip(attrs, shown_flaky)) + '</ul>')
-    w(none_note('flaky', f'Aucun test n’a autant basculé sur les {FLAKY_WINDOW} dernières nuits.',
-                not any('hidden' not in a for a in attrs)))
+        for a, (count, t) in zip(attrs, flaky)) + '</ul>')
+    # the note names the threshold the settings chose: one sentence per threshold
+    w(none_note('flaky', ''.join(
+        f'<span{variant("flaky", "flips", value)}>'
+        + esc(f'Aucun test n’a basculé au moins {value} fois sur les {FLAKY_WINDOW} dernières nuits.') + '</span>'
+        for value, _ in OPTIONS['flaky']['flips']['values']),
+        all(a.endswith(' hidden') for a in attrs)))
     w('</section>')
 
     w = out.append

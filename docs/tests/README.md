@@ -177,8 +177,8 @@ because the page always compares a night with the one before it. The page
 shows:
 
 - tiles (« Chiffres de la nuit »): pass rate and its change since the night before, passed, failed
-  (new), skipped, flaky (at least 3 pass/fail flips over 14 nights), chronic
-  (red 7 nights or more), behaviours verified, High-risk behaviours without a
+  (new), skipped, flaky (by default at least 3 pass/fail flips over 14 nights), chronic
+  (by default red 7 nights or more), behaviours verified, High-risk behaviours without a
   test against the ceiling of `tool/check-behaviours.ps1`;
 - **Pyramid**: per level and platform, tests, failures, pass rate
   (passed / (passed + failed)), total and average time, and the rate over the
@@ -200,7 +200,8 @@ shows:
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
   their last 7 nights (the list adds tests with 2 flips, marked « peut-être
-  instable »); the most frequent errors: failure signatures by number of
+  instable »; the words « instable » and « peut-être instable » follow the
+  fixed recipe, 3 flips or more, whatever threshold the settings pick); the most frequent errors: failure signatures by number of
   tests, with their levels;
 - **Failures**: grouped by message signature (numbers, ids, e-mails, URLs,
   tokens and paths removed, UUIDs included), the message of the first test

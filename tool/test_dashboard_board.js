@@ -143,6 +143,7 @@
   // atleast: {name: number}, items: [names] }, as read from data-show-*, data-atleast-* and data-item-*,
   // in page order. `show` and `atleast` hide what does not match; then each `limit` keeps the first n of its
   // items still shown. Returns one boolean per entry (true: hidden), and per limit whether nothing is left.
+  // mirrors listed() in tool/test_dashboard.py, which writes the default settings into the page
   function decide(entries, spec, opts) {
     function value(name) { return own(opts || {}, name) ? opts[name] : spec[name].default; }
     var hidden = entries.map(function (e) {
