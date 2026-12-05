@@ -2,7 +2,7 @@
 
 Décision du 1 octobre 2026 : **chaque scénario possède son propre compte**,
 réutilisé et remis dans un état connu avant chaque exécution. Le catalogue
-[scenarios.json](../../tool/e2e/scenarios.json) contient 36 identifiants stables,
+[scenarios.json](../../tool/e2e/scenarios.json) contient 40 identifiants stables,
 y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
 
 ## Activation Supabase
@@ -212,14 +212,14 @@ patrol test --target patrol_test/quiz_test.dart \
   --dart-define-from-file=test.accounts.env.json -d <device-id>
 ```
 
-La CI crée **neuf jobs indépendants**, un par suite, avec **trois jobs maximum
+La CI crée **dix jobs indépendants**, un par suite, avec **trois jobs maximum
 simultanément** (`max-parallel: 3`, `fail-fast: false`). GitHub démarre une suite
 en attente dès qu'un créneau se libère. Chaque job possède son propre émulateur.
 Une seule tentative est effectuée ; les jobs en échec peuvent être relancés
 explicitement. Le timeout est de **3 minutes par scénario**, **35 minutes pour
 la commande Patrol** (compilation comprise, arrêt forcé après 30 secondes de
 grâce) et **40 minutes par job** (installation et émulateur compris).
-Le choix manuel d'un fichier ne crée qu'un job E2E. Le catalogue des neuf suites
+Le choix manuel d'un fichier ne crée qu'un job E2E. Le catalogue des dix suites
 CI est dans `tool/e2e/matrix.py` ; ajouter toute nouvelle suite à cette liste.
 Le verrou reste au niveau du workflow entier pour empêcher deux runs d'utiliser
 simultanément le compte d'un même scénario.
