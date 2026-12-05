@@ -28,7 +28,7 @@ Today CI enforces only the global app floor.
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (paused until the offline suite lands); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (active on the hosted test project since 5 December); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
 | 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark (proposed; lot F starts with 5 captures) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
@@ -82,8 +82,8 @@ its tests are `tool/test_test_report.py`.
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
 The `e2e` reports come from today's Patrol suites, which depend on Supabase
-accounts, are paused, and only run on `main` when `PATROL_E2E_ACTIVATION` is
-set. Thomas decided on 5 December that the dashboard counts them as the
+accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set; it has
+been set since 5 December, and a skipped night turns the nightly dispatch red. Thomas decided on 5 December that the dashboard counts them as the
 app's E2E layer (see the [dashboard plan](../plans/2026-12-04-test-dashboard.md)).
 The root
 `test/widget_test.dart`, a placeholder, counts under `unit`, as does any
