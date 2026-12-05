@@ -43,9 +43,9 @@ most behaviour is provable far below a device or a running server.
 
 | Layer | Folder | Runs | Target |
 |---|---|---|---|
-| Unit | `test/unit/`, `test/seed/` | every PR | the global floor: 90 % of app lines |
-| Widget | `test/widget/` | every PR | the global floor |
-| Data (Drift on real SQLite) | `test/integration/` | every PR | the global floor |
+| Unit | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core`, 90 % of `lib/services` |
+| Widget | `test/widget/` | every PR | 90 % of `lib/presentation` |
+| Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
 | Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
 | Device E2E (Patrol, Android) | `patrol_test/` | on demand; nightly runs gated (see §6) | every critical journey |
 | Golden | `test/golden/` | planned | every V1 journey screen |
@@ -61,10 +61,12 @@ most behaviour is provable far below a device or a running server.
 | Contract | to create | planned | every remote data source method |
 
 Coverage rules: no target below 90 %, and top layers are measured as lists (a
-journey either has its test or not). The app has one line floor, 90 % of all
-its lines, enforced by CI; per-folder app floors were dropped by the
-[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre); the behaviour catalogue below is the
-main measure of the app. The backend has per-layer floors and a 95 % floor per critical file.
+journey either has its test or not). On the app side, the per-folder figures
+are targets; CI enforces one floor, 90 % of all app lines, since the
+[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)
+dropped per-folder app floors; the behaviour catalogue below is the main
+measure of the app. On the backend side, CI enforces per-layer floors and
+95 % per critical file.
 Details: [writing tests §1](docs/tests/writing-tests.md#1-the-test-pyramids).
 
 ## 2. Tests measured by behaviour

@@ -58,7 +58,9 @@ delivers the missing layers and measurements one PR at a time.
   (fixed 95 % floor), a layer below its target gets a floor of *measured − 0.5
   point*, raised by each lot until it reaches the target; a layer at or above
   its target gets a floor equal to the target. *To measure* means CI
-  does not report that number yet.
+  does not report that number yet. On 5 December Thomas decided that the app
+  has no per-folder floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)): the app's per-folder targets stay goals,
+  and this rule applies to the backend layers.
 - **Today CI enforces the global app floor** (90 %, below) and, since lot S1,
   the B1 and B2 line floors (90 %, each function included), the 95 % floor of
   the backend critical files and list B2 (7/7), with

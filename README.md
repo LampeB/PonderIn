@@ -16,7 +16,7 @@ recognition and text-to-speech) and a grammar engine per language.
 Ponderin is a side project built with AI agents (Claude Code, Codex). The
 human role is to own the plan, the decisions and the quality bar:
 
-- **~1,900 automated tests** per run across two test pyramids, app
+- **~1,900 automated tests** per run (5 December 2026) across two test pyramids, app
   and backend, plus SQL and local Supabase suites;
 - a **90 % coverage floor** enforced in CI, and a **catalogue of V1
   behaviours** checked on every PR, where no high-risk behaviour is currently
