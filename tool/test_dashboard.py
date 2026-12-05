@@ -188,6 +188,11 @@ BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au
                    'preuves ne citent que des tests de <code>test/</code>, et l’E2E vit dans <code>patrol_test/</code>. '
                    'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). Une mesure « par '
                    'ligne » viendra quand une table fichiers → fonctionnalité existera.')
+PLATFORM_BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de cette '
+                            'plateforme, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette '
+                            'nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
+                            'plateforme qui le teste. Les preuves ne citent que des tests de <code>test/</code>, qui '
+                            'tournent sur l’hôte : les autres plateformes restent à 0.')
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
 THEME_KEY = 'ponderin-tests:theme'   # the same key as in test_dashboard_board.js
 # Colour themes, from the dashboard Thomas provided (themes.css): id, label, light or dark, and the colours
@@ -592,10 +597,17 @@ def none_note(block: str, body: str, empty: bool) -> str:
     return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{body}</p>'
 
 
+# A platform's name on its own (a header): « Hôte », not « hôte »; the others as in PLATFORM_NAMES (« iOS »).
+PLATFORM_HEADERS = {**PLATFORM_NAMES, 'host': 'Hôte'}
+
+
 def platform_label(key: str) -> str:
-    """A platform's name on its own (a header): « Hôte », not « hôte »."""
-    name = PLATFORM_NAMES.get(key, key)
-    return name[:1].upper() + name[1:]
+    return PLATFORM_HEADERS.get(key, key)
+
+
+def platform_order(present: set, every_known: bool) -> list[str]:
+    """Platforms in PLATFORM_NAMES order, then the unknown ones in the report; every known one if `every_known`."""
+    return [k for k in PLATFORM_NAMES if every_known or k in present] + sorted(present - set(PLATFORM_NAMES))
 
 
 def row_key_of(level: dict, dim: str):
@@ -883,9 +895,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         if dim == 'level':
             return [(k, esc(LEVEL_NAMES.get(k, k))) for k in dict.fromkeys(l[dim] for l in report['levels'])]
         if dim == 'platform':   # in the order of the columns by platform
-            present = {l['platform'] for l in report['levels']}
-            order = [k for k in PLATFORM_NAMES if k in present] + sorted(present - set(PLATFORM_NAMES))
-            return [(k, esc(platform_label(k))) for k in order]
+            return [(k, esc(platform_label(k))) for k in platform_order(platforms, False)]
         if dim == 'feature':
             out = [(f['name'], esc(f['name'])) for f in cover['features']]
         else:
@@ -899,8 +909,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     ran = {r['id']: [by_key[k] for k in links.get(r['id'], []) if results.get(k) in ('passed', 'failed')]
            for r in rows}
 
-    def ran_tests(identifier: str) -> list[dict]:
-        return ran.get(identifier, [])
+    platforms = {l['platform'] for l in report['levels']}
 
     # the tests of each (row, column) of a table, counted once for all its measures
     grouped: dict[tuple, dict] = {}
@@ -933,7 +942,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     def table_title(r: str, c: str, m: str) -> str:
         if c == 'measures':
-            return 'Pyramide' if r == 'pair' else f'Tests par {row_words[r][1]}'
+            return 'Pyramide' if r == 'pair' else f'Mesures par {row_words[r][1]}'
         column = 'niveau' if c == 'level' else 'plateforme'
         if r == c:
             return f'{dict(TABLE_TITLES)[m]} par {column}'
@@ -950,7 +959,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                        else [(k, LEVEL_NAMES.get(k, k)) for k in test_report.LEVELS])
             every = 'Tous niveaux'
         else:
-            columns, every = [(k, platform_label(k)) for k in PLATFORM_NAMES], 'Toutes plateformes'
+            columns, every = [(k, platform_label(k)) for k in platform_order(platforms, True)], 'Toutes plateformes'
         keys = [k for k, _ in columns]
         sub = '<br><span class="muted small">par comportement</span>' if m == 'behaviours' else ''
         out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, c, m))}">'
@@ -960,13 +969,13 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
         def line(head: str, row_key, total: bool) -> str:
             cells = []
+            members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
             for col in keys + [None]:
                 if m == 'behaviours':
                     def fits(t: dict) -> bool:
                         in_col = t[c] in keys if col is None else t[c] == col
                         return in_col and (total or r in ('feature', 'risk') or row_key in row_keys(t, r))
-                    members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
-                    part_ = sum(any(fits(t) for t in ran_tests(b['id'])) for b in members)
+                    part_ = sum(any(fits(t) for t in ran.get(b['id'], [])) for b in members)
                     cells.append(matrix_cell(part_, len(members)))
                 else:
                     chosen = cell_tests(r, c, keys).get((total_row if total else row_key, any_column if col is None else col), [])
@@ -1006,7 +1015,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                 chosen = [t for t in tests if key in row_keys(t, r)]
                 c = counts(chosen)
                 members = [b for b in rows if b[r] == key] if key is not None else []
-                first = (matrix_cell(sum(bool(ran_tests(b['id'])) for b in members), len(members))
+                first = (matrix_cell(sum(bool(ran.get(b['id'], [])) for b in members), len(members))
                          if key is not None else '<td class="num">—</td>')
                 spark = ''
             average = round(c['duration_ms'] / c['tests']) if c['tests'] else 0
@@ -1040,7 +1049,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                 out.append(part('table', 'div', values, opts, full, drawn[key]))
         notes = [({'cols': 'measures'}, PYRAMID_NOTE), ({'cols': 'level platform', 'measure': 'tests failed rate duration'},
                                                          PYRAMID_NOTE),
-                 ({'cols': 'level platform', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
+                 ({'cols': 'level', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
+                 ({'cols': 'platform', 'measure': 'behaviours'}, PLATFORM_BEHAVIOURS_NOTE),
                  ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE),
                  ({'cols': 'level platform', 'measure': 'tests failed rate duration', 'rows': 'feature risk'},
                   PROVEN_NOTE),

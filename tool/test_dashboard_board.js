@@ -100,13 +100,20 @@
   function seenAs(d) { return typeof d.preset === "string" ? d.preset : d.type; }
   // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
   // the end, with its default width and settings; a block the reader removed after seeing it stays removed.
+  // a block of the preset's type with the preset's settings is already on the board (a list of seen blocks
+  // that was lost must not bring a preset back twice)
+  function holds(layout, d) {
+    return layout.some(function (b) {
+      return b.type === d.type && Object.keys(d.opts || {}).every(function (k) { return (b.opts || {})[k] === d.opts[k]; });
+    });
+  }
   function arrive(layout, defaults, seen, multi) {
     layout = layout.slice();
     var have = {}, row = rows(layout).length;
     layout.forEach(function (b) { have[b.type] = true; });
     defaults.forEach(function (d) {
       var generic = (multi || []).indexOf(d.type) >= 0;
-      if (seen.indexOf(seenAs(d)) >= 0 || (!generic && have[d.type])) return;
+      if (seen.indexOf(seenAs(d)) >= 0 || (!generic && have[d.type]) || (generic && holds(layout, d))) return;
       var opts = {};
       Object.keys(d.opts || {}).forEach(function (k) { opts[k] = d.opts[k]; });
       layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,

@@ -477,21 +477,49 @@ class Page(unittest.TestCase):
         # by level, the measures: the levels of the report, summed over platforms, with their rate night after night
         self.assertEqual(list(table('level', 'measures')), ['Unitaires', 'Données', 'Flow', 'E2E', 'Serveur'])
         self.assertIn('taux server : pas encore assez de nuits', template)
+        self.assertIn('>Mesures par niveau</span>', template)
         self.assertIn('>Tests par niveau</span>', template)
         self.assertIn('>Échecs par niveau et plateforme, puis par niveau</span>', template)
         # titles follow the settings
         self.assertIn('<span data-show-rows="feature" data-show-cols="platform" data-show-measure="rate" hidden>'
                       'Taux de réussite par fonctionnalité et plateforme</span>', template)
-        self.assertIn('<span data-show-rows="risk" data-show-cols="measures" hidden>Tests par risque</span>', template)
+        self.assertIn('<span data-show-rows="risk" data-show-cols="measures" hidden>Mesures par risque</span>', template)
         # the notes: the pyramid's for tests, the behaviours' for coverage
         notes = re.findall(r'<p class="muted small" ([^>]*)>(\w+)', template)
         self.assertEqual(notes, [('data-show-cols="measures" hidden', 'Temps'),
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" hidden',
                                   'Temps'),
-                                 ('data-show-cols="level platform" data-show-measure="behaviours"', 'Par'),
+                                 ('data-show-cols="level" data-show-measure="behaviours"', 'Par'),
+                                 ('data-show-cols="platform" data-show-measure="behaviours" hidden', 'Par'),
                                  ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements'),
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" data-show-rows="feature risk" hidden', 'Un'),
                                  ('data-show-cols="level platform" data-show-measure="behaviours" data-show-rows="pair level platform" hidden', 'Par')])
+
+    def test_platforms_have_one_order_and_name_in_rows_and_columns(self):
+        page = self.page([test('x', 'test/unit/x_test.dart'),
+                          test('w', 'web/w_test.dart', 'failed', level='e2e', platform='web')])
+        template = page[page.index('<template id="block-table">'):]
+        template = template[:template.index('</template>')]
+        by_platform = template[template.index('<div data-show-rows="platform" data-show-cols="platform" data-show-measure="tests"'):]
+        by_platform = by_platform[:by_platform.index('</table>')]
+        # a platform the dashboard does not know still gets its column, and the totals count it
+        self.assertEqual(re.findall(r'<th class="num">([^<]+)</th>', by_platform),
+                         ['Hôte', 'Deno', 'Android', 'iOS', 'web', 'Toutes plateformes'])
+        self.assertEqual(re.findall(r'<th scope="row">([^<]+)</th>', by_platform), ['Hôte', 'web', 'Total'])
+        total = by_platform[by_platform.index('<tr class="total">'):]
+        self.assertEqual(re.findall(r'<td class="num[^"]*">(?:<span>)?([^<]*)<', total), ['1', '0', '0', '0', '1', '2'])
+        self.assertNotIn('IOS', template)
+        # the platform's notes speak of platforms, not levels
+        note = template[template.index('<p class="muted small" data-show-cols="platform" data-show-measure="behaviours"'):]
+        self.assertIn('de cette plateforme', note[:note.index('</p>')])
+
+    def test_the_board_tests_use_the_table_presets_of_the_page(self):
+        # tool/test_test_dashboard_board.mjs copies these to test the migration of a board of lot 1
+        self.assertEqual(dash.RENAMED['pyramid'], {'type': 'table', 'opts': {'rows': 'pair', 'cols': 'measures'}})
+        self.assertEqual(dash.RENAMED['matrix'], {'type': 'table', 'opts': {'cols': 'level', 'measure': 'behaviours'}})
+        presets = {b['preset']: b['opts'] for b in dash.DEFAULT_LAYOUT if b.get('preset') in ('pyramid', 'matrix')}
+        self.assertEqual(presets, {'pyramid': {'rows': 'pair', 'cols': 'measures'},
+                                   'matrix': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}})
 
     def test_a_menu_depends_only_on_settings_of_its_block(self):
         for block, spec in dash.OPTIONS.items():

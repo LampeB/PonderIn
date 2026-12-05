@@ -174,6 +174,9 @@ their title follows them:
   tonight). Tests that prove no behaviour have their own row. A level has
   the Pyramid's name in rows and columns, but by behaviour the columns keep
   the catalogue's (Intégration = Données, said in the table's note).
+  Platforms come in one order (host, Deno, Android, iOS, then any other in
+  the report), named alike in rows and columns; by behaviour, a column per
+  platform has its own note (only host tests are cited as proofs).
 
 The tiles, the two charts, the Pyramid and the coverage by feature and level
 are their presets; a saved layout reads those blocks as their generic block
@@ -185,7 +188,8 @@ what its settings hide (a card is built again when they change). The list of
 blocks seen keeps a generic block's preset, so that a new preset still joins
 a saved board once, with its settings; a list that kept a generic block's type
 gets that type's presets instead, and a block of the saved board counts as
-seen under the name it was saved with. The script,
+seen under the name it was saved with. A preset whose type and settings a
+block of the board already has never joins it twice. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout and settings rules.

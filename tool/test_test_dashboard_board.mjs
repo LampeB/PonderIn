@@ -314,6 +314,47 @@ test("blocks are seen by their preset: a new preset of a generic block arrives w
   assert.equal(visit.changed, false);
 });
 
+// the presets of the table, as in RENAMED and DEFAULT_LAYOUT (tool/test_dashboard.py, checked by its tests)
+const TABLE_RENAMED = {
+  pyramid: { type: "table", opts: { rows: "pair", cols: "measures" } },
+  matrix: { type: "table", opts: { cols: "level", measure: "behaviours" } },
+};
+const TABLE_DEFAULTS = [
+  { id: "bpyramid", type: "table", preset: "pyramid", width: "full", row: 0, opts: { rows: "pair", cols: "measures" } },
+  { id: "bmatrix", type: "table", preset: "matrix", width: "full", row: 1,
+    opts: { rows: "feature", cols: "level", measure: "behaviours" } },
+];
+const TABLE_OPTIONS = { table: {
+  rows: { kind: "show", default: "feature", values: [["feature", ""], ["risk", ""], ["pair", ""]] },
+  cols: { kind: "show", default: "level", values: [["measures", ""], ["level", ""]] },
+  measure: { kind: "show", default: "behaviours", values: [["behaviours", ""], ["tests", ""]] } } };
+
+test("the pyramid and the matrix become tables, keep their settings and do not come back once removed", () => {
+  // a board of lot 1: the reader's matrix by risk keeps its rows
+  const saved = [{ id: "bp", type: "pyramid", width: "full", row: 0, title: "Ma pyramide" },
+    { id: "bm", type: "matrix", width: "full", row: 1, opts: { rows: "risk" } }];
+  const layout = board.load(saved, TABLE_DEFAULTS, { table: 1 }, TABLE_OPTIONS, TABLE_RENAMED, ["table"]);
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.title, b.opts]), [
+    ["bp", "table", "Ma pyramide", { rows: "pair", cols: "measures" }],
+    ["bm", "table", "", { rows: "risk", cols: "level", measure: "behaviours" }]]);
+  // the seen list of lot 1 holds the old names: nothing joins, and the presets stay seen by name
+  let visit = board.upgrade(saved, layout, ["number", "pyramid", "chart", "features", "matrix"], [], TABLE_DEFAULTS,
+    { table: 1 }, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+  assert.equal(visit.changed, false);
+  assert.deepEqual(visit.seen.filter((t) => ["pyramid", "matrix", "table"].includes(t)), ["pyramid", "matrix"]);
+  // a reader who removed the matrix does not get it back
+  const noMatrix = [saved[0]];
+  const loaded = board.load(noMatrix, TABLE_DEFAULTS, { table: 1 }, TABLE_OPTIONS, TABLE_RENAMED, ["table"]);
+  visit = board.upgrade(noMatrix, loaded, ["pyramid", "matrix"], [], TABLE_DEFAULTS, { table: 1 }, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp"]);
+  // a lost seen list does not bring a preset back next to its own block
+  const current = [{ id: "bp", type: "table", width: "full", row: 0, opts: { rows: "pair", cols: "measures" } },
+    { id: "bm", type: "table", width: "full", row: 1, opts: { rows: "feature", cols: "level", measure: "behaviours" } }];
+  visit = board.upgrade(current, current, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+});
+
 test("a menu shows only where its block's other settings give it an effect", () => {
   const spec = { metric: { default: "rate" }, filter: { default: "all", when: { metric: ["rate"] } } };
   assert.equal(board.relevant(spec, "filter", {}), true);
