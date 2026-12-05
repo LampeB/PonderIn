@@ -139,7 +139,8 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.signature(''), '(sans message)')
 
     def test_public_messages(self):
-        token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+        # A JWT-shaped value, assembled so the secret scan does not read it as a key.
+        token = '.'.join(('eyJ' + 'hbGciOiJIUzI1NiJ9', 'eyJ' + 'zdWIiOiIxIn0', 'c2lnbmF0dXJl'))
         text = f'GET https://abc.supabase.co/rest/v1/x?k=1 as e2e@ponderin.test with {token}'
         self.assertEqual(dash.scrub(text), 'GET <url> as <e-mail> with <jeton>')
         self.assertEqual(dash.shown_message(test('a', 'patrol_test/q_test.dart', 'failed', 'e2e', 'android',

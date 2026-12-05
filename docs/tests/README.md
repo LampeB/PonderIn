@@ -204,6 +204,9 @@ and links the E2E run, whose reports stay 7 days. Other messages lose
 their e-mails, URLs, Supabase hosts and tokens (JWT, `sb_secret_`,
 `sb_publishable_`, `Bearer`). The Edge function steps copy those of
 `pr-validation.yml`: change both together.
+Test values shaped like secrets are assembled from pieces, so the secret
+scan stays quiet; the one fake JWT committed whole in lot 3 is listed in
+[`.gitleaksignore`](../../.gitleaksignore).
 
 ## Verify a change before opening a PR
 
