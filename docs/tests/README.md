@@ -70,8 +70,8 @@ Every CI job that runs the app, Edge function or Android E2E tests also
 writes a JSON report with the number of tests, their result and their time,
 per level. It is the input of the test dashboard
 ([plan](../plans/2026-12-04-test-dashboard.md)): the page is delivered (see
-[Test dashboard page](#test-dashboard-page)); its nightly publication is
-lot 3, not delivered yet.
+[Test dashboard page](#test-dashboard-page)) and published every night (see
+[Nightly publication](#nightly-publication).
 [`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
 its tests are `tool/test_test_report.py`.
 
@@ -166,16 +166,40 @@ shows:
   before, first-seen tests included) and recovered tests; flaky tests with
   their last 7 nights (the list adds tests with 2 flips, marked « peut-être
   instable »);
-- **Failures**: grouped by message signature (numbers, ids, e-mails and paths
-  removed, UUIDs included), with scope, red streak, behaviours, each test's last 7 nights and
+- **Failures**: grouped by message signature (numbers, ids, e-mails, URLs,
+  tokens and paths removed, UUIDs included), the message of the first test
+  with e-mails, URLs and tokens removed (never for E2E: see below), with scope, red streak, behaviours, each test's last 7 nights and
   a command to rerun it (for E2E, the local command of
   [Patrol](#e2e-tests--patrol-real-device) with its test accounts and a device);
 - **Behaviours**: every catalogue line with tonight's result of its tests;
 - **Archive**: one row per recorded night.
 
 Every value from the report is escaped, and CI run links are kept only
-toward `https://github.com/`. Nothing publishes the page yet (lot 3 of
-the [plan](../plans/2026-12-04-test-dashboard.md)).
+toward `https://github.com/`.
+
+### Nightly publication
+
+[`.github/workflows/test-dashboard-nightly.yml`](../../.github/workflows/test-dashboard-nightly.yml)
+runs every night at 19:17 UTC (04:17 in Seoul) on `main`, and on demand:
+
+1. it reuses `test.yml` (host Flutter tests, floors, report) and runs the
+   Edge function tests as `pr-validation.yml` does;
+2. [`tool/test_dashboard_reports.sh`](../../tool/test_dashboard_reports.sh)
+   collects their reports (a level whose job wrote none becomes a broken run)
+   and those of the last nightly Android E2E run of the past 24 hours, the
+   one `e2e-nightly.yml` dispatches with the target `all`; manual E2E runs
+   are left out, and no E2E run means no E2E level that night;
+3. `tool/test_report.py merge` joins them, `tool/test_dashboard.py page`
+   updates `tests/history.json` and writes `tests/index.html` on the
+   `gh-pages` branch, and the job pushes that folder only. The other
+   `gh-pages` pages are never touched.
+
+A red night is published too. The page is public, at
+`https://lampeb.github.io/PonderIn/tests/`. Decision of lot 3: E2E failure
+messages are never published, because those suites run on the hosted
+Supabase project with real test accounts; the page keeps their signature
+and points to the CI run, whose reports stay 7 days. Other messages lose
+their e-mails, URLs and tokens.
 
 ## Verify a change before opening a PR
 

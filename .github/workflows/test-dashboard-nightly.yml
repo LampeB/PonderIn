@@ -1,0 +1,105 @@
+name: Nightly test dashboard
+
+# Lot 3 of docs/plans/2026-12-04-test-dashboard.md: every night on main, run
+# the host Flutter tests and the Edge function tests, join their reports with
+# the last nightly Android E2E run, and publish the page to the `tests/`
+# folder of the gh-pages branch. Other gh-pages files are never touched.
+# See docs/tests/README.md, "Nightly publication".
+on:
+  schedule:
+    - cron: '17 19 * * *' # 04:17 Asia/Seoul, six hours after the E2E dispatch
+  workflow_dispatch:
+
+# One publication at a time: two runs must not push gh-pages together.
+concurrency:
+  group: test-dashboard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The push workflow, reused as is: same tests, floors and report.
+  flutter:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    # The pinned actionlint 1.7.9 rejects the `$/` form zizmor suggests.
+    uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
+
+  server:
+    name: Nightly / Edge function tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.6
+      # Same commands as the server report of pr-validation.yml.
+      - name: Run the Edge function tests and their floors
+        env:
+          DENO_JUNIT_PATH: ${{ runner.temp }}/deno-tests.xml
+        run: python3 tool/check-deno-coverage.py
+      - name: Write the server test report
+        if: always()
+        run: |
+          outcome=failure
+          if [[ "$(cat "$RUNNER_TEMP/deno-tests.xml.exit" 2>/dev/null)" == 0 ]]; then outcome=success; fi
+          python3 tool/test_report.py junit "$RUNNER_TEMP/deno-tests.xml" --expect-results \
+            --runner-outcome "$outcome" --level server --platform deno \
+            --prefix supabase/functions -o test-reports/server.json
+      - name: Upload the server test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report-server
+          path: test-reports/server.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  publish:
+    name: Nightly / Publish the test dashboard
+    needs: [flutter, server]
+    # A red night is published too: that is when the page matters.
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read    # this run's and the E2E run's report artifacts
+      contents: write  # the tests/ folder of gh-pages
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Collect tonight's reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash tool/test_dashboard_reports.sh reports
+      - name: Join the reports
+        run: python3 tool/test_report.py merge reports/*.json -o merged.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - name: Write the page and its history
+        run: |
+          python3 tool/test_dashboard.py page --report merged.json \
+            --history site/tests/history.json -o site/tests/index.html
+      - name: Publish tests/ on gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          git add tests
+          if git diff --cached --quiet; then echo 'Nothing changed.'; exit 0; fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "Tests dashboard: night of $(date -u +%F)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+              push origin HEAD:gh-pages

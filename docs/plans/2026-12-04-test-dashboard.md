@@ -45,4 +45,10 @@ plan. Le code de l'app n'est pas touché.
    (`pr-validation.yml`) : ce lancement de nuit doit donc aussi faire tourner
    ces tests sur `main`. Avant de publier, ce lot décide ce qui
    sort des messages d'échec E2E : une page Pages est plus durable et plus
-   visible que les artefacts de 7 jours d'où ils viennent.
+   visible que les artefacts de 7 jours d'où ils viennent. Livré :
+   `.github/workflows/test-dashboard-nightly.yml` et
+   `tool/test_dashboard_reports.sh`, détaillés dans
+   [docs/tests/README.md, « Nightly publication »](../tests/README.md#nightly-publication).
+   Décision : les messages d'échec E2E ne sont jamais publiés (seule leur
+   signature, sans e-mail, URL ni jeton) ; les autres messages perdent leurs
+   e-mails, URL et jetons.

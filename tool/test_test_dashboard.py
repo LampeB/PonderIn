@@ -1,6 +1,9 @@
 """Tests of tool/test_dashboard.py: catalogue, history, failures and the page."""
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -134,6 +137,14 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.signature('row 9F1C2B3A-AB12-4CDE-BF01-0A1B2C3D4E5F missing'), 'row <id> missing')
         self.assertEqual(dash.signature('took 12345678 ms'), dash.signature('took 1234567 ms'))
         self.assertEqual(dash.signature(''), '(sans message)')
+
+    def test_public_messages(self):
+        token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+        text = f'GET https://abc.supabase.co/rest/v1/x?k=1 as e2e@ponderin.test with {token}'
+        self.assertEqual(dash.scrub(text), 'GET <url> as <e-mail> with <jeton>')
+        self.assertEqual(dash.shown_message(test('a', 'patrol_test/q_test.dart', 'failed', 'e2e', 'android',
+                                                 'login e2e@ponderin.test refused')), '')
+        self.assertIn('<url>', dash.signature('timeout on https://abc.supabase.co/auth'))
 
     def test_rerun_commands(self):
         self.assertEqual(dash.rerun(test('a "b"', 'test/unit/x_test.dart')),
@@ -269,11 +280,44 @@ class Page(unittest.TestCase):
         self.assertEqual(tile('Échoués'), ('2', '1 nouveau(x)'))
         self.assertEqual(tile('Taux de réussite'), ('50,0 %', '▲ 16,7 pt vs nuit d’avant'))
 
+    def test_e2e_messages_are_not_published(self):
+        page = self.page([test('login', 'patrol_test/login_test.dart', 'failed', 'e2e', 'android',
+                               'account e2e@ponderin.test at https://abc.supabase.co refused'),
+                          test('b', 'test/unit/b_test.dart', 'failed', message='see https://x.io/y for a@b.io')])
+        self.assertNotIn('e2e@ponderin.test', page)
+        self.assertNotIn('supabase.co', page)
+        self.assertNotIn('a@b.io', page)
+        self.assertIn('Message E2E non publié', page)
+        self.assertIn('see &lt;url&gt; for &lt;e-mail&gt;', page)
+
     def test_unknown_report_schema_is_refused(self):
         path = self.dir / 'bad.json'
         path.write_text(json.dumps({'schema': 7, 'tests': []}), encoding='utf-8')
         with self.assertRaises(SystemExit):
             dash.main(['page', '--report', str(path), '-o', str(self.dir / 'x.html')])
+
+
+@unittest.skipUnless(shutil.which('bash') and sys.platform.startswith('linux'), 'GNU bash and date')
+class NightlyReports(unittest.TestCase):
+    """tool/test_dashboard_reports.sh with a stand-in `gh` that finds nothing."""
+
+    def test_missing_reports_become_broken_runs(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / 'bin').mkdir()
+        gh = root / 'bin' / 'gh'
+        gh.write_text('#!/bin/sh\nif [ "$1" = run ]; then exit 1; fi\necho ""\n', encoding='utf-8')
+        gh.chmod(0o755)
+        env = dict(os.environ, PATH=f'{root / "bin"}:{os.environ["PATH"]}', GH_REPO='o/r', GITHUB_RUN_ID='1')
+        script = Path(dash.__file__).resolve().parent / 'test_dashboard_reports.sh'
+        done = subprocess.run(['bash', str(script), str(root / 'out')], cwd=dash.ROOT, env=env,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('E2E left out tonight', done.stdout)
+        for name, level in (('flutter.json', 'unit'), ('server.json', 'server')):
+            data = json.loads((root / 'out' / name).read_text(encoding='utf-8'))
+            self.assertEqual([(t['level'], t['name']) for t in data['tests']], [(level, test_report.NO_RESULTS)])
 
 
 if __name__ == '__main__':

@@ -5,6 +5,8 @@ name: Tests (unit + widget + integration)
 on:
   push:
   workflow_dispatch:
+  # Reused every night by test-dashboard-nightly.yml for its Flutter report.
+  workflow_call:
 
 permissions:
   contents: read
