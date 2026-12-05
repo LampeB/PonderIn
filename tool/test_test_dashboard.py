@@ -665,6 +665,7 @@ class Page(unittest.TestCase):
         page = (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8')
         self.assertIn('<html lang="en">', page)
         self.assertIn('<title>PonderIn tests · ', page)
+        self.assertIn('A line-coverage measure will come once a files → feature table exists.', page)
         body = re.sub(r'<(script|style)[^>]*>.*?</\1>', '', page[page.index('<body'):], flags=re.S)
         self.assertIn('<span lang="fr">', body)
         body = re.sub(r'<span lang="fr">[^<]*</span>', '', body)
@@ -674,7 +675,8 @@ class Page(unittest.TestCase):
         french = re.compile(r'[éèêàçùôîâ]|\b(nuits?|niveaux?|risque|comportements?|aucun|inconnu|sans|échecs?|passés|'
                             r'ignorés|tous|toutes|statut|taux|tableau|graphique|liste|chiffres?|mesures?|pyramide|'
                             r'lancement|rangée|colonnes?|largeur|lignes|filtre|personnaliser|ajouter|retirer|pleine|'
-                            r'glisser|affichage|thème|système|clair|sombre)\b', re.I)
+                            r'glisser|affichage|thème|système|clair|sombre|nouveaux?|bascules?|rouges?|depuis|fois|instables?|'
+                            r'chroniques?|rétablis?)\b', re.I)
         self.assertEqual(sorted({t for t in texts if t and french.search(t)}), [])
         # every catalogue text shown is marked
         for row in dash.read_catalogue(dash.CATALOGUE)[:20]:

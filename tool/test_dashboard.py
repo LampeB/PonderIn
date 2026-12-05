@@ -206,8 +206,8 @@ BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least on
                    'does not count). A behaviour counts in every level that tests it. Golden stays at 0 until the '
                    'proofs cite a test of <code>test/golden/</code>. E2E stays at 0: the proofs only cite tests of '
                    '<code>test/</code>, and the E2E lives in <code>patrol_test/</code>. Integration = the pyramid’s '
-                   '“Data” level (<code>test/integration/</code>). A measure “by row” will come once a files → '
-                   'feature table exists.')
+                   '“Data” level (<code>test/integration/</code>). A line-coverage measure will come once a '
+                   'files → feature table exists.')
 PLATFORM_BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this platform, '
                             'cited by their proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or '
                             'failed; a skipped test does not count). A behaviour counts in every platform that tests '

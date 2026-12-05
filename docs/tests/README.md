@@ -252,8 +252,8 @@ shows:
   their proofs, that ran tonight (passed or failed; a skipped test does not
   count). Proofs cite `test/…_test.dart` files only: golden stays at 0 until
   they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
-  cannot be cited yet. A “by row” measure needs a files → feature table
-  first;
+  cannot be cited yet. A line-coverage measure needs a files → feature
+  table first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
   their last 7 nights (the list adds tests with 2 flips, marked “maybe
