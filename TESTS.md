@@ -5,7 +5,7 @@
 > catalogue de comportements contrôlé en CI, un plancher de couverture à 90 %,
 > une règle de fusion fondée sur la relecture par quatre profils d'agents
 > indépendants (appliquée de façon inégale, voir §4) et un tableau de bord des
-> tests publié chaque nuit. Ce fichier résume la démarche ; le détail
+> tests prévu chaque nuit. Ce fichier résume la démarche ; le détail
 > technique est dans [`docs/tests/`](docs/tests/README.md).
 
 This page is a summary for visitors. It sets no rule of its own: the
@@ -20,11 +20,11 @@ measured, how changes are meant to be reviewed (and how
 consistently that was done) and where the results are published.
 
 **Live test dashboard:** <https://lampeb.github.io/PonderIn/tests/>
-(published every night from `main`).
+(scheduled every night from `main`; first publication on 5 December 2026).
 
 ## At a glance
 
-Test counts from the nightly run of 5 December 2026 (commit `a823375`),
+Test counts from the first dashboard run, 5 December 2026 (commit `a823375`),
 catalogue figures from
 `main` on the same day. The dashboard shows the last published night, so it
 can lag `main` by a day.
@@ -120,7 +120,7 @@ resolved conversations, no force-push.
   ([`tool/check-pr-policy.ps1`](tool/check-pr-policy.ps1)).
 - Separate from the workflows above: the review table check
   `PR / Review report` ([`review-report.yml`](.github/workflows/review-report.yml)),
-  described in §4. It is advisory until it becomes a required check of `main`.
+  described in §4, with its current status.
 
 ## 4. AI review loop: four independent agents
 
@@ -140,7 +140,8 @@ reports per pass); a Claude-only pass says "Codex not launched" in the PR.
 How the loop works:
 
 1. Each reviewer starts **without the author's context**, reads the diff
-   against `main` and cannot change the branch.
+   against `main` and is instructed not to change the branch (read-only by
+   instruction; a sub-agent type without write tools is used when one exists).
 2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
    each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
    findings stop the merge.
@@ -182,7 +183,9 @@ decision in [`docs/decisions/`](docs/decisions/README.md).
   turns the reports into a static page: pass rate night after night, the
   pyramid, coverage by feature and level, new failures, flaky and chronic
   tests, most frequent errors. It works without JavaScript; with it, the
-  board can be customised. <https://lampeb.github.io/PonderIn/tests/>
+  board can be customised. <https://lampeb.github.io/PonderIn/tests/> The
+  published page is rebuilt from the latest night, so it can lag the
+  features of the tool on `main`.
 - **Release build.** `build-apk.yml`, on manual dispatch, validates the Android release build with
   `.env.json` from repository secrets. iOS delivery is deferred until
   archive, signing and device testing are validated.

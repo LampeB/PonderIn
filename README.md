@@ -10,7 +10,8 @@ recognition and text-to-speech) and a grammar engine per language.
 > **En bref (FR) :** application Flutter d'apprentissage des langues, en
 > cours de refonte vers une V1 hors ligne, construite avec des agents IA sous des garde-fous qualité
 > stricts. La démarche de test est résumée dans [`TESTS.md`](TESTS.md) et le
-> tableau de bord des tests est publié chaque nuit.
+> tableau de bord des tests est prévu chaque nuit (première publication le
+> 5 décembre 2026).
 
 ## Quality and tests
 
@@ -24,10 +25,10 @@ human role is to own the plan, the decisions and the quality bar:
   marked untested (CI ceiling at 0);
 - a **merge rule of four independent AI reviewer profiles** (product, code
   quality, correctness, security), each clean on the same commit, recorded
-  in a review table that a CI check reads since 5 December (advisory until it
-  is a required check of `main`); how consistently the rule was applied
-  before is stated in [`TESTS.md`](TESTS.md#4-ai-review-loop-four-independent-agents);
-- a **test dashboard** published every night.
+  in a review table that a CI check reads since 5 December (its status and
+  how consistently the rule was applied are in [`TESTS.md`](TESTS.md#4-ai-review-loop-four-independent-agents));
+- a **test dashboard** scheduled every night (first publication on
+  5 December 2026).
 
 | | |
 |---|---|
