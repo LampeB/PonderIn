@@ -187,8 +187,14 @@ l'environnement `patrol-e2e`, qui n'est pas relisible.
   `--publish-github`). La relance reprend les comptes existants sans changer
   leurs mots de passe et régénère `test.accounts.env.json`.
 - Sans la sauvegarde, `provision.py` s'arrête volontairement (comptes distants
-  sans copie locale) : il faut alors supprimer les comptes E2E depuis le
-  tableau de bord Supabase et les reprovisionner, puis republier le secret CI.
+  sans copie locale). Lancer alors
+  `python3 tool/e2e/provision.py --recover --publish-github` : seuls les comptes
+  que l'outil a créés pour ce scénario (métadonnées `e2e_managed_by` et
+  `e2e_scenario_id`) reçoivent un nouveau mot de passe, écrit dans
+  `.e2e/accounts.json` avant l'appel distant. Le secret CI est republié avec les
+  nouveaux mots de passe ; sans `--publish-github`, la CI garde les anciens et
+  échoue à la connexion. Aucun compte n'est supprimé ni recréé. Sauvegarder
+  aussitôt le nouveau fichier.
 
 Pour une recette manuelle sur téléphone, prendre un compte dont aucun scénario
 Patrol ne tourne au même moment : le prochain lancement de ce scénario

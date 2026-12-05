@@ -16,7 +16,7 @@ from prepare import http_failure, PreparationError
 from supabase_http import NoRedirects, supabase_origin
 
 
-def provision(request, catalog, path):
+def provision(request, catalog, path, recover=False):
     path = Path(path)
     accounts = json.loads(path.read_text()) if path.exists() else {}
     remote = {}
@@ -33,13 +33,24 @@ def provision(request, catalog, path):
         username = f'e2e_{suffix}'
         user = remote.get(email)
         if scenario not in accounts:
+            if user and not recover:
+                raise ValueError(f'Credentials missing locally for existing scenario {scenario}; restore the account map backup or rerun with --recover')
             if user:
-                raise ValueError(f'Credentials missing locally for existing scenario {scenario}; restore the account map backup')
+                # Recovery after a lost backup: only an account this tool
+                # created for this very scenario gets a new password.
+                metadata = user.get('app_metadata', {})
+                if (metadata.get('e2e_managed_by') != 'vocabkr' or
+                        metadata.get('e2e_scenario_id') != scenario):
+                    raise ValueError(f'Refusing to recover an unrelated account for {scenario}')
             accounts[scenario] = dict(email=email, username=username,
-                                      password=secrets.token_urlsafe(32), user_id='')
-            # Persist the password before creating the remote user, so an
-            # interrupted HTTP request can be safely recovered on the next run.
+                                      password=secrets.token_urlsafe(32),
+                                      user_id=user['id'] if user else '')
+            # Persist the password before creating or updating the remote
+            # user, so an interrupted HTTP request can be recovered next run.
             write_private(path, accounts)
+            if user:
+                user = request('PUT', f"/auth/v1/admin/users/{user['id']}",
+                               {'password': accounts[scenario]['password']})
         account = accounts[scenario]
         if account['email'] != email or account['username'] != username:
             raise ValueError(f'Unexpected local identity for {scenario}')
@@ -90,6 +101,9 @@ def admin_requests(url, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default='.env.json')
+    parser.add_argument('--recover', action='store_true',
+                        help='Give a new password to existing E2E accounts missing from the local backup '
+                             '(lost .e2e/accounts.json); combine with --publish-github to update CI')
     parser.add_argument('--publish-github', action='store_true',
                         help='Write E2E_ACCOUNTS_JSON to the patrol-e2e environment after successful provisioning')
     args = parser.parse_args()
@@ -104,13 +118,13 @@ def main():
         raise ValueError('Missing admin credential')
 
     request = admin_requests(url, key)
-    accounts = provision(request, scenarios(), '.e2e/accounts.json')
+    accounts = provision(request, scenarios(), '.e2e/accounts.json', recover=args.recover)
     local = {k: config[k] for k in ('SUPABASE_URL', 'SUPABASE_ANON_KEY')}
     local.update(TEST_ACCOUNTS_JSON=json.dumps(accounts), TEST_MODE='true',
                  TEST_LOCALE='fr', TEST_CARD_LIMIT='3', SIMULATE_SPEECH='correct')
     write_private('test.accounts.env.json', local)
     if args.publish_github:
-        subprocess.run(['gh', 'secret', 'set', 'E2E_ACCOUNTS_JSON', '--repo', 'LampeB/vocabulary_app',
+        subprocess.run(['gh', 'secret', 'set', 'E2E_ACCOUNTS_JSON', '--repo', 'LampeB/PonderIn',
                         '--env', 'patrol-e2e'],
                        input=json.dumps(accounts), text=True, check=True)
         print('GitHub scenario credentials updated; admin credential not published.')
