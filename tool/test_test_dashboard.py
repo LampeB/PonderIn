@@ -608,6 +608,13 @@ class Page(unittest.TestCase):
         # the example's sheets, verbatim, without its secret themes
         self.assertIn(dash.EXAMPLE_CSS.read_text(encoding='utf-8'), page)
         self.assertNotIn('data-palette="snes"', page)
+        # after them, text takes the page's readable inks (the example's --accent and --muted can fall under 4.5:1)
+        own = page[page.index(dash.CSS.strip()[:40]):]
+        self.assertIn('a,.eyebrow,.controls select,.settings>summary,.ctl-link{color:var(--link)}', own)
+        self.assertIn('.head .meta,.kpi .lbl,.tabbar label', own)
+        self.assertIn('background:var(--link);border-color:var(--link);color:var(--surface)}', own)
+        # the example's matrix rule would centre and capitalise our row headers
+        self.assertIn('.matrix tbody th{text-transform:none;letter-spacing:0;text-align:left;white-space:normal}', own)
 
     def test_every_theme_keeps_its_text_readable(self):
         self.assertAlmostEqual(dash.contrast('#000000', '#ffffff'), 21, places=3)
@@ -693,6 +700,10 @@ class Page(unittest.TestCase):
         self.assertIn('<span class="delta good" title="vs nuit d’avant">▲16,7 pt</span>', kpis)
         self.assertEqual(kpi('chronic'), ('crit', '1'))
         self.assertEqual(kpi('failed'), ('fail', '2'))
+        self.assertEqual(kpi('passed'), ('pass', '2'))
+        self.assertEqual(kpi('skipped'), ('idle', '0'))
+        # the « Chiffre » block, out of the default layout, keeps the name the « Ajouter » bar shows
+        self.assertIn('<template id="block-number"><section class="block" data-block="number" data-name="Chiffre">', page)
         # the number block's tiles shown without settings: the variant not hidden
         number = page[page.index('<template id="block-number">'):]
         visible = re.sub(r'<div class="tile-slot"[^>]* hidden>.*?</div></div>', '', number[:number.index('</template>')])

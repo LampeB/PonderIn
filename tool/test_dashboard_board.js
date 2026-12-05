@@ -313,6 +313,8 @@
   MULTI.forEach(function (t) {
     var tpl = document.getElementById("block-" + t), card = tpl && tpl.content.querySelector("[data-block]");
     if (card) statics[t] = card;
+    // a generic block left out of the default layout still has its name (the « Ajouter » bar)
+    if (card && !names[t]) names[t] = card.dataset.name || t;
   });
   var editing = false;
   var SEEN_KEY = "ponderin-tests:seen";

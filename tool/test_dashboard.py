@@ -759,8 +759,9 @@ def board(blocks: dict[str, list[str]], cards: dict[str, Callable[[dict[str, str
     itself for tool/test_dashboard_board.js, and that script, which lets the reader change it. `blocks`
     holds the HTML of a block, `cards` makes the card of a generic block (MULTI) for its settings, every variant in it or only those
     chosen; the script clones a type's <template> for each of its blocks."""
-    if ({b['type'] for b in DEFAULT_LAYOUT} - set(MULTI) != set(blocks) or set(cards) != set(MULTI)
-            or not set(RETIRED) <= set(RENAMED)):
+    if not set(RETIRED) <= set(RENAMED):
+        raise ValueError('RETIRED names a preset RENAMED does not know')
+    if {b['type'] for b in DEFAULT_LAYOUT} - set(MULTI) != set(blocks) or set(cards) != set(MULTI):
         raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
     if not {RENAMED.get(b, {'type': b})['type'] for b in FIRST_BLOCKS} <= set(blocks) | set(cards):
         raise ValueError('FIRST_BLOCKS names a block the overview does not have')
@@ -1314,7 +1315,18 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
 
 CSS = """
-body{font-size:14px}.wrap{max-width:1440px}
+body{font-size:14px}
+a,.eyebrow,.controls select,.settings>summary,.ctl-link{color:var(--link)}
+.controls select,.settings>summary,.ctl-link{border-color:var(--link)}
+.head .meta,.kpi .lbl,.tabbar label,.tabbar a,.tabbar .cnt{color:var(--ink2)}.tabbar .cnt{opacity:1}
+#tab-overview:checked~.tabbar label[for="tab-overview"],#tab-failures:checked~.tabbar label[for="tab-failures"],
+#tab-archive:checked~.tabbar label[for="tab-archive"],#tab-behaviours:checked~.tabbar label[for="tab-behaviours"]{
+background:var(--link);border-color:var(--link);color:var(--surface)}
+#tab-overview:checked~.tabbar label .cnt,#tab-failures:checked~.tabbar label .cnt,
+#tab-archive:checked~.tabbar label .cnt,#tab-behaviours:checked~.tabbar label .cnt{color:inherit}
+.matrix tbody th{text-transform:none;letter-spacing:0;text-align:left;white-space:normal}
+table.matrix td.num,table.matrix th.num{text-align:right}
+.matrix thead th:first-child{text-align:left}th .small{font-size:11px;font-weight:500;text-transform:none;letter-spacing:0}
 .muted{color:var(--ink2)}.small{font-size:13px}
 .banner{background:var(--risk);border-radius:8px;padding:10px 14px;margin:0 0 22px}
 .controls[hidden]{display:none}details.settings{border:0;padding:0}.settings>summary::after{content:" ▾"}
@@ -1326,8 +1338,6 @@ body{font-size:14px}.wrap{max-width:1440px}
 .tile-detail{margin:0;color:var(--ink2);font-size:12px;min-height:1em}
 .tile.good{border-top:4px solid var(--good)}.tile.warn{border-top:4px solid var(--warn)}
 .tile.bad{border-top:4px solid var(--bad)}
-#tab-behaviours:checked~.tabbar label[for="tab-behaviours"]{background:var(--accent);color:var(--on-accent);
-border-color:var(--accent)}
 #tab-behaviours:checked~#panel-behaviours{display:block}
 #tab-behaviours:focus-visible~.tabbar label[for=tab-behaviours]{outline:2px solid var(--accent);outline-offset:2px}
 #panel-failures,#panel-behaviours,#panel-archive,#board .block{background:var(--surface);border:1px solid var(--hair);
