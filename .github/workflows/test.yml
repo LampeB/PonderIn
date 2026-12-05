@@ -31,7 +31,9 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter test --coverage
+      # The JSON events feed the test report (tool/test_report.py).
+      - id: flutter-tests
+        run: flutter test --coverage --file-reporter "json:$RUNNER_TEMP/flutter-tests.json"
 
       - name: Test opted-in debug diagnostics
         run: |
@@ -62,3 +64,22 @@ jobs:
         with:
           name: lcov
           path: coverage/lcov.info
+
+      # Test report: count, result and time of each level (docs/tests/README.md).
+      # always(): a job stopped by its timeout still reports its broken run.
+      - name: Write the test report
+        if: always()
+        env:
+          OUTCOME: ${{ steps.flutter-tests.outcome }}
+        run: |
+          python3 tool/test_report.py flutter "$RUNNER_TEMP/flutter-tests.json" \
+            --runner-outcome "$OUTCOME" -o test-reports/flutter.json
+
+      - name: Upload the test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report-flutter
+          path: test-reports/flutter.json
+          if-no-files-found: ignore
+          retention-days: 30
