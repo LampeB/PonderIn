@@ -157,7 +157,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(fake.marked, ['l2']);
-    expect(find.text('Nourriture : 12 cartes marquées connues'), findsOneWidget);
+    expect(
+      find.text('Nourriture : 12 cartes marquées connues'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a failure is shown, not thrown', (tester) async {
