@@ -142,21 +142,62 @@ empty spaces and go back to the default layout, and a menu picks the colour
 theme (system, light, dark and ten named palettes; text colours keep a
 4.5:1 contrast in each). Both stay in that browser's `localStorage`
 (`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
-known blocks, each once, with valid values (an empty board stays empty;
+known blocks, each once but generic ones, with valid values (an empty board stays empty;
 « Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
 control. A block the reader has never been offered (`ponderin-tests:seen`)
 joins a saved, non-empty layout once, on a new row at the end.
 
 In « Personnaliser », a block with settings shows its menus under its bar
-(`OPTIONS` in the tool), kept with the block in the saved layout: the
-thresholds of the flaky and chronic tiles, the period (7, 14 or 30 nights) of
-the two night-after-night charts, the rows of the coverage table (by feature
-or by risk), and how many items the lists show (changes, flaky tests with
-their flip threshold, most frequent errors). The page holds every variant
-and shows the default one, so without JavaScript nothing changes. The script,
+(`OPTIONS` in the tool), kept with the block in the saved layout: how many
+items the lists show (changes, flaky tests with their flip threshold, most
+frequent errors). A menu shows only where it changes the block (`when`: the
+number's flaky and chronic thresholds for those numbers, the chart's filter
+for the pass rate, the table's measure for a column per level or platform). The page holds every variant and shows the default one, so
+without JavaScript nothing changes.
+
+Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-widgets.md),
+`MULTI` in the tool) can be added several times, each with its settings, and
+their title follows them:
+
+- **Chiffre**: every number of the night, or one of them (pass rate, passed,
+  failed, skipped, flaky, chronic, behaviours verified, High-risk without a
+  test), with the flaky and chronic thresholds;
+- **Graphique**: the pass rate or the verified behaviours, night after night,
+  over 7, 14 or 30 nights; the pass rate of every test, of one level or of one
+  platform;
+- **Tableau**: a row per feature, risk, level and platform, level or
+  platform; a column per level or per platform, each cell one measure
+  (behaviours tested « par comportement », tests, failures, pass rate, total
+  time) with a column for all of them and a total row, or a column per
+  measure (tests, failures, rate, total and average time; by level or platform
+  the rate night after night, by feature or risk the behaviours tested
+  tonight). Tests that prove no behaviour have their own row (except by behaviour); by
+  feature or risk, a test counts in the row of each feature (or risk) it
+  proves a behaviour of: with a column per level or platform the total row
+  counts it once; by measures there is no total row, and the note says the
+  rows do not add up. A level has
+  the Pyramid's name in rows and columns, but by behaviour the columns keep
+  the catalogue's (Intégration = Données, said in the table's note).
+  Platforms come in one order (host, Deno, Android, iOS, then any other in
+  the report), named alike in rows and columns; by behaviour, a column per
+  platform has its own note (only host tests are cited as proofs).
+
+The tiles, the two charts, the Pyramid and the coverage by feature and level
+are their presets; a saved layout reads those blocks as their generic block
+(`RENAMED`), place, width,
+title and settings kept. The page holds each generic block's every variant
+once, in a `<template>` the script clones; the default layout's cards hold
+only the variants their settings choose, and the script drops from a card
+what its settings hide (a card is built again when they change). The list of
+blocks seen keeps a generic block's preset, so that a new preset still joins
+a saved board once, with its settings; a list that kept a generic block's type
+gets that type's presets instead, and a block of the saved board that is not
+generic counts as seen under the name it was saved with. A preset never joins a board twice:
+not next to a block of its type that shows the same (a setting left out
+counts as its default). The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
-its layout rules.
+its layout and settings rules.
 
 ```
 python3 tool/test_dashboard.py page --report <report.json> --history <history.json> -o <index.html>
@@ -471,10 +512,10 @@ Fuzzy answer matching (Dice-coefficient bigrams).
 - enum serialization: frToKo/koToFr/newCard/review
 - nullable dates: null→null in map, non-null→ISO 8601 string
 
-### `test/integration/vocabulary_repository_test.dart` (19 tests)
+### `test/integration/vocabulary_repository_test.dart` (25 tests)
 Import/export, Drift DB operations, and word count correctness.
 
-- importFromJson: returns Success, inserts concepts and variants, streams data, handles errors
+- importFromJson: returns Success, inserts concepts and variants, streams data, handles errors; a write failing midway rolls the whole import back (IO-12)
 - exportToJson: Failure for unknown id, correct data, round-trip preserves everything
 - createConcept / deleteConcept: appears/disappears in watchConcepts
 - wordCount: add 3→3, delete 1→2, delete all→0
@@ -505,7 +546,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (52 tests)
+### `test/flows/` — Flow layer (57 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -552,8 +593,9 @@ scheduler are recording fakes.
   form is kept so and the same word typed normally is refused (known
   defect); a studied word rewritten in its
   list shows its new form in the next typed session, and its old form is
-  refused; a deleted word leaves the next review and the home count of cards
-  to review
+  refused, but it keeps the progress of its old form (known defect, WORD-08);
+  a deleted word leaves the next review and the home count of cards to
+  review
 - `spaced_review_flow_test.dart`: time passes by moving the stored review
   dates back (progress, sessions, answers; not study days or the streak), and
   the app is opened again on the same database after 30 days and after the
@@ -608,6 +650,13 @@ scheduler are recording fakes.
   (known defects, V1-04/V1-07)
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
   Welcome and shows a page for an unknown address
+- `v1_scope_flow_test.dart`: screens outside V1 still visible: a first launch
+  without an account opens on Welcome, the settings keep the account,
+  subscription and sign-out sections, and the profile, the add-word dialog, a
+  list's menu and the lists screen offer sign-out, Premium, AI and a share
+  link; the social route still opens its screen, and a fourth own list opens
+  the paywall (known defects, V1-04/V1-05/V1-06; word and AI quotas and deep
+  links not covered yet)
 
 ### `test/widget_test.dart` (1 test)
 - placeholder

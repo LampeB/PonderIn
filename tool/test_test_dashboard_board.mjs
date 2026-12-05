@@ -221,3 +221,158 @@ test("settings decide which variants and items show", () => {
   assert.equal(board.decide([{ atleast: { flips: 2 }, items: ["count"] }], SPEC, { flips: "3" }).empty.count, true);
   assert.equal(board.decide([], SPEC, {}).empty.count, true);
 });
+
+test("a variant may list several values of a setting", () => {
+  const spec = { metric: { kind: "show", default: "all", values: [["all", ""], ["rate", ""], ["failed", ""]] } };
+  const entries = [{ show: { metric: "all rate" } }, { show: { metric: "all failed" } }];
+  assert.deepEqual(board.decide(entries, spec, {}).hidden, [false, false]);
+  assert.deepEqual(board.decide(entries, spec, { metric: "rate" }).hidden, [false, true]);
+  assert.deepEqual(board.decide(entries, spec, { metric: "failed" }).hidden, [true, false]);
+});
+
+const RENAMED = {
+  tiles: { type: "number", opts: { metric: "all" } },
+  rate: { type: "chart", opts: { metric: "rate" } },
+  verified: { type: "chart", opts: { metric: "verified" } },
+};
+const GENERIC = { number: 1, chart: 1, pyramid: 1 };
+const GENERIC_OPTIONS = {
+  number: { metric: { kind: "show", default: "all", values: [["all", ""], ["rate", ""]] },
+    flips: { kind: "show", default: "3", values: [["2", ""], ["3", ""]] } },
+  chart: { metric: { kind: "show", default: "rate", values: [["rate", ""], ["verified", ""]] },
+    period: { kind: "show", default: "30", values: [["7", ""], ["30", ""]] } },
+};
+
+test("blocks that became generic keep their place, title and settings, and may repeat", () => {
+  const saved = [
+    { id: "bt", type: "tiles", width: "full", row: 0, title: "Mes chiffres", opts: { flips: "2" } },
+    { id: "bv", type: "verified", width: "third", row: 1, col: 4, opts: { period: "7", metric: "rate" } },
+    { id: "br", type: "rate", width: "half", row: 1 },
+    { id: "bc", type: "chart", width: "half", row: 2, opts: { metric: "verified" } },
+    { id: "bp", type: "pyramid", width: "full", row: 3 },
+    { id: "bq", type: "pyramid", width: "full", row: 4 },
+  ];
+  const layout = board.load(saved, DEFAULTS, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row, b.title, b.opts]), [
+    ["bt", "number", "full", 0, "Mes chiffres", { metric: "all", flips: "2" }],
+    ["bv", "chart", "third", 1, "", { metric: "verified", period: "7" }],   // the preset wins over a stray value
+    ["br", "chart", "half", 1, "", { metric: "rate" }],
+    ["bc", "chart", "half", 2, "", { metric: "verified" }],
+    ["bp", "pyramid", "full", 3, "", {}],                                     // a block that is not generic: once
+  ]);
+  assert.equal(layout[1].col, 4);
+  // the saved entries are left as they were
+  assert.equal(saved[0].type, "tiles");
+});
+
+test("blocks are seen by their preset: a new preset of a generic block arrives with its settings", () => {
+  const defaults = [
+    { id: "btiles", type: "number", preset: "tiles", width: "full", row: 0, opts: { metric: "all" } },
+    { id: "brate", type: "chart", preset: "rate", width: "half", row: 1, opts: { metric: "rate" } },
+    { id: "bverified", type: "chart", preset: "verified", width: "half", row: 1, opts: { metric: "verified" } },
+    { id: "bpyramid", type: "pyramid", width: "full", row: 2 },
+  ];
+  // the reader removed both charts before they became generic: they do not come back
+  const saved = [{ id: "bt", type: "tiles", width: "full", row: 0 }];
+  const layout = board.load(saved, defaults, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
+  let visit = board.upgrade(saved, layout, ["tiles", "rate", "verified"], [], defaults, GENERIC, ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => b.type), ["number", "pyramid"]);
+  // seen by preset, never by the type of a generic block
+  assert.deepEqual(visit.seen, ["tiles", "rate", "verified", "pyramid"]);
+  // with no seen list, the first blocks are read the same way
+  visit = board.upgrade(saved, layout, null, ["tiles", "rate", "verified", "pyramid"], defaults, GENERIC, ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => b.type), ["number"]);
+  assert.equal(visit.changed, false);
+  // a new preset of a generic block arrives, with its settings, even next to another block of its type
+  const more = defaults.concat([{ id: "bnew", type: "chart", preset: "trend", width: "half", row: 3,
+    opts: { metric: "verified", period: "7" } }]);
+  visit = board.upgrade(saved, layout, ["tiles", "rate", "verified", "pyramid"], [], more, GENERIC, ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => [b.id, b.type, b.opts]),
+    [["bt", "number", { metric: "all" }], ["bnew", "chart", { metric: "verified", period: "7" }]]);
+  assert.equal(visit.seen.indexOf("trend") >= 0, true);
+  // a list kept when generic blocks were seen by type (lot 1) gets the presets this page has of that type,
+  // and keeps no type: a preset added later still arrives
+  visit = board.upgrade(saved, layout, ["number", "chart", "pyramid"], [], more, GENERIC, ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bt"]);
+  assert.deepEqual(visit.seen, ["tiles", "rate", "verified", "trend", "pyramid"]);
+  // with no seen list, a block of the saved board counts as seen under the name it was saved with
+  const table = [{ id: "bmatrix", type: "table", preset: "matrix", width: "full", row: 0, opts: { cols: "level" } }];
+  const known = { table: 1 }, renamed = { matrix: { type: "table", opts: { cols: "level" } } };
+  const savedMatrix = [{ id: "bm", type: "matrix", width: "full", row: 0 }];
+  const loaded = board.load(savedMatrix, table, known, {}, renamed, ["table"]);
+  visit = board.upgrade(savedMatrix, loaded, null, ["tiles"], table, known, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bm"]);
+  // a board that already holds a block of a generic type still gets that type's new preset, once
+  const savedChart = [{ id: "bt", type: "number", width: "full", row: 0, opts: { metric: "all" } },
+    { id: "br", type: "chart", width: "half", row: 1, opts: { metric: "rate" } }];
+  const loadedChart = board.load(savedChart, more, GENERIC, GENERIC_OPTIONS, RENAMED, ["number", "chart"]);
+  visit = board.upgrade(savedChart, loadedChart, ["tiles", "rate", "verified", "pyramid"], [], more, GENERIC,
+    ["number", "chart"]);
+  assert.deepEqual(visit.layout.map((b) => [b.id, b.opts]),
+    [["bt", { metric: "all" }], ["br", { metric: "rate" }], ["bnew", { metric: "verified", period: "7" }]]);
+  visit = board.upgrade(visit.layout, visit.layout, visit.seen, [], more, GENERIC, ["number", "chart"]);
+  assert.equal(visit.changed, false);
+});
+
+// the presets of the table, as in RENAMED and DEFAULT_LAYOUT (tool/test_dashboard.py, checked by its tests)
+const TABLE_RENAMED = {
+  pyramid: { type: "table", opts: { rows: "pair", cols: "measures" } },
+  matrix: { type: "table", opts: { cols: "level", measure: "behaviours" } },
+};
+const TABLE_DEFAULTS = [
+  { id: "bpyramid", type: "table", preset: "pyramid", width: "full", row: 0, opts: { rows: "pair", cols: "measures" } },
+  { id: "bmatrix", type: "table", preset: "matrix", width: "full", row: 1,
+    opts: { rows: "feature", cols: "level", measure: "behaviours" } },
+];
+const TABLE_OPTIONS = { table: {
+  rows: { kind: "show", default: "feature", values: [["feature", ""], ["risk", ""], ["pair", ""]] },
+  cols: { kind: "show", default: "level", values: [["measures", ""], ["level", ""]] },
+  measure: { kind: "show", default: "behaviours", values: [["behaviours", ""], ["tests", ""]], when: { cols: ["level", "platform"] } } } };
+
+test("the pyramid and the matrix become tables, keep their settings and do not come back once removed", () => {
+  // a board of lot 1: the reader's matrix by risk keeps its rows
+  const saved = [{ id: "bp", type: "pyramid", width: "full", row: 0, title: "Ma pyramide" },
+    { id: "bm", type: "matrix", width: "full", row: 1, opts: { rows: "risk" } }];
+  const layout = board.load(saved, TABLE_DEFAULTS, { table: 1 }, TABLE_OPTIONS, TABLE_RENAMED, ["table"]);
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.title, b.opts]), [
+    ["bp", "table", "Ma pyramide", { rows: "pair", cols: "measures" }],
+    ["bm", "table", "", { rows: "risk", cols: "level", measure: "behaviours" }]]);
+  // the seen list of lot 1 holds the old names: nothing joins, and the presets stay seen by name
+  let visit = board.upgrade(saved, layout, ["number", "pyramid", "chart", "features", "matrix"], [], TABLE_DEFAULTS,
+    { table: 1 }, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+  assert.equal(visit.changed, false);
+  assert.deepEqual(visit.seen.filter((t) => ["pyramid", "matrix", "table"].includes(t)), ["pyramid", "matrix"]);
+  // a reader who removed the matrix does not get it back
+  const noMatrix = [saved[0]];
+  const loaded = board.load(noMatrix, TABLE_DEFAULTS, { table: 1 }, TABLE_OPTIONS, TABLE_RENAMED, ["table"]);
+  visit = board.upgrade(noMatrix, loaded, ["pyramid", "matrix"], [], TABLE_DEFAULTS, { table: 1 }, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp"]);
+  // a lost seen list does not bring a preset back next to its own block
+  const current = [{ id: "bp", type: "table", width: "full", row: 0, opts: { rows: "pair", cols: "measures" } },
+    { id: "bm", type: "table", width: "full", row: 1, opts: { rows: "feature", cols: "level", measure: "behaviours" } }];
+  visit = board.upgrade(current, current, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+  // nor next to a block that shows the same by its defaults: the migrated matrix has no rows, a new table no setting
+  for (const opts of [{ cols: "level", measure: "behaviours" }, {}]) {
+    const migrated = [current[0], { id: "bm", type: "table", width: "full", row: 1, opts }];
+    visit = board.upgrade(migrated, migrated, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+    assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+  }
+  // a setting without effect is not compared: by measures, the measure does not matter
+  const byMeasures = [{ id: "bt", type: "table", width: "full", row: 0, opts: { rows: "pair", cols: "measures", measure: "tests" } },
+    current[1]];
+  visit = board.upgrade(byMeasures, byMeasures, null, [], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bt", "bm"]);
+  // a table that shows something else does not hold the preset
+  const other = [current[0], { id: "bx", type: "table", width: "full", row: 1, opts: { rows: "risk" } }];
+  visit = board.upgrade(other, other, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bx", "bmatrix"]);
+});
+
+test("a menu shows only where its block's other settings give it an effect", () => {
+  const spec = { metric: { default: "rate" }, filter: { default: "all", when: { metric: ["rate"] } } };
+  assert.equal(board.relevant(spec, "filter", {}), true);
+  assert.equal(board.relevant(spec, "filter", { metric: "verified" }), false);
+  assert.equal(board.relevant(spec, "metric", { metric: "verified" }), true);
+});

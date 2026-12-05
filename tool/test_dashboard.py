@@ -60,28 +60,32 @@ STATUSES = {
 }
 TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
 RISKS = {'E': 'élevé', 'M': 'moyen', 'F': 'faible'}
-RISK_ORDER = {'E': 0, 'M': 1, 'F': 2}   # an unknown risk comes last
+RISK_ORDER = {k: i for i, k in enumerate(RISKS)}   # E, M, F; an unknown risk comes last
 # The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
 # remove and add them back in the page ("Personnaliser", tool/test_dashboard_board.js).
+# A generic block (MULTI) is named by its type here, by its settings in its title (BLOCK_TITLES).
 BLOCKS = {
-    'tiles': 'Chiffres de la nuit',
-    'pyramid': 'Pyramide',
-    'rate': 'Taux de réussite, nuit après nuit',
-    'verified': 'Comportements vérifiés, nuit après nuit',
+    'number': 'Chiffre',
+    'table': 'Tableau',
+    'chart': 'Graphique',
     'features': 'Couverture par fonctionnalité',
-    'matrix': 'Couverture par fonctionnalité et niveau',
     'changes': 'Depuis la nuit d’avant',
     'errors': 'Erreurs les plus fréquentes',
     'flaky': 'Tests instables',
 }
-# The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns).
+# The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns), and
+# for a generic block its settings and its preset: the name the reader saw it under, kept in the list of
+# blocks they have seen (test_dashboard_board.js, `arrive`).
 DEFAULT_LAYOUT = [
-    {'id': 'btiles', 'type': 'tiles', 'width': 'full', 'row': 0},
-    {'id': 'bpyramid', 'type': 'pyramid', 'width': 'full', 'row': 1},
-    {'id': 'brate', 'type': 'rate', 'width': 'half', 'row': 2},
-    {'id': 'bverified', 'type': 'verified', 'width': 'half', 'row': 2},
+    {'id': 'btiles', 'type': 'number', 'preset': 'tiles', 'width': 'full', 'row': 0, 'opts': {'metric': 'all'}},
+    {'id': 'bpyramid', 'type': 'table', 'preset': 'pyramid', 'width': 'full', 'row': 1,
+     'opts': {'rows': 'pair', 'cols': 'measures'}},
+    {'id': 'brate', 'type': 'chart', 'preset': 'rate', 'width': 'half', 'row': 2, 'opts': {'metric': 'rate'}},
+    {'id': 'bverified', 'type': 'chart', 'preset': 'verified', 'width': 'half', 'row': 2,
+     'opts': {'metric': 'verified'}},
     {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
-    {'id': 'bmatrix', 'type': 'matrix', 'width': 'full', 'row': 4},
+    {'id': 'bmatrix', 'type': 'table', 'preset': 'matrix', 'width': 'full', 'row': 4,
+     'opts': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}},
     {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 5},
     {'id': 'berrors', 'type': 'errors', 'width': 'half', 'row': 5},
     {'id': 'bflaky', 'type': 'flaky', 'width': 'full', 'row': 6},
@@ -89,21 +93,46 @@ DEFAULT_LAYOUT = [
 # Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
 # every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
 # `atleast` those whose data-atleast-<name> is at least the value, `limit` the first n of the elements
-# marked data-item-<name> still shown. test_dashboard_board.js applies them.
+# marked data-item-<name> still shown. test_dashboard_board.js applies them. A data-show-<name> may list
+# several values, separated by spaces: the element shows for each of them. `when` names the values of the
+# block's other settings under which a menu shows (the others leave it without effect).
 LIMITS = [('5', '5'), ('10', '10'), ('20', '20'), ('all', 'Tout')]
+PERIODS = [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]
+NUMBERS = [('all', 'Tous les chiffres'), ('rate', 'Taux de réussite'), ('passed', 'Passés'), ('failed', 'Échoués'),
+           ('skipped', 'Ignorés'), ('flaky', 'Instables'), ('chronic', 'Chroniques'),
+           ('verified', 'Comportements vérifiés'), ('high', 'Risque élevé sans test')]
+CHARTS = [('rate', 'Taux de réussite'), ('verified', 'Comportements vérifiés')]
+# The table's rows (key, label, words in its title), columns and measure (when the columns are a dimension).
+TABLE_ROWS = [('feature', 'Fonctionnalité', 'fonctionnalité'), ('risk', 'Risque', 'risque'),
+              ('pair', 'Niveau et plateforme', 'niveau et plateforme'), ('level', 'Niveau', 'niveau'),
+              ('platform', 'Plateforme', 'plateforme')]
+TABLE_COLS = [('measures', 'Mesures'), ('level', 'Niveaux'), ('platform', 'Plateformes')]
+TABLE_MEASURES = [('behaviours', 'Comportements testés'), ('tests', 'Tests'), ('failed', 'Échecs'),
+                  ('rate', 'Taux de réussite'), ('duration', 'Temps total')]
+# The chart's filter: every test, a level or a platform (the rate only).
+FILTERS = ([('all', 'Tous les tests')] + [(k, f'Niveau : {v}') for k, v in LEVEL_NAMES.items()]
+           + [(k, f'Plateforme : {v}') for k, v in PLATFORM_NAMES.items()])
 OPTIONS = {
-    'tiles': {
-        'flips': {'label': 'Instables', 'kind': 'show', 'default': '3',
+    'number': {
+        'metric': {'label': 'Chiffre', 'kind': 'show', 'default': 'all', 'values': NUMBERS},
+        'flips': {'label': 'Instables', 'kind': 'show', 'default': '3', 'when': {'metric': ['all', 'flaky']},
                   'values': [('2', '≥ 2 bascules'), ('3', '≥ 3 bascules'), ('4', '≥ 4 bascules')]},
         'chronic': {'label': 'Chroniques', 'kind': 'show', 'default': str(CHRONIC_NIGHTS),
+                    'when': {'metric': ['all', 'chronic']},
                     'values': [('3', '≥ 3 nuits'), ('5', '≥ 5 nuits'), ('7', '≥ 7 nuits')]},
     },
-    'rate': {'period': {'label': 'Période', 'kind': 'show', 'default': '30',
-                        'values': [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]}},
-    'verified': {'period': {'label': 'Période', 'kind': 'show', 'default': '30',
-                            'values': [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]}},
-    'matrix': {'rows': {'label': 'Lignes', 'kind': 'show', 'default': 'feature',
-                        'values': [('feature', 'Fonctionnalité'), ('risk', 'Risque')]}},
+    'chart': {
+        'metric': {'label': 'Indicateur', 'kind': 'show', 'default': 'rate', 'values': CHARTS},
+        'filter': {'label': 'Filtre', 'kind': 'show', 'default': 'all', 'values': FILTERS,
+                   'when': {'metric': ['rate']}},
+        'period': {'label': 'Période', 'kind': 'show', 'default': '30', 'values': PERIODS},
+    },
+    'table': {
+        'rows': {'label': 'Lignes', 'kind': 'show', 'default': 'feature', 'values': [(k, v) for k, v, _ in TABLE_ROWS]},
+        'cols': {'label': 'Colonnes', 'kind': 'show', 'default': 'level', 'values': TABLE_COLS},
+        'measure': {'label': 'Mesure', 'kind': 'show', 'default': 'behaviours', 'values': TABLE_MEASURES,
+                    'when': {'cols': ['level', 'platform']}},
+    },
     'changes': {'count': {'label': 'Affichés', 'kind': 'limit', 'default': 'all', 'values': LIMITS}},
     'errors': {'count': {'label': 'Affichées', 'kind': 'limit', 'default': '5',
                          'values': [('3', '3'), ('5', '5'), ('10', '10'), ('all', 'Toutes')]}},
@@ -117,11 +146,56 @@ OPTIONS = {
 # once, at the end of their board (test_dashboard_board.js, `arrive`). A fixed history: never add later
 # blocks here.
 FIRST_BLOCKS = ('tiles', 'pyramid', 'rate', 'verified', 'features', 'changes', 'flaky')
+# Generic blocks: the board can hold several of each, each with its settings.
+MULTI = ('number', 'chart', 'table')
+# Blocks that became a generic block with settings (plan 2026-12-05-dashboard-generic-widgets.md): a saved
+# layout reads them as their new block, the preset's settings on top of their own. A fixed history.
+RENAMED = {
+    'pyramid': {'type': 'table', 'opts': {'rows': 'pair', 'cols': 'measures'}},
+    'matrix': {'type': 'table', 'opts': {'cols': 'level', 'measure': 'behaviours'}},
+    'tiles': {'type': 'number', 'opts': {'metric': 'all'}},
+    'rate': {'type': 'chart', 'opts': {'metric': 'rate'}},
+    'verified': {'type': 'chart', 'opts': {'metric': 'verified'}},
+}
+# The title of a generic block, by the value of its settings (a title's spans show as the settings say).
+BLOCK_TITLES = {
+    'number': {'metric': [('all', 'Chiffres de la nuit')] + NUMBERS[1:]},
+    'chart': {'metric': [('rate', 'Taux de réussite, nuit après nuit'),
+                         ('verified', 'Comportements vérifiés, nuit après nuit')]},
+}
 # The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
 # behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
 # (patrol_test/) cannot be cited yet.
 MATRIX_LEVELS = (('unit', 'Unitaire'), ('widget', 'Widget'), ('data', 'Intégration'), ('flow', 'Flow'),
                  ('e2e', 'E2E'), ('golden', 'Golden'))
+# The words of the table's title by its measure, and its notes.
+TABLE_TITLES = [('behaviours', 'Couverture'), ('tests', 'Tests'), ('failed', 'Échecs'), ('rate', 'Taux de réussite'),
+                ('duration', 'Temps des tests')]
+PYRAMID_NOTE = ('Temps total : somme des temps des tests (les fichiers tournent en parallèle, la durée du job est '
+                'plus courte). Taux : passés / (passés + échoués). ' + html.escape(NOT_MEASURED, quote=True))
+TESTED_NOTE = ('Comportements testés : n / N = comportements de la ligne dont au moins un test, cité par leurs '
+               'preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué). '
+               'Sans comportement : tests qu’aucune preuve ne cite.')
+PROVEN_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
+               'cité par les preuves de <code>docs/tests/behaviours.md</code> ; le total le compte une fois. '
+               'Sans comportement : tests qu’aucune preuve ne cite.')
+PROVEN_ROWS_NOTE = ('Un test compte dans la ligne de chaque fonctionnalité (ou risque) dont il prouve un comportement, '
+                    'cité par les preuves de <code>docs/tests/behaviours.md</code> : les lignes ne s’additionnent pas. '
+                    'Sans comportement : tests qu’aucune preuve ne cite.')
+BY_TEST_NOTE = ('Lignes par niveau ou plateforme : N = tous les comportements du catalogue ; n = ceux dont un test de '
+                'cette ligne et de cette colonne a tourné cette nuit.')
+BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de ce niveau, cité par '
+                   'leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué ; '
+                   'un test ignoré ne compte pas). Un comportement compte dans chaque niveau qui le teste. Golden reste '
+                   'à 0 tant que les preuves ne citent pas de test de <code>test/golden/</code>. E2E reste à 0 : les '
+                   'preuves ne citent que des tests de <code>test/</code>, et l’E2E vit dans <code>patrol_test/</code>. '
+                   'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). Une mesure « par '
+                   'ligne » viendra quand une table fichiers → fonctionnalité existera.')
+PLATFORM_BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de cette '
+                            'plateforme, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette '
+                            'nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
+                            'plateforme qui le teste. Les preuves ne citent que des tests de <code>test/</code>, qui '
+                            'tournent sur l’hôte : les autres plateformes restent à 0.')
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
 THEME_KEY = 'ponderin-tests:theme'   # the same key as in test_dashboard_board.js
 # Colour themes, from the dashboard Thomas provided (themes.css): id, label, light or dark, and the colours
@@ -251,20 +325,13 @@ def matrix_cell(part: int, whole: int) -> str:
             f'</span><span class="meter" aria-hidden="true"><span style="width:{width:.1f}%"></span></span></td>')
 
 
-def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str],
-             levels: dict[str, str] | None = None) -> dict:
-    """Per feature of the catalogue. With `levels` (test key → pyramid level), also the feature × level
-    counts, « par comportement »: per level of MATRIX_LEVELS, the behaviours with at least one test of that
-    level among the tests their proofs cite that ran tonight (passed or failed, not skipped); `any`, at any
-    of those levels."""
-    levels = levels or {}
-    matrix_levels = [level for level, _ in MATRIX_LEVELS]
+def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str]) -> dict:
+    """Per feature of the catalogue. (The table counts behaviours by level: `build`, `dimension_table`.)"""
     features: dict[str, dict] = {}
     for row in rows:
         feature = features.setdefault(row['feature'], {
             'name': row['feature'], 'total': 0, 'tested': 0, 'verified': 0,
-            'high_untested': [], 'failing': [], 'rows': [],
-            'levels': dict.fromkeys(matrix_levels, 0), 'any': 0})
+            'high_untested': [], 'failing': [], 'rows': []})
         feature['total'] += 1
         feature['tested'] += row['status'] in TESTED
         feature['verified'] += row['status'] == '✅'
@@ -273,10 +340,6 @@ def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, s
         linked = links.get(row['id'], [])
         if any(results.get(key) == 'failed' for key in linked):
             feature['failing'].append(row['id'])
-        ran = {levels.get(key) for key in linked if results.get(key) in ('passed', 'failed')} & set(matrix_levels)
-        feature['any'] += bool(ran)
-        for level in ran:
-            feature['levels'][level] += 1
         feature['rows'].append(row)
     total = len(rows)
     return {
@@ -496,10 +559,18 @@ def flag(mark: str, text: str) -> str:
     return f'<span class="flag">{mark} {esc(text)}</span>' if text else ''
 
 
-def variant(block: str, name: str, value: str) -> str:
-    """The attributes of one variant of a `show` setting: hidden unless it is the default."""
-    hidden = '' if OPTIONS[block][name]['default'] == value else ' hidden'
-    return f' data-show-{name}="{esc(value)}"{hidden}'
+def shows(block: str, values: dict[str, str], opts: dict[str, str] | None = None) -> str:
+    """The attributes of an element shown for these values of `show` settings (each value may list several,
+    separated by spaces): hidden unless every setting, as `opts` sets it or by default, is among them."""
+    def chosen(name: str) -> str:
+        return (opts or {}).get(name, OPTIONS[block][name]['default'])
+    hidden = '' if all(chosen(n) in v.split(' ') for n, v in values.items()) else ' hidden'
+    return ''.join(f' data-show-{n}="{esc(v)}"' for n, v in values.items()) + hidden
+
+
+def variant(block: str, name: str, value: str, opts: dict[str, str] | None = None) -> str:
+    """The attributes of one variant of a `show` setting: hidden unless it is the one chosen."""
+    return shows(block, {name: value}, opts)
 
 
 def listed(block: str, items: list[tuple[str, int | None]]) -> list[str]:
@@ -529,23 +600,22 @@ def none_note(block: str, body: str, empty: bool) -> str:
     return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{body}</p>'
 
 
-def matrix_table(features: list[dict], first: str) -> str:
-    """The feature × level table, one row per entry of `features` (coverage()['features'])."""
-    out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(BLOCKS["matrix"])}">'
-           f'<table class="matrix"><thead><tr><th>{esc(first)}</th>'
-           + ''.join(f'<th class="num">{esc(label)}<br><span class="muted small">par comportement</span></th>'
-                     for _, label in MATRIX_LEVELS)
-           + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead>'
-           '<tbody>']
-    for feature in features:
-        out.append(f'<tr><th scope="row">{esc(feature["name"])}</th>'
-                   + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
-                   + matrix_cell(feature['any'], feature['total']) + '</tr>')
-    whole = sum(f['total'] for f in features)
-    out.append('<tr class="total"><th scope="row">Total</th>'
-               + ''.join(matrix_cell(sum(f['levels'][level] for f in features), whole) for level, _ in MATRIX_LEVELS)
-               + matrix_cell(sum(f['any'] for f in features), whole) + '</tr></tbody></table></div>')
-    return ''.join(out)
+# A platform's name on its own (a header): « Hôte », not « hôte »; the others as in PLATFORM_NAMES (« iOS »).
+PLATFORM_HEADERS = {**PLATFORM_NAMES, 'host': 'Hôte'}
+
+
+def platform_label(key: str) -> str:
+    return PLATFORM_HEADERS.get(key, key)
+
+
+def platform_order(present: set, every_known: bool) -> list[str]:
+    """Platforms in PLATFORM_NAMES order, then the unknown ones in the report; every known one if `every_known`."""
+    return [k for k in PLATFORM_NAMES if every_known or k in present] + sorted(present - set(PLATFORM_NAMES))
+
+
+def row_key_of(level: dict, dim: str):
+    """A line of the report's levels (or of a night's) under a test dimension of the table."""
+    return (level['level'], level['platform']) if dim == 'pair' else level[dim]
 
 
 def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
@@ -634,25 +704,31 @@ def theme_css() -> str:
             + ''.join(f':root[data-palette="{name}"]{{{rule}}}' for name, rule in rules.items()))
 
 
-def board(blocks: dict[str, list[str]]) -> str:
+def board(blocks: dict[str, list[str]], cards: dict[str, Callable[[dict[str, str], bool], str]]) -> str:
     """The overview: its blocks in the default layout (the page as read without JavaScript), the layout
-    itself for tool/test_dashboard_board.js, and that script, which lets the reader change it."""
-    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks):
+    itself for tool/test_dashboard_board.js, and that script, which lets the reader change it. `blocks`
+    holds the HTML of a block, `cards` makes the card of a generic block (MULTI) for its settings, every variant in it or only those
+    chosen; the script clones a type's <template> for each of its blocks."""
+    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks) | set(cards) or set(cards) != set(MULTI):
         raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
-    if not set(FIRST_BLOCKS) <= set(blocks):
+    if not {RENAMED.get(b, {'type': b})['type'] for b in FIRST_BLOCKS} <= set(blocks) | set(cards):
         raise ValueError('FIRST_BLOCKS names a block the overview does not have')
-    out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}">']
+    out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}" data-multi="{" ".join(MULTI)}">']
     for row in sorted({b['row'] for b in DEFAULT_LAYOUT}):
         out.append('<div class="board-row">')
         for b in DEFAULT_LAYOUT:
             if b['row'] == row:
-                out.append(f'<div class="slot w-{b["width"]}">{"".join(blocks[b["type"]])}</div>')
+                card = cards[b['type']](b.get('opts', {}), False) if b['type'] in cards else ''.join(blocks[b['type']])
+                out.append(f'<div class="slot w-{b["width"]}">{card}</div>')
         out.append('</div>')
     out.append('</div>')
+    out.extend(f'<template id="block-{kind}">{cards[kind]({}, True)}</template>' for kind in MULTI)
     layout = json.dumps(DEFAULT_LAYOUT, ensure_ascii=False).replace('<', '\\u003c')
     out.append(f'<script id="board-default" type="application/json">{layout}</script>')
     options = json.dumps(OPTIONS, ensure_ascii=False).replace('<', '\\u003c')
     out.append(f'<script id="board-options" type="application/json">{options}</script>')
+    renamed = json.dumps(RENAMED, ensure_ascii=False).replace('<', '\\u003c')
+    out.append(f'<script id="board-renamed" type="application/json">{renamed}</script>')
     script = BOARD_JS.read_text(encoding='utf-8')
     # Either would end the inline script early, or make the browser read past its end.
     if any(mark in script.lower() for mark in ('</script', '<script', '<!--')):
@@ -666,7 +742,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     tests = report['tests']
     results = {t['key']: t['status'] for t in tests}
     links = link_behaviours(rows, tests)
-    cover = coverage(rows, links, results, {t['key']: t['level'] for t in tests})
+    cover = coverage(rows, links, results)
     # The E2E runs the merged report comes from (test_report.py merge keeps them).
     e2e_runs = sorted({i.get('run_url') for i in report.get('inputs', [])
                        if any(s.startswith('e2e-') for s in i.get('sources', [])) and is_ci_url(i.get('run_url'))})
@@ -734,64 +810,260 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         blocks[name] = [f'<section class="block" data-block="{name}"><h2>{esc(BLOCKS[name])}</h2>']
         return blocks[name].append
 
-    w = block('tiles')
-    w('<div class="tiles">')
-    w(tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css))
-    w(tile('Passés', str(passed), f'{len(recovered)} rétabli(s)'))
-    w(tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else ''))
-    w(tile('Ignorés', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))
-    for value, _ in OPTIONS['tiles']['flips']['values']:
-        w(f'<div class="tile-slot"{variant("tiles", "flips", value)}>'
-          + tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
-                 f'≥ {value} bascules sur {FLAKY_WINDOW} nuits') + '</div>')
-    for value, _ in OPTIONS['tiles']['chronic']['values']:
-        red = [t for t in failing if streak(chars.get(t['key'], 'F')) >= int(value)]
-        w(f'<div class="tile-slot"{variant("tiles", "chronic", value)}>'
-          + tile('Chroniques', str(len(red)), f'rouges ≥ {value} nuits', 'bad' if red else '') + '</div>')
-    w(tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
-           esc(show_percent(verified))))
-    high_css = 'bad' if cover['high_untested'] else 'good'
-    w(tile('Risque élevé sans test', str(cover['high_untested']),
-           f'plafond CI : {ceiling}' if ceiling is not None else '', high_css))
-    w('</div></section>')
+    # Generic blocks: their card for some settings. The template the script clones for every block of a
+    # type (`full`) holds every variant, those the settings do not choose hidden; a card of the default
+    # layout, as read without JavaScript, only those they choose.
+    cards: dict[str, Callable[[dict[str, str], bool], str]] = {}
 
-    # ---- overview
-    w = block('pyramid')
-    w('<div class="scroll"><table><thead><tr>'
-      '<th>Niveau</th><th class="num">Tests</th><th class="num">Échoués</th><th class="num">Taux</th>'
-      '<th class="num">Temps total</th><th class="num">Temps moyen</th><th>Évolution du taux</th>'
-      '</tr></thead><tbody>')
-    for level in report['levels']:
-        history_points = []
-        for n in page_nights:
-            same = next((l for l in n['levels'] if l['level'] == level['level']
-                         and l['platform'] == level['platform']), None)
-            history_points.append((n['night'], pass_rate(same['passed'], same['failed']) if same else None))
-        w(f'<tr><td>{level_name(level)}</td><td class="num">{esc(level["tests"])}</td>'
-          f'<td class="num{" bad-text" if level["failed"] else ""}">{esc(level["failed"])}</td>'
-          f'<td class="num">{esc(show_percent(pass_rate(level["passed"], level["failed"])))}</td>'
-          f'<td class="num">{esc(show_duration(level["duration_ms"]))}</td>'
-          f'<td class="num">{esc(show_duration(level["average_ms"]))}</td>'
-          f'<td class="spark">{svg_line(history_points, 160, 28, "taux " + level["level"], True)}</td></tr>')
-    if not report['levels']:
-        w('<tr><td colspan="7" class="muted">Aucun test dans ce rapport.</td></tr>')
-    w('</tbody></table></div><p class="muted small">Temps total : somme des temps des tests '
-      '(les fichiers tournent en parallèle, la durée du job est plus courte). Taux : passés / (passés + échoués). '
-      f'{esc(NOT_MEASURED)}</p></section>')
+    def part(kind: str, tag: str, values: dict[str, str], opts: dict[str, str], full: bool, html: str) -> str:
+        attrs = shows(kind, values, opts)
+        if not full and attrs.endswith(' hidden'):
+            return ''
+        name = tag.split(' ')[0]
+        return f'<{tag}{attrs}>{html}</{name}>'
 
-    w = block('rate')
-    for value, label in OPTIONS['rate']['period']['values']:
-        w(f'<div{variant("rate", "period", value)}>'
-          + svg_line([(n['night'], night_rate(n)) for n in page_nights[-int(value):]],
-                     560, 200, f'taux de réussite par nuit, {label}') + '</div>')
-    w('</section>')
-    w = block('verified')
-    for value, label in OPTIONS['verified']['period']['values']:
-        w(f'<div{variant("verified", "period", value)}>'
-          + svg_line([(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
-                      for n in page_nights[-int(value):] if n.get('coverage')],
-                     560, 200, f'comportements vérifiés par nuit, {label}') + '</div>')
-    w('</section>')
+    def title(kind: str, opts: dict[str, str], full: bool, extra: str = '') -> str:
+        return (f'<section class="block" data-block="{kind}" data-name="{esc(BLOCKS[kind])}"><h2>'
+                + ''.join(part(kind, 'span', {name: value}, opts, full, esc(text))
+                          for name, values in BLOCK_TITLES[kind].items() for value, text in values) + extra + '</h2>')
+
+    def number_card(opts: dict[str, str], full: bool) -> str:
+        def one(metric: str, html: str, **more: str) -> str:
+            return part('number', 'div class="tile-slot"', {'metric': 'all ' + metric, **more}, opts, full, html)
+        out = [title('number', opts, full), '<div class="tiles">',
+               one('rate', tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css)),
+               one('passed', tile('Passés', str(passed), f'{len(recovered)} rétabli(s)')),
+               one('failed', tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else '')),
+               one('skipped', tile('Ignorés', str(skipped),
+                                   esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))]
+        for value, _ in OPTIONS['number']['flips']['values']:
+            out.append(one('flaky', tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
+                                         f'≥ {value} bascules sur {FLAKY_WINDOW} nuits'), flips=value))
+        for value, _ in OPTIONS['number']['chronic']['values']:
+            red = [t for t in failing if streak(chars.get(t['key'], 'F')) >= int(value)]
+            out.append(one('chronic', tile('Chroniques', str(len(red)), f'rouges ≥ {value} nuits',
+                                           'bad' if red else ''), chronic=value))
+        out.append(one('verified', tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
+                                        esc(show_percent(verified)))))
+        out.append(one('high', tile('Risque élevé sans test', str(cover['high_untested']),
+                                    f'plafond CI : {ceiling}' if ceiling is not None else '',
+                                    'bad' if cover['high_untested'] else 'good')))
+        out.append('</div></section>')
+        return ''.join(out)
+    cards['number'] = number_card
+
+    def filtered_rate(night: dict, which: str) -> float | None:
+        levels = [l for l in night['levels'] if which in ('all', l['level'], l['platform'])]
+        return pass_rate(sum(int(l['passed']) for l in levels), sum(int(l['failed']) for l in levels))
+
+    # Every chart, drawn once: the cards of every chart block share them.
+    charts = []
+    for value, label in OPTIONS['chart']['period']['values']:
+        shown_nights = page_nights[-int(value):]
+        for which, name in OPTIONS['chart']['filter']['values']:
+            charts.append(({'metric': 'rate', 'filter': which, 'period': value}, svg_line(
+                [(n['night'], filtered_rate(n, which)) for n in shown_nights], 560, 200,
+                f'taux de réussite par nuit, {name[0].lower() + name[1:]}, {label}')))
+        charts.append(({'metric': 'verified', 'period': value}, svg_line(
+            [(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
+             for n in shown_nights if n.get('coverage')], 560, 200, f'comportements vérifiés par nuit, {label}')))
+
+    def chart_card(opts: dict[str, str], full: bool) -> str:
+        suffix = ''.join(part('chart', 'span', {'metric': 'rate', 'filter': which}, opts, full,
+                              ' · ' + esc(name.split(' : ')[1]))
+                         for which, name in OPTIONS['chart']['filter']['values'] if which != 'all')
+        return (title('chart', opts, full, suffix)
+                + ''.join(part('chart', 'div', values, opts, full, svg) for values, svg in charts) + '</section>')
+    cards['chart'] = chart_card
+
+    # The table: a row per feature, risk, level and platform, level or platform; a column per level or
+    # platform, each cell one measure, or a column per measure.
+    catalogue = {r['id']: r for r in rows}
+    row_words = {k: (label, words) for k, label, words in TABLE_ROWS}
+
+    def row_keys(t: dict, dim: str) -> list:
+        """The rows a test counts in: its features or risks (None: it proves no behaviour), or its level…"""
+        if dim == 'pair':
+            return [(t['level'], t['platform'])]
+        if dim in ('level', 'platform'):
+            return [t[dim]]
+        return proven[dim][t['key']]
+    proven = {dim: {t['key']: list(dict.fromkeys(catalogue[i][dim] for i in behaviours_of.get(t['key'], [])))
+                    or [None] for t in tests} for dim in ('feature', 'risk')}
+
+    def row_list(dim: str, unproven: bool) -> list[tuple[object, str]]:
+        """The rows of a dimension (key, label as HTML), the row of tests that prove nothing if `unproven`."""
+        if dim == 'pair':
+            return [((l['level'], l['platform']), level_name(l)) for l in report['levels']]
+        if dim == 'level':
+            return [(k, esc(LEVEL_NAMES.get(k, k))) for k in dict.fromkeys(l[dim] for l in report['levels'])]
+        if dim == 'platform':   # in the order of the columns by platform
+            return [(k, esc(platform_label(k))) for k in platform_order(platforms, False)]
+        if dim == 'feature':
+            out = [(f['name'], esc(f['name'])) for f in cover['features']]
+        else:
+            risks = sorted(dict.fromkeys(r['risk'] for r in rows), key=lambda k: RISK_ORDER.get(k, len(RISK_ORDER)))
+            out = [(k, esc(f'Risque {RISKS.get(k, k)}')) for k in risks]
+        if unproven and any(row_keys(t, dim) == [None] for t in tests):
+            out.append((None, 'Sans comportement'))
+        return out
+
+    by_key = {t['key']: t for t in tests}
+    ran = {r['id']: [by_key[k] for k in links.get(r['id'], []) if results.get(k) in ('passed', 'failed')]
+           for r in rows}
+
+    platforms = {l['platform'] for l in report['levels']}
+
+    # the tests of each (row, column) of a table, counted once for all its measures
+    grouped: dict[tuple, dict] = {}
+    any_column, total_row = object(), object()
+
+    def cell_tests(r: str, c: str, keys: list[str]) -> dict:
+        if (r, c, tuple(keys)) not in grouped:
+            out: dict = {}
+            for t in tests:
+                columns = ([t[c]] if t[c] in keys else []) + [any_column] * (t[c] in keys)
+                for row in row_keys(t, r) + [total_row]:
+                    for col in columns:
+                        out.setdefault((row, col), []).append(t)
+            grouped[(r, c, tuple(keys))] = out
+        return grouped[(r, c, tuple(keys))]
+
+    def counts(chosen: list[dict]) -> dict:
+        return {'tests': len(chosen), 'passed': sum(t['status'] == 'passed' for t in chosen),
+                'failed': sum(t['status'] == 'failed' for t in chosen),
+                'duration_ms': sum(int(t.get('duration_ms') or 0) for t in chosen)}
+
+    def measure_cell(measure: str, c: dict) -> str:
+        if measure == 'tests':
+            return f'<td class="num">{c["tests"]}</td>'
+        if measure == 'failed':
+            return f'<td class="num{" bad-text" if c["failed"] else ""}">{c["failed"]}</td>'
+        if measure == 'rate':
+            return f'<td class="num">{esc(show_percent(pass_rate(c["passed"], c["failed"])))}</td>'
+        return f'<td class="num">{esc(show_duration(c["duration_ms"]))}</td>'
+
+    def table_title(r: str, c: str, m: str) -> str:
+        if c == 'measures':
+            return 'Pyramide' if r == 'pair' else f'Mesures par {row_words[r][1]}'
+        column = 'niveau' if c == 'level' else 'plateforme'
+        if r == c:
+            return f'{dict(TABLE_TITLES)[m]} par {column}'
+        if r == 'pair':
+            return f'{dict(TABLE_TITLES)[m]} par niveau et plateforme, puis par {column}'
+        return f'{dict(TABLE_TITLES)[m]} par {row_words[r][1]} et {column}'
+
+    def dimension_table(r: str, c: str, m: str) -> str:
+        """Rows × levels or platforms, each cell measure `m`, a column for all of them and a total row."""
+        if c == 'level':
+            # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Intégration = Données); else every level,
+            # named as in the rows and the Pyramid
+            columns = (list(MATRIX_LEVELS) if m == 'behaviours'
+                       else [(k, LEVEL_NAMES.get(k, k)) for k in test_report.LEVELS])
+            every = 'Tous niveaux'
+        else:
+            columns, every = [(k, platform_label(k)) for k in platform_order(platforms, True)], 'Toutes plateformes'
+        keys = [k for k, _ in columns]
+        sub = '<br><span class="muted small">par comportement</span>' if m == 'behaviours' else ''
+        out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, c, m))}">'
+               f'<table class="matrix"><thead><tr><th>{esc(row_words[r][0])}</th>'
+               + ''.join(f'<th class="num">{esc(label)}{sub}</th>' for _, label in columns)
+               + f'<th class="num">{esc(every)}{sub}</th></tr></thead><tbody>']
+
+        def line(head: str, row_key, total: bool) -> str:
+            cells = []
+            members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
+            for col in keys + [None]:
+                if m == 'behaviours':
+                    def fits(t: dict) -> bool:
+                        in_col = t[c] in keys if col is None else t[c] == col
+                        return in_col and (total or r in ('feature', 'risk') or row_key in row_keys(t, r))
+                    part_ = sum(any(fits(t) for t in ran.get(b['id'], [])) for b in members)
+                    cells.append(matrix_cell(part_, len(members)))
+                else:
+                    chosen = cell_tests(r, c, keys).get((total_row if total else row_key, any_column if col is None else col), [])
+                    cells.append(measure_cell(m, counts(chosen)))
+            mark = ' class="total"' if total else ''
+            return f'<tr{mark}><th scope="row">{head}</th>{"".join(cells)}</tr>'
+        for key, label in row_list(r, m != 'behaviours'):
+            out.append(line(label, key, False))
+        out.append(line('Total', None, True) + '</tbody></table></div>')
+        return ''.join(out)
+
+    def measures_table(r: str) -> str:
+        """Rows × tests, failures, rate, total and average time: the pyramid's table, by any rows; by level
+        or platform the rate night after night, by feature or risk the behaviours tested tonight."""
+        by_tests = r in ('pair', 'level', 'platform')
+        heads = (['Tests', 'Échoués', 'Taux', 'Temps total', 'Temps moyen'] if by_tests
+                 else ['Comportements testés', 'Tests', 'Échoués', 'Taux', 'Temps total', 'Temps moyen'])
+        out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, "measures", ""))}">'
+               '<table><thead><tr>'
+               f'<th>{esc("Niveau" if r == "pair" else row_words[r][0])}</th>'
+               + ''.join(f'<th class="num">{h}</th>' for h in heads)
+               + ('<th>Évolution du taux</th>' if by_tests else '') + '</tr></thead><tbody>']
+        listed_rows = row_list(r, True)
+        for key, label in listed_rows:
+            if by_tests:
+                same = [l for l in report['levels'] if row_key_of(l, r) == key]
+                c = {k: sum(int(l[k]) for l in same) for k in ('tests', 'passed', 'failed', 'duration_ms')}
+                points = []
+                for n in page_nights:
+                    night_same = [l for l in n['levels'] if row_key_of(l, r) == key]
+                    points.append((n['night'], pass_rate(sum(int(l['passed']) for l in night_same),
+                                                         sum(int(l['failed']) for l in night_same))
+                                   if night_same else None))
+                name = key[0] if r == 'pair' else key
+                spark = f'<td class="spark">{svg_line(points, 160, 28, f"taux {name}", True)}</td>'
+                first = ''
+            else:
+                chosen = [t for t in tests if key in row_keys(t, r)]
+                c = counts(chosen)
+                members = [b for b in rows if b[r] == key] if key is not None else []
+                first = (matrix_cell(sum(bool(ran.get(b['id'], [])) for b in members), len(members))
+                         if key is not None else '<td class="num">—</td>')
+                spark = ''
+            average = round(c['duration_ms'] / c['tests']) if c['tests'] else 0
+            out.append(f'<tr><td>{label}</td>{first}<td class="num">{c["tests"]}</td>'
+                       f'<td class="num{" bad-text" if c["failed"] else ""}">{c["failed"]}</td>'
+                       f'<td class="num">{esc(show_percent(pass_rate(c["passed"], c["failed"])))}</td>'
+                       f'<td class="num">{esc(show_duration(c["duration_ms"]))}</td>'
+                       f'<td class="num">{esc(show_duration(average))}</td>{spark}</tr>')
+        if not listed_rows:
+            out.append(f'<tr><td colspan="{len(heads) + 2 - (not by_tests)}" class="muted">'
+                       'Aucun test dans ce rapport.</td></tr>')
+        out.append('</tbody></table></div>')
+        return ''.join(out)
+
+    drawn: dict[tuple, str] = {}
+
+    def table_card(opts: dict[str, str], full: bool) -> str:
+        variants = [({'rows': r, 'cols': 'measures'}, lambda r=r: measures_table(r)) for r, _, _ in TABLE_ROWS]
+        variants += [({'rows': r, 'cols': c, 'measure': m}, lambda r=r, c=c, m=m: dimension_table(r, c, m))
+                     for r, _, _ in TABLE_ROWS for c in ('level', 'platform') for m, _ in TABLE_MEASURES]
+        out = [f'<section class="block" data-block="table" data-name="{esc(BLOCKS["table"])}"><h2>']
+        out += [part('table', 'span', values, opts, full,
+                     esc(table_title(values['rows'], values['cols'], values.get('measure', ''))))
+                for values, _ in variants]
+        out.append('</h2>')
+        for values, make in variants:
+            if full or not shows('table', values, opts).endswith(' hidden'):
+                key = tuple(values.items())
+                if key not in drawn:   # the default cards and the template share their tables
+                    drawn[key] = make()
+                out.append(part('table', 'div', values, opts, full, drawn[key]))
+        notes = [({'cols': 'measures'}, PYRAMID_NOTE), ({'cols': 'level platform', 'measure': 'tests failed rate duration'},
+                                                         PYRAMID_NOTE),
+                 ({'cols': 'level', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
+                 ({'cols': 'platform', 'measure': 'behaviours'}, PLATFORM_BEHAVIOURS_NOTE),
+                 ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE),
+                 ({'cols': 'measures', 'rows': 'feature risk'}, PROVEN_ROWS_NOTE),
+                 ({'cols': 'level platform', 'measure': 'tests failed rate duration', 'rows': 'feature risk'},
+                  PROVEN_NOTE),
+                 ({'cols': 'level platform', 'measure': 'behaviours', 'rows': 'pair level platform'}, BY_TEST_NOTE)]
+        out += [part('table', 'p class="muted small"', values, opts, full, text) for values, text in notes]
+        out.append('</section>')
+        return ''.join(out)
+    cards['table'] = table_card
 
     w = block('features')
     w('<div class="scroll"><table><thead><tr>'
@@ -810,21 +1082,6 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       f'<td>{cover["high_untested"]}{f" (plafond CI {ceiling})" if ceiling is not None else ""}</td><td></td></tr>')
     w('</tbody></table></div><p class="muted small">D’après <code>docs/tests/behaviours.md</code> : « avec test » = ✅, 🟡 ou 🐞 ; '
       '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
-
-    w = block('matrix')
-    by_risk = coverage(sorted(({**r, 'feature': f'Risque {RISKS.get(r["risk"], r["risk"])}'} for r in rows),
-                              key=lambda r: RISK_ORDER.get(r['risk'], len(RISK_ORDER))), links, results,
-                       {t['key']: t['level'] for t in tests})
-    w(f'<div{variant("matrix", "rows", "feature")}>{matrix_table(cover["features"], "Fonctionnalité")}</div>')
-    w(f'<div{variant("matrix", "rows", "risk")}>{matrix_table(by_risk["features"], "Risque")}</div>')
-    w('<p class="muted small">Par comportement : n / N = comportements de la ligne '
-      'dont au moins un test de ce niveau, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, '
-      'a tourné cette nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
-      'niveau qui le teste. Golden reste à 0 tant que les preuves ne citent pas de test de '
-      '<code>test/golden/</code>. E2E reste à 0 : les preuves ne citent que des tests de <code>test/</code>, '
-      'et l’E2E vit dans <code>patrol_test/</code>. '
-      'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). '
-      'Une mesure « par ligne » viendra quand une table fichiers → fonctionnalité existera.</p></section>')
 
     w = block('changes')
     changes = [('flag', '✖ nouveau', t) for t in new_failures] + [('ok-text', '✔ rétabli', t) for t in recovered]
@@ -871,7 +1128,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       f'<input type="radio" name="tab" id="tab-archive"><label for="tab-archive">Archive · {len(nights)}</label>')
 
     w('<div class="panel" id="panel-overview">')
-    w(board(blocks))
+    w(board(blocks, cards))
     w('</div>')
 
     # ---- failures, grouped by signature
@@ -948,7 +1205,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</tbody></table></div></div></div>')
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
       'plans : <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
-      '<code>docs/plans/2026-12-05-dashboard-widgets.md</code></footer></div></body></html>')
+      '<code>docs/plans/2026-12-05-dashboard-widgets.md</code>, '
+      '<code>docs/plans/2026-12-05-dashboard-generic-widgets.md</code></footer></div></body></html>')
     return ''.join(out)
 
 
@@ -1004,7 +1262,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertic
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
-.tile-slot{display:contents}.tile-slot[hidden]{display:none}.errors .sig,.list .sig{font-family:ui-monospace,monospace;font-size:13px}
+.tile-slot{display:contents}.tile-slot[hidden]{display:none}.list .sig{font-family:ui-monospace,monospace;font-size:13px}
 .bopts{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13px}.bopts select{padding:2px 4px}
 .matrix .cell{white-space:nowrap}.matrix thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
 .matrix tbody th{position:sticky;left:0;z-index:1;background:var(--surface);

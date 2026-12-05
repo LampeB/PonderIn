@@ -106,7 +106,7 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | OFF-01 | Aucun réseau, premier lancement → ouvrir → l'accueil apparaît | E | 🟡 (compte simulé jusqu’à V1-04) | `flows/first_launch_flow#first launch lands on the French to Korean path` |
-| OFF-02 | Premier lancement → ouvrir → aucun compte à créer ni écran de connexion (V1-04) | E | ❌ |  |
+| OFF-02 | Premier lancement → ouvrir → aucun compte à créer ni écran de connexion (V1-04) | E | 🐞 (sans compte, l'app s'ouvre sur l'écran d'accueil de connexion et non sur l'accueil ; à inverser avec V1-04) | `flows/v1_scope_flow#a first launch without an account opens on the Welcome sign-in` |
 | OFF-03 | Premier lancement → ouvrir → les listes FR→KO sont prêtes | E | ✅ | `flows/first_launch_flow#first launch lands on the French to Korean path`<br>`flows/first_launch_flow#seeds its lists and runs a first ` |
 | OFF-04 | Pour chacune des 6 directions → la choisir → ses listes de départ sont prêtes | E | ✅ | `flows/first_launch_flow#seeds its lists and runs a first ` |
 | OFF-05 | Parcours V1 complet → à tout moment → aucune requête réseau | E | 🐞 (sans réseau, l’app tente encore le serveur du compte au démarrage et après une session (profil, `record_study_day`) et télécharge ses polices ; V1-04 et V1-07 ; parcours : accueil, liste et mots, session de cartes, bilan ; seuls les clients HTTP Dart sont vus (Supabase, polices, `dart:io`) : les SDK natifs comme RevenueCat, configuré par `main()` que l’outil Flow ne lance pas, restent à prouver sur appareil) | `flows/offline_flow#a V1 journey without network still sends requests to the` |
@@ -116,7 +116,7 @@ mesureront sur la logique cœur.
 | OFF-09 | Préparation en échec → afficher → message et « Réessayer » | M | 🟡 (écran « Réessayer » non vérifié) | `integration/seed_starter_lists#an import failure does not mark the pair complete` |
 | OFF-10 | Aucun réseau → toute l'app → aucune bannière « pas de connexion » (V1-06) | M | 🐞 (le test fige le comportement hors V1 (V1-06)) | `widget/screens/app_shell#offline: shows the banner above the content` |
 | OFF-11 | Aucun réseau → toute l'app → aucun texte « Synchronisation » (V1-06) | M | ❌ |  |
-| OFF-12 | V1 → naviguer partout → aucun écran compte, social, abonnement, IA, lien de partage (V1-05, V1-06) | E | ❌ |  |
+| OFF-12 | V1 → naviguer partout → aucun écran compte, social, abonnement, IA, lien de partage (V1-05, V1-06) | E | 🐞 (le profil montre la déconnexion et « Passer Premium », le dialogue d'ajout d'un mot propose la traduction par IA, le menu d'une liste « Suggestions IA » et la liste des listes un « Lien de partage » ; le social n'a plus d'onglet mais sa route ouvre encore l'écran ; parcours : profil, une liste créée et son dialogue d'ajout, liste des listes ; la 4e liste créée est refusée et ouvre l'offre d'abonnement ; non parcourus : le plafond de 50 mots, le quota IA et les liens `vocabkr://import` et `vocabkr://auth` ; à inverser avec V1-05 et V1-06) | `flows/v1_scope_flow#a V1 learner still reaches sign-out, subscription, AI and`, `flows/v1_scope_flow#a fourth own list opens the subscription offer instead` |
 
 ## 4. Accueil et parcours du jour
 
@@ -169,11 +169,11 @@ mesureront sur la logique cœur.
 | WORD-01 | Une liste → Ajouter un mot avec les deux champs → le mot apparaît | E | ✅ | `widget/screens/list_detail_screen#adding a word through the dialog` |
 | WORD-02 | Un champ vide → Ajouter → refusé | M | ✅ | `widget/screens/list_detail_screen#both empty field errors use` |
 | WORD-03 | Liste EN→KO → ouvrir l'ajout → les champs s'appellent Anglais et Coréen | M | ✅ | `widget/screens/list_detail_screen#displays and edits ordered` |
-| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🐞 (un texte tapé déjà composé est gardé à l'identique ; un texte collé en forme décomposée est enregistré tel quel, sans NFC, et le même mot tapé normalement est accepté au quiz depuis V1-09 ; reste l'enregistrement sans NFC ; Thomas a choisi de normaliser, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md)) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes`, `flows/word_change_flow#a word pasted in decomposed form is kept so` |
+| WORD-04 | Hangul, accents, apostrophes → enregistrer → texte identique (NFC) | E | 🐞 (un texte tapé déjà composé est gardé à l'identique ; un texte collé en forme décomposée est enregistré tel quel, sans NFC, et le même mot tapé normalement est accepté au quiz depuis V1-09 ; reste l'enregistrement sans NFC ; Thomas a choisi de normaliser, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md) ; la normalisation à l'enregistrement est une suite de V1-09, choix du 5 décembre) | `flows/word_change_flow#words typed with Hangul, accents and apostrophes`, `flows/word_change_flow#a word pasted in decomposed form is kept so` |
 | WORD-05 | Un mot → Modifier et enregistrer → la nouvelle forme s'affiche | E | ✅ | `widget/screens/list_detail_screen#editing a word updates the tile` |
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |
-| WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | ❌ (règle de Thomas, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md), un mot modifié compte comme supprimé puis ajouté et repart de zéro ; test à écrire avec la correction) |  |
+| WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | 🐞 (règle de Thomas, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md) : un mot modifié compte comme supprimé puis ajouté et repart de zéro ; aujourd'hui la variante garde son identifiant, donc la paire modifiée garde la progression de l'ancienne forme ; à corriger dans une PR qui touche `lib/`, présentée à Thomas ; rattachée au lot V1-08 par le choix du 5 décembre) | `flows/word_change_flow#a rewritten word keeps the progress of its old form` |
 | WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
@@ -198,7 +198,7 @@ mesureront sur la logique cœur.
 | IO-09 | Fichier vide → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid JSON file » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
 | IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid export format » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
 | IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ❌ |  |
-| IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ❌ |  |
+| IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ✅ (prouvé au niveau du dépôt, que le bouton Importer appelle ; les listes déjà là restent intactes ; à part : l'écran affiche alors le message technique brut de l'exception, comme IO-09 et IO-10, V1-10) | `integration/vocabulary_repository#a write failing midway leaves no half-created list`<br>`flows/export_import_flow#imports back with the same pair and words` |
 | IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ❌ |  |
 | IO-14 | Sélecteur déjà ouvert ou sans application → Importer → message traduit (V1-10) | M | ❌ |  |
 | IO-15 | Le même fichier deux fois → Importer → deux listes, progrès séparés | M | ✅ | `integration/vocabulary_repository#two imports of the same JSON create two separate lists` |
@@ -439,7 +439,7 @@ mesureront sur la logique cœur.
 | SETG-08 | Tolérance vocale → répondre → tolérance appliquée | M | ❌ |  |
 | SETG-09 | Temps d'écoute de N s → écouter → l'écoute dure N s | M | 🟡 (bornes du réglage ; la durée d’écoute n’est pas vérifiée) | `unit/settings/settings_provider#values are clamped to 3–15 seconds` |
 | SETG-10 | Moteur vocal → choisir → ce moteur est utilisé | M | ❌ |  |
-| SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | ❌ |  |
+| SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | 🐞 (les réglages montrent encore COMPTE, ABONNEMENT avec « Passer Premium », et « Se déconnecter » ; à inverser avec V1-06) | `flows/v1_scope_flow#the V1 settings still show the account, subscription and` |
 
 ## 21. Interface, langue et accessibilité
 

@@ -205,7 +205,14 @@ retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
 dans le navigateur. Lot B livré : bloc « Couverture par fonctionnalité et
 niveau » (une colonne par niveau de la pyramide, « par comportement »). Lot C
 livré : réglages par bloc (seuils, période, lignes par fonctionnalité ou par
-risque, nombre affiché) et bloc « Erreurs les plus fréquentes ».
+risque, nombre affiché) et bloc « Erreurs les plus fréquentes ». Widgets
+génériques ([plan](docs/plans/2026-12-05-dashboard-generic-widgets.md)) : lot 1
+livré, widgets « Chiffre » et « Graphique » ajoutables plusieurs fois, chacun
+avec ses réglages (indicateur, seuils, période, filtre par niveau ou
+plateforme) ; les tuiles et les deux courbes en sont des préréglages. Lot 2
+(Tableau) livré : widget « Tableau » (lignes, colonnes et mesure au choix),
+dont la Pyramide et la couverture par fonctionnalité et niveau sont des
+préréglages. Lot 3 (Liste) à venir.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
@@ -223,8 +230,8 @@ couverture des instructions PL/pgSQL (`plpgsql_check`) : 98,0 % le
 4 décembre, chaque fonction au-dessus du plancher de 90 %. Depuis le lot S2c,
 sur les PR qui touchent le backend et chaque nuit, elle démarre la vraie pile
 Supabase en local et y vérifie les parcours de compte, le bucket audio, les
-7 fonctions Edge et les règles sensibles par l'API REST. Les tests de contrat sont **planifiés, pas livrés** (lot S2d ; les
-planchers par dossier de l'app attendent la décision de Thomas dans le
+7 fonctions Edge et les règles sensibles par l'API REST. Les tests de contrat sont **planifiés, pas livrés** (lot S2d ; pas de
+plancher par dossier de l'app, Thomas garde le seuil global le 5 décembre,
 [plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
 [plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
 au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventory.md)
@@ -233,9 +240,16 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-70 vérifiés, 56 partiels, 11 défauts connus enregistrés, **5 sans test**, 2
+71 vérifiés, 56 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
 appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse des 5. Sur Android, le réglage
+chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
+risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
+ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la
+progression de son ancienne forme, contre la règle de Thomas (défaut
+enregistré, WORD-08, correction au lot V1-08). Les écrans hors V1 (connexion au premier
+lancement, compte, abonnement, IA, lien de partage) restent visibles, et
+la 4e liste créée ouvre l'offre d'abonnement
+(défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
 vocal Course, celui par défaut, demande le modèle Whisper de 142 Mo dès que
 l'écoute démarre, sans accord (défaut enregistré, VOICE-13 et VOICE-14, V1-23). Une session mains libres va
 jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
