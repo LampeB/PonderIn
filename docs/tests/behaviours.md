@@ -439,7 +439,7 @@ mesureront sur la logique cœur.
 | SETG-08 | Tolérance vocale → répondre → tolérance appliquée | M | ❌ |  |
 | SETG-09 | Temps d'écoute de N s → écouter → l'écoute dure N s | M | 🟡 (bornes du réglage ; la durée d’écoute n’est pas vérifiée) | `unit/settings/settings_provider#values are clamped to 3–15 seconds` |
 | SETG-10 | Moteur vocal → choisir → ce moteur est utilisé | M | ❌ |  |
-| SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | 🐞 (les réglages montrent encore COMPTE, ABONNEMENT avec « Upgrade », et « Se déconnecter » ; à inverser avec V1-06) | `flows/v1_scope_flow#the V1 settings still show the account, subscription and` |
+| SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | 🐞 (les réglages montrent encore COMPTE, ABONNEMENT avec « Passer Premium », et « Se déconnecter » ; à inverser avec V1-06) | `flows/v1_scope_flow#the V1 settings still show the account, subscription and` |
 
 ## 21. Interface, langue et accessibilité
 
