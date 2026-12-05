@@ -230,6 +230,7 @@ class Page(unittest.TestCase):
         self.assertNotIn('<script', board)
         # The theme picker and "Personnaliser" stay hidden until the script shows them.
         self.assertIn('<div id="controls" class="controls" hidden>', page)
+        self.assertIn('.sr-only{', page)
         self.assertIn('.controls[hidden]{display:none}', page)
         layout = re.search(r'<script id="board-default" type="application/json">(.*?)</script>', page).group(1)
         self.assertEqual(json.loads(layout), dash.DEFAULT_LAYOUT)
@@ -253,18 +254,21 @@ class Page(unittest.TestCase):
         self.assertAlmostEqual(dash.contrast('#000000', '#ffffff'), 21, places=3)
         for name, v in dash.theme_vars().items():
             for ink in ('--ink', '--ink2', '--link', '--good-ink', '--bad-ink'):
-                for background in ('--surface', '--page') + (('--risk',) if ink != '--ink2' else ()):
+                for background in ('--surface', '--page', '--risk'):
                     with self.subTest(theme=name, ink=ink, background=background):
                         self.assertGreaterEqual(dash.contrast(v[ink], v[background]), dash.TEXT_CONTRAST)
 
     def test_a_script_that_would_close_its_tag_is_refused(self):
         original = dash.BOARD_JS
         bad = self.dir / 'bad.js'
-        bad.write_text('var a = "</SCRIPT>";', encoding='utf-8')
         dash.BOARD_JS = bad
         self.addCleanup(setattr, dash, 'BOARD_JS', original)
-        with self.assertRaises(ValueError):
-            dash.board({name: [''] for name in dash.BLOCKS})
+        for text in ('var a = "</SCRIPT>";', 'var a = "<!--";', 'var a = "<script";'):
+            bad.write_text(text, encoding='utf-8')
+            with self.assertRaises(ValueError):
+                dash.board({name: [''] for name in dash.BLOCKS})
+        # the page and the script read the theme from the same key
+        self.assertIn(json.dumps(dash.THEME_KEY), original.read_text(encoding='utf-8'))
 
     def test_history_drives_new_failures_and_archive(self):
         history = self.dir / 'history.json'

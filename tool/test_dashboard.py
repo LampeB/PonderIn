@@ -506,7 +506,7 @@ def theme_vars() -> dict[str, dict[str, str]]:
         backgrounds = [surface, risk, ground]
         out[name] = {
             'color-scheme': scheme, '--page': ground, '--surface': surface, '--ink': ink,
-            '--ink2': readable(muted, ink, [surface, ground]), '--grid': hair, '--axis': idle, '--series': accent,
+            '--ink2': readable(muted, ink, backgrounds), '--grid': hair, '--axis': idle, '--series': accent,
             '--link': readable(accent, ink, backgrounds), '--good': ok,
             '--good-ink': readable(fixed.get('good-ink', ok), ink, backgrounds), '--warn': warn, '--bad': ko,
             '--bad-ink': readable(fixed.get('bad-ink', ko), ink, backgrounds),
@@ -536,8 +536,9 @@ def board(blocks: dict[str, list[str]]) -> str:
     layout = json.dumps(DEFAULT_LAYOUT, ensure_ascii=False).replace('<', '\\u003c')
     out.append(f'<script id="board-default" type="application/json">{layout}</script>')
     script = BOARD_JS.read_text(encoding='utf-8')
-    if '</script' in script.lower():
-        raise ValueError(f'{BOARD_JS.name} cannot be inlined: it contains </script')
+    # Either would end the inline script early, or make the browser read past its end.
+    if any(mark in script.lower() for mark in ('</script', '<script', '<!--')):
+        raise ValueError(f'{BOARD_JS.name} cannot be inlined: it contains <script, </script or <!--')
     out.append(f'<script>{script}</script>')
     return ''.join(out)
 
@@ -602,7 +603,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       # Shown by the script: without JavaScript the page keeps the system's colours and the default layout.
       '<div id="controls" class="controls" hidden><label>Thème <select id="theme-pick">'
       + ''.join(f'<option value="{esc(t)}">{esc(label)}</option>' for t, label in THEMES)
-      + '</select></label><button type="button" id="board-edit" aria-pressed="false">Personnaliser</button>'
+      + '</select></label><button type="button" id="board-edit">Personnaliser</button>'
       '</div></header>')
     missing = [t for t in tests if is_broken(t)]
     if missing:
@@ -820,6 +821,8 @@ border-radius:8px 8px 0 0;cursor:pointer;color:var(--ink2)}
 header{position:relative}.controls[hidden]{display:none}.controls{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
 select,button,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--grid);
 border-radius:6px;padding:4px 8px}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+::placeholder{color:var(--ink2);opacity:1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 button.on,button[aria-pressed="true"]{border-color:var(--series);color:var(--link);font-weight:600}
 #board{display:flex;flex-direction:column;gap:16px}
 .board-row{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
@@ -827,7 +830,7 @@ button.on,button[aria-pressed="true"]{border-color:var(--series);color:var(--lin
 .w-third{grid-column:var(--c,auto)/span 2}.w-half{grid-column:var(--c,auto)/span 3}
 .w-two{grid-column:var(--c,auto)/span 4}.w-full{grid-column:1/-1}
 @media (max-width:800px){.board-row{grid-template-columns:minmax(0,1fr)}.slot{grid-column:1/-1}
-[data-nudge],.drop-ghost{display:none}}
+[data-nudge],.bwidths,.drop-ghost{display:none}}
 #board.editing .slot{outline:1px dashed var(--axis);outline-offset:4px;border-radius:6px}
 .bbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:4px;
 background:var(--page);border-radius:6px;cursor:grab}

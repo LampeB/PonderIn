@@ -152,6 +152,18 @@
   var layout = load(read(LAYOUT_KEY), DEFAULT, statics);
 
   function save() { store(LAYOUT_KEY, layout); }
+  // a screen reader hears where a moved or resized block now stands
+  var status = document.createElement("p");
+  status.setAttribute("role", "status");
+  status.className = "sr-only";
+  board.parentNode.insertBefore(status, board.nextSibling);
+  function announce(id) {
+    var i = find(id);
+    if (i < 0) return;
+    var b = layout[i], line = layout.filter(function (x) { return x.row === b.row; });
+    status.textContent = nameOf(b) + " : rangée " + (b.row + 1) + ", colonne " + (starts(line)[id] + 1)
+      + ", largeur " + WIDTHS[b.width];
+  }
   function find(id) { return at(layout, id); }
   function nameOf(b) { return b.title || (b.type === "spacer" ? "Espace vide" : names[b.type]); }
   function button(attrs, label, text) {
@@ -166,9 +178,10 @@
   function editBar(b, room) {
     var bar = document.createElement("div");
     bar.className = "bbar";
-    bar.draggable = true;
+    // only the grip drags: a drag that starts in the title field selects its text
     var grip = document.createElement("span");
     grip.className = "grip";
+    grip.draggable = true;
     grip.title = "Glisser pour déplacer";
     grip.textContent = "⠿";
     bar.appendChild(grip);
@@ -178,12 +191,12 @@
     input.value = b.title;
     input.placeholder = b.type === "spacer" ? "Espace vide" : names[b.type];
     input.setAttribute("data-title", "");
-    input.setAttribute("aria-label", "Titre du bloc");
+    input.setAttribute("aria-label", "Titre de " + nameOf(b));
     bar.appendChild(input);
     var widths = document.createElement("span");
     widths.className = "bwidths";
     Object.keys(WIDTHS).forEach(function (w) {
-      var el = button({ "data-width": w, "aria-pressed": String(w === b.width) }, "Largeur " + WIDTHS[w], WIDTHS[w]);
+      var el = button({ "data-width": w, "aria-pressed": String(w === b.width) }, nameOf(b) + " : largeur " + WIDTHS[w], WIDTHS[w]);
       if (w === b.width) el.className = "on";
       widths.appendChild(el);
     });
@@ -307,6 +320,7 @@
     else return;
     save();
     render(key || { id: null, sel: null });
+    if (i >= 0 && (t.dataset.width || t.dataset.nudge || t.dataset.rowMove)) announce(slot.dataset.id);
   });
   // a new title changes the block in place: rebuilding the board here would lose the reader's place
   board.addEventListener("change", function (e) {
@@ -346,7 +360,7 @@
   }
   board.addEventListener("dragstart", function (e) {
     var w = e.target.closest(".slot");
-    if (!editing || !w || e.target.closest("input,button")) return;
+    if (!editing || !w || !e.target.classList.contains("grip")) { e.preventDefault(); return; }
     dragged = w.dataset.id;
     w.classList.add("dragging");
     e.dataTransfer.effectAllowed = "move";
@@ -378,8 +392,10 @@
       layout = drop(layout, dragged, target);
       save();
     }
+    var moved = mark ? dragged : null;
     dragged = null;
     render();
+    if (moved) announce(moved);
   });
   board.addEventListener("dragend", function () { if (dragged) { dragged = null; render(); } });
 
@@ -390,7 +406,6 @@
     toggle.addEventListener("click", function () {
       editing = !editing;
       toggle.textContent = editing ? "Terminé" : "Personnaliser";
-      toggle.setAttribute("aria-pressed", String(editing));
       var overview = document.getElementById("tab-overview");
       if (editing && overview) overview.checked = true;
       render();
