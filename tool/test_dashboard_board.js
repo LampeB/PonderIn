@@ -100,20 +100,25 @@
   function seenAs(d) { return typeof d.preset === "string" ? d.preset : d.type; }
   // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
   // the end, with its default width and settings; a block the reader removed after seeing it stays removed.
-  // a block of the preset's type with the preset's settings is already on the board (a list of seen blocks
-  // that was lost must not bring a preset back twice)
-  function holds(layout, d) {
+  // a block of the preset's type shows what the preset shows (a setting left out is its default): a list of
+  // seen blocks that was lost must not bring a preset back twice
+  function holds(layout, d, options) {
+    var spec = (options || {})[d.type] || {};
+    function value(opts, k) {
+      return own(opts || {}, k) ? opts[k] : (spec[k] || {}).default;
+    }
+    var names = Object.keys(spec).concat(Object.keys(d.opts || {}));
     return layout.some(function (b) {
-      return b.type === d.type && Object.keys(d.opts || {}).every(function (k) { return (b.opts || {})[k] === d.opts[k]; });
+      return b.type === d.type && names.every(function (k) { return value(b.opts, k) === value(d.opts, k); });
     });
   }
-  function arrive(layout, defaults, seen, multi) {
+  function arrive(layout, defaults, seen, multi, options) {
     layout = layout.slice();
     var have = {}, row = rows(layout).length;
     layout.forEach(function (b) { have[b.type] = true; });
     defaults.forEach(function (d) {
       var generic = (multi || []).indexOf(d.type) >= 0;
-      if (seen.indexOf(seenAs(d)) >= 0 || (!generic && have[d.type]) || (generic && holds(layout, d))) return;
+      if (seen.indexOf(seenAs(d)) >= 0 || (!generic && have[d.type]) || (generic && holds(layout, d, options))) return;
       var opts = {};
       Object.keys(d.opts || {}).forEach(function (k) { opts[k] = d.opts[k]; });
       layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,
@@ -130,7 +135,7 @@
   // (`seenAs`): a generic block's type is never kept, so that a later preset of it still arrives. A list kept
   // when generic blocks were seen by type gets, for such a type, the presets this page has of it; a block of
   // the saved board that is not generic, under the name it was saved with, counts as seen
-  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, multi) {
+  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, multi, options) {
     var seen = [], before = layout.length;
     (Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; }) : firstBlocks)
       // (a generic block of the saved board says nothing of its type's other presets)
@@ -142,7 +147,7 @@
           ? defaults.filter(function (d) { return d.type === t; }).map(seenAs) : [t];
         names.forEach(function (n) { if (n && seen.indexOf(n) < 0) seen.push(n); });
       });
-    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen, multi);
+    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen, multi, options);
     var all = seen.slice();
     defaults.map(seenAs).concat(Object.keys(known).filter(function (t) { return (multi || []).indexOf(t) < 0; }))
       .forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
@@ -303,7 +308,7 @@
   var saved = read(LAYOUT_KEY);
   var layout = load(saved, DEFAULT, statics, OPTIONS, RENAMED, MULTI);
   var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
-    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics, MULTI);
+    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics, MULTI, OPTIONS);
   layout = visit.layout;
   // a board saved before blocks became generic is saved again under their new type
   if (visit.changed || (Array.isArray(saved) && saved.some(function (b) { return b && own(RENAMED, b.type); })))

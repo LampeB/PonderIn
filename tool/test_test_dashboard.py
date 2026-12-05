@@ -520,6 +520,8 @@ class Page(unittest.TestCase):
         presets = {b['preset']: b['opts'] for b in dash.DEFAULT_LAYOUT if b.get('preset') in ('pyramid', 'matrix')}
         self.assertEqual(presets, {'pyramid': {'rows': 'pair', 'cols': 'measures'},
                                    'matrix': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}})
+        self.assertEqual({k: v['default'] for k, v in dash.OPTIONS['table'].items()},
+                         {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'})
 
     def test_a_menu_depends_only_on_settings_of_its_block(self):
         for block, spec in dash.OPTIONS.items():

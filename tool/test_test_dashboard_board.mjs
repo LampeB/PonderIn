@@ -351,8 +351,18 @@ test("the pyramid and the matrix become tables, keep their settings and do not c
   // a lost seen list does not bring a preset back next to its own block
   const current = [{ id: "bp", type: "table", width: "full", row: 0, opts: { rows: "pair", cols: "measures" } },
     { id: "bm", type: "table", width: "full", row: 1, opts: { rows: "feature", cols: "level", measure: "behaviours" } }];
-  visit = board.upgrade(current, current, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"]);
+  visit = board.upgrade(current, current, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
   assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+  // nor next to a block that shows the same by its defaults: the migrated matrix has no rows, a new table no setting
+  for (const opts of [{ cols: "level", measure: "behaviours" }, {}]) {
+    const migrated = [current[0], { id: "bm", type: "table", width: "full", row: 1, opts }];
+    visit = board.upgrade(migrated, migrated, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+    assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bm"]);
+  }
+  // a table that shows something else does not hold the preset
+  const other = [current[0], { id: "bx", type: "table", width: "full", row: 1, opts: { rows: "risk" } }];
+  visit = board.upgrade(other, other, null, ["pyramid"], TABLE_DEFAULTS, { table: 1 }, ["table"], TABLE_OPTIONS);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bp", "bx", "bmatrix"]);
 });
 
 test("a menu shows only where its block's other settings give it an effect", () => {
