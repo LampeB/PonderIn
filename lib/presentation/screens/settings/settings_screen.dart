@@ -118,6 +118,7 @@ class SettingsScreen extends ConsumerWidget {
                       children: [
                         _ThemePill(
                           icon: Icons.light_mode_outlined,
+                          label: 'settings.theme_light'.tr(),
                           selected: themeMode == ThemeMode.light,
                           onTap: () => ref
                               .read(themeModeProvider.notifier)
@@ -126,6 +127,7 @@ class SettingsScreen extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _ThemePill(
                           icon: Icons.brightness_auto_outlined,
+                          label: 'settings.theme_system'.tr(),
                           selected: themeMode == ThemeMode.system,
                           onTap: () => ref
                               .read(themeModeProvider.notifier)
@@ -134,6 +136,7 @@ class SettingsScreen extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _ThemePill(
                           icon: Icons.dark_mode_outlined,
+                          label: 'settings.theme_dark'.tr(),
                           selected: themeMode == ThemeMode.dark,
                           onTap: () => ref
                               .read(themeModeProvider.notifier)
@@ -741,10 +744,12 @@ class _AudioPill extends StatelessWidget {
 class _ThemePill extends StatelessWidget {
   const _ThemePill({
     required this.icon,
+    required this.label,
     required this.selected,
     required this.onTap,
   });
   final IconData icon;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
@@ -754,18 +759,25 @@ class _ThemePill extends StatelessWidget {
     final isDark = cs.brightness == Brightness.dark;
     final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.teal : cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? AppColors.teal : cs.outline),
+    // The pills are icon-only: name them for screen readers (recette V1, A6).
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.teal : cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: selected ? AppColors.teal : cs.outline),
+          ),
+          child: Icon(icon, size: 16, color: selected ? Colors.white : faint),
         ),
-        child: Icon(icon, size: 16, color: selected ? Colors.white : faint),
       ),
     );
   }

@@ -567,6 +567,7 @@ void main() {
       expect(unlocked.prereqProgress['starter-greetings'], 0.9);
       expect(unlocked.prereqNames['starter-greetings'], 'Greetings EN');
       expect(unlocked.prereqListIds['starter-greetings'], 'best-progress');
+      expect(unlocked.prereqSources['starter-greetings'], 'en');
 
       final locked = statuses[1];
       expect(locked.availability, RuleAvailability.locked);

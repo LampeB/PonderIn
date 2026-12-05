@@ -278,7 +278,7 @@ class _NavTile extends StatelessWidget {
         onPressed: onTap,
         style: TextButton.styleFrom(
           foregroundColor: color,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
           minimumSize: const Size(48, _kBarHeight),
           shape: const RoundedRectangleBorder(),
         ),
@@ -288,10 +288,17 @@ class _NavTile extends StatelessWidget {
           children: [
             Icon(active ? def.activeIcon : def.icon, color: color, size: 24),
             const SizedBox(height: 4),
+            // Tighter tracking than the eyebrow style so that the longest
+            // label (« VOCABULAIRE ») fits one line at the default and
+            // slightly reduced font sizes (recette V1, A1). The text is never
+            // shrunk: at large font sizes it wraps.
             Text(
               def.labelKey.tr(),
               textAlign: TextAlign.center,
-              style: AppTextStyles.eyebrowSm.copyWith(color: color),
+              style: AppTextStyles.eyebrowSm.copyWith(
+                color: color,
+                letterSpacing: 0.4,
+              ),
             ),
           ],
         ),

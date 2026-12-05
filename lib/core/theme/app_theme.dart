@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
@@ -90,6 +91,11 @@ abstract final class AppTheme {
       // Transparent so the dotted ground shows through on every screen.
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
+        // A transparent bar reads as dark to Flutter, which then draws white
+        // status-bar icons over the cream paper (recette V1, A7).
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         foregroundColor: inkCol,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -196,7 +202,11 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: mutedCol,
           side: BorderSide(color: lineCol),
-          backgroundColor: Colors.white.withValues(alpha: 0.5),
+          // Half-white lifts the button off the light paper; on the dark
+          // paper it washed out the light text (recette V1, A2).
+          backgroundColor: isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.white.withValues(alpha: 0.5),
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
