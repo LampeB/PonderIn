@@ -53,4 +53,11 @@ Règles communes :
    variantes dans le script à partir des agrégats.
 3. **Liste** — on choisit la source (nouveaux échecs, rétablis, instables,
    chroniques, erreurs fréquentes), le nombre et le seuil. Les trois listes
-   d'aujourd'hui deviennent des préréglages.
+   d'aujourd'hui deviennent des préréglages. Livré : bloc `list` (dans
+   `MULTI`) ; les blocs `changes`, `errors` et `flaky` d'une disposition
+   enregistrée deviennent ce bloc (`RENAMED`), avec leur ancien nombre affiché
+   par défaut quand le lecteur n'en avait pas choisi (`defaults`). Le seuil
+   est celui de la source : bascules pour les instables, nuits rouges pour
+   les chroniques (`when`). Pour que « Depuis la nuit d'avant » reste un
+   préréglage identique, une source réunit les nouveaux échecs et les
+   rétablis. La page de démo gagne environ 9 Ko.

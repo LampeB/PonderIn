@@ -21,6 +21,8 @@
     Object.keys(b).forEach(function (k) { out[k] = b[k]; });
     if (b.opts && typeof b.opts === "object") Object.keys(b.opts).forEach(function (k) { opts[k] = b.opts[k]; });
     Object.keys(r.opts || {}).forEach(function (k) { opts[k] = r.opts[k]; });
+    // the old block's defaults, where the reader chose nothing
+    Object.keys(r.defaults || {}).forEach(function (k) { if (!own(opts, k)) opts[k] = r.defaults[k]; });
     out.type = r.type;
     out.opts = opts;
     return out;

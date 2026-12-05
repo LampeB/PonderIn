@@ -149,10 +149,10 @@ joins a saved, non-empty layout once, on a new row at the end.
 
 In « Personnaliser », a block with settings shows its menus under its bar
 (`OPTIONS` in the tool), kept with the block in the saved layout: how many
-items the lists show (changes, flaky tests with their flip threshold, most
-frequent errors). A menu shows only where it changes the block (`when`: the
+items a list shows and its threshold. A menu shows only where it changes the block (`when`: the
 number's flaky and chronic thresholds for those numbers, the chart's filter
-for the pass rate, the table's measure for a column per level or platform). The page holds every variant and shows the default one, so
+for the pass rate, the table's measure for a column per level or platform,
+the list's flip threshold for flaky tests and its nights for chronic ones). The page holds every variant and shows the default one, so
 without JavaScript nothing changes.
 
 Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-widgets.md),
@@ -180,12 +180,17 @@ their title follows them:
   the catalogue's (Intégration = Données, said in the table's note).
   Platforms come in one order (host, Deno, Android, iOS, then any other in
   the report), named alike in rows and columns; by behaviour, a column per
-  platform has its own note (only host tests are cited as proofs).
+  platform has its own note (only host tests are cited as proofs);
+- **Liste**: new failures and recovered tests together, new failures,
+  recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
+  (red at least 3, 5 or 7 nights in a row) or the most frequent errors, 3, 5,
+  10, 20 or every item; a note says when nothing is left.
 
-The tiles, the two charts, the Pyramid and the coverage by feature and level
-are their presets; a saved layout reads those blocks as their generic block
-(`RENAMED`), place, width,
-title and settings kept. The page holds each generic block's every variant
+The tiles, the two charts, the Pyramid, the coverage by feature and level,
+the changes since the night before, the most frequent errors and the flaky
+tests are their presets; a saved layout reads those blocks as their generic
+block (`RENAMED`), place, width, title and settings kept (a list keeps its old
+default count when the reader chose none). The page holds each generic block's every variant
 once, in a `<template>` the script clones; the default layout's cards hold
 only the variants their settings choose, and the script drops from a card
 what its settings hide (a card is built again when they change). The list of

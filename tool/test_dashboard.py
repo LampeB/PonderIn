@@ -69,9 +69,7 @@ BLOCKS = {
     'table': 'Tableau',
     'chart': 'Graphique',
     'features': 'Couverture par fonctionnalité',
-    'changes': 'Depuis la nuit d’avant',
-    'errors': 'Erreurs les plus fréquentes',
-    'flaky': 'Tests instables',
+    'list': 'Liste',
 }
 # The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns), and
 # for a generic block its settings and its preset: the name the reader saw it under, kept in the list of
@@ -86,9 +84,12 @@ DEFAULT_LAYOUT = [
     {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
     {'id': 'bmatrix', 'type': 'table', 'preset': 'matrix', 'width': 'full', 'row': 4,
      'opts': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}},
-    {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 5},
-    {'id': 'berrors', 'type': 'errors', 'width': 'half', 'row': 5},
-    {'id': 'bflaky', 'type': 'flaky', 'width': 'full', 'row': 6},
+    {'id': 'bchanges', 'type': 'list', 'preset': 'changes', 'width': 'half', 'row': 5,
+     'opts': {'source': 'changes', 'count': 'all'}},
+    {'id': 'berrors', 'type': 'list', 'preset': 'errors', 'width': 'half', 'row': 5,
+     'opts': {'source': 'errors', 'count': '5'}},
+    {'id': 'bflaky', 'type': 'list', 'preset': 'flaky', 'width': 'full', 'row': 6,
+     'opts': {'source': 'flaky', 'count': '20'}},
 ]
 # Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
 # every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
@@ -96,7 +97,7 @@ DEFAULT_LAYOUT = [
 # marked data-item-<name> still shown. test_dashboard_board.js applies them. A data-show-<name> may list
 # several values, separated by spaces: the element shows for each of them. `when` names the values of the
 # block's other settings under which a menu shows (the others leave it without effect).
-LIMITS = [('5', '5'), ('10', '10'), ('20', '20'), ('all', 'Tout')]
+LIMITS = [('3', '3'), ('5', '5'), ('10', '10'), ('20', '20'), ('all', 'Tout')]
 PERIODS = [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]
 NUMBERS = [('all', 'Tous les chiffres'), ('rate', 'Taux de réussite'), ('passed', 'Passés'), ('failed', 'Échoués'),
            ('skipped', 'Ignorés'), ('flaky', 'Instables'), ('chronic', 'Chroniques'),
@@ -109,6 +110,14 @@ TABLE_ROWS = [('feature', 'Fonctionnalité', 'fonctionnalité'), ('risk', 'Risqu
 TABLE_COLS = [('measures', 'Mesures'), ('level', 'Niveaux'), ('platform', 'Plateformes')]
 TABLE_MEASURES = [('behaviours', 'Comportements testés'), ('tests', 'Tests'), ('failed', 'Échecs'),
                   ('rate', 'Taux de réussite'), ('duration', 'Temps total')]
+# The list's sources: key, menu label, the card's title, and the note when nothing is left.
+LIST_SOURCES = [('changes', 'Nouveaux échecs et rétablis', 'Depuis la nuit d’avant', 'Rien de nouveau.'),
+                ('new', 'Nouveaux échecs', 'Nouveaux échecs', 'Aucun nouvel échec cette nuit.'),
+                ('recovered', 'Rétablis', 'Tests rétablis', 'Aucun test rétabli cette nuit.'),
+                ('flaky', 'Instables', 'Tests instables', ''),
+                ('chronic', 'Chroniques', 'Échecs chroniques', ''),
+                ('errors', 'Erreurs fréquentes', 'Erreurs les plus fréquentes', 'Aucun échec cette nuit.')]
+CHRONIC_VALUES = [('3', '≥ 3 nuits'), ('5', '≥ 5 nuits'), ('7', '≥ 7 nuits')]
 # The chart's filter: every test, a level or a platform (the rate only).
 FILTERS = ([('all', 'Tous les tests')] + [(k, f'Niveau : {v}') for k, v in LEVEL_NAMES.items()]
            + [(k, f'Plateforme : {v}') for k, v in PLATFORM_NAMES.items()])
@@ -119,7 +128,7 @@ OPTIONS = {
                   'values': [('2', '≥ 2 bascules'), ('3', '≥ 3 bascules'), ('4', '≥ 4 bascules')]},
         'chronic': {'label': 'Chroniques', 'kind': 'show', 'default': str(CHRONIC_NIGHTS),
                     'when': {'metric': ['all', 'chronic']},
-                    'values': [('3', '≥ 3 nuits'), ('5', '≥ 5 nuits'), ('7', '≥ 7 nuits')]},
+                    'values': CHRONIC_VALUES},
     },
     'chart': {
         'metric': {'label': 'Indicateur', 'kind': 'show', 'default': 'rate', 'values': CHARTS},
@@ -133,13 +142,13 @@ OPTIONS = {
         'measure': {'label': 'Mesure', 'kind': 'show', 'default': 'behaviours', 'values': TABLE_MEASURES,
                     'when': {'cols': ['level', 'platform']}},
     },
-    'changes': {'count': {'label': 'Affichés', 'kind': 'limit', 'default': 'all', 'values': LIMITS}},
-    'errors': {'count': {'label': 'Affichées', 'kind': 'limit', 'default': '5',
-                         'values': [('3', '3'), ('5', '5'), ('10', '10'), ('all', 'Toutes')]}},
-    'flaky': {
-        'flips': {'label': 'Bascules', 'kind': 'atleast', 'default': '2',
+    'list': {
+        'source': {'label': 'Liste', 'kind': 'show', 'default': 'changes', 'values': [(k, v) for k, v, _, _ in LIST_SOURCES]},
+        'flips': {'label': 'Bascules', 'kind': 'atleast', 'default': '2', 'when': {'source': ['flaky']},
                   'values': [('2', '≥ 2'), ('3', '≥ 3'), ('4', '≥ 4')]},
-        'count': {'label': 'Affichés', 'kind': 'limit', 'default': '20', 'values': LIMITS},
+        'nights': {'label': 'Rouges depuis', 'kind': 'atleast', 'default': str(CHRONIC_NIGHTS),
+                   'when': {'source': ['chronic']}, 'values': CHRONIC_VALUES},
+        'count': {'label': 'Affichés', 'kind': 'limit', 'default': '10', 'values': LIMITS},
     },
 }
 # The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
@@ -147,21 +156,26 @@ OPTIONS = {
 # blocks here.
 FIRST_BLOCKS = ('tiles', 'pyramid', 'rate', 'verified', 'features', 'changes', 'flaky')
 # Generic blocks: the board can hold several of each, each with its settings.
-MULTI = ('number', 'chart', 'table')
+MULTI = ('number', 'chart', 'table', 'list')
 # Blocks that became a generic block with settings (plan 2026-12-05-dashboard-generic-widgets.md): a saved
-# layout reads them as their new block, the preset's settings on top of their own. A fixed history.
+# layout reads them as their new block, the preset's settings on top of their own, and its `defaults` where
+# it has none (the old block's defaults, which the generic block does not share). A fixed history.
 RENAMED = {
     'pyramid': {'type': 'table', 'opts': {'rows': 'pair', 'cols': 'measures'}},
     'matrix': {'type': 'table', 'opts': {'cols': 'level', 'measure': 'behaviours'}},
     'tiles': {'type': 'number', 'opts': {'metric': 'all'}},
     'rate': {'type': 'chart', 'opts': {'metric': 'rate'}},
     'verified': {'type': 'chart', 'opts': {'metric': 'verified'}},
+    'changes': {'type': 'list', 'opts': {'source': 'changes'}, 'defaults': {'count': 'all'}},
+    'errors': {'type': 'list', 'opts': {'source': 'errors'}, 'defaults': {'count': '5'}},
+    'flaky': {'type': 'list', 'opts': {'source': 'flaky'}, 'defaults': {'count': '20'}},
 }
 # The title of a generic block, by the value of its settings (a title's spans show as the settings say).
 BLOCK_TITLES = {
     'number': {'metric': [('all', 'Chiffres de la nuit')] + NUMBERS[1:]},
     'chart': {'metric': [('rate', 'Taux de réussite, nuit après nuit'),
                          ('verified', 'Comportements vérifiés, nuit après nuit')]},
+    'list': {'source': [(k, title) for k, _, title, _ in LIST_SOURCES]},
 }
 # The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
 # behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
@@ -573,31 +587,30 @@ def variant(block: str, name: str, value: str, opts: dict[str, str] | None = Non
     return shows(block, {name: value}, opts)
 
 
-def listed(block: str, items: list[tuple[str, int | None]]) -> list[str]:
-    """The attributes of a block's list items, given each item's value for the block's `atleast` setting
-    (None when it has none): marked for its `limit` setting, hidden as the default settings hide them.
-    Mirrors decide() in tool/test_dashboard_board.js, which applies the reader's settings."""
+def decide(block: str, entries: list[dict], opts: dict[str, str] | None = None) -> tuple[list[bool], dict[str, bool]]:
+    """Which marked elements a block's settings hide, and for each `limit` setting whether it keeps none:
+    each entry has `show` (setting → values separated by spaces), `atleast` (setting → number) and `items`
+    (the limit settings it counts for). Mirrors decide() in tool/test_dashboard_board.js."""
     spec = OPTIONS[block]
-    at_least = next((n for n, o in spec.items() if o['kind'] == 'atleast'), None)
-    limit = next(n for n, o in spec.items() if o['kind'] == 'limit')
-    cap = spec[limit]['default']
-    cap = float('inf') if cap == 'all' else int(cap)
-    out, kept = [], 0
-    for value in (v for _, v in items):
-        attrs = f' data-item-{limit}'
-        out_by_value = at_least is not None and value is not None and value < int(spec[at_least]['default'])
-        if at_least is not None and value is not None:
-            attrs += f' data-atleast-{at_least}="{value}"'
-        visible = not out_by_value and kept < cap
-        kept += visible
-        out.append(attrs + ('' if visible else ' hidden'))
-    return out
 
-
-def none_note(block: str, body: str, empty: bool) -> str:
-    """The note a list block shows when its settings leave no item; `body` is HTML, already escaped."""
-    limit = next(n for n, o in OPTIONS[block].items() if o['kind'] == 'limit')
-    return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{body}</p>'
+    def value(name: str) -> str:
+        return (opts or {}).get(name, spec[name]['default'])
+    hidden = [any(n in spec and value(n) not in str(v).split(' ') for n, v in e.get('show', {}).items())
+              or any(n in spec and v < int(value(n)) for n, v in e.get('atleast', {}).items()) for e in entries]
+    empty = {}
+    for name, option in spec.items():
+        if option['kind'] != 'limit':
+            continue
+        cap = float('inf') if value(name) == 'all' else int(value(name))
+        kept = 0
+        for i, e in enumerate(entries):
+            if name not in e.get('items', []):
+                continue
+            if not hidden[i] and kept >= cap:
+                hidden[i] = True
+            kept += not hidden[i]
+        empty[name] = kept == 0
+    return hidden, empty
 
 
 # A platform's name on its own (a header): « Hôte », not « hôte »; the others as in PLATFORM_NAMES (« iOS »).
@@ -1083,42 +1096,54 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</tbody></table></div><p class="muted small">D’après <code>docs/tests/behaviours.md</code> : « avec test » = ✅, 🟡 ou 🐞 ; '
       '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
 
-    w = block('changes')
-    changes = [('flag', '✖ nouveau', t) for t in new_failures] + [('ok-text', '✔ rétabli', t) for t in recovered]
-    attrs = listed('changes', [(t['key'], None) for _, _, t in changes])
-    w('<ul class="list">' + ''.join(
-        f'<li{a}><span class="{css}">{word}</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>'
-        for a, (css, word, t) in zip(attrs, changes)) + '</ul>')
-    w(none_note('changes', esc('Rien de nouveau.'), not changes))
-    w('</section>')
-
-    # The most frequent failure signatures (the Failures tab groups by the same signature).
-    w = block('errors')
+    # The lists: each source's items, in order (HTML, and the `atleast` settings they count for). The
+    # failure signatures are also the groups of the Failures tab, in the same order.
     groups: dict[str, list[dict]] = {}
     for t in failing:
         groups.setdefault(signature(t.get('message', '')), []).append(t)
-    top = sorted(groups.items(), key=lambda g: (-len(g[1]), g[0]))   # also the order of the Failures tab
-    attrs = listed('errors', [(sig, None) for sig, _ in top])
-    w('<ul class="list">' + ''.join(
-        f'<li{a}><strong>×{len(members)}</strong> <span class="sig">{esc(sig)}</span> <span class="muted">· '
-        + esc(', '.join(sorted({LEVEL_NAMES.get(t['level'], t['level']) for t in members}))) + '</span></li>'
-        for a, (sig, members) in zip(attrs, top)) + '</ul>')
-    w(none_note('errors', esc('Aucun échec cette nuit.'), not top))
-    w('</section>')
+    top = sorted(groups.items(), key=lambda g: (-len(g[1]), g[0]))
 
-    w = block('flaky')
-    attrs = listed('flaky', [(t['key'], count) for count, t in flaky])   # every one: the settings pick what shows
-    w('<ul class="list">' + ''.join(
-        f'<li{a}>{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
-        f'{"instable" if count >= 3 else "peut-être instable"}</span></li>'
-        for a, (count, t) in zip(attrs, flaky)) + '</ul>')
-    # the note names the threshold the settings chose: one sentence per threshold
-    w(none_note('flaky', ''.join(
-        f'<span{variant("flaky", "flips", value)}>'
-        + esc(f'Aucun test n’a basculé au moins {value} fois sur les {FLAKY_WINDOW} dernières nuits.') + '</span>'
-        for value, _ in OPTIONS['flaky']['flips']['values']),
-        all(a.endswith(' hidden') for a in attrs)))
-    w('</section>')
+    def named(t: dict) -> str:
+        return f'{esc(t["name"])} <span class="muted">{esc(t["file"])}</span>'
+    chronic = sorted(((streak(chars.get(t['key'], 'F')), t) for t in failing
+                      if streak(chars.get(t['key'], 'F')) >= min(int(v) for v, _ in CHRONIC_VALUES)),
+                     key=lambda p: (-p[0], p[1]['key']))
+    sources = {
+        'changes': [(f'<span class="flag">✖ nouveau</span> {named(t)}', {}) for t in new_failures]
+        + [(f'<span class="ok-text">✔ rétabli</span> {named(t)}', {}) for t in recovered],
+        'new': [(f'<span class="flag">✖ nouveau</span> {named(t)}', {}) for t in new_failures],
+        'recovered': [(f'<span class="ok-text">✔ rétabli</span> {named(t)}', {}) for t in recovered],
+        'flaky': [(f'{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
+                   f'{"instable" if count >= 3 else "peut-être instable"}</span>', {'flips': count}) for count, t in flaky],
+        'chronic': [(f'{band(chars.get(t["key"], ""))} {named(t)} <span class="muted">· rouge depuis {n} nuits</span>',
+                     {'nights': n}) for n, t in chronic],
+        'errors': [(f'<strong>×{len(members)}</strong> <span class="sig">{esc(sig)}</span> <span class="muted">· '
+                    + esc(', '.join(sorted({LEVEL_NAMES.get(t['level'], t['level']) for t in members}))) + '</span>', {})
+                   for sig, members in top],
+    }
+    # the note when the settings leave nothing: by source, and by threshold where the source has one
+    notes = [({'source': k}, text) for k, _, _, text in LIST_SOURCES if text]
+    notes += [({'source': 'flaky', 'flips': v}, f'Aucun test n’a basculé au moins {v} fois sur les {FLAKY_WINDOW} '
+               'dernières nuits.') for v, _ in OPTIONS['list']['flips']['values']]
+    notes += [({'source': 'chronic', 'nights': v}, f'Aucun test n’est rouge depuis au moins {v} nuits.')
+              for v, _ in CHRONIC_VALUES]
+
+    def list_card(opts: dict[str, str], full: bool) -> str:
+        items = [(k, html, at) for k, _, _, _ in LIST_SOURCES for html, at in sources[k]]
+        hidden, empty = decide('list', [{'show': {'source': k}, 'atleast': at, 'items': ['count']}
+                                        for k, _, at in items], opts)
+        out = [title('list', opts, full)]
+        for key, _, _, _ in LIST_SOURCES:
+            lis = ''.join(
+                f'<li data-show-source="{key}" data-item-count'
+                + ''.join(f' data-atleast-{n}="{v}"' for n, v in at.items()) + (' hidden' if gone else '') + f'>{html}</li>'
+                for (k, html, at), gone in zip(items, hidden) if k == key and (full or not gone))
+            out.append(part('list', 'ul class="list"', {'source': key}, opts, full, lis))
+        out.append(f'<p class="muted" data-none="count"{"" if empty["count"] else " hidden"}>'
+                   + ''.join(part('list', 'span', values, opts, full, esc(text)) for values, text in notes) + '</p>')
+        out.append('</section>')
+        return ''.join(out)
+    cards['list'] = list_card
 
     w = out.append
     w('<div class="tabs">'

@@ -171,6 +171,13 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.show_duration(125000), '2 min 05 s')
 
 
+def list_card(page: str, source: str) -> str:
+    """The list card of the default layout (the page read without JavaScript) whose source is `source`."""
+    board = page[:page.index('<template id="block-')]
+    card = board[board.index(f'<section class="block" data-block="list" data-name="Liste"><h2><span data-show-source="{source}">'):]
+    return card[:card.index('</section>')]
+
+
 class Page(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -279,15 +286,13 @@ class Page(unittest.TestCase):
                     for value, _ in option['values']:
                         hidden = '' if value == option['default'] else ' hidden'
                         self.assertIn(f'data-show-{name}="{value}"{hidden}>', page)
-        # the flaky list: every item marked, those under the default threshold or past the default count hidden
-        flaky = page[page.index('data-block="flaky"'):]
-        flaky = flaky[:flaky.index('</section>')]
-        items = re.findall(r'<li data-item-count data-atleast-flips="(\d+)"( hidden)?>', flaky)
-        self.assertTrue(items)
-        self.assertTrue(all(not hidden for flips, hidden in items[:20] if int(flips) >= 2))
-        errors = page[page.index('data-block="errors"'):]
-        errors = errors[:errors.index('</section>')]
-        self.assertEqual(len(re.findall(r'<li data-item-count>', errors)), min(5, errors.count('<li ')))
+        # the flaky list of the default layout: the items its threshold and count keep, and only those
+        flips = re.findall(r'<li data-show-source="flaky" data-item-count data-atleast-flips="(\d+)"( hidden)?>',
+                           list_card(page, 'flaky'))
+        self.assertTrue(0 < len(flips) <= 20)
+        self.assertTrue(all(int(n) >= 2 and not hidden for n, hidden in flips))
+        errors = list_card(page, 'errors')
+        self.assertTrue(0 < errors.count('<li ') <= 5)
         self.assertIn('data-none="count" hidden>', errors)
 
     def test_the_matrix_by_risk(self):
@@ -345,16 +350,17 @@ class Page(unittest.TestCase):
                     + [test(word, f'test/unit/{word}_test.dart', 'failed', message=f'lone {word}')
                        for word in ('gamma', 'delta', 'epsilon', 'zeta', 'eta')])
         page = self.page(failures)
-        errors = page[page.index('data-block="errors"'):]
-        errors = errors[:errors.index('</section>')]
-        items = re.findall(r'<li data-item-count( hidden)?><strong>×(\d+)</strong> <span class="sig">([^<]+)</span> '
-                           r'<span class="muted">· ([^<]+)</span>', errors)
+        template = page[page.index('<template id="block-list">'):]
+        items = re.findall(r'<li data-show-source="errors" data-item-count( hidden)?><strong>×(\d+)</strong> '
+                           r'<span class="sig">([^<]+)</span> <span class="muted">· ([^<]+)</span>', template)
         self.assertEqual([(n, sig, levels) for _, n, sig, levels in items],
                          [('3', 'kaboom alpha', 'Unitaires, Widgets'), ('2', 'broken beta', 'Unitaires'),
                           ('1', 'lone delta', 'Unitaires'), ('1', 'lone epsilon', 'Unitaires'),
                           ('1', 'lone eta', 'Unitaires'), ('1', 'lone gamma', 'Unitaires'),
                           ('1', 'lone zeta', 'Unitaires')])
-        self.assertEqual([bool(hidden) for hidden, *_ in items], [False] * 5 + [True] * 2)
+        # the default errors list shows the first 5
+        self.assertEqual(re.findall(r'<span class="sig">([^<]+)</span>', list_card(page, 'errors')),
+                         [sig for _, _, sig, _ in items[:5]])
         # the Failures tab lists the same groups in the same order
         failures_tab = page.split('id="panel-failures"')[1]
         order = [failures_tab.index(sig) for _, _, sig, _ in items]
@@ -362,12 +368,17 @@ class Page(unittest.TestCase):
 
     def test_the_empty_flaky_note_names_its_threshold(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
-        flaky = page[page.index('data-block="flaky"'):]
-        flaky = flaky[:flaky.index('</section>')]
-        self.assertIn('<p class="muted" data-none="count">', flaky)
-        for value, _ in dash.OPTIONS['flaky']['flips']['values']:
-            hidden = '' if value == dash.OPTIONS['flaky']['flips']['default'] else ' hidden'
-            self.assertIn(f'<span data-show-flips="{value}"{hidden}>Aucun test n’a basculé au moins {value} fois', flaky)
+        flaky = list_card(page, 'flaky')
+        self.assertIn('<p class="muted" data-none="count"><span data-show-source="flaky" data-show-flips="2">'
+                      'Aucun test n’a basculé au moins 2 fois', flaky)
+        self.assertEqual(flaky.count('Aucun'), 1)
+        # the template holds a sentence per threshold, for the flaky and the chronic tests
+        template = page[page.index('<template id="block-list">'):]
+        template = template[:template.index('</template>')]
+        for value, _ in dash.OPTIONS['list']['flips']['values']:
+            self.assertIn(f'data-show-flips="{value}" hidden>Aucun test n’a basculé au moins {value} fois', template)
+        for value, _ in dash.OPTIONS['list']['nights']['values']:
+            self.assertIn(f'data-show-nights="{value}" hidden>Aucun test n’est rouge depuis au moins {value} nuits', template)
 
     def test_a_variant_may_list_several_values(self):
         self.assertEqual(dash.shows('number', {'metric': 'all rate'}), ' data-show-metric="all rate"')
@@ -524,6 +535,17 @@ class Page(unittest.TestCase):
         presets = {b['preset']: b['opts'] for b in dash.DEFAULT_LAYOUT if b.get('preset') in ('pyramid', 'matrix')}
         self.assertEqual(presets, {'pyramid': {'rows': 'pair', 'cols': 'measures'},
                                    'matrix': {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'}})
+        self.assertEqual({k: dash.RENAMED[k] for k in ('changes', 'errors', 'flaky')}, {
+            'changes': {'type': 'list', 'opts': {'source': 'changes'}, 'defaults': {'count': 'all'}},
+            'errors': {'type': 'list', 'opts': {'source': 'errors'}, 'defaults': {'count': '5'}},
+            'flaky': {'type': 'list', 'opts': {'source': 'flaky'}, 'defaults': {'count': '20'}}})
+        presets = {b['preset']: b['opts'] for b in dash.DEFAULT_LAYOUT if b['type'] == 'list'}
+        self.assertEqual(presets, {'changes': {'source': 'changes', 'count': 'all'},
+                                   'errors': {'source': 'errors', 'count': '5'},
+                                   'flaky': {'source': 'flaky', 'count': '20'}})
+        self.assertEqual({k: (v['default'], v.get('when')) for k, v in dash.OPTIONS['list'].items()},
+                         {'source': ('changes', None), 'flips': ('2', {'source': ['flaky']}),
+                          'nights': ('7', {'source': ['chronic']}), 'count': ('10', None)})
         self.assertEqual({k: v['default'] for k, v in dash.OPTIONS['table'].items()},
                          {'rows': 'feature', 'cols': 'level', 'measure': 'behaviours'})
         self.assertEqual({k: v.get('when') for k, v in dash.OPTIONS['table'].items()},
@@ -543,13 +565,18 @@ class Page(unittest.TestCase):
             for name in spec:
                 self.assertRegex(name, r'^[a-z]+$', block)
 
-    def test_listed_follows_the_default_settings(self):
-        self.assertEqual(dash.listed('flaky', [('a', 3), ('b', 1), ('c', 2)]),
-                         [' data-item-count data-atleast-flips="3"', ' data-item-count data-atleast-flips="1" hidden',
-                          ' data-item-count data-atleast-flips="2"'])
-        attrs = dash.listed('errors', [(str(i), None) for i in range(7)])
-        self.assertEqual([a.endswith('hidden') for a in attrs], [False] * 5 + [True] * 2)
-        self.assertEqual(dash.listed('changes', [(str(i), None) for i in range(30)]).count(' data-item-count'), 30)
+    def test_decide_follows_the_settings(self):
+        def entry(source, **at):
+            return {'show': {'source': source}, 'atleast': at, 'items': ['count']}
+        flaky = [entry('flaky', flips=3), entry('flaky', flips=1), entry('flaky', flips=2)]
+        self.assertEqual(dash.decide('list', flaky, {'source': 'flaky'}), ([False, True, False], {'count': False}))
+        self.assertEqual(dash.decide('list', flaky, {'source': 'flaky', 'flips': '4'}), ([True] * 3, {'count': True}))
+        # the count keeps the first items of the chosen source only
+        errors = [entry('changes')] * 2 + [entry('errors')] * 7
+        hidden, _ = dash.decide('list', errors, {'source': 'errors', 'count': '5'})
+        self.assertEqual(hidden, [True] * 2 + [False] * 5 + [True] * 2)
+        hidden, _ = dash.decide('list', errors, {'count': 'all'})
+        self.assertEqual(hidden, [False] * 2 + [True] * 7)
 
     def test_every_theme_has_its_colours_and_an_option(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
@@ -656,6 +683,22 @@ class Page(unittest.TestCase):
         self.assertEqual(tile('Passés'), ('2', '1 rétabli(s)'))
         self.assertEqual(tile('Échoués'), ('2', '1 nouveau(x)'))
         self.assertEqual(tile('Taux de réussite'), ('50,0 %', '▲ 16,7 pt vs nuit d’avant'))
+        # the list's sources: each its items, the thresholds on the items they count for
+        template = page[page.index('<template id="block-list">'):]
+        template = template[:template.index('</template>')]
+
+        def listed(source):
+            return re.findall(rf'<li data-show-source="{source}" data-item-count((?: data-atleast-[a-z]+="[0-9]+")*)'
+                              r'(?: hidden)?>(.*?)</li>', template)
+        names = lambda source: [re.sub(r'<[^>]+>', '', html).split(' test/')[0].split(' · ')[0].split()[-1]
+                                for _, html in listed(source)]
+        self.assertEqual(names('changes'), ['c', 'r'])
+        self.assertEqual(names('new'), ['c'])
+        self.assertEqual(names('recovered'), ['r'])
+        self.assertEqual([at for at, _ in listed('flaky')], [' data-atleast-flips="4"', ' data-atleast-flips="2"'])
+        self.assertEqual([at for at, _ in listed('chronic')], [' data-atleast-nights="8"'])
+        self.assertIn('rouge depuis 8 nuits', listed('chronic')[0][1])
+        self.assertIn('<span data-show-source="chronic" hidden>Échecs chroniques</span>', template)
 
     def test_e2e_messages_are_not_published(self):
         page = self.page([test('login', 'patrol_test/login_test.dart', 'failed', 'e2e', 'android',
