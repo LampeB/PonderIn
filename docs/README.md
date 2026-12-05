@@ -13,7 +13,8 @@ exécutable ; Git conserve l'historique des versions retirées.
 3. [Carte des décisions](design/map/app-map.md) — les décisions produit
    validées, proposées ou encore ouvertes.
 4. [Tests](tests/README.md) et [guide d'écriture](tests/writing-tests.md) — inventaire,
-   commandes et règles de test.
+   commandes et règles de test. [`TESTS.md`](../TESTS.md) à la racine en est
+   la synthèse pour les visiteurs ; ces pages font foi en cas d'écart.
 
 ## Base de connaissances Obsidian
 

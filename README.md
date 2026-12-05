@@ -1,19 +1,52 @@
-# Ponderin (vocab_kr)
+# Ponderin
 
-Multi-language vocabulary & grammar learning app (Flutter). Originally
-French↔Korean, now generalized: any ordered pair among **fr · en · it ·
-de · es · ko**, with FSRS spaced repetition, voice quizzes (on-device
-STT race + TTS), a seeded starter curriculum and a per-language grammar
-engine.
+Language-learning app (Flutter), being rebuilt as an offline-first V1 (see
+[Status](#status)): vocabulary and grammar, with
+free word lists for any pair among **fr · en · it · de · es · ko** and a
+guided curriculum for the six V1 directions among fr, en and ko (content
+still in progress), FSRS spaced repetition, hands-free voice quizzes (speech
+recognition and text-to-speech) and a grammar engine per language.
 
-**Release direction:** V1 targets a fully offline app, without AI, speech,
-accounts, social features or subscriptions; FSRS stays. This separation is
-not implemented yet. See the [release roadmap](docs/release-roadmap.md) and
-[V1 execution plan](docs/plans/2026-11-29-offline-v1.md). The setup below
-describes the current, broader implementation.
+> **En bref (FR) :** application Flutter d'apprentissage des langues, en
+> cours de refonte vers une V1 hors ligne, construite avec des agents IA sous des garde-fous qualité
+> stricts. La démarche de test est résumée dans [`TESTS.md`](TESTS.md) et le
+> tableau de bord des tests est publié chaque nuit.
+
+## Quality and tests
+
+Ponderin is a side project built with AI agents (Claude Code, Codex). The
+human role is to own the plan, the decisions and the quality bar:
+
+- **two test pyramids**, app and backend: ~1,900 Flutter and Deno tests per
+  run (5 December 2026), plus the SQL and local Supabase layers;
+- a **90 % coverage floor** enforced in CI, and a **catalogue of V1
+  behaviours** checked on every PR, where no high-risk behaviour is currently
+  marked untested (CI ceiling at 0);
+- a **merge rule of four independent AI reviewer profiles** (product, code
+  quality, correctness, security), each clean on the same commit; how
+  consistently it was applied is stated in [`TESTS.md`](TESTS.md#4-ai-review-loop-four-independent-agents);
+- a **test dashboard** published every night.
+
+| | |
+|---|---|
+| Test strategy | [`TESTS.md`](TESTS.md) |
+| Live test dashboard | <https://lampeb.github.io/PonderIn/tests/> |
+| PR review process | [`docs/pr-validation.md`](docs/pr-validation.md) · example: [PR #81](https://github.com/LampeB/PonderIn/pull/81) |
+| Decision log | [`docs/decisions/`](docs/decisions/README.md) |
+
+## Status
+
+V1 targets a fully offline app, without AI, remote speech, accounts, social
+features or subscriptions; FSRS and the hands-free quiz stay. This separation
+is not implemented yet; V1 lots are being delivered one by one. The code on
+`main` still holds the broader implementation (Supabase auth and sync, Edge
+functions, remote speech, purchases). See
+[`PROJECT_STATUS.md`](PROJECT_STATUS.md), the
+[release roadmap](docs/release-roadmap.md) and the
+[V1 plan](docs/plans/2026-11-29-offline-v1.md).
 
 **Stack:** Flutter/Dart · Riverpod · go_router · Drift (SQLite) ·
-Supabase (auth, sync, edge functions) · easy_localization (7 UI
+Supabase (auth, sync, Edge functions) · easy_localization (7 UI
 locales) · fl_chart · Patrol (E2E).
 
 ## Prerequisites
@@ -39,8 +72,8 @@ flutter pub get
 In an existing clone, run `git submodule update --init --recursive` from the
 repository root to install the pinned Whisper engine before building.
 
-Create **`.env.json`** at the repo root (gitignored — ask a teammate or
-take the values from the Supabase/RevenueCat dashboards):
+Create **`.env.json`** at the repo root (gitignored; take the values from the
+Supabase and RevenueCat dashboards):
 
 ```json
 {
@@ -68,24 +101,20 @@ Debug builds use the application id `com.vocabkr.vocab_kr.debug`
 ## Tests
 
 ```bash
-# host suite (unit + widget + integration; latest results in PROJECT_STATUS.md)
+# host suite: unit, widget, data and flow layers
 LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test
 ```
 
-- The **seed validity gate** (`test/seed/seed_catalog_validity_test.dart`)
-  enforces the content contracts; grammar rules carry `test_vectors`
-  executed against their language module.
-- **E2E** (Patrol on an Android emulator) is available through the manual
-  `workflow_dispatch` workflow in `.github/workflows/e2e.yml`; config in
-  `patrol.toml`.
-- CI runs the host tests on pushes and pull requests. `e2e.yml` accepts manual
-  dispatch after Supabase activation. `build-apk.yml` validates an Android
-  release build with `.env.json` from repository secrets. Use the local command
-  above for a private APK. iOS delivery is deferred until the Xcode archive,
-  signing and device testing have been validated.
+The strategy, layers and CI gates are in [`TESTS.md`](TESTS.md); commands
+for every layer (Deno, local Supabase, Patrol E2E; the SQL suite runs in CI) are in
+[`docs/tests/README.md`](docs/tests/README.md).
+
+CI runs the host tests on every push and pull request; `build-apk.yml`
+(manual dispatch) validates an Android release build with `.env.json` from repository secrets.
+iOS delivery is deferred.
 
 Discipline: run the suite and read its verdict **before** building or
-committing — never chain test+build+commit blindly.
+committing; never chain test, build and commit blindly.
 
 ## Repo tour
 
@@ -115,7 +144,8 @@ committing — never chain test+build+commit blindly.
   content pipeline (orderable units U1-U9, format contracts). Content
   is generated via the `seed-content` skill / `seed-content-author`
   agent (`.agents/skills/seed-content`), one unit per run, gate green.
-- Task tracking lives on [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9).
+- Task tracking lives in a private Notion board
+  ([VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9), owner only).
   Documentation stays in the repository-root Obsidian vault (Markdown + Git);
   GitHub hosts code, pull requests and CI. Do not duplicate this backlog as
   GitHub issues.
