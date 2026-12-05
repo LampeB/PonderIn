@@ -115,6 +115,18 @@ abstract final class AnswerValidator {
     final normalizedUser = _normalize(userAnswer, french: french);
     sttLog('[VAL] normalized: "$normalizedUser"  threshold=$threshold');
 
+    // A negation reverses the meaning: "pas beau" spoken for « beau », or
+    // 안 좋아요 for 좋아요, must not pass on similarity or on the per-word
+    // pass, unless the expected answer is itself negative.
+    if (_addsNegation(normalizedUser, acceptedAnswers, french: french)) {
+      sttLog('[VAL] → negation not in any accepted answer → incorrect');
+      return const ValidationResult(
+        isCorrect: false,
+        score: 0,
+        type: ValidationResultType.incorrect,
+      );
+    }
+
     double bestScore = 0;
     String? bestMatch;
 
@@ -525,6 +537,35 @@ abstract final class AnswerValidator {
     if (phoneticA.isEmpty || phoneticB.isEmpty) return directScore;
     final phoneticScore = phoneticA.similarityTo(phoneticB).clamp(0.0, 0.97);
     return directScore > phoneticScore ? directScore : phoneticScore;
+  }
+
+  /// Negation words of the V1 languages, after [_normalize]: French (the
+  /// elided « n' » is stripped, « ne » and « pas » remain), English and
+  /// Korean (안/못 before the verb, 아니 as the word for no).
+  static const _negations = {
+    'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', //
+    'not', 'no', 'never', 'dont', "don't", 'doesnt', "doesn't", "isn't",
+    'isnt', "can't", 'cant', 'cannot', //
+    '안', '못', '아니', '아니요', '아뇨',
+  };
+
+  static Set<String> _words(String normalized) => normalized
+      .split(RegExp(r'[\s.,;:!?]+'))
+      .where((w) => w.isNotEmpty)
+      .toSet();
+
+  /// Whether the transcript carries a negation word that none of the
+  /// accepted answers has.
+  static bool _addsNegation(
+    String normalizedUser,
+    List<String> acceptedAnswers, {
+    required bool french,
+  }) {
+    final spoken = _words(normalizedUser).intersection(_negations);
+    if (spoken.isEmpty) return false;
+    return !acceptedAnswers.any(
+      (a) => _words(_normalize(a, french: french)).any(_negations.contains),
+    );
   }
 
   static String _normalize(String text, {required bool french}) {
