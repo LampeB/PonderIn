@@ -25,6 +25,8 @@ Non testés :
 Écrans à onglets. À la taille système 0.9, on lit « VOCABULAIR / E ». À 1.3, on lit « PARCOUR / S » et « VOCABUL / AIRE ».
 **Attendu :** chaque libellé tient sur une ligne, ou se réduit.
 
+**Correction décidée (Thomas, 5 décembre) :** sur un petit écran, ou quand les libellés ne tiennent pas, on masque le texte et on ne garde que les icônes.
+
 | Police 0.9 | Police 1.3 |
 |---|---|
 | ![](03-niveau0.png) | ![](70-font13-home.png) |
