@@ -112,6 +112,31 @@ void main() {
       final r = validate('une grande maison', ['chat']);
       expect(r.isCorrect, isFalse);
     });
+    test('a negation around the answer is refused when spoken', () {
+      // "pas beau" said for « beau » means the opposite (V1 follow-up).
+      for (final (spoken, answer, lang) in [
+        ('pas beau', 'beau', 'fr'),
+        ('ce n\'est pas beau', 'beau', 'fr'),
+        ('ne mange jamais', 'manger', 'fr'),
+        ('not happy', 'happy', 'en'),
+        ("i don't eat", 'eat', 'en'),
+        ('안 좋아요', '좋아요', 'ko'),
+        ('못 가요', '가요', 'ko'),
+      ]) {
+        final r = validate(spoken, [answer], driving: true, langCode: lang);
+        expect(r.isCorrect, isFalse, reason: spoken);
+      }
+    });
+
+    test('a negative answer still matches its own negation', () {
+      final r = validate('non pas du tout', ['pas du tout'], driving: true);
+      expect(r.isCorrect, isTrue);
+    });
+
+    test('words around the answer without negation still pass', () {
+      final r = validate('il est beau', ['beau'], driving: true);
+      expect(r.isCorrect, isTrue);
+    });
   });
 
   group('Korean particle passes (STT appends particles)', () {
