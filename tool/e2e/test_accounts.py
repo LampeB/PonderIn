@@ -82,5 +82,50 @@ class AccountsTest(unittest.TestCase):
         self.assertFalse(any(method in ('PUT', 'DELETE') or 'reset' in path for method, path in calls))
 
 
+    def test_recover_rotates_only_this_tools_accounts_after_a_lost_backup(self):
+        users = [
+            dict(id=str(UUID(int=1)), email='', app_metadata={}),
+            dict(id=str(UUID(int=2)), email='', app_metadata={}),
+        ]
+        catalog = ['quiz.a', 'quiz.b']
+        import hashlib
+        for user, scenario in zip(users, catalog):
+            suffix = hashlib.sha256(scenario.encode()).hexdigest()[:20]
+            user['email'] = f'vocabkr-e2e-{suffix}@example.invalid'
+            user['app_metadata'] = {'e2e_managed_by': 'vocabkr', 'e2e_scenario_id': scenario}
+        puts = []
+
+        def request(method, path, body=None):
+            if method == 'GET':
+                return {'users': users}
+            if method == 'PUT':
+                puts.append((path, body['password']))
+                return next(u for u in users if path.endswith(u['id']))
+            if path == '/rest/v1/rpc/enroll_e2e_account':
+                return None
+            self.fail(f'Unexpected endpoint {method} {path}')
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'accounts.json'
+            with self.assertRaises(ValueError):
+                provision(request, catalog, path)
+            self.assertEqual(puts, [])
+            result = provision(request, catalog, path, recover=True)
+            self.assertEqual([p for p, _ in puts],
+                             [f'/auth/v1/admin/users/{u["id"]}' for u in users])
+            for (_, password), scenario, user in zip(puts, catalog, users):
+                self.assertEqual(result[scenario]['password'], password)
+                self.assertEqual(result[scenario]['user_id'], user['id'])
+            # A second run with the restored file rotates nothing.
+            provision(request, catalog, path, recover=True)
+            self.assertEqual(len(puts), 2)
+            # An account this tool did not create is never taken over.
+            path.unlink()
+            users[0]['app_metadata'] = {}
+            with self.assertRaises(ValueError):
+                provision(request, catalog, path, recover=True)
+            self.assertEqual(len(puts), 2)
+
+
 if __name__ == '__main__':
     unittest.main()
