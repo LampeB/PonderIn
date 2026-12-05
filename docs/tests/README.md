@@ -191,8 +191,8 @@ only the variants their settings choose, and the script drops from a card
 what its settings hide (a card is built again when they change). The list of
 blocks seen keeps a generic block's preset, so that a new preset still joins
 a saved board once, with its settings; a list that kept a generic block's type
-gets that type's presets instead, and a block of the saved board counts as
-seen under the name it was saved with. A preset never joins a board twice:
+gets that type's presets instead, and a block of the saved board that is not
+generic counts as seen under the name it was saved with. A preset never joins a board twice:
 not next to a block of its type that shows the same (a setting left out
 counts as its default). The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is

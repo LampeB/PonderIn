@@ -983,7 +983,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                 else:
                     chosen = cell_tests(r, c, keys).get((total_row if total else row_key, any_column if col is None else col), [])
                     cells.append(measure_cell(m, counts(chosen)))
-            return f'<tr{" class=\"total\"" if total else ""}><th scope="row">{head}</th>{"".join(cells)}</tr>'
+            mark = ' class="total"' if total else ''
+            return f'<tr{mark}><th scope="row">{head}</th>{"".join(cells)}</tr>'
         for key, label in row_list(r, m != 'behaviours'):
             out.append(line(label, key, False))
         out.append(line('Total', None, True) + '</tbody></table></div>')
