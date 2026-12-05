@@ -285,9 +285,12 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 
 Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
 script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
-vérifie à chaque ouverture, push et modification de la description. Il
-tourne avec le code de `main` (`pull_request_target`) : une PR ne peut pas
-modifier le contrôle qui la juge. Il vérifie que le compte rendu existe, est à
+vérifie à chaque ouverture, push et modification de la description. « Re-run »
+relit l'ancienne description : après avoir corrigé le tableau, modifier la
+description suffit à relancer le check. Il tourne avec le code de `main`
+(`pull_request_target`) : une PR ne peut pas modifier le script ni le workflow
+qui la jugent, mais elle pourrait ajouter un job du même nom, d'où la relecture
+de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
 jour et autorise la fusion ; il ne prouve pas que les agents ont tourné. Il
 ne remplace ni la CI, ni les conversations résolues.
 

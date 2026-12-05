@@ -28,13 +28,13 @@ import sys
 import unicodedata
 from dataclasses import dataclass, field
 
-# Canonical row label of each profile, then the exact aliases also accepted
+# Canonical row label of each profile, then the same label without accents
 # (compared without case, spaces around "/" or the engine in parentheses).
 PROFILES = {
-    'product': ('Produit/contrat', 'Produit'),
-    'quality': ('Qualité code', 'Qualité', 'Qualite code', 'Qualite'),
-    'correctness': ('Correction/tests', 'Correction'),
-    'security': ('Sécurité/livraison', 'Sécurité', 'Securite/livraison', 'Securite'),
+    'product': ('Produit/contrat',),
+    'quality': ('Qualité code', 'Qualite code'),
+    'correctness': ('Correction/tests',),
+    'security': ('Sécurité/livraison', 'Securite/livraison'),
 }
 PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
@@ -84,35 +84,38 @@ def visible_lines(body: str) -> list[str]:
             lines.append('')
             continue
         if not in_comment:
-            opening = re.match(r'(`{3,}|~{3,})', stripped)
-            if opening and indent < 4:
+            opening = re.match(r'(`{3,}|~{3,})(.*)$', stripped)
+            # A backtick fence's info string holds no backtick (CommonMark).
+            if opening and indent < 4 and not (opening.group(1)[0] == '`' and '`' in opening.group(2)):
                 fence = opening.group(1)
                 lines.append('')
                 continue
             if line.startswith('    ') or line.startswith('\t'):
                 lines.append('')
                 continue
-        text = ''
-        rest = line
-        while rest:
-            if in_comment:
-                end = rest.find('-->')
-                if end < 0:
-                    rest = ''
-                else:
-                    in_comment = False
-                    rest = rest[end + 3:]
-            else:
-                start = rest.find('<!--')
-                if start < 0:
-                    text += rest
-                    rest = ''
-                else:
-                    text += rest[:start]
-                    in_comment = True
-                    rest = rest[start + 4:]
-        lines.append(text)
+        # An HTML comment that spans lines starts only at the start of a line
+        # (GitHub's HTML block); elsewhere only a comment closed on the same
+        # line is hidden. Inline code spans are kept as they are.
+        if not in_comment and re.match(r' {0,3}<!--', line) and '-->' not in line:
+            in_comment = True
+            lines.append('')
+            continue
+        if in_comment:
+            end = line.find('-->')
+            if end < 0:
+                lines.append('')
+                continue
+            in_comment = False
+            line = line[end + 3:]
+        lines.append(strip_inline_comments(line))
     return lines
+
+
+def strip_inline_comments(line: str) -> str:
+    """Remove <!-- ... --> closed on this line, outside inline code spans."""
+    parts = re.split(r'(`+[^`]*?`+)', line)
+    return ''.join(part if part.startswith('`') else re.sub(r'<!--.*?-->', '', part)
+                   for part in parts)
 
 
 def find_tables(body: str) -> list[list[list[str]]]:
@@ -126,7 +129,7 @@ def find_tables(body: str) -> list[list[list[str]]]:
             header = split_row(line)
             separator = lines[i + 1].strip()
             if (header and header[0].lower() == 'relecteur'
-                    and re.fullmatch(r'\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?', separator)
+                    and re.fullmatch(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?', separator)
                     and len(split_row(separator)) == len(header)):
                 rows = [header]
                 i += 2

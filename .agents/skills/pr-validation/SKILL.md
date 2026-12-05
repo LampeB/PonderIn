@@ -111,7 +111,8 @@ titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
 other comments). `-` marks a pass where Codex did not run, on any pass, for all
 four Codex rows of that column at once; Claude rows are always filled. The
 check fails unless the last column names the PR head and holds only `0,0,Z`
-(or `-` for Codex). Keep the table out of code blocks and comments.
+(or `-` for Codex). Keep the table out of code blocks and comments. A re-run
+reads the old description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Bloquants and Importants with their fix and the
 Suggestions kept for a human decision. Then

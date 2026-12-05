@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-05
 owners: [Thomas]
-supersedes: []
+supersedes: [2026-12-01-review-before-github.md] # en partie : compte rendu non vérifié par machine, liste des checks requis
 ---
 
 # Décision — un tableau de revue vérifié par la CI sur chaque PR
@@ -36,7 +36,9 @@ regroupe les itérations `2k-1` (Codex) et `2k` (Claude) de la numérotation
 existante. Codex peut ne pas être lancé sur une passe (`-` sur ses quatre
 lignes), comme le permet déjà « Revue Codex et Claude » ; les quatre lignes
 Claude sont toujours renseignées. Cette mise en forme est à confirmer par
-Thomas dans la PR qui introduit le check.
+Thomas dans la PR qui introduit le check. Le check ne vérifie pas qu'un
+nouveau cycle (retour à `P1`) a été autorisé : c'est un risque accepté, la PR
+devant le dire en clair.
 
 ## Conséquences
 
@@ -45,7 +47,10 @@ Thomas dans la PR qui introduit le check.
 - Le check ne prouve pas que les agents ont tourné : il vérifie que le
   compte rendu existe, qu'il est à jour et qu'il autorise la fusion.
 - Le workflow tourne sur `pull_request_target` avec le code de `main` : une PR
-  ne peut pas affaiblir le contrôle qui la juge. La PR qui l'introduit n'est
+  ne peut pas modifier le script ni le workflow qui la jugent. Elle peut en
+  revanche ajouter un workflow dont un job porte le même nom ; tout ajout ou
+  changement sous `.github/workflows/` doit donc être relu. Un ruleset
+  « Require workflows to pass » sur `main` fermerait ce trou. La PR qui l'introduit n'est
   donc pas contrôlée par lui ; son tableau est vérifié en local avec le même
   script.
 - Thomas ajoute `PR / Review report` aux checks obligatoires de `main` une fois

@@ -213,6 +213,28 @@ class ReviewTableTest(unittest.TestCase):
         rows[1] = ('qualité  CODE (claude)', claude_rows()[1][1])
         self.assertEqual(errors(table(rows)), [])
 
+    def test_inline_comment_marker_does_not_hide_the_table(self):
+        body = 'The check skips `<!--` blocks.\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+        body = 'Text <!-- hidden --> text.\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+
+    def test_short_separator_is_a_table(self):
+        lines = table(claude_rows()).split('\n')
+        lines[1] = '|-|-|-|'
+        self.assertEqual(errors('\n'.join(lines)), [])
+
+    def test_backticks_with_a_backtick_after_are_not_a_fence(self):
+        body = '```x``` is inline code\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+
+    def test_short_profile_names_are_refused(self):
+        rows = claude_rows()
+        rows[1] = ('Qualité (Claude)', rows[1][1])
+        self.assertTrue(any('row "Qualité (Claude)"' in e for e in errors(table(rows))))
+        rows[1] = ('Qualite code (Claude)', rows[1][1])
+        self.assertEqual(errors(table(rows)), [])
+
     def test_short_head_sha_is_refused(self):
         self.assertIn('not a full commit id', errors(table(claude_rows()), head=HEAD[:7])[0])
 

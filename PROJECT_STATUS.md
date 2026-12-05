@@ -407,7 +407,7 @@ résultats sont conservés dans les registres du
   ne vérifie que la CI : le statut `PR / Independent agent reviews` n'est plus
   requis sur `main`, et le bot d'approbation, son workflow et le chemin léger
   sont retirés. Le compte rendu des relecteurs est écrit dans la PR, puis
-  l'auto-merge fusionne dès que les huit checks sont verts. Voir la
+  l'auto-merge fusionne dès que les checks obligatoires sont verts. Voir la
   [décision](docs/decisions/2026-12-01-review-before-github.md).
 - Depuis le 5 décembre, chaque PR porte un tableau de revue (une ligne par
   relecteur, une colonne par passe, des cellules `X,Y,Z` de Bloquants,
