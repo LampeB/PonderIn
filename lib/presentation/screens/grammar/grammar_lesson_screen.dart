@@ -472,6 +472,7 @@ class _QuickCheckState extends State<_QuickCheck> {
                   horizontal: 16,
                   vertical: 12,
                 ),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 backgroundColor: picked == null
                     ? null
                     : i == check.answer
@@ -481,9 +482,24 @@ class _QuickCheckState extends State<_QuickCheck> {
                     : null,
               ),
               onPressed: () => setState(() => _picked = i),
-              child: Text(
-                check.choices[i],
-                style: AppTextStyles.grotesk(19, FontWeight.w600),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      check.choices[i],
+                      style: AppTextStyles.grotesk(19, FontWeight.w600),
+                    ),
+                  ),
+                  // The tint alone is faint in light mode: mark the verdict
+                  // with an icon too.
+                  if (picked != null && i == check.answer)
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.teal,
+                    )
+                  else if (picked != null && i == picked)
+                    const Icon(Icons.cancel_rounded, color: AppColors.rose),
+                ],
               ),
             ),
           ),
@@ -494,9 +510,7 @@ class _QuickCheckState extends State<_QuickCheck> {
             child: Text(
               picked == check.answer
                   ? 'lesson.check_correct'.tr()
-                  : 'lesson.check_wrong'.tr(
-                      namedArgs: {'answer': check.choices[check.answer]},
-                    ),
+                  : checkWrongVerdict(check.choices[check.answer]),
               key: const ValueKey(WidgetKeys.lessonCheckVerdict),
               style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
             ),
@@ -512,4 +526,13 @@ class _QuickCheckState extends State<_QuickCheck> {
       ],
     );
   }
+}
+
+/// The wrong-answer verdict without a doubled full stop when the answer is a
+/// sentence that already ends with punctuation ("…est 저는 역에 가요..").
+@visibleForTesting
+String checkWrongVerdict(String answer) {
+  final verdict = 'lesson.check_wrong'.tr(namedArgs: {'answer': answer});
+  if (!RegExp(r'[.!?。！？]$').hasMatch(answer)) return verdict;
+  return verdict.replaceFirst('$answer.', answer);
 }

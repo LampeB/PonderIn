@@ -160,7 +160,13 @@ boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
   info-bulle et pour les lecteurs d'écran (décision de Thomas).
 - Bonne réponse tapée en hangul (FR→KO, EN→KO) non testée à la main, faute de
   clavier coréen sur le téléphone ; couverte par le scénario Patrol EN→KO.
-- QCM de grammaire non testés : leçons verrouillées pour un compte neuf.
+- QCM de grammaire testés sur téléphone (5 leçons, build debug avec
+  déverrouillage dev) : verdicts, explications, FR→KO et EN→KO, clair et
+  sombre corrects. A10 : le verdict faux doublait le point final d'une
+  réponse déjà ponctuée (« 가요.. ») ; corrigé. A11 : en clair, la bonne
+  réponse n'était marquée que par une teinte pâle ; une icône ✓/✗ s'ajoute.
+  Les exercices de grammaire (cartes, écrire) restent à tester sur un compte
+  qui connaît déjà des mots.
 
 ### Validation avant bêta
 
