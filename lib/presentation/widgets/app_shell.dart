@@ -187,6 +187,11 @@ class AppShell extends ConsumerWidget {
 // ── Constants ──────────────────────────────────────────────────────────────────
 
 const _kBarHeight = 72.0;
+const _kTilePadding = 2.0;
+
+// Tighter tracking than the eyebrow style so that the longest label
+// (« VOCABULAIRE ») fits one line on a typical phone.
+final _labelStyle = AppTextStyles.eyebrowSm.copyWith(letterSpacing: 0.4);
 
 // ── Nav widget ─────────────────────────────────────────────────────────────────
 
@@ -225,23 +230,51 @@ class _VkBottomNav extends StatelessWidget {
         border: Border(top: BorderSide(color: borderColor, width: 1)),
       ),
       padding: EdgeInsets.only(bottom: safeBottom),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < _tabs.length; i++)
-              Expanded(
-                child: _NavTile(
-                  key: ValueKey(WidgetKeys.navTab(_tabNames[i])),
-                  def: _tabs[i],
-                  active: i == selectedIndex,
-                  onTap: () => onTap(i),
-                ),
-              ),
-          ],
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showLabels = _labelsFit(context, constraints.maxWidth);
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  Expanded(
+                    child: _NavTile(
+                      key: ValueKey(WidgetKeys.navTab(_tabNames[i])),
+                      def: _tabs[i],
+                      active: i == selectedIndex,
+                      showLabel: showLabels,
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
+  }
+
+  /// Whether every label fits one line in its tab. When one does not (small
+  /// screen, large font size), all tabs show their icon only, never a word
+  /// cut in two (recette V1, A1). The label stays in a tooltip and is read
+  /// by screen readers.
+  static bool _labelsFit(BuildContext context, double barWidth) {
+    final available = barWidth / _tabs.length - 2 * _kTilePadding;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    for (final tab in _tabs) {
+      final painter = TextPainter(
+        text: TextSpan(text: tab.labelKey.tr(), style: _labelStyle),
+        textScaler: scaler,
+        textDirection: direction,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      if (width > available) return false;
+    }
+    return true;
   }
 }
 
@@ -259,11 +292,13 @@ class _NavTile extends StatelessWidget {
     super.key,
     required this.def,
     required this.active,
+    required this.showLabel,
     required this.onTap,
   });
 
   final _SlotDef def;
   final bool active;
+  final bool showLabel;
   final VoidCallback onTap;
 
   @override
@@ -272,37 +307,39 @@ class _NavTile extends StatelessWidget {
     final color = active
         ? (isDark ? AppColors.onDark : AppColors.ink)
         : (isDark ? AppColors.onDarkMuted : AppColors.muted);
-    return Semantics(
-      selected: active,
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          foregroundColor: color,
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
-          minimumSize: const Size(48, _kBarHeight),
-          shape: const RoundedRectangleBorder(),
+    final label = def.labelKey.tr();
+    final button = TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        padding: const EdgeInsets.symmetric(
+          horizontal: _kTilePadding,
+          vertical: 12,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(active ? def.activeIcon : def.icon, color: color, size: 24),
+        minimumSize: const Size(48, _kBarHeight),
+        shape: const RoundedRectangleBorder(),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(active ? def.activeIcon : def.icon, color: color, size: 24),
+          if (showLabel) ...[
             const SizedBox(height: 4),
-            // Tighter tracking than the eyebrow style so that the longest
-            // label (« VOCABULAIRE ») fits one line at the default and
-            // slightly reduced font sizes (recette V1, A1). The text is never
-            // shrunk: at large font sizes it wraps.
             Text(
-              def.labelKey.tr(),
+              label,
+              maxLines: 1,
               textAlign: TextAlign.center,
-              style: AppTextStyles.eyebrowSm.copyWith(
-                color: color,
-                letterSpacing: 0.4,
-              ),
+              style: _labelStyle.copyWith(color: color),
             ),
           ],
-        ),
+        ],
       ),
+    );
+    // Icon only: the tooltip also gives the tab its name for screen readers.
+    return Semantics(
+      selected: active,
+      child: showLabel ? button : Tooltip(message: label, child: button),
     );
   }
 }
