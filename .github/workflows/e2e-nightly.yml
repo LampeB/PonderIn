@@ -21,3 +21,26 @@ jobs:
           GH_REPO: ${{ github.repository }}
         # No target input: the branch workflow defaults to all nine suites.
         run: gh workflow run e2e.yml --ref main
+
+  # A skipped nightly run used to look like a quiet night. This job turns it
+  # red so GitHub notifies the repository, unless the pause is deliberate.
+  skipped-alert:
+    if: github.ref == 'refs/heads/main' && vars.PATROL_E2E_ACTIVATION != 'study-catalog-v5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report why the Patrol suites did not run
+        env:
+          ACTIVATION: ${{ vars.PATROL_E2E_ACTIVATION }}
+        run: |
+          if [ "$ACTIVATION" = "paused" ]; then
+            msg="Nightly Patrol suites paused on purpose (PATROL_E2E_ACTIVATION=paused)."
+            echo "::notice title=Patrol E2E paused::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -z "$ACTIVATION" ]; then state="is not set"; else state="is '$ACTIVATION'"; fi
+          msg="Nightly Patrol suites skipped: PATROL_E2E_ACTIVATION $state, expected 'study-catalog-v5'. See docs/runbooks/e2e-account.md. Set it to 'paused' to silence this alert."
+          echo "::error title=Patrol E2E skipped::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
