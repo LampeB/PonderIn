@@ -279,6 +279,14 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     quota IA et les liens `vocabkr://import` et `vocabkr://auth`. Mutations
     attrapées : section compte retirée, lien de partage retiré, bouton IA du
     dialogue retiré, route du social retirée, plafond de listes relevé.
+17. **Les deux derniers** : WORD-08 et IO-12, le 5 décembre ; le plafond
+    tombe à 0, fin du lot B. IO-12 est vérifié : une écriture qui échoue au
+    milieu d'un import annule tout l'import
+    (`test/integration/vocabulary_repository_test.dart`, mutation attrapée :
+    import sans transaction). WORD-08 est un défaut connu
+    (`test/flows/word_change_flow_test.dart`) : la paire modifiée garde la
+    progression de son ancienne forme, alors que la règle de Thomas la fait
+    repartir de zéro ; la correction touche `lib/` et lui sera présentée.
 
 ### Lot C — Les comportements M
 Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.

@@ -121,6 +121,28 @@ class _VocabularyReads extends QueryInterceptor {
   }
 }
 
+/// Fails the [failAt]-th write into word_variants, as a full disk or a
+/// SQLite error would in the middle of an import.
+class _FailingVariantWrite extends QueryInterceptor {
+  _FailingVariantWrite(this.failAt);
+
+  final int failAt;
+  int variantWrites = 0;
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (RegExp(r'\bword_variants\b').hasMatch(statement) &&
+        ++variantWrites == failAt) {
+      throw StateError('disk I/O error');
+    }
+    return super.runInsert(executor, statement, args);
+  }
+}
+
 Map<String, dynamic> _makeJson({
   int conceptCount = 3,
   int frVariantsPerConcept = 1,
@@ -428,6 +450,50 @@ void main() {
         expect(withNotes.exampleFr, contains('French example'));
       },
     );
+
+    // IO-12: a write that fails in the middle of an import leaves nothing
+    // behind, no list, word or progress row, and the same file imports whole
+    // once the write works again.
+    test('a write failing midway leaves no half-created list', () async {
+      final failing = _FailingVariantWrite(4);
+      final brokenDb = AppDatabase.forTesting(
+        NativeDatabase.memory().interceptWith(failing),
+      );
+      addTearDown(brokenDb.close);
+      final brokenRepo = VocabularyRepositoryImpl(
+        brokenDb.vocabularyListDao,
+        brokenDb.conceptDao,
+        _FakeRemote(),
+        _kUserId,
+        brokenDb,
+      );
+      Future<List<int>> rowCounts() async => [
+        for (final table in ['vocabulary_lists', 'concepts', 'word_variants'])
+          (await brokenDb
+                  .customSelect('SELECT COUNT(*) AS n FROM $table')
+                  .getSingle())
+              .read<int>('n'),
+      ];
+      final before = await rowCounts();
+
+      final result = await brokenRepo.importFromJson(
+        _makeJson(conceptCount: 3, name: 'Broken'),
+      );
+
+      expect(failing.variantWrites, 4);
+      expect(result, isA<Failure>());
+      expect(await rowCounts(), before);
+      expect(await brokenRepo.watchMyLists().first, isEmpty);
+
+      final retry = await brokenRepo.importFromJson(
+        _makeJson(conceptCount: 3, name: 'Broken'),
+      );
+      final list = (retry as Success<VocabularyList>).value;
+      expect(
+        await brokenDb.conceptDao.getConceptsByList(list.id),
+        hasLength(3),
+      );
+    });
 
     test('returns Failure on missing "list" key', () async {
       final result = await repo.importFromJson({'not': 'valid'});

@@ -106,6 +106,40 @@ void main() {
     await closeFlowApp(tester);
   });
 
+  // WORD-08, known defect: Thomas's rule (ADR of 4 December) is that a
+  // rewritten word counts as deleted then added: the old form's progress is
+  // removed and the new pair starts from zero. Today the variant keeps its
+  // id, so the rewritten pair keeps the progress of its old form. When the
+  // fix lands, this test asserts no progress on the rewritten pair.
+  testWidgets('a rewritten word keeps the progress of its old form '
+      '(known defect)', (tester) async {
+    final app = await launchFlowApp(tester);
+    await openNewFlowList(tester, 'Au marché');
+    await addFlowWord(tester, 'pomme', '사과');
+    await addFlowWord(tester, 'poire', '배');
+    await _studyOnce(tester);
+    final before = await _reviewsByWord(app);
+    expect(before['pomme'], greaterThan(0));
+    expect(before['poire'], greaterThan(0));
+
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
+    await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
+    await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
+    await pumpUntilFound(tester, find.text('pomme verte'));
+    await tapFlow(tester, find.text('Terminer'));
+    await settleFlow(tester);
+
+    final after = await _reviewsByWord(app);
+    expect(after.containsKey('pomme'), isFalse);
+    expect(after['pomme verte'], before['pomme']);
+    expect(after['사과'], before['사과']);
+    expect(after['poire'], before['poire']);
+    await closeFlowApp(tester);
+  });
+
   testWidgets('a deleted word leaves the next session and the home count of '
       'cards to review', (tester) async {
     final app = await launchFlowApp(tester);
@@ -238,4 +272,19 @@ Future<Map<String, String>> _liveWords(FlowApp app, String name) async {
           ))
           .get();
   return {for (final v in variants) v.word: v.langCode};
+}
+
+/// The reviews recorded on each live word of the app, summed over both
+/// directions of its progress rows.
+Future<Map<String, int>> _reviewsByWord(FlowApp app) async {
+  final rows = await app.db
+      .customSelect(
+        'SELECT v.word AS word, SUM(p.reps) AS reps '
+        'FROM variant_progress p JOIN word_variants v ON v.id = p.variant_id '
+        'WHERE v.is_deleted = 0 GROUP BY v.word',
+      )
+      .get();
+  return {
+    for (final row in rows) row.read<String>('word'): row.read<int>('reps'),
+  };
 }
