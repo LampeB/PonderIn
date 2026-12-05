@@ -14,8 +14,10 @@
   function own(table, key) { return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key); }
 
   // A saved layout, kept only where it still makes sense: known block types (or empty spaces), each block
-  // once, unique ids, a known width, a number for the row. With nothing left, the default layout.
+  // once, unique ids, a known width, a number for the row. An empty board stays empty; a saved layout with
+  // nothing usable left gives the default layout.
   function load(saved, defaults, known) {
+    if (Array.isArray(saved) && !saved.length) return [];  // the reader removed every block
     var list = Array.isArray(saved) ? saved : defaults, types = {}, ids = {};
     list = list.filter(function (b) {
       if (!b || typeof b !== "object" || !(own(known, b.type) || b.type === "spacer")) return false;
@@ -57,6 +59,26 @@
       if (s + span > 6) s = want;
       out[b.id] = s;
       cursor = s + span;
+    });
+    return out;
+  }
+  // the free room on each side of every block, on the line of the grid it shows on: a block that wrapped
+  // under the others of its row (see starts) only has the blocks of its own line as neighbours
+  function room(blocks) {
+    var st = starts(blocks), line = 0, cursor = 0, lineOf = {}, out = {};
+    blocks.forEach(function (b) {
+      if (st[b.id] < cursor) line++;
+      lineOf[b.id] = line;
+      cursor = st[b.id] + SPAN[b.width];
+    });
+    blocks.forEach(function (b) {
+      var left = 0, right = 6, start = st[b.id], end = start + SPAN[b.width];
+      blocks.forEach(function (o) {
+        if (o === b || lineOf[o.id] !== lineOf[b.id]) return;
+        if (st[o.id] < start) left = Math.max(left, st[o.id] + SPAN[o.width]);
+        else right = Math.min(right, st[o.id]);
+      });
+      out[b.id] = [start > left, end < right];
     });
     return out;
   }
@@ -113,7 +135,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, nudge: nudge,
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -191,28 +213,41 @@
     input.value = b.title;
     input.placeholder = b.type === "spacer" ? "Espace vide" : names[b.type];
     input.setAttribute("data-title", "");
-    input.setAttribute("aria-label", "Titre de " + nameOf(b));
     bar.appendChild(input);
     var widths = document.createElement("span");
     widths.className = "bwidths";
     Object.keys(WIDTHS).forEach(function (w) {
-      var el = button({ "data-width": w, "aria-pressed": String(w === b.width) }, nameOf(b) + " : largeur " + WIDTHS[w], WIDTHS[w]);
+      var el = button({ "data-width": w, "aria-pressed": String(w === b.width) }, "", WIDTHS[w]);
       if (w === b.width) el.className = "on";
       widths.appendChild(el);
     });
     bar.appendChild(widths);
     if (b.width !== "full") {
-      var left = button({ "data-nudge": "-1" }, "Une colonne à gauche", "←");
-      var right = button({ "data-nudge": "1" }, "Une colonne à droite", "→");
+      var left = button({ "data-nudge": "-1" }, "", "←");
+      var right = button({ "data-nudge": "1" }, "", "→");
       left.disabled = !room[0];
       right.disabled = !room[1];
       bar.appendChild(left);
       bar.appendChild(right);
     }
-    bar.appendChild(button({ "data-row-move": "-1" }, nameOf(b) + " : rangée au-dessus", "↑"));
-    bar.appendChild(button({ "data-row-move": "1" }, nameOf(b) + " : rangée en dessous", "↓"));
-    bar.appendChild(button({ "data-remove": "" }, "Retirer " + nameOf(b), "✕"));
+    bar.appendChild(button({ "data-row-move": "-1" }, "", "↑"));
+    bar.appendChild(button({ "data-row-move": "1" }, "", "↓"));
+    bar.appendChild(button({ "data-remove": "" }, "", "✕"));
+    name(bar, b);
     return bar;
+  }
+  // the labels of a block's controls, which carry its name (set again after a rename)
+  function name(bar, b) {
+    var n = nameOf(b);
+    bar.querySelectorAll("input,button").forEach(function (el) {
+      var label = el.hasAttribute("data-title") ? "Titre de " + n
+        : el.dataset.width ? n + " : largeur " + WIDTHS[el.dataset.width]
+        : el.dataset.nudge ? n + (el.dataset.nudge === "-1" ? " : une colonne à gauche" : " : une colonne à droite")
+        : el.dataset.rowMove ? n + (el.dataset.rowMove === "-1" ? " : rangée au-dessus" : " : rangée en dessous")
+        : "Retirer " + n;
+      el.setAttribute("aria-label", label);
+      if (el.tagName === "BUTTON") el.title = label;
+    });
   }
   function blockEl(b, start, room) {
     var wrap = document.createElement("div");
@@ -268,13 +303,8 @@
       var line = document.createElement("div");
       line.className = "board-row";
       line.dataset.row = r;
-      var st = starts(blocks);
-      blocks.forEach(function (b, k) {
-        var end = st[b.id] + SPAN[b.width], prev = blocks[k - 1], next = blocks[k + 1];
-        var left = st[b.id] > (prev && st[prev.id] < st[b.id] ? st[prev.id] + SPAN[prev.width] : 0);
-        var right = end < (next && st[next.id] > st[b.id] ? st[next.id] : 6);
-        line.appendChild(blockEl(b, st[b.id], [left, right]));
-      });
+      var st = starts(blocks), free = room(blocks);
+      blocks.forEach(function (b) { line.appendChild(blockEl(b, st[b.id], free[b.id])); });
       board.appendChild(line);
     });
     if (!editing) return;
@@ -331,12 +361,7 @@
     save();
     var h = slot.querySelector("[data-block] h2");
     if (h) h.textContent = b.title || names[b.type];
-    slot.querySelectorAll("[data-row-move],[data-remove]").forEach(function (el) {
-      var label = el.hasAttribute("data-remove") ? "Retirer " + nameOf(b)
-        : nameOf(b) + (el.dataset.rowMove === "-1" ? " : rangée au-dessus" : " : rangée en dessous");
-      el.setAttribute("aria-label", label);
-      el.title = label;
-    });
+    name(slot.querySelector(".bbar"), b);
   });
 
   // ---------- drag and drop: beside a block, in a row's free space, or on a strip between rows ----------
@@ -359,8 +384,9 @@
     line.appendChild(ghost);
   }
   board.addEventListener("dragstart", function (e) {
-    var w = e.target.closest(".slot");
-    if (!editing || !w || !e.target.classList.contains("grip")) { e.preventDefault(); return; }
+    if (!editing) return;  // links and text keep their usual drag outside "Personnaliser"
+    var el = e.target.nodeType === 1 ? e.target : e.target.parentElement, w = el && el.closest(".slot");
+    if (!w || !el.classList.contains("grip")) { e.preventDefault(); return; }
     dragged = w.dataset.id;
     w.classList.add("dragging");
     e.dataTransfer.effectAllowed = "move";

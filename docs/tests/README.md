@@ -142,8 +142,8 @@ empty spaces and go back to the default layout, and a menu picks the colour
 theme (system, light, dark and ten named palettes; text colours keep a
 4.5:1 contrast in each). Both stay in that browser's `localStorage`
 (`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
-known blocks, each once, with valid values, and an empty one gives the
-default layout back. After each change, keyboard focus returns to the same
+known blocks, each once, with valid values (an empty board stays empty;
+« Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
 control. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests

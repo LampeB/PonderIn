@@ -830,12 +830,12 @@ button.on,button[aria-pressed="true"]{border-color:var(--series);color:var(--lin
 .w-third{grid-column:var(--c,auto)/span 2}.w-half{grid-column:var(--c,auto)/span 3}
 .w-two{grid-column:var(--c,auto)/span 4}.w-full{grid-column:1/-1}
 @media (max-width:800px){.board-row{grid-template-columns:minmax(0,1fr)}.slot{grid-column:1/-1}
-[data-nudge],.bwidths,.drop-ghost{display:none}}
+[data-nudge],.bbar .bwidths,.drop-ghost{display:none}}
 #board.editing .slot{outline:1px dashed var(--axis);outline-offset:4px;border-radius:6px}
 .bbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:4px;
-background:var(--page);border-radius:6px;cursor:grab}
+background:var(--page);border-radius:6px}
 .bbar input{flex:1 1 120px;min-width:0}.bbar button{padding:2px 7px}.bwidths{display:inline-flex;gap:2px}
-.grip{color:var(--ink2);padding:0 4px}.dragging{opacity:.4}
+.grip{color:var(--ink2);padding:0 4px;cursor:grab}.dragging{opacity:.4}
 .spacer-edit{min-height:72px;border:1px dashed var(--axis);border-radius:6px;display:grid;place-items:center;
 color:var(--ink2)}.spacer-gap{min-height:1px}
 .row-gap{border:1px dashed var(--grid);border-radius:6px;padding:2px;text-align:center;font-size:12px;

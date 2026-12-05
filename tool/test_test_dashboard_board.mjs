@@ -12,7 +12,7 @@ const DEFAULTS = [
 ];
 
 test("no saved layout, or nothing usable in it, gives the default layout", () => {
-  for (const saved of [null, "x", {}, [], [{ type: "gone" }], [null, 3, "a"]]) {
+  for (const saved of [null, "x", {}, [{ type: "gone" }], [null, 3, "a"]]) {
     const layout = board.load(saved, DEFAULTS, KNOWN);
     assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row]),
       [["btiles", "tiles", "full", 0], ["brate", "rate", "half", 1], ["bverified", "verified", "half", 1]]);
@@ -117,4 +117,23 @@ test("a drop on a strip, in a row's free space, or beside a block", () => {
   // onto itself or an unknown block: unchanged
   assert.deepEqual(shape(board.drop(fresh(), "brate", { beside: "brate" })), shape(fresh()));
   assert.deepEqual(shape(board.drop(fresh(), "brate", { beside: "nope" })), shape(fresh()));
+});
+
+test("an empty board stays empty", () => {
+  assert.deepEqual(board.load([], DEFAULTS, KNOWN), []);
+});
+
+test("the column arrows see the free room of the block's own line", () => {
+  // two 2/3 blocks: the second wraps under the first
+  const blocks = [{ id: "ba", width: "two", row: 0 }, { id: "bb", width: "two", row: 0 }];
+  assert.deepEqual(board.room(blocks), { ba: [false, true], bb: [false, true] });
+  blocks[1].col = 1;
+  assert.deepEqual(board.room(blocks), { ba: [false, true], bb: [true, true] });
+  blocks[1].col = 2;
+  assert.deepEqual(board.room(blocks), { ba: [false, true], bb: [true, false] });
+  // on one line: a third next to a half leaves room on the right of the half only
+  assert.deepEqual(board.room([{ id: "ba", width: "third" }, { id: "bb", width: "half" }]),
+    { ba: [false, false], bb: [false, true] });
+  assert.deepEqual(board.room([{ id: "ba", width: "third", col: 1 }, { id: "bb", width: "third", col: 4 }]),
+    { ba: [true, true], bb: [true, false] });
 });
