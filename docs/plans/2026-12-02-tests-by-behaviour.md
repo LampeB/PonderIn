@@ -112,7 +112,7 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a tranché le
    4 décembre : un mot modifié compte comme un mot supprimé puis un nouveau
    mot, qui repart de zéro (précision ajoutée à l'ADR) ; le test viendra avec
-   la correction. Fait le 4 décembre
+   la correction (finalement écrit avant, en défaut connu : voir l'étape 17). Fait le 4 décembre
    (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
    WORD-12 sont vérifiés. WORD-04 est enregistré en défaut connu : un texte
    tapé déjà composé est gardé à l'identique, mais un texte collé en forme
@@ -163,7 +163,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    avec un message anglais brut : IO-09 et IO-10 sont des défauts connus
    (V1-10). IO-12 (échec en cours d'écriture) reste ❌ : il faut provoquer
    une panne de la base au milieu de l'import, ce que l'outil Flow ne sait
-   pas faire ; il viendra avec la correction de V1-10.
+   pas faire ; il viendra avec la correction de V1-10 (finalement prouvé au
+   niveau du dépôt : voir l'étape 17).
 
 **Suite du lot B**, dans l'ordre choisi par Thomas le 4 décembre
 (comportements E ❌ hors des six points) :
@@ -286,7 +287,11 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     import sans transaction). WORD-08 est un défaut connu
     (`test/flows/word_change_flow_test.dart`) : la paire modifiée garde la
     progression de son ancienne forme, alors que la règle de Thomas la fait
-    repartir de zéro ; la correction touche `lib/` et lui sera présentée.
+    repartir de zéro ; le test précède la correction, avec l'accord de Thomas
+    de poursuivre vers les seuils (5 décembre). La correction touche `lib/`
+    et lui sera présentée ; aucun lot V1 ne la porte encore. Sur un échec
+    d'écriture, l'écran affiche le message technique brut de l'exception,
+    comme IO-09 et IO-10 (V1-10).
 
 ### Lot C — Les comportements M
 Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.
@@ -321,6 +326,8 @@ réelle.
 
 - **Planchers par dossier de l'app** : la couverture minimale de chaque
   dossier de `lib/`, que cite [PROJECT_STATUS](../../PROJECT_STATUS.md).
+- **Lot de la correction de WORD-08 et WORD-04** : aucun lot V1 ne porte
+  encore la progression d'un mot modifié ni la normalisation des mots.
 
 ## Décisions de Thomas du 4 décembre
 

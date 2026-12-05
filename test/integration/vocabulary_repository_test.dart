@@ -452,10 +452,12 @@ void main() {
     );
 
     // IO-12: a write that fails in the middle of an import leaves nothing
-    // behind, no list, word or progress row, and the same file imports whole
-    // once the write works again.
+    // of it behind, and the list already there stays whole; the same file
+    // imports whole once the write works again.
     test('a write failing midway leaves no half-created list', () async {
-      final failing = _FailingVariantWrite(4);
+      // The healthy import below writes 6 variants: the 4th variant of the
+      // broken import is the 10th write.
+      final failing = _FailingVariantWrite(10);
       final brokenDb = AppDatabase.forTesting(
         NativeDatabase.memory().interceptWith(failing),
       );
@@ -467,32 +469,49 @@ void main() {
         _kUserId,
         brokenDb,
       );
-      Future<List<int>> rowCounts() async => [
-        for (final table in ['vocabulary_lists', 'concepts', 'word_variants'])
+      final healthy = await brokenRepo.importFromJson(
+        _makeJson(conceptCount: 3, name: 'Healthy'),
+      );
+      expect(healthy.isSuccess, isTrue);
+      Future<List<List<Object?>>> rows() async => [
+        for (final table in [
+          'vocabulary_lists',
+          'concepts',
+          'word_variants',
+          'variant_progress',
+        ])
           (await brokenDb
-                  .customSelect('SELECT COUNT(*) AS n FROM $table')
-                  .getSingle())
-              .read<int>('n'),
+                  .customSelect('SELECT * FROM $table ORDER BY id')
+                  .get())
+              .map((row) => row.data.values.toList())
+              .toList(),
       ];
-      final before = await rowCounts();
+      final before = await rows();
 
       final result = await brokenRepo.importFromJson(
         _makeJson(conceptCount: 3, name: 'Broken'),
       );
 
-      expect(failing.variantWrites, 4);
+      expect(failing.variantWrites, 10);
       expect(result, isA<Failure>());
-      expect(await rowCounts(), before);
-      expect(await brokenRepo.watchMyLists().first, isEmpty);
+      expect(await rows(), before);
+      expect((await brokenRepo.watchMyLists().first).map((l) => l.name), [
+        'Healthy',
+      ]);
 
       final retry = await brokenRepo.importFromJson(
         _makeJson(conceptCount: 3, name: 'Broken'),
       );
       final list = (retry as Success<VocabularyList>).value;
-      expect(
-        await brokenDb.conceptDao.getConceptsByList(list.id),
-        hasLength(3),
-      );
+      final concepts = await brokenDb.conceptDao.getConceptsByList(list.id);
+      expect(concepts, hasLength(3));
+      var variants = 0;
+      for (final concept in concepts) {
+        variants += (await brokenDb.conceptDao.getVariantsByConcept(
+          concept.id,
+        )).length;
+      }
+      expect(variants, 6);
     });
 
     test('returns Failure on missing "list" key', () async {

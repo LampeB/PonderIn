@@ -110,7 +110,9 @@ void main() {
   // rewritten word counts as deleted then added: the old form's progress is
   // removed and the new pair starts from zero. Today the variant keeps its
   // id, so the rewritten pair keeps the progress of its old form. When the
-  // fix lands, this test asserts no progress on the rewritten pair.
+  // fix lands, this test asserts no progress on the rewritten pair, and the
+  // WORD-06/07 test above, which relies on the kept progress to bring the
+  // rewritten card back, is revised with it.
   testWidgets('a rewritten word keeps the progress of its old form '
       '(known defect)', (tester) async {
     final app = await launchFlowApp(tester);
@@ -118,7 +120,7 @@ void main() {
     await addFlowWord(tester, 'pomme', '사과');
     await addFlowWord(tester, 'poire', '배');
     await _studyOnce(tester);
-    final before = await _reviewsByWord(app);
+    final before = await _reviewsByWord(app, 'Au marché');
     expect(before['pomme'], greaterThan(0));
     expect(before['poire'], greaterThan(0));
 
@@ -132,7 +134,7 @@ void main() {
     await tapFlow(tester, find.text('Terminer'));
     await settleFlow(tester);
 
-    final after = await _reviewsByWord(app);
+    final after = await _reviewsByWord(app, 'Au marché');
     expect(after.containsKey('pomme'), isFalse);
     expect(after['pomme verte'], before['pomme']);
     expect(after['사과'], before['사과']);
@@ -274,14 +276,17 @@ Future<Map<String, String>> _liveWords(FlowApp app, String name) async {
   return {for (final v in variants) v.word: v.langCode};
 }
 
-/// The reviews recorded on each live word of the app, summed over both
-/// directions of its progress rows.
-Future<Map<String, int>> _reviewsByWord(FlowApp app) async {
+/// The reviews recorded on each live word of the list [name], summed over
+/// the progress rows of its variants (the starter lists hold the same words).
+Future<Map<String, int>> _reviewsByWord(FlowApp app, String name) async {
   final rows = await app.db
       .customSelect(
         'SELECT v.word AS word, SUM(p.reps) AS reps '
         'FROM variant_progress p JOIN word_variants v ON v.id = p.variant_id '
-        'WHERE v.is_deleted = 0 GROUP BY v.word',
+        'JOIN concepts c ON c.id = v.concept_id '
+        'JOIN vocabulary_lists l ON l.id = c.list_id '
+        'WHERE v.is_deleted = 0 AND l.name = ? GROUP BY v.word',
+        variables: [Variable.withString(name)],
       )
       .get();
   return {
