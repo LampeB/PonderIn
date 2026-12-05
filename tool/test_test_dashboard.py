@@ -80,6 +80,10 @@ class Catalogue(unittest.TestCase):
         # STRK-01's only test was skipped: it did not run, so it covers nothing
         self.assertEqual((features[2]['levels']['flow'], features[2]['any']), (0, 0))
         self.assertEqual((features[0]['total'], features[0]['any']), (1, 0))
+        # a server test, outside the table's levels, changes nothing
+        server = tests + [test('keeps its lists on the server', 'test/integration/database_upgrade_test.dart',
+                               level='server')]
+        self.assertEqual(matrix(server)[1]['levels'], upgrade['levels'])
         # no test tonight: every cell is 0
         self.assertEqual(sum(sum(f['levels'].values()) + f['any'] for f in matrix([])), 0)
         # the table's levels are the pyramid's, server aside
@@ -264,7 +268,7 @@ class Page(unittest.TestCase):
         heads = re.findall(r'<th class="num">([^<]+)<br><span class="muted small">par comportement</span>', block)
         self.assertEqual(heads, ['Unitaire', 'Widget', 'Intégration', 'Flow', 'E2E', 'Golden', 'Tous niveaux'])
         self.assertIn('<span>1 / 3</span> <span class="muted small">33,3 %</span>', block)
-        self.assertIn('<tr class="total"><td>Total</td>', block)
+        self.assertIn('<tr class="total"><th scope="row">Total</th>', block)
         self.assertIn('data-first-blocks="tiles pyramid rate verified features changes flaky"', page)
 
     def test_every_theme_has_its_colours_and_an_option(self):

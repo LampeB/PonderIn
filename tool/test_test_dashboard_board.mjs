@@ -152,6 +152,7 @@ test("a block the reader was never offered joins a saved board once, at the end"
   // tiles and verified were seen, then removed: they stay out; pyramid is new
   const defaults = DEFAULTS.concat([{ id: "bpyramid", type: "pyramid", width: "full", row: 2 }]);
   let layout = board.arrive(saved, defaults, ["tiles", "rate", "verified"]);
+  assert.equal(saved.length, 1);  // the input is left as it was
   assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row]),
     [["brate", "rate", "half", 0], ["bpyramid", "pyramid", "full", 1]]);
   // seen now: nothing more joins, and a block already there is not added twice

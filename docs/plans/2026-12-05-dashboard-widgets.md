@@ -36,8 +36,8 @@ B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
    ne cite pas ces tests. Une disposition déjà enregistrée ne montre pas
    d'elle-même un nouveau bloc : ce lot décide comment il y apparaît (par
    exemple ajouté en fin de tableau une seule fois). Livré : le bloc
-   « Couverture par fonctionnalité et niveau » (`level_matrix` dans
-   `tool/test_dashboard.py`), avec une colonne « Tous niveaux » ; un
+   « Couverture par fonctionnalité et niveau » (bloc `matrix`, compté par
+   `coverage` avec `MATRIX_LEVELS` dans `tool/test_dashboard.py`), avec une colonne « Tous niveaux » ; un
    comportement compte dans un niveau quand un test de ce niveau, cité par ses
    preuves, a tourné cette nuit (un test ignoré ne compte pas). Décision du
    lot : un bloc que le lecteur n'a jamais vu proposer rejoint une fois sa

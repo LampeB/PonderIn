@@ -85,6 +85,7 @@
   // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
   // the end, with its default width; a block the reader removed after seeing it stays removed
   function arrive(layout, defaults, seen) {
+    layout = layout.slice();
     var have = {}, row = rows(layout).length;
     layout.forEach(function (b) { have[b.type] = true; });
     defaults.forEach(function (d) {
@@ -97,7 +98,8 @@
   }
   // what a visit does with a saved board: blocks never offered join it (an empty board stays empty), and the
   // reader has now seen every block of this page, on top of those seen before (an older page on the same
-  // site must not forget newer blocks); `changed` says whether the board has to be saved again
+  // site must not forget newer blocks); `changed` says whether the board has to be saved again. Known limit:
+  // an older page still open that saves the board drops blocks it does not know, which then count as seen
   function upgrade(saved, layout, seenStored, firstBlocks, defaults, known) {
     var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
       : firstBlocks, before = layout.length;

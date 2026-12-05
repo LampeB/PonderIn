@@ -84,7 +84,8 @@ DEFAULT_LAYOUT = [
     {'id': 'bflaky', 'type': 'flaky', 'width': 'half', 'row': 5},
 ]
 # The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
-# once, at the end of their board (test_dashboard_board.js, `arrive`).
+# once, at the end of their board (test_dashboard_board.js, `arrive`). A fixed history: never add later
+# blocks here.
 FIRST_BLOCKS = ('tiles', 'pyramid', 'rate', 'verified', 'features', 'changes', 'flaky')
 # The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
 # behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
@@ -556,6 +557,8 @@ def board(blocks: dict[str, list[str]]) -> str:
     itself for tool/test_dashboard_board.js, and that script, which lets the reader change it."""
     if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks):
         raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
+    if not set(FIRST_BLOCKS) <= set(blocks):
+        raise ValueError('FIRST_BLOCKS names a block the overview does not have')
     out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}">']
     for row in sorted({b['row'] for b in DEFAULT_LAYOUT}):
         out.append('<div class="board-row">')
@@ -722,11 +725,11 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                 for _, label in MATRIX_LEVELS)
       + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead><tbody>')
     for feature in matrix:
-        w(f'<tr><td>{esc(feature["name"])}</td>'
+        w(f'<tr><th scope="row">{esc(feature["name"])}</th>'
           + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
           + matrix_cell(feature['any'], feature['total']) + '</tr>')
     whole = sum(f['total'] for f in matrix)
-    w('<tr class="total"><td>Total</td>'
+    w('<tr class="total"><th scope="row">Total</th>'
       + ''.join(matrix_cell(sum(f['levels'][level] for f in matrix), whole) for level, _ in MATRIX_LEVELS)
       + matrix_cell(sum(f['any'] for f in matrix), whole) + '</tr>')
     w('</tbody></table></div><p class="muted small">Par comportement : n / N = comportements de la fonctionnalité '
@@ -735,6 +738,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       'niveau qui le teste. Golden reste à 0 tant que les preuves ne citent pas de test de '
       '<code>test/golden/</code>. E2E reste à 0 : les preuves ne citent que des tests de <code>test/</code>, '
       'et l’E2E vit dans <code>patrol_test/</code>. '
+      'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). '
       'Une mesure « par ligne » viendra quand une table fichiers → fonctionnalité existera.</p></section>')
 
     w = block('changes')
@@ -903,7 +907,8 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertic
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
-.matrix .cell{white-space:nowrap}.meter{display:block;height:4px;margin-top:4px;border-radius:2px;
+.matrix .cell{white-space:nowrap}.matrix tbody th{position:sticky;left:0;background:var(--surface);
+font-weight:400;color:var(--ink);font-size:inherit}.matrix tr.total th{font-weight:600}.meter{display:block;height:4px;margin-top:4px;border-radius:2px;
 background:var(--grid)}.meter>span{display:block;height:100%;border-radius:2px;background:var(--series)}
 .chart{width:100%;height:auto;display:block}.spark .chart{width:160px}
 .chart .grid{stroke:var(--grid);stroke-width:1}.chart .tick{fill:var(--ink2);font-size:11px}
