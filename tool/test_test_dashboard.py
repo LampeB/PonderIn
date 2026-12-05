@@ -145,6 +145,8 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.shown_message(test('a', 'patrol_test/q_test.dart', 'failed', 'e2e', 'android',
                                                  'login e2e@ponderin.test refused')), '')
         self.assertIn('<url>', dash.signature('timeout on https://abc.supabase.co/auth'))
+        self.assertEqual(dash.scrub("host 'abcdefghij.supabase.co' key sb_secret_x1Y2 Bearer abc.def"),
+                         "host '<hôte>' key <jeton> Bearer <jeton>")
 
     def test_rerun_commands(self):
         self.assertEqual(dash.rerun(test('a "b"', 'test/unit/x_test.dart')),
@@ -290,6 +292,20 @@ class Page(unittest.TestCase):
         self.assertIn('Message E2E non publié', page)
         self.assertIn('see &lt;url&gt; for &lt;e-mail&gt;', page)
 
+    def test_e2e_note_links_the_e2e_run(self):
+        e2e = report([test('login', 'patrol_test/login_test.dart', 'failed', 'e2e', 'android', 'boom')])
+        e2e['run_url'] = 'https://github.com/LampeB/PonderIn/actions/runs/77'
+        e2e['sources'] = ['e2e-android']
+        flutter = report([test('a', 'test/unit/a_test.dart')])
+        for name, data in (('e2e.json', e2e), ('flutter.json', flutter)):
+            (self.dir / name).write_text(json.dumps(data), encoding='utf-8')
+        test_report.main(['merge', str(self.dir / 'flutter.json'), str(self.dir / 'e2e.json'),
+                          '-o', str(self.dir / 'merged.json')])
+        dash.main(['page', '--report', str(self.dir / 'merged.json'), '--night', '2026-12-05', '--catalogue',
+                   str(self.dir / 'behaviours.md'), '-o', str(self.dir / 'm.html')])
+        page = (self.dir / 'm.html').read_text(encoding='utf-8')
+        self.assertIn('<a href="https://github.com/LampeB/PonderIn/actions/runs/77">lancement E2E</a>', page)
+
     def test_unknown_report_schema_is_refused(self):
         path = self.dir / 'bad.json'
         path.write_text(json.dumps({'schema': 7, 'tests': []}), encoding='utf-8')
@@ -297,28 +313,98 @@ class Page(unittest.TestCase):
             dash.main(['page', '--report', str(path), '-o', str(self.dir / 'x.html')])
 
 
-@unittest.skipUnless(shutil.which('bash') and sys.platform.startswith('linux'), 'GNU bash and date')
-class NightlyReports(unittest.TestCase):
-    """tool/test_dashboard_reports.sh with a stand-in `gh` that finds nothing."""
+FAKE_GH = """#!/usr/bin/env python3
+import fnmatch, os, shutil, subprocess, sys
+from pathlib import Path
+args = sys.argv[1:]
+if args[0] == 'api':
+    runs = os.environ['FAKE_RUNS']
+    if runs == 'error':
+        sys.exit(1)
+    jq = args[args.index('--jq') + 1]
+    print(subprocess.run(['jq', '-r', jq], input=runs, capture_output=True, text=True, check=True).stdout, end='')
+elif args[:2] == ['run', 'download']:
+    pattern, folder = args[args.index('--pattern') + 1], Path(args[args.index('--dir') + 1])
+    found = False
+    source = Path(os.environ['FAKE_ARTIFACTS']) / args[2]
+    for artifact in sorted(source.iterdir()) if source.is_dir() else []:
+        if fnmatch.fnmatch(artifact.name, pattern):
+            shutil.copytree(artifact, folder / artifact.name)
+            found = True
+    sys.exit(0 if found else 1)
+"""
 
-    def test_missing_reports_become_broken_runs(self):
+
+@unittest.skipUnless(shutil.which('bash') and shutil.which('jq') and sys.platform.startswith('linux'),
+                     'GNU bash, date and jq')
+class NightlyReports(unittest.TestCase):
+    """tool/test_dashboard_reports.sh with a stand-in `gh` (artifacts laid out as gh does)."""
+
+    def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        root = Path(folder.name)
-        (root / 'bin').mkdir()
-        gh = root / 'bin' / 'gh'
-        gh.write_text('#!/bin/sh\nif [ "$1" = run ]; then exit 1; fi\necho ""\n', encoding='utf-8')
+        self.root = Path(folder.name)
+        (self.root / 'bin').mkdir()
+        gh = self.root / 'bin' / 'gh'
+        gh.write_text(FAKE_GH, encoding='utf-8')
         gh.chmod(0o755)
-        env = dict(os.environ, PATH=f'{root / "bin"}:{os.environ["PATH"]}', GH_REPO='o/r', GITHUB_RUN_ID='1')
+
+    def artifact(self, run, name, file, tests):
+        path = self.root / 'artifacts' / str(run) / name / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report(tests)), encoding='utf-8')
+
+    def collect(self, runs):
+        env = dict(os.environ, PATH=f'{self.root / "bin"}:{os.environ["PATH"]}', GH_REPO='o/r',
+                   GITHUB_RUN_ID='1', GITHUB_SERVER_URL='https://github.com', GITHUB_REPOSITORY='o/r',
+                   FAKE_RUNS=runs if isinstance(runs, str) else json.dumps({'workflow_runs': runs}),
+                   FAKE_ARTIFACTS=str(self.root / 'artifacts'))
         script = Path(dash.__file__).resolve().parent / 'test_dashboard_reports.sh'
-        done = subprocess.run(['bash', str(script), str(root / 'out')], cwd=dash.ROOT, env=env,
+        done = subprocess.run(['bash', str(script), str(self.root / 'out')], cwd=dash.ROOT, env=env,
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn('E2E left out tonight', done.stdout)
-        for name, level in (('flutter.json', 'unit'), ('server.json', 'server')):
-            data = json.loads((root / 'out' / name).read_text(encoding='utf-8'))
-            self.assertEqual([(t['level'], t['name']) for t in data['tests']], [(level, test_report.NO_RESULTS)])
+        return done.stdout
 
+    def read(self, name):
+        return json.loads((self.root / 'out' / name).read_text(encoding='utf-8'))
+
+    @staticmethod
+    def run_of(run_id, actor, hours_ago):
+        import datetime
+        at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours_ago)
+        return {'id': run_id, 'triggering_actor': {'login': actor}, 'created_at': at.strftime('%Y-%m-%dT%H:%M:%SZ')}
+
+    def test_missing_reports_become_broken_runs(self):
+        self.assertIn('E2E left out tonight', self.collect([]))
+        for name, level in (('flutter.json', 'unit'), ('server.json', 'server')):
+            self.assertEqual([(t['level'], t['name']) for t in self.read(name)['tests']],
+                             [(level, test_report.NO_RESULTS)])
+        self.assertFalse(list((self.root / 'out').glob('e2e-*')))
+
+    def test_reports_and_only_the_recent_nightly_e2e_run(self):
+        self.artifact(1, 'test-report-flutter', 'flutter.json', [test('a', 'test/unit/a_test.dart')])
+        self.artifact(1, 'test-report-server', 'server.json',
+                      [test('s', 'supabase/functions/_shared/s_test.ts', level='server', platform='deno')])
+        for index in (0, 1):
+            self.artifact(77, f'test-report-e2e-android-{index}', f'e2e-android-{index}.json',
+                          [test(f'e{index}', 'patrol_test/q_test.dart', level='e2e', platform='android')])
+        self.artifact(5, 'test-report-e2e-android-0', 'e2e-android-0.json', [test('manual', 'patrol_test/m_test.dart')])
+        out = self.collect([self.run_of(5, 'LampeB', 1), self.run_of(77, 'github-actions[bot]', 6),
+                            self.run_of(9, 'github-actions[bot]', 30)])
+        self.assertIn('Nightly E2E run: 77', out)
+        self.assertEqual(self.read('flutter.json')['tests'][0]['name'], 'a')
+        self.assertEqual(self.read('server.json')['tests'][0]['name'], 's')
+        self.assertEqual([self.read(f'e2e-android-{i}.json')['tests'][0]['name'] for i in (0, 1)], ['e0', 'e1'])
+
+    def test_a_nightly_e2e_run_without_report_is_broken(self):
+        self.collect([self.run_of(88, 'github-actions[bot]', 2)])
+        data = self.read('e2e-android-missing.json')
+        self.assertEqual([(t['level'], t['name']) for t in data['tests']], [('e2e', test_report.NO_RESULTS)])
+        self.assertTrue(data['run_url'].endswith('/actions/runs/88'))
+
+    def test_unlisted_e2e_runs_are_broken(self):
+        self.assertIn('could not be listed', self.collect('error'))
+        self.assertEqual(self.read('e2e-android-missing.json')['tests'][0]['level'], 'e2e')
 
 if __name__ == '__main__':
     unittest.main()

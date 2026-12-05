@@ -39,14 +39,28 @@ else
     --runner-outcome failure --prefix supabase/functions -o "$out/server.json"
 fi
 
+broken_e2e() { # <reason> [run id]: the E2E level as a broken run, linked to its run
+  echo "$1: E2E recorded as a broken run."
+  GITHUB_RUN_ID=${2:-$GITHUB_RUN_ID} python3 tool/test_report.py junit --expect-results \
+    --level e2e --platform android --runner-outcome failure --prefix patrol_test \
+    -o "$out/e2e-android-missing.json"
+}
+
 since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-e2e_run=$(gh api "repos/$GH_REPO/actions/workflows/e2e.yml/runs?branch=main&event=workflow_dispatch&status=completed&per_page=20" \
-  --jq "[.workflow_runs[] | select(.triggering_actor.login == \"github-actions[bot]\" and .created_at >= \"$since\")][0].id // empty")
-if [[ -z $e2e_run ]]; then
+if ! e2e_run=$(gh api "repos/$GH_REPO/actions/workflows/e2e.yml/runs?branch=main&event=workflow_dispatch&status=completed&per_page=20" \
+  --jq "[.workflow_runs[] | select(.triggering_actor.login == \"github-actions[bot]\" and .created_at >= \"$since\")][0].id // empty"); then
+  broken_e2e 'The E2E runs could not be listed'
+elif [[ -z $e2e_run ]]; then
   echo 'No nightly E2E run in the last 24 hours: E2E left out tonight.'
 else
   echo "Nightly E2E run: $e2e_run"
+  mkdir -p "$work/e2e"
+  mkdir -p "$work/e2e"
   fetch "$e2e_run" 'test-report-e2e-android-*' "$work/e2e"
   find "$work/e2e" -name 'e2e-android-*.json' -exec cp {} "$out/" \;
+  # A run that wrote no report (suites job failed, run cancelled) is not a green night.
+  if ! compgen -G "$out/e2e-android-*.json" >/dev/null; then
+    broken_e2e "Nightly E2E run $e2e_run has no report" "$e2e_run"
+  fi
 fi
 ls "$out"

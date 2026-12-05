@@ -64,10 +64,13 @@ jobs:
   publish:
     name: Nightly / Publish the test dashboard
     needs: [flutter, server]
-    # A red night is published too: that is when the page matters.
-    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    # A red night is published too: that is when the page matters. A
+    # cancelled run is not a night.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # One job keeps the history and the page together; the token only reads
+    # artifacts and pushes tests/, and every input is data (escaped JSON).
     permissions:
       actions: read    # this run's and the E2E run's report artifacts
       contents: write  # the tests/ folder of gh-pages

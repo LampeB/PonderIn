@@ -71,7 +71,7 @@ writes a JSON report with the number of tests, their result and their time,
 per level. It is the input of the test dashboard
 ([plan](../plans/2026-12-04-test-dashboard.md)): the page is delivered (see
 [Test dashboard page](#test-dashboard-page)) and published every night (see
-[Nightly publication](#nightly-publication).
+[Nightly publication](#nightly-publication)).
 [`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
 its tests are `tool/test_test_report.py`.
 
@@ -188,7 +188,9 @@ runs every night at 19:17 UTC (04:17 in Seoul) on `main`, and on demand:
    collects their reports (a level whose job wrote none becomes a broken run)
    and those of the last nightly Android E2E run of the past 24 hours, the
    one `e2e-nightly.yml` dispatches with the target `all`; manual E2E runs
-   are left out, and no E2E run means no E2E level that night;
+   are left out, and no E2E run means no E2E level that night, while a run
+   that wrote no report, or runs that cannot be listed, become a broken E2E
+   run;
 3. `tool/test_report.py merge` joins them, `tool/test_dashboard.py page`
    updates `tests/history.json` and writes `tests/index.html` on the
    `gh-pages` branch, and the job pushes that folder only. The other
@@ -198,8 +200,10 @@ A red night is published too. The page is public, at
 `https://lampeb.github.io/PonderIn/tests/`. Decision of lot 3: E2E failure
 messages are never published, because those suites run on the hosted
 Supabase project with real test accounts; the page keeps their signature
-and points to the CI run, whose reports stay 7 days. Other messages lose
-their e-mails, URLs and tokens.
+and links the E2E run, whose reports stay 7 days. Other messages lose
+their e-mails, URLs, Supabase hosts and tokens (JWT, `sb_secret_`,
+`sb_publishable_`, `Bearer`). The Edge function steps copy those of
+`pr-validation.yml`: change both together.
 
 ## Verify a change before opening a PR
 
