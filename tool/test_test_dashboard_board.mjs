@@ -187,3 +187,37 @@ test("a visit: new blocks join a saved board, an empty board stays empty, seen o
     { tiles: 1, rate: 1, verified: 1 });
   assert.ok(visit.seen.includes("matrix"));
 });
+
+const SPEC = {
+  period: { kind: "show", default: "30", values: [["7", "7"], ["30", "30"]] },
+  flips: { kind: "atleast", default: "2", values: [["2", "2"], ["3", "3"]] },
+  count: { kind: "limit", default: "2", values: [["1", "1"], ["2", "2"], ["all", "all"]] },
+};
+
+test("settings keep only known names and values", () => {
+  const options = { rate: SPEC };
+  assert.deepEqual(board.cleanOpts("rate", { period: "7", flips: "9", count: 2, other: "x" }, options), { period: "7" });
+  assert.deepEqual(board.cleanOpts("rate", "junk", options), {});
+  assert.deepEqual(board.cleanOpts("tiles", { period: "7" }, options), {});
+  assert.deepEqual(board.cleanOpts("rate", { __proto__: { period: "7" } }, options), {});
+  const layout = board.load([{ id: "brate", type: "rate", width: "half", row: 0, opts: { period: "7", x: 1 } }],
+    DEFAULTS, KNOWN, options);
+  assert.deepEqual(layout[0].opts, { period: "7" });
+});
+
+test("settings decide which variants and items show", () => {
+  const entries = [
+    { show: { period: "7" } }, { show: { period: "30" } },
+    { atleast: { flips: 3 }, items: ["count"] }, { atleast: { flips: 2 }, items: ["count"] },
+    { atleast: { flips: 4 }, items: ["count"] }, { atleast: { flips: 5 }, items: ["count"] },
+  ];
+  // defaults: 30 nights, at least 2 flips, the first 2 items
+  assert.deepEqual(board.decide(entries, SPEC, {}).hidden, [true, false, false, false, true, true]);
+  // at least 3 flips, every item: the 2-flip item goes, the others stay
+  const r = board.decide(entries, SPEC, { period: "7", flips: "3", count: "all" });
+  assert.deepEqual(r.hidden, [false, true, false, true, false, false]);
+  assert.equal(r.empty.count, false);
+  // nothing left: the note shows
+  assert.equal(board.decide([{ atleast: { flips: 2 }, items: ["count"] }], SPEC, { flips: "3" }).empty.count, true);
+  assert.equal(board.decide([], SPEC, {}).empty.count, true);
+});
