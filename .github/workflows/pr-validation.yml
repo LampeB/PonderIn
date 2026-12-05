@@ -143,6 +143,8 @@ jobs:
         run: node --test tool/test_generate_seed_audio.mjs
       - name: Test path guards and the installed Unix Git hook
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
+      - name: Test the review table checker
+        run: python3 -m unittest discover -s tool -p 'test_check_review_report.py'
       - name: Test the local Supabase tool's guards
         run: python3 -m unittest discover -s tool -p 'test_local_supabase.py'
       - name: Test the staging relay and the recette env writer

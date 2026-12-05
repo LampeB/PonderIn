@@ -208,9 +208,9 @@ Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 
   Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
   les Suggestions sont consignées. Un nouveau commit annule les rapports :
   tout repart sur le nouveau SHA.
-- **Où consigner le moteur.** Dans le compte rendu de la PR (voir plus bas),
-  chaque verdict indique son moteur (Codex ou Claude), son profil, son
-  itération et le commit relu.
+- **Où consigner le moteur.** Dans le [tableau de revue](#tableau-de-revue)
+  de la PR : la ligne donne le profil et le moteur, la colonne `P<k>` le commit
+  relu et l'itération (`2k-1` pour Codex, `2k` pour Claude).
 
 ## Conditions de fusion
 
@@ -223,10 +223,14 @@ fusion exige, sur le commit final :
 2. toutes les validations CI obligatoires vertes, sur une branche à jour ;
 3. les conversations de PR résolues.
 
-GitHub ne vérifie que les points 2 et 3 : la protection de `main` exige les
-huit checks CI, une branche à jour, des commits signés et des conversations
-résolues ; elle interdit le force-push et la suppression. Aucune approbation
-n'est requise. Le point 1 est tenu par la session qui prépare la PR : elle
+La protection de `main` exige les checks CI, une branche à jour, des commits
+signés et des conversations résolues ; elle interdit le force-push et la
+suppression. Aucune approbation n'est requise. Depuis le
+[5 décembre](decisions/2026-12-05-review-table-gate.md), le check
+`PR / Review report` lit le [tableau de revue](#tableau-de-revue) de la PR. Il
+ne bloque la fusion qu'une fois ajouté par Thomas aux checks obligatoires de
+`main` ; d'ici là, il est indicatif et la session vérifie elle-même qu'il est
+vert avant d'activer l'auto-merge. La session qui prépare la PR
 n'ouvre la PR pour fusion (ou n'active l'auto-merge) qu'une fois la boucle
 convergée sur le commit final. Tout nouveau commit relance la boucle : la
 session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
@@ -237,13 +241,61 @@ session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
 Le corps de la PR contient, en clair :
 
 - le commit relu (SHA complet) et sa base ;
-- pour chaque profil, le moteur, l'itération et le verdict (`PROPRE` ou
-  `BLOQUÉ`), ou « Codex non lancé » ;
+- le [tableau de revue](#tableau-de-revue), qui donne pour chaque profil et
+  chaque moteur le décompte de chaque passe, ou « Codex non lancé » quand
+  seul Claude a relu ;
 - les constats Bloquants et Importants des passes précédentes et leur
   correction, puis les Suggestions conservées pour décision humaine.
 
-Ce compte rendu n'est pas vérifié par une machine. Il ne remplace ni la CI,
-ni les conversations résolues.
+### Tableau de revue
+
+Décision de Thomas du 5 décembre ([décision](decisions/2026-12-05-review-table-gate.md)) :
+aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
+
+```text
+| Relecteur | P1 (37b8e50) | P2 (d9cc227) |
+|---|---|---|
+| Produit/contrat (Claude) | 1,2,0 | 0,0,1 |
+| Qualité code (Claude) | 0,1,1 | 0,0,0 |
+| Correction/tests (Claude) | 0,1,3 | 0,0,0 |
+| Sécurité/livraison (Claude) | 0,0,1 | 0,0,0 |
+```
+
+- **Une ligne par profil et par moteur**, nommée « Profil (Moteur) » :
+  `Produit/contrat`, `Qualité code`, `Correction/tests`, `Sécurité/livraison`,
+  suivis de `(Claude)` ou `(Codex)`. Les quatre lignes Claude sont toujours
+  présentes ; quand Codex est lancé, ses quatre lignes aussi.
+- **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA (7 caractères
+  au moins) du commit relu. Les passes se suivent ; `P1` à nouveau ouvre un
+  nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
+  dix passes.
+- **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
+  non bloquants (Suggestions). `-` marque une passe où Codex n'a pas été lancé
+  (« Codex non lancé »), sur n'importe quelle passe : les quatre lignes Codex
+  d'une colonne sont toutes renseignées ou toutes à `-`. Les quatre lignes
+  Claude sont toujours renseignées.
+- **Fusion possible** seulement si la dernière colonne porte le SHA de la tête
+  de la PR et ne contient que des cellules `0,0,Z` (ou `-` pour Codex).
+- La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
+  (lignes Claude) de la [numérotation](#boucle-de-revue).
+- Placer le tableau au premier niveau de la description, chaque ligne
+  commençant par `|`, hors liste, citation et bloc HTML (`<details>`,
+  `<div>`…). Un tableau dans un bloc de code ou un commentaire HTML ne compte
+  pas ; dans une liste ou une citation il n'est pas trouvé ; dans un bloc
+  HTML il peut être lu sans être affiché. Le check ne vérifie pas qu'un nouveau cycle a
+  été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
+  le … »).
+
+Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
+script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
+vérifie à chaque ouverture, push et modification de la description. « Re-run »
+relit l'ancienne description : après avoir corrigé le tableau, modifier la
+description suffit à relancer le check. Il tourne avec le code de `main`
+(`pull_request_target`) : une PR ne peut pas modifier le script ni le workflow
+qui la jugent, mais elle pourrait ajouter un job du même nom, d'où la relecture
+de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
+jour et autorise la fusion ; il ne prouve pas que les agents ont tourné. Il
+ne remplace ni la CI, ni les conversations résolues.
 
 ## Garde-fous exécutables
 
@@ -382,5 +434,6 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Revue avant GitHub](decisions/2026-12-01-review-before-github.md)
+- [Tableau de revue vérifié par la CI](decisions/2026-12-05-review-table-gate.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)

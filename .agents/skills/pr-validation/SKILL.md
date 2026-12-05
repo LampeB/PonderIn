@@ -48,8 +48,8 @@ the Claude reports, identical for the four profiles, and numbers continue across
 commits within the cycle (at most 20 iterations, so 10 passes). A Claude-only
 pass still consumes both numbers: `2k-1` stays empty ("Codex non lancé") and
 the Claude reports use `2k`. Record the
-engine of each verdict in the PR report. Nothing on GitHub checks the reviews,
-so do not skip any half you can run.
+engine of each verdict in the PR report. GitHub only checks the review table,
+not that the reviews ran, so do not skip any half you can run.
 
 ## Review round
 
@@ -97,15 +97,27 @@ on 28 November 2026.
 Since 1 December 2026 (see
 [the decision](../../../docs/decisions/2026-12-01-review-before-github.md)),
 the review loop runs in the session that prepares the PR, before merge.
-GitHub only enforces CI: the eight required checks, an up-to-date branch,
-signed commits and resolved conversations. There is no convergence status to
-publish, no approval bot and no light path.
+GitHub enforces CI: the required checks, an up-to-date branch, signed commits
+and resolved conversations. Since 5 December the `PR / Review report` check
+reads the review table; it blocks a merge only once Thomas adds it to the
+required checks of `main`. Until then, confirm it is green yourself before
+enabling auto-merge. There is no convergence status to publish, no
+approval bot and no light path.
 
-Once the loop has converged on the final head SHA, write the report in the PR
-body in plain text: head and base SHA, and for each profile the engine,
-iteration and verdict (or "Codex non lancé"), plus earlier Bloquants and
-Importants with their fix and the Suggestions kept for a human decision. Then
-enable auto-merge. A new commit always restarts the loop: disable auto-merge
+Every PR body carries the review table of
+[docs/pr-validation.md](../../../docs/pr-validation.md#tableau-de-revue): one
+row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
+titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
+other comments). `-` marks a pass where Codex did not run, on any pass, for all
+four Codex rows of that column at once; Claude rows are always filled. The
+check fails unless the last column names the PR head and holds only `0,0,Z`
+(or `-` for Codex). Keep the table at the top level of the body (not in a
+code block, comment, list, quote or HTML block). A re-run reads the old
+description: edit the description to re-check a fixed table.
+Update the table after every pass, the last one included. Also write the
+head and base SHA, earlier Bloquants and Importants with their fix and the
+Suggestions kept for a human decision. Then
+enable auto-merge once `PR / Review report` is green. A new commit always restarts the loop: disable auto-merge
 before pushing any commit, including an update from `main`, and re-enable it
 only after convergence on the new head. Never reuse
 verdicts from a prior SHA or count interrupted runs.

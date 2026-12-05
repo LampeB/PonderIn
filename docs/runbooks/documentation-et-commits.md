@@ -59,9 +59,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tool/check-pr-policy.ps1 -Ba
 ```
 
 L'accès habituel en écriture du dépôt est réservé à LampeB. `main`
-n'exige aucune approbation et, depuis le 1er décembre, aucun statut de revue :
-la CI est le seul verrou, et
-une PR peut modifier cette CI. Avant d'étendre l'accès en écriture ou de
+n'exige aucune approbation. Depuis le 5 décembre, le check `PR / Review report`
+lit le tableau de revue avec le code de `main` (voir
+[docs/pr-validation.md](../pr-validation.md#tableau-de-revue)) ; il ne bloque
+qu'une fois ajouté aux checks obligatoires. Pour le reste, la CI est le seul
+verrou, et une PR peut modifier cette CI, ou ajouter un job qui imite le nom
+d'un check. Avant d'étendre l'accès en écriture ou de
 confier un jeton à un autre compte, rétablir une séparation entre auteur et
 relecteur (approbation requise ou CODEOWNERS sur `.github/`, `tool/`,
 `.codex/` et `.agents/`). Voir la
