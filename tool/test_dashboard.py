@@ -70,6 +70,7 @@ BLOCKS = {
     'features': 'Couverture par fonctionnalité',
     'matrix': 'Couverture par fonctionnalité et niveau',
     'changes': 'Depuis la nuit d’avant',
+    'errors': 'Erreurs les plus fréquentes',
     'flaky': 'Tests instables',
 }
 # The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns).
@@ -81,8 +82,36 @@ DEFAULT_LAYOUT = [
     {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
     {'id': 'bmatrix', 'type': 'matrix', 'width': 'full', 'row': 4},
     {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 5},
-    {'id': 'bflaky', 'type': 'flaky', 'width': 'half', 'row': 5},
+    {'id': 'berrors', 'type': 'errors', 'width': 'half', 'row': 5},
+    {'id': 'bflaky', 'type': 'flaky', 'width': 'full', 'row': 6},
 ]
+# Each block's settings (« Personnaliser » → its menus), kept per block in the saved layout. The page holds
+# every variant, the default one shown: `show` keeps the elements whose data-show-<name> is the value,
+# `atleast` those whose data-atleast-<name> is at least the value, `limit` the first n of the elements
+# marked data-item-<name> still shown. test_dashboard_board.js applies them.
+LIMITS = [('5', '5'), ('10', '10'), ('20', '20'), ('all', 'Tout')]
+OPTIONS = {
+    'tiles': {
+        'flips': {'label': 'Instables', 'kind': 'show', 'default': '3',
+                  'values': [('2', '≥ 2 bascules'), ('3', '≥ 3 bascules'), ('4', '≥ 4 bascules')]},
+        'chronic': {'label': 'Chroniques', 'kind': 'show', 'default': str(CHRONIC_NIGHTS),
+                    'values': [('3', '≥ 3 nuits'), ('5', '≥ 5 nuits'), ('7', '≥ 7 nuits')]},
+    },
+    'rate': {'period': {'label': 'Période', 'kind': 'show', 'default': '30',
+                        'values': [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]}},
+    'verified': {'period': {'label': 'Période', 'kind': 'show', 'default': '30',
+                            'values': [('7', '7 nuits'), ('14', '14 nuits'), ('30', '30 nuits')]}},
+    'matrix': {'rows': {'label': 'Lignes', 'kind': 'show', 'default': 'feature',
+                        'values': [('feature', 'Fonctionnalité'), ('risk', 'Risque')]}},
+    'changes': {'count': {'label': 'Affichés', 'kind': 'limit', 'default': 'all', 'values': LIMITS}},
+    'errors': {'count': {'label': 'Affichées', 'kind': 'limit', 'default': '5',
+                         'values': [('3', '3'), ('5', '5'), ('10', '10'), ('all', 'Toutes')]}},
+    'flaky': {
+        'flips': {'label': 'Bascules', 'kind': 'atleast', 'default': '2',
+                  'values': [('2', '≥ 2'), ('3', '≥ 3'), ('4', '≥ 4')]},
+        'count': {'label': 'Affichés', 'kind': 'limit', 'default': '20', 'values': LIMITS},
+    },
+}
 # The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
 # once, at the end of their board (test_dashboard_board.js, `arrive`). A fixed history: never add later
 # blocks here.
@@ -466,6 +495,57 @@ def flag(mark: str, text: str) -> str:
     return f'<span class="flag">{mark} {esc(text)}</span>' if text else ''
 
 
+def variant(block: str, name: str, value: str) -> str:
+    """The attributes of one variant of a `show` setting: hidden unless it is the default."""
+    hidden = '' if OPTIONS[block][name]['default'] == value else ' hidden'
+    return f' data-show-{name}="{esc(value)}"{hidden}'
+
+
+def listed(block: str, items: list[tuple[str, int | None]]) -> list[str]:
+    """The attributes of a block's list items, given each item's value for the block's `atleast` setting
+    (None when it has none): marked for its `limit` setting, hidden as the default settings hide them."""
+    spec = OPTIONS[block]
+    at_least = next((n for n, o in spec.items() if o['kind'] == 'atleast'), None)
+    limit = next(n for n, o in spec.items() if o['kind'] == 'limit')
+    cap = spec[limit]['default']
+    cap = float('inf') if cap == 'all' else int(cap)
+    out, kept = [], 0
+    for value in (v for _, v in items):
+        attrs = f' data-item-{limit}'
+        out_by_value = at_least is not None and value is not None and value < int(spec[at_least]['default'])
+        if at_least is not None and value is not None:
+            attrs += f' data-atleast-{at_least}="{value}"'
+        visible = not out_by_value and kept < cap
+        kept += visible
+        out.append(attrs + ('' if visible else ' hidden'))
+    return out
+
+
+def none_note(block: str, text: str, empty: bool) -> str:
+    """The note a list block shows when its settings leave no item."""
+    limit = next(n for n, o in OPTIONS[block].items() if o['kind'] == 'limit')
+    return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{esc(text)}</p>'
+
+
+def matrix_table(features: list[dict], first: str) -> str:
+    """The feature × level table, one row per entry of `features` (coverage()['features'])."""
+    out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(BLOCKS["matrix"])}">'
+           f'<table class="matrix"><thead><tr><th>{esc(first)}</th>'
+           + ''.join(f'<th class="num">{esc(label)}<br><span class="muted small">par comportement</span></th>'
+                     for _, label in MATRIX_LEVELS)
+           + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead>'
+           '<tbody>']
+    for feature in features:
+        out.append(f'<tr><th scope="row">{esc(feature["name"])}</th>'
+                   + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
+                   + matrix_cell(feature['any'], feature['total']) + '</tr>')
+    whole = sum(f['total'] for f in features)
+    out.append('<tr class="total"><th scope="row">Total</th>'
+               + ''.join(matrix_cell(sum(f['levels'][level] for f in features), whole) for level, _ in MATRIX_LEVELS)
+               + matrix_cell(sum(f['any'] for f in features), whole) + '</tr></tbody></table></div>')
+    return ''.join(out)
+
+
 def tile(label: str, value: str, detail: str = '', css: str = '') -> str:
     return (f'<div class="tile {css}"><p class="tile-label">{esc(label)}</p>'
             f'<p class="tile-value">{value}</p><p class="tile-detail">{detail}</p></div>')
@@ -569,6 +649,8 @@ def board(blocks: dict[str, list[str]]) -> str:
     out.append('</div>')
     layout = json.dumps(DEFAULT_LAYOUT, ensure_ascii=False).replace('<', '\\u003c')
     out.append(f'<script id="board-default" type="application/json">{layout}</script>')
+    options = json.dumps(OPTIONS, ensure_ascii=False).replace('<', '\\u003c')
+    out.append(f'<script id="board-options" type="application/json">{options}</script>')
     script = BOARD_JS.read_text(encoding='utf-8')
     # Either would end the inline script early, or make the browser read past its end.
     if any(mark in script.lower() for mark in ('</script', '<script', '<!--')):
@@ -657,9 +739,14 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w(tile('Passés', str(passed), f'{len(recovered)} rétabli(s)'))
     w(tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else ''))
     w(tile('Ignorés', str(skipped), esc(show_percent(percent(skipped, len(tests)))) + ' des tests'))
-    w(tile('Instables', str(sum(1 for n, _ in flaky if n >= 3)),
-           f'≥ 3 bascules sur {FLAKY_WINDOW} nuits'))
-    w(tile('Chroniques', str(len(chronic)), f'rouges ≥ {CHRONIC_NIGHTS} nuits', 'bad' if chronic else ''))
+    for value, _ in OPTIONS['tiles']['flips']['values']:
+        w(f'<div class="tile-slot"{variant("tiles", "flips", value)}>'
+          + tile('Instables', str(sum(1 for n, _ in flaky if n >= int(value))),
+                 f'≥ {value} bascules sur {FLAKY_WINDOW} nuits') + '</div>')
+    for value, _ in OPTIONS['tiles']['chronic']['values']:
+        red = [t for t in failing if streak(chars.get(t['key'], 'F')) >= int(value)]
+        w(f'<div class="tile-slot"{variant("tiles", "chronic", value)}>'
+          + tile('Chroniques', str(len(red)), f'rouges ≥ {value} nuits', 'bad' if red else '') + '</div>')
     w(tile('Comportements vérifiés', f'{cover["verified"]}/{cover["total"]}',
            esc(show_percent(verified))))
     high_css = 'bad' if cover['high_untested'] else 'good'
@@ -692,12 +779,17 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       f'{esc(NOT_MEASURED)}</p></section>')
 
     w = block('rate')
-    w(svg_line([(n['night'], night_rate(n)) for n in page_nights],
-               560, 200, 'taux de réussite par nuit'))
+    for value, label in OPTIONS['rate']['period']['values']:
+        w(f'<div{variant("rate", "period", value)}>'
+          + svg_line([(n['night'], night_rate(n)) for n in page_nights[-int(value):]],
+                     560, 200, f'taux de réussite par nuit, {label}') + '</div>')
     w('</section>')
     w = block('verified')
-    w(svg_line([(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
-                for n in page_nights if n.get('coverage')], 560, 200, 'comportements vérifiés par nuit'))
+    for value, label in OPTIONS['verified']['period']['values']:
+        w(f'<div{variant("verified", "period", value)}>'
+          + svg_line([(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
+                      for n in page_nights[-int(value):] if n.get('coverage')],
+                     560, 200, f'comportements vérifiés par nuit, {label}') + '</div>')
     w('</section>')
 
     w = block('features')
@@ -719,20 +811,12 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
 
     w = block('matrix')
-    matrix = cover['features']
-    w(f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(BLOCKS["matrix"])}"><table class="matrix"><thead><tr><th>Fonctionnalité</th>'
-      + ''.join(f'<th class="num">{esc(label)}<br><span class="muted small">par comportement</span></th>'
-                for _, label in MATRIX_LEVELS)
-      + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead><tbody>')
-    for feature in matrix:
-        w(f'<tr><th scope="row">{esc(feature["name"])}</th>'
-          + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
-          + matrix_cell(feature['any'], feature['total']) + '</tr>')
-    whole = sum(f['total'] for f in matrix)
-    w('<tr class="total"><th scope="row">Total</th>'
-      + ''.join(matrix_cell(sum(f['levels'][level] for f in matrix), whole) for level, _ in MATRIX_LEVELS)
-      + matrix_cell(sum(f['any'] for f in matrix), whole) + '</tr>')
-    w('</tbody></table></div><p class="muted small">Par comportement : n / N = comportements de la fonctionnalité '
+    by_risk = coverage(sorted(({**r, 'feature': f'Risque {RISKS.get(r["risk"], r["risk"])}'} for r in rows),
+                              key=lambda r: 'EMF'.find(r['risk']) % 4), links, results,
+                       {t['key']: t['level'] for t in tests})
+    w(f'<div{variant("matrix", "rows", "feature")}>{matrix_table(cover["features"], "Fonctionnalité")}</div>')
+    w(f'<div{variant("matrix", "rows", "risk")}>{matrix_table(by_risk["features"], "Risque")}</div>')
+    w('<p class="muted small">Par comportement : n / N = comportements de la ligne '
       'dont au moins un test de ce niveau, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, '
       'a tourné cette nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
       'niveau qui le teste. Golden reste à 0 tant que les preuves ne citent pas de test de '
@@ -742,25 +826,37 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       'Une mesure « par ligne » viendra quand une table fichiers → fonctionnalité existera.</p></section>')
 
     w = block('changes')
-    if new_failures or recovered:
-        w('<ul class="list">')
-        for t in new_failures:
-            w(f'<li><span class="flag">✖ nouveau</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
-        for t in recovered:
-            w(f'<li><span class="ok-text">✔ rétabli</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
-        w('</ul>')
-    else:
-        w('<p class="muted">Rien de nouveau.</p>')
+    changes = [('flag', '✖ nouveau', t) for t in new_failures] + [('ok-text', '✔ rétabli', t) for t in recovered]
+    attrs = listed('changes', [(t['key'], None) for _, _, t in changes])
+    w('<ul class="list">' + ''.join(
+        f'<li{a}><span class="{css}">{word}</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>'
+        for a, (css, word, t) in zip(attrs, changes)) + '</ul>')
+    w(none_note('changes', 'Rien de nouveau.', not changes))
     w('</section>')
+
+    # The most frequent failure signatures (the Failures tab groups by the same signature).
+    w = block('errors')
+    groups: dict[str, list[dict]] = {}
+    for t in failing:
+        groups.setdefault(signature(t.get('message', '')), []).append(t)
+    top = sorted(groups.items(), key=lambda g: (-len(g[1]), g[0]))
+    attrs = listed('errors', [(sig, None) for sig, _ in top])
+    w('<ul class="list">' + ''.join(
+        f'<li{a}><strong>×{len(members)}</strong> <span class="sig">{esc(sig)}</span> <span class="muted">· '
+        + esc(', '.join(sorted({LEVEL_NAMES.get(t['level'], t['level']) for t in members}))) + '</span></li>'
+        for a, (sig, members) in zip(attrs, top)) + '</ul>')
+    w(none_note('errors', 'Aucun échec cette nuit.', not top))
+    w('</section>')
+
     w = block('flaky')
-    if flaky:
-        w('<ul class="list">')
-        for count, t in flaky[:20]:
-            word = 'instable' if count >= 3 else 'peut-être instable'
-            w(f'<li>{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · {word}</span></li>')
-        w('</ul>')
-    else:
-        w(f'<p class="muted">Aucun test n’a basculé deux fois sur les {FLAKY_WINDOW} dernières nuits.</p>')
+    shown_flaky = flaky[:50]
+    attrs = listed('flaky', [(t['key'], count) for count, t in shown_flaky])
+    w('<ul class="list">' + ''.join(
+        f'<li{a}>{band(chars.get(t["key"], ""))} {esc(t["name"])} <span class="muted">· {count} bascules · '
+        f'{"instable" if count >= 3 else "peut-être instable"}</span></li>'
+        for a, (count, t) in zip(attrs, shown_flaky)) + '</ul>')
+    w(none_note('flaky', f'Aucun test n’a autant basculé sur les {FLAKY_WINDOW} dernières nuits.',
+                not any('hidden' not in a for a in attrs)))
     w('</section>')
 
     w = out.append
@@ -907,7 +1003,10 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertic
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
-.matrix .cell{white-space:nowrap}.matrix tbody th{position:sticky;left:0;background:var(--surface);
+.tile-slot{display:contents}.tile-slot[hidden]{display:none}.errors .sig,.list .sig{font-family:ui-monospace,monospace;font-size:13px}
+.bopts{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13px}.bopts select{padding:2px 4px}
+.matrix .cell{white-space:nowrap}.matrix thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+.matrix tbody th{position:sticky;left:0;z-index:1;background:var(--surface);
 font-weight:400;color:var(--ink);font-size:inherit}.matrix tr.total th{font-weight:600}.meter{display:block;height:4px;margin-top:4px;border-radius:2px;
 background:var(--grid)}.meter>span{display:block;height:100%;border-radius:2px;background:var(--series)}
 .chart{width:100%;height:auto;display:block}.spark .chart{width:160px}

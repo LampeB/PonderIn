@@ -46,4 +46,15 @@ B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
    retiré (`arrive` dans `tool/test_dashboard_board.js`).
 C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : période
    de la tendance, nombre d'erreurs affichées, dimension d'une matrice ou d'une
-   répartition, seuils des tests instables et chroniques.
+   répartition, seuils des tests instables et chroniques. Livré : en mode
+   « Personnaliser », chaque bloc qui s'y prête a ses menus, gardés avec sa
+   place (`OPTIONS` dans `tool/test_dashboard.py`). Tuiles : seuil des
+   instables (≥ 2, 3 ou 4 bascules) et des chroniques (≥ 3, 5 ou 7 nuits).
+   Taux de réussite et comportements vérifiés : période de 7, 14 ou 30 nuits.
+   Couverture fonctionnalité × niveau : lignes par fonctionnalité ou par
+   risque (la « dimension » de ce tableau). Depuis la nuit d'avant : nombre
+   affiché. Tests instables : seuil de bascules et nombre affiché. Nouveau
+   bloc « Erreurs les plus fréquentes » (signatures d'échec, comme l'onglet
+   Échecs) avec le nombre d'erreurs affichées. La page porte toutes les
+   variantes et montre celle par défaut, donc elle reste lisible sans
+   JavaScript.

@@ -145,7 +145,15 @@ theme (system, light, dark and ten named palettes; text colours keep a
 known blocks, each once, with valid values (an empty board stays empty;
 « Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
 control. A block the reader has never been offered (`ponderin-tests:seen`)
-joins a saved, non-empty layout once, on a new row at the end. The script,
+joins a saved, non-empty layout once, on a new row at the end.
+
+In « Personnaliser », a block with settings shows its menus under its bar
+(`OPTIONS` in the tool), kept with the block in the saved layout: the
+thresholds of the flaky and chronic tiles, the period (7, 14 or 30 nights) of
+the two night-after-night charts, the rows of the coverage table (by feature
+or by risk), and how many items the lists show (changes, flaky tests with
+their flip threshold, most frequent errors). The page holds every variant
+and shows the default one, so without JavaScript nothing changes. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout rules.
@@ -192,7 +200,8 @@ shows:
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
   their last 7 nights (the list adds tests with 2 flips, marked « peut-être
-  instable »);
+  instable »); the most frequent errors: failure signatures by number of
+  tests, with their levels;
 - **Failures**: grouped by message signature (numbers, ids, e-mails, URLs,
   tokens and paths removed, UUIDs included), the message of the first test
   with e-mails, URLs and tokens removed (never for E2E: see below), with scope, red streak, behaviours, each test's last 7 nights and

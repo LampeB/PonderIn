@@ -16,7 +16,7 @@
   // A saved layout, kept only where it still makes sense: known block types (or empty spaces), each block
   // once, unique ids, a known width, a number for the row. An empty board stays empty; a saved layout with
   // nothing usable left gives the default layout.
-  function load(saved, defaults, known) {
+  function load(saved, defaults, known, options) {
     if (Array.isArray(saved) && !saved.length) return [];  // the reader removed every block
     var list = Array.isArray(saved) ? saved : defaults, types = {}, ids = {};
     list = list.filter(function (b) {
@@ -33,7 +33,8 @@
         id: id, type: b.type, width: own(SPAN, b.width) ? b.width : "full",
         row: typeof b.row === "number" && isFinite(b.row) ? b.row : i,
         col: typeof b.col === "number" && isFinite(b.col) ? Math.max(0, Math.min(5, Math.floor(b.col))) : undefined,
-        title: typeof b.title === "string" ? b.title.slice(0, 80) : ""
+        title: typeof b.title === "string" ? b.title.slice(0, 80) : "",
+        opts: cleanOpts(b.type, b.opts, options)
       };
     }));
   }
@@ -128,6 +129,39 @@
     return normalize(layout);
   }
 
+  // a block's saved settings, kept only where the block has that setting and the value is one of its values
+  function cleanOpts(type, opts, options) {
+    var spec = options && own(options, type) ? options[type] : {}, out = {};
+    if (!opts || typeof opts !== "object") return out;
+    Object.keys(spec).forEach(function (name) {
+      var value = own(opts, name) ? opts[name] : undefined;
+      if (spec[name].values.some(function (v) { return v[0] === value; })) out[name] = value;
+    });
+    return out;
+  }
+  // which of a block's marked elements its settings hide. Each entry: { show: {name: value},
+  // atleast: {name: number}, items: [names] }, as read from data-show-*, data-atleast-* and data-item-*,
+  // in page order. `show` and `atleast` hide what does not match; then each `limit` keeps the first n of its
+  // items still shown. Returns one boolean per entry (true: hidden), and per limit whether nothing is left.
+  function decide(entries, spec, opts) {
+    function value(name) { return own(opts || {}, name) ? opts[name] : spec[name].default; }
+    var hidden = entries.map(function (e) {
+      return Object.keys(e.show || {}).some(function (n) { return own(spec, n) && e.show[n] !== value(n); })
+        || Object.keys(e.atleast || {}).some(function (n) { return own(spec, n) && e.atleast[n] < Number(value(n)); });
+    });
+    var empty = {};
+    Object.keys(spec).forEach(function (name) {
+      if (spec[name].kind !== "limit") return;
+      var cap = value(name) === "all" ? Infinity : Number(value(name)), kept = 0;
+      entries.forEach(function (e, i) {
+        if ((e.items || []).indexOf(name) < 0) return;
+        if (!hidden[i] && kept >= cap) hidden[i] = true;
+        if (!hidden[i]) kept++;
+      });
+      empty[name] = kept === 0;
+    });
+    return { hidden: hidden, empty: empty };
+  }
   function at(layout, id) { return layout.findIndex(function (b) { return b.id === id; }); }
   // a block one column left or right; the others of its row keep the columns they stand at
   function nudge(layout, id, step) {
@@ -169,7 +203,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, cleanOpts: cleanOpts, decide: decide, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -197,6 +231,8 @@
   if (!board || !source) return;
   var LAYOUT_KEY = "ponderin-tests:layout";
   var DEFAULT = JSON.parse(source.textContent);
+  var optionsSource = document.getElementById("board-options");
+  var OPTIONS = optionsSource ? JSON.parse(optionsSource.textContent) : {};
   var statics = Object.create(null), names = Object.create(null);
   board.querySelectorAll("[data-block]").forEach(function (el) {
     statics[el.dataset.block] = el;
@@ -207,7 +243,7 @@
   var editing = false;
   var SEEN_KEY = "ponderin-tests:seen";
   var saved = read(LAYOUT_KEY);
-  var layout = load(saved, DEFAULT, statics);
+  var layout = load(saved, DEFAULT, statics, OPTIONS);
   var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
     DEFAULT.filter(function (d) { return own(statics, d.type); }), statics);
   layout = visit.layout;
@@ -294,12 +330,58 @@
       if (el.tagName === "BUTTON") el.title = label;
     });
   }
+  // a block's settings, applied to its card: the variants and list items they keep, the note when none is left
+  function apply(card, b) {
+    var spec = own(OPTIONS, b.type) ? OPTIONS[b.type] : null;
+    if (!spec) return;
+    var marked = [], entries = [];
+    card.querySelectorAll("*").forEach(function (el) {
+      var e = { show: {}, atleast: {}, items: [] }, any = false;
+      Array.prototype.forEach.call(el.attributes, function (a) {
+        var m = /^data-(show|atleast|item)-([a-z]+)$/.exec(a.name);
+        if (!m) return;
+        any = true;
+        if (m[1] === "show") e.show[m[2]] = a.value;
+        else if (m[1] === "atleast") e.atleast[m[2]] = Number(a.value);
+        else e.items.push(m[2]);
+      });
+      if (any) { marked.push(el); entries.push(e); }
+    });
+    var result = decide(entries, spec, b.opts);
+    marked.forEach(function (el, i) { el.hidden = result.hidden[i]; });
+    card.querySelectorAll("[data-none]").forEach(function (el) { el.hidden = !result.empty[el.dataset.none]; });
+  }
+  function optionsBar(b) {
+    var spec = own(OPTIONS, b.type) ? OPTIONS[b.type] : null;
+    if (!spec) return null;
+    var row = document.createElement("div");
+    row.className = "bopts";
+    Object.keys(spec).forEach(function (name) {
+      var label = document.createElement("label"), select = document.createElement("select");
+      label.textContent = spec[name].label + " ";
+      select.setAttribute("data-opt", name);
+      spec[name].values.forEach(function (v) {
+        var o = document.createElement("option");
+        o.value = v[0];
+        o.textContent = v[1];
+        select.appendChild(o);
+      });
+      select.value = own(b.opts || {}, name) ? b.opts[name] : spec[name].default;
+      label.appendChild(select);
+      row.appendChild(label);
+    });
+    return row;
+  }
   function blockEl(b, start, room) {
     var wrap = document.createElement("div");
     wrap.className = "slot w-" + b.width + (b.type === "spacer" ? " spacer" : "");
     wrap.dataset.id = b.id;
     if (b.width !== "full") wrap.style.setProperty("--c", start + 1);
-    if (editing) wrap.appendChild(editBar(b, room));
+    if (editing) {
+      wrap.appendChild(editBar(b, room));
+      var opts = b.type === "spacer" ? null : optionsBar(b);
+      if (opts) wrap.appendChild(opts);
+    }
     if (b.type === "spacer") {
       var hole = document.createElement("div");
       hole.className = editing ? "spacer-edit" : "spacer-gap";
@@ -309,6 +391,7 @@
       var card = statics[b.type].cloneNode(true);
       var h = card.querySelector("h2");
       if (h && b.title) h.textContent = b.title;
+      apply(card, b);
       wrap.appendChild(card);
     }
     return wrap;
@@ -397,10 +480,11 @@
     } else if (t.dataset.add) {
       var kind = t.dataset.add;
       if (kind !== "spacer" && !own(statics, kind)) return;
-      var added = { id: uid(), type: kind, width: kind === "spacer" ? "third" : "full", title: "", row: rows(layout).length };
+      var added = { id: uid(), type: kind, width: kind === "spacer" ? "third" : "full", title: "", opts: {},
+        row: rows(layout).length };
       layout.push(added);
       key = { id: added.id, sel: "[data-title]" };
-    } else if (t.hasAttribute("data-reset")) layout = load(null, DEFAULT, statics);
+    } else if (t.hasAttribute("data-reset")) layout = load(null, DEFAULT, statics, OPTIONS);
     else return;
     save();
     render(key || { id: null, sel: null });
@@ -409,6 +493,17 @@
   // a new title changes the block in place: rebuilding the board here would lose the reader's place
   board.addEventListener("change", function (e) {
     var t = e.target, slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1;
+    if (i >= 0 && t.hasAttribute("data-opt")) {
+      // a setting changes the card in place, like a title: the reader stays on the menu
+      var opts = {};
+      Object.keys(layout[i].opts || {}).forEach(function (k) { opts[k] = layout[i].opts[k]; });
+      opts[t.getAttribute("data-opt")] = t.value;
+      layout[i].opts = cleanOpts(layout[i].type, opts, OPTIONS);
+      save();
+      var card = slot.querySelector("[data-block]");
+      if (card) apply(card, layout[i]);
+      return;
+    }
     if (i < 0 || !t.hasAttribute("data-title")) return;
     var b = layout[i];
     b.title = t.value.trim().slice(0, 80);

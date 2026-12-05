@@ -203,7 +203,8 @@ lot A livré, la vue d'ensemble est un tableau de blocs à personnaliser (ajout,
 retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
 dans le navigateur. Lot B livré : bloc « Couverture par fonctionnalité et
 niveau » (une colonne par niveau de la pyramide, « par comportement »). Lot C
-(widgets réglables) à venir.
+livré : réglages par bloc (seuils, période, lignes par fonctionnalité ou par
+risque, nombre affiché) et bloc « Erreurs les plus fréquentes ».
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
