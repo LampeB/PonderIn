@@ -58,6 +58,14 @@ y compris les anciens tests. Aucun compte personnel ne doit être inscrit.
    migrations 024 à 029 manquantes,
    sans rejouer les migrations précédentes.
 
+   Les migrations doivent être appliquées avec des fins de ligne LF. Les
+   contrôles de préparation comparent mot pour mot le texte des règles sur
+   plusieurs lignes : un script collé en CRLF (copie Windows) s'applique sans
+   erreur mais laisse `e2e_patrol_contract()` à NULL. `.gitattributes` force
+   LF pour les `.sql` et le générateur écrit toujours en LF. Constaté le
+   5 décembre 2026 sur le projet de test, corrigé en recréant les fonctions
+   sans `\r`.
+
    Les chemins historiques 012/015 vérifiés sont ceux de `90a8298`. Une version
    antérieure de 012 sans les politiques SELECT restrictives reste refusée
    dès 013 : diagnostiquer ce schéma avant de poursuivre, sans contourner le
