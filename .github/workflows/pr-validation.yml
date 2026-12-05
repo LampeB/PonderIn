@@ -64,6 +64,18 @@ jobs:
             test/helpers/check_release_stt_diagnostics.dart -o "$RUNNER_TEMP/stt-release-gate"
           "$RUNNER_TEMP/stt-release-gate"
 
+      - name: Test that test tools stay out of production builds
+        run: |
+          probe=test/helpers/check_release_test_tools.dart
+          dart compile exe "$probe" -o "$RUNNER_TEMP/tt-prod"
+          "$RUNNER_TEMP/tt-prod"
+          dart compile exe -DTEST_TOOLS=true -DSUPABASE_URL=https://example-ref.supabase.co \
+            "$probe" -o "$RUNNER_TEMP/tt-other-server"
+          "$RUNNER_TEMP/tt-other-server"
+          dart compile exe -DTEST_TOOLS=true -DSUPABASE_URL=https://ponderin-staging.acme.workers.dev \
+            -DEXPECT_TEST_TOOLS=true "$probe" -o "$RUNNER_TEMP/tt-recette"
+          "$RUNNER_TEMP/tt-recette"
+
       - name: Enforce coverage floor
         run: pwsh -NoProfile -File tool/check-coverage.ps1
 

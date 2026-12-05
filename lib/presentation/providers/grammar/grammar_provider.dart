@@ -1,10 +1,11 @@
 import 'dart:async' show StreamController, unawaited;
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kDebugMode, mapEquals;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/test_tools.dart';
 import '../../../core/grammar/grammar_drill_generator.dart';
 import '../../../core/grammar/grammar_language_module.dart';
 import '../../../core/grammar/latin/latin_grammar_modules.dart';
@@ -361,7 +362,10 @@ final ruleStatusesProvider = FutureProvider.autoDispose
       ref.onDispose(() => disposed = true);
       final rules = await ref.watch(grammarRulesProvider(targetLang).future);
       if (disposed || rules.isEmpty) return const [];
-      final devUnlock = kDebugMode && ref.watch(devGrammarUnlockProvider);
+      final devUnlock =
+          testToolsCompiled &&
+          testToolsEnabled &&
+          ref.watch(devGrammarUnlockProvider);
       final (prerequisites, progress, module, words) = await (
         ref.watch(grammarPrerequisitesProvider(targetLang).future),
         ref.watch(grammarProgressProvider.future),
