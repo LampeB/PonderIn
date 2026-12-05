@@ -137,8 +137,7 @@ The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
 only). The loop is a rule kept by the session that prepares the PR, not a
 GitHub check: some small PRs, and some updates from `main` after the last
-pass, were merged without a recorded pass. Restoring a GitHub status for it
-is under discussion. The profiles live in
+pass, were merged without a recorded pass. The profiles live in
 [`.codex/agents/`](.codex/agents/), and every process change is a dated
 decision in [`docs/decisions/`](docs/decisions/README.md).
 
