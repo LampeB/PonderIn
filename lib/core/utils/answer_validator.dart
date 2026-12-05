@@ -118,7 +118,13 @@ abstract final class AnswerValidator {
     // A negation reverses the meaning: "pas beau" spoken for « beau », or
     // 안 좋아요 for 좋아요, must not pass on similarity or on the per-word
     // pass, unless the expected answer is itself negative.
-    if (_addsNegation(normalizedUser, acceptedAnswers, french: french)) {
+    acceptedAnswers = _matchableAnswers(
+      normalizedUser,
+      acceptedAnswers,
+      french: french,
+      langCode: langCode,
+    );
+    if (acceptedAnswers.isEmpty) {
       sttLog('[VAL] → negation not in any accepted answer → incorrect');
       return const ValidationResult(
         isCorrect: false,
@@ -253,9 +259,10 @@ abstract final class AnswerValidator {
   /// ("안녕히가세요", "peut etre", "aujourdhui") but never added
   /// ("잘 못했어요" is not "잘못했어요"). A noun may take a leading article
   /// ("le chat", "l'eau", "leau", "the cat") and an English verb may drop or
-  /// add its infinitive marker ("buy", "to watch"). [category] is the
-  /// concept's category ('nom', 'verbe'…); null (a learner's own word) allows
-  /// articles but not the infinitive marker. No similarity, phonetics, word
+  /// add its infinitive marker ("buy", "to watch"), as may a "to be …"
+  /// phrase of any category. [category] is the concept's category ('nom',
+  /// 'verbe'…); null (a learner's own word) allows articles but not the
+  /// infinitive marker, except before "be". No similarity, phonetics, word
   /// splitting or particle stripping: those accepted "pas beau" for "beau",
   /// "impossible" for "possible" and "사과나무" for "사과". Speech keeps its
   /// own tolerances.
@@ -327,11 +334,16 @@ abstract final class AnswerValidator {
   static bool _takesArticle(String? category) =>
       category == null || category == 'nom' || category == 'lieu';
 
-  static bool _isEnglishVerb(String? langCode, String? category) =>
-      langCode == 'en' && category == 'verbe';
+  /// English verbs drop their "to"; so do "to be …" phrases filed under
+  /// another category ("to be hungry" is an adjective in the registry).
+  static bool _dropsTo(String? langCode, String? category, String typed) =>
+      langCode == 'en' &&
+      typed.startsWith('to ') &&
+      (category == 'verbe' || typed.startsWith('to be '));
 
   /// The normalised forms a typed answer is compared in: as typed, without a
-  /// leading article (nouns), and without "to" (English verbs).
+  /// leading article (nouns), and without "to" (English verbs and "to be …"
+  /// phrases).
   static Set<String> typedInputs(
     String text,
     String? langCode,
@@ -343,8 +355,7 @@ abstract final class AnswerValidator {
       if (_takesArticle(category))
         for (final bare in _withoutArticle(text, langCode, glued: true))
           typedText(bare),
-      if (_isEnglishVerb(langCode, category) && typed.startsWith('to '))
-        typed.substring(3),
+      if (_dropsTo(langCode, category, typed)) typed.substring(3),
     }..remove('');
   }
 
@@ -352,8 +363,8 @@ abstract final class AnswerValidator {
   /// string, its annotation-free form ("café (boisson)" → "café"), each side
   /// of a slash ("riz / repas"), both readings of an attached optional ending
   /// ("enchanté(e)" → "enchanté", "enchantée"), each without a leading
-  /// article for nouns ("l'eau" → "eau"), and for English verbs without
-  /// "to" ("to buy" → "buy").
+  /// article for nouns ("l'eau" → "eau"), and for English verbs and "to be …"
+  /// phrases without "to" ("to buy" → "buy", "to be hungry" → "be hungry").
   static Set<String> typedForms(
     String answer,
     String? langCode, [
@@ -376,7 +387,7 @@ abstract final class AnswerValidator {
         if (_takesArticle(category)) {
           forms.addAll(_withoutArticle(f, langCode).map(typedText));
         }
-        if (_isEnglishVerb(langCode, category) && typed.startsWith('to ')) {
+        if (_dropsTo(langCode, category, typed)) {
           forms.add(typed.substring(3));
         }
       }
@@ -541,12 +552,22 @@ abstract final class AnswerValidator {
 
   /// Negation words of the V1 languages, after [_normalize]: French (the
   /// elided « n' » is stripped, « ne » and « pas » remain), English and
-  /// Korean (안/못 before the verb, 아니 as the word for no).
-  static const _negations = {
-    'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', //
-    'not', 'no', 'never', 'dont', "don't", 'doesnt', "doesn't", "isn't",
-    'isnt', "can't", 'cant', 'cannot', //
-    '안', '못', '아니', '아니요', '아뇨',
+  /// Korean (안/못 before the verb, 아니 as the word for no, 않 for the long
+  /// form -지 않다), and the other studiable languages (es, it, de). Each
+  /// language has its own list: « dont » is a French relative pronoun, not
+  /// "don't" without its apostrophe.
+  static const _negations = <String, Set<String>>{
+    'fr': {'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien'},
+    'en': {
+      'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
+      'cannot', 'dont', 'doesnt', 'didnt', 'isnt', 'arent', 'wasnt',
+      'werent', 'cant', 'couldnt', 'wont', 'wouldnt', 'shouldnt', 'havent',
+      'hasnt', 'hadnt', 'aint', 'mustnt',
+    },
+    'ko': {'안', '못', '아니', '아니요', '아뇨'},
+    'es': {'no', 'nunca', 'jamas', 'nada', 'nadie', 'ninguno', 'ninguna'},
+    'it': {'non', 'mai', 'niente', 'nulla', 'nessuno', 'nessuna'},
+    'de': {'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'nie'},
   };
 
   static Set<String> _words(String normalized) => normalized
@@ -554,18 +575,39 @@ abstract final class AnswerValidator {
       .where((w) => w.isNotEmpty)
       .toSet();
 
-  /// Whether the transcript carries a negation word that none of the
-  /// accepted answers has.
-  static bool _addsNegation(
+  static bool _isNegation(String word, String? langCode) {
+    bool inLanguage(String lang) => switch (lang) {
+      'en' => word.endsWith("n't") || _negations['en']!.contains(word),
+      // 않 only ever spells the long negation -지 않다, glued or not
+      // (« 좋지않아요 » from dictation).
+      'ko' => _negations['ko']!.contains(word) || word.contains('않'),
+      _ => _negations[lang]!.contains(word),
+    };
+    // A learner's own word, or a language without its own list: any known
+    // negation counts.
+    return _negations.containsKey(langCode)
+        ? inLanguage(langCode!)
+        : _negations.keys.any(inLanguage);
+  }
+
+  static bool _hasNegation(String normalized, String? langCode) =>
+      _words(normalized).any((w) => _isNegation(w, langCode));
+
+  /// Whether the transcript carries a negation that the accepted answers
+  /// do not have. Only the negative accepted answers can then be matched:
+  /// « pas mauvais » must not pass for « mauvais » because « pas bon » is
+  /// also accepted.
+  static List<String> _matchableAnswers(
     String normalizedUser,
     List<String> acceptedAnswers, {
     required bool french,
+    required String? langCode,
   }) {
-    final spoken = _words(normalizedUser).intersection(_negations);
-    if (spoken.isEmpty) return false;
-    return !acceptedAnswers.any(
-      (a) => _words(_normalize(a, french: french)).any(_negations.contains),
-    );
+    if (!_hasNegation(normalizedUser, langCode)) return acceptedAnswers;
+    return [
+      for (final a in acceptedAnswers)
+        if (_hasNegation(_normalize(a, french: french), langCode)) a,
+    ];
   }
 
   static String _normalize(String text, {required bool french}) {
@@ -574,15 +616,19 @@ abstract final class AnswerValidator {
     // scored "l'eau" vs "eau" at 0.67 and failed the card over and over
     // (field log 2026-07-19: the water card was unanswerable). Stripping the
     // elided prefix makes the word-split pass see the bare word.
-    final normalized = text.trim().toLowerCase().removeAccents();
+    // iOS dictation writes the typographic apostrophe: « don’t » must read
+    // as "don't" in every language.
+    final normalized = text.trim().toLowerCase().removeAccents().replaceAll(
+      '’',
+      "'",
+    );
     if (!french) return normalized;
-    final apostrophes = normalized.replaceAll('’', "'");
-    final bare = apostrophes.replaceAll(
+    final bare = normalized.replaceAll(
       RegExp(r"\b(?:l|d|j|m|n|s|t|c|qu)'"),
       '',
     );
     // An isolated elision can itself be a study entry. It carries its literal
     // identity; stripping it cannot make every other elision an exact answer.
-    return bare.trim().isEmpty ? apostrophes : bare;
+    return bare.trim().isEmpty ? normalized : bare;
   }
 }

@@ -120,12 +120,40 @@ void main() {
         ('ne mange jamais', 'manger', 'fr'),
         ('not happy', 'happy', 'en'),
         ("i don't eat", 'eat', 'en'),
+        ("i didn't eat", 'eat', 'en'),
+        ("i won't go", 'go', 'en'),
+        ('i wasnt happy', 'happy', 'en'),
+        ('i don’t eat', 'eat', 'en'),
+        ('nobody eats', 'eat', 'en'),
         ('안 좋아요', '좋아요', 'ko'),
+        ('좋지 않아요', '좋아요', 'ko'),
+        ('좋지않아요', '좋아요', 'ko'),
+        ('no bueno', 'bueno', 'es'),
+        ('non buono', 'buono', 'it'),
+        ('nicht gut', 'gut', 'de'),
+        ('pas beau', 'beau', 'pt'),
         ('못 가요', '가요', 'ko'),
       ]) {
         final r = validate(spoken, [answer], driving: true, langCode: lang);
         expect(r.isCorrect, isFalse, reason: spoken);
       }
+    });
+
+    test('« dont » is a French word, not a negation', () {
+      final r = validate('la maison dont je parle', ['maison'], driving: true);
+      expect(r.isCorrect, isTrue);
+    });
+
+    test('a negation only matches a negative accepted answer', () {
+      // « pas bon » is a declared variant of « mauvais (au goût) »: it must
+      // not open the door to « pas mauvais », its opposite.
+      final accepted = ['mauvais (au goût)', 'pas bon'];
+      expect(
+        validate('pas mauvais', accepted, driving: true).isCorrect,
+        isFalse,
+      );
+      expect(validate('pas bon', accepted, driving: true).isCorrect, isTrue);
+      expect(validate('mauvais', accepted, driving: true).isCorrect, isTrue);
     });
 
     test('a negative answer still matches its own negation', () {
@@ -475,6 +503,9 @@ void main() {
       expect(typed('a drink', 'to drink', 'en', 'verbe'), isFalse);
       expect(typed('school', 'to school', 'en'), isFalse);
       expect(typed('buy', 'to buy', 'en'), isFalse);
+      // "to be …" phrases are filed as adjectives but still drop their "to".
+      expect(typed('be hungry', 'to be hungry', 'en', 'adjectif'), isTrue);
+      expect(typed('hungry', 'to be hungry', 'en', 'adjectif'), isFalse);
       expect(typed('bas', 'là-bas', 'fr', 'lieu'), isFalse);
       expect(typed('ait', 'lait', 'fr', 'nom'), isFalse);
     });
