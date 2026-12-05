@@ -26,13 +26,6 @@ publiés. Le code de l'app n'est pas touché.
    variables (`OWN_VARS`) gardent un contraste de 4,5:1 pour le texte. Les
    tuiles quittent la disposition de départ (`RETIRED`) : une disposition
    enregistrée garde les siennes, un bloc « Chiffre » en remet. **Livré.**
-1 bis. **Anglais** — validé par Thomas le 5 décembre 2026 (choix « Lot à
-   part, juste après PR 95 ») : la page sert à postuler à des offres
-   internationales, donc tout son texte passe en anglais (en-tête, tuiles,
-   onglets, blocs, réglages, notes, nombres et dates à l'anglaise, script de
-   personnalisation). Les noms des fonctionnalités et des comportements
-   viennent du catalogue `docs/tests/behaviours.md` et restent tels quels.
-   Les lots suivants écrivent leur texte en anglais.
 2. **Tendance** — reprendre `trend.js` (survol, périodes, plage libre,
    empilement).
 3. **Tableau de blocs** — reprendre `board.js` avec les nuits en JSON dans la
@@ -42,3 +35,12 @@ publiés. Le code de l'app n'est pas touché.
    relance, « Analyser avec Claude » (sans publier les messages E2E), section
    Non exécutés.
 5. **Confort** — thèmes secrets et décorations saisonnières (`seasons.js`).
+
+**Lot « Anglais »**, entre les lots 1 et 2 — validé par Thomas le 5 décembre
+2026 (choix « Lot à part, juste après PR 95 ») : la page sert à postuler à des
+offres internationales, donc tout son texte passe en anglais (en-tête, tuiles,
+onglets, blocs, réglages, notes, nombres et dates à l'anglaise, script de
+personnalisation). Les noms des fonctionnalités et des comportements viennent
+du catalogue `docs/tests/behaviours.md` et restent en français, marqués
+`lang="fr"`. Un test vérifie qu'aucun mot français ne reste ailleurs. Les lots
+suivants écrivent leur texte en anglais. **Livré.**

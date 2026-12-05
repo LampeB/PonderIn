@@ -304,7 +304,7 @@ class Page(unittest.TestCase):
         table = page[page.index('<div data-show-rows="risk" data-show-cols="level" data-show-measure="behaviours" hidden>'):]
         table = table[:table.index('</table>')]
         rows = {head: re.findall(r'<span>(\d+ / \d+)</span>', cells)
-                for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
+                for head, cells in re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', table)}
         # E, M, F, then the unknown risk; columns Unit, Widget, Integration, Flow, E2E, Golden, All levels
         self.assertEqual(list(rows), ['High risk', 'Medium risk', 'Low risk', 'X risk', 'Total'])
         self.assertEqual(rows['High risk'], ['0 / 2', '0 / 2', '1 / 2', '0 / 2', '0 / 2', '0 / 2', '1 / 2'])
@@ -429,7 +429,7 @@ class Page(unittest.TestCase):
             table = page[page.index('<div data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours"'):]
             table = table[table.index('<tbody>'):table.index('</table>')]
             return {head: re.findall(r'<span>(\d+) / \d+</span>', cells)
-                    for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
+                    for head, cells in re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', table)}
         # columns: Unit, Widget, Integration, Flow, E2E, Golden, All levels
         features = matrix(tests)
         # UPG-03 counts in both levels its proofs reach; a failed test still covers it
@@ -461,7 +461,7 @@ class Page(unittest.TestCase):
             mark += f' data-show-measure="{measure}"' if measure else ''
             found = template[template.index(mark):]
             found = found[found.index('<tbody>'):found.index('</table>')]
-            return {head: re.findall(r'<td class="num[^"]*">(?:<span>)?([^<]*)<', cells)
+            return {re.sub(r'<[^>]+>', '', head): re.findall(r'<td class="num[^"]*">(?:<span>)?([^<]*)<', cells)
                     for head, cells in re.findall(r'<tr[^>]*><t[hd](?: scope="row")?>(.*?)</t[hd]>(.*?)</tr>', found)}
         # by feature: behaviours tested tonight, tests, failures, rate, total and average time
         by_feature = table('feature', 'measures')
@@ -660,21 +660,25 @@ class Page(unittest.TestCase):
         self.assertGreater(page.count('<circle'), 30)
 
     def test_the_page_is_in_english(self):
-        # every text and label of the page, but the catalogue's own words (feature and behaviour names)
+        # every text and label of the page; the catalogue's French names and texts are marked lang="fr"
         dash.main(['demo', '-o', str(self.dir / 'demo')])
         page = (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8')
-        catalogue = dash.CATALOGUE.read_text(encoding='utf-8')
+        self.assertIn('<html lang="en">', page)
+        self.assertIn('<title>PonderIn tests · ', page)
         body = re.sub(r'<(script|style)[^>]*>.*?</\1>', '', page[page.index('<body'):], flags=re.S)
+        self.assertIn('<span lang="fr">', body)
+        body = re.sub(r'<span lang="fr">[^<]*</span>', '', body)
         texts = [html.unescape(t).strip() for t in re.split(r'<[^>]+>', body)]
         texts += [html.unescape(a) for a in re.findall(r'(?:aria-label|title|placeholder|data-name)="([^"]*)"', body)]
         texts += re.findall(r'"label": "([^"]*)"', page)
-        french = re.compile(r'[éèêàçùôîâ]|\b(nuits?|niveaux?|risque|comportements?|aucun|inconnu|sans|échecs?|'
-                            r'passés|ignorés|tous|toutes)\b', re.I)
-        left = sorted({t for t in texts if t and t not in catalogue and french.search(t)})
-        self.assertEqual(left, [])
-        for head in ('<th>Behaviour</th><th>Risk</th>', '<thead><tr><th>Night</th>'):
-            self.assertIn(head, page)
-        self.assertIn('<script', page)   # the script's own words: tool/test_dashboard_board.js
+        french = re.compile(r'[éèêàçùôîâ]|\b(nuits?|niveaux?|risque|comportements?|aucun|inconnu|sans|échecs?|passés|'
+                            r'ignorés|tous|toutes|statut|taux|tableau|graphique|liste|chiffres?|mesures?|pyramide|'
+                            r'lancement|rangée|colonnes?|largeur|lignes|filtre|personnaliser|ajouter|retirer|pleine|'
+                            r'glisser|affichage|thème|système|clair|sombre)\b', re.I)
+        self.assertEqual(sorted({t for t in texts if t and french.search(t)}), [])
+        # every catalogue text shown is marked
+        for row in dash.read_catalogue(dash.CATALOGUE)[:20]:
+            self.assertNotIn(f'<td>{html.escape(row["text"], quote=True)}</td>', page)
         script = dash.BOARD_JS.read_text(encoding='utf-8')
         strings = re.findall(r'"([^"\\]*)"', re.sub(r'//[^\n]*', '', script))
         self.assertEqual([t for t in strings if french.search(t)], [])

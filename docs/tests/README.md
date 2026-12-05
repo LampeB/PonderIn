@@ -132,7 +132,7 @@ one static HTML page, readable without JavaScript (tabs are CSS, charts are
 inline SVG with a tooltip per night), light or dark with the system by
 default, with a theme picker when JavaScript runs. The page is in English, for an
 international audience; the catalogue's feature and behaviour names stay as
-[behaviours.md](behaviours.md) writes them. Its
+[behaviours.md](behaviours.md) writes them, marked `lang="fr"`. Its
 tests are `tool/test_test_dashboard.py`. It takes the look of the dashboard
 Thomas provided ([example plan](../plans/2026-12-05-dashboard-example-look.md)):
 its stylesheets verbatim (`tool/test_dashboard_example.css`,

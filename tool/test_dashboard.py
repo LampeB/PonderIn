@@ -52,6 +52,7 @@ LEVEL_NAMES = {
 NOT_MEASURED = ('Not measured yet: the database (B3), local Supabase (B4) and the iOS E2E '
                 '(see docs/tests/README.md). Golden and contract (B5): planned levels, no test yet.')
 PLATFORM_NAMES = {'host': 'host', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
+NO_FEATURE = 'No feature'   # the feature of a behaviour above every `## n.` heading
 STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
 # behaviours.md, "Lire une ligne": the first symbol of the status column.
 STATUSES = {
@@ -295,7 +296,7 @@ def pass_rate(passed: int, failed: int) -> float | None:
 
 def read_catalogue(path: Path) -> list[dict]:
     """Every behaviour row, with its feature (the `## n. Title` above it)."""
-    feature = 'No feature'
+    feature = NO_FEATURE
     rows: list[dict] = []
     for line in path.read_text(encoding='utf-8').splitlines():
         heading = re.match(r'^##\s+\d+\.\s+(.*)$', line)
@@ -516,6 +517,11 @@ def anchor(key: str) -> str:
 
 def esc(value) -> str:
     return html.escape(str(value), quote=True)
+
+
+def catalogue_text(text: str) -> str:
+    """A name or text of the behaviour catalogue, which is in French on an English page (WCAG 3.1.2)."""
+    return esc(text) if text == NO_FEATURE else f'<span lang="fr">{esc(text)}</span>'
 
 
 def svg_line(points: list[tuple[str, float | None]], width: int, height: int,
@@ -964,7 +970,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         if dim == 'platform':   # in the order of the columns by platform
             return [(k, esc(platform_label(k))) for k in platform_order(platforms, False)]
         if dim == 'feature':
-            out = [(f['name'], esc(f['name'])) for f in cover['features']]
+            out = [(f['name'], catalogue_text(f['name'])) for f in cover['features']]
         else:
             risks = sorted(dict.fromkeys(r['risk'] for r in rows), key=lambda k: RISK_ORDER.get(k, len(RISK_ORDER)))
             out = [(k, esc(f'{RISKS[k].capitalize() if k in RISKS else k} risk')) for k in risks]
@@ -1020,7 +1026,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     def dimension_table(r: str, c: str, m: str) -> str:
         """Rows × levels or platforms, each cell measure `m`, a column for all of them and a total row."""
         if c == 'level':
-            # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Intégration = Données); else every level,
+            # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Integration = Data); else every level,
             # named as in the rows and the Pyramid
             columns = (list(MATRIX_LEVELS) if m == 'behaviours'
                        else [(k, LEVEL_NAMES.get(k, k)) for k in test_report.LEVELS])
@@ -1137,7 +1143,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     for feature in cover['features']:
         high = ', '.join(feature['high_untested'])
         fail = ', '.join(feature['failing'])
-        w(f'<tr><td>{esc(feature["name"])}</td><td class="num">{feature["total"]}</td>'
+        w(f'<tr><td>{catalogue_text(feature["name"])}</td><td class="num">{feature["total"]}</td>'
           f'<td class="num">{feature["tested"]}</td><td class="num">{feature["verified"]}</td>'
           f'<td class="num">{esc(show_percent(percent(feature["verified"], feature["total"])))}</td>'
           f'<td>{flag("⛔", high)}</td><td>{flag("✖", fail)}</td></tr>')
@@ -1243,7 +1249,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         ids = sorted({i for t in members for i in behaviours_of.get(t['key'], [])})
         w(f'<details class="failure"><summary><span class="count">×{len(members)}</span> '
           f'<span class="sig">{esc(sig)}</span><span class="muted"> · {esc(", ".join(scope))}'
-          f' · red for {since} night(s)' + (f' · behaviours {esc(", ".join(ids))}' if ids else '')
+          f' · red for {since} night{"s" if since != 1 else ""}' + (f' · behaviours {esc(", ".join(ids))}' if ids else '')
           + '</span></summary>')
         shown = shown_message(members[0])
         if shown:
@@ -1272,7 +1278,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('<div class="tabpanel" id="panel-behaviours"><p class="muted small">Every behaviour of the catalogue, '
       'its risk, its status, and tonight’s result of the tests its proofs cite.</p>')
     for feature in cover['features']:
-        w(f'<details><summary><strong>{esc(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} verified'
+        w(f'<details><summary><strong>{catalogue_text(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} verified'
           + (f' · <span class="bad-text">{len(feature["high_untested"])} high risk, no test</span>' if feature['high_untested'] else '')
           + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Behaviour</th><th>Risk</th>'
           '<th>Status</th><th>Linked tests tonight</th></tr></thead><tbody>')
@@ -1288,7 +1294,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             risky = row['risk'] == 'E' and row['status'] == '❌'
             row_class = ' class="risk"' if risky else ''
             w(f'<tr{row_class}><td><code>{esc(row["id"])}</code></td>'
-              f'<td>{esc(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
+              f'<td>{catalogue_text(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
               f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "unknown"))}</td><td>{tonight}</td></tr>')
         w('</tbody></table></div></details>')
     w('</div>')
