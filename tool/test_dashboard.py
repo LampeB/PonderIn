@@ -22,6 +22,7 @@ import datetime
 import hashlib
 import html
 import json
+import os
 import random
 import re
 import shlex
@@ -250,10 +251,20 @@ def signature(message: str) -> str:
     return text[:200]
 
 
+def base_name(test: dict) -> str:
+    """The test name without the ` #n` that test_report.unique_keys may add."""
+    return re.sub(r' #\d+$', '', test['name'])
+
+
+def is_broken(test: dict) -> bool:
+    """A synthetic entry for a runner that failed or wrote no result."""
+    return base_name(test) in (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
+
+
 def rerun(test: dict) -> str:
     """A shell command to rerun one test (the whole suite for a broken run)."""
-    name = re.sub(r' #\d+$', '', test['name'])     # test_report.unique_keys suffix
-    whole = name in (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
+    name = base_name(test)
+    whole = is_broken(test)
     file = test['file']
     if test['platform'] == 'host':
         return f'flutter test {shlex.quote(file)}' + ('' if whole else f' --plain-name {shlex.quote(name)}')
@@ -263,7 +274,9 @@ def rerun(test: dict) -> str:
                 + (f' {shlex.quote(local)}' if local else '')
                 + ('' if whole else f' --filter {shlex.quote(name)}'))
     if test['level'] == 'e2e':
-        return f'patrol test --target {shlex.quote(file)}'
+        # As docs/tests/README.md runs a suite locally: test accounts and a device.
+        return (f'patrol test --target {shlex.quote(file)} '
+                '--dart-define-from-file=test.accounts.env.json -d <device-id>')
     return file
 
 
@@ -358,9 +371,13 @@ def night_rate(night: dict) -> float | None:
     return pass_rate(passed, failed)
 
 
+def is_ci_url(url) -> bool:
+    return isinstance(url, str) and url.startswith('https://github.com/')
+
+
 def ci_link(url, text: str) -> str:
     """A link to a CI run, only toward GitHub: anything else stays plain text."""
-    if isinstance(url, str) and url.startswith('https://github.com/'):
+    if is_ci_url(url):
         return f'<a href="{esc(url)}">{esc(text)}</a>'
     return ''
 
@@ -393,7 +410,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         arrow = '▲' if diff > 0 else '▼' if diff < 0 else '='
         delta = f'{arrow} {abs(diff):.1f} pt vs nuit d’avant'.replace('.', ',')
     failing = [t for t in tests if t['status'] == 'failed']
-    new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] == 'P']
+    # New: not failed the night before (passed, skipped, absent or never seen).
+    new_failures = [t for t in failing if chars.get(t['key'], 'F')[1:2] != 'F']
     recovered = [t for t in tests if t['status'] == 'passed' and chars.get(t['key'], '')[1:2] == 'F']
     chronic = [t for t in failing if streak(chars.get(t['key'], 'F')) >= CHRONIC_NIGHTS]
     flaky = sorted(((flips(chars.get(t['key'], '')), t) for t in tests
@@ -410,11 +428,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     commit = report.get('commit', '')[:7]
     w('<header><p class="eyebrow">Tableau de bord des tests</p><h1>PonderIn</h1>'
       f'<p class="muted">Nuit du {esc(long_date(night))}'
-      + (f' · {ci_link(run, "lancement CI")}' if ci_link(run, "") else '')
+      + (f' · {ci_link(run, "lancement CI")}' if is_ci_url(run) else '')
       + (f' · commit <code>{esc(commit)}</code>' if commit else '')
       + f' · rapport du {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p></header>')
-    broken = (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
-    missing = [t for t in tests if t['name'].split(' #')[0] in broken]
+    missing = [t for t in tests if is_broken(t)]
     if missing:
         w(f'<p class="banner">⚠ {len(missing)} lancement(s) cassé(s) ou incomplet(s) cette nuit : '
           'les chiffres de ces niveaux sont partiels. Voir l’onglet Échecs.</p>')
@@ -719,7 +736,7 @@ def main(argv: list[str]) -> int:
     if report.get('schema') != test_report.SCHEMA:
         raise SystemExit(f'{args.report}: unknown report schema {report.get("schema")!r}')
     night = args.night or (report.get('generated_at') or datetime.date.today().isoformat())[:10]
-    datetime.date.fromisoformat(night)
+    night = datetime.date.fromisoformat(night).isoformat()   # one spelling, so nights sort as text
     rows = read_catalogue(args.catalogue)
     links = link_behaviours(rows, report['tests'])
     cover = coverage(rows, links, {t['key']: t['status'] for t in report['tests']})
@@ -733,7 +750,10 @@ def main(argv: list[str]) -> int:
     history = add_night(history, report, night, cover)
     if args.history:
         args.history.parent.mkdir(parents=True, exist_ok=True)
-        args.history.write_text(json.dumps(history, ensure_ascii=False), encoding='utf-8')
+        # Written aside then swapped in: a cancelled job never leaves half a history.
+        partial = args.history.with_name(args.history.name + '.partial')
+        partial.write_text(json.dumps(history, ensure_ascii=False), encoding='utf-8')
+        os.replace(partial, args.history)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(build(report, history, rows, read_ceiling(args.check_script), night),
                            encoding='utf-8')

@@ -146,7 +146,8 @@ class Failures(unittest.TestCase):
         self.assertIn('deno test --config deno.json --frozen', dash.rerun(test('a', 'supabase/functions/_shared/x_test.ts',
                                                    level='server', platform='deno')))
         self.assertEqual(dash.rerun(test('a', 'patrol_test/q_test.dart', level='e2e', platform='android')),
-                         'patrol test --target patrol_test/q_test.dart')
+                         'patrol test --target patrol_test/q_test.dart '
+                         '--dart-define-from-file=test.accounts.env.json -d <device-id>')
 
     def test_one_rounding(self):
         self.assertEqual(dash.show_percent(dash.pass_rate(2, 1)), '66,7 %')
@@ -226,6 +227,16 @@ class Page(unittest.TestCase):
         for text in ('bascules', 'rouge depuis', '✖ nouveau', '✔ rétabli'):
             self.assertIn(text, page)
         self.assertGreater(page.count('<circle'), 30)
+
+    def test_a_first_seen_failure_is_new_and_nights_are_normalised(self):
+        history = self.dir / 'history.json'
+        self.page([test('a', 'test/unit/a_test.dart')], history, '20261204')
+        page = self.page([test('a', 'test/unit/a_test.dart'), test('b', 'test/unit/b_test.dart', 'failed')],
+                         history, '2026-12-05')
+        self.assertIn('1 nouveau(x)', page)
+        self.assertEqual([n['night'] for n in json.loads(history.read_text())['nights']],
+                         ['2026-12-05', '2026-12-04'])
+        self.assertFalse((self.dir / 'history.json.partial').exists())
 
     def test_an_older_night_is_refused(self):
         history = self.dir / 'history.json'

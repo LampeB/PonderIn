@@ -162,11 +162,14 @@ shows:
   in red, behaviours whose cited tests fail tonight, and the verified share
   night after night. A behaviour's tests are tonight's tests whose file and
   title its proofs cite;
-- since the night before (new failures, recovered), flaky tests with their
-  last 7 nights;
+- since the night before: new failures (tests that did not fail the night
+  before, first-seen tests included) and recovered tests; flaky tests with
+  their last 7 nights (the list adds tests with 2 flips, marked « peut-être
+  instable »);
 - **Failures**: grouped by message signature (numbers, ids, e-mails and paths
   removed, UUIDs included), with scope, red streak, behaviours, each test's last 7 nights and
-  a command to rerun it;
+  a command to rerun it (for E2E, the local command of
+  [Patrol](#e2e-tests--patrol-real-device) with its test accounts and a device);
 - **Behaviours**: every catalogue line with tonight's result of its tests;
 - **Archive**: one row per recorded night.
 
