@@ -417,6 +417,9 @@ résultats sont conservés dans les registres du
   Importants et commentaires) vérifié par le check `PR / Review report`. Thomas
   doit l'ajouter aux checks obligatoires de `main` une fois le workflow
   fusionné ; voir la [décision](docs/decisions/2026-12-05-review-table-gate.md).
+  GitHub bloquant `pull_request_target` sur les dépôts publics, le check tourne
+  sur `pull_request` avec le script de `main`
+  ([décision](docs/decisions/2026-12-05-review-table-pull-request.md)).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette

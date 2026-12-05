@@ -290,10 +290,12 @@ Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review
 script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
 vérifie à chaque ouverture, push et modification de la description. « Re-run »
 relit l'ancienne description : après avoir corrigé le tableau, modifier la
-description suffit à relancer le check. Il tourne avec le code de `main`
-(`pull_request_target`) : une PR ne peut pas modifier le script ni le workflow
-qui la jugent, mais elle pourrait ajouter un job du même nom, d'où la relecture
-de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
+description suffit à relancer le check, sauf si la PR est en conflit avec
+`main` : GitHub ne le lance alors pas. Il tourne sur `pull_request` ; le script
+et ses tests viennent de la tête de `main`, mais les étapes du workflow
+viennent de la PR ([décision](decisions/2026-12-05-review-table-pull-request.md)).
+Une PR peut donc modifier ce workflow ou ajouter un job du même nom, d'où la
+relecture de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
 jour et autorise la fusion ; il ne prouve pas que les agents ont tourné. Il
 ne remplace ni la CI, ni les conversations résolues.
 
@@ -435,5 +437,6 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Revue avant GitHub](decisions/2026-12-01-review-before-github.md)
 - [Tableau de revue vérifié par la CI](decisions/2026-12-05-review-table-gate.md)
+- [Check du tableau de revue sur `pull_request`](decisions/2026-12-05-review-table-pull-request.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)
