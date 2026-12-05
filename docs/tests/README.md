@@ -64,6 +64,66 @@ repository. The stack needs the network at start: Docker images, and the Node
 type definitions that the Edge runtime fetches from npm for bundles that
 import `node:` modules.
 
+## Test report
+
+Every CI job that runs the app, Edge function or Android E2E tests also
+writes a JSON report with the number of tests, their result and their time,
+per level. It is the input of the test dashboard
+([plan](../plans/2026-12-04-test-dashboard.md); the page and its publication
+are not delivered yet).
+[`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
+its tests are `tool/test_test_report.py`.
+
+| Level | Platform | Source | Workflow, artifact |
+|---|---|---|---|
+| `unit` (`test/unit/`, `test/seed/`, root), `widget`, `data` (`test/integration/`), `flow`; `golden` (`test/golden/`) once that planned layer has tests | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
+| `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
+| `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
+
+The `e2e` reports come from today's Patrol suites, which depend on Supabase
+accounts, are paused, and only run on `main` when `PATROL_E2E_ACTIVATION` is
+set. Thomas decided on 5 December that the dashboard counts them as the
+app's E2E layer (see the [dashboard plan](../plans/2026-12-04-test-dashboard.md)).
+The root
+`test/widget_test.dart`, a placeholder, counts under `unit`, as does any
+file outside the pyramid's folders. The coverage step runs even when the
+bundle check before it fails, so a failed Deno test keeps its own entry.
+
+Not measured yet: the database (B3) and local Supabase (B4) scripts, which
+have no per-test output, iOS E2E, which has no CI run, and the Python tests
+of the repository tooling. The second Flutter
+run (STT diagnostics) repeats tests already counted and is left out.
+
+Report format (`schema` 1): the run (`run_url`, `workflow`, `commit` and
+`branch`, those of the PR head on a pull request, `generated_at`),
+`sources` (the sorted inputs: `flutter`, `server-deno`, `e2e-android`), `levels`
+(one line per level and platform, in the order of the app pyramid, then
+`server`: `tests`, `passed`, `failed`, `skipped`, `duration_ms`, the sum
+of the test times, and `average_ms`) and `tests` (`key`, `level`, `platform`,
+`file`, `name`, `status` among `passed`, `failed`, `skipped`, `duration_ms`,
+and `message`, cut to 2000 characters plus an ellipsis, for a failure only). The key
+`file|name|platform` never contains a run id, so a test can be followed from
+one run to the next. A file that does not compile counts as one failed test
+named `loading <file>`. A runner that wrote no readable result (Deno type
+error, a step before the tests failed, Patrol stopped before its JUnit, a
+file cut short, a Flutter run without its final `done` event) counts as one
+failed test named `no test results`; for Flutter it is counted at `unit`/`host`
+with the file `test/`, as a broken run rather than a failure of one layer. A
+Flutter test started but never finished is failed. A runner whose outcome,
+passed by the workflow with `--runner-outcome`, is anything but `success`
+(`failure`, or `cancelled` for a job stopped by its timeout or replaced by a
+newer push) while its results show no failed test (a Deno module that throws
+while loading is left out of its JUnit) adds one failed test named
+`runner failed`. So a broken run is never an empty or green level. Two
+tests with the same name in one file get `#2`, `#3` after their name, in run
+order, so that every key is unique. A manual E2E run of the umbrella target
+`patrol_test/quiz_all_test.dart` files its cases under that file, so their
+keys differ from the nightly per-suite runs. Deno steps (`t.step`) belong to their test, which carries
+the message of a failed step.
+`python3 tool/test_report.py merge <report>... -o <out>` joins reports and
+numbers repeated keys the same way; its `inputs` list keeps the `sources`,
+run and commit of each input, since they may come from different runs.
+
 ## Verify a change before opening a PR
 
 Pull-request validation (`.github/workflows/pr-validation.yml`, job
