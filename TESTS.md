@@ -1,3 +1,220 @@
-# Test suite
+# Ponderin — test strategy
 
-The test documentation moved to [`docs/tests/README.md`](docs/tests/README.md).
+> **En bref (FR) :** Ponderin est une app Flutter construite avec des agents IA,
+> sous un filet de tests strict. Deux pyramides de tests (app et backend), un
+> catalogue de comportements contrôlé en CI, un plancher de couverture à 90 %,
+> une règle de fusion fondée sur la relecture par quatre profils d'agents
+> indépendants (appliquée de façon inégale, voir §4) et un tableau de bord des
+> tests prévu chaque nuit. Ce fichier résume la démarche ; le détail
+> technique est dans [`docs/tests/`](docs/tests/README.md).
+
+This page is a summary for visitors. It sets no rule of its own: the
+[test documentation](docs/tests/README.md),
+[writing tests](docs/tests/writing-tests.md) and
+[PR validation](docs/pr-validation.md) are the reference if they differ.
+
+Ponderin is a side project in which most of the code is written by AI agents
+(Claude Code, Codex). The human role is to own the plan, the decisions and the
+quality bar. This page explains that quality bar: what is tested, how it is
+measured, how changes are meant to be reviewed (and how
+consistently that was done) and where the results are published.
+
+**Live test dashboard:** <https://lampeb.github.io/PonderIn/tests/>
+(scheduled every night from `main`; first publication on 5 December 2026).
+
+## At a glance
+
+Test counts from the first dashboard run, 5 December 2026 (commit `a823375`),
+catalogue figures from
+`main` on the same day. The dashboard shows the last published night, so it
+can lag `main` by a day.
+
+| | |
+|---|---|
+| Flutter and Deno tests per run | ~1,900: 806 unit, 477 widget, 438 data, 52 flow (Flutter, host), 108 server (Deno) |
+| Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
+| App line coverage | CI fails below **90 %** (generated code excluded) |
+| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
+| PR review | merge rule: 4 independent AI reviewer profiles, read-only, each clean on the same commit (on both engines when Codex runs) |
+
+## 1. Two test pyramids
+
+The rule is to prove a behaviour at the **lowest layer that can prove it**:
+most behaviour is provable far below a device or a running server.
+
+**App (Flutter)**
+
+| Layer | Folder | Runs | Target |
+|---|---|---|---|
+| Unit | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core`, 90 % of `lib/services` |
+| Widget | `test/widget/` | every PR | 90 % of `lib/presentation` |
+| Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
+| Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
+| Device E2E (Patrol, Android) | `patrol_test/` | on demand; nightly runs gated (see §6) | every critical journey |
+| Golden | `test/golden/` | planned | every V1 journey screen |
+
+**Backend (Supabase)**
+
+| Layer | Folder | Runs | Target |
+|---|---|---|---|
+| Server unit | `supabase/functions/_shared/*_test.ts` | every PR | 90 % of `_shared/` |
+| Edge functions | `supabase/functions/_shared/*_test.ts` | every PR | 7/7 functions, 90 % of their own code |
+| Database | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of PL/pgSQL statements |
+| Local Supabase stack | `supabase/tests/local_stack.py` | backend PRs and nightly | every account journey, bucket and Edge function |
+| Contract | to create | planned | every remote data source method |
+
+Coverage rules: no target below 90 %, and top layers are measured as lists (a
+journey either has its test or not). On the app side, the per-folder figures
+are targets; CI enforces one floor, 90 % of all app lines, since the
+[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)
+dropped per-folder app floors; the behaviour catalogue below is the main
+measure of the app. On the backend side, CI enforces the server-unit,
+Edge-function and PL/pgSQL floors, 95 % per critical backend file, and the
+lists already complete: 7/7 Edge functions, the access matrix, the replay of
+every migration and a test for every called SQL function. Details of what is
+enforced and what is still a target are in writing-tests §1.1.
+Details: [writing tests §1](docs/tests/writing-tests.md#1-the-test-pyramids).
+
+## 2. Tests measured by behaviour
+
+Line coverage says what code ran, not what the user can rely on. So the main
+measure for V1 is a [catalogue of behaviours](docs/tests/behaviours.md): one
+row per action and observable result ("given … when … then …"), with its risk
+(high, medium, low), its status (verified, partial, known defect, untested,
+device only, not delivered) and references to the tests that prove it.
+
+`tool/check-behaviours.ps1` checks the catalogue on every PR:
+
+- each cited test must exist and be active (not skipped);
+- a verified row needs a proof, an untested row must not claim one;
+- the number of **high-risk** behaviours marked untested (❌) has a ceiling.
+  Each new proof lowers it; it may rise by one only for a row noted "ajouté :"
+  (added: newly found) or "rétrogradé :" (downgraded: a proof that proved
+  nothing), visible in
+  review. It reached **0** on 5 December 2026. "Not marked
+  untested" is not "fully proven": partial rows and known defects are listed
+  in §6.
+
+## 3. Mechanical gates in CI
+
+[`pr-validation.yml`](.github/workflows/pr-validation.yml) and the push test
+workflow ([`test.yml`](.github/workflows/test.yml)) must be green before a
+merge. `main` is protected: up-to-date branch, signed commits,
+resolved conversations, no force-push.
+
+- Flutter analysis, format and the host suite with its **90 % coverage floor**
+  ([`tool/check-coverage.ps1`](tool/check-coverage.ps1)).
+- The behaviour catalogue check above.
+- Content gates: the seed validity test checks every curriculum file against
+  its format contract, and each grammar rule's test vectors run against its
+  language module ([content authoring](docs/seed-content-authoring.md)).
+- Deno tests with coverage floors per layer and per critical file
+  ([`tool/check-deno-coverage.py`](tool/check-deno-coverage.py)).
+- SQL tests with a 90 % floor on PL/pgSQL statements
+  ([`tool/check-sql-coverage.py`](tool/check-sql-coverage.py)).
+- Android and iOS simulator builds, dependency review, secret scan (gitleaks),
+  workflow security checks, and a license boundary check for the Whisper
+  engine. The full list is in the workflow file.
+- A repository policy check: no build output or private configuration
+  committed, and documentation updated with code
+  ([`tool/check-pr-policy.ps1`](tool/check-pr-policy.ps1)).
+- Separate from the workflows above: the review table check
+  `PR / Review report` ([`review-report.yml`](.github/workflows/review-report.yml)),
+  described in §4, with its current status.
+
+## 4. AI review loop: four independent agents
+
+CI checks what is deterministic. Reviewer agents look for judgement errors
+that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
+
+| Reviewer | Looks for |
+|---|---|
+| Product, contract and experience | a documented decision contradicted, stale docs, localisation, accessibility, small screens |
+| Code quality, architecture and performance | duplication, wrong layer boundaries, needless abstractions, avoidable rebuilds or I/O |
+| Correctness and tests | regressions, edge cases, persistence bugs, missing or fragile tests |
+| Security and delivery | secrets, permissions, risky CI workflows or dependencies |
+
+Each profile runs on Claude and, when it is launched, on Codex too (eight
+reports per pass); a Claude-only pass says "Codex not launched" in the PR.
+
+How the loop works:
+
+1. Each reviewer starts **without the author's context**, reads the diff
+   against `main` and is instructed not to change the branch (read-only by
+   instruction; a sub-agent type without write tools is used when one exists).
+2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
+   each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
+   findings stop the merge.
+3. All findings of a pass are merged, then fixed in one commit.
+4. Any new commit resets every verdict: the loop runs again on the new commit.
+5. The PR is ready only when **each profile is clean on the same commit**,
+   on both engines when Codex runs. A
+   cycle is capped at 10 passes; past that, a human decides.
+
+The PR body records the reviewed commit, each pass and each verdict, as in
+[PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
+only). From the merge of the gate on 5 December
+([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
+carry a review table: one row per reviewer profile and engine (Claude, and
+Codex when launched), one column per pass, and `X,Y,Z` counts (Blocking,
+Important, Suggestion). The `PR / Review report` check
+([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
+unless the last column is on the PR head and shows no Blocking or Important
+finding. It runs `main`'s script, but a PR can edit the workflow file that
+calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
+so workflow changes are reviewed. On 5 December it is advisory: it
+blocks a merge only once it is a required check of `main`. It checks the
+report, not that the agents ran. Until this check, the loop was only a
+rule kept by the session preparing the PR: more than a third of the last 40
+PRs merged up to 5 December have no recorded pass in their body, feature PRs
+included, and some updates from `main` came after the last pass. Several
+content PRs recorded only the per-unit content cross-review instead of the
+four-profile loop. The profiles live in
+[`.codex/agents/`](.codex/agents/), and every process change is a dated
+decision in [`docs/decisions/`](docs/decisions/README.md).
+
+## 5. Reporting
+
+- **Test report per run.** Flutter, Deno and Android E2E runs write one JSON
+  report each: tests, result and time per level (SQL and local Supabase
+  suites have no per-test output yet)
+  ([`tool/test_report.py`](tool/test_report.py)).
+- **Nightly dashboard.** [`tool/test_dashboard.py`](tool/test_dashboard.py)
+  turns the reports into a static page: pass rate night after night, the
+  pyramid, coverage by feature and level, new failures, flaky and chronic
+  tests, most frequent errors. It works without JavaScript; with it, the
+  board can be customised. <https://lampeb.github.io/PonderIn/tests/> The
+  published page is rebuilt from the latest night, so it can lag the
+  features of the tool on `main`.
+- **Release build.** `build-apk.yml`, on manual dispatch, validates the Android release build with
+  `.env.json` from repository secrets. iOS delivery is deferred until
+  archive, signing and device testing are validated.
+- **Device acceptance (recette).** Manual runs of a release build on an
+  Android phone, pointed at the hosted dev/test Supabase project through a
+  staging relay
+  ([runbook](docs/runbooks/recette-staging.md)).
+
+## 6. Known gaps
+
+The strategy is written down before it is complete. Open items:
+
+- Device E2E suites still depend on Supabase test accounts: they run on
+  demand, and the nightly run stays gated until the offline V1 suite lands.
+  iOS E2E is not in CI yet.
+- Golden and contract layers are planned, not built.
+- Behaviour catalogue on 5 December 2026: of 148 high-risk behaviours, 71 are
+  verified, 56 partly verified, 15 have a known defect recorded by a test
+  (14 of them tied to a planned V1 lot), 4 are not delivered yet and 2 are device only.
+  35 of 122 medium-risk and 5 of 21 low-risk behaviours are untested. The CI
+  summary of each run shows the current table by risk.
+
+## Read next
+
+- [Test suite documentation](docs/tests/README.md): commands, report format,
+  dashboard internals.
+- [Writing tests](docs/tests/writing-tests.md): fixtures and rules for each
+  layer.
+- [Backend inventory](docs/tests/backend-inventory.md): every Edge function,
+  table and SQL function with its tests.
+- [Test plans](docs/README.md): how the pyramid, the behaviour catalogue and
+  the dashboard were delivered, one PR at a time.

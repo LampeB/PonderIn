@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 3 décembre 2026**
+**Mis à jour : 5 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -160,7 +160,13 @@ boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
   info-bulle et pour les lecteurs d'écran (décision de Thomas).
 - Bonne réponse tapée en hangul testée à la main après ajout du clavier
   coréen : FR→KO 7/10 avec 3 erreurs volontaires, EN→KO 5/5.
-- QCM de grammaire non testés : leçons verrouillées pour un compte neuf.
+- QCM de grammaire testés sur téléphone (5 leçons, build debug avec
+  déverrouillage dev) : verdicts, explications, FR→KO et EN→KO, clair et
+  sombre corrects. A10 : le verdict faux doublait le point final d'une
+  réponse déjà ponctuée (« 가요.. ») ; corrigé. A11 : en clair, la bonne
+  réponse n'était marquée que par une teinte pâle ; une icône ✓/✗ s'ajoute.
+  Les exercices de grammaire (cartes, écrire) restent à tester sur un compte
+  qui connaît déjà des mots.
 
 ### Validation avant bêta
 
@@ -457,8 +463,10 @@ résultats sont conservés dans les registres du
   [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,
   `writing-tests.md`, `feature-coverage.md` (archivé le 2 décembre, remplacé
   par `behaviours.md`) et `test-scenarios.md` et décrit
-  comment vérifier un changement comme le fait la CI. `TESTS.md` reste à la
-  racine en renvoi d'une ligne, car `docs/pr-validation.md` le cite.
+  comment vérifier un changement comme le fait la CI. Depuis le 5 décembre,
+  `TESTS.md` à la racine est une page de synthèse pour les visiteurs
+  (stratégie, portes CI, revue par agents, reporting), demandée par Thomas ;
+  elle ne fixe aucune règle : en cas d'écart, `docs/tests/` fait foi.
 - Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2
   (≈3 000 lignes) quittent `docs/reviews/` pour
   [`docs/archive/reviews/`](docs/archive/reviews/2026-11-27-integration.md),
@@ -479,8 +487,8 @@ résultats sont conservés dans les registres du
   racine pour `tool/` et se calent sur la racine du dépôt quel que soit le
   dossier d'appel (`run_tests.ps1` pointait vers un ancien dépôt en dur). Ses
   valeurs par défaut (fichier d'environnement `test.free.env.json` et trois
-  cibles Patrol historiques) restent à réviser : voir `TESTS.md` pour les
-  suites maintenues.
+  cibles Patrol historiques) restent à réviser : voir [`docs/tests/README.md`](docs/tests/README.md)
+  pour les suites maintenues.
 - Nettoyage avant V1 (T9) : huit dépendances sans aucun import sont retirées du
   `pubspec.yaml` (`image_picker`, `cached_network_image`, `qr_flutter`,
   `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,
