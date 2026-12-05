@@ -173,6 +173,29 @@ tests. En `TEST_MODE`, la création de listes ne déclenche pas non plus le seed
 automatique : les fixtures restent seules responsables des listes présentes.
 Le teardown reste au mieux ; il ne remplace jamais la préparation.
 
+## Retrouver les comptes sur une autre machine
+
+Les adresses et mots de passe des comptes E2E ne sont **jamais** dans le dépôt.
+Ils n'existent qu'à deux endroits : le fichier privé `.e2e/accounts.json` de la
+machine qui a lancé `provision.py`, et le secret GitHub `E2E_ACCOUNTS_JSON` de
+l'environnement `patrol-e2e`, qui n'est pas relisible.
+
+- Sauvegarder `.e2e/accounts.json` et `.e2e/project.json` dans un gestionnaire
+  de mots de passe dès le provisionnement, et noter ici la machine d'origine.
+- Sur une nouvelle machine : recopier ces deux fichiers dans `.e2e/` à la racine
+  du clone, puis relancer `python3 tool/e2e/provision.py` (sans
+  `--publish-github`). La relance reprend les comptes existants sans changer
+  leurs mots de passe et régénère `test.accounts.env.json`.
+- Sans la sauvegarde, `provision.py` s'arrête volontairement (comptes distants
+  sans copie locale) : il faut alors supprimer les comptes E2E depuis le
+  tableau de bord Supabase et les reprovisionner, puis republier le secret CI.
+
+Pour une recette manuelle sur téléphone, prendre un compte dont aucun scénario
+Patrol ne tourne au même moment : le prochain lancement de ce scénario
+réinitialise le compte et efface ce que la recette y a créé. La connexion se
+fait à la main dans l'app ; une session agent ne saisit pas de mot de passe
+vers le Supabase hébergé.
+
 ## Ajouter ou lancer un scénario
 
 Ajouter un ID stable dans le test et dans le catalogue, puis relancer le script
