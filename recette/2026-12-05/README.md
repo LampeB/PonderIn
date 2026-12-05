@@ -15,7 +15,7 @@ Ce qui marche, en bref :
 Non testés :
 
 - une bonne réponse tapée en hangul (le clavier coréen n'est pas installé) ;
-- les QCM des leçons (elles sont verrouillées sur un compte neuf) ;
+- les QCM des leçons (elles sont verrouillées sur un compte neuf) : testés le soir même, voir A10 et A11 ;
 - la voix, les achats, la suppression de compte.
 
 ---
@@ -85,9 +85,33 @@ Dans Paramètres > Abonnement, le bouton s'affiche « Upgrade » en interface fr
 Juste après un changement de langue, la zone qui ferme la boîte garde la langue précédente : « Ignorer » alors que l'interface est en anglais, « Dismiss » alors qu'elle est en coréen.
 Ce défaut ne se voit pas à l'écran, je l'ai relevé dans l'arbre d'accessibilité, donc il n'y a pas de capture.
 
+## A10 : double point après la bonne réponse dans les QCM des leçons
+
+Quand on se trompe à une question « VÉRIFIE », le message affiche « la bonne réponse est 저는 역에 가요.. » ou « 어디예요?. ».
+La phrase française ajoute un point (`lesson.check_wrong` dans `assets/translations/fr.json`, ligne 452) après une réponse qui finit déjà par une ponctuation.
+Visible dans toutes les paires et les deux thèmes.
+
+| Thème sombre, EN→KO | Thème clair, FR→KO |
+|---|---|
+| ![](90-qcm-double-point-sombre.png) | ![](91-qcm-double-point-frko.png) |
+
+## A11 (mineur) : le verdict des QCM se voit mal en thème clair
+
+Une fois la question répondue, le texte des options passe en gris clair et le verdict n'est donné que par un fond vert ou rouge très pâle, sans icône ✓ ou ✗.
+En thème clair, la bonne réponse se distingue à peine des autres.
+
+| Bonne réponse | Mauvaise réponse |
+|---|---|
+| ![](92-qcm-verdict-clair.png) | ![](93-qcm-faux-clair.png) |
+
+Testé sur 5 leçons (은/는, 이/가 et 을/를, 아요/어요, 에/에서, 안), 10 questions dont 6 répondues faux exprès, avec une build debug et l'interrupteur « Grammaire : tout débloquer ».
+Les verdicts, les explications et la langue du contenu (celle de la paire) sont justes.
+Les exercices de grammaire restent vides sur ce compte : ils sont construits à partir des mots déjà maîtrisés et le compte de recette n'en a aucun.
+
 ---
 
 ## À confirmer, c'est peut-être voulu
 
 - La zone d'assemblage affiche « ㄱ + ㅏ + ㅇ » au lieu de la syllabe composée 강.
 - La paire EN→KO commence par « Essential particles », alors que FR→KO commence par « Salutations & politesse ».
+- Les leçons marquées « Débloquée » gardent une icône de cadenas.
