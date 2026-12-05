@@ -31,7 +31,7 @@ Test counts from the nightly run of 5 December 2026, catalogue figures from
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | 4 independent AI reviewer profiles per PR, read-only, until all 4 are clean on the same commit |
+| PR review | 4 independent AI reviewer profiles per PR, read-only, until each is clean on the same commit (on both engines when Codex runs) |
 
 ## 1. Two test pyramids
 
@@ -78,8 +78,10 @@ device only, not delivered) and references to the tests that prove it.
 
 - each cited test must exist and be active (not skipped);
 - a verified row needs a proof, an untested row must not claim one;
-- the number of **high-risk** behaviours marked untested (❌) has a ceiling
-  that can only go down. It reached **0** on 5 December 2026. "Not marked
+- the number of **high-risk** behaviours marked untested (❌) has a ceiling.
+  Each new proof lowers it; it may rise by one only for a row noted "added:"
+  (newly found) or "downgraded:" (a proof that proved nothing), visible in
+  review. It reached **0** on 5 December 2026. "Not marked
   untested" is not "fully proven": partial rows and known defects are listed
   in §6.
 
@@ -125,7 +127,8 @@ How the loop works:
    findings stop the merge.
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
-5. The PR is ready only when **all four are clean on the same commit**. A
+5. The PR is ready only when **each profile is clean on the same commit**,
+   on both engines when Codex runs. A
    cycle is capped at 10 passes; past that, a human decides.
 
 The PR body records the reviewed commit and each verdict, as in
@@ -147,8 +150,8 @@ decision in [`docs/decisions/`](docs/decisions/README.md).
 - **Release build.** `build-apk.yml` validates the Android release build with
   `.env.json` from repository secrets. iOS delivery is deferred until
   archive, signing and device testing are validated.
-- **Device acceptance (recette).** Manual and Patrol runs on a real Android
-  phone against a dedicated test environment
+- **Device acceptance (recette).** Manual runs on a real Android phone
+  against a dedicated test environment
   ([runbook](docs/runbooks/recette-staging.md)).
 
 ## 6. Known gaps

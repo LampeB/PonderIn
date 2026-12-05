@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 3 décembre 2026**
+**Mis à jour : 5 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -442,7 +442,7 @@ résultats sont conservés dans les registres du
   par `behaviours.md`) et `test-scenarios.md` et décrit
   comment vérifier un changement comme le fait la CI. Depuis le 5 décembre,
   `TESTS.md` à la racine est une page de synthèse pour les visiteurs
-  (stratégie, portes CI, revue par agents, reporting), validée par Thomas ;
+  (stratégie, portes CI, revue par agents, reporting), demandée par Thomas ;
   elle ne fixe aucune règle : en cas d'écart, `docs/tests/` fait foi.
 - Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2
   (≈3 000 lignes) quittent `docs/reviews/` pour

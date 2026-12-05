@@ -15,13 +15,14 @@ language.
 Ponderin is a side project built with AI agents (Claude Code, Codex). The
 human role is to own the plan, the decisions and the quality bar:
 
-- **close to 2,000 automated tests** per run across two test pyramids, app
+- **~1,900 automated tests** per run across two test pyramids, app
   and backend, plus SQL and local Supabase suites;
 - a **90 % coverage floor** enforced in CI, and a **catalogue of V1
-  behaviours** checked on every PR, where no high-risk behaviour may be
-  marked untested;
+  behaviours** checked on every PR, where no high-risk behaviour is currently
+  marked untested (CI ceiling at 0);
 - **every PR reviewed by four independent AI reviewer profiles** (product,
-  code quality, correctness, security) until all four are clean on the same commit;
+  code quality, correctness, security) until each profile is clean on the
+  same commit;
 - a **test dashboard** published every night.
 
 | | |
@@ -103,7 +104,7 @@ LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test
 ```
 
 The strategy, layers and CI gates are in [`TESTS.md`](TESTS.md); commands
-for every layer (Deno, SQL, local Supabase, Patrol E2E) are in
+for every layer (Deno, local Supabase, Patrol E2E; the SQL suite runs in CI) are in
 [`docs/tests/README.md`](docs/tests/README.md).
 
 CI runs the host tests on every push and pull request; `build-apk.yml`
