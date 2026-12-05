@@ -165,8 +165,10 @@ def check(body: str, head_sha: str) -> Report:
 
     tables = find_tables(body or '')
     if not tables:
-        err('no review table: add a table whose first column is "Relecteur" '
-            '(see docs/pr-validation.md, "Tableau de revue")')
+        err('no review table: add a table whose first column is "Relecteur", '
+            'at the top level of the description with every line starting '
+            'with "|" (not in a list, quote or code block; see '
+            'docs/pr-validation.md, "Tableau de revue")')
         return report
     if len(tables) > 1:
         err(f'{len(tables)} review tables found: keep exactly one')

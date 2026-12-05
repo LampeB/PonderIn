@@ -46,6 +46,13 @@ class ReviewTableTest(unittest.TestCase):
     def test_empty_body_fails(self):
         self.assertIn('no review table', errors('')[0])
 
+    def test_table_without_outer_pipes_is_not_found_and_says_why(self):
+        rows = table(claude_rows()).splitlines()
+        bare = '\n'.join(line.strip('|').strip() for line in rows)
+        message = errors(bare)[0]
+        self.assertIn('no review table', message)
+        self.assertIn('starting with "|"', message)
+
     def test_two_tables_fail(self):
         body = table(claude_rows()) + '\n\n' + table(claude_rows())
         self.assertIn('2 review tables', errors(body)[0])

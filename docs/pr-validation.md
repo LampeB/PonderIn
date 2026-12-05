@@ -278,8 +278,11 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   de la PR et ne contient que des cellules `0,0,Z` (ou `-` pour Codex).
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
   (lignes Claude) de la [numérotation](#boucle-de-revue).
-- Le check ne lit que le tableau visible : un tableau dans un bloc de code ou
-  un commentaire HTML ne compte pas. Il ne vérifie pas qu'un nouveau cycle a
+- Placer le tableau au premier niveau de la description, chaque ligne
+  commençant par `|`, hors liste, citation et bloc HTML (`<details>`,
+  `<div>`…). Un tableau dans un bloc de code ou un commentaire HTML ne compte
+  pas ; dans une liste ou une citation il n'est pas trouvé ; dans un bloc
+  HTML il peut être lu sans être affiché. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
   le … »).
 
@@ -431,5 +434,6 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Documentation et commits](runbooks/documentation-et-commits.md)
 - [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
 - [Revue avant GitHub](decisions/2026-12-01-review-before-github.md)
+- [Tableau de revue vérifié par la CI](decisions/2026-12-05-review-table-gate.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)
