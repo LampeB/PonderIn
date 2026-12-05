@@ -2,7 +2,7 @@
 
 > **Audience:** a developer *or an LLM agent* that turns a feature spec (Notion
 > ticket, design doc) + the codebase into runnable tests. This is the *how-to*.
-> For the current inventory of what already exists, see [`TESTS.md`](README.md).
+> For the current inventory of what already exists, see [`docs/tests/README.md`](README.md).
 >
 > **Golden rule for the generating agent:** produce tests that read like the spec.
 > Express behaviour in **given / when / then** steps and **stable widget keys** —

@@ -7,6 +7,11 @@
 > bord des tests publié chaque nuit. Ce fichier résume la démarche ; le détail
 > technique est dans [`docs/tests/`](docs/tests/README.md).
 
+This page is a summary for visitors. It sets no rule of its own: the
+[test documentation](docs/tests/README.md),
+[writing tests](docs/tests/writing-tests.md) and
+[PR validation](docs/pr-validation.md) are the reference if they differ.
+
 Ponderin is a side project in which most of the code is written by AI agents
 (Claude Code, Codex). The human role is to own the plan, the decisions and the
 quality bar. This page explains that quality bar: what is tested, how it is
@@ -17,16 +22,16 @@ measured, how every change is reviewed and where the results are published.
 
 ## At a glance
 
-Figures from the nightly run of 5 December 2026. The dashboard has the
-current ones.
+Test counts from the nightly run of 5 December 2026, catalogue figures from
+`main` on the same day. The dashboard has the current ones.
 
 | | |
 |---|---|
 | Automated tests per run | ~1,900: 806 unit, 477 widget, 438 data, 52 flow (Flutter, host), 108 server (Deno) |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
-| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and its proving tests; **0 high-risk behaviour without a test**, enforced by CI |
-| PR review | 4 independent AI reviewer agents per PR, read-only, until all 4 are clean on the same commit |
+| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
+| PR review | 4 independent AI reviewer profiles per PR, read-only, until all 4 are clean on the same commit |
 
 ## 1. Two test pyramids
 
@@ -41,7 +46,7 @@ most behaviour is provable far below a device or a running server.
 | Widget | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
 | Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
-| Device E2E (Patrol, Android) | `patrol_test/` | nightly and on demand | every critical journey |
+| Device E2E (Patrol, Android) | `patrol_test/` | nightly and on demand, **paused** (see §6) | every critical journey |
 | Golden | `test/golden/` | planned | every V1 journey screen |
 
 **Backend (Supabase)**
@@ -54,9 +59,11 @@ most behaviour is provable far below a device or a running server.
 | Local Supabase stack | `supabase/tests/local_stack.py` | backend PRs and nightly | every account journey, bucket and Edge function |
 | Contract | to create | planned | every remote data source method |
 
-Coverage rules: no target below 90 %, line floors only go up, top layers are
-measured as lists (a journey either has its test or not), and a short list of
-critical files must stay at 95 % each.
+Coverage rules: no target below 90 %, and top layers are measured as lists (a
+journey either has its test or not). What CI enforces today: on the app side,
+only the global 90 % floor (per-folder floors are targets); on the backend
+side, the per-layer floors and 95 % per critical file. Critical app files
+await a decision.
 Details: [writing tests §1](docs/tests/writing-tests.md#1-the-test-pyramids).
 
 ## 2. Tests measured by behaviour
@@ -71,8 +78,10 @@ device only, not delivered) and references to the tests that prove it.
 
 - each cited test must exist and be active (not skipped);
 - a verified row needs a proof, an untested row must not claim one;
-- the number of untested **high-risk** behaviours has a ceiling that can only
-  go down. It reached **0** on 5 December 2026.
+- the number of **high-risk** behaviours marked untested (❌) has a ceiling
+  that can only go down. It reached **0** on 5 December 2026. "Not marked
+  untested" is not "fully proven": partial rows and known defects are listed
+  in §6.
 
 ## 3. Mechanical gates in CI
 
@@ -104,31 +113,40 @@ that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
 | Correctness and tests | regressions, edge cases, persistence bugs, missing or fragile tests |
 | Security and delivery | secrets, permissions, risky CI workflows or dependencies |
 
+Each profile runs on Claude and, when it is launched, on Codex too (eight
+reports per pass); a Claude-only pass says "Codex not launched" in the PR.
+
 How the loop works:
 
 1. Each reviewer starts **without the author's context**, reads the diff
    against `main` and cannot change the branch.
-2. Each one returns a typed verdict: `Blocking`, `Important` or `Suggestion`.
+2. Each finding is typed `Blocking`, `Important` or `Suggestion`; each
+   reviewer ends with a verdict, clean or blocked. Blocking and Important
+   findings stop the merge.
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only when **all four are clean on the same commit**. A
    cycle is capped at 10 passes; past that, a human decides.
 
-The PR body records the reviewed commit and each verdict. An example:
+The PR body records the reviewed commit and each verdict, as in
 [PR #91](https://github.com/LampeB/PonderIn/pull/91). The profiles live in
 [`.codex/agents/`](.codex/agents/), and every process change is a dated
 decision in [`docs/decisions/`](docs/decisions/README.md).
 
 ## 5. Reporting
 
-- **Test report per run.** Every CI job that runs tests writes one JSON
-  report: tests, result and time per level
+- **Test report per run.** Flutter, Deno and Android E2E runs write one JSON
+  report each: tests, result and time per level (SQL and local Supabase
+  suites have no per-test output yet)
   ([`tool/test_report.py`](tool/test_report.py)).
 - **Nightly dashboard.** [`tool/test_dashboard.py`](tool/test_dashboard.py)
   turns the reports into a static page: pass rate night after night, the
   pyramid, coverage by feature and level, new failures, flaky and chronic
   tests, most frequent errors. It works without JavaScript; with it, the
   board can be customised. <https://lampeb.github.io/PonderIn/tests/>
+- **Release build.** `build-apk.yml` validates the Android release build with
+  `.env.json` from repository secrets. iOS delivery is deferred until
+  archive, signing and device testing are validated.
 - **Device acceptance (recette).** Manual and Patrol runs on a real Android
   phone against a dedicated test environment
   ([runbook](docs/runbooks/recette-staging.md)).
@@ -140,8 +158,11 @@ The strategy is written down before it is complete. Open items:
 - Device E2E suites still depend on test accounts and are paused until the
   offline V1 suite lands; iOS E2E is not in CI yet.
 - Golden and contract layers are planned, not built.
-- Some medium- and low-risk behaviours are still untested or partly tested;
-  the CI summary of each run shows the table by risk.
+- Behaviour catalogue on 5 December 2026: of 148 high-risk behaviours, 71 are
+  verified, 56 partly verified, 15 have a known defect recorded by a test
+  (fixed by a planned V1 lot), 4 are not delivered yet and 2 are device only.
+  35 of 122 medium-risk and 5 of 21 low-risk behaviours are untested. The CI
+  summary of each run shows the current table by risk.
 
 ## Read next
 

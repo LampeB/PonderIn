@@ -2,8 +2,7 @@
 
 Offline-first language-learning app (Flutter): vocabulary and grammar for any
 ordered pair among **fr · en · it · de · es · ko**, with FSRS spaced
-repetition, hands-free voice quizzes (on-device speech recognition and
-text-to-speech), a seeded starter curriculum and a grammar engine per
+repetition, hands-free voice quizzes (speech recognition and text-to-speech), a seeded starter curriculum and a grammar engine per
 language.
 
 > **En bref (FR) :** application Flutter d'apprentissage des langues, hors
@@ -16,12 +15,13 @@ language.
 Ponderin is a side project built with AI agents (Claude Code, Codex). The
 human role is to own the plan, the decisions and the quality bar:
 
-- **~1,900 automated tests** per run across two test pyramids, app and
-  backend, plus SQL and local Supabase suites;
-- **90 % coverage floor** enforced in CI, and a **catalogue of 291 V1
-  behaviours** checked on every PR, with no high-risk behaviour left untested;
-- **every PR reviewed by four independent AI agents** (product, code quality,
-  correctness, security) until all four are clean on the same commit;
+- **close to 2,000 automated tests** per run across two test pyramids, app
+  and backend, plus SQL and local Supabase suites;
+- a **90 % coverage floor** enforced in CI, and a **catalogue of V1
+  behaviours** checked on every PR, where no high-risk behaviour may be
+  marked untested;
+- **every PR reviewed by four independent AI reviewer profiles** (product,
+  code quality, correctness, security) until all four are clean on the same commit;
 - a **test dashboard** published every night.
 
 | | |
@@ -35,8 +35,9 @@ human role is to own the plan, the decisions and the quality bar:
 
 V1 targets a fully offline app, without AI, remote speech, accounts, social
 features or subscriptions; FSRS and the hands-free quiz stay. This separation
-is in progress: the code on `main` still holds the broader implementation
-(Supabase auth and sync, Edge functions, purchases). See
+is not implemented yet; V1 lots are being delivered one by one. The code on
+`main` still holds the broader implementation (Supabase auth and sync, Edge
+functions, remote speech, purchases). See
 [`PROJECT_STATUS.md`](PROJECT_STATUS.md), the
 [release roadmap](docs/release-roadmap.md) and the
 [V1 plan](docs/plans/2026-11-29-offline-v1.md).
@@ -104,6 +105,10 @@ LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test
 The strategy, layers and CI gates are in [`TESTS.md`](TESTS.md); commands
 for every layer (Deno, SQL, local Supabase, Patrol E2E) are in
 [`docs/tests/README.md`](docs/tests/README.md).
+
+CI runs the host tests on every push and pull request; `build-apk.yml`
+validates an Android release build with `.env.json` from repository secrets.
+iOS delivery is deferred.
 
 Discipline: run the suite and read its verdict **before** building or
 committing; never chain test, build and commit blindly.
