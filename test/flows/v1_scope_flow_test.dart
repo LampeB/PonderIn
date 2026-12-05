@@ -36,7 +36,12 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
 
-    for (final label in ['COMPTE', 'ABONNEMENT', 'Upgrade', 'Se déconnecter']) {
+    for (final label in [
+      'COMPTE',
+      'ABONNEMENT',
+      'Passer Premium',
+      'Se déconnecter',
+    ]) {
       await _scrollSettingsTo(tester, find.text(label));
       expect(find.text(label), findsOneWidget, reason: label);
     }
