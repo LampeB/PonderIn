@@ -27,6 +27,7 @@ import random
 import re
 import shlex
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -59,6 +60,74 @@ STATUSES = {
 }
 TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
 RISKS = {'E': 'élevé', 'M': 'moyen', 'F': 'faible'}
+# The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
+# remove and add them back in the page ("Personnaliser", tool/test_dashboard_board.js).
+BLOCKS = {
+    'tiles': 'Chiffres de la nuit',
+    'pyramid': 'Pyramide',
+    'rate': 'Taux de réussite, nuit après nuit',
+    'verified': 'Comportements vérifiés, nuit après nuit',
+    'features': 'Couverture par fonctionnalité',
+    'matrix': 'Couverture par fonctionnalité et niveau',
+    'changes': 'Depuis la nuit d’avant',
+    'flaky': 'Tests instables',
+}
+# The default layout: one entry per block, a row and a width (third, half, two or full of 6 columns).
+DEFAULT_LAYOUT = [
+    {'id': 'btiles', 'type': 'tiles', 'width': 'full', 'row': 0},
+    {'id': 'bpyramid', 'type': 'pyramid', 'width': 'full', 'row': 1},
+    {'id': 'brate', 'type': 'rate', 'width': 'half', 'row': 2},
+    {'id': 'bverified', 'type': 'verified', 'width': 'half', 'row': 2},
+    {'id': 'bfeatures', 'type': 'features', 'width': 'full', 'row': 3},
+    {'id': 'bmatrix', 'type': 'matrix', 'width': 'full', 'row': 4},
+    {'id': 'bchanges', 'type': 'changes', 'width': 'half', 'row': 5},
+    {'id': 'bflaky', 'type': 'flaky', 'width': 'half', 'row': 5},
+]
+# The blocks of the first board (lot A). A reader whose saved layout predates a later block gets that block
+# once, at the end of their board (test_dashboard_board.js, `arrive`). A fixed history: never add later
+# blocks here.
+FIRST_BLOCKS = ('tiles', 'pyramid', 'rate', 'verified', 'features', 'changes', 'flaky')
+# The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
+# behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
+# (patrol_test/) cannot be cited yet.
+MATRIX_LEVELS = (('unit', 'Unitaire'), ('widget', 'Widget'), ('data', 'Intégration'), ('flow', 'Flow'),
+                 ('e2e', 'E2E'), ('golden', 'Golden'))
+BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
+THEME_KEY = 'ponderin-tests:theme'   # the same key as in test_dashboard_board.js
+# Colour themes, from the dashboard Thomas provided (themes.css): id, label, light or dark, and the colours
+# ground, surface, ink, muted, hair, accent, pass, fail, warn, idle.
+PALETTES = [
+    ('solarized-light', 'Solarized clair', 'light',
+     '#eee8d5 #fdf6e3 #073642 #586e75 #e2dabf #268bd2 #6f8a00 #dc322f #b58900 #93a1a1'),
+    ('solarized-dark', 'Solarized sombre', 'dark',
+     '#002b36 #073642 #eee8d5 #93a1a1 #1a4b56 #268bd2 #859900 #dc322f #b58900 #839496'),
+    ('github-light', 'GitHub clair', 'light',
+     '#f6f8fa #ffffff #1f2328 #59636e #d1d9e0 #0969da #1a7f37 #d1242f #9a6700 #818b98'),
+    ('github-dark', 'GitHub sombre', 'dark',
+     '#010409 #0d1117 #e6edf3 #9198a1 #30363d #4493f8 #3fb950 #f85149 #d29922 #9198a1'),
+    ('monokai', 'Monokai', 'dark',
+     '#1e1f1c #272822 #f8f8f2 #a59f85 #3e3d32 #66d9ef #a6e22e #f92672 #e6db74 #75715e'),
+    ('dracula', 'Dracula', 'dark',
+     '#21222c #282a36 #f8f8f2 #a4a9cc #3b3e51 #bd93f9 #50fa7b #ff5555 #f1fa8c #6272a4'),
+    ('nord', 'Nord', 'dark',
+     '#2e3440 #3b4252 #eceff4 #b2bccd #4c566a #88c0d0 #a3be8c #bf616a #ebcb8b #81a1c1'),
+    ('gruvbox', 'Gruvbox', 'dark',
+     '#1d2021 #282828 #ebdbb2 #a89984 #3c3836 #83a598 #b8bb26 #fb4934 #fabd2f #928374'),
+    ('one-dark', 'One Dark', 'dark',
+     '#21252b #282c34 #dcdfe4 #9da5b4 #3a3f4b #61afef #98c379 #e06c75 #e5c07b #7f848e'),
+    ('high-contrast', 'Contraste élevé', 'dark',
+     '#000000 #0b0b0b #ffffff #d6d6d6 #6f6f6f #38e1ff #3dff6e #ff5c5c #ffe14d #c0c0c0'),
+]
+# The page's own colours: light (the default) and dark (also the default when the system is dark), with
+# the text inks and backgrounds they keep instead of the ones derived for the named palettes.
+BASE_PALETTES = [
+    ('light', 'Clair', 'light', '#f9f9f9 #ffffff #191919 #666666 #e7e7e7 #257de0 #0aac23 #dc3c3d #fbb315 #c2c2c2',
+     {'good-ink': '#006c10', 'bad-ink': '#b42324', 'risk': '#fdecec', 'ring': 'rgba(11,11,11,.10)'}),
+    ('dark', 'Sombre', 'dark', '#0b0b0b #191919 #efefef #9c9c9c #303030 #338ced #0aac23 #dc3c3d #fbb315 #474747',
+     {'good-ink': '#53c556', 'bad-ink': '#ff7b7b', 'risk': '#3a1d1d', 'ring': 'rgba(255,255,255,.10)'}),
+]
+TEXT_CONTRAST = 4.5       # WCAG AA for body text: every text ink against the backgrounds it sits on
+THEMES = [('', 'Système')] + [(i, label) for i, label, *_ in BASE_PALETTES + PALETTES]
 MONTHS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
           'août', 'septembre', 'octobre', 'novembre', 'décembre')
 
@@ -145,12 +214,27 @@ def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]
     return links
 
 
-def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str]) -> dict:
+def matrix_cell(part: int, whole: int) -> str:
+    share = percent(part, whole)
+    width = 0 if share is None else share
+    return (f'<td class="num cell"><span>{part} / {whole}</span> <span class="muted small">{esc(show_percent(share))}'
+            f'</span><span class="meter" aria-hidden="true"><span style="width:{width:.1f}%"></span></span></td>')
+
+
+def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str],
+             levels: dict[str, str] | None = None) -> dict:
+    """Per feature of the catalogue. With `levels` (test key → pyramid level), also the feature × level
+    counts, « par comportement »: per level of MATRIX_LEVELS, the behaviours with at least one test of that
+    level among the tests their proofs cite that ran tonight (passed or failed, not skipped); `any`, at any
+    of those levels."""
+    levels = levels or {}
+    matrix_levels = [level for level, _ in MATRIX_LEVELS]
     features: dict[str, dict] = {}
     for row in rows:
         feature = features.setdefault(row['feature'], {
             'name': row['feature'], 'total': 0, 'tested': 0, 'verified': 0,
-            'high_untested': [], 'failing': [], 'rows': []})
+            'high_untested': [], 'failing': [], 'rows': [],
+            'levels': dict.fromkeys(matrix_levels, 0), 'any': 0})
         feature['total'] += 1
         feature['tested'] += row['status'] in TESTED
         feature['verified'] += row['status'] == '✅'
@@ -159,6 +243,10 @@ def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, s
         linked = links.get(row['id'], [])
         if any(results.get(key) == 'failed' for key in linked):
             feature['failing'].append(row['id'])
+        ran = {levels.get(key) for key in linked if results.get(key) in ('passed', 'failed')} & set(matrix_levels)
+        feature['any'] += bool(ran)
+        for level in ran:
+            feature['levels'][level] += 1
         feature['rows'].append(row)
     total = len(rows)
     return {
@@ -239,10 +327,32 @@ def flips(chars: str, window: int = FLAKY_WINDOW) -> int:
 
 # -------------------------------------------------------------- failures
 
+def scrub(text: str) -> str:
+    """Remove what must not reach a public page: e-mails, URLs, tokens."""
+    text = re.sub(r'\beyJ[\w-]+\.[\w-]+\.[\w-]+', '<jeton>', text or '')
+    text = re.sub(r'\bsb_(secret|publishable)_[\w-]+', '<jeton>', text)
+    text = re.sub(r'\bBearer\s+\S+', 'Bearer <jeton>', text, flags=re.I)
+    text = re.sub(r'\b[a-z][a-z0-9+.-]*://[^\s\'"<>]+', '<url>', text, flags=re.I)
+    text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', text)
+    # A Supabase project host without a scheme (its reference is a secret).
+    return re.sub(r'\b[\w-]+\.supabase\.(co|in|com)\b', '<hôte>', text, flags=re.I)
+
+
+def shown_message(test: dict) -> str:
+    """The message the page shows: scrubbed, and never an E2E one.
+
+    E2E messages come from runs on the hosted Supabase project with real test
+    accounts; the page, published on GitHub Pages, keeps only their signature
+    (docs/tests/README.md, "Nightly publication")."""
+    if test.get('level') == 'e2e':
+        return ''
+    return scrub(test.get('message', ''))
+
+
 def signature(message: str) -> str:
     """Recipe §5: drop what changes from run to run before grouping."""
     first = (message or '').strip().splitlines()[0] if (message or '').strip() else '(sans message)'
-    text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', first)
+    text = scrub(first)
     text = re.sub(r'(/[\w.-]+)+(:\d+)*', '<chemin>', text)
     text = re.sub(r'\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b', '<id>', text)
     # A hex id holds at least one letter a-f; plain numbers become <n> whatever their length.
@@ -387,12 +497,95 @@ def ci_link(url, text: str) -> str:
     return ''
 
 
+def rgb(colour: str) -> tuple[int, int, int]:
+    return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
+
+
+def mix(a: str, b: str, share: float) -> str:
+    """`share` of colour a, the rest of b (sRGB, like CSS color-mix)."""
+    return '#' + ''.join(f'{round(x * share + y * (1 - share)):02x}' for x, y in zip(rgb(a), rgb(b)))
+
+
+def contrast(a: str, b: str) -> float:
+    """WCAG contrast ratio of two #rrggbb colours."""
+    def luminance(colour: str) -> float:
+        c = [v / 255 for v in rgb(colour)]
+        c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def readable(colour: str, ink: str, backgrounds: list[str]) -> str:
+    """`colour`, moved towards the text colour until it reads on every background."""
+    for step in range(21):
+        out = mix(ink, colour, step / 20)
+        if all(contrast(out, bg) >= TEXT_CONTRAST for bg in backgrounds):
+            return out
+    return ink
+
+
+def theme_vars() -> dict[str, dict[str, str]]:
+    """The page's variables per theme. Bright colours stay for marks (bars, dots, borders); text gets inks
+    that keep TEXT_CONTRAST on the surface and on the red background of risky rows."""
+    out = {}
+    for name, _, scheme, colours, *keep in BASE_PALETTES + PALETTES:
+        fixed = keep[0] if keep else {}
+        ground, surface, ink, muted, hair, accent, ok, ko, warn, idle = colours.split()
+        risk = fixed.get('risk', mix(ko, surface, 0.16))
+        backgrounds = [surface, risk, ground]
+        out[name] = {
+            'color-scheme': scheme, '--page': ground, '--surface': surface, '--ink': ink,
+            '--ink2': readable(muted, ink, backgrounds), '--grid': hair, '--axis': idle, '--series': accent,
+            '--link': readable(accent, ink, backgrounds), '--good': ok,
+            '--good-ink': readable(fixed.get('good-ink', ok), ink, backgrounds), '--warn': warn, '--bad': ko,
+            '--bad-ink': readable(fixed.get('bad-ink', ko), ink, backgrounds),
+            '--ring': fixed.get('ring', hair), '--risk': risk,
+        }
+    return out
+
+
+def theme_css() -> str:
+    """The colours of each theme, as the page's variables (CSS)."""
+    rules = {name: ';'.join(f'{k}:{v}' for k, v in values.items()) for name, values in theme_vars().items()}
+    return (f':root{{{rules["light"]}}}@media (prefers-color-scheme:dark){{:root{{{rules["dark"]}}}}}'
+            + ''.join(f':root[data-palette="{name}"]{{{rule}}}' for name, rule in rules.items()))
+
+
+def board(blocks: dict[str, list[str]]) -> str:
+    """The overview: its blocks in the default layout (the page as read without JavaScript), the layout
+    itself for tool/test_dashboard_board.js, and that script, which lets the reader change it."""
+    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks):
+        raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
+    if not set(FIRST_BLOCKS) <= set(blocks):
+        raise ValueError('FIRST_BLOCKS names a block the overview does not have')
+    out = [f'<div id="board" data-first-blocks="{" ".join(FIRST_BLOCKS)}">']
+    for row in sorted({b['row'] for b in DEFAULT_LAYOUT}):
+        out.append('<div class="board-row">')
+        for b in DEFAULT_LAYOUT:
+            if b['row'] == row:
+                out.append(f'<div class="slot w-{b["width"]}">{"".join(blocks[b["type"]])}</div>')
+        out.append('</div>')
+    out.append('</div>')
+    layout = json.dumps(DEFAULT_LAYOUT, ensure_ascii=False).replace('<', '\\u003c')
+    out.append(f'<script id="board-default" type="application/json">{layout}</script>')
+    script = BOARD_JS.read_text(encoding='utf-8')
+    # Either would end the inline script early, or make the browser read past its end.
+    if any(mark in script.lower() for mark in ('</script', '<script', '<!--')):
+        raise ValueError(f'{BOARD_JS.name} cannot be inlined: it contains <script, </script or <!--')
+    out.append(f'<script>{script}</script>')
+    return ''.join(out)
+
+
 def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, night: str) -> str:
     """The page of `night`, which must be the newest night of `history`."""
     tests = report['tests']
     results = {t['key']: t['status'] for t in tests}
     links = link_behaviours(rows, tests)
-    cover = coverage(rows, links, results)
+    cover = coverage(rows, links, results, {t['key']: t['level'] for t in tests})
+    # The E2E runs the merged report comes from (test_report.py merge keeps them).
+    e2e_runs = sorted({i.get('run_url') for i in report.get('inputs', [])
+                       if any(s.startswith('e2e-') for s in i.get('sources', [])) and is_ci_url(i.get('run_url'))})
     nights = history['nights']
     if not nights or nights[0]['night'] != night:
         raise ValueError(f'{night} is not the newest night of the history')
@@ -429,20 +622,37 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w = out.append
     w('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
       '<meta name="viewport" content="width=device-width,initial-scale=1">'
-      f'<title>Tests PonderIn · {esc(long_date(night))}</title><style>{CSS}</style></head><body><div class="wrap">')
+      f'<title>Tests PonderIn · {esc(long_date(night))}</title><style>{theme_css()}{CSS}</style>'
+      # The saved theme, before the page paints (test_dashboard_board.js keeps the picker in step).
+      f'<script>try{{var p=JSON.parse(localStorage.getItem({json.dumps(THEME_KEY)}));'
+      f'if({json.dumps([t for t, _ in THEMES if t])}.indexOf(p)>=0)document.documentElement.dataset.palette=p}}'
+      'catch(e){}</script></head><body><div class="wrap">')
     run = report.get('run_url')
     commit = report.get('commit', '')[:7]
     w('<header><p class="eyebrow">Tableau de bord des tests</p><h1>PonderIn</h1>'
       f'<p class="muted">Nuit du {esc(long_date(night))}'
       + (f' · {ci_link(run, "lancement CI")}' if is_ci_url(run) else '')
       + (f' · commit <code>{esc(commit)}</code>' if commit else '')
-      + f' · rapport du {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p></header>')
+      + f' · rapport du {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p>'
+      # Shown by the script: without JavaScript the page keeps the system's colours and the default layout.
+      '<div id="controls" class="controls" hidden><label>Thème <select id="theme-pick">'
+      + ''.join(f'<option value="{esc(t)}">{esc(label)}</option>' for t, label in THEMES)
+      + '</select></label><button type="button" id="board-edit">Personnaliser</button>'
+      '</div></header>')
     missing = [t for t in tests if is_broken(t)]
     if missing:
         w(f'<p class="banner">⚠ {len(missing)} lancement(s) cassé(s) ou incomplet(s) cette nuit : '
           'les chiffres de ces niveaux sont partiels. Voir l’onglet Échecs.</p>')
 
-    w('<section class="tiles">')
+    blocks: dict[str, list[str]] = {}
+
+    def block(name: str) -> Callable[[str], object]:
+        """Starts the overview block `name` (BLOCKS); returns its writer."""
+        blocks[name] = [f'<section class="block" data-block="{name}"><h2>{esc(BLOCKS[name])}</h2>']
+        return blocks[name].append
+
+    w = block('tiles')
+    w('<div class="tiles">')
     w(tile('Taux de réussite', esc(show_percent(rate)), esc(delta), rate_css))
     w(tile('Passés', str(passed), f'{len(recovered)} rétabli(s)'))
     w(tile('Échoués', str(failed), f'{len(new_failures)} nouveau(x)', 'bad' if failed else ''))
@@ -455,17 +665,11 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     high_css = 'bad' if cover['high_untested'] else 'good'
     w(tile('Risque élevé sans test', str(cover['high_untested']),
            f'plafond CI : {ceiling}' if ceiling is not None else '', high_css))
-    w('</section>')
-
-    w('<div class="tabs">'
-      '<input type="radio" name="tab" id="tab-overview" checked><label for="tab-overview">Vue d’ensemble</label>'
-      f'<input type="radio" name="tab" id="tab-failures"><label for="tab-failures">Échecs · {failed}</label>'
-      '<input type="radio" name="tab" id="tab-behaviours"><label for="tab-behaviours">Comportements</label>'
-      f'<input type="radio" name="tab" id="tab-archive"><label for="tab-archive">Archive · {len(nights)}</label>')
+    w('</div></section>')
 
     # ---- overview
-    w('<div class="panel" id="panel-overview"><div class="grid">')
-    w('<section class="block full"><h2>Pyramide</h2><div class="scroll"><table><thead><tr>'
+    w = block('pyramid')
+    w('<div class="scroll"><table><thead><tr>'
       '<th>Niveau</th><th class="num">Tests</th><th class="num">Échoués</th><th class="num">Taux</th>'
       '<th class="num">Temps total</th><th class="num">Temps moyen</th><th>Évolution du taux</th>'
       '</tr></thead><tbody>')
@@ -487,16 +691,17 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       '(les fichiers tournent en parallèle, la durée du job est plus courte). Taux : passés / (passés + échoués). '
       f'{esc(NOT_MEASURED)}</p></section>')
 
-    w('<section class="block half"><h2>Taux de réussite, nuit après nuit</h2>')
+    w = block('rate')
     w(svg_line([(n['night'], night_rate(n)) for n in page_nights],
                560, 200, 'taux de réussite par nuit'))
     w('</section>')
-    w('<section class="block half"><h2>Comportements vérifiés, nuit après nuit</h2>')
+    w = block('verified')
     w(svg_line([(n['night'], percent(n['coverage']['verified'], n['coverage']['total']))
                 for n in page_nights if n.get('coverage')], 560, 200, 'comportements vérifiés par nuit'))
     w('</section>')
 
-    w('<section class="block full"><h2>Couverture par fonctionnalité</h2><div class="scroll"><table><thead><tr>'
+    w = block('features')
+    w('<div class="scroll"><table><thead><tr>'
       '<th>Fonctionnalité</th><th class="num">Comportements</th><th class="num">Avec test</th>'
       '<th class="num">Vérifiés</th><th class="num">Taux vérifié</th><th>Risque élevé sans test</th>'
       '<th>En échec cette nuit</th></tr></thead><tbody>')
@@ -513,7 +718,30 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('</tbody></table></div><p class="muted small">D’après <code>docs/tests/behaviours.md</code> : « avec test » = ✅, 🟡 ou 🐞 ; '
       '« vérifié » = ✅. Le plafond est celui de <code>tool/check-behaviours.ps1</code>.</p></section>')
 
-    w('<section class="block half"><h2>Depuis la nuit d’avant</h2>')
+    w = block('matrix')
+    matrix = cover['features']
+    w(f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(BLOCKS["matrix"])}"><table class="matrix"><thead><tr><th>Fonctionnalité</th>'
+      + ''.join(f'<th class="num">{esc(label)}<br><span class="muted small">par comportement</span></th>'
+                for _, label in MATRIX_LEVELS)
+      + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead><tbody>')
+    for feature in matrix:
+        w(f'<tr><th scope="row">{esc(feature["name"])}</th>'
+          + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
+          + matrix_cell(feature['any'], feature['total']) + '</tr>')
+    whole = sum(f['total'] for f in matrix)
+    w('<tr class="total"><th scope="row">Total</th>'
+      + ''.join(matrix_cell(sum(f['levels'][level] for f in matrix), whole) for level, _ in MATRIX_LEVELS)
+      + matrix_cell(sum(f['any'] for f in matrix), whole) + '</tr>')
+    w('</tbody></table></div><p class="muted small">Par comportement : n / N = comportements de la fonctionnalité '
+      'dont au moins un test de ce niveau, cité par leurs preuves dans <code>docs/tests/behaviours.md</code>, '
+      'a tourné cette nuit (passé ou échoué ; un test ignoré ne compte pas). Un comportement compte dans chaque '
+      'niveau qui le teste. Golden reste à 0 tant que les preuves ne citent pas de test de '
+      '<code>test/golden/</code>. E2E reste à 0 : les preuves ne citent que des tests de <code>test/</code>, '
+      'et l’E2E vit dans <code>patrol_test/</code>. '
+      'Intégration = niveau « Données » de la pyramide (<code>test/integration/</code>). '
+      'Une mesure « par ligne » viendra quand une table fichiers → fonctionnalité existera.</p></section>')
+
+    w = block('changes')
     if new_failures or recovered:
         w('<ul class="list">')
         for t in new_failures:
@@ -524,7 +752,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     else:
         w('<p class="muted">Rien de nouveau.</p>')
     w('</section>')
-    w(f'<section class="block half"><h2>Tests instables</h2>')
+    w = block('flaky')
     if flaky:
         w('<ul class="list">')
         for count, t in flaky[:20]:
@@ -533,7 +761,18 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         w('</ul>')
     else:
         w(f'<p class="muted">Aucun test n’a basculé deux fois sur les {FLAKY_WINDOW} dernières nuits.</p>')
-    w('</section></div></div>')
+    w('</section>')
+
+    w = out.append
+    w('<div class="tabs">'
+      '<input type="radio" name="tab" id="tab-overview" checked><label for="tab-overview">Vue d’ensemble</label>'
+      f'<input type="radio" name="tab" id="tab-failures"><label for="tab-failures">Échecs · {failed}</label>'
+      '<input type="radio" name="tab" id="tab-behaviours"><label for="tab-behaviours">Comportements</label>'
+      f'<input type="radio" name="tab" id="tab-archive"><label for="tab-archive">Archive · {len(nights)}</label>')
+
+    w('<div class="panel" id="panel-overview">')
+    w(board(blocks))
+    w('</div>')
 
     # ---- failures, grouped by signature
     groups: dict[str, list[dict]] = {}
@@ -550,7 +789,14 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
           f'<span class="sig">{esc(sig)}</span><span class="muted"> · {esc(", ".join(scope))}'
           f' · rouge depuis {since} nuit(s)' + (f' · comportements {esc(", ".join(ids))}' if ids else '')
           + '</span></summary>')
-        w(f'<pre>{esc(members[0].get("message", ""))}</pre><ul class="list">')
+        shown = shown_message(members[0])
+        if shown:
+            w(f'<pre>{esc(shown)}</pre>')
+        elif members[0].get('level') == 'e2e':
+            where = ', '.join(ci_link(url, 'lancement E2E') for url in e2e_runs) or 'le lancement E2E de la nuit'
+            w(f'<p class="muted small">Message E2E non publié : voir les rapports de {where} '
+              '(gardés 7 jours).</p>')
+        w('<ul class="list">')
         for t in members:
             tags = []
             if t['key'] in new_keys:
@@ -604,20 +850,16 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
           f'<td>{ci_link(n.get("run"), "CI")}</td></tr>')
     w('</tbody></table></div></div></div>')
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
-      'plan : <code>docs/plans/2026-12-04-test-dashboard.md</code></footer></div></body></html>')
+      'plans : <code>docs/plans/2026-12-04-test-dashboard.md</code>, '
+      '<code>docs/plans/2026-12-05-dashboard-widgets.md</code></footer></div></body></html>')
     return ''.join(out)
 
 
 CSS = """
-:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;
---axis:#c2c2c2;--series:#257de0;--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--bad:#dc3c3d;--bad-ink:#b42324;
---ring:rgba(11,11,11,.10);--risk:#fdecec}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;
---ink2:#9c9c9c;--grid:#303030;--axis:#474747;--series:#338ced;--good-ink:#53c556;--bad-ink:#ff7b7b;--risk:#3a1d1d}}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
 font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
-h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:16px}a{color:var(--series)}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:16px}a{color:var(--link)}
 .eyebrow{margin:0;color:var(--ink2);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .muted{color:var(--ink2)}.small{font-size:13px}code{font-size:13px}
 .banner{background:var(--risk);border-radius:8px;padding:10px 14px}
@@ -634,14 +876,40 @@ border-radius:8px 8px 0 0;cursor:pointer;color:var(--ink2)}
 .panel{display:none;background:var(--surface);border:1px solid var(--ring);border-radius:0 10px 10px 10px;padding:16px}
 #tab-overview:checked~#panel-overview,#tab-failures:checked~#panel-failures,
 #tab-behaviours:checked~#panel-behaviours,#tab-archive:checked~#panel-archive{display:block}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}.block{min-width:0}
-.full{grid-column:span 6}.half{grid-column:span 3}
-@media (max-width:800px){.half{grid-column:span 6}}
+header{position:relative}.controls[hidden]{display:none}.controls{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
+select,button,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--grid);
+border-radius:6px;padding:4px 8px}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+::placeholder{color:var(--ink2);opacity:1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button.on,button[aria-pressed="true"]{border-color:var(--series);color:var(--link);font-weight:600}
+#board{display:flex;flex-direction:column;gap:16px}
+.board-row{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.slot{min-width:0}.block{min-width:0}
+.w-third{grid-column:var(--c,auto)/span 2}.w-half{grid-column:var(--c,auto)/span 3}
+.w-two{grid-column:var(--c,auto)/span 4}.w-full{grid-column:1/-1}
+@media (max-width:800px){.board-row{grid-template-columns:minmax(0,1fr)}.slot{grid-column:1/-1}
+[data-nudge],.bbar .bwidths,.drop-ghost{display:none}}
+#board.editing .slot{outline:1px dashed var(--axis);outline-offset:4px;border-radius:6px}
+.bbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:4px;
+background:var(--page);border-radius:6px}
+.bbar input{flex:1 1 120px;min-width:0}.bbar button{padding:2px 7px}.bwidths{display:inline-flex;gap:2px}
+.grip{color:var(--ink2);padding:0 4px;cursor:grab}.dragging{opacity:.4}
+.spacer-edit{min-height:72px;border:1px dashed var(--axis);border-radius:6px;display:grid;place-items:center;
+color:var(--ink2)}.spacer-gap{min-height:1px}
+.row-gap{border:1px dashed var(--grid);border-radius:6px;padding:2px;text-align:center;font-size:12px;
+color:var(--ink2)}
+.drop-gap{border-color:var(--series);color:var(--link)}.drop-into{outline:1px dashed var(--series)}
+.drop-before{box-shadow:-4px 0 0 var(--series)}.drop-after{box-shadow:4px 0 0 var(--series)}
+.drop-ghost{position:absolute;top:0;bottom:0;border:2px dashed var(--series);border-radius:6px;pointer-events:none}
+.addbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.addbar .reset{margin-left:auto}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
+.matrix .cell{white-space:nowrap}.matrix tbody th{position:sticky;left:0;background:var(--surface);
+font-weight:400;color:var(--ink);font-size:inherit}.matrix tr.total th{font-weight:600}.meter{display:block;height:4px;margin-top:4px;border-radius:2px;
+background:var(--grid)}.meter>span{display:block;height:100%;border-radius:2px;background:var(--series)}
 .chart{width:100%;height:auto;display:block}.spark .chart{width:160px}
 .chart .grid{stroke:var(--grid);stroke-width:1}.chart .tick{fill:var(--ink2);font-size:11px}
 .chart .line{fill:none;stroke:var(--series);stroke-width:2}
@@ -680,7 +948,7 @@ def demo(folder: Path) -> None:
             tests.append({'level': level, 'platform': platform.get(level, 'host'), 'file': file,
                           'name': f'démo {level} {i + 1}'})
     for file, fragment in proofs:   # some tests prove catalogue behaviours
-        level = 'flow' if file.startswith('flows/') else 'unit'
+        level = test_report.flutter_level(f'test/{file}_test.dart')
         tests.append({'level': level, 'platform': 'host', 'file': f'test/{file}_test.dart',
                       'name': f'{fragment} (démo)'})
     errors = ['Expected: <2>\n  Actual: <1>', 'TimeoutException after 0:00:30.000000',

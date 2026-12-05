@@ -243,7 +243,7 @@ class _PracticeState extends State<_Practice> {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
             foregroundColor: _verdict == null
-                ? null
+                ? Theme.of(context).colorScheme.onSurface
                 : choice == e.answer
                 ? AppColors.teal
                 : choice == _picked
@@ -292,6 +292,9 @@ class _PracticeState extends State<_Practice> {
           for (final (i, letter) in e.choices.indexed)
             OutlinedButton(
               key: ValueKey(WidgetKeys.scriptChip(i)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+              ),
               onPressed: _verdict != null || _built.contains(i)
                   ? null
                   : () => setState(() => _built.add(i)),

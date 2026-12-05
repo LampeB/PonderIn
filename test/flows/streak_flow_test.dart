@@ -104,7 +104,7 @@ Future<void> _study(WidgetTester tester, {bool firstTime = false}) async {
 
 Future<void> _expectHomeStreak(WidgetTester tester, int days) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-  await pumpUntilFound(tester, find.text('$days JOURS'));
+  await pumpUntilFound(tester, find.text(days == 1 ? '1 JOUR' : '$days JOURS'));
 }
 
 /// The replay runs after the session: wait for the server's streak.

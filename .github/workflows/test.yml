@@ -5,13 +5,16 @@ name: Tests (unit + widget + integration)
 on:
   push:
   workflow_dispatch:
+  # Reused every night by test-dashboard-nightly.yml for its Flutter report.
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   test:
-    name: ${{ github.event_name == 'push' && 'test' || 'Manual / test' }}
+    # Called by test-dashboard-nightly.yml, the event is the caller's schedule.
+    name: ${{ github.event_name == 'push' && 'test' || github.event_name == 'schedule' && 'Nightly / test' || 'Manual / test' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

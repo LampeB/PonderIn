@@ -154,6 +154,7 @@ class RuleStatus {
     this.prereqTotals = const {},
     this.prereqNames = const {},
     this.prereqListIds = const {},
+    this.prereqSources = const {},
   });
 
   final GrammarRule rule;
@@ -184,6 +185,9 @@ class RuleStatus {
   /// prerequisite from a locked lesson.
   final Map<String, String> prereqListIds;
 
+  /// Prerequisite token → source language of the list behind [prereqNames].
+  final Map<String, String> prereqSources;
+
   /// Overall unlock progress weighted by prerequisite-list size (0–1); 1.0
   /// when there are no prerequisites. An unknown list reads as 0 instead of
   /// letting the visible percentage imply that the lesson is nearly ready.
@@ -211,6 +215,9 @@ typedef GrammarPrerequisites = ({
   Map<String, PrerequisiteProgress> progress,
   Map<String, String> names,
   Map<String, String> listIds,
+
+  /// Token → source language of the list behind [names] and [listIds].
+  Map<String, String> sources,
 });
 
 PrerequisiteProgress _prerequisiteCount(
@@ -237,6 +244,7 @@ final grammarPrerequisitesProvider = StreamProvider.autoDispose
           progress: const {},
           names: const {},
           listIds: const {},
+          sources: const {},
         ));
       }
       final rules = ref.watch(grammarRulesProvider(targetLang).future);
@@ -264,6 +272,7 @@ GrammarPrerequisites _resolveGrammarPrerequisites(
   };
   final names = <String, String>{};
   final listIds = <String, String>{};
+  final sources = <String, String>{};
   for (final row in rows) {
     final candidate = PrerequisiteProgress(known: row.known, total: row.total);
     // A user may study the same curriculum list from several source
@@ -272,9 +281,10 @@ GrammarPrerequisites _resolveGrammarPrerequisites(
       progress[row.token] = candidate;
       names[row.token] = row.name;
       listIds[row.token] = row.listId;
+      sources[row.token] = row.sourceLang;
     }
   }
-  return (progress: progress, names: names, listIds: listIds);
+  return (progress: progress, names: names, listIds: listIds, sources: sources);
 }
 
 typedef GrammarQuizPreparation = ({
@@ -410,6 +420,7 @@ final ruleStatusesProvider = FutureProvider.autoDispose
                   token: prerequisiteProgress[token]?.total ?? 0,
               },
               prereqNames: displayName,
+              prereqSources: prerequisites.sources,
               prereqListIds: {
                 for (final token in rule.prerequisiteLists)
                   if (listIds[token] != null) token: listIds[token]!,

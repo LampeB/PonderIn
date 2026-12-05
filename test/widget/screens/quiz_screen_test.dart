@@ -983,6 +983,7 @@ void main() {
                 listIds: {
                   if (!missingGrammarList) 'starter-greetings': 'greetings',
                 },
+                sources: const <String, String>{},
               ),
             ),
           ),

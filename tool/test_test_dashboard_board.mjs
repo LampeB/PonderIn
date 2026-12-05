@@ -1,0 +1,189 @@
+// The layout rules of the dashboard's board (tool/test_dashboard_board.js), without a browser.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+const board = createRequire(import.meta.url)("./test_dashboard_board.js");
+const KNOWN = { tiles: 1, pyramid: 1, rate: 1, verified: 1 };
+const DEFAULTS = [
+  { id: "btiles", type: "tiles", width: "full", row: 0 },
+  { id: "brate", type: "rate", width: "half", row: 1 },
+  { id: "bverified", type: "verified", width: "half", row: 1 },
+];
+
+test("no saved layout, or nothing usable in it, gives the default layout", () => {
+  for (const saved of [null, "x", {}, [{ type: "gone" }], [null, 3, "a"]]) {
+    const layout = board.load(saved, DEFAULTS, KNOWN);
+    assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row]),
+      [["btiles", "tiles", "full", 0], ["brate", "rate", "half", 1], ["bverified", "verified", "half", 1]]);
+  }
+});
+
+test("a saved layout keeps known blocks and spaces, with sane values", () => {
+  const layout = board.load([
+    { id: "bok", type: "pyramid", width: "two", row: 7, col: 9, title: "x".repeat(200) },
+    { id: "<img>", type: "spacer", width: "huge", row: "1" },
+    { id: "bgone", type: "removed-block", width: "half", row: 0 },
+    { id: "brate", type: "rate", width: "third", row: 7, col: -3, title: 5 },
+  ], DEFAULTS, KNOWN);
+  assert.deepEqual(layout.map((b) => b.type), ["spacer", "pyramid", "rate"]);
+  const [space, pyramid, rate] = layout;
+  assert.match(space.id, /^b[a-z0-9]{1,12}$/);
+  assert.equal(space.width, "full");
+  assert.deepEqual([space.row, pyramid.row, rate.row], [0, 1, 1]);
+  assert.equal(pyramid.col, 5);
+  assert.equal(pyramid.title.length, 80);
+  assert.equal(rate.col, 0);
+  assert.equal(rate.title, "");
+});
+
+test("rows are renumbered without holes, in a stable order", () => {
+  const layout = board.normalize([
+    { id: "ba", row: 5 }, { id: "bb", row: 2 }, { id: "bc", row: 5 }, { id: "bd", row: 2 },
+  ]);
+  assert.deepEqual(layout.map((b) => [b.id, b.row]), [["bb", 0], ["bd", 0], ["ba", 1], ["bc", 1]]);
+  assert.deepEqual(board.rows(layout).map((r) => r.map((b) => b.id)), [["bb", "bd"], ["ba", "bc"]]);
+});
+
+test("start columns follow each other, keep a chosen column, and wrap when full", () => {
+  assert.deepEqual(board.starts([{ id: "a", width: "third" }, { id: "b", width: "half" }]), { a: 0, b: 2 });
+  assert.deepEqual(board.starts([{ id: "a", width: "third", col: 1 }, { id: "b", width: "third", col: 4 }]),
+    { a: 1, b: 4 });
+  // pushed past the block before it
+  assert.deepEqual(board.starts([{ id: "a", width: "half", col: 0 }, { id: "b", width: "third", col: 1 }]),
+    { a: 0, b: 3 });
+  // a chosen column past the edge is pulled back so the block fits
+  assert.deepEqual(board.starts([{ id: "a", width: "two", col: 5 }]), { a: 2 });
+  // no room left: back to its own column, under the others
+  assert.deepEqual(board.starts([{ id: "a", width: "two" }, { id: "b", width: "half" }]), { a: 0, b: 0 });
+});
+
+test("a block moves to the row above or below, or to a new row past the edges", () => {
+  const fresh = () => board.load(null, DEFAULTS, KNOWN);
+  let layout = board.moveRow(fresh(), "brate", -1);
+  assert.deepEqual(layout.map((b) => [b.id, b.row]), [["btiles", 0], ["brate", 0], ["bverified", 1]]);
+  layout = board.moveRow(fresh(), "btiles", -1);
+  assert.deepEqual(layout.map((b) => [b.id, b.row]), [["btiles", 0], ["brate", 1], ["bverified", 1]]);
+  layout = board.moveRow(fresh(), "bverified", 1);
+  assert.deepEqual(layout.map((b) => [b.id, b.row]), [["btiles", 0], ["brate", 1], ["bverified", 2]]);
+  assert.equal(layout.find((b) => b.id === "bverified").col, undefined);
+  assert.deepEqual(board.moveRow(fresh(), "nope", 1).map((b) => b.id), ["btiles", "brate", "bverified"]);
+});
+
+test("inherited names, repeated blocks and repeated ids are not kept", () => {
+  const layout = board.load([
+    { id: "bx", type: "constructor", width: "half", row: 0 },
+    { id: "by", type: "__proto__", width: "half", row: 0 },
+    { id: "bz", type: "rate", width: "toString", row: 0 },
+    { id: "bz", type: "spacer", width: "third", row: 1 },
+    { id: "bw", type: "rate", width: "half", row: 1 },
+    { id: "bz", type: "spacer", width: "third", row: 1 },
+  ], DEFAULTS, KNOWN);
+  assert.deepEqual(layout.map((b) => [b.type, b.width]), [["rate", "full"], ["spacer", "third"], ["spacer", "third"]]);
+  assert.equal(new Set(layout.map((b) => b.id)).size, 3);
+  assert.equal(layout[0].id, "bz");
+  // nothing usable: the default layout
+  assert.deepEqual(board.load([{ type: "hasOwnProperty" }, { type: "toString" }], DEFAULTS, KNOWN).map((b) => b.id),
+    ["btiles", "brate", "bverified"]);
+});
+
+test("a nudge moves one column, stays in the grid, and pins the others of the row", () => {
+  const fresh = () => board.load([
+    { id: "ba", type: "tiles", width: "third", row: 0 },
+    { id: "bb", type: "rate", width: "third", row: 0 },
+  ], DEFAULTS, KNOWN);
+  let layout = board.nudge(fresh(), "bb", 1);
+  assert.deepEqual(layout.map((b) => [b.id, b.col]), [["ba", 0], ["bb", 3]]);
+  layout = board.nudge(fresh(), "ba", -1);
+  assert.equal(layout[0].col, 0);
+  layout = board.nudge(board.nudge(board.nudge(board.nudge(fresh(), "bb", 1), "bb", 1), "bb", 1), "bb", 1);
+  assert.equal(layout[1].col, 4);
+});
+
+test("a drop on a strip, in a row's free space, or beside a block", () => {
+  const fresh = () => board.load(null, DEFAULTS, KNOWN);
+  const shape = (layout) => layout.map((b) => [b.id, b.row]);
+  assert.deepEqual(shape(board.drop(fresh(), "bverified", { gap: 0 })),
+    [["bverified", 0], ["btiles", 1], ["brate", 2]]);
+  assert.deepEqual(shape(board.drop(fresh(), "btiles", { gap: 2 })), [["brate", 0], ["bverified", 0], ["btiles", 1]]);
+  let layout = board.drop(fresh(), "brate", { row: 0, col: 3 });
+  assert.deepEqual(shape(layout), [["btiles", 0], ["brate", 0], ["bverified", 1]]);
+  assert.equal(layout[1].col, 3);
+  layout = board.drop(fresh(), "bverified", { beside: "brate", after: false });
+  assert.deepEqual(layout.map((b) => b.id), ["btiles", "bverified", "brate"]);
+  assert.equal(layout[1].col, undefined);
+  layout = board.drop(fresh(), "btiles", { beside: "bverified", after: true });
+  assert.deepEqual(shape(layout), [["brate", 0], ["bverified", 0], ["btiles", 0]]);
+  // onto itself or an unknown block: unchanged
+  assert.deepEqual(shape(board.drop(fresh(), "brate", { beside: "brate" })), shape(fresh()));
+  assert.deepEqual(shape(board.drop(fresh(), "brate", { beside: "nope" })), shape(fresh()));
+});
+
+test("an empty board stays empty", () => {
+  assert.deepEqual(board.load([], DEFAULTS, KNOWN), []);
+});
+
+test("the column arrows see the free room of the block's own line", () => {
+  // two 2/3 blocks: the second wraps under the first
+  const blocks = [{ id: "ba", width: "two", row: 0 }, { id: "bb", width: "two", row: 0 }];
+  assert.deepEqual(board.room(blocks), { ba: [false, true], bb: [false, true] });
+  blocks[1].col = 1;
+  assert.deepEqual(board.room(blocks), { ba: [false, true], bb: [true, true] });
+  blocks[1].col = 2;
+  assert.deepEqual(board.room(blocks), { ba: [false, true], bb: [true, false] });
+  // on one line: a third next to a half leaves room on the right of the half only
+  assert.deepEqual(board.room([{ id: "ba", width: "third" }, { id: "bb", width: "half" }]),
+    { ba: [false, false], bb: [false, true] });
+  assert.deepEqual(board.room([{ id: "ba", width: "third", col: 1 }, { id: "bb", width: "third", col: 4 }]),
+    { ba: [true, true], bb: [true, false] });
+});
+
+test("a block alone in the first or last row cannot go further", () => {
+  const layout = board.load(null, DEFAULTS, KNOWN);
+  assert.deepEqual(board.canMove(layout, "btiles"), [false, true]);
+  assert.deepEqual(board.canMove(layout, "brate"), [true, true]);
+  const single = board.load([{ id: "ba", type: "tiles", width: "full", row: 0 }], DEFAULTS, KNOWN);
+  assert.deepEqual(board.canMove(single, "ba"), [false, false]);
+  assert.deepEqual(board.canMove(layout, "nope"), [false, false]);
+});
+
+test("a block the reader was never offered joins a saved board once, at the end", () => {
+  const saved = board.load([{ id: "brate", type: "rate", width: "half", row: 0 }], DEFAULTS, KNOWN);
+  // tiles and verified were seen, then removed: they stay out; pyramid is new
+  const defaults = DEFAULTS.concat([{ id: "bpyramid", type: "pyramid", width: "full", row: 2 }]);
+  let layout = board.arrive(saved, defaults, ["tiles", "rate", "verified"]);
+  assert.equal(saved.length, 1);  // the input is left as it was
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row]),
+    [["brate", "rate", "half", 0], ["bpyramid", "pyramid", "full", 1]]);
+  // seen now: nothing more joins, and a block already there is not added twice
+  layout = board.arrive(layout, defaults, ["tiles", "rate", "verified"]);
+  assert.equal(layout.length, 2);
+  // a taken id gets a fresh one
+  const taken = board.arrive([{ id: "bpyramid", type: "rate", width: "half", row: 0 }], defaults, ["tiles", "rate", "verified"]);
+  assert.notEqual(taken[1].id, "bpyramid");
+});
+
+test("a visit: new blocks join a saved board, an empty board stays empty, seen only grows", () => {
+  const known = { tiles: 1, rate: 1, verified: 1, pyramid: 1 };
+  const defaults = DEFAULTS.concat([{ id: "bpyramid", type: "pyramid", width: "full", row: 2 }]);
+  const first = ["tiles", "rate", "verified"];
+  const saved = [{ id: "brate", type: "rate", width: "half", row: 0 }];
+  // first visit since the new block, no seen list yet: the first blocks stand for it
+  let visit = board.upgrade(saved, board.load(saved, DEFAULTS, known), null, first, defaults, known);
+  assert.deepEqual(visit.layout.map((b) => b.type), ["rate", "pyramid"]);
+  assert.equal(visit.changed, true);
+  assert.deepEqual(visit.seen, ["tiles", "rate", "verified", "pyramid"]);
+  // next visit: nothing joins, nothing to save
+  visit = board.upgrade(visit.layout, visit.layout, visit.seen, first, defaults, known);
+  assert.equal(visit.changed, false);
+  // an emptied board stays empty
+  visit = board.upgrade([], [], null, first, defaults, known);
+  assert.deepEqual([visit.layout, visit.changed], [[], false]);
+  // no saved board: the default layout, untouched
+  visit = board.upgrade(null, board.load(null, defaults, known), "junk", first, defaults, known);
+  assert.equal(visit.changed, false);
+  // a page with fewer blocks keeps the blocks seen on a newer one
+  visit = board.upgrade(saved, saved, ["tiles", "rate", "verified", "pyramid", "matrix"], first, DEFAULTS,
+    { tiles: 1, rate: 1, verified: 1 });
+  assert.ok(visit.seen.includes("matrix"));
+});

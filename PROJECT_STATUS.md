@@ -141,6 +141,27 @@ de contenu avant bêta pédagogique.
   le parcours `word_change_flow_test` le 4 décembre, à corriger dans une PR qui
   touche `lib/`.
 
+### Recette V1 sur téléphone (5 décembre 2026)
+
+Recette faite par Claude sur un Galaxy S22 Ultra avec la build de recette, qui
+passe par le relais `ponderin-staging` (voir
+`docs/runbooks/recette-staging.md`). Inscription, Niveau 0 (5 groupes), les
+six directions en écriture, hors ligne, trois langues d'interface, deux thèmes
+et police 1.3 passent. Neuf anomalies d'affichage relevées ; A1 à A8 corrigées
+(barre du bas, contraste des boutons en sombre, pastille de défilement, pluriel
+de la série, noms de listes dans la langue de l'interface, libellés des
+boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
+
+- A9 (mineur) : le sélecteur de langue a maintenant un bouton « Fermer » qui
+  suit la nouvelle langue ; le libellé du fond (toucher en dehors) reste fixé
+  à l'ouverture, limite de Flutter acceptée.
+- Barre du bas : quand un libellé ne tient pas sur une ligne (petit écran,
+  grande police), tous les onglets passent en icônes seules, le nom restant en
+  info-bulle et pour les lecteurs d'écran (décision de Thomas).
+- Bonne réponse tapée en hangul (FR→KO, EN→KO) non testée à la main, faute de
+  clavier coréen sur le téléphone ; couverte par le scénario Patrol EN→KO.
+- QCM de grammaire non testés : leçons verrouillées pour un compte neuf.
+
 ### Validation avant bêta
 
 - Vérification visuelle V3 sur petits écrans, grandes polices, deux thèmes et
@@ -174,7 +195,16 @@ lot 1 livré, chaque job de tests de l'app, des fonctions Edge et de l'E2E Andro
 comptent comme l'E2E de l'app (décision de Thomas du 5 décembre). B3 et B4 ne
 sont pas encore mesurés (fil à part) ; l'E2E iOS n'a pas de lancement en CI. Lot 2 livré : `tool/test_dashboard.py`
 écrit la page (pyramide, couverture par comportement, échecs, instables,
-archive). Sa publication de nuit est le lot 3, **pas livrée**.
+archive). Lot 3 livré : chaque nuit sur `main`, `test-dashboard-nightly.yml`
+relance les tests de l'app et des fonctions Edge, reprend l'E2E de nuit et
+publie la page dans `tests/` de `gh-pages` avec son historique ; les messages
+d'échec E2E n'y sont jamais publiés. Première publication faite le 5 décembre
+(https://lampeb.github.io/PonderIn/tests/). Suite ([plan du 5 décembre](docs/plans/2026-12-05-dashboard-widgets.md)) :
+lot A livré, la vue d'ensemble est un tableau de blocs à personnaliser (ajout,
+retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
+dans le navigateur. Lot B livré : bloc « Couverture par fonctionnalité et
+niveau » (une colonne par niveau de la pyramide, « par comportement »). Lot C
+(widgets réglables) à venir.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

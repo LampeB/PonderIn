@@ -70,8 +70,8 @@ Every CI job that runs the app, Edge function or Android E2E tests also
 writes a JSON report with the number of tests, their result and their time,
 per level. It is the input of the test dashboard
 ([plan](../plans/2026-12-04-test-dashboard.md)): the page is delivered (see
-[Test dashboard page](#test-dashboard-page)); its nightly publication is
-lot 3, not delivered yet.
+[Test dashboard page](#test-dashboard-page)) and published every night (see
+[Nightly publication](#nightly-publication)).
 [`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
 its tests are `tool/test_test_report.py`.
 
@@ -129,8 +129,26 @@ run and commit of each input, since they may come from different runs.
 
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) turns a report into
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
-inline SVG with a tooltip per night), light or dark with the system. Its
+inline SVG with a tooltip per night), light or dark with the system by
+default, with a theme picker when JavaScript runs. Its
 tests are `tool/test_test_dashboard.py`.
+
+The overview is a board of blocks
+([widgets plan](../plans/2026-12-05-dashboard-widgets.md)). Without
+JavaScript it shows the default layout (`DEFAULT_LAYOUT` in the tool). With
+it, « Personnaliser » lets the reader add, remove, move (drag, or the row and
+column arrows), size (⅓, ½, ⅔, full of a 6-column grid) and rename blocks, add
+empty spaces and go back to the default layout, and a menu picks the colour
+theme (system, light, dark and ten named palettes; text colours keep a
+4.5:1 contrast in each). Both stay in that browser's `localStorage`
+(`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
+known blocks, each once, with valid values (an empty board stays empty;
+« Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
+control. A block the reader has never been offered (`ponderin-tests:seen`)
+joins a saved, non-empty layout once, on a new row at the end. The script,
+[`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
+inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
+its layout rules.
 
 ```
 python3 tool/test_dashboard.py page --report <report.json> --history <history.json> -o <index.html>
@@ -150,7 +168,7 @@ to the report date; a night older than the newest recorded one is refused,
 because the page always compares a night with the one before it. The page
 shows:
 
-- tiles: pass rate and its change since the night before, passed, failed
+- tiles (« Chiffres de la nuit »): pass rate and its change since the night before, passed, failed
   (new), skipped, flaky (at least 3 pass/fail flips over 14 nights), chronic
   (red 7 nights or more), behaviours verified, High-risk behaviours without a
   test against the ceiling of `tool/check-behaviours.ps1`;
@@ -162,20 +180,60 @@ shows:
   in red, behaviours whose cited tests fail tonight, and the verified share
   night after night. A behaviour's tests are tonight's tests whose file and
   title its proofs cite;
+- **Coverage by feature and level**: per feature, one column per pyramid
+  level (Unitaire, Widget, Intégration, Flow, E2E, Golden) and « Tous
+  niveaux », each cell « n / N » and its share, measured « par comportement »:
+  n behaviours of the feature have at least one test of that level, cited by
+  their proofs, that ran tonight (passed or failed; a skipped test does not
+  count). Proofs cite `test/…_test.dart` files only: golden stays at 0 until
+  they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
+  cannot be cited yet. A « par ligne » measure needs a files → feature table
+  first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
   their last 7 nights (the list adds tests with 2 flips, marked « peut-être
   instable »);
-- **Failures**: grouped by message signature (numbers, ids, e-mails and paths
-  removed, UUIDs included), with scope, red streak, behaviours, each test's last 7 nights and
+- **Failures**: grouped by message signature (numbers, ids, e-mails, URLs,
+  tokens and paths removed, UUIDs included), the message of the first test
+  with e-mails, URLs and tokens removed (never for E2E: see below), with scope, red streak, behaviours, each test's last 7 nights and
   a command to rerun it (for E2E, the local command of
   [Patrol](#e2e-tests--patrol-real-device) with its test accounts and a device);
 - **Behaviours**: every catalogue line with tonight's result of its tests;
 - **Archive**: one row per recorded night.
 
 Every value from the report is escaped, and CI run links are kept only
-toward `https://github.com/`. Nothing publishes the page yet (lot 3 of
-the [plan](../plans/2026-12-04-test-dashboard.md)).
+toward `https://github.com/`.
+
+### Nightly publication
+
+[`.github/workflows/test-dashboard-nightly.yml`](../../.github/workflows/test-dashboard-nightly.yml)
+runs every night at 19:17 UTC (04:17 in Seoul) on `main`, and on demand:
+
+1. it reuses `test.yml` (host Flutter tests, floors, report) and runs the
+   Edge function tests as `pr-validation.yml` does;
+2. [`tool/test_dashboard_reports.sh`](../../tool/test_dashboard_reports.sh)
+   collects their reports (a level whose job wrote none becomes a broken run)
+   and those of the last nightly Android E2E run of the past 24 hours, the
+   one `e2e-nightly.yml` dispatches with the target `all`; manual E2E runs
+   are left out, and no E2E run means no E2E level that night, while a run
+   that wrote no report, or runs that cannot be listed, become a broken E2E
+   run;
+3. `tool/test_report.py merge` joins them, `tool/test_dashboard.py page`
+   updates `tests/history.json` and writes `tests/index.html` on the
+   `gh-pages` branch, and the job pushes that folder only. The other
+   `gh-pages` pages are never touched.
+
+A red night is published too. The page is public, at
+`https://lampeb.github.io/PonderIn/tests/`. Decision of lot 3: E2E failure
+messages are never published, because those suites run on the hosted
+Supabase project with real test accounts; the page keeps their signature
+and links the E2E run, whose reports stay 7 days. Other messages lose
+their e-mails, URLs, Supabase hosts and tokens (JWT, `sb_secret_`,
+`sb_publishable_`, `Bearer`). The Edge function steps copy those of
+`pr-validation.yml`: change both together.
+Test values shaped like secrets are assembled from pieces, so the secret
+scan stays quiet; the one fake JWT committed whole in lot 3 is listed in
+[`.gitleaksignore`](../../.gitleaksignore).
 
 ## Verify a change before opening a PR
 

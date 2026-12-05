@@ -59,6 +59,9 @@ void main() {
           pushOnReconnectProvider.overrideWith((ref) {}),
         ],
       );
+      // Wide enough for every label to fit one line with the test font.
+      tester.view.physicalSize = const Size(2400, 2340);
+      await tester.pumpAndSettle();
       final home = find.byKey(ValueKey(WidgetKeys.navTab('home')));
       final container = tester.widget<Container>(
         find.ancestor(of: home, matching: find.byType(Container)).first,
@@ -132,8 +135,18 @@ void main() {
         tester.getSemantics(home).getSemanticsData().flagsCollection.isSelected,
         Tristate.isTrue,
       );
-      final label = find.descendant(of: home, matching: find.byType(Text));
-      Focus.of(tester.element(label)).requestFocus();
+      // At 320px with double text the labels cannot fit one line: every tab
+      // shows its icon only and keeps its name for screen readers.
+      expect(
+        find.descendant(of: home, matching: find.byType(Text)),
+        findsNothing,
+      );
+      expect(
+        tester.getSemantics(home).getSemanticsData().tooltip,
+        'shell.nav_home'.tr(),
+      );
+      final icon = find.descendant(of: home, matching: find.byType(Icon));
+      Focus.of(tester.element(icon)).requestFocus();
       await tester.pump();
       for (var i = 0; i < 3; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);

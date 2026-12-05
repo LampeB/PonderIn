@@ -1,0 +1,495 @@
+// The overview of the test dashboard as a board of blocks the reader moves, sizes, renames, adds and
+// removes ("Personnaliser"), and the colour theme of the page. Both are kept in this browser only.
+// Adapted from the dashboard files Thomas provided (board.js, themes.css). Plan:
+// docs/plans/2026-12-05-dashboard-widgets.md. Inlined in the page by tool/test_dashboard.py; the pure
+// layout functions are tested by tool/test_test_dashboard_board.mjs (node --test).
+(function () {
+  "use strict";
+
+  var WIDTHS = { third: "⅓", half: "½", two: "⅔", full: "Pleine" };
+  var SPAN = { third: 2, half: 3, two: 4, full: 6 };
+  var ID = /^b[a-z0-9]{1,12}$/;
+
+  function uid() { return "b" + Math.random().toString(36).slice(2, 9); }
+  function own(table, key) { return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key); }
+
+  // A saved layout, kept only where it still makes sense: known block types (or empty spaces), each block
+  // once, unique ids, a known width, a number for the row. An empty board stays empty; a saved layout with
+  // nothing usable left gives the default layout.
+  function load(saved, defaults, known) {
+    if (Array.isArray(saved) && !saved.length) return [];  // the reader removed every block
+    var list = Array.isArray(saved) ? saved : defaults, types = {}, ids = {};
+    list = list.filter(function (b) {
+      if (!b || typeof b !== "object" || !(own(known, b.type) || b.type === "spacer")) return false;
+      if (b.type !== "spacer" && types[b.type]) return false;
+      types[b.type] = true;
+      return true;
+    });
+    if (!list.length) list = defaults;
+    return normalize(list.map(function (b, i) {
+      var id = ID.test(b.id) && !own(ids, b.id) ? b.id : uid();
+      ids[id] = true;
+      return {
+        id: id, type: b.type, width: own(SPAN, b.width) ? b.width : "full",
+        row: typeof b.row === "number" && isFinite(b.row) ? b.row : i,
+        col: typeof b.col === "number" && isFinite(b.col) ? Math.max(0, Math.min(5, Math.floor(b.col))) : undefined,
+        title: typeof b.title === "string" ? b.title.slice(0, 80) : ""
+      };
+    }));
+  }
+  // rows numbered 0..n-1 with no hole, blocks in row order (a stable sort keeps their order in a row)
+  function normalize(list) {
+    var sorted = list.map(function (b, i) { return [b, i]; })
+      .sort(function (a, b) { return a[0].row - b[0].row || a[1] - b[1]; }).map(function (p) { return p[0]; });
+    var seen = {}, next = 0;
+    sorted.forEach(function (b) { if (!(b.row in seen)) seen[b.row] = next++; b.row = seen[b.row]; });
+    return sorted;
+  }
+  function rows(layout) {
+    var out = [];
+    layout.forEach(function (b) { (out[b.row] = out[b.row] || []).push(b); });
+    return out.filter(Boolean);
+  }
+  // start column (0-5) per block: its own, pushed past the one before; with no room left it wraps under
+  function starts(blocks) {
+    var cursor = 0, out = {};
+    blocks.forEach(function (b) {
+      var span = SPAN[b.width], want = typeof b.col === "number" ? Math.min(b.col, 6 - span) : 0;
+      var s = Math.max(want, cursor);
+      if (s + span > 6) s = want;
+      out[b.id] = s;
+      cursor = s + span;
+    });
+    return out;
+  }
+  // the free room on each side of every block, on the line of the grid it shows on: a block that wrapped
+  // under the others of its row (see starts) only has the blocks of its own line as neighbours
+  function room(blocks) {
+    var st = starts(blocks), line = 0, cursor = 0, lineOf = {}, out = {};
+    blocks.forEach(function (b) {
+      if (st[b.id] < cursor) line++;
+      lineOf[b.id] = line;
+      cursor = st[b.id] + SPAN[b.width];
+    });
+    blocks.forEach(function (b) {
+      var left = 0, right = 6, start = st[b.id], end = start + SPAN[b.width];
+      blocks.forEach(function (o) {
+        if (o === b || lineOf[o.id] !== lineOf[b.id]) return;
+        if (st[o.id] < start) left = Math.max(left, st[o.id] + SPAN[o.width]);
+        else right = Math.min(right, st[o.id]);
+      });
+      out[b.id] = [start > left, end < right];
+    });
+    return out;
+  }
+  // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
+  // the end, with its default width; a block the reader removed after seeing it stays removed
+  function arrive(layout, defaults, seen) {
+    layout = layout.slice();
+    var have = {}, row = rows(layout).length;
+    layout.forEach(function (b) { have[b.type] = true; });
+    defaults.forEach(function (d) {
+      if (seen.indexOf(d.type) >= 0 || have[d.type]) return;
+      layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,
+        width: own(SPAN, d.width) ? d.width : "full", row: row++, title: "" });
+      have[d.type] = true;
+    });
+    return normalize(layout);
+  }
+  // what a visit does with a saved board: blocks never offered join it (an empty board stays empty), and the
+  // reader has now seen every block of this page, on top of those seen before (an older page on the same
+  // site must not forget newer blocks); `changed` says whether the board has to be saved again. Known limit:
+  // an older page still open that saves the board drops blocks it does not know, which then count as seen
+  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known) {
+    var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
+      : firstBlocks, before = layout.length;
+    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen);
+    var all = seen.slice();
+    Object.keys(known).forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
+    return { layout: layout, seen: all, changed: layout.length !== before };
+  }
+  // whether a block can go to the row above, and below: not when alone in the first or the last row
+  function canMove(layout, id) {
+    var b = layout[at(layout, id)];
+    if (!b) return [false, false];
+    var alone = layout.filter(function (x) { return x.row === b.row; }).length === 1;
+    var last = Math.max.apply(null, layout.map(function (x) { return x.row; }));
+    return [!(alone && b.row === 0), !(alone && b.row === last)];
+  }
+  // a block moved to the row above or below: onto the end of that row, a new first or last row past the edges
+  function moveRow(layout, id, step) {
+    var i = layout.findIndex(function (b) { return b.id === id; });
+    if (i < 0) return layout;
+    var moved = layout.splice(i, 1)[0];
+    delete moved.col;
+    moved.row += step < 0 ? -1 : 1;
+    if (moved.row < 0) { layout.forEach(function (b) { b.row++; }); moved.row = 0; }
+    layout.push(moved);
+    return normalize(layout);
+  }
+
+  function at(layout, id) { return layout.findIndex(function (b) { return b.id === id; }); }
+  // a block one column left or right; the others of its row keep the columns they stand at
+  function nudge(layout, id, step) {
+    var i = at(layout, id);
+    if (i < 0) return layout;
+    var line = layout.filter(function (b) { return b.row === layout[i].row; }), st = starts(line);
+    line.forEach(function (b) { b.col = st[b.id]; });
+    layout[i].col = Math.max(0, Math.min(6 - SPAN[layout[i].width], st[id] + step));
+    return layout;
+  }
+  // a dragged block dropped: { gap: r } a new row before row r; { row: r, col: c } into the free space of row r
+  // from column c; { beside: id, after: bool } next to another block, in its row
+  function drop(layout, id, target) {
+    var i = at(layout, id);
+    if (i < 0 || target.beside === id) return layout;
+    var moving = layout.splice(i, 1)[0];
+    delete moving.col;
+    if (typeof target.gap === "number") {
+      layout.forEach(function (b) { if (b.row >= target.gap) b.row++; });
+      moving.row = target.gap;
+      layout.push(moving);
+    } else if (typeof target.row === "number") {
+      moving.row = target.row;
+      moving.col = target.col;
+      var line = layout.filter(function (b) { return b.row === moving.row; }), st = starts(line);
+      line.forEach(function (b) { b.col = st[b.id]; });
+      var k = layout.findIndex(function (b) { return b.row === moving.row && st[b.id] >= target.col; });
+      if (k < 0) {
+        k = layout.length;
+        for (var j = layout.length - 1; j >= 0; j--) if (layout[j].row === moving.row) { k = j + 1; break; }
+      }
+      layout.splice(k, 0, moving);
+    } else {
+      var t = at(layout, target.beside);
+      if (t < 0) { layout.splice(i, 0, moving); return layout; }
+      moving.row = layout[t].row;
+      layout.splice(t + (target.after ? 1 : 0), 0, moving);
+    }
+    return normalize(layout);
+  }
+
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
+    drop: drop, SPAN: SPAN };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof document === "undefined") return;
+
+  // ---------- colour theme ----------
+  var THEME_KEY = "ponderin-tests:theme";
+  var picker = document.getElementById("theme-pick");
+  function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } }
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  if (picker) {
+    var themes = Array.prototype.map.call(picker.options, function (o) { return o.value; });
+    var current = read(THEME_KEY);
+    picker.value = themes.indexOf(current) >= 0 ? current : "";
+    picker.addEventListener("change", function () {
+      var value = themes.indexOf(picker.value) >= 0 ? picker.value : "";
+      if (value) document.documentElement.dataset.palette = value;
+      else delete document.documentElement.dataset.palette;
+      store(THEME_KEY, value);
+    });
+  }
+
+  // ---------- board ----------
+  var board = document.getElementById("board");
+  var source = document.getElementById("board-default");
+  if (!board || !source) return;
+  var LAYOUT_KEY = "ponderin-tests:layout";
+  var DEFAULT = JSON.parse(source.textContent);
+  var statics = Object.create(null), names = Object.create(null);
+  board.querySelectorAll("[data-block]").forEach(function (el) {
+    statics[el.dataset.block] = el;
+    var h = el.querySelector("h2");
+    names[el.dataset.block] = h ? h.textContent : el.dataset.block;
+    el.remove();
+  });
+  var editing = false;
+  var SEEN_KEY = "ponderin-tests:seen";
+  var saved = read(LAYOUT_KEY);
+  var layout = load(saved, DEFAULT, statics);
+  var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
+    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics);
+  layout = visit.layout;
+  if (visit.changed) store(LAYOUT_KEY, layout);
+  store(SEEN_KEY, visit.seen);
+
+  function save() { store(LAYOUT_KEY, layout); }
+  // a screen reader hears where a moved or resized block now stands
+  var status = document.createElement("p");
+  status.setAttribute("role", "status");
+  status.className = "sr-only";
+  board.parentNode.insertBefore(status, board.nextSibling);
+  function announce(id) {
+    var i = find(id);
+    if (i < 0) return;
+    var b = layout[i], line = layout.filter(function (x) { return x.row === b.row; });
+    status.textContent = nameOf(b) + " : rangée " + (b.row + 1) + ", colonne " + (starts(line)[id] + 1)
+      + ", largeur " + WIDTHS[b.width];
+  }
+  function find(id) { return at(layout, id); }
+  function nameOf(b) { return b.title || (b.type === "spacer" ? "Espace vide" : names[b.type]); }
+  function button(attrs, label, text) {
+    var el = document.createElement("button");
+    el.type = "button";
+    Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    el.setAttribute("aria-label", label);
+    el.title = label;
+    el.textContent = text;
+    return el;
+  }
+  function editBar(b, room) {
+    var bar = document.createElement("div");
+    bar.className = "bbar";
+    // only the grip drags: a drag that starts in the title field selects its text
+    var grip = document.createElement("span");
+    grip.className = "grip";
+    grip.draggable = true;
+    grip.title = "Glisser pour déplacer";
+    grip.textContent = "⠿";
+    bar.appendChild(grip);
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 80;
+    input.value = b.title;
+    input.placeholder = b.type === "spacer" ? "Espace vide" : names[b.type];
+    input.setAttribute("data-title", "");
+    bar.appendChild(input);
+    var widths = document.createElement("span");
+    widths.className = "bwidths";
+    Object.keys(WIDTHS).forEach(function (w) {
+      var el = button({ "data-width": w, "aria-pressed": String(w === b.width) }, "", WIDTHS[w]);
+      if (w === b.width) el.className = "on";
+      widths.appendChild(el);
+    });
+    bar.appendChild(widths);
+    if (b.width !== "full") {
+      var left = button({ "data-nudge": "-1" }, "", "←");
+      var right = button({ "data-nudge": "1" }, "", "→");
+      left.disabled = !room[0];
+      right.disabled = !room[1];
+      bar.appendChild(left);
+      bar.appendChild(right);
+    }
+    var up = button({ "data-row-move": "-1" }, "", "↑"), down = button({ "data-row-move": "1" }, "", "↓");
+    var can = canMove(layout, b.id);
+    up.disabled = !can[0];
+    down.disabled = !can[1];
+    bar.appendChild(up);
+    bar.appendChild(down);
+    bar.appendChild(button({ "data-remove": "" }, "", "✕"));
+    name(bar, b);
+    return bar;
+  }
+  // the labels of a block's controls, which carry its name (set again after a rename)
+  function name(bar, b) {
+    var n = nameOf(b);
+    bar.querySelectorAll("input,button").forEach(function (el) {
+      var label = el.hasAttribute("data-title") ? "Titre de " + n
+        : el.dataset.width ? n + " : largeur " + WIDTHS[el.dataset.width]
+        : el.dataset.nudge ? n + (el.dataset.nudge === "-1" ? " : une colonne à gauche" : " : une colonne à droite")
+        : el.dataset.rowMove ? n + (el.dataset.rowMove === "-1" ? " : rangée au-dessus" : " : rangée en dessous")
+        : "Retirer " + n;
+      el.setAttribute("aria-label", label);
+      if (el.tagName === "BUTTON") el.title = label;
+    });
+  }
+  function blockEl(b, start, room) {
+    var wrap = document.createElement("div");
+    wrap.className = "slot w-" + b.width + (b.type === "spacer" ? " spacer" : "");
+    wrap.dataset.id = b.id;
+    if (b.width !== "full") wrap.style.setProperty("--c", start + 1);
+    if (editing) wrap.appendChild(editBar(b, room));
+    if (b.type === "spacer") {
+      var hole = document.createElement("div");
+      hole.className = editing ? "spacer-edit" : "spacer-gap";
+      if (editing) hole.textContent = "Espace vide";
+      wrap.appendChild(hole);
+    } else {
+      var card = statics[b.type].cloneNode(true);
+      var h = card.querySelector("h2");
+      if (h && b.title) h.textContent = b.title;
+      wrap.appendChild(card);
+    }
+    return wrap;
+  }
+  function gap(r) {
+    var el = document.createElement("div");
+    el.className = "row-gap";
+    el.setAttribute("aria-hidden", "true");  // a drop target only: the keyboard uses ↑ ↓
+    el.dataset.gap = r;
+    el.textContent = "Nouvelle rangée";
+    return el;
+  }
+  // The control to focus again after a render: the same one in the same block, else that block's title
+  // field, else the first button of the add bar. A render replaces every control of the board.
+  // from the control the reader used, not document.activeElement: Safari does not focus a clicked button
+  function focusKey(el) {
+    if (!el || !board.contains(el)) return null;
+    var slot = el.closest(".slot"), sel = null;
+    ["data-width", "data-nudge", "data-row-move", "data-title", "data-reset"].forEach(function (a) {
+      if (!sel && el.hasAttribute(a)) sel = "[" + a + (el.getAttribute(a) ? '="' + el.getAttribute(a) + '"' : "") + "]";
+    });
+    return { id: slot ? slot.dataset.id : null, sel: sel };
+  }
+  function refocus(key) {
+    if (!key) return;
+    var slot = key.id ? board.querySelector('.slot[data-id="' + key.id + '"]') : null;
+    var el = key.sel ? (slot || board).querySelector(key.sel) : null;
+    if (!el || el.disabled) el = slot ? slot.querySelector("[data-title]") : null;
+    if (!el) el = board.querySelector(".addbar button");
+    if (el) el.focus();
+  }
+  function render(key) {
+    board.classList.toggle("editing", editing);
+    board.textContent = "";
+    var all = rows(layout);
+    all.forEach(function (blocks, r) {
+      if (editing) board.appendChild(gap(r));
+      var line = document.createElement("div");
+      line.className = "board-row";
+      line.dataset.row = r;
+      var st = starts(blocks), free = room(blocks);
+      blocks.forEach(function (b) { line.appendChild(blockEl(b, st[b.id], free[b.id])); });
+      board.appendChild(line);
+    });
+    if (!editing) {
+      if (!all.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Tableau vide : « Personnaliser » permet d’ajouter des blocs ou de revenir à la disposition de départ.";
+        board.appendChild(empty);
+      }
+      return;
+    }
+    board.appendChild(gap(all.length));
+    var add = document.createElement("div");
+    add.className = "addbar";
+    var label = document.createElement("span");
+    label.className = "muted small";
+    label.textContent = "Ajouter un bloc";
+    add.appendChild(label);
+    var present = layout.map(function (b) { return b.type; });
+    Object.keys(statics).filter(function (t) { return present.indexOf(t) < 0; }).forEach(function (t) {
+      add.appendChild(button({ "data-add": t }, "Ajouter " + names[t], "+ " + names[t]));
+    });
+    add.appendChild(button({ "data-add": "spacer" }, "Ajouter un espace vide", "+ Espace vide"));
+    var reset = button({ "data-reset": "" }, "Revenir à la disposition de départ", "Disposition de départ");
+    reset.className = "reset";
+    add.appendChild(reset);
+    board.appendChild(add);
+    refocus(key);
+  }
+
+  board.addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t || !editing) return;
+    var slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1, key = focusKey(t);
+    if (t.dataset.width && i >= 0 && own(SPAN, t.dataset.width)) layout[i].width = t.dataset.width;
+    else if (t.dataset.nudge && i >= 0) layout = nudge(layout, layout[i].id, Number(t.dataset.nudge));
+    else if (t.dataset.rowMove && i >= 0) layout = moveRow(layout, layout[i].id, Number(t.dataset.rowMove));
+    else if (t.hasAttribute("data-remove") && i >= 0) {
+      // focus goes to the next block, else the one before, else the add bar
+      var next = layout[i + 1] || layout[i - 1];
+      key = next ? { id: next.id, sel: "[data-title]" } : { id: null, sel: null };
+      layout.splice(i, 1);
+      layout = normalize(layout);
+    } else if (t.dataset.add) {
+      var kind = t.dataset.add;
+      if (kind !== "spacer" && !own(statics, kind)) return;
+      var added = { id: uid(), type: kind, width: kind === "spacer" ? "third" : "full", title: "", row: rows(layout).length };
+      layout.push(added);
+      key = { id: added.id, sel: "[data-title]" };
+    } else if (t.hasAttribute("data-reset")) layout = load(null, DEFAULT, statics);
+    else return;
+    save();
+    render(key || { id: null, sel: null });
+    if (i >= 0 && (t.dataset.width || t.dataset.nudge || t.dataset.rowMove)) announce(slot.dataset.id);
+  });
+  // a new title changes the block in place: rebuilding the board here would lose the reader's place
+  board.addEventListener("change", function (e) {
+    var t = e.target, slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1;
+    if (i < 0 || !t.hasAttribute("data-title")) return;
+    var b = layout[i];
+    b.title = t.value.trim().slice(0, 80);
+    save();
+    var h = slot.querySelector("[data-block] h2");
+    if (h) h.textContent = b.title || names[b.type];
+    name(slot.querySelector(".bbar"), b);
+  });
+
+  // ---------- drag and drop: beside a block, in a row's free space, or on a strip between rows ----------
+  var dragged = null, dropCol = 0;
+  function clearMarks() {
+    board.querySelectorAll(".drop-before,.drop-after,.drop-into,.drop-gap").forEach(function (el) {
+      el.classList.remove("drop-before", "drop-after", "drop-into", "drop-gap");
+    });
+    board.querySelectorAll(".drop-ghost").forEach(function (el) { el.remove(); });
+  }
+  function aim(line, x) {
+    var b = layout[find(dragged)], span = SPAN[b.width];
+    var r = line.getBoundingClientRect(), gapPx = parseFloat(getComputedStyle(line).columnGap) || 0;
+    var colW = (r.width - 5 * gapPx) / 6;
+    dropCol = Math.max(0, Math.min(6 - span, Math.floor((x - r.left) / (colW + gapPx))));
+    var ghost = document.createElement("div");
+    ghost.className = "drop-ghost";
+    ghost.style.left = dropCol * (colW + gapPx) + "px";
+    ghost.style.width = span * colW + (span - 1) * gapPx + "px";
+    line.appendChild(ghost);
+  }
+  board.addEventListener("dragstart", function (e) {
+    if (!editing) return;  // links and text keep their usual drag outside "Personnaliser"
+    var el = e.target.nodeType === 1 ? e.target : e.target.parentElement, w = el && el.closest(".slot");
+    if (!w || !el.classList.contains("grip")) { e.preventDefault(); return; }
+    dragged = w.dataset.id;
+    w.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", dragged); } catch (err) { /* some browsers need it, none read it */ }
+  });
+  board.addEventListener("dragover", function (e) {
+    if (!dragged) return;
+    e.preventDefault();
+    clearMarks();
+    var strip = e.target.closest(".row-gap");
+    if (strip) { strip.classList.add("drop-gap"); return; }
+    var w = e.target.closest(".slot");
+    if (w && w.dataset.id !== dragged) {
+      var r = w.getBoundingClientRect();
+      w.classList.add((e.clientX - r.left) / r.width > 0.5 ? "drop-after" : "drop-before");
+      return;
+    }
+    var line = e.target.closest(".board-row");
+    if (line) { line.classList.add("drop-into"); aim(line, e.clientX); }
+  });
+  board.addEventListener("drop", function (e) {
+    if (!dragged) return;
+    e.preventDefault();
+    var mark = board.querySelector(".drop-before,.drop-after,.drop-into,.drop-gap");
+    if (mark) {
+      var target = mark.dataset.gap !== undefined ? { gap: Number(mark.dataset.gap) }
+        : mark.dataset.row !== undefined ? { row: Number(mark.dataset.row), col: dropCol }
+        : { beside: mark.dataset.id, after: mark.classList.contains("drop-after") };
+      layout = drop(layout, dragged, target);
+      save();
+    }
+    var moved = mark ? dragged : null;
+    dragged = null;
+    render();
+    if (moved) announce(moved);
+  });
+  board.addEventListener("dragend", function () { if (dragged) { dragged = null; render(); } });
+
+  var toggle = document.getElementById("board-edit");
+  var controls = document.getElementById("controls");
+  if (controls) controls.hidden = false;
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      editing = !editing;
+      toggle.textContent = editing ? "Terminé" : "Personnaliser";
+      var overview = document.getElementById("tab-overview");
+      if (editing && overview) overview.checked = true;
+      render();
+    });
+  }
+  render();
+})();

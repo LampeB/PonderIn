@@ -375,7 +375,9 @@ class _TopBar extends StatelessWidget {
         ),
       ),
       Text(
-        'v3.streak_days'.tr(namedArgs: {'count': '$streak'}),
+        (streak == 1 ? 'v3.streak_days_one' : 'v3.streak_days').tr(
+          namedArgs: {'count': '$streak'},
+        ),
         style: AppTextStyles.mono(
           12,
           FontWeight.w400,

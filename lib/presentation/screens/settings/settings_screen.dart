@@ -118,6 +118,7 @@ class SettingsScreen extends ConsumerWidget {
                       children: [
                         _ThemePill(
                           icon: Icons.light_mode_outlined,
+                          label: 'settings.theme_light'.tr(),
                           selected: themeMode == ThemeMode.light,
                           onTap: () => ref
                               .read(themeModeProvider.notifier)
@@ -126,6 +127,7 @@ class SettingsScreen extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _ThemePill(
                           icon: Icons.brightness_auto_outlined,
+                          label: 'settings.theme_system'.tr(),
                           selected: themeMode == ThemeMode.system,
                           onTap: () => ref
                               .read(themeModeProvider.notifier)
@@ -134,6 +136,7 @@ class SettingsScreen extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _ThemePill(
                           icon: Icons.dark_mode_outlined,
+                          label: 'settings.theme_dark'.tr(),
                           selected: themeMode == ThemeMode.dark,
                           onTap: () => ref
                               .read(themeModeProvider.notifier)
@@ -435,7 +438,9 @@ void _showLanguagePicker(BuildContext context) {
 /// App-language picker. Each option shows the language's autonym (日本語,
 /// Deutsch…). Tapping switches the app language live and KEEPS the dialog open
 /// — the checkmark follows the active locale — so you can try several without
-/// reopening; tap outside to dismiss.
+/// reopening. Tap outside or « Fermer » to dismiss: the button follows the new
+/// language, while the barrier's screen-reader label is fixed when the dialog
+/// opens (recette V1, A9).
 class _LanguagePickerDialog extends StatelessWidget {
   const _LanguagePickerDialog();
 
@@ -459,6 +464,17 @@ class _LanguagePickerDialog extends StatelessWidget {
               ],
             ),
           ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16, top: 4),
+            child: TextButton(
+              key: const ValueKey(WidgetKeys.settingsLanguageClose),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('common.close'.tr()),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -741,10 +757,12 @@ class _AudioPill extends StatelessWidget {
 class _ThemePill extends StatelessWidget {
   const _ThemePill({
     required this.icon,
+    required this.label,
     required this.selected,
     required this.onTap,
   });
   final IconData icon;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
@@ -754,18 +772,25 @@ class _ThemePill extends StatelessWidget {
     final isDark = cs.brightness == Brightness.dark;
     final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.teal : cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? AppColors.teal : cs.outline),
+    // The pills are icon-only: name them for screen readers (recette V1, A6).
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.teal : cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: selected ? AppColors.teal : cs.outline),
+          ),
+          child: Icon(icon, size: 16, color: selected ? Colors.white : faint),
         ),
-        child: Icon(icon, size: 16, color: selected ? Colors.white : faint),
       ),
     );
   }

@@ -58,4 +58,43 @@ void main() {
     expect(find.text('More below'), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
   });
+
+  testWidgets('cue hides once the reader scrolls by hand, before the end', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 160,
+            child: ScrollAffordance(
+              hint: 'More below',
+              child: SizedBox(height: 500, width: 300),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double cue() =>
+        tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    // A programmatic scroll (a focused field brought into view) keeps it.
+    position.jumpTo(40);
+    await tester.pumpAndSettle();
+    expect(cue(), 1);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(Scrollable)),
+    );
+    for (var i = 0; i < 6; i++) {
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(position.pixels, lessThan(position.maxScrollExtent));
+    expect(cue(), 0);
+  });
 }
