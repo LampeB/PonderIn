@@ -1,0 +1,39 @@
+# Plan — tableau de bord des tests modulaire
+
+**Validé par Thomas le 5 décembre 2026** (choix « Widgets d'abord »). Suite du
+[plan du tableau de bord](2026-12-04-test-dashboard.md), dont la page est
+publiée chaque nuit. Thomas veut une page à widgets, comme un tableau de bord
+Confluence, et un tableau de couverture par fonctionnalité et par niveau de la
+pyramide. Il a fourni les fichiers de son propre tableau de bord (`board.js`,
+`themes.css`), joints au fil du projet et non versés au dépôt : le lot A en
+reprend ce qu'il garde.
+
+Trois lots, une PR à la fois ; chaque lot ne démarre qu'après la fusion du
+précédent. La session s'arrête et prévient Thomas si un lot échoue ou sort du
+plan. Le code de l'app n'est pas touché.
+
+## Lots
+
+A. **Widgets et thèmes** — la vue d'ensemble devient un tableau de blocs. Le
+   bouton « Personnaliser » permet d'ajouter et de retirer un bloc, de le
+   déplacer (glisser, flèches de rangée et de colonne), de choisir sa largeur
+   (⅓, ½, ⅔, pleine), de le renommer, d'ajouter un espace vide et de revenir à
+   la disposition de départ. Les tuiles deviennent un bloc. Un menu choisit le
+   thème de couleurs : système, clair, sombre, Solarized clair et sombre,
+   GitHub clair et sombre, Monokai, Dracula, Nord, Gruvbox, One Dark et
+   contraste élevé. Disposition et thème sont gardés dans le navigateur
+   (`localStorage`). Sans JavaScript, la page reste lisible dans la
+   disposition de départ et les couleurs du système. Laissés de côté : les
+   thèmes secrets et les décorations des fichiers fournis. Livré :
+   `tool/test_dashboard_board.js` (inclus dans la page par
+   `tool/test_dashboard.py`), testé par `tool/test_test_dashboard_board.mjs`.
+B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
+   fonctionnalité du [catalogue](../tests/behaviours.md), une colonne par
+   niveau (Unitaire, Widget, Intégration, Flow, E2E, Golden). Chaque case
+   donne « n / N » et le pourcentage, avec la méthode dans l'en-tête : « par
+   comportement » pour l'instant, « par ligne » le jour où une table fichiers
+   → fonctionnalité existera. E2E et Golden restent à 0 tant que le catalogue
+   ne cite pas ces tests.
+C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : période
+   de la tendance, nombre d'erreurs affichées, dimension d'une matrice ou d'une
+   répartition, seuils des tests instables et chroniques.

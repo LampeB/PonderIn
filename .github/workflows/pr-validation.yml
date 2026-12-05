@@ -132,7 +132,9 @@ jobs:
       - name: Test the test report writer
         run: python3 -m unittest discover -s tool -p 'test_test_report.py'
       - name: Test the test dashboard page
-        run: python3 -m unittest discover -s tool -p 'test_test_dashboard.py'
+        run: |
+          python3 -m unittest discover -s tool -p 'test_test_dashboard.py'
+          node --test tool/test_test_dashboard_board.mjs
       - name: Test versioned Edge deployment inputs
         run: python3 -m unittest discover -s tool -p 'test_deploy_edge_functions.py'
       - name: Verify E2E credentials are scoped to each Patrol target
