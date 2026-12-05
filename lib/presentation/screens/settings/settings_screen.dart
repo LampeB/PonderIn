@@ -438,7 +438,9 @@ void _showLanguagePicker(BuildContext context) {
 /// App-language picker. Each option shows the language's autonym (日本語,
 /// Deutsch…). Tapping switches the app language live and KEEPS the dialog open
 /// — the checkmark follows the active locale — so you can try several without
-/// reopening; tap outside to dismiss.
+/// reopening. Tap outside or « Fermer » to dismiss: the button follows the new
+/// language, while the barrier's screen-reader label is fixed when the dialog
+/// opens (recette V1, A9).
 class _LanguagePickerDialog extends StatelessWidget {
   const _LanguagePickerDialog();
 
@@ -462,6 +464,17 @@ class _LanguagePickerDialog extends StatelessWidget {
               ],
             ),
           ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16, top: 4),
+            child: TextButton(
+              key: const ValueKey(WidgetKeys.settingsLanguageClose),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('common.close'.tr()),
+            ),
+          ),
+        ),
       ],
     );
   }

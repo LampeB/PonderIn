@@ -76,8 +76,17 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
   );
   await tapFlow(tester, find.text("Langue de l'application"));
   await tapFlow(tester, find.text(autonym));
-  // The picker stays open so another language can be tried: close it.
-  await tester.tapAt(const Offset(8, 8));
+  // The picker stays open so another language can be tried: its close button
+  // already speaks the new language (recette V1, A9).
+  final close = byFlowKey(WidgetKeys.settingsLanguageClose);
+  expect(
+    find.descendant(
+      of: close,
+      matching: find.text(_tr(language, 'common.close')),
+    ),
+    findsOneWidget,
+  );
+  await tapFlow(tester, close);
   await settleFlow(tester);
   expect(
     Localizations.localeOf(
