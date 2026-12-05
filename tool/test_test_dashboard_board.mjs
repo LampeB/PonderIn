@@ -290,9 +290,18 @@ test("blocks are seen by their preset: a new preset of a generic block arrives w
   assert.deepEqual(visit.layout.map((b) => [b.id, b.type, b.opts]),
     [["bt", "number", { metric: "all" }], ["bnew", "chart", { metric: "verified", period: "7" }]]);
   assert.equal(visit.seen.indexOf("trend") >= 0, true);
-  // a list kept when generic blocks were seen by type (lot 1) counts every preset of that type as seen
+  // a list kept when generic blocks were seen by type (lot 1) gets the presets this page has of that type,
+  // and keeps no type: a preset added later still arrives
   visit = board.upgrade(saved, layout, ["number", "chart", "pyramid"], [], more, GENERIC, ["number", "chart"]);
   assert.deepEqual(visit.layout.map((b) => b.id), ["bt"]);
+  assert.deepEqual(visit.seen, ["tiles", "rate", "verified", "trend", "pyramid"]);
+  // with no seen list, a block of the saved board counts as seen under the name it was saved with
+  const table = [{ id: "bmatrix", type: "table", preset: "matrix", width: "full", row: 0, opts: { cols: "level" } }];
+  const known = { table: 1 }, renamed = { matrix: { type: "table", opts: { cols: "level" } } };
+  const savedMatrix = [{ id: "bm", type: "matrix", width: "full", row: 0 }];
+  const loaded = board.load(savedMatrix, table, known, {}, renamed, ["table"]);
+  visit = board.upgrade(savedMatrix, loaded, null, ["tiles"], table, known, ["table"]);
+  assert.deepEqual(visit.layout.map((b) => b.id), ["bm"]);
 });
 
 test("a menu shows only where its block's other settings give it an effect", () => {

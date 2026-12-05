@@ -100,14 +100,13 @@
   function seenAs(d) { return typeof d.preset === "string" ? d.preset : d.type; }
   // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
   // the end, with its default width and settings; a block the reader removed after seeing it stays removed.
-  // A generic block's preset counts as seen once its type is (`seen` kept types of generic blocks for a while)
   function arrive(layout, defaults, seen, multi) {
     layout = layout.slice();
     var have = {}, row = rows(layout).length;
     layout.forEach(function (b) { have[b.type] = true; });
     defaults.forEach(function (d) {
       var generic = (multi || []).indexOf(d.type) >= 0;
-      if (seen.indexOf(seenAs(d)) >= 0 || seen.indexOf(d.type) >= 0 || (!generic && have[d.type])) return;
+      if (seen.indexOf(seenAs(d)) >= 0 || (!generic && have[d.type])) return;
       var opts = {};
       Object.keys(d.opts || {}).forEach(function (k) { opts[k] = d.opts[k]; });
       layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,
@@ -121,10 +120,18 @@
   // site must not forget newer blocks); `changed` says whether the board has to be saved again. Known limit:
   // an older page still open that saves the board drops blocks it does not know, which then count as seen,
   // and the settings it does not know. The list holds the blocks seen by the name they were offered under
-  // (`seenAs`): a generic block's type is never added, so that a later preset of it still arrives
+  // (`seenAs`): a generic block's type is never kept, so that a later preset of it still arrives. A list kept
+  // when generic blocks were seen by type gets, for such a type, the presets this page has of it; a block of
+  // the saved board, under the name it was saved with, counts as seen
   function upgrade(saved, layout, seenStored, firstBlocks, defaults, known, multi) {
-    var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
-      : firstBlocks, before = layout.length;
+    var seen = [], before = layout.length;
+    (Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; }) : firstBlocks)
+      .concat(Array.isArray(saved) ? saved.map(function (b) { return b && typeof b.type === "string" ? b.type : ""; }) : [])
+      .forEach(function (t) {
+        var names = (multi || []).indexOf(t) >= 0
+          ? defaults.filter(function (d) { return d.type === t; }).map(seenAs) : [t];
+        names.forEach(function (n) { if (n && seen.indexOf(n) < 0) seen.push(n); });
+      });
     if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen, multi);
     var all = seen.slice();
     defaults.map(seenAs).concat(Object.keys(known).filter(function (t) { return (multi || []).indexOf(t) < 0; }))
@@ -315,7 +322,6 @@
     var holder = document.createElement("div");
     holder.appendChild(h.cloneNode(true));
     apply(holder, b);
-    holder.querySelectorAll("[hidden]").forEach(function (el) { el.remove(); });
     return holder.textContent.trim() || names[b.type];
   }
   // a card's title: the reader's, else the card's own, its variants as the settings say (see apply)

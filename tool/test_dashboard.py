@@ -173,6 +173,9 @@ TABLE_TITLES = [('behaviours', 'Couverture'), ('tests', 'Tests'), ('failed', 'É
                 ('duration', 'Temps des tests')]
 PYRAMID_NOTE = ('Temps total : somme des temps des tests (les fichiers tournent en parallèle, la durée du job est '
                 'plus courte). Taux : passés / (passés + échoués). ' + html.escape(NOT_MEASURED, quote=True))
+TESTED_NOTE = ('Comportements testés : n / N = comportements de la ligne dont au moins un test, cité par leurs '
+               'preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué). '
+               'Sans comportement : tests qu’aucune preuve ne cite.')
 BEHAVIOURS_NOTE = ('Par comportement : n / N = comportements de la ligne dont au moins un test de ce niveau, cité par '
                    'leurs preuves dans <code>docs/tests/behaviours.md</code>, a tourné cette nuit (passé ou échoué ; '
                    'un test ignoré ne compte pas). Un comportement compte dans chaque niveau qui le teste. Golden reste '
@@ -309,20 +312,13 @@ def matrix_cell(part: int, whole: int) -> str:
             f'</span><span class="meter" aria-hidden="true"><span style="width:{width:.1f}%"></span></span></td>')
 
 
-def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str],
-             levels: dict[str, str] | None = None) -> dict:
-    """Per feature of the catalogue. With `levels` (test key → pyramid level), also the feature × level
-    counts, « par comportement »: per level of MATRIX_LEVELS, the behaviours with at least one test of that
-    level among the tests their proofs cite that ran tonight (passed or failed, not skipped); `any`, at any
-    of those levels."""
-    levels = levels or {}
-    matrix_levels = [level for level, _ in MATRIX_LEVELS]
+def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str]) -> dict:
+    """Per feature of the catalogue. (The table counts behaviours by level: `build`, `dimension_table`.)"""
     features: dict[str, dict] = {}
     for row in rows:
         feature = features.setdefault(row['feature'], {
             'name': row['feature'], 'total': 0, 'tested': 0, 'verified': 0,
-            'high_untested': [], 'failing': [], 'rows': [],
-            'levels': dict.fromkeys(matrix_levels, 0), 'any': 0})
+            'high_untested': [], 'failing': [], 'rows': []})
         feature['total'] += 1
         feature['tested'] += row['status'] in TESTED
         feature['verified'] += row['status'] == '✅'
@@ -331,10 +327,6 @@ def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, s
         linked = links.get(row['id'], [])
         if any(results.get(key) == 'failed' for key in linked):
             feature['failing'].append(row['id'])
-        ran = {levels.get(key) for key in linked if results.get(key) in ('passed', 'failed')} & set(matrix_levels)
-        feature['any'] += bool(ran)
-        for level in ran:
-            feature['levels'][level] += 1
         feature['rows'].append(row)
     total = len(rows)
     return {
@@ -595,25 +587,6 @@ def none_note(block: str, body: str, empty: bool) -> str:
     return f'<p class="muted" data-none="{limit}"{"" if empty else " hidden"}>{body}</p>'
 
 
-def matrix_table(features: list[dict], first: str) -> str:
-    """The feature × level table, one row per entry of `features` (coverage()['features'])."""
-    out = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(BLOCKS["matrix"])}">'
-           f'<table class="matrix"><thead><tr><th>{esc(first)}</th>'
-           + ''.join(f'<th class="num">{esc(label)}<br><span class="muted small">par comportement</span></th>'
-                     for _, label in MATRIX_LEVELS)
-           + '<th class="num">Tous niveaux<br><span class="muted small">par comportement</span></th></tr></thead>'
-           '<tbody>']
-    for feature in features:
-        out.append(f'<tr><th scope="row">{esc(feature["name"])}</th>'
-                   + ''.join(matrix_cell(feature['levels'][level], feature['total']) for level, _ in MATRIX_LEVELS)
-                   + matrix_cell(feature['any'], feature['total']) + '</tr>')
-    whole = sum(f['total'] for f in features)
-    out.append('<tr class="total"><th scope="row">Total</th>'
-               + ''.join(matrix_cell(sum(f['levels'][level] for f in features), whole) for level, _ in MATRIX_LEVELS)
-               + matrix_cell(sum(f['any'] for f in features), whole) + '</tr></tbody></table></div>')
-    return ''.join(out)
-
-
 def row_key_of(level: dict, dim: str):
     """A line of the report's levels (or of a night's) under a test dimension of the table."""
     return (level['level'], level['platform']) if dim == 'pair' else level[dim]
@@ -743,7 +716,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     tests = report['tests']
     results = {t['key']: t['status'] for t in tests}
     links = link_behaviours(rows, tests)
-    cover = coverage(rows, links, results, {t['key']: t['level'] for t in tests})
+    cover = coverage(rows, links, results)
     # The E2E runs the merged report comes from (test_report.py merge keeps them).
     e2e_runs = sorted({i.get('run_url') for i in report.get('inputs', [])
                        if any(s.startswith('e2e-') for s in i.get('sources', [])) and is_ci_url(i.get('run_url'))})
@@ -888,7 +861,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             return [(t['level'], t['platform'])]
         if dim in ('level', 'platform'):
             return [t[dim]]
-        return list(dict.fromkeys(catalogue[i][dim] for i in behaviours_of.get(t['key'], []))) or [None]
+        return proven[dim][t['key']]
+    proven = {dim: {t['key']: list(dict.fromkeys(catalogue[i][dim] for i in behaviours_of.get(t['key'], [])))
+                    or [None] for t in tests} for dim in ('feature', 'risk')}
 
     def row_list(dim: str, unproven: bool) -> list[tuple[object, str]]:
         """The rows of a dimension (key, label as HTML), the row of tests that prove nothing if `unproven`."""
@@ -906,9 +881,27 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             out.append((None, 'Sans comportement'))
         return out
 
-    def ran_tests(identifier: str) -> list[dict]:
-        return [by_key[k] for k in links.get(identifier, []) if results.get(k) in ('passed', 'failed')]
     by_key = {t['key']: t for t in tests}
+    ran = {r['id']: [by_key[k] for k in links.get(r['id'], []) if results.get(k) in ('passed', 'failed')]
+           for r in rows}
+
+    def ran_tests(identifier: str) -> list[dict]:
+        return ran.get(identifier, [])
+
+    # the tests of each (row, column) of a table, counted once for all its measures
+    grouped: dict[tuple[str, str], dict] = {}
+    any_column, total_row = object(), object()
+
+    def cell_tests(r: str, c: str, keys: list[str]) -> dict:
+        if (r, c) not in grouped:
+            out: dict = {}
+            for t in tests:
+                columns = ([t[c]] if t[c] in keys else []) + [any_column] * (t[c] in keys)
+                for row in row_keys(t, r) + [total_row]:
+                    for col in columns:
+                        out.setdefault((row, col), []).append(t)
+            grouped[(r, c)] = out
+        return grouped[(r, c)]
 
     def counts(chosen: list[dict]) -> dict:
         return {'tests': len(chosen), 'passed': sum(t['status'] == 'passed' for t in chosen),
@@ -937,7 +930,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     def dimension_table(r: str, c: str, m: str) -> str:
         """Rows × levels or platforms, each cell measure `m`, a column for all of them and a total row."""
         if c == 'level':
-            columns = list(MATRIX_LEVELS) + ([] if m == 'behaviours' else [('server', LEVEL_NAMES['server'])])
+            # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Intégration = Données); else every level,
+            # named as in the rows and the Pyramid
+            columns = (list(MATRIX_LEVELS) if m == 'behaviours'
+                       else [(k, LEVEL_NAMES[k]) for k, _ in MATRIX_LEVELS] + [('server', LEVEL_NAMES['server'])])
             every = 'Tous niveaux'
         else:
             columns, every = list(PLATFORM_NAMES.items()), 'Toutes plateformes'
@@ -951,17 +947,15 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         def line(head: str, row_key, total: bool) -> str:
             cells = []
             for col in keys + [None]:
-                def fits(t: dict) -> bool:
-                    in_col = t[c] in keys if col is None else t[c] == col
-                    in_row = total or r in ('feature', 'risk') or row_key in row_keys(t, r)
-                    return in_col and in_row
                 if m == 'behaviours':
+                    def fits(t: dict) -> bool:
+                        in_col = t[c] in keys if col is None else t[c] == col
+                        return in_col and (total or r in ('feature', 'risk') or row_key in row_keys(t, r))
                     members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
                     part_ = sum(any(fits(t) for t in ran_tests(b['id'])) for b in members)
                     cells.append(matrix_cell(part_, len(members)))
                 else:
-                    chosen = [t for t in tests if fits(t) and (total or r not in ('feature', 'risk')
-                                                                or row_key in row_keys(t, r))]
+                    chosen = cell_tests(r, c, keys).get((total_row if total else row_key, any_column if col is None else col), [])
                     cells.append(measure_cell(m, counts(chosen)))
             return f'<tr{" class=\"total\"" if total else ""}><th scope="row">{head}</th>{"".join(cells)}</tr>'
         for key, label in row_list(r, m != 'behaviours'):
@@ -1012,6 +1006,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         out.append('</tbody></table></div>')
         return ''.join(out)
 
+    drawn: dict[tuple, str] = {}
+
     def table_card(opts: dict[str, str], full: bool) -> str:
         variants = [({'rows': r, 'cols': 'measures'}, lambda r=r: measures_table(r)) for r, _, _ in TABLE_ROWS]
         variants += [({'rows': r, 'cols': c, 'measure': m}, lambda r=r, c=c, m=m: dimension_table(r, c, m))
@@ -1023,11 +1019,14 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         out.append('</h2>')
         for values, make in variants:
             if full or not shows('table', values, opts).endswith(' hidden'):
-                out.append(part('table', 'div', values, opts, full, make()))
+                key = tuple(values.items())
+                if key not in drawn:   # the default cards and the template share their tables
+                    drawn[key] = make()
+                out.append(part('table', 'div', values, opts, full, drawn[key]))
         notes = [({'cols': 'measures'}, PYRAMID_NOTE), ({'cols': 'level platform', 'measure': 'tests failed rate duration'},
                                                          PYRAMID_NOTE),
                  ({'cols': 'level platform', 'measure': 'behaviours'}, BEHAVIOURS_NOTE),
-                 ({'cols': 'measures', 'rows': 'feature risk'}, BEHAVIOURS_NOTE)]
+                 ({'cols': 'measures', 'rows': 'feature risk'}, TESTED_NOTE)]
         out += [part('table', 'p class="muted small"', values, opts, full, text) for values, text in notes]
         out.append('</section>')
         return ''.join(out)

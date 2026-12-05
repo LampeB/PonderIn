@@ -151,8 +151,8 @@ In « Personnaliser », a block with settings shows its menus under its bar
 (`OPTIONS` in the tool), kept with the block in the saved layout: how many
 items the lists show (changes, flaky tests with their flip threshold, most
 frequent errors). A menu shows only where it changes the block (`when`: the
-chart's filter for the pass rate, the table's measure for a column per level
-or platform). The page holds every variant and shows the default one, so
+number's flaky and chronic thresholds for those numbers, the chart's filter
+for the pass rate, the table's measure for a column per level or platform). The page holds every variant and shows the default one, so
 without JavaScript nothing changes.
 
 Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-widgets.md),
@@ -171,7 +171,9 @@ their title follows them:
   time) with a column for all of them and a total row, or a column per
   measure (tests, failures, rate, total and average time; by level or platform
   the rate night after night, by feature or risk the behaviours tested
-  tonight). Tests that prove no behaviour have their own row.
+  tonight). Tests that prove no behaviour have their own row. A level has
+  the Pyramid's name in rows and columns, but by behaviour the columns keep
+  the catalogue's (Intégration = Données, said in the table's note).
 
 The tiles, the two charts, the Pyramid and the coverage by feature and level
 are their presets; a saved layout reads those blocks as their generic block
@@ -181,7 +183,9 @@ once, in a `<template>` the script clones; the default layout's cards hold
 only the variants their settings choose, and the script drops from a card
 what its settings hide (a card is built again when they change). The list of
 blocks seen keeps a generic block's preset, so that a new preset still joins
-a saved board once, with its settings. The script,
+a saved board once, with its settings; a list that kept a generic block's type
+gets that type's presets instead, and a block of the saved board counts as
+seen under the name it was saved with. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout and settings rules.

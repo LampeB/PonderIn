@@ -64,32 +64,6 @@ class Catalogue(unittest.TestCase):
         self.assertEqual(upg3['proofs'], [('integration/database_upgrade', 'keeps its lists'),
                                           ('flows/relaunch_flow', 'a new list')])
 
-    def test_feature_by_level_counts_behaviours(self):
-        tests = [test('an old database opens at v1', 'test/integration/database_upgrade_test.dart', level='data'),
-                 test('keeps its lists', 'test/integration/database_upgrade_test.dart', 'failed', level='data'),
-                 test('a new list survives', 'test/flows/relaunch_flow_test.dart', level='flow'),
-                 test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'skipped', level='flow')]
-        def matrix(tests):
-            return dash.coverage(self.rows, dash.link_behaviours(self.rows, tests),
-                                 {t['key']: t['status'] for t in tests}, {t['key']: t['level'] for t in tests})['features']
-        features = matrix(tests)
-        upgrade = features[1]
-        self.assertEqual((upgrade['name'], upgrade['total'], upgrade['any']), ('Données : mise à jour', 3, 2))
-        # UPG-03 counts in both levels its proofs reach; a failed test still covers it
-        self.assertEqual(upgrade['levels'], {'unit': 0, 'widget': 0, 'data': 2, 'flow': 1, 'e2e': 0, 'golden': 0})
-        # STRK-01's only test was skipped: it did not run, so it covers nothing
-        self.assertEqual((features[2]['levels']['flow'], features[2]['any']), (0, 0))
-        self.assertEqual((features[0]['total'], features[0]['any']), (1, 0))
-        # a server test, outside the table's levels, changes nothing
-        server = tests + [test('keeps its lists on the server', 'test/integration/database_upgrade_test.dart',
-                               level='server')]
-        self.assertEqual(matrix(server)[1]['levels'], upgrade['levels'])
-        # no test tonight: every cell is 0
-        self.assertEqual(sum(sum(f['levels'].values()) + f['any'] for f in matrix([])), 0)
-        # the table's levels are the pyramid's, server aside
-        self.assertEqual([level for level, _ in dash.MATRIX_LEVELS],
-                         [level for level in test_report.LEVELS if level != 'server'])
-
     def test_links_follow_file_and_title_fragment(self):
         tests = [test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart'),
                  test('an upgraded database keeps its lists, names', 'test/integration/database_upgrade_test.dart', 'failed'),
@@ -433,6 +407,35 @@ class Page(unittest.TestCase):
         self.assertEqual(titles['all'], 'Chiffres de la nuit')
         self.assertEqual(titles['failed'], 'Échoués')
 
+    def test_feature_by_level_counts_behaviours(self):
+        tests = [test('an old database opens at v1', 'test/integration/database_upgrade_test.dart', level='data'),
+                 test('keeps its lists', 'test/integration/database_upgrade_test.dart', 'failed', level='data'),
+                 test('a new list survives', 'test/flows/relaunch_flow_test.dart', level='flow'),
+                 test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'skipped', level='flow')]
+
+        def matrix(tests):
+            page = self.page(tests)
+            table = page[page.index('<div data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours"'):]
+            table = table[table.index('<tbody>'):table.index('</table>')]
+            return {head: re.findall(r'<span>(\d+) / \d+</span>', cells)
+                    for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
+        # columns: Unitaire, Widget, Intégration, Flow, E2E, Golden, Tous niveaux
+        features = matrix(tests)
+        # UPG-03 counts in both levels its proofs reach; a failed test still covers it
+        self.assertEqual(features['Données : mise à jour'], ['0', '0', '2', '1', '0', '0', '2'])
+        # STRK-01's only test was skipped: it did not run, so it covers nothing
+        self.assertEqual(features['Série'], ['0'] * 7)
+        self.assertEqual(features['Sans fonctionnalité'], ['0'] * 7)
+        # a server test, outside the table's levels, changes nothing
+        server = tests + [test('keeps its lists on the server', 'test/integration/database_upgrade_test.dart',
+                               level='server')]
+        self.assertEqual(matrix(server)['Données : mise à jour'], features['Données : mise à jour'])
+        # no test tonight: every cell is 0
+        self.assertEqual({cell for cells in matrix([]).values() for cell in cells}, {'0'})
+        # the table's levels are the pyramid's, server aside
+        self.assertEqual([level for level, _ in dash.MATRIX_LEVELS],
+                         [level for level in test_report.LEVELS if level != 'server'])
+
     def test_a_table_by_any_rows_and_columns(self):
         page = self.page([test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data'),
                           test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'failed', level='flow'),
@@ -462,6 +465,11 @@ class Page(unittest.TestCase):
         self.assertEqual(by_level['Serveur'], ['0', '1', '0', '0', '1'])
         self.assertEqual(by_level['E2E'], ['0', '0', '1', '0', '1'])
         self.assertEqual(by_level['Total'], ['3', '1', '1', '0', '5'])
+        # a level has one name, in the rows as in the columns (but by behaviour: BEHAVIOURS_NOTE explains it)
+        level_by_level = template[template.index('<div data-show-rows="level" data-show-cols="level" data-show-measure="tests"'):]
+        level_by_level = level_by_level[:level_by_level.index('</thead>')]
+        self.assertEqual(re.findall(r'<th class="num">([^<]+)</th>', level_by_level),
+                         ['Unitaires', 'Widgets', 'Données', 'Flow', 'E2E', 'Golden', 'Serveur', 'Tous niveaux'])
         # failures by feature and level: the e2e failure proves no behaviour
         failed = table('feature', 'level', 'failed')
         self.assertEqual(failed['Sans comportement'], ['0', '0', '0', '0', '1', '0', '0', '1'])
@@ -481,7 +489,7 @@ class Page(unittest.TestCase):
                                  ('data-show-cols="level platform" data-show-measure="tests failed rate duration" hidden',
                                   'Temps'),
                                  ('data-show-cols="level platform" data-show-measure="behaviours"', 'Par'),
-                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Par')])
+                                 ('data-show-cols="measures" data-show-rows="feature risk" hidden', 'Comportements')])
 
     def test_setting_names_fit_the_script(self):
         # tool/test_dashboard_board.js reads data-(show|atleast|item)-<name> with [a-z]+
