@@ -27,9 +27,10 @@ def names_test_environment(label: str) -> bool:
 
 
 def current_commit() -> str:
-    """Short hash of HEAD, or '' outside a Git checkout."""
+    """Short hash of HEAD, suffixed -dirty for a modified tree; '' outside Git."""
     try:
-        out = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, check=True)
+        out = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=7', '--match=-'],
+                             capture_output=True, text=True, check=True)
     except (OSError, subprocess.CalledProcessError):
         return ''
     return out.stdout.strip()

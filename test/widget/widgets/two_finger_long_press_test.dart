@@ -84,4 +84,22 @@ void main() {
     expect(find.text('row 0'), findsNothing);
     expect(triggered, 0);
   });
+
+  testWidgets('a trigger cancels the tap the two fingers started below', (
+    tester,
+  ) async {
+    await pump(tester);
+    final center = tester.getCenter(find.text('row 1'));
+    final a = await tester.startGesture(center, pointer: 21);
+    final b = await tester.startGesture(
+      center + const Offset(30, 0),
+      pointer: 22,
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(triggered, 1);
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    expect(tapped, 0);
+  });
 }

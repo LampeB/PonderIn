@@ -40,6 +40,7 @@ import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
+import 'package:vocab_kr/presentation/providers/settings/dev_grammar_unlock_provider.dart';
 import 'package:vocab_kr/presentation/widgets/app_shell.dart';
 import 'package:vocab_kr/services/audio/audio_player_service.dart';
 import 'package:vocab_kr/services/notifications/notification_service.dart';
@@ -114,6 +115,15 @@ class _FakeAuthRepo implements AuthRepository {
   }) async => const Success(null);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FixedGrammarUnlock extends DevGrammarUnlockNotifier {
+  _FixedGrammarUnlock(this.value);
+
+  final bool value;
+
+  @override
+  bool build() => value;
 }
 
 class _FakeAuthNotifier extends AuthNotifier {
@@ -1979,4 +1989,38 @@ void main() {
       expect(after.masteredAt, isNotNull);
     },
   );
+
+  for (final unlock in [false, true]) {
+    test('the test tools grammar unlock (unlock=$unlock) opens a rule whose '
+        'starter lists are not known yet', () async {
+      final session = makeContainer(
+        useCatalog: true,
+        overrides: [
+          devGrammarUnlockProvider.overrideWith(
+            () => _FixedGrammarUnlock(unlock),
+          ),
+        ],
+      );
+      await session.read(starterSeederProvider).ensureSeededForPair('fr', 'ko');
+      final statuses = ruleStatusesProvider('ko');
+      final lesson = session.listen(statuses, (_, _) {});
+      addTearDown(lesson.close);
+      final status = (await session.read(
+        statuses.future,
+      )).singleWhere((s) => s.rule.id == 'particule-theme-eun-neun');
+      expect(
+        status.availability,
+        unlock ? RuleAvailability.unlocked : RuleAvailability.locked,
+      );
+      expect(status.missingLists, unlock ? isEmpty : isNotEmpty);
+
+      final quiz = session.listen(_quiz, (_, _) {});
+      addTearDown(quiz.close);
+      await session.read(_quiz.notifier).loadCards(args());
+      expect(quiz.read().isGrammarBlocked, !unlock);
+      // Drills still draw on known words only: with no known word the
+      // unlocked quiz has no cards, hence lot 2 (mark a list as known).
+      expect(quiz.read().cards, isEmpty);
+    });
+  }
 }

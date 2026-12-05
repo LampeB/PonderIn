@@ -1,8 +1,8 @@
 # Outils de test (écran admin caché)
 
 Écran réservé aux builds de test, pour préparer un compte à la main pendant la
-recette ou le debug. Plan validé par Thomas le 2026-12-05, livré par lots,
-une PR à la fois.
+recette ou le debug. Livré par lots, une PR à la fois, selon la
+[décision du 5 décembre](decisions/2026-12-05-test-tools-screen.md).
 
 ## Où il existe
 
@@ -12,8 +12,10 @@ une PR à la fois.
 | Recette : release construite avec `.env.recette.json` ([runbook](runbooks/recette-staging.md)) | présent, seulement si `SUPABASE_URL` est le relais staging |
 | Production (release sans `TEST_TOOLS`) | absent : le code est retiré à la compilation |
 
-- `tool/recette_env.py` écrit `TEST_TOOLS=true` et `GIT_SHA` (commit court)
-  dans `.env.recette.json`. Le `.env.json` de production ne les contient pas.
+- `tool/recette_env.py` écrit `TEST_TOOLS=true` et `GIT_SHA` (commit court,
+  suffixé `-dirty` si l'arbre de travail est modifié) dans
+  `.env.recette.json`. Le `.env.json` de base (le projet de dev aujourd'hui,
+  la prod plus tard) ne les contient pas.
 - La porte est `lib/core/config/test_tools.dart` : `testToolsCompiled` est une
   constante (debug ou `TEST_TOOLS`), donc une build de production ne contient
   ni la route ni le geste. `testToolsEnabled` ajoute, en release, la même règle
@@ -21,16 +23,20 @@ une PR à la fois.
   `recette`, seul ou en suffixe).
 - Preuve : la CI compile `test/helpers/check_release_test_tools.dart` en mode
   produit trois fois (sans drapeau, drapeau + autre serveur, drapeau + relais)
-  et vérifie que l'écran n'est actif que dans le dernier cas.
+  et vérifie que la porte n'est ouverte que dans le dernier cas. Le retrait du
+  code lui-même repose sur l'élagage des gardes constantes : chaque garde
+  garde la forme `testToolsCompiled && testToolsEnabled`.
 
 ## Ouvrir l'écran
 
 Appui long à deux doigts n'importe où dans l'appli : deux doigts posés
 1,5 s sans bouger de plus de 20 px (`TwoFingerLongPress`, posé à la racine par
 `MaterialApp.router.builder`). Il écoute les événements bruts sans entrer
-dans l'arène des gestes : boutons, scroll et swipe ne changent pas. Un
-pincement, un scroll à deux doigts, un troisième doigt ou un doigt levé
-annulent. Si l'écran est déjà ouvert, le geste ne fait rien. La route est
+dans l'arène des gestes : boutons, scroll et swipe ne changent pas. Au
+déclenchement, il annule ses deux pointeurs, donc le tapotement commencé sous
+les doigts n'arrive pas. Un appui long sous les doigts (environ 0,5 s) part
+quand même avant : l'écran de test s'ouvre alors par-dessus. Un pincement, un
+scroll à deux doigts, un troisième doigt ou un doigt levé annulent. Si l'écran est déjà ouvert, le geste ne fait rien. La route est
 `/test-tools`, hors coquille, et demande un compte connecté comme le reste de
 l'appli.
 
