@@ -1,0 +1,3 @@
+# Fake JWT of a dashboard test (tool/test_test_dashboard.py, test_public_messages),
+# written as one literal in this commit, assembled from pieces since.
+ac353c725028bd5026f476d78089f3bb2553fa5e:tool/test_test_dashboard.py:generic-api-key:142

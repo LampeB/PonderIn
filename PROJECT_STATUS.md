@@ -174,7 +174,11 @@ lot 1 livré, chaque job de tests de l'app, des fonctions Edge et de l'E2E Andro
 comptent comme l'E2E de l'app (décision de Thomas du 5 décembre). B3 et B4 ne
 sont pas encore mesurés (fil à part) ; l'E2E iOS n'a pas de lancement en CI. Lot 2 livré : `tool/test_dashboard.py`
 écrit la page (pyramide, couverture par comportement, échecs, instables,
-archive). Sa publication de nuit est le lot 3, **pas livrée**.
+archive). Lot 3 livré : chaque nuit sur `main`, `test-dashboard-nightly.yml`
+relance les tests de l'app et des fonctions Edge, reprend l'E2E de nuit et
+publie la page dans `tests/` de `gh-pages` avec son historique ; les messages
+d'échec E2E n'y sont jamais publiés. Première publication à vérifier après
+la première nuit.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

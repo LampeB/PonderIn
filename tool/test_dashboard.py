@@ -239,10 +239,32 @@ def flips(chars: str, window: int = FLAKY_WINDOW) -> int:
 
 # -------------------------------------------------------------- failures
 
+def scrub(text: str) -> str:
+    """Remove what must not reach a public page: e-mails, URLs, tokens."""
+    text = re.sub(r'\beyJ[\w-]+\.[\w-]+\.[\w-]+', '<jeton>', text or '')
+    text = re.sub(r'\bsb_(secret|publishable)_[\w-]+', '<jeton>', text)
+    text = re.sub(r'\bBearer\s+\S+', 'Bearer <jeton>', text, flags=re.I)
+    text = re.sub(r'\b[a-z][a-z0-9+.-]*://[^\s\'"<>]+', '<url>', text, flags=re.I)
+    text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', text)
+    # A Supabase project host without a scheme (its reference is a secret).
+    return re.sub(r'\b[\w-]+\.supabase\.(co|in|com)\b', '<hôte>', text, flags=re.I)
+
+
+def shown_message(test: dict) -> str:
+    """The message the page shows: scrubbed, and never an E2E one.
+
+    E2E messages come from runs on the hosted Supabase project with real test
+    accounts; the page, published on GitHub Pages, keeps only their signature
+    (docs/tests/README.md, "Nightly publication")."""
+    if test.get('level') == 'e2e':
+        return ''
+    return scrub(test.get('message', ''))
+
+
 def signature(message: str) -> str:
     """Recipe §5: drop what changes from run to run before grouping."""
     first = (message or '').strip().splitlines()[0] if (message or '').strip() else '(sans message)'
-    text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', first)
+    text = scrub(first)
     text = re.sub(r'(/[\w.-]+)+(:\d+)*', '<chemin>', text)
     text = re.sub(r'\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b', '<id>', text)
     # A hex id holds at least one letter a-f; plain numbers become <n> whatever their length.
@@ -393,6 +415,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     results = {t['key']: t['status'] for t in tests}
     links = link_behaviours(rows, tests)
     cover = coverage(rows, links, results)
+    # The E2E runs the merged report comes from (test_report.py merge keeps them).
+    e2e_runs = sorted({i.get('run_url') for i in report.get('inputs', [])
+                       if any(s.startswith('e2e-') for s in i.get('sources', [])) and is_ci_url(i.get('run_url'))})
     nights = history['nights']
     if not nights or nights[0]['night'] != night:
         raise ValueError(f'{night} is not the newest night of the history')
@@ -550,7 +575,14 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
           f'<span class="sig">{esc(sig)}</span><span class="muted"> · {esc(", ".join(scope))}'
           f' · rouge depuis {since} nuit(s)' + (f' · comportements {esc(", ".join(ids))}' if ids else '')
           + '</span></summary>')
-        w(f'<pre>{esc(members[0].get("message", ""))}</pre><ul class="list">')
+        shown = shown_message(members[0])
+        if shown:
+            w(f'<pre>{esc(shown)}</pre>')
+        elif members[0].get('level') == 'e2e':
+            where = ', '.join(ci_link(url, 'lancement E2E') for url in e2e_runs) or 'le lancement E2E de la nuit'
+            w(f'<p class="muted small">Message E2E non publié : voir les rapports de {where} '
+              '(gardés 7 jours).</p>')
+        w('<ul class="list">')
         for t in members:
             tags = []
             if t['key'] in new_keys:
