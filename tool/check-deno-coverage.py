@@ -9,6 +9,10 @@ Floors (docs/tests/writing-tests.md §1.1 and docs/tests/backend-inventory.md):
   this run fails when the list loses a function.
 - Critical server files: 95 % of lines, file by file.
 
+With DENO_JUNIT_PATH (CI), the tests also write their JUnit results there and
+deno's own exit code to `<DENO_JUNIT_PATH>.exit`, read by the server test
+report step of pr-validation.yml (docs/tests/README.md, "Test report").
+
 The Deno tests also run in deploy-edge-functions.py, on purpose: a deployment
 must not depend on this CI-only check.
 """
@@ -38,16 +42,23 @@ CRITICAL_FILES = (
 TEST_SUFFIXES = ('_test.ts', '_fixture.ts')
 
 
-def run(*args: str, **kwargs) -> subprocess.CompletedProcess:
-    return subprocess.run(args, cwd=FUNCTIONS, check=True, **kwargs)
+def run(*args: str, check: bool = True, **kwargs) -> subprocess.CompletedProcess:
+    return subprocess.run(args, cwd=FUNCTIONS, check=check, **kwargs)
 
 
 def measure() -> dict[str, tuple[int, int]]:
     """Return {path relative to functions/: (covered lines, lines)}."""
     with tempfile.TemporaryDirectory() as profile:
         locked = ('--config', 'deno.json', '--frozen')
-        run('deno', 'test', *locked, '--allow-env', f'--coverage={profile}',
-            '_shared')
+        # DENO_JUNIT_PATH (CI): also write the results for tool/test_report.py.
+        # Its `.exit` file keeps deno's exit code apart from the floors' result.
+        junit = os.environ.get('DENO_JUNIT_PATH')
+        report = (f'--junit-path={Path(junit).resolve()}',) if junit else ()
+        tests = run('deno', 'test', *locked, '--allow-env', f'--coverage={profile}',
+                    *report, '_shared', check=False)
+        if junit:
+            Path(f'{junit}.exit').write_text(f'{tests.returncode}\n', encoding='utf-8')
+        tests.check_returncode()
         lcov = run('deno', 'coverage', '--lcov', profile,
                    capture_output=True, text=True).stdout
     files: dict[str, tuple[int, int]] = {}
