@@ -65,8 +65,9 @@ journey either has its test or not). On the app side, the per-folder figures
 are targets; CI enforces one floor, 90 % of all app lines, since the
 [decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)
 dropped per-folder app floors; the behaviour catalogue below is the main
-measure of the app. On the backend side, CI enforces per-layer floors and
-95 % per critical file.
+measure of the app. On the backend side, CI enforces the server-unit,
+Edge-function and PL/pgSQL floors and 95 % per critical file; the other
+backend targets are not enforced yet.
 Details: [writing tests §1](docs/tests/writing-tests.md#1-the-test-pyramids).
 
 ## 2. Tests measured by behaviour
@@ -145,8 +146,8 @@ only). The loop is a rule kept by the session that prepares the PR, not a
 GitHub check: more than a third of the last 40 PRs
 merged up to 5 December have no recorded pass in their body, feature PRs
 included, and
-some updates from `main` came after the last pass. Content PRs follow the
-per-unit review of the seed pipeline instead. The profiles live in
+some updates from `main` came after the last pass. Several content PRs recorded only
+the per-unit content cross-review instead of the four-profile loop. The profiles live in
 [`.codex/agents/`](.codex/agents/), and every process change is a dated
 decision in [`docs/decisions/`](docs/decisions/README.md).
 
