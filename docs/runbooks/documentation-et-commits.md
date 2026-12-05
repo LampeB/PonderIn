@@ -60,7 +60,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tool/check-pr-policy.ps1 -Ba
 
 L'accès habituel en écriture du dépôt est réservé à LampeB. `main`
 n'exige aucune approbation. Depuis le 5 décembre, le check `PR / Review report`
-lit le tableau de revue avec le code de `main` (voir
+lit le tableau de revue avec le script de `main` (voir
 [docs/pr-validation.md](../pr-validation.md#tableau-de-revue)) ; il ne bloque
 qu'une fois ajouté aux checks obligatoires. Pour le reste, la CI est le seul
 verrou, et une PR peut modifier cette CI, ou ajouter un job qui imite le nom

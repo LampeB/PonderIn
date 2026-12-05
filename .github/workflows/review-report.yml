@@ -2,12 +2,14 @@ name: Review report
 run-name: 'Review table of PR #${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}'
 
 # Checks the review table in the PR description (docs/pr-validation.md,
-# "Tableau de revue"). pull_request_target runs this workflow and its script
-# from main, never from the PR, so a PR cannot weaken the gate it is judged by.
-# The job checks out main only, runs no PR code, holds no secret and only
-# reads the PR description and head SHA from the event.
+# "Tableau de revue"). GitHub blocks pull_request_target on public
+# repositories by default since 2 December 2026, so this runs on pull_request
+# (decision 2026-12-05-review-table-pull-request). The job checks out the PR
+# base, so the script comes from main; it runs no PR code, holds no secret and
+# only reads the PR description and head SHA from the event. A PR can still
+# edit this file, so every change under .github/workflows/ is reviewed.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] reads the event only, runs main's code
+  pull_request:
     branches: [main]
     types: [opened, edited, synchronize, reopened]
 
@@ -24,10 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # No ref: pull_request_target checks out the main commit that holds this
-      # workflow, so the workflow and its script always come from one commit.
+      # The PR base, not the PR merge commit: the script comes from main.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Test the review table checker
