@@ -264,12 +264,117 @@ class Page(unittest.TestCase):
 
     def test_the_feature_by_level_block(self):
         page = self.page([test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data')])
-        block = page[page.index('data-block="matrix"'):page.index('data-block="changes"')]
+        block = page[page.index('data-block="matrix"'):page.index('data-show-rows="risk"')]
         heads = re.findall(r'<th class="num">([^<]+)<br><span class="muted small">par comportement</span>', block)
         self.assertEqual(heads, ['Unitaire', 'Widget', 'Intégration', 'Flow', 'E2E', 'Golden', 'Tous niveaux'])
         self.assertIn('<span>1 / 3</span> <span class="muted small">33,3 %</span>', block)
         self.assertIn('<tr class="total"><th scope="row">Total</th>', block)
         self.assertIn('data-first-blocks="tiles pyramid rate verified features changes flaky"', page)
+
+    def test_block_settings_and_their_default_variants(self):
+        dash.main(['demo', '-o', str(self.dir / 'demo')])
+        page = (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8')
+        options = json.loads(re.search(r'<script id="board-options" type="application/json">(.*?)</script>', page).group(1))
+        self.assertEqual(options, json.loads(json.dumps(dash.OPTIONS)))
+        for block, spec in dash.OPTIONS.items():
+            self.assertIn(block, dash.BLOCKS)
+            for name, option in spec.items():
+                self.assertIn(option['kind'], ('show', 'atleast', 'limit'))
+                self.assertIn(option['default'], [v for v, _ in option['values']])
+                if option['kind'] == 'show':
+                    # one variant per value, only the default one shown
+                    for value, _ in option['values']:
+                        hidden = '' if value == option['default'] else ' hidden'
+                        self.assertIn(f'data-show-{name}="{value}"{hidden}>', page)
+        # the flaky list: every item marked, those under the default threshold or past the default count hidden
+        flaky = page[page.index('data-block="flaky"'):]
+        flaky = flaky[:flaky.index('</section>')]
+        items = re.findall(r'<li data-item-count data-atleast-flips="(\d+)"( hidden)?>', flaky)
+        self.assertTrue(items)
+        self.assertTrue(all(not hidden for flips, hidden in items[:20] if int(flips) >= 2))
+        errors = page[page.index('data-block="errors"'):]
+        errors = errors[:errors.index('</section>')]
+        self.assertEqual(len(re.findall(r'<li data-item-count>', errors)), min(5, errors.count('<li ')))
+        self.assertIn('data-none="count" hidden>', errors)
+
+    def test_the_matrix_by_risk(self):
+        (self.dir / 'behaviours.md').write_text(CATALOGUE + "| STRK-03 | Inconnu | X | ✅ | `unit/x#a` |\n",
+                                                encoding='utf-8')
+        page = self.page([test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data'),
+                          test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'failed', level='flow'),
+                          test('a', 'test/unit/x_test.dart')])
+        table = page[page.index('data-show-rows="risk" hidden>'):]
+        table = table[:table.index('</table>')]
+        rows = {head: re.findall(r'<span>(\d+ / \d+)</span>', cells)
+                for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
+        # E, M, F, then the unknown risk; columns Unitaire, Widget, Intégration, Flow, E2E, Golden, Tous niveaux
+        self.assertEqual(list(rows), ['Risque élevé', 'Risque moyen', 'Risque faible', 'Risque X', 'Total'])
+        self.assertEqual(rows['Risque élevé'], ['0 / 2', '0 / 2', '1 / 2', '0 / 2', '0 / 2', '0 / 2', '1 / 2'])
+        self.assertEqual(rows['Risque moyen'], ['0 / 3'] * 7)
+        self.assertEqual(rows['Risque faible'], ['0 / 1', '0 / 1', '0 / 1', '1 / 1', '0 / 1', '0 / 1', '1 / 1'])
+        self.assertEqual(rows['Risque X'], ['1 / 1'] + ['0 / 1'] * 5 + ['1 / 1'])
+        self.assertEqual(rows['Total'], ['1 / 7', '0 / 7', '1 / 7', '1 / 7', '0 / 7', '0 / 7', '3 / 7'])
+
+    def test_the_charts_follow_their_period(self):
+        history = self.dir / 'history.json'
+        for day in range(1, 21):
+            self.page([test('a', 'test/unit/x_test.dart', 'failed' if day % 3 else 'passed'),
+                       test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data')],
+                      history, f'2026-11-{day:02d}')
+        page = self.page([test('a', 'test/unit/x_test.dart')], history, '2026-11-21')
+        for block in ('rate', 'verified'):
+            section = page[page.index(f'data-block="{block}"'):]
+            section = section[:section.index('</section>')]
+            charts = dict(re.findall(r'data-show-period="(\d+)"(?: hidden)?>(.*?)</svg></div>', section))
+            points = {value: chart.count('<circle') for value, chart in charts.items()}
+            self.assertEqual(points, {'7': 7, '14': 14, '30': 21}, block)
+            first = {value: re.search(r'<title>([^ ]*) : ', chart).group(1) for value, chart in charts.items()}
+            self.assertEqual(first, {'7': '2026-11-15', '14': '2026-11-08', '30': '2026-11-01'}, block)
+
+    def test_the_most_frequent_errors(self):
+        failures = ([test(f'a{i}', 'test/unit/a_test.dart', 'failed', message='kaboom alpha') for i in range(2)]
+                    + [test('a2', 'test/widget/a_test.dart', 'failed', level='widget', message='kaboom alpha')]
+                    + [test(f'b{i}', 'test/unit/b_test.dart', 'failed', message='broken beta') for i in range(2)]
+                    + [test(word, f'test/unit/{word}_test.dart', 'failed', message=f'lone {word}')
+                       for word in ('gamma', 'delta', 'epsilon', 'zeta', 'eta')])
+        page = self.page(failures)
+        errors = page[page.index('data-block="errors"'):]
+        errors = errors[:errors.index('</section>')]
+        items = re.findall(r'<li data-item-count( hidden)?><strong>×(\d+)</strong> <span class="sig">([^<]+)</span> '
+                           r'<span class="muted">· ([^<]+)</span>', errors)
+        self.assertEqual([(n, sig, levels) for _, n, sig, levels in items],
+                         [('3', 'kaboom alpha', 'Unitaires, Widgets'), ('2', 'broken beta', 'Unitaires'),
+                          ('1', 'lone delta', 'Unitaires'), ('1', 'lone epsilon', 'Unitaires'),
+                          ('1', 'lone eta', 'Unitaires'), ('1', 'lone gamma', 'Unitaires'),
+                          ('1', 'lone zeta', 'Unitaires')])
+        self.assertEqual([bool(hidden) for hidden, *_ in items], [False] * 5 + [True] * 2)
+        # the Failures tab lists the same groups in the same order
+        failures_tab = page.split('id="panel-failures"')[1]
+        order = [failures_tab.index(sig) for _, _, sig, _ in items]
+        self.assertEqual(order, sorted(order))
+
+    def test_the_empty_flaky_note_names_its_threshold(self):
+        page = self.page([test('a', 'test/unit/x_test.dart')])
+        flaky = page[page.index('data-block="flaky"'):]
+        flaky = flaky[:flaky.index('</section>')]
+        self.assertIn('<p class="muted" data-none="count">', flaky)
+        for value, _ in dash.OPTIONS['flaky']['flips']['values']:
+            hidden = '' if value == dash.OPTIONS['flaky']['flips']['default'] else ' hidden'
+            self.assertIn(f'<span data-show-flips="{value}"{hidden}>Aucun test n’a basculé au moins {value} fois', flaky)
+
+    def test_setting_names_fit_the_script(self):
+        # tool/test_dashboard_board.js reads data-(show|atleast|item)-<name> with [a-z]+
+        for block, spec in dash.OPTIONS.items():
+            for name in spec:
+                self.assertRegex(name, r'^[a-z]+$', block)
+
+    def test_listed_follows_the_default_settings(self):
+        self.assertEqual(dash.listed('flaky', [('a', 3), ('b', 1), ('c', 2)]),
+                         [' data-item-count data-atleast-flips="3"', ' data-item-count data-atleast-flips="1" hidden',
+                          ' data-item-count data-atleast-flips="2"'])
+        attrs = dash.listed('errors', [(str(i), None) for i in range(7)])
+        self.assertEqual([a.endswith('hidden') for a in attrs], [False] * 5 + [True] * 2)
+        self.assertEqual(dash.listed('changes', [(str(i), None) for i in range(30)]).count(' data-item-count'), 30)
 
     def test_every_theme_has_its_colours_and_an_option(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
@@ -360,10 +465,18 @@ class Page(unittest.TestCase):
                           test('k', 'test/unit/k_test.dart', 'failed'),
                           test('z', 'test/unit/z_test.dart')],
                          history, f'2026-11-{len(days):02d}')
+        # the tiles shown without settings: the variant not hidden
+        visible = re.sub(r'<div class="tile-slot" data-show-[a-z]+="[0-9]+" hidden>.*?</div></div>', '', page)
         tile = lambda label: re.search(rf'{label}</p><p class="tile-value">([^<]*)</p><p class="tile-detail">([^<]*)',
-                                       page).groups()
+                                       visible).groups()
         self.assertEqual(tile('Instables'), ('1', f'≥ 3 bascules sur {dash.FLAKY_WINDOW} nuits'))
         self.assertEqual(tile('Chroniques')[0], '1')
+        # every threshold has its own tile: c flips 4 times and r twice; k is red 8 nights, c 1
+        def variants(name):
+            return dict(re.findall(rf'data-show-{name}="([0-9])"(?: hidden)?><div class="tile[^"]*">'
+                                   r'<p class="tile-label">[^<]+</p><p class="tile-value">([0-9]+)', page))
+        self.assertEqual(variants('flips'), {'2': '2', '3': '1', '4': '1'})
+        self.assertEqual(variants('chronic'), {'3': '1', '5': '1', '7': '1'})
         self.assertEqual(tile('Passés'), ('2', '1 rétabli(s)'))
         self.assertEqual(tile('Échoués'), ('2', '1 nouveau(x)'))
         self.assertEqual(tile('Taux de réussite'), ('50,0 %', '▲ 16,7 pt vs nuit d’avant'))
