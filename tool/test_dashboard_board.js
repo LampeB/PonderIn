@@ -82,6 +82,19 @@
     });
     return out;
   }
+  // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
+  // the end, with its default width; a block the reader removed after seeing it stays removed
+  function arrive(layout, defaults, seen) {
+    var have = {}, row = rows(layout).length;
+    layout.forEach(function (b) { have[b.type] = true; });
+    defaults.forEach(function (d) {
+      if (seen.indexOf(d.type) >= 0 || have[d.type]) return;
+      layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,
+        width: own(SPAN, d.width) ? d.width : "full", row: row++, title: "" });
+      have[d.type] = true;
+    });
+    return normalize(layout);
+  }
   // whether a block can go to the row above, and below: not when alone in the first or the last row
   function canMove(layout, id) {
     var b = layout[at(layout, id)];
@@ -143,7 +156,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, canMove: canMove, room: room, nudge: nudge,
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, arrive: arrive, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -179,7 +192,16 @@
     el.remove();
   });
   var editing = false;
-  var layout = load(read(LAYOUT_KEY), DEFAULT, statics);
+  var SEEN_KEY = "ponderin-tests:seen";
+  var saved = read(LAYOUT_KEY);
+  var layout = load(saved, DEFAULT, statics);
+  if (Array.isArray(saved)) {
+    var seen = read(SEEN_KEY);
+    if (!Array.isArray(seen)) seen = (board.dataset.firstBlocks || "").split(" ");
+    layout = arrive(layout, DEFAULT.filter(function (d) { return own(statics, d.type); }), seen);
+    store(LAYOUT_KEY, layout);
+  }
+  store(SEEN_KEY, Object.keys(statics));
 
   function save() { store(LAYOUT_KEY, layout); }
   // a screen reader hears where a moved or resized block now stands

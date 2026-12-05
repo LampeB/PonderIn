@@ -144,7 +144,8 @@ theme (system, light, dark and ten named palettes; text colours keep a
 (`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
 known blocks, each once, with valid values (an empty board stays empty;
 « Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
-control. The script,
+control. A block the reader has never been offered (`ponderin-tests:seen`)
+joins a saved layout once, on a new row at the end. The script,
 [`tool/test_dashboard_board.js`](../../tool/test_dashboard_board.js), is
 inlined in the page; `node --test tool/test_test_dashboard_board.mjs` tests
 its layout rules.
@@ -179,6 +180,14 @@ shows:
   in red, behaviours whose cited tests fail tonight, and the verified share
   night after night. A behaviour's tests are tonight's tests whose file and
   title its proofs cite;
+- **Coverage by feature and level**: per feature, one column per pyramid
+  level (Unitaire, Widget, Intégration, Flow, E2E, Golden) and « Tous
+  niveaux », each cell « n / N » and its share, measured « par comportement »:
+  n behaviours of the feature have at least one test of that level, cited by
+  their proofs, that ran tonight (passed or not). Proofs cite
+  `test/…_test.dart` files, so E2E and golden stay at 0 until the catalogue
+  cites such tests; a « par ligne » measure needs a files → feature table
+  first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
   their last 7 nights (the list adds tests with 2 flips, marked « peut-être

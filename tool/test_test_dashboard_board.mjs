@@ -146,3 +146,19 @@ test("a block alone in the first or last row cannot go further", () => {
   assert.deepEqual(board.canMove(single, "ba"), [false, false]);
   assert.deepEqual(board.canMove(layout, "nope"), [false, false]);
 });
+
+test("a block the reader was never offered joins a saved board once, at the end", () => {
+  const saved = board.load([{ id: "brate", type: "rate", width: "half", row: 0 }], DEFAULTS, KNOWN);
+  // tiles and verified were seen, then removed: they stay out; pyramid is new
+  const defaults = DEFAULTS.concat([{ id: "bpyramid", type: "pyramid", width: "full", row: 2 }]);
+  let layout = board.arrive(saved, defaults, ["tiles", "rate", "verified"]);
+  assert.deepEqual(layout.map((b) => [b.id, b.type, b.width, b.row]),
+    [["brate", "rate", "half", 0], ["bpyramid", "pyramid", "full", 1]]);
+  // seen now: nothing more joins, and a block already there is not added twice
+  layout = board.arrive(layout, defaults, ["tiles", "rate", "verified"]);
+  assert.equal(layout.length, 2);
+  // an empty board gets only the new block; a taken id gets a fresh one
+  assert.deepEqual(board.arrive([], defaults, ["tiles", "rate", "verified"]).map((b) => b.type), ["pyramid"]);
+  const taken = board.arrive([{ id: "bpyramid", type: "rate", width: "half", row: 0 }], defaults, ["tiles", "rate", "verified"]);
+  assert.notEqual(taken[1].id, "bpyramid");
+});

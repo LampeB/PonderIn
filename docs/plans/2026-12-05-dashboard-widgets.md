@@ -35,7 +35,14 @@ B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
    → fonctionnalité existera. E2E et Golden restent à 0 tant que le catalogue
    ne cite pas ces tests. Une disposition déjà enregistrée ne montre pas
    d'elle-même un nouveau bloc : ce lot décide comment il y apparaît (par
-   exemple ajouté en fin de tableau une seule fois).
+   exemple ajouté en fin de tableau une seule fois). Livré : le bloc
+   « Couverture par fonctionnalité et niveau » (`level_matrix` dans
+   `tool/test_dashboard.py`), avec une colonne « Tous niveaux » ; un
+   comportement compte dans un niveau quand un test de ce niveau, cité par ses
+   preuves, a tourné cette nuit. Décision du lot : un bloc que le lecteur n'a
+   jamais vu proposer rejoint une fois sa disposition enregistrée, sur une
+   nouvelle rangée en fin de tableau ; un bloc retiré après l'avoir vu reste
+   retiré (`arrive` dans `tool/test_dashboard_board.js`).
 C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : période
    de la tendance, nombre d'erreurs affichées, dimension d'une matrice ou d'une
    répartition, seuils des tests instables et chroniques.

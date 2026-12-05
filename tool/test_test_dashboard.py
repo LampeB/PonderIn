@@ -64,6 +64,22 @@ class Catalogue(unittest.TestCase):
         self.assertEqual(upg3['proofs'], [('integration/database_upgrade', 'keeps its lists'),
                                           ('flows/relaunch_flow', 'a new list')])
 
+    def test_feature_by_level_counts_behaviours(self):
+        tests = [test('an old database opens at v1', 'test/integration/database_upgrade_test.dart', level='data'),
+                 test('keeps its lists', 'test/integration/database_upgrade_test.dart', 'failed', level='data'),
+                 test('a new list survives', 'test/flows/relaunch_flow_test.dart', level='flow'),
+                 test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'skipped', level='flow')]
+        matrix = dash.level_matrix(self.rows, dash.link_behaviours(self.rows, tests), tests)
+        upgrade = matrix[1]
+        self.assertEqual((upgrade['name'], upgrade['total'], upgrade['any']), ('Données : mise à jour', 3, 2))
+        # UPG-03 counts in both levels its proofs reach; a failed test still covers it
+        self.assertEqual(upgrade['levels'], {'unit': 0, 'widget': 0, 'data': 2, 'flow': 1, 'e2e': 0, 'golden': 0})
+        self.assertEqual((matrix[2]['levels']['flow'], matrix[2]['any']), (1, 1))
+        self.assertEqual((matrix[0]['total'], matrix[0]['any']), (1, 0))
+        # no test tonight: every cell is 0
+        empty = dash.level_matrix(self.rows, dash.link_behaviours(self.rows, []), [])
+        self.assertEqual(sum(sum(f['levels'].values()) + f['any'] for f in empty), 0)
+
     def test_links_follow_file_and_title_fragment(self):
         tests = [test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart'),
                  test('an upgraded database keeps its lists, names', 'test/integration/database_upgrade_test.dart', 'failed'),
@@ -223,7 +239,7 @@ class Page(unittest.TestCase):
     def test_the_board_reads_without_javascript(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
         # Every block is in the page, in the default layout, before any script runs.
-        board = page[page.index('<div id="board">'):page.index('<script id="board-default"')]
+        board = page[page.index('<div id="board"'):page.index('<script id="board-default"')]
         self.assertEqual(re.findall(r'data-block="([a-z]+)"', board), list(dash.BLOCKS))
         self.assertEqual(board.count('class="board-row"'), len({b['row'] for b in dash.DEFAULT_LAYOUT}))
         self.assertIn('<div class="slot w-half"><section class="block" data-block="rate">', board)
@@ -235,6 +251,15 @@ class Page(unittest.TestCase):
         layout = re.search(r'<script id="board-default" type="application/json">(.*?)</script>', page).group(1)
         self.assertEqual(json.loads(layout), dash.DEFAULT_LAYOUT)
         self.assertIn(dash.BOARD_JS.read_text(encoding='utf-8'), page)
+
+    def test_the_feature_by_level_block(self):
+        page = self.page([test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data')])
+        block = page[page.index('data-block="matrix"'):page.index('data-block="changes"')]
+        heads = re.findall(r'<th class="num">([^<]+)<br><span class="muted small">par comportement</span>', block)
+        self.assertEqual(heads, ['Unitaire', 'Widget', 'Intégration', 'Flow', 'E2E', 'Golden', 'Tous niveaux'])
+        self.assertIn('<span>1 / 3</span> <span class="muted small">33,3 %</span>', block)
+        self.assertIn('<tr class="total"><td>Total</td>', block)
+        self.assertIn('data-first-blocks="tiles pyramid rate verified features changes flaky"', page)
 
     def test_every_theme_has_its_colours_and_an_option(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
