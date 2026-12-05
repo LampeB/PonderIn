@@ -525,6 +525,8 @@ def theme_css() -> str:
 def board(blocks: dict[str, list[str]]) -> str:
     """The overview: its blocks in the default layout (the page as read without JavaScript), the layout
     itself for tool/test_dashboard_board.js, and that script, which lets the reader change it."""
+    if {b['type'] for b in DEFAULT_LAYOUT} != set(blocks):
+        raise ValueError('every block of the overview needs a place in DEFAULT_LAYOUT, and only those')
     out = ['<div id="board">']
     for row in sorted({b['row'] for b in DEFAULT_LAYOUT}):
         out.append('<div class="board-row">')

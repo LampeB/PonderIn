@@ -82,6 +82,14 @@
     });
     return out;
   }
+  // whether a block can go to the row above, and below: not when alone in the first or the last row
+  function canMove(layout, id) {
+    var b = layout[at(layout, id)];
+    if (!b) return [false, false];
+    var alone = layout.filter(function (x) { return x.row === b.row; }).length === 1;
+    var last = Math.max.apply(null, layout.map(function (x) { return x.row; }));
+    return [!(alone && b.row === 0), !(alone && b.row === last)];
+  }
   // a block moved to the row above or below: onto the end of that row, a new first or last row past the edges
   function moveRow(layout, id, step) {
     var i = layout.findIndex(function (b) { return b.id === id; });
@@ -135,7 +143,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, room: room, nudge: nudge,
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -230,8 +238,12 @@
       bar.appendChild(left);
       bar.appendChild(right);
     }
-    bar.appendChild(button({ "data-row-move": "-1" }, "", "↑"));
-    bar.appendChild(button({ "data-row-move": "1" }, "", "↓"));
+    var up = button({ "data-row-move": "-1" }, "", "↑"), down = button({ "data-row-move": "1" }, "", "↓");
+    var can = canMove(layout, b.id);
+    up.disabled = !can[0];
+    down.disabled = !can[1];
+    bar.appendChild(up);
+    bar.appendChild(down);
     bar.appendChild(button({ "data-remove": "" }, "", "✕"));
     name(bar, b);
     return bar;
@@ -271,14 +283,15 @@
   function gap(r) {
     var el = document.createElement("div");
     el.className = "row-gap";
+    el.setAttribute("aria-hidden", "true");  // a drop target only: the keyboard uses ↑ ↓
     el.dataset.gap = r;
     el.textContent = "Nouvelle rangée";
     return el;
   }
   // The control to focus again after a render: the same one in the same block, else that block's title
   // field, else the first button of the add bar. A render replaces every control of the board.
-  function focusKey() {
-    var el = document.activeElement;
+  // from the control the reader used, not document.activeElement: Safari does not focus a clicked button
+  function focusKey(el) {
     if (!el || !board.contains(el)) return null;
     var slot = el.closest(".slot"), sel = null;
     ["data-width", "data-nudge", "data-row-move", "data-title", "data-reset"].forEach(function (a) {
@@ -307,7 +320,15 @@
       blocks.forEach(function (b) { line.appendChild(blockEl(b, st[b.id], free[b.id])); });
       board.appendChild(line);
     });
-    if (!editing) return;
+    if (!editing) {
+      if (!all.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Tableau vide : « Personnaliser » permet d’ajouter des blocs ou de revenir à la disposition de départ.";
+        board.appendChild(empty);
+      }
+      return;
+    }
     board.appendChild(gap(all.length));
     var add = document.createElement("div");
     add.className = "addbar";
@@ -330,7 +351,7 @@
   board.addEventListener("click", function (e) {
     var t = e.target.closest("button");
     if (!t || !editing) return;
-    var slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1, key = focusKey();
+    var slot = t.closest(".slot"), i = slot ? find(slot.dataset.id) : -1, key = focusKey(t);
     if (t.dataset.width && i >= 0 && own(SPAN, t.dataset.width)) layout[i].width = t.dataset.width;
     else if (t.dataset.nudge && i >= 0) layout = nudge(layout, layout[i].id, Number(t.dataset.nudge));
     else if (t.dataset.rowMove && i >= 0) layout = moveRow(layout, layout[i].id, Number(t.dataset.rowMove));

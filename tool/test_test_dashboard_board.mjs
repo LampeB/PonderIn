@@ -137,3 +137,12 @@ test("the column arrows see the free room of the block's own line", () => {
   assert.deepEqual(board.room([{ id: "ba", width: "third", col: 1 }, { id: "bb", width: "third", col: 4 }]),
     { ba: [true, true], bb: [true, false] });
 });
+
+test("a block alone in the first or last row cannot go further", () => {
+  const layout = board.load(null, DEFAULTS, KNOWN);
+  assert.deepEqual(board.canMove(layout, "btiles"), [false, true]);
+  assert.deepEqual(board.canMove(layout, "brate"), [true, true]);
+  const single = board.load([{ id: "ba", type: "tiles", width: "full", row: 0 }], DEFAULTS, KNOWN);
+  assert.deepEqual(board.canMove(single, "ba"), [false, false]);
+  assert.deepEqual(board.canMove(layout, "nope"), [false, false]);
+});
