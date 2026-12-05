@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
+import 'package:vocab_kr/domain/entities/variant_progress.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
@@ -62,13 +63,39 @@ void main() {
         .read(vocabularyRepositoryProvider)
         .watchMyLists()
         .first;
+    // The list quiz in the list's direction. Its cards with no progress are
+    // new; once marked, it only falls back to scheduled cards.
+    Future<List<({String variantId, VariantProgressTableData? progress})>>
+    quizCards(String listId) => db.progressDao.getListQuizCards(
+      userId: 'u',
+      listId: listId,
+      direction: QuizDirection.frToKo,
+      langA: 'fr',
+      langB: 'ko',
+      now: DateTime.now(),
+      limit: 1000,
+      includeScheduled: false,
+    );
+
     for (final token in before.rule.prerequisiteLists) {
       final list = lists.singleWhere(
         (l) => l.seedId?.startsWith('$token:fr>ko') == true,
       );
-      final marked = await container.read(markListKnownProvider)(list);
       final concepts = await db.conceptDao.getConceptsByList(list.id);
+      final fresh = await quizCards(list.id);
+      expect(fresh, hasLength(concepts.length), reason: token);
+      expect(fresh.map((c) => c.progress), everyElement(isNull));
+
+      final marked = await container.read(markListKnownProvider)(list);
       expect(marked, concepts.length, reason: token);
+      // The quiz's own cards were marked: none is new or due any more.
+      final served = await quizCards(list.id);
+      expect(served, hasLength(concepts.length), reason: token);
+      for (final card in served) {
+        expect(card.progress?.state, 'review');
+        expect(card.progress?.scheduledDays, 21);
+        expect(card.progress!.nextReview!.isAfter(DateTime.now()), isTrue);
+      }
     }
 
     final after = await status();

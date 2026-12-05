@@ -48,8 +48,8 @@ Textes volontairement non traduits (outil de test).
 | Lot | Contenu | État |
 | --- | --- | --- |
 | 1 | Environnement : serveur, commit, type de build, compte connecté (e-mail et id). Interrupteur « Grammaire : tout débloquer », déplacé depuis Paramètres et actif aussi en recette. Il débloque la leçon, mais ses exercices tirent des mots connus : sur un compte neuf, utiliser d'abord le lot 2. | livré |
-| 2 | Liste des listes du compte, chacune avec « Marquer connue » : chaque mot passe en révision, 21 jours, 3 répétitions, dans le sens de la liste (`MarkListKnown`, `lib/services/test_tools/`). Le pas Patrol `theStarterListIsKnown` appelle le même service. Les écritures passent par le dépôt de progression et se synchronisent comme une réponse. Un échec s'affiche sans fermer l'écran. | livré |
-| 3 | Remise à zéro de la progression du compte connecté, avec confirmation. | à faire ; dans la V1, confirmé par Thomas le 6 décembre |
+| 2 | Liste des listes du compte, chacune avec « Marquer connue » : chaque mot passe en révision, 21 jours, 3 répétitions, dans le sens de la liste et sur la carte que le quiz sert (variante de la langue de question) (`MarkListKnown`, `lib/services/test_tools/`). Le pas Patrol `theStarterListIsKnown` appelle le même service. Les écritures passent par le dépôt de progression et se synchronisent comme une réponse. Un échec s'affiche sans fermer l'écran. | livré |
+| 3 | Remise à zéro de la progression du compte connecté, avec confirmation. | à faire ; dans la V1, confirmé par Thomas le 6 décembre ([suivi de la décision](decisions/2026-12-05-test-tools-screen.md#suivi)) |
 
 ## Règles
 

@@ -37,13 +37,15 @@ class MarkListKnown {
     );
     final now = _now();
     for (final concept in concepts) {
-      // The answer-language variant carries the card, as in a quiz.
-      final variants = (await _vocabulary.getVariants(concept.id)).valueOrNull;
-      final variant =
-          variants?.where((v) => v.langCode == list.langB).firstOrNull ??
-          variants?.firstOrNull;
+      // As in a quiz, the question-language variant carries the card of the
+      // langA→langB direction (ProgressDao._playableDirection).
+      final variant = (await _vocabulary.getVariants(
+        concept.id,
+      )).valueOrNull?.where((v) => v.langCode == list.langA).firstOrNull;
       if (variant == null) {
-        throw StateError('Word ${concept.id} of ${list.name} has no variant.');
+        throw StateError(
+          'Word ${concept.id} of ${list.name} has no ${list.langA} variant.',
+        );
       }
       final saved = await _progress.mutateProgress(
         variantId: variant.id,
@@ -54,6 +56,7 @@ class MarkListKnown {
           reps: reps,
           lastReview: now,
           nextReview: now.add(const Duration(days: scheduledDays)),
+          updatedAt: now,
         ),
       );
       if (!saved.isSuccess) {
