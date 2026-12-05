@@ -197,8 +197,12 @@ sont pas encore mesurés (fil à part) ; l'E2E iOS n'a pas de lancement en CI. L
 archive). Lot 3 livré : chaque nuit sur `main`, `test-dashboard-nightly.yml`
 relance les tests de l'app et des fonctions Edge, reprend l'E2E de nuit et
 publie la page dans `tests/` de `gh-pages` avec son historique ; les messages
-d'échec E2E n'y sont jamais publiés. Première publication à vérifier après
-la première nuit.
+d'échec E2E n'y sont jamais publiés. Première publication faite le 5 décembre
+(https://lampeb.github.io/PonderIn/tests/). Suite ([plan du 5 décembre](docs/plans/2026-12-05-dashboard-widgets.md)) :
+lot A livré, la vue d'ensemble est un tableau de blocs à personnaliser (ajout,
+retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
+dans le navigateur ; lots B (couverture fonctionnalité × niveau) et C (widgets
+réglables) à venir.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

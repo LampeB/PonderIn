@@ -1,4 +1,5 @@
 """Tests of tool/test_dashboard.py: catalogue, history, failures and the page."""
+import html
 import json
 import os
 import re
@@ -218,7 +219,56 @@ class Page(unittest.TestCase):
         for text in ('Pyramide', 'Couverture par fonctionnalité', 'Tests instables', 'Échecs · 1', 'Archive · 1',
                      'Nuit du 5 décembre 2026', 'lancement(s) cassé(s)', 'UPG-02', 'Données <span class="muted">· hôte'):
             self.assertIn(text, page)
-        self.assertNotIn('<script', page)
+
+    def test_the_board_reads_without_javascript(self):
+        page = self.page([test('a', 'test/unit/x_test.dart')])
+        # Every block is in the page, in the default layout, before any script runs.
+        board = page[page.index('<div id="board">'):page.index('<script id="board-default"')]
+        self.assertEqual(re.findall(r'data-block="([a-z]+)"', board), list(dash.BLOCKS))
+        self.assertEqual(board.count('class="board-row"'), len({b['row'] for b in dash.DEFAULT_LAYOUT}))
+        self.assertIn('<div class="slot w-half"><section class="block" data-block="rate">', board)
+        self.assertNotIn('<script', board)
+        # The theme picker and "Personnaliser" stay hidden until the script shows them.
+        self.assertIn('<div id="controls" class="controls" hidden>', page)
+        self.assertIn('.sr-only{', page)
+        self.assertIn('.controls[hidden]{display:none}', page)
+        layout = re.search(r'<script id="board-default" type="application/json">(.*?)</script>', page).group(1)
+        self.assertEqual(json.loads(layout), dash.DEFAULT_LAYOUT)
+        self.assertIn(dash.BOARD_JS.read_text(encoding='utf-8'), page)
+
+    def test_every_theme_has_its_colours_and_an_option(self):
+        page = self.page([test('a', 'test/unit/x_test.dart')])
+        for value, label in dash.THEMES:
+            self.assertIn(f'<option value="{value}">{html.escape(label)}</option>', page)
+            if value:
+                rule = re.search(r':root\[data-palette="%s"\]\{([^}]*)\}' % value, page).group(1)
+                for var in ('--page', '--surface', '--ink', '--ink2', '--grid', '--series', '--good', '--bad',
+                            '--risk', 'color-scheme'):
+                    self.assertIn(var + ':', rule)
+        # The early script only applies a listed theme.
+        listed = json.loads(re.search(r'if\((\[.*?\])\.indexOf\(p\)', page).group(1))
+        self.assertEqual(listed, [t for t, _ in dash.THEMES if t])
+        self.assertEqual(len(dash.THEMES), len({t for t, _ in dash.THEMES}))
+
+    def test_every_theme_keeps_its_text_readable(self):
+        self.assertAlmostEqual(dash.contrast('#000000', '#ffffff'), 21, places=3)
+        for name, v in dash.theme_vars().items():
+            for ink in ('--ink', '--ink2', '--link', '--good-ink', '--bad-ink'):
+                for background in ('--surface', '--page', '--risk'):
+                    with self.subTest(theme=name, ink=ink, background=background):
+                        self.assertGreaterEqual(dash.contrast(v[ink], v[background]), dash.TEXT_CONTRAST)
+
+    def test_a_script_that_would_close_its_tag_is_refused(self):
+        original = dash.BOARD_JS
+        bad = self.dir / 'bad.js'
+        dash.BOARD_JS = bad
+        self.addCleanup(setattr, dash, 'BOARD_JS', original)
+        for text in ('var a = "</SCRIPT>";', 'var a = "<!--";', 'var a = "<script";'):
+            bad.write_text(text, encoding='utf-8')
+            with self.assertRaises(ValueError):
+                dash.board({name: [''] for name in dash.BLOCKS})
+        # the page and the script read the theme from the same key
+        self.assertIn(json.dumps(dash.THEME_KEY), original.read_text(encoding='utf-8'))
 
     def test_history_drives_new_failures_and_archive(self):
         history = self.dir / 'history.json'
