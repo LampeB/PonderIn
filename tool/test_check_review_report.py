@@ -113,10 +113,22 @@ class ReviewTableTest(unittest.TestCase):
         body = table(claude_rows(last=('0, 0, 1', '0,0,0', '0,0,0', '0,0,0')))
         self.assertEqual(errors(body), [])
 
-    def test_not_run_is_allowed_before_the_last_pass_only(self):
-        self.assertEqual(errors(table(claude_rows(first=('-', '—', '0,0,0', '0,0,0')))), [])
-        body = table(claude_rows(last=('-', '0,0,0', '0,0,0', '0,0,0')))
-        self.assertTrue(any('"-" must read X,Y,Z' in e for e in errors(body)))
+    def test_claude_rows_never_take_a_dash(self):
+        first = table(claude_rows(first=('-', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('Produit/contrat (Claude), P1' in e and 'must read X,Y,Z' in e for e in errors(first)))
+        last = table(claude_rows(last=('-', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('"-" must read X,Y,Z' in e for e in errors(last)))
+
+    def test_codex_may_skip_an_intermediate_pass(self):
+        passes = [('P1', OLD[:7]), ('P2', OLD[:7]), ('P3', HEAD[:7])]
+        claude = [(label, ['0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
+        codex = [(label.replace('Claude', 'Codex'), ['1,0,0', '—', '0,0,0']) for label, _ in claude_rows()]
+        self.assertEqual(errors(table(claude + codex, passes)), [])
+
+    def test_a_pass_runs_all_codex_profiles_or_none(self):
+        codex = [(label.replace('Claude', 'Codex'), ['0,0,0', '-']) for label, _ in claude_rows()]
+        codex[0] = (codex[0][0], ['0,0,0', '0,0,0'])
+        self.assertTrue(any('all be filled or all be "-"' in e for e in errors(table(claude_rows() + codex))))
 
     def test_missing_cell_fails(self):
         rows = claude_rows()
@@ -181,6 +193,26 @@ class ReviewTableTest(unittest.TestCase):
         found = [e for e in errors(table(rows, passes)) if 'more than 10 passes' in e]
         self.assertEqual(len(found), 1)
 
+    def test_comment_marker_inside_code_does_not_hide_the_table(self):
+        body = '```\n<!-- not a comment\n```\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+
+    def test_fence_with_a_word_does_not_close_the_block(self):
+        body = '```\n```python\n' + table(claude_rows()) + '\n```'
+        self.assertIn('no review table', errors(body)[0])
+
+    def test_separator_must_match_the_header(self):
+        lines = table(claude_rows()).split('\n')
+        lines[1] = '|---|---|'
+        self.assertIn('no review table', errors('\n'.join(lines))[0])
+
+    def test_aliases_are_exact_names(self):
+        rows = claude_rows()
+        rows[1] = ('Qualite whatever (Claude)', rows[1][1])
+        self.assertTrue(any('row "Qualite whatever (Claude)"' in e for e in errors(table(rows))))
+        rows[1] = ('qualité  CODE (claude)', claude_rows()[1][1])
+        self.assertEqual(errors(table(rows)), [])
+
     def test_short_head_sha_is_refused(self):
         self.assertIn('not a full commit id', errors(table(claude_rows()), head=HEAD[:7])[0])
 
@@ -203,6 +235,16 @@ class CommandLineTest(unittest.TestCase):
         code, output = self.run_main('no table')
         self.assertEqual(code, 1)
         self.assertTrue(output.startswith('::error title=Review table::'))
+
+    def test_body_file(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as handle:
+            handle.write(table(claude_rows()))
+        self.addCleanup(os.unlink, handle.name)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = gate.main(['--head-sha', HEAD, '--body-file', handle.name])
+        self.assertEqual(code, 0)
 
     def test_annotation_data_is_escaped(self):
         rows = claude_rows()

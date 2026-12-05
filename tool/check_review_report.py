@@ -28,18 +28,15 @@ import sys
 import unicodedata
 from dataclasses import dataclass, field
 
+# Canonical row label of each profile, then the exact aliases also accepted
+# (compared without case, spaces around "/" or the engine in parentheses).
 PROFILES = {
-    'product': ('produit',),
-    'quality': ('qualité', 'qualite'),
-    'correctness': ('correction',),
-    'security': ('sécurité', 'securite'),
+    'product': ('Produit/contrat', 'Produit'),
+    'quality': ('Qualité code', 'Qualité', 'Qualite code', 'Qualite'),
+    'correctness': ('Correction/tests', 'Correction'),
+    'security': ('Sécurité/livraison', 'Sécurité', 'Securite/livraison', 'Securite'),
 }
-PROFILE_LABELS = {
-    'product': 'Produit/contrat',
-    'quality': 'Qualité code',
-    'correctness': 'Correction/tests',
-    'security': 'Sécurité/livraison',
-}
+PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
 MAX_PASSES_PER_CYCLE = 10
 
@@ -68,27 +65,53 @@ def split_row(line: str) -> list[str]:
 
 
 def visible_lines(body: str) -> list[str]:
-    """Lines GitHub renders as text: no HTML comment, fenced or indented code."""
+    """Lines GitHub renders as text: no fenced or indented code, no HTML comment.
+
+    Code blocks are found first, because "<!--" inside code is plain text.
+    A blanked line keeps its place so that line numbers stay comparable.
+    """
     body = unicodedata.normalize('NFC', body).replace('\r\n', '\n')
-    body = re.sub(r'<!--.*?(-->|\Z)', '', body, flags=re.DOTALL)
     lines = []
     fence = None
+    in_comment = False
     for line in body.split('\n'):
         stripped = line.lstrip()
-        marker = re.match(r'(`{3,}|~{3,})', stripped)
+        indent = len(line) - len(stripped)
         if fence:
-            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence):
+            closing = re.fullmatch(r'(`{3,}|~{3,})\s*', stripped)
+            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence) and indent < 4:
                 fence = None
             lines.append('')
             continue
-        if marker and len(line) - len(stripped) < 4:
-            fence = marker.group(1)
-            lines.append('')
-            continue
-        if line.startswith('    ') or line.startswith('\t'):
-            lines.append('')
-            continue
-        lines.append(line)
+        if not in_comment:
+            opening = re.match(r'(`{3,}|~{3,})', stripped)
+            if opening and indent < 4:
+                fence = opening.group(1)
+                lines.append('')
+                continue
+            if line.startswith('    ') or line.startswith('\t'):
+                lines.append('')
+                continue
+        text = ''
+        rest = line
+        while rest:
+            if in_comment:
+                end = rest.find('-->')
+                if end < 0:
+                    rest = ''
+                else:
+                    in_comment = False
+                    rest = rest[end + 3:]
+            else:
+                start = rest.find('<!--')
+                if start < 0:
+                    text += rest
+                    rest = ''
+                else:
+                    text += rest[:start]
+                    in_comment = True
+                    rest = rest[start + 4:]
+        lines.append(text)
     return lines
 
 
@@ -103,7 +126,8 @@ def find_tables(body: str) -> list[list[list[str]]]:
             header = split_row(line)
             separator = lines[i + 1].strip()
             if (header and header[0].lower() == 'relecteur'
-                    and re.fullmatch(r'\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?', separator)):
+                    and re.fullmatch(r'\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?', separator)
+                    and len(split_row(separator)) == len(header)):
                 rows = [header]
                 i += 2
                 while i < len(lines) and lines[i].strip().startswith('|'):
@@ -115,12 +139,16 @@ def find_tables(body: str) -> list[list[list[str]]]:
     return tables
 
 
+def normalise_name(name: str) -> str:
+    return re.sub(r'\s*/\s*', '/', re.sub(r'\s+', ' ', name.strip())).casefold()
+
+
 def classify(label: str) -> tuple[str | None, str | None]:
-    lowered = label.lower()
-    profile = next((key for key, words in PROFILES.items()
-                    if any(lowered.startswith(word) for word in words)), None)
-    match = ENGINE_IN_LABEL.search(lowered)
-    engine = match.group(1).strip() if match else None
+    match = ENGINE_IN_LABEL.search(label)
+    engine = match.group(1).strip().casefold() if match else None
+    name = normalise_name(label[:match.start()] if match else label)
+    profile = next((key for key, names in PROFILES.items()
+                    if name in {normalise_name(n) for n in names}), None)
     return profile, engine if engine in ENGINES else None
 
 
@@ -207,18 +235,25 @@ def check(body: str, head_sha: str) -> Report:
     if report.errors:
         return report
 
+    # "-": Codex not run on that pass ("Codex non lancé"). A pass is atomic:
+    # the four Codex rows of a column are all filled or all "-". The four
+    # Claude rows are always filled.
+    for index, title in enumerate(passes):
+        codex = [seen[(profile, 'codex')][index] in NOT_RUN
+                 for profile in PROFILES if (profile, 'codex') in seen]
+        if codex and any(codex) and not all(codex):
+            err(f'{title}: the Codex rows must all be filled or all be "-"')
+
     for (profile, engine), cells in seen.items():
         label = f'{PROFILE_LABELS[profile]} ({engine.capitalize()})'
         for index, cell in enumerate(cells):
             title = passes[index]
             last = index == len(cells) - 1
-            # "-": engine not run on that pass. Codex may skip the last pass
-            # ("Codex non lancé"); the four Claude rows never may.
-            if cell in NOT_RUN and (not last or engine == 'codex'):
+            if cell in NOT_RUN and engine == 'codex':
                 continue
             match = CELL.match(cell)
             if not match:
-                expected = 'X,Y,Z' if last and engine == 'claude' else 'X,Y,Z or "-" when not run'
+                expected = 'X,Y,Z or "-" when Codex did not run' if engine == 'codex' else 'X,Y,Z'
                 err(f'{label}, {title}: "{cell}" must read {expected}')
                 continue
             if last:

@@ -226,9 +226,11 @@ fusion exige, sur le commit final :
 La protection de `main` exige les checks CI, une branche à jour, des commits
 signés et des conversations résolues ; elle interdit le force-push et la
 suppression. Aucune approbation n'est requise. Depuis le
-[5 décembre](decisions/2026-12-05-review-table-gate.md), le point 1 est aussi
-vérifié par la CI : le check `PR / Review report` lit le
-[tableau de revue](#tableau-de-revue) de la PR. La session qui prépare la PR
+[5 décembre](decisions/2026-12-05-review-table-gate.md), le check
+`PR / Review report` lit le [tableau de revue](#tableau-de-revue) de la PR. Il
+ne bloque la fusion qu'une fois ajouté par Thomas aux checks obligatoires de
+`main` ; d'ici là, il est indicatif et la session vérifie elle-même qu'il est
+vert avant d'activer l'auto-merge. La session qui prépare la PR
 n'ouvre la PR pour fusion (ou n'active l'auto-merge) qu'une fois la boucle
 convergée sur le commit final. Tout nouveau commit relance la boucle : la
 session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
@@ -268,9 +270,10 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
   dix passes.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
-  non bloquants (Suggestions). `-` marque un moteur non lancé sur une passe.
-  Les lignes Codex peuvent porter `-` sur la dernière passe (« Codex non
-  lancé ») ; les quatre lignes Claude jamais.
+  non bloquants (Suggestions). `-` marque une passe où Codex n'a pas été lancé
+  (« Codex non lancé »), sur n'importe quelle passe : les quatre lignes Codex
+  d'une colonne sont toutes renseignées ou toutes à `-`. Les quatre lignes
+  Claude sont toujours renseignées.
 - **Fusion possible** seulement si la dernière colonne porte le SHA de la tête
   de la PR et ne contient que des cellules `0,0,Z` (ou `-` pour Codex).
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
