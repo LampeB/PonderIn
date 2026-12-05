@@ -143,6 +143,10 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
       - name: Test the local Supabase tool's guards
         run: python3 -m unittest discover -s tool -p 'test_local_supabase.py'
+      - name: Test the staging relay and the recette env writer
+        run: |
+          node --test tool/staging-relay/test_worker.mjs
+          python3 -m unittest discover -s tool -p 'test_recette_env.py'
       - name: Verify every migration and called SQL function has its test
         run: python3 -m unittest discover -s tool -p 'test_backend_lists.py'
       - name: Verify the seed-content skill copies have not diverged
