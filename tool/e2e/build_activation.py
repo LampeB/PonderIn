@@ -1,5 +1,10 @@
 """Print the first E2E activation after its prerequisite migrations (no secrets)."""
+import sys
 from pathlib import Path
+
+# Readiness checks compare multi-line policy text exactly: a CRLF script
+# (Windows stdout or checkout) would make them fail after a paste.
+sys.stdout.reconfigure(newline='\n')
 
 root = Path(__file__).resolve().parents[2]
 print('-- Install the E2E reset and its security and sync prerequisites together. No account is deleted.\nBEGIN;')
