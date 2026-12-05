@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/test_tools.dart';
 import '../../providers/auth/auth_provider.dart';
+import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/settings/dev_grammar_unlock_provider.dart';
+import '../../providers/test_tools/test_tools_providers.dart';
+import '../../../domain/entities/vocabulary_list.dart';
 
 /// Hidden admin screen of the test builds (docs/test-tools.md), opened by a
 /// two-finger long press anywhere. Test-only tooling: deliberately not
@@ -46,8 +49,73 @@ class TestToolsScreen extends ConsumerWidget {
             onChanged: (v) =>
                 ref.read(devGrammarUnlockProvider.notifier).set(v),
           ),
+          const Divider(),
+          const _Header('Listes'),
+          ...ref
+              .watch(myListsProvider)
+              .when(
+                data: (lists) => lists.isEmpty
+                    ? [const ListTile(title: Text('Aucune liste'))]
+                    : [for (final list in lists) _ListRow(list)],
+                loading: () => [
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ],
+                error: (e, _) => [ListTile(title: Text('Erreur : $e'))],
+              ),
         ],
       ),
+    );
+  }
+}
+
+/// One list with its « Marquer connue » action: every word goes to review,
+/// 21 days, 3 reps, for the signed-in account (MarkListKnown).
+class _ListRow extends ConsumerStatefulWidget {
+  const _ListRow(this.list);
+
+  final VocabularyList list;
+
+  @override
+  ConsumerState<_ListRow> createState() => _ListRowState();
+}
+
+class _ListRowState extends ConsumerState<_ListRow> {
+  bool _busy = false;
+
+  Future<void> _markKnown() async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      final count = await ref.read(markListKnownProvider)(widget.list);
+      message = '${widget.list.name} : $count mots marqués connus';
+    } catch (e) {
+      message = 'Échec pour ${widget.list.name} : $e';
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.list;
+    return ListTile(
+      key: ValueKey('test-tools-list-${list.id}'),
+      title: Text(list.name),
+      subtitle: Text('${list.langA} → ${list.langB}'),
+      trailing: _busy
+          ? const SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : TextButton(
+              onPressed: _markKnown,
+              child: const Text('Marquer connue'),
+            ),
     );
   }
 }

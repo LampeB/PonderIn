@@ -5,17 +5,46 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocab_kr/app.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
+import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
+import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/settings/dev_grammar_unlock_provider.dart';
+import 'package:vocab_kr/presentation/providers/test_tools/test_tools_providers.dart';
 import 'package:vocab_kr/presentation/screens/test_tools/test_tools_screen.dart';
+import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
 
 /// The hidden admin screen of the test builds (docs/test-tools.md). Flutter
 /// tests run in debug mode, where test tools are on; the product-mode denial
 /// is checked by test/helpers/check_release_test_tools.dart.
+class _FakeMarkKnown implements MarkListKnown {
+  final marked = <String>[];
+  Object? failure;
+
+  @override
+  Future<int> call(VocabularyList list) async {
+    if (failure != null) throw failure!;
+    marked.add(list.id);
+    return 12;
+  }
+}
+
+VocabularyList _list(String id, String name) => VocabularyList(
+  id: id,
+  ownerId: 'user-1',
+  name: name,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<ProviderContainer> pumpApp(WidgetTester tester) async {
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    bool signedIn = true,
+    List<VocabularyList> lists = const [],
+    MarkListKnown? markKnown,
+  }) async {
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -36,6 +65,9 @@ void main() {
             createdAt: DateTime(2026),
           ),
         ),
+        myListsProvider.overrideWith((ref) => Stream.value(lists)),
+        if (markKnown != null)
+          markListKnownProvider.overrideWithValue(markKnown),
       ],
     );
     addTearDown(container.dispose);
@@ -44,7 +76,8 @@ void main() {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
-          builder: (_, child) => withTestToolsGesture(router, child!),
+          builder: (_, child) =>
+              withTestToolsGesture(router, child!, isSignedIn: () => signedIn),
         ),
       ),
     );
@@ -89,5 +122,64 @@ void main() {
     expect(container.read(devGrammarUnlockProvider), isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('dev_grammar_unlock'), isTrue);
+  });
+
+  testWidgets('signed out, the gesture does nothing', (tester) async {
+    await pumpApp(tester, signedIn: false);
+    await holdTwoFingers(tester);
+    expect(find.byType(TestToolsScreen), findsNothing);
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('« Marquer connue » marks that list and reports it', (
+    tester,
+  ) async {
+    final fake = _FakeMarkKnown();
+    await pumpApp(
+      tester,
+      lists: [_list('l1', 'Salutations'), _list('l2', 'Nourriture')],
+      markKnown: fake,
+    );
+    await holdTwoFingers(tester);
+    final row = find.byKey(const ValueKey('test-tools-list-l2'));
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(
+      find.descendant(of: row, matching: find.text('Marquer connue')),
+    );
+    await tester.pumpAndSettle();
+    expect(fake.marked, ['l2']);
+    expect(find.text('Nourriture : 12 mots marqués connus'), findsOneWidget);
+  });
+
+  testWidgets('a failure is shown, not thrown', (tester) async {
+    final fake = _FakeMarkKnown()..failure = StateError('boom');
+    await pumpApp(tester, lists: [_list('l1', 'Salutations')], markKnown: fake);
+    await holdTwoFingers(tester);
+    final row = find.byKey(const ValueKey('test-tools-list-l1'));
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(
+      find.descendant(of: row, matching: find.text('Marquer connue')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Échec pour Salutations'), findsOneWidget);
+    expect(find.text('Marquer connue'), findsOneWidget);
   });
 }

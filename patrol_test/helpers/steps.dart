@@ -5,14 +5,12 @@ import 'package:patrol/patrol.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
 import 'package:vocab_kr/core/stt_simulator.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/data/seed/starter_seeder.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
+import 'package:vocab_kr/presentation/providers/test_tools/test_tools_providers.dart';
 import 'test_helpers.dart';
 
 /// Shared Patrol config for the whole E2E suite.
@@ -224,8 +222,10 @@ class GivenSteps {
   }
 
   /// Persists graduated FSRS progress for every concept in one production
-  /// starter list. Grammar availability still reads the resulting data through
-  /// `getListStats` → `ruleStatusesProvider`; no RuleStatus is overridden.
+  /// starter list, through the same service as the hidden test tools screen
+  /// (docs/test-tools.md). Grammar availability still reads the resulting data
+  /// through `getListStats` → `ruleStatusesProvider`; no RuleStatus is
+  /// overridden.
   Future<void> theStarterListIsKnown(String token) async {
     final container = _container($);
     container.invalidate(myListsProvider);
@@ -234,41 +234,7 @@ class GivenSteps {
       (list) =>
           list.seedId?.startsWith('$token:fr>ko') == true && list.langB == 'ko',
     );
-    final vocabulary = container.read(vocabularyRepositoryProvider);
-    final progress = container.read(progressRepositoryProvider);
-    final concepts = await vocabulary.watchConcepts(list.id).first;
-    if (concepts.isEmpty) {
-      throw StateError('Starter list $token has no concepts.');
-    }
-
-    for (final concept in concepts) {
-      final variants = (await vocabulary.getVariants(concept.id)).valueOrNull;
-      final variant = variants?.firstOrNull;
-      if (variant == null) {
-        throw StateError(
-          'Concept ${concept.id} in $token has no word variant.',
-        );
-      }
-      final current = (await progress.getProgress(
-        variantId: variant.id,
-        direction: QuizDirection.frToKo,
-      )).valueOrNull;
-      if (current == null) {
-        throw StateError('Could not initialise progress for ${variant.word}.');
-      }
-      final saved = await progress.updateProgress(
-        current.copyWith(
-          state: CardState.review,
-          scheduledDays: 21,
-          reps: 3,
-          lastReview: DateTime.now(),
-          nextReview: DateTime.now().add(const Duration(days: 21)),
-        ),
-      );
-      if (!saved.isSuccess) {
-        throw StateError('Could not persist progress for ${variant.word}.');
-      }
-    }
+    await container.read(markListKnownProvider)(list);
   }
 }
 

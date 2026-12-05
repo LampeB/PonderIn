@@ -36,9 +36,10 @@ dans l'arène des gestes : boutons, scroll et swipe ne changent pas. Au
 déclenchement, il annule ses deux pointeurs, donc le tapotement commencé sous
 les doigts n'arrive pas. Un appui long sous les doigts (environ 0,5 s) part
 quand même avant : l'écran de test s'ouvre alors par-dessus. Un pincement, un
-scroll à deux doigts, un troisième doigt ou un doigt levé annulent. Si l'écran est déjà ouvert, le geste ne fait rien. La route est
-`/test-tools`, hors coquille, et demande un compte connecté comme le reste de
-l'appli.
+scroll à deux doigts, un troisième doigt ou un doigt levé annulent. Si l'écran
+est déjà ouvert, ou si personne n'est connecté, le geste ne fait rien. La route
+est `/test-tools`, hors coquille, et demande un compte connecté comme le reste
+de l'appli.
 
 ## Contenu
 
@@ -46,9 +47,9 @@ Textes volontairement non traduits (outil de test).
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| 1 | Environnement : serveur, commit, type de build, compte connecté (e-mail et id). Interrupteur « Grammaire : tout débloquer », déplacé depuis Paramètres et actif aussi en recette. | livré |
-| 2 | « Marquer cette liste comme connue » : progression en révision, 21 jours, 3 répétitions, avec la logique partagée par Patrol (`theStarterListIsKnown`). | à faire |
-| 3 | Remise à zéro de la progression du compte connecté, avec confirmation. | à faire, inclusion en V1 à confirmer par Thomas |
+| 1 | Environnement : serveur, commit, type de build, compte connecté (e-mail et id). Interrupteur « Grammaire : tout débloquer », déplacé depuis Paramètres et actif aussi en recette. Il débloque la leçon, mais ses exercices tirent des mots connus : sur un compte neuf, utiliser d'abord le lot 2. | livré |
+| 2 | Liste des listes du compte, chacune avec « Marquer connue » : chaque mot passe en révision, 21 jours, 3 répétitions, dans le sens de la liste (`MarkListKnown`, `lib/services/test_tools/`). Le pas Patrol `theStarterListIsKnown` appelle le même service. Les écritures passent par le dépôt de progression et se synchronisent comme une réponse. Un échec s'affiche sans fermer l'écran. | livré |
+| 3 | Remise à zéro de la progression du compte connecté, avec confirmation. | à faire ; dans la V1, confirmé par Thomas le 6 décembre |
 
 ## Règles
 
