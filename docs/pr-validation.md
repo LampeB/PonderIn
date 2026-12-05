@@ -290,11 +290,12 @@ Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review
 script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
 vérifie à chaque ouverture, push et modification de la description. « Re-run »
 relit l'ancienne description : après avoir corrigé le tableau, modifier la
-description suffit à relancer le check. Il tourne sur `pull_request` et
-exécute le script de `main` (base de la PR), jamais le code de la PR
-([décision](decisions/2026-12-05-review-table-pull-request.md)). Une PR peut
-toutefois modifier ce workflow ou ajouter un job du même nom, d'où la relecture
-de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
+description suffit à relancer le check, sauf si la PR est en conflit avec
+`main` : GitHub ne le lance alors pas. Il tourne sur `pull_request` ; le script
+et ses tests viennent de la tête de `main`, mais les étapes du workflow
+viennent de la PR ([décision](decisions/2026-12-05-review-table-pull-request.md)).
+Une PR peut donc modifier ce workflow ou ajouter un job du même nom, d'où la
+relecture de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
 jour et autorise la fusion ; il ne prouve pas que les agents ont tourné. Il
 ne remplace ni la CI, ni les conversations résolues.
 

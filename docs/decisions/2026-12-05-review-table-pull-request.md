@@ -24,9 +24,10 @@ GitHub recommande quand le workflow n'a pas besoin de secret
 
 Décision de Thomas du 5 décembre 2026 : le workflow `review-report.yml` tourne
 sur `pull_request` (ouverture, push, modification de la description, réouverture).
-Le job extrait la base de la PR (`github.event.pull_request.base.sha`) : le
-script vient de `main`, aucun code de la PR n'est exécuté, aucun secret n'est
-utilisé, et le jeton reste en lecture seule.
+Le job extrait la tête actuelle de la branche de base
+(`github.event.pull_request.base.ref`, donc `main`) : le script et ses tests
+viennent de `main`, aucun secret n'est utilisé, et le jeton reste en lecture
+seule. Seules les étapes du fichier de workflow viennent de la PR.
 
 ## Conséquences
 
@@ -38,6 +39,10 @@ utilisé, et le jeton reste en lecture seule.
   la PR est testée par `pr-validation.yml`.
 - Le check tourne aussi sur la PR qui l'a corrigé : il n'y a plus d'amorçage
   vérifié seulement en local.
+- GitHub ne lance pas un workflow `pull_request` sur une PR en conflit avec
+  `main` : le check ne tourne qu'une fois le conflit résolu.
+- Un « Re-run » extrait la tête de `main` du moment, qui peut différer de celle
+  de la première exécution.
 - Aucun réglage Actions n'est nécessaire.
 - Le reste de la décision du tableau de revue est inchangé : le check reste
   indicatif tant que Thomas ne l'a pas ajouté aux checks obligatoires de `main`.
