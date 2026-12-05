@@ -282,8 +282,11 @@
     picker.value = themes.indexOf(current) >= 0 ? current : "";
     picker.addEventListener("change", function () {
       var value = themes.indexOf(picker.value) >= 0 ? picker.value : "";
-      if (value) document.documentElement.dataset.palette = value;
-      else delete document.documentElement.dataset.palette;
+      // as the example: light or dark on data-theme, a named theme on data-palette over its base
+      var root = document.documentElement, option = picker.options[picker.selectedIndex];
+      var base = value === "light" || value === "dark" ? value : (option && option.dataset.base) || "";
+      if (base) root.dataset.theme = base; else delete root.dataset.theme;
+      if (base && base !== value) root.dataset.palette = value; else delete root.dataset.palette;
       store(THEME_KEY, value);
     });
   }
