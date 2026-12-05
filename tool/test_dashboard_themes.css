@@ -1,0 +1,76 @@
+/* Named themes. Each sets the core colours; the shades below are mixed from them.
+   Adding one: a block here, and a line in THEMES (page.py) with its id, label and light or dark base. */
+:root[data-palette] {
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --hair-strong: color-mix(in srgb, var(--hair) 65%, var(--ink));
+  --na: color-mix(in srgb, var(--hair) 75%, var(--muted));
+  --grid: var(--hair);
+  --step-ink: color-mix(in srgb, var(--ink) 75%, var(--muted));
+  --err-ink: var(--ink);
+  --fail-soft: color-mix(in srgb, var(--fail) 16%, var(--surface));
+  --crit-soft: color-mix(in srgb, var(--crit) 16%, var(--surface));
+  --setup-soft: color-mix(in srgb, var(--setup-ink) 16%, var(--surface));
+  --new-soft: color-mix(in srgb, var(--new-ink) 16%, var(--surface));
+  --flaky-soft: color-mix(in srgb, var(--flaky-ink) 16%, var(--surface));
+  --maybe-ink: color-mix(in srgb, var(--flaky-ink) 70%, var(--muted));
+  --maybe-soft: color-mix(in srgb, var(--flaky-ink) 10%, var(--surface));
+  --note-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  --note-line: color-mix(in srgb, var(--warn) 40%, var(--surface));
+  --note-ink: color-mix(in srgb, var(--warn) 70%, var(--ink));
+  --tip: var(--ink); --tip-ink: var(--surface); --tip-sub: color-mix(in srgb, var(--surface) 70%, var(--muted));
+  --triage: var(--pass);
+  /* the execution report's names for the same colours */
+  --bg: var(--ground); --fg: var(--ink); --card: var(--surface); --border: var(--hair); --code: var(--code-bg);
+  --ok: var(--pass); --ko: var(--fail); --other: var(--warn); --link: var(--accent);
+}
+:root[data-palette="solarized-light"] {
+  --ground:#eee8d5; --surface:#fdf6e3; --ink:#073642; --muted:#586e75; --hair:#e2dabf; --code-bg:#f4edd8;
+  --accent:#268bd2; --on-accent:#fdf6e3; --pass:#6f8a00; --fail:#dc322f; --warn:#b58900; --idle:#93a1a1;
+  --crit:#d33682; --new-ink:#268bd2; --flaky-ink:#6c71c4; --setup-ink:#cb4b16; color-scheme:light;
+}
+:root[data-palette="github-light"] {
+  --ground:#f6f8fa; --surface:#ffffff; --ink:#1f2328; --muted:#59636e; --hair:#d1d9e0; --code-bg:#f6f8fa;
+  --accent:#0969da; --on-accent:#ffffff; --pass:#1a7f37; --fail:#d1242f; --warn:#9a6700; --idle:#818b98;
+  --crit:#bf3989; --new-ink:#0969da; --flaky-ink:#8250df; --setup-ink:#bc4c00; color-scheme:light;
+}
+:root[data-palette="solarized-dark"] {
+  --ground:#002b36; --surface:#073642; --ink:#eee8d5; --muted:#93a1a1; --hair:#1a4b56; --code-bg:#00232c;
+  --accent:#268bd2; --on-accent:#fdf6e3; --pass:#859900; --fail:#dc322f; --warn:#b58900; --idle:#839496;
+  --crit:#d33682; --new-ink:#2aa198; --flaky-ink:#6c71c4; --setup-ink:#cb4b16; color-scheme:dark;
+}
+:root[data-palette="monokai"] {
+  --ground:#1e1f1c; --surface:#272822; --ink:#f8f8f2; --muted:#a59f85; --hair:#3e3d32; --code-bg:#1e1f1c;
+  --accent:#66d9ef; --on-accent:#272822; --pass:#a6e22e; --fail:#f92672; --warn:#e6db74; --idle:#75715e;
+  --crit:#f92672; --new-ink:#66d9ef; --flaky-ink:#ae81ff; --setup-ink:#fd971f; color-scheme:dark;
+}
+:root[data-palette="dracula"] {
+  --ground:#21222c; --surface:#282a36; --ink:#f8f8f2; --muted:#a4a9cc; --hair:#3b3e51; --code-bg:#1e1f29;
+  --accent:#bd93f9; --on-accent:#282a36; --pass:#50fa7b; --fail:#ff5555; --warn:#f1fa8c; --idle:#6272a4;
+  --crit:#ff79c6; --new-ink:#8be9fd; --flaky-ink:#bd93f9; --setup-ink:#ffb86c; color-scheme:dark;
+}
+:root[data-palette="nord"] {
+  --ground:#2e3440; --surface:#3b4252; --ink:#eceff4; --muted:#b2bccd; --hair:#4c566a; --code-bg:#2e3440;
+  --accent:#88c0d0; --on-accent:#2e3440; --pass:#a3be8c; --fail:#bf616a; --warn:#ebcb8b; --idle:#81a1c1;
+  --crit:#b48ead; --new-ink:#81a1c1; --flaky-ink:#b48ead; --setup-ink:#d08770; color-scheme:dark;
+}
+:root[data-palette="github-dark"] {
+  --ground:#010409; --surface:#0d1117; --ink:#e6edf3; --muted:#9198a1; --hair:#30363d; --code-bg:#151b23;
+  --accent:#4493f8; --on-accent:#0d1117; --pass:#3fb950; --fail:#f85149; --warn:#d29922; --idle:#9198a1;
+  --crit:#db61a2; --new-ink:#4493f8; --flaky-ink:#ab7df8; --setup-ink:#db6d28; color-scheme:dark;
+}
+:root[data-palette="gruvbox"] {
+  --ground:#1d2021; --surface:#282828; --ink:#ebdbb2; --muted:#a89984; --hair:#3c3836; --code-bg:#1d2021;
+  --accent:#83a598; --on-accent:#282828; --pass:#b8bb26; --fail:#fb4934; --warn:#fabd2f; --idle:#928374;
+  --crit:#d3869b; --new-ink:#83a598; --flaky-ink:#d3869b; --setup-ink:#fe8019; color-scheme:dark;
+}
+:root[data-palette="one-dark"] {
+  --ground:#21252b; --surface:#282c34; --ink:#dcdfe4; --muted:#9da5b4; --hair:#3a3f4b; --code-bg:#21252b;
+  --accent:#61afef; --on-accent:#282c34; --pass:#98c379; --fail:#e06c75; --warn:#e5c07b; --idle:#7f848e;
+  --crit:#c678dd; --new-ink:#56b6c2; --flaky-ink:#c678dd; --setup-ink:#d19a66; color-scheme:dark;
+}
+:root[data-palette="high-contrast"] {
+  --ground:#000000; --surface:#0b0b0b; --ink:#ffffff; --muted:#d6d6d6; --hair:#6f6f6f; --code-bg:#141414;
+  --accent:#38e1ff; --on-accent:#000000; --pass:#3dff6e; --fail:#ff5c5c; --warn:#ffe14d; --idle:#c0c0c0;
+  --crit:#ff66ff; --new-ink:#38e1ff; --flaky-ink:#d1a3ff; --setup-ink:#ffab40; color-scheme:dark;
+}

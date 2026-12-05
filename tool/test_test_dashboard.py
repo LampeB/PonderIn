@@ -223,8 +223,8 @@ class Page(unittest.TestCase):
         page = self.page([test('an old database opens at the current schema', 'test/integration/database_upgrade_test.dart',
                                level='data'),
                           test(test_report.NO_RESULTS, 'supabase/functions', 'failed', 'server', 'deno', 'none')])
-        for text in ('Pyramide', 'Couverture par fonctionnalité', 'Tests instables', 'Échecs · 1', 'Archive · 1',
-                     'Nuit du 5 décembre 2026', 'lancement(s) cassé(s)', 'UPG-02', 'Données <span class="muted">· hôte'):
+        for text in ('Pyramide', 'Couverture par fonctionnalité', 'Tests instables', 'Échecs <span class="cnt">· 1</span>',
+                     'Archive <span class="cnt">· 1</span>', 'Nuit du <b>5 décembre 2026</b>', 'lancement(s) cassé(s)', 'UPG-02', 'Données <span class="muted">· hôte'):
             self.assertIn(text, page)
 
     def test_the_board_reads_without_javascript(self):
@@ -391,7 +391,7 @@ class Page(unittest.TestCase):
     def test_renamed_blocks_become_generic_blocks_with_their_settings(self):
         presets = {b.get('preset') for b in dash.DEFAULT_LAYOUT}
         for old, new in dash.RENAMED.items():
-            self.assertIn(old, presets)
+            self.assertIn(old, presets ^ set(dash.RETIRED))
             self.assertNotIn(old, dash.BLOCKS)
             self.assertIn(new['type'], dash.MULTI)
             for name, value in new['opts'].items():
@@ -589,16 +589,32 @@ class Page(unittest.TestCase):
     def test_every_theme_has_its_colours_and_an_option(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
         for value, label in dash.THEMES:
-            self.assertIn(f'<option value="{value}">{html.escape(label)}</option>', page)
-            if value:
+            base = f' data-base="{dash.THEME_BASES[value]}"' if value in dash.THEME_BASES else ''
+            self.assertIn(f'<option value="{value}"{base}>{html.escape(label)}</option>', page)
+            if value in dash.THEME_BASES:
+                # the example's themes.css sets its colours, the page its own variables on top
+                self.assertIn(f':root[data-palette="{value}"] {{', page)
                 rule = re.search(r':root\[data-palette="%s"\]\{([^}]*)\}' % value, page).group(1)
-                for var in ('--page', '--surface', '--ink', '--ink2', '--grid', '--series', '--good', '--bad',
-                            '--risk', 'color-scheme'):
+                for var in dash.OWN_VARS:
                     self.assertIn(var + ':', rule)
-        # The early script only applies a listed theme.
-        listed = json.loads(re.search(r'if\((\[.*?\])\.indexOf\(p\)', page).group(1))
-        self.assertEqual(listed, [t for t, _ in dash.THEMES if t])
+        # light and dark: the example's data-theme, over its base colours
+        for selector in (':root{--page:', ':root:not([data-theme="light"]){--page:', ':root[data-theme="dark"]{--page:'):
+            self.assertIn(selector, page)
+        # The early script only applies a listed theme, on its base.
+        listed = json.loads(re.search(r'b=(\{.*?\}),d=', page).group(1))
+        self.assertEqual(listed, dash.THEME_BASES)
+        self.assertEqual(set(listed) | {'', 'light', 'dark'}, {t for t, _ in dash.THEMES})
         self.assertEqual(len(dash.THEMES), len({t for t, _ in dash.THEMES}))
+        # the example's sheets, verbatim, without its secret themes
+        self.assertIn(dash.EXAMPLE_CSS.read_text(encoding='utf-8'), page)
+        self.assertNotIn('data-palette="snes"', page)
+        # after them, text takes the page's readable inks (the example's --accent and --muted can fall under 4.5:1)
+        own = page[page.index(dash.CSS.strip()[:40]):]
+        self.assertIn('a,.eyebrow,.controls select,.settings>summary,.ctl-link{color:var(--link)}', own)
+        self.assertIn('.head .meta,.kpi .lbl,.tabbar label', own)
+        self.assertIn('background:var(--link);border-color:var(--link);color:var(--surface)}', own)
+        # the example's matrix rule would centre and capitalise our row headers
+        self.assertIn('.matrix tbody th{text-transform:none;letter-spacing:0;text-align:left;white-space:normal}', own)
 
     def test_every_theme_keeps_its_text_readable(self):
         self.assertAlmostEqual(dash.contrast('#000000', '#ffffff'), 21, places=3)
@@ -627,7 +643,7 @@ class Page(unittest.TestCase):
         page = self.page([test('a', 'test/unit/x_test.dart', 'failed', message='boom')], history)
         self.assertIn('1 nouveau(x)', page)
         self.assertIn('✖ nouveau', page)
-        self.assertIn('Archive · 2', page)
+        self.assertIn('Archive <span class="cnt">· 2</span>', page)
         self.assertEqual(len(json.loads(history.read_text())['nights']), 2)
 
     def test_demo_shows_every_block(self):
@@ -676,8 +692,21 @@ class Page(unittest.TestCase):
                           test('k', 'test/unit/k_test.dart', 'failed'),
                           test('z', 'test/unit/z_test.dart')],
                          history, f'2026-11-{len(days):02d}')
-        # the tiles shown without settings: the variant not hidden
-        visible = re.sub(r'<div class="tile-slot" data-show-[a-z]+="[0-9]+" hidden>.*?</div></div>', '', page)
+        # the KPI row above the tabs
+        kpis = page[page.index('<section class="kpis"'):page.index('<div class="tabwrap">')]
+        kpi = lambda key: re.search(rf'data-kpi="{key}" class="kpi k-([a-z]+)"><div class="lbl">[^<]*</div>'
+                                    r'<div class="val">([^<]*)</div>', kpis).groups()
+        self.assertEqual(kpi('ratio'), ('fail', '50,0 %'))
+        self.assertIn('<span class="delta good" title="vs nuit d’avant">▲16,7 pt</span>', kpis)
+        self.assertEqual(kpi('chronic'), ('crit', '1'))
+        self.assertEqual(kpi('failed'), ('fail', '2'))
+        self.assertEqual(kpi('passed'), ('pass', '2'))
+        self.assertEqual(kpi('skipped'), ('idle', '0'))
+        # the « Chiffre » block, out of the default layout, keeps the name the « Ajouter » bar shows
+        self.assertIn('<template id="block-number"><section class="block" data-block="number" data-name="Chiffre">', page)
+        # the number block's tiles shown without settings: the variant not hidden
+        number = page[page.index('<template id="block-number">'):]
+        visible = re.sub(r'<div class="tile-slot"[^>]* hidden>.*?</div></div>', '', number[:number.index('</template>')])
         tile = lambda label: re.search(rf'{label}</p><p class="tile-value">([^<]*)</p><p class="tile-detail">([^<]*)',
                                        visible).groups()
         self.assertEqual(tile('Instables'), ('1', f'≥ 3 bascules sur {dash.FLAKY_WINDOW} nuits'))
