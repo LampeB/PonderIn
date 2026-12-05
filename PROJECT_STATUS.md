@@ -217,7 +217,7 @@ au choix), dont « Depuis la nuit d'avant », les erreurs les plus fréquentes e
 les tests instables sont des préréglages. La page prend l'allure de l'exemple
 de Thomas ([plan](docs/plans/2026-12-05-dashboard-example-look.md)) : lot 1
 livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
-« Affichage », les tuiles KPI au-dessus des onglets et ses onglets. La page
+« Display », les tuiles KPI au-dessus des onglets et ses onglets. La page
 est en anglais (lot « Anglais »), pour des candidatures internationales.
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
