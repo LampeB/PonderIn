@@ -1,0 +1,180 @@
+"""Tests for tool/check_review_report.py, the review table gate of every PR."""
+
+import io
+import os
+from contextlib import redirect_stdout
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import check_review_report as gate  # noqa: E402
+
+HEAD = 'a' * 40
+OLD = 'b' * 40
+
+
+def table(rows, passes=None):
+    passes = passes or [('P1', OLD[:7]), ('P2', HEAD[:7])]
+    header = '| Relecteur | ' + ' | '.join(f'{p} ({sha})' for p, sha in passes) + ' |'
+    separator = '|---' * (len(passes) + 1) + '|'
+    lines = [header, separator]
+    for label, cells in rows:
+        lines.append(f'| {label} | ' + ' | '.join(cells) + ' |')
+    return '\n'.join(lines)
+
+
+def claude_rows(last=('0,0,1', '0,0,0', '0,0,0', '0,0,0'), first=('1,2,0', '0,0,0', '0,1,3', '0,0,0')):
+    labels = ['Produit/contrat (Claude)', 'Qualité code (Claude)',
+              'Correction/tests (Claude)', 'Sécurité/livraison (Claude)']
+    return [(label, [a, b]) for label, a, b in zip(labels, first, last)]
+
+
+def errors(body, head=HEAD):
+    return gate.check(body, head).errors
+
+
+class ReviewTableTest(unittest.TestCase):
+    def test_clean_last_pass_on_head_passes(self):
+        body = '## Revue\n\n' + table(claude_rows()) + '\n\nSuite du texte.'
+        self.assertEqual(errors(body), [])
+
+    def test_missing_table_fails(self):
+        self.assertIn('no review table', errors('## Résumé\n\nRien.')[0])
+
+    def test_empty_body_fails(self):
+        self.assertIn('no review table', errors('')[0])
+
+    def test_two_tables_fail(self):
+        body = table(claude_rows()) + '\n\n' + table(claude_rows())
+        self.assertIn('2 review tables', errors(body)[0])
+
+    def test_last_pass_on_older_commit_fails(self):
+        body = table(claude_rows(), passes=[('P1', HEAD[:7]), ('P2', OLD[:7])])
+        self.assertTrue(any('run a new pass on the head commit' in e for e in errors(body)))
+
+    def test_full_sha_in_header_is_accepted(self):
+        body = table(claude_rows(), passes=[('P1', OLD), ('P2', HEAD)])
+        self.assertEqual(errors(body), [])
+
+    def test_backquoted_sha_is_accepted(self):
+        body = table(claude_rows(), passes=[('P1', f'`{OLD[:7]}`'), ('P2', f'`{HEAD[:7]}`')])
+        self.assertEqual(errors(body), [])
+
+    def test_blocking_left_on_last_pass_fails(self):
+        body = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('1 Bloquant(s) and 0 Important(s)' in e for e in errors(body)))
+
+    def test_important_left_on_last_pass_fails(self):
+        body = table(claude_rows(last=('0,0,0', '0,2,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('0 Bloquant(s) and 2 Important(s)' in e for e in errors(body)))
+
+    def test_comments_alone_on_last_pass_pass(self):
+        body = table(claude_rows(last=('0,0,4', '0,0,2', '0,0,0', '0,0,9')))
+        self.assertEqual(errors(body), [])
+
+    def test_missing_profile_row_fails(self):
+        body = table(claude_rows()[:3])
+        self.assertIn('missing row: Sécurité/livraison (Claude)', errors(body))
+
+    def test_codex_rows_need_all_four_profiles(self):
+        rows = claude_rows() + [('Produit/contrat (Codex)', ['0,0,0', '0,0,0'])]
+        found = errors(table(rows))
+        self.assertIn('missing row: Qualité code (Codex)', found)
+        self.assertIn('missing row: Correction/tests (Codex)', found)
+
+    def test_codex_and_claude_rows_pass_when_all_clean(self):
+        codex = [(label.replace('Claude', 'Codex'), cells) for label, cells in claude_rows()]
+        self.assertEqual(errors(table(claude_rows() + codex)), [])
+
+    def test_claude_rows_are_always_required(self):
+        codex = [(label.replace('Claude', 'Codex'), cells) for label, cells in claude_rows()]
+        self.assertIn('missing row: Produit/contrat (Claude)', errors(table(codex)))
+
+    def test_row_without_engine_fails(self):
+        rows = claude_rows()
+        rows[0] = ('Produit/contrat', rows[0][1])
+        self.assertTrue(any('must name a profile and its engine' in e for e in errors(table(rows))))
+
+    def test_unknown_row_fails(self):
+        rows = claude_rows() + [('Performance (Claude)', ['0,0,0', '0,0,0'])]
+        self.assertTrue(any('row "Performance (Claude)"' in e for e in errors(table(rows))))
+
+    def test_duplicate_row_fails(self):
+        rows = claude_rows() + [claude_rows()[0]]
+        self.assertTrue(any('appears twice' in e for e in errors(table(rows))))
+
+    def test_bad_cell_fails(self):
+        body = table(claude_rows(last=('PROPRE', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('"PROPRE" must read X,Y,Z' in e for e in errors(body)))
+
+    def test_cell_with_spaces_is_accepted(self):
+        body = table(claude_rows(last=('0, 0, 1', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertEqual(errors(body), [])
+
+    def test_not_run_is_allowed_before_the_last_pass_only(self):
+        self.assertEqual(errors(table(claude_rows(first=('-', '—', '0,0,0', '0,0,0')))), [])
+        body = table(claude_rows(last=('-', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('"-" must read X,Y,Z' in e for e in errors(body)))
+
+    def test_missing_cell_fails(self):
+        rows = claude_rows()
+        rows[1] = (rows[1][0], ['0,0,0'])
+        self.assertTrue(any('has 1 cells for 2 passes' in e for e in errors(table(rows))))
+
+    def test_bad_pass_header_fails(self):
+        body = table(claude_rows(), passes=[('Passe 1', OLD[:7]), ('P2', HEAD[:7])])
+        self.assertTrue(any('must read "P<n> (<commit>)"' in e for e in errors(body)))
+
+    def test_pass_numbers_must_follow(self):
+        body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P3', HEAD[:7])])
+        self.assertTrue(any('P3 follows P1' in e for e in errors(body)))
+
+    def test_eleven_passes_in_one_cycle_fail(self):
+        passes = [(f'P{n}', OLD[:7]) for n in range(1, 11)] + [('P11', HEAD[:7])]
+        rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
+        self.assertTrue(any('more than 10 passes' in e for e in errors(table(rows, passes))))
+
+    def test_new_cycle_restarts_the_count(self):
+        passes = [(f'P{n}', OLD[:7]) for n in range(1, 11)] + [('P1', HEAD[:7])]
+        rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
+        self.assertEqual(errors(table(rows, passes)), [])
+
+    def test_bold_cells_and_crlf_are_read(self):
+        body = table(claude_rows(last=('**0,0,0**', '0,0,0', '0,0,0', '0,0,0'))).replace('\n', '\r\n')
+        self.assertEqual(errors(body), [])
+
+    def test_short_head_sha_is_refused(self):
+        self.assertIn('not a full commit id', errors(table(claude_rows()), head=HEAD[:7])[0])
+
+
+class CommandLineTest(unittest.TestCase):
+    def run_main(self, body, head=HEAD):
+        os.environ['REVIEW_TEST_BODY'] = body
+        self.addCleanup(os.environ.pop, 'REVIEW_TEST_BODY', None)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = gate.main(['--head-sha', head, '--body-env', 'REVIEW_TEST_BODY'])
+        return code, output.getvalue()
+
+    def test_exit_zero_when_mergeable(self):
+        code, output = self.run_main(table(claude_rows()))
+        self.assertEqual(code, 0)
+        self.assertIn('Review table OK', output)
+
+    def test_exit_one_with_annotations(self):
+        code, output = self.run_main('no table')
+        self.assertEqual(code, 1)
+        self.assertTrue(output.startswith('::error title=Review table::'))
+
+    def test_annotation_data_is_escaped(self):
+        rows = claude_rows()
+        rows[0] = ('x%0A::warning::y (Claude)', rows[0][1])
+        _, output = self.run_main(table(rows))
+        self.assertNotIn('%0A::warning', output)
+        self.assertIn('%250A', output)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -409,6 +409,11 @@ résultats sont conservés dans les registres du
   sont retirés. Le compte rendu des relecteurs est écrit dans la PR, puis
   l'auto-merge fusionne dès que les huit checks sont verts. Voir la
   [décision](docs/decisions/2026-12-01-review-before-github.md).
+- Depuis le 5 décembre, chaque PR porte un tableau de revue (une ligne par
+  relecteur, une colonne par passe, des cellules `X,Y,Z` de Bloquants,
+  Importants et commentaires) vérifié par le check `PR / Review report`. Thomas
+  doit l'ajouter aux checks obligatoires de `main` une fois le workflow
+  fusionné ; voir la [décision](docs/decisions/2026-12-05-review-table-gate.md).
 - Le corpus vocal de travail reste local et interdit par le garde de PR.
   Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
   a explicitement accepté le reliquat des anciens objets GitHub pour cette

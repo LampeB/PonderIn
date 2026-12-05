@@ -1,0 +1,50 @@
+---
+status: accepted
+date: 2026-12-05
+owners: [Thomas]
+supersedes: []
+---
+
+# Décision — un tableau de revue vérifié par la CI sur chaque PR
+
+## Contexte
+
+Depuis le [1er décembre](2026-12-01-review-before-github.md), la boucle des
+quatre relecteurs se fait avant GitHub et GitHub ne vérifie que la CI. Rien
+n'empêche donc une fusion sans revue. Le 5 décembre, une lecture des 40
+dernières PR fusionnées montre que plus d'un tiers n'ont aucun verdict
+consigné dans leur description, dont des PR qui changent un comportement.
+
+## Décision
+
+Décision de Thomas du 5 décembre 2026 : **aucune PR ne part sans un tableau
+de revue renseigné qui montre qu'on peut fusionner**, et la CI le vérifie.
+
+- Le tableau est dans la description de la PR : une ligne par relecteur (et
+  par moteur), une colonne par passe, une cellule `X,Y,Z` par rapport, où X est
+  le nombre de Bloquants, Y le nombre d'Importants et Z le nombre de
+  commentaires non bloquants (Suggestions).
+- Le check `PR / Review report` (workflow `review-report.yml`, script
+  `tool/check_review_report.py`) échoue si le tableau manque ou est mal formé,
+  si la dernière colonne ne porte pas le SHA de la tête de la PR, ou si elle
+  contient un Bloquant ou un Important.
+- Aucune exemption, petites PR comprises.
+
+## Conséquences
+
+- Tout nouveau commit, mise à jour depuis `main` comprise, fait échouer le
+  check jusqu'à une nouvelle passe consignée sur la nouvelle tête.
+- Le check ne prouve pas que les agents ont tourné : il vérifie que le
+  compte rendu existe, qu'il est à jour et qu'il autorise la fusion.
+- Le workflow tourne sur `pull_request_target` avec le code de `main` : une PR
+  ne peut pas affaiblir le contrôle qui la juge. La PR qui l'introduit n'est
+  donc pas contrôlée par lui ; son tableau est vérifié en local avec le même
+  script.
+- Thomas ajoute `PR / Review report` aux checks obligatoires de `main` une fois
+  le workflow fusionné. Tant que ce n'est pas fait, le check n'est qu'indicatif.
+
+## Références
+
+- [Validation des pull requests](../pr-validation.md), section « Tableau de revue ».
+- [`tool/check_review_report.py`](../../tool/check_review_report.py) et ses tests
+  [`tool/test_check_review_report.py`](../../tool/test_check_review_report.py).

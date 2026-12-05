@@ -223,10 +223,12 @@ fusion exige, sur le commit final :
 2. toutes les validations CI obligatoires vertes, sur une branche à jour ;
 3. les conversations de PR résolues.
 
-GitHub ne vérifie que les points 2 et 3 : la protection de `main` exige les
-huit checks CI, une branche à jour, des commits signés et des conversations
-résolues ; elle interdit le force-push et la suppression. Aucune approbation
-n'est requise. Le point 1 est tenu par la session qui prépare la PR : elle
+La protection de `main` exige les checks CI, une branche à jour, des commits
+signés et des conversations résolues ; elle interdit le force-push et la
+suppression. Aucune approbation n'est requise. Depuis le
+[5 décembre](decisions/2026-12-05-review-table-gate.md), le point 1 est aussi
+vérifié par la CI : le check `PR / Review report` lit le
+[tableau de revue](#tableau-de-revue) de la PR. La session qui prépare la PR
 n'ouvre la PR pour fusion (ou n'active l'auto-merge) qu'une fois la boucle
 convergée sur le commit final. Tout nouveau commit relance la boucle : la
 session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
@@ -237,13 +239,47 @@ session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
 Le corps de la PR contient, en clair :
 
 - le commit relu (SHA complet) et sa base ;
-- pour chaque profil, le moteur, l'itération et le verdict (`PROPRE` ou
-  `BLOQUÉ`), ou « Codex non lancé » ;
+- le [tableau de revue](#tableau-de-revue), qui donne pour chaque profil et
+  chaque moteur le décompte de chaque passe, ou « Codex non lancé » quand
+  seul Claude a relu ;
 - les constats Bloquants et Importants des passes précédentes et leur
   correction, puis les Suggestions conservées pour décision humaine.
 
-Ce compte rendu n'est pas vérifié par une machine. Il ne remplace ni la CI,
-ni les conversations résolues.
+### Tableau de revue
+
+Décision de Thomas du 5 décembre ([décision](decisions/2026-12-05-review-table-gate.md)) :
+aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
+
+```text
+| Relecteur | P1 (37b8e50) | P2 (d9cc227) |
+|---|---|---|
+| Produit/contrat (Claude) | 1,2,0 | 0,0,1 |
+| Qualité code (Claude) | 0,1,1 | 0,0,0 |
+| Correction/tests (Claude) | 0,1,3 | 0,0,0 |
+| Sécurité/livraison (Claude) | 0,0,1 | 0,0,0 |
+```
+
+- **Une ligne par profil et par moteur**, nommée « Profil (Moteur) » :
+  `Produit/contrat`, `Qualité code`, `Correction/tests`, `Sécurité/livraison`,
+  suivis de `(Claude)` ou `(Codex)`. Les quatre lignes Claude sont toujours
+  présentes ; quand Codex est lancé, ses quatre lignes aussi.
+- **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA (7 caractères
+  au moins) du commit relu. Les passes se suivent ; `P1` à nouveau ouvre un
+  nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
+  dix passes.
+- **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
+  non bloquants (Suggestions). `-` marque un moteur non lancé sur une passe,
+  sauf sur la dernière.
+- **Fusion possible** seulement si la dernière colonne porte le SHA de la tête
+  de la PR et ne contient que des cellules `0,0,Z`.
+
+Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
+script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
+vérifie à chaque ouverture, push et modification de la description. Il
+tourne avec le code de `main` (`pull_request_target`) : une PR ne peut pas
+modifier le contrôle qui la juge. Il vérifie que le compte rendu existe, est à
+jour et autorise la fusion ; il ne prouve pas que les agents ont tourné. Il
+ne remplace ni la CI, ni les conversations résolues.
 
 ## Garde-fous exécutables
 
