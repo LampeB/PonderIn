@@ -22,8 +22,11 @@ Future<void> resetTestAccount(ScenarioAccount account) async {
     AppConfig.supabaseAnonKey,
   );
   try {
+    // A GET RPC needs a params map, even an empty one (postgrest throws
+    // ArgumentError on null before any request is sent).
     final contract = await client.rpc<Object?>(
       'e2e_patrol_contract',
+      params: const <String, Object?>{},
       get: true,
     );
     if (contract != 'study-catalog-v5') {
