@@ -82,6 +82,32 @@
     });
     return out;
   }
+  // blocks the reader has never been offered (not in `seen`) join a saved board once, each on a new row at
+  // the end, with its default width; a block the reader removed after seeing it stays removed
+  function arrive(layout, defaults, seen) {
+    layout = layout.slice();
+    var have = {}, row = rows(layout).length;
+    layout.forEach(function (b) { have[b.type] = true; });
+    defaults.forEach(function (d) {
+      if (seen.indexOf(d.type) >= 0 || have[d.type]) return;
+      layout.push({ id: ID.test(d.id) && at(layout, d.id) < 0 ? d.id : uid(), type: d.type,
+        width: own(SPAN, d.width) ? d.width : "full", row: row++, title: "" });
+      have[d.type] = true;
+    });
+    return normalize(layout);
+  }
+  // what a visit does with a saved board: blocks never offered join it (an empty board stays empty), and the
+  // reader has now seen every block of this page, on top of those seen before (an older page on the same
+  // site must not forget newer blocks); `changed` says whether the board has to be saved again. Known limit:
+  // an older page still open that saves the board drops blocks it does not know, which then count as seen
+  function upgrade(saved, layout, seenStored, firstBlocks, defaults, known) {
+    var seen = Array.isArray(seenStored) ? seenStored.filter(function (t) { return typeof t === "string"; })
+      : firstBlocks, before = layout.length;
+    if (Array.isArray(saved) && saved.length) layout = arrive(layout, defaults, seen);
+    var all = seen.slice();
+    Object.keys(known).forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
+    return { layout: layout, seen: all, changed: layout.length !== before };
+  }
   // whether a block can go to the row above, and below: not when alone in the first or the last row
   function canMove(layout, id) {
     var b = layout[at(layout, id)];
@@ -143,7 +169,7 @@
     return normalize(layout);
   }
 
-  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, canMove: canMove, room: room, nudge: nudge,
+  var api = { load: load, normalize: normalize, rows: rows, starts: starts, moveRow: moveRow, arrive: arrive, upgrade: upgrade, canMove: canMove, room: room, nudge: nudge,
     drop: drop, SPAN: SPAN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -179,7 +205,14 @@
     el.remove();
   });
   var editing = false;
-  var layout = load(read(LAYOUT_KEY), DEFAULT, statics);
+  var SEEN_KEY = "ponderin-tests:seen";
+  var saved = read(LAYOUT_KEY);
+  var layout = load(saved, DEFAULT, statics);
+  var visit = upgrade(saved, layout, read(SEEN_KEY), (board.dataset.firstBlocks || "").split(" "),
+    DEFAULT.filter(function (d) { return own(statics, d.type); }), statics);
+  layout = visit.layout;
+  if (visit.changed) store(LAYOUT_KEY, layout);
+  store(SEEN_KEY, visit.seen);
 
   function save() { store(LAYOUT_KEY, layout); }
   // a screen reader hears where a moved or resized block now stands
