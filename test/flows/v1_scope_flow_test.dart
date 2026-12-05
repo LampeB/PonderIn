@@ -4,7 +4,10 @@
 // so every test here records the current behaviour as a known defect: when
 // a lot ships, its test is inverted to assert the screen or entry is gone.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
@@ -17,6 +20,8 @@ void main() {
     await launchFlowApp(tester, signedIn: false);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenWelcome));
     expect(byFlowKey(WidgetKeys.screenHome), findsNothing);
+    expect(find.text('Commencer gratuitement'), findsOneWidget);
+    expect(find.text("J'ai déjà un compte"), findsOneWidget);
     await closeFlowApp(tester);
   });
 
@@ -38,12 +43,13 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // OFF-12 (V1-05, V1-06): the target is no account, subscription, AI or
-  // share-link entry anywhere in the app. Social has no entry left in the
-  // navigation; the other four are still reachable in a few taps.
+  // OFF-12 (V1-05, V1-06): the target is no account, social, subscription,
+  // AI or share-link screen or entry anywhere in the app. Not covered here:
+  // the paywall reached through the commercial quotas (new list, new word,
+  // AI suggestions) and the vocabkr://import and vocabkr://auth links.
   testWidgets('a V1 learner still reaches sign-out, subscription, AI and '
       'share-link entries (known defect)', (tester) async {
-    await launchFlowApp(tester);
+    final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 
     // Profile tab: sign-out and the subscription offer.
@@ -52,38 +58,94 @@ void main() {
     expect(byFlowKey(WidgetKeys.profileSignOut), findsOneWidget);
     expect(find.text('Passer Premium'), findsOneWidget);
 
-    // An own list: AI suggestions in its ⋮ menu.
+    // An own list: AI translation in the add-word dialog, AI suggestions in
+    // the list's ⋮ menu.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
     await openNewFlowList(tester, 'Au marché');
-    await addFlowWord(tester, 'pomme', '사과');
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
+    expect(byFlowKey(WidgetKeys.addWordAiSuggest), findsOneWidget);
+    await tester.enterText(byFlowKey(WidgetKeys.addWordFr), 'pomme');
+    await tester.enterText(byFlowKey(WidgetKeys.addWordKo), '사과');
+    await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
+    await pumpUntilFound(tester, find.text('사과'));
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.listDetailAiSuggestItem));
     expect(find.text('Suggestions IA'), findsOneWidget);
-    await tester.tapAt(const Offset(4, 4));
-    await settleFlow(tester);
+    await _dismissMenu(tester, byFlowKey(WidgetKeys.listDetailAiSuggestItem));
 
     // The lists screen: a share link in the list's ⋮ menu.
+    final listId =
+        (await app.db
+                .customSelect(
+                  'SELECT id FROM vocabulary_lists WHERE name = ?',
+                  variables: [Variable.withString('Au marché')],
+                )
+                .getSingle())
+            .read<String>('id');
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-    final card = find.ancestor(
-      of: find.text('Au marché'),
-      matching: find.byWidgetPredicate(
-        (widget) => widget.key is ValueKey<String>,
-      ),
-    );
+    final card = find.byKey(ValueKey(listId));
+    await _scrollListsTo(tester, card);
     await tapUncovered(
       tester,
-      find.descendant(of: card.first, matching: find.byIcon(Icons.more_vert)),
+      find.descendant(of: card, matching: find.byIcon(Icons.more_vert)),
     );
     await pumpUntilFound(tester, find.text('Lien de partage'));
-    await tester.tapAt(const Offset(4, 4));
-    await settleFlow(tester);
+    await _dismissMenu(tester, find.text('Lien de partage'));
 
-    // No navigation tab leads to the social screen.
+    // The social screen has no tab left, but its route still opens it.
     expect(byFlowKey(WidgetKeys.navTab('social')), findsNothing);
-    expect(byFlowKey(WidgetKeys.screenSocial), findsNothing);
+    GoRouter.of(
+      tester.element(byFlowKey(WidgetKeys.screenLists)),
+    ).go('/social');
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSocial));
     await closeFlowApp(tester);
   });
+
+  // OFF-12 (V1-06), the commercial quotas: V1 removes them, so a learner
+  // creates as many lists as they like. Today the fourth own list is refused
+  // and the subscription offer opens instead.
+  testWidgets('a fourth own list opens the subscription offer instead '
+      '(known defect)', (tester) async {
+    final app = await launchFlowApp(tester);
+    for (final name in ['Liste 1', 'Liste 2', 'Liste 3']) {
+      await openNewFlowList(tester, name);
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
+    }
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
+    await tester.enterText(byFlowKey(WidgetKeys.listNameField), 'Liste 4');
+    await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPaywall));
+    final names = await app.db
+        .customSelect('SELECT name FROM vocabulary_lists')
+        .map((row) => row.read<String>('name'))
+        .get();
+    expect(names, isNot(contains('Liste 4')));
+    await closeFlowApp(tester);
+  });
+}
+
+/// Closes an open popup menu with Escape, and checks [item] went.
+Future<void> _dismissMenu(WidgetTester tester, Finder item) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await settleFlow(tester);
+  expect(item, findsNothing);
+}
+
+/// Scrolls the lists screen from its top until [target] is built (the
+/// screen builds its cards lazily).
+Future<void> _scrollListsTo(WidgetTester tester, Finder target) async {
+  final list = find.byType(ListView).first;
+  await tester.drag(list, const Offset(0, 5000));
+  await settleFlow(tester);
+  for (var step = 0; step < 40 && target.evaluate().isEmpty; step++) {
+    await tester.drag(list, const Offset(0, -200));
+    await settleFlow(tester);
+  }
+  await pumpUntilFound(tester, target);
 }
 
 /// Scrolls the settings list down until [target] is built and on screen.

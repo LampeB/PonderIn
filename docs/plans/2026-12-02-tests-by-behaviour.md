@@ -271,10 +271,14 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
     5 décembre (`test/flows/v1_scope_flow_test.dart`), trois défauts connus
     qui s'inverseront avec V1-04, V1-05 et V1-06 : sans compte, le premier
     lancement s'ouvre sur l'écran de connexion ; les réglages gardent
-    COMPTE, ABONNEMENT et « Se déconnecter » ; le profil, le menu d'une liste
-    et la liste des listes proposent déconnexion, Premium, suggestions IA et
-    lien de partage. Le social n'a plus d'onglet. Mutations attrapées : section
-    compte retirée, lien de partage retiré.
+    COMPTE, ABONNEMENT et « Se déconnecter » ; le profil, le dialogue d'ajout
+    d'un mot, le menu d'une liste et la liste des listes proposent
+    déconnexion, Premium, IA et lien de partage ; le social n'a plus d'onglet
+    mais sa route ouvre encore l'écran ; la 4e liste est refusée et ouvre
+    l'offre d'abonnement. Pas encore couverts : le plafond de 50 mots, le
+    quota IA et les liens `vocabkr://import` et `vocabkr://auth`. Mutations
+    attrapées : section compte retirée, lien de partage retiré, bouton IA du
+    dialogue retiré, route du social retirée, plafond de listes relevé.
 
 ### Lot C — Les comportements M
 Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.
