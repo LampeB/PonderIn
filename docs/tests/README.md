@@ -69,8 +69,9 @@ import `node:` modules.
 Every CI job that runs the app, Edge function or Android E2E tests also
 writes a JSON report with the number of tests, their result and their time,
 per level. It is the input of the test dashboard
-([plan](../plans/2026-12-04-test-dashboard.md); the page and its publication
-are not delivered yet).
+([plan](../plans/2026-12-04-test-dashboard.md)): the page is delivered (see
+[Test dashboard page](#test-dashboard-page)); its nightly publication is
+lot 3, not delivered yet.
 [`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
 its tests are `tool/test_test_report.py`.
 
@@ -123,6 +124,58 @@ the message of a failed step.
 `python3 tool/test_report.py merge <report>... -o <out>` joins reports and
 numbers repeated keys the same way; its `inputs` list keeps the `sources`,
 run and commit of each input, since they may come from different runs.
+
+### Test dashboard page
+
+[`tool/test_dashboard.py`](../../tool/test_dashboard.py) turns a report into
+one static HTML page, readable without JavaScript (tabs are CSS, charts are
+inline SVG with a tooltip per night), light or dark with the system. Its
+tests are `tool/test_test_dashboard.py`.
+
+```
+python3 tool/test_dashboard.py page --report <report.json> --history <history.json> -o <index.html>
+python3 tool/test_dashboard.py demo -o <folder>   # invented data and its index.html, for a look
+```
+
+`demo` writes 30 invented nights (`history.json`), the night after them
+(`report.json`, with a new failure and a recovered test) and the page built
+from both (`index.html`); `page --night 2026-12-05` on the first two rebuilds
+it.
+
+`page` adds the night to the compact history (one line per night, one
+character per test: `P` passed, `F` failed, `S` skipped, `-` absent; the
+level and coverage counts of the night; newest first, 365 nights at most,
+tests no kept night ran are dropped) and writes it back. The night defaults
+to the report date; a night older than the newest recorded one is refused,
+because the page always compares a night with the one before it. The page
+shows:
+
+- tiles: pass rate and its change since the night before, passed, failed
+  (new), skipped, flaky (at least 3 pass/fail flips over 14 nights), chronic
+  (red 7 nights or more), behaviours verified, High-risk behaviours without a
+  test against the ceiling of `tool/check-behaviours.ps1`;
+- **Pyramid**: per level and platform, tests, failures, pass rate
+  (passed / (passed + failed)), total and average time, and the rate over the
+  last 30 nights, and a note naming the layers not measured yet;
+- **Coverage**: per feature of the [behaviour catalogue](behaviours.md),
+  behaviours, with a test (✅, 🟡, 🐞), verified (✅), High-risk without a test
+  in red, behaviours whose cited tests fail tonight, and the verified share
+  night after night. A behaviour's tests are tonight's tests whose file and
+  title its proofs cite;
+- since the night before: new failures (tests that did not fail the night
+  before, first-seen tests included) and recovered tests; flaky tests with
+  their last 7 nights (the list adds tests with 2 flips, marked « peut-être
+  instable »);
+- **Failures**: grouped by message signature (numbers, ids, e-mails and paths
+  removed, UUIDs included), with scope, red streak, behaviours, each test's last 7 nights and
+  a command to rerun it (for E2E, the local command of
+  [Patrol](#e2e-tests--patrol-real-device) with its test accounts and a device);
+- **Behaviours**: every catalogue line with tonight's result of its tests;
+- **Archive**: one row per recorded night.
+
+Every value from the report is escaped, and CI run links are kept only
+toward `https://github.com/`. Nothing publishes the page yet (lot 3 of
+the [plan](../plans/2026-12-04-test-dashboard.md)).
 
 ## Verify a change before opening a PR
 
