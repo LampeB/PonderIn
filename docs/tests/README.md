@@ -69,8 +69,9 @@ import `node:` modules.
 Every CI job that runs the app, Edge function or Android E2E tests also
 writes a JSON report with the number of tests, their result and their time,
 per level. It is the input of the test dashboard
-([plan](../plans/2026-12-04-test-dashboard.md); the page and its publication
-are not delivered yet).
+([plan](../plans/2026-12-04-test-dashboard.md)): the page is delivered (see
+[Test dashboard page](#test-dashboard-page)); its nightly publication is
+lot 3, not delivered yet.
 [`tool/test_report.py`](../../tool/test_report.py) converts the runner outputs;
 its tests are `tool/test_test_report.py`.
 
@@ -164,7 +165,7 @@ shows:
 - since the night before (new failures, recovered), flaky tests with their
   last 7 nights;
 - **Failures**: grouped by message signature (numbers, ids, e-mails and paths
-  removed), with scope, red streak, behaviours, each test's last 7 nights and
+  removed, UUIDs included), with scope, red streak, behaviours, each test's last 7 nights and
   a command to rerun it;
 - **Behaviours**: every catalogue line with tonight's result of its tests;
 - **Archive**: one row per recorded night.

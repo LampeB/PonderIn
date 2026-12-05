@@ -24,6 +24,7 @@ import html
 import json
 import random
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -198,7 +199,7 @@ def add_night(history: dict, report: dict, night: str, cover: dict) -> dict:
                                          'skipped', 'duration_ms')} for lvl in report['levels']],
         'coverage': {k: cover[k] for k in ('total', 'tested', 'verified', 'high_untested')},
     }
-    nights = [n for n in history['nights'] if n['night'] != night]
+    nights = [dict(n) for n in history['nights'] if n['night'] != night]
     nights = sorted([entry, *nights], key=lambda n: n['night'], reverse=True)[:MAX_NIGHTS]
     return compact({'schema': HISTORY_SCHEMA, 'tests': tests, 'nights': nights})
 
@@ -242,20 +243,28 @@ def signature(message: str) -> str:
     first = (message or '').strip().splitlines()[0] if (message or '').strip() else '(sans message)'
     text = re.sub(r'[\w.+-]+@[\w-]+\.[\w.]+', '<e-mail>', first)
     text = re.sub(r'(/[\w.-]+)+(:\d+)*', '<chemin>', text)
-    text = re.sub(r'\b[0-9a-f]{8,}\b', '<id>', text)
+    text = re.sub(r'\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b', '<id>', text)
+    # A hex id holds at least one letter a-f; plain numbers become <n> whatever their length.
+    text = re.sub(r'\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{8,}\b', '<id>', text)
     text = re.sub(r'\d+', '<n>', text)
     return text[:200]
 
 
 def rerun(test: dict) -> str:
-    name = test['name'].replace('"', '\\"')
+    """A shell command to rerun one test (the whole suite for a broken run)."""
+    name = re.sub(r' #\d+$', '', test['name'])     # test_report.unique_keys suffix
+    whole = name in (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
+    file = test['file']
     if test['platform'] == 'host':
-        return f'flutter test {test["file"]} --plain-name "{name}"'
+        return f'flutter test {shlex.quote(file)}' + ('' if whole else f' --plain-name {shlex.quote(name)}')
     if test['level'] == 'server':
-        return f'cd supabase/functions && deno test --config deno.json --frozen --allow-env {test["file"].removeprefix("supabase/functions/")} --filter "{name}"'
+        local = file.removeprefix('supabase/functions').removeprefix('/')
+        return ('cd supabase/functions && deno test --config deno.json --frozen --allow-env'
+                + (f' {shlex.quote(local)}' if local else '')
+                + ('' if whole else f' --filter {shlex.quote(name)}'))
     if test['level'] == 'e2e':
-        return f'patrol test --target {test["file"]}'
-    return test['file']
+        return f'patrol test --target {shlex.quote(file)}'
+    return file
 
 
 def anchor(key: str) -> str:
@@ -339,6 +348,16 @@ def level_name(level: dict) -> str:
             f'<span class="muted">· {esc(PLATFORM_NAMES.get(level["platform"], level["platform"]))}</span>')
 
 
+def night_totals(night: dict) -> tuple[int, int, int]:
+    """Passed, failed and skipped tests of a recorded night."""
+    return tuple(sum(int(l[k]) for l in night['levels']) for k in ('passed', 'failed', 'skipped'))
+
+
+def night_rate(night: dict) -> float | None:
+    passed, failed, _ = night_totals(night)
+    return pass_rate(passed, failed)
+
+
 def ci_link(url, text: str) -> str:
     """A link to a CI run, only toward GitHub: anything else stays plain text."""
     if isinstance(url, str) and url.startswith('https://github.com/'):
@@ -367,11 +386,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     skipped = sum(t['status'] == 'skipped' for t in tests)
     rate = pass_rate(passed, failed)
     previous = nights[1] if len(nights) > 1 else None
-    previous_rate = None
-    if previous:
-        p = sum(l['passed'] for l in previous['levels'])
-        f = sum(l['failed'] for l in previous['levels'])
-        previous_rate = pass_rate(p, f)
+    previous_rate = night_rate(previous) if previous else None
     delta = ''
     if rate is not None and previous_rate is not None:
         diff = round(rate - previous_rate, 1)
@@ -397,7 +412,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       f'<p class="muted">Nuit du {esc(long_date(night))}'
       + (f' · {ci_link(run, "lancement CI")}' if ci_link(run, "") else '')
       + (f' · commit <code>{esc(commit)}</code>' if commit else '')
-      + f' · page générée le {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p></header>')
+      + f' · rapport du {esc(report.get("generated_at", "")[:16].replace("T", " "))} UTC</p></header>')
     broken = (test_report.NO_RESULTS, test_report.RUNNER_FAILED)
     missing = [t for t in tests if t['name'].split(' #')[0] in broken]
     if missing:
@@ -437,8 +452,8 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             same = next((l for l in n['levels'] if l['level'] == level['level']
                          and l['platform'] == level['platform']), None)
             history_points.append((n['night'], pass_rate(same['passed'], same['failed']) if same else None))
-        w(f'<tr><td>{level_name(level)}</td><td class="num">{level["tests"]}</td>'
-          f'<td class="num{" bad-text" if level["failed"] else ""}">{level["failed"]}</td>'
+        w(f'<tr><td>{level_name(level)}</td><td class="num">{esc(level["tests"])}</td>'
+          f'<td class="num{" bad-text" if level["failed"] else ""}">{esc(level["failed"])}</td>'
           f'<td class="num">{esc(show_percent(pass_rate(level["passed"], level["failed"])))}</td>'
           f'<td class="num">{esc(show_duration(level["duration_ms"]))}</td>'
           f'<td class="num">{esc(show_duration(level["average_ms"]))}</td>'
@@ -450,8 +465,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       f'{esc(NOT_MEASURED)}</p></section>')
 
     w('<section class="block half"><h2>Taux de réussite, nuit après nuit</h2>')
-    w(svg_line([(n['night'], pass_rate(sum(l['passed'] for l in n['levels']),
-                                         sum(l['failed'] for l in n['levels']))) for n in page_nights],
+    w(svg_line([(n['night'], night_rate(n)) for n in page_nights],
                560, 200, 'taux de réussite par nuit'))
     w('</section>')
     w('<section class="block half"><h2>Comportements vérifiés, nuit après nuit</h2>')
@@ -481,7 +495,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     if new_failures or recovered:
         w('<ul class="list">')
         for t in new_failures:
-            w(f'<li><span class="flag">✖ nouveau</span> <a href="#{anchor(t["key"])}">{esc(t["name"])}</a> <span class="muted">{esc(t["file"])}</span></li>')
+            w(f'<li><span class="flag">✖ nouveau</span> <label class="link" for="tab-failures">{esc(t["name"])}</label> <span class="muted">{esc(t["file"])}</span></li>')
         for t in recovered:
             w(f'<li><span class="ok-text">✔ rétabli</span> {esc(t["name"])} <span class="muted">{esc(t["file"])}</span></li>')
         w('</ul>')
@@ -559,13 +573,11 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
       '<th class="num">Taux</th><th class="num">Passés</th><th class="num">Échoués</th>'
       '<th class="num">Ignorés</th><th class="num">Vérifiés</th><th>Lancement</th></tr></thead><tbody>')
     for n in nights:
-        p = sum(l['passed'] for l in n['levels'])
-        f = sum(l['failed'] for l in n['levels'])
-        s = sum(l['skipped'] for l in n['levels'])
+        p, f, s = night_totals(n)
         c = n.get('coverage') or {}
-        w(f'<tr><td>{esc(long_date(n["night"]))}</td><td class="num">{esc(show_percent(pass_rate(p, f)))}</td>'
+        w(f'<tr><td>{esc(long_date(n["night"]))}</td><td class="num">{esc(show_percent(night_rate(n)))}</td>'
           f'<td class="num">{p}</td><td class="num">{f}</td><td class="num">{s}</td>'
-          f'<td class="num">{c.get("verified", "—")}/{c.get("total", "—")}</td>'
+          f'<td class="num">{esc(c.get("verified", "—"))}/{esc(c.get("total", "—"))}</td>'
           f'<td>{ci_link(n.get("run"), "CI")}</td></tr>')
     w('</tbody></table></div></div></div>')
     w('<footer class="muted small">Généré par <code>tool/test_dashboard.py</code> · '
@@ -575,10 +587,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
 CSS = """
 :root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;
---axis:#c2c2c2;--series:#257de0;--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--bad:#dc3c3d;
+--axis:#c2c2c2;--series:#257de0;--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--bad:#dc3c3d;--bad-ink:#b42324;
 --ring:rgba(11,11,11,.10);--risk:#fdecec}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;
---ink2:#9c9c9c;--grid:#303030;--axis:#474747;--series:#338ced;--good-ink:#53c556;--risk:#3a1d1d}}
+--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--series:#338ced;--good-ink:#53c556;--bad-ink:#ff7b7b;--risk:#3a1d1d}}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
 font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
@@ -606,12 +618,13 @@ border-radius:8px 8px 0 0;cursor:pointer;color:var(--ink2)}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
 th{color:var(--ink2);font-weight:500;font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
-.flag,.bad-text{color:var(--bad);font-weight:600}.ok-text{color:var(--good-ink)}
+.flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
 .chart{width:100%;height:auto;display:block}.spark .chart{width:160px}
 .chart .grid{stroke:var(--grid);stroke-width:1}.chart .tick{fill:var(--ink2);font-size:11px}
 .chart .line{fill:none;stroke:var(--series);stroke-width:2}
 .chart .dot{fill:var(--series);stroke:var(--surface);stroke-width:2}
 .spark .chart .dot{stroke-width:0}.spark .chart .line{stroke-width:1.5}
+.link{color:var(--series);text-decoration:underline;cursor:pointer}
 .list{list-style:none;margin:0;padding:0}.list li{padding:6px 0;border-bottom:1px solid var(--grid)}
 .band{display:inline-flex;gap:2px;vertical-align:middle}.pip{width:9px;height:9px;border-radius:2px;background:var(--grid)}
 .pip.ok{background:var(--good)}.pip.ko{background:var(--bad)}.pip.skip{background:var(--axis)}

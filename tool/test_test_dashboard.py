@@ -46,7 +46,9 @@ def report(tests):
 
 class Catalogue(unittest.TestCase):
     def setUp(self):
-        self.path = Path(tempfile.mkdtemp()) / 'behaviours.md'
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / 'behaviours.md'
         self.path.write_text(CATALOGUE, encoding='utf-8')
         self.rows = dash.read_catalogue(self.path)
 
@@ -127,12 +129,20 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.signature('Expected: <2>\n  Actual: <1>'), 'Expected: <<n>>')
         self.assertEqual(dash.signature('user a.b@x.io failed at /home/runner/work/x.dart:12:3'),
                          dash.signature('user c@y.com failed at /tmp/y.dart:9'))
-        self.assertEqual(dash.signature('row deadbeefcafe missing'), 'row <id> missing')
+        self.assertEqual(dash.signature('row deadbeefcafe9 missing'), 'row <id> missing')
+        self.assertEqual(dash.signature('row 123e4567-e89b-12d3-a456-426614174000 missing'), 'row <id> missing')
+        self.assertEqual(dash.signature('row 9F1C2B3A-AB12-4CDE-BF01-0A1B2C3D4E5F missing'), 'row <id> missing')
+        self.assertEqual(dash.signature('took 12345678 ms'), dash.signature('took 1234567 ms'))
         self.assertEqual(dash.signature(''), '(sans message)')
 
     def test_rerun_commands(self):
         self.assertEqual(dash.rerun(test('a "b"', 'test/unit/x_test.dart')),
-                         'flutter test test/unit/x_test.dart --plain-name "a \\"b\\""')
+                         "flutter test test/unit/x_test.dart --plain-name 'a \"b\"'")
+        self.assertEqual(dash.rerun(test('$(rm -rf ~) #2', 'test/unit/x_test.dart')),
+                         "flutter test test/unit/x_test.dart --plain-name '$(rm -rf ~)'")
+        self.assertEqual(dash.rerun(test(test_report.NO_RESULTS, 'supabase/functions', level='server', platform='deno')),
+                         'cd supabase/functions && deno test --config deno.json --frozen --allow-env')
+        self.assertEqual(dash.rerun(test(test_report.RUNNER_FAILED, 'test/unit')), 'flutter test test/unit')
         self.assertIn('deno test --config deno.json --frozen', dash.rerun(test('a', 'supabase/functions/_shared/x_test.ts',
                                                    level='server', platform='deno')))
         self.assertEqual(dash.rerun(test('a', 'patrol_test/q_test.dart', level='e2e', platform='android')),
@@ -147,7 +157,9 @@ class Failures(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp())
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dir = Path(folder.name)
         (self.dir / 'behaviours.md').write_text(CATALOGUE, encoding='utf-8')
 
     def page(self, tests, history=None, night='2026-12-05'):
@@ -225,7 +237,7 @@ class Page(unittest.TestCase):
     def test_tiles_count_chronic_flaky_delta_and_recovered(self):
         history = self.dir / 'history.json'
         days = ['F'] * 8 + ['P', 'F', 'P', 'F']   # c: red 8 nights then flips
-        for day, c in enumerate(days, start=1):
+        for day, c in enumerate(days[:-1], start=1):
             self.page([test('c', 'test/unit/c_test.dart', 'failed' if c == 'F' else 'passed'),
                        test('r', 'test/unit/r_test.dart', 'failed' if day == len(days) - 1 else 'passed'),
                        test('k', 'test/unit/k_test.dart', 'failed' if day > len(days) - 8 else 'passed')],
