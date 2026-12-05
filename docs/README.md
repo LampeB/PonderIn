@@ -13,7 +13,8 @@ exécutable ; Git conserve l'historique des versions retirées.
 3. [Carte des décisions](design/map/app-map.md) — les décisions produit
    validées, proposées ou encore ouvertes.
 4. [Tests](tests/README.md) et [guide d'écriture](tests/writing-tests.md) — inventaire,
-   commandes et règles de test.
+   commandes et règles de test. [`TESTS.md`](../TESTS.md) à la racine en est
+   la synthèse pour les visiteurs ; ces pages font foi en cas d'écart.
 
 ## Base de connaissances Obsidian
 
@@ -52,6 +53,7 @@ et décrivent les lots à exécuter et les décisions encore ouvertes.
 | Persistance et synchronisation | [synchronization.md](synchronization.md) |
 | Comportements V1 et leurs tests | [behaviours.md](tests/behaviours.md) · [test-scenarios.md](tests/test-scenarios.md) |
 | Validation des pull requests | [pr-validation.md](pr-validation.md) |
+| Écran admin caché des builds de test (debug, recette) | [test-tools.md](test-tools.md) |
 
 ## Règle d'entretien
 

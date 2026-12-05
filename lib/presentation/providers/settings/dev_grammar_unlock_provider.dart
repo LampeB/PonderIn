@@ -3,11 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _key = 'dev_grammar_unlock';
 
-/// DEBUG-ONLY: treat every grammar rule as unlocked (and word-sufficient) so
-/// the machine-migrated grammar voice path can be exercised without first
-/// mastering the prerequisite starter lists (field need 2026-07-22: "I can't
-/// test grammar sessions yet"). Surfaced only in debug builds; release
-/// behavior is untouched.
+/// TEST TOOLS ONLY: treat every grammar rule as unlocked (and word-sufficient)
+/// so grammar sessions can be exercised without first mastering the
+/// prerequisite starter lists (field need 2026-07-22: "I can't test grammar
+/// sessions yet"). Read only behind `testToolsCompiled && testToolsEnabled`:
+/// debug builds and the recette build on the staging relay, never production
+/// (docs/test-tools.md). Toggled from the hidden test tools screen.
 final devGrammarUnlockProvider =
     NotifierProvider<DevGrammarUnlockNotifier, bool>(
       DevGrammarUnlockNotifier.new,

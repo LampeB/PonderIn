@@ -293,7 +293,8 @@ Le trafic ne garantit pas contractuellement l'absence de pause Supabase.
   Le [test de concurrence](../../supabase/tests/study_day_concurrency.sh)
   vérifie que deux jours reçus dans le désordre se sérialisent sur le profil.
   Une seconde base teste la mise à niveau depuis le 017 historique.
-- Un passage Patrol réel reste nécessaire après activation de la base hébergée.
+- Base hébergée activée le 5 décembre 2026 ; premier passage Patrol réel vert
+  sur `main` (run 47540331468, après relance de deux jobs d'infrastructure).
 - `supabase/tests/reset_concurrency.sh`, sur un PostgreSQL jetable dont le nom
   se termine par `_test`, vérifie avec deux connexions qu'une demande d'amitié
   concurrente attend le verrou du reset puis est refusée par l'isolation E2E.

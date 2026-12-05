@@ -454,6 +454,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('친구 se termine par une voyelle : 친구는.'), findsOneWidget);
+    // The verdict is marked by icons, not only by a faint tint.
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.cancel_rounded), findsOneWidget);
 
     await tester.tap(find.byKey(ValueKey(WidgetKeys.lessonCheckChoice(1))));
     await tester.pump();
@@ -463,6 +466,15 @@ void main() {
       find.byKey(const ValueKey(WidgetKeys.grammarLessonPractice)),
       findsOneWidget,
     );
+  });
+
+  test('the wrong-answer verdict never doubles a full stop', () {
+    final plain = checkWrongVerdict('친구는');
+    expect(plain, 'lesson.check_wrong'.tr(namedArgs: {'answer': '친구는'}));
+    expect(checkWrongVerdict('저는 역에 가요.'), isNot(contains('가요..')));
+    expect(checkWrongVerdict('저는 역에 가요.'), contains('저는 역에 가요.'));
+    expect(checkWrongVerdict('어디예요?'), isNot(contains('?.')));
+    expect(checkWrongVerdict('어디예요?'), contains('어디예요?'));
   });
 
   testWidgets('continues from the final lesson page to practice', (

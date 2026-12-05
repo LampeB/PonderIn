@@ -21,8 +21,8 @@ plan. Le code de l'app n'est pas touché.
    Thomas du 5 décembre : ce travail est confié à un fil à part, hors de ce
    plan. L'E2E iOS n'a aucun lancement en CI, donc rien à mesurer tant qu'il
    n'existe pas. Décision de Thomas du 5 décembre : les suites Patrol Android
-   (à comptes Supabase, en pause, lancées seulement sur `main` avec
-   `PATROL_E2E_ACTIVATION`) comptent comme l'E2E de l'app (niveau `e2e`).
+   (à comptes Supabase, lancées seulement sur `main` avec
+   `PATROL_E2E_ACTIVATION`, posée depuis le 5 décembre) comptent comme l'E2E de l'app (niveau `e2e`).
 2. **Page** — une seule page statique, adaptée des fichiers fournis, pour la
    seule équipe PonderIn. Dimensions : plateforme, niveau de test et
    comportement du [catalogue](../tests/behaviours.md) (ids comme `DATA-01`).
