@@ -7,6 +7,7 @@ from accounts import scenarios
 SUITES = [
     'navigation', 'auth_flows', 'user_flows', 'daily_path',
     'lesson_prerequisites', 'language_pairs', 'quiz', 'quiz_ecrire', 'auth_login',
+    'script_course',
 ]
 
 # The local umbrella imports these suites and is also accepted as one manual target.
