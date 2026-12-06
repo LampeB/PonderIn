@@ -17,9 +17,10 @@ param(
 # Behaviour gate. Reads the V1 behaviour catalogue and checks that every
 # proof reference (`dir/file#fragment`, a path under test/ without the
 # _test.dart suffix and a literal piece of a test, testWidgets or group title)
-# resolves, that each status agrees with its proofs, and that High-risk
-# behaviours with no test do not grow. Prints a table by risk, also written to
-# the CI job summary.
+# resolves, that each status agrees with its proofs, that High-risk
+# behaviours with no test do not grow, and that the number of covered
+# behaviours never drops below the base's. Prints a table by risk and the
+# behaviour coverage, also written to the CI job summary.
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Catalogue)) {
@@ -205,8 +206,19 @@ foreach ($risk in 'E', 'M', 'F') {
   $table += "| $risk | $sum | $($row -join ' | ') |"
 }
 $highUntested = $counts['E'][$untested]
+# Behaviour coverage, the main test measure: a behaviour is covered when a
+# test proves it (verified) or pins its known defect; not-yet-delivered
+# behaviours are left out of the count.
+function Get-Coverage([string[]]$statusCells) {
+  $covered = @($statusCells | Where-Object { $_.StartsWith($verified) -or $_.StartsWith($defect) }).Count
+  $counted = @($statusCells | Where-Object { -not $_.StartsWith($pending) }).Count
+  return @{ Covered = $covered; Counted = $counted }
+}
+$coverage = Get-Coverage @($rows.Values | ForEach-Object { $_.Note })
+$rate = if ($coverage.Counted) { [math]::Round(100 * $coverage.Covered / $coverage.Counted, 1) } else { 0 }
 $summary = @("### Behaviours ($($seen.Count) in $Catalogue)", '') + $table + @(
   '',
+  "Behaviour coverage: $($coverage.Covered) / $($coverage.Counted) = $rate % (verified or known defect; not-yet-delivered left out).",
   "High-risk behaviours without a test: $highUntested (ceiling $MaxHighUntested)."
 )
 $summary | ForEach-Object { Write-Host $_ }
@@ -249,6 +261,22 @@ if ($BaseRef) {
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
+  }
+  # Coverage may not go down: a PR never leaves fewer covered behaviours
+  # than its base, except by one per row whose proof turned out to prove
+  # nothing and whose note says "rétrogradé :".
+  $baseStatusCells = @(foreach ($line in $baseLines) {
+      $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
+      if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) { $cells[3] }
+    })
+  if ($baseStatusCells.Count -gt 0) {
+    $baseCoverage = Get-Coverage $baseStatusCells
+    $downgraded = @($rows.Values | Where-Object {
+        $_.Note -match 'rétrogradé' -and $_.Status -notin $verified, $defect
+      }).Count
+    if ($coverage.Covered + $downgraded -lt $baseCoverage.Covered) {
+      $errors.Add("behaviour coverage went down from $($baseCoverage.Covered) to $($coverage.Covered) covered behaviours")
+    }
   }
   foreach ($line in $baseLines) {
     $line = $line.TrimStart()
