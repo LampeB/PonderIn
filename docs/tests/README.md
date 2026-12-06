@@ -254,8 +254,10 @@ shows:
   that ran tonight (passed or failed; a skipped test does not count). A
   behaviour counts once, in the lowest level that tests it (Thomas's rule: a
   test higher up only revalidates what a lower one cannot, and a revalidation
-  does not count in the measures). Each segment names its level and count
-  on hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
+  does not count in the measures; by level or platform, a row counts a
+  behaviour only through a test at its lowest level). The counts by level
+  are written under each bar, and each segment names its level and count on
+  hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
   they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
   cannot be cited yet. A line-coverage measure needs a files → feature
   table first;

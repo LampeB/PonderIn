@@ -462,6 +462,51 @@ class Page(unittest.TestCase):
         self.assertEqual([level for level, _ in dash.MATRIX_LEVELS],
                          [level for level in test_report.LEVELS if level != 'server'])
 
+    def test_the_stacked_bar_by_level_platform_and_pair(self):
+        # UPG-03: an integration test on the host and a flow test on Android; its lowest level is Integration
+        page = self.page([test('keeps its lists', 'test/integration/database_upgrade_test.dart', level='data'),
+                          test('a new list survives', 'test/flows/relaunch_flow_test.dart', level='flow',
+                               platform='android'),
+                          test('x', 'test/unit/x_test.dart')])
+        template = page[page.index('<template id="block-table">'):]
+        template = template[:template.index('</template>')]
+
+        def bars(rows):
+            found = template[template.index(f'<div data-show-rows="{rows}" data-show-cols="level" '
+                                            'data-show-measure="behaviours"'):]
+            found = found[found.index('<tbody>'):found.index('</table>')]
+            return {re.sub(r'<[^>]+>', '', head): (stack(cells), re.search(r'<span>(\d+ / \d+)</span>', cells).group(1))
+                    for head, cells in re.findall(r'<tr[^>]*><th scope="row">(.*?)</th>(.*?)</tr>', found)}
+        # by level: the Flow row does not count UPG-03, whose flow test only revalidates
+        by_level = bars('level')
+        self.assertEqual(by_level['Data'], ({'data': 1}, '1 / 6'))
+        self.assertEqual(by_level['Flow'], ({}, '0 / 6'))
+        self.assertEqual(by_level['Unit'], ({}, '0 / 6'))
+        self.assertEqual(by_level['Total'], ({'data': 1}, '1 / 6'))
+        # by platform: the host counts it in Integration, Android (the flow test) nowhere
+        by_platform = bars('platform')
+        self.assertEqual(by_platform['Host'], ({'data': 1}, '1 / 6'))
+        self.assertEqual(by_platform['Android'], ({}, '0 / 6'))
+        # by level and platform alike
+        by_pair = bars('pair')
+        self.assertEqual(by_pair['Data · host'], ({'data': 1}, '1 / 6'))
+        self.assertEqual(by_pair['Flow · Android'], ({}, '0 / 6'))
+        # the counts by level are written under the bar, not only in its title and label
+        self.assertIn('<span class="muted small stack-counts" aria-hidden="true">Integration 1</span>', template)
+
+    def test_the_level_colours_follow_the_base_theme(self):
+        css = dash.theme_css()
+        light = css[:css.index('@media')]
+        dark = css[css.index('@media'):css.index(':root[data-palette=')]
+        for level, (day, night) in dash.LEVEL_COLOURS.items():
+            self.assertIn(f'--lv-{level}:{day}', light)
+            self.assertEqual(dark.count(f'--lv-{level}:{night}'), 2)   # the system's dark and the chosen one
+        self.assertNotIn('--lv-', css[css.index(':root[data-palette='):])
+        self.assertEqual((dash.LEVEL_COLOURS['unit'][0], dash.LEVEL_COLOURS['data'][0]), ('#f2a600', '#008a17'))
+        self.assertEqual(list(dash.LEVEL_COLOURS), [k for k, _ in dash.MATRIX_LEVELS])
+        for level in dash.LEVEL_COLOURS:
+            self.assertIn(f'.lv-{level}{{background:var(--lv-{level})}}', dash.CSS)
+
     def test_a_table_by_any_rows_and_columns(self):
         page = self.page([test('an old database opens', 'test/integration/database_upgrade_test.dart', level='data'),
                           test('a 4-day streak', 'test/flows/relaunch_flow_test.dart', 'failed', level='flow'),
