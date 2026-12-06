@@ -26,9 +26,13 @@ class _FakeRecognizer implements SystemSpeechRecognizer {
   Future<bool> supportsOnDeviceRecognition({String? localeId}) async => true;
 
   bool permission = true;
+  Object? permissionError;
 
   @override
-  Future<bool> hasPermission() async => permission;
+  Future<bool> hasPermission() async {
+    if (permissionError case final error?) throw error;
+    return permission;
+  }
 
   @override
   Future<bool> initialize({
@@ -70,6 +74,29 @@ class _FakeRecognizer implements SystemSpeechRecognizer {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'an unknown microphone permission does not blame the microphone',
+    () async {
+      final native = _FakeRecognizer();
+      final service = SpeechRecognitionService(recognizer: native);
+      expect(await service.hasMicrophonePermission(), isTrue);
+      native.permission = false;
+      expect(await service.hasMicrophonePermission(), isFalse);
+      for (final error in <Object>[
+        MissingPluginException(),
+        PlatformException(code: 'x'),
+        UnimplementedError(),
+      ]) {
+        native.permissionError = error;
+        expect(
+          await service.hasMicrophonePermission(),
+          isTrue,
+          reason: '$error',
+        );
+      }
+    },
+  );
 
   test(
     'initializes once and translates partial/final hypotheses with alternates',

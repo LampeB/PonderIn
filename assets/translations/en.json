@@ -187,7 +187,6 @@
   "quiz.hands_free_label": "HANDS FREE",
   "quiz.feedback_correct": "CORRECT!",
   "quiz.feedback_wrong": "TO REVIEW",
-  "quiz.typing_correct": "Correct!",
   "quiz.typing_wrong": "Review it! Answer:",
   "quiz.next_review_tomorrow": "Next review tomorrow",
   "quiz.next_review_in_days": "Next review in {days} days",

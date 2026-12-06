@@ -11,7 +11,6 @@ import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/audio/audio_provider.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../../core/languages.dart';
-import '../../../core/utils/answer_validator.dart';
 import '../../../core/network/connectivity_status.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -37,6 +36,7 @@ import '../../../services/speech/whisper_stt_engine.dart';
 import '../../../services/speech/elevenlabs_stt_engine.dart';
 import '../../../services/quiz_orchestration/audio_director.dart';
 import '../../../services/quiz_orchestration/voice_turn_machine.dart';
+import '../../../services/quiz_orchestration/unsure_miss.dart';
 import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
 import 'hf_cue.dart';
@@ -202,6 +202,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     _hfPaused = false;
     _hfAutoPausedSilence = false;
     _hfNotHeard = false;
+    _hfMisheard = false;
     _hfAnalyzing = false;
     _hfFailureKey = null;
     _hfCountdown = null;
@@ -282,6 +283,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _hfAnalyzing = false;
       _hfFailureKey = null;
       _hfNotHeard = false;
+      _hfMisheard = false;
       _hfCountdown = null;
     });
     ref.read(_quiz.notifier).setListening(false);
@@ -606,6 +608,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       setState(() {
         _hfAnalyzing = false;
         _hfNotHeard = false;
+        _hfMisheard = false;
         _hfFailureKey = audio
             ? 'quiz.audio_release_failed_hf'
             : 'quiz.mic_release_failed_hf';
@@ -778,6 +781,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         _hfCountdown = null;
         _hfAnalyzing = false;
         _hfNotHeard = false;
+        _hfMisheard = false;
         _hfFailureKey = key;
       });
     } else {
@@ -829,8 +833,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         _showVoiceAttemptFailure('quiz.voice_prepare_failed');
         return;
       }
-      // Nothing was heard because nothing could listen: say why, and in
-      // voice mode fall back to the keyboard (VOICE-05, VOICE-06).
+      // Nothing was heard because nothing could listen: say why (VOICE-05,
+      // VOICE-06). Voice mode falls back to the keyboard; hands-free shows
+      // the message on the card like its other microphone failures, without
+      // grading or skipping the card.
       final micDenied =
           !micAllowed || (engines.isEmpty && system.microphoneDenied);
       _showVoiceAttemptFailure(
@@ -992,27 +998,18 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     await _runTurnCommands(m.on(verdictEvent), card, langCode);
   }
 
-  /// Hands-free HF-11 (Thomas, 6 December): a wrong answer whose analysis is
-  /// not sure — something heard scores close to the answer without reaching
-  /// the tolerance — is asked again (« pas bien compris ») instead of graded.
-  static const _misheardFloor = 0.55;
-
-  bool _closeToAnswer(SttRaceOutcome outcome, QuizCard card, String langCode) {
-    final heard = {
-      ?outcome.bestTranscript,
-      for (final h in outcome.hypotheses) ...[h.transcript, ...h.candidates],
-    };
-    return heard.any((text) {
-      if (text.trim().isEmpty) return false;
-      final score = AnswerValidator.validate(
-        userAnswer: text,
+  /// Hands-free HF-11: see [isUnsureMiss].
+  bool _closeToAnswer(SttRaceOutcome outcome, QuizCard card, String langCode) =>
+      isUnsureMiss(
+        heard: {
+          ?outcome.bestTranscript,
+          for (final h in outcome.hypotheses)
+            if (h.isFinal) ...[h.transcript, ...h.candidates],
+        },
         acceptedAnswers: card.acceptedAnswers,
         langCode: langCode,
-        isDrivingMode: true,
-      ).score;
-      return score >= _misheardFloor;
-    });
-  }
+        grammar: widget.args.source == QuizSource.grammar,
+      );
 
   Future<void> _startListeningInner(
     QuizCard card,
@@ -1022,6 +1019,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     if (_hfNotHeard || _hfAnalyzing) {
       setState(() {
         _hfNotHeard = false;
+        _hfMisheard = false;
         _hfAnalyzing = false;
       });
     }
@@ -1218,6 +1216,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               _hfAnalyzing = false;
               _hfFailureKey = null;
               _hfNotHeard = false;
+              _hfMisheard = false;
               _hfCountdown = null;
             });
           }

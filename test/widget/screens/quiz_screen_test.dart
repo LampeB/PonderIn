@@ -406,12 +406,11 @@ class _VoiceHarness {
     const connectivity = MethodChannel(
       'dev.fluttercommunity.plus/connectivity',
     );
-    // speech_to_text: has_permission is asked on every preparation, so a
-    // refused microphone is seen even after a cached initialization.
+    // speech_to_text caches a successful initialize for the whole file;
+    // has_permission is asked on every preparation, so a refused microphone
+    // is seen anyway.
     messenger.setMockMethodCallHandler(_permissionsChannel, (call) async {
-      if (call.method == 'initialize' || call.method == 'has_permission') {
-        return systemPermission;
-      }
+      if (call.method == 'has_permission') return systemPermission;
       return true;
     });
     messenger.setMockMethodCallHandler(_speech, (call) async {
@@ -5227,6 +5226,54 @@ void main() {
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     }
+
+    testWidgets('hands-free with a refused microphone says so and grades '
+        'nothing', (tester) async {
+      final voice = _VoiceHarness()..systemPermission = false;
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      await tick(tester, times: 8);
+      expect(voice.systemListens, 0);
+      expect(find.text('quiz.stt_unavailable'.tr()), findsOneWidget);
+      await tick(tester, times: 20);
+      expect(voice.systemListens, 0);
+      expect(progressRepo.saved, isEmpty);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsNothing,
+      );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('the voice keyboard ignores an empty answer', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: _VoiceHarness(),
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceKeyboard)));
+      await tick(tester, times: 2);
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.voiceInput)),
+        '  ',
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceValidate)));
+      await tick(tester, times: 2);
+      expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
 
     testWidgets(
       'a refused microphone under Système says so and offers the keyboard',

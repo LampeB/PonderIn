@@ -201,11 +201,17 @@ class SpeechRecognitionService implements SystemSpeechCapture {
   @override
   Future<bool> hasMicrophonePermission() async {
     if (_disposed) return true;
+    // Unknown answers (no plugin, no reply) do not blame the microphone.
     try {
-      return await _speech.hasPermission();
+      return await _speech.hasPermission().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => true,
+      );
     } on MissingPluginException {
-      return true; // Unknown: do not blame the microphone.
+      return true;
     } on PlatformException {
+      return true;
+    } on UnimplementedError {
       return true;
     }
   }
