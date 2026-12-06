@@ -19,21 +19,20 @@ extension ResultExtensions<T> on Result<T> {
   bool get isFailure => this is Failure<T>;
 
   T? get valueOrNull => switch (this) {
-        Success(value: final v) => v,
-        Failure() => null,
-      };
+    Success(value: final v) => v,
+    Failure() => null,
+  };
 
   AppException? get exceptionOrNull => switch (this) {
-        Success() => null,
-        Failure(exception: final e) => e,
-      };
+    Success() => null,
+    Failure(exception: final e) => e,
+  };
 
   R fold<R>({
     required R Function(T value) onSuccess,
     required R Function(AppException exception) onFailure,
-  }) =>
-      switch (this) {
-        Success(value: final v) => onSuccess(v),
-        Failure(exception: final e) => onFailure(e),
-      };
+  }) => switch (this) {
+    Success(value: final v) => onSuccess(v),
+    Failure(exception: final e) => onFailure(e),
+  };
 }

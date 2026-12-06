@@ -186,6 +186,73 @@ void main() {
       );
     });
 
+    test('a negation the answer has must be said', () {
+      for (final (spoken, answer, lang) in [
+        ('lecker', 'nicht lecker', 'de'),
+        (
+          'i recommend this restaurant',
+          'I do not recommend this restaurant',
+          'en',
+        ),
+        ('bon', 'pas bon', 'fr'),
+      ]) {
+        final r = validate(spoken, [answer], driving: true, langCode: lang);
+        expect(r.isCorrect, isFalse, reason: spoken);
+      }
+      expect(
+        validate(
+          'nicht',
+          ['nicht (Verneinung)'],
+          driving: true,
+          langCode: 'de',
+        ).isCorrect,
+        isTrue,
+      );
+    });
+
+    test('English and Spanish « no » is a negation anywhere', () {
+      expect(
+        validate(
+          'i have no tea',
+          ['I have tea'],
+          driving: true,
+          langCode: 'en',
+        ).isCorrect,
+        isFalse,
+      );
+      expect(
+        validate(
+          'nada muy bien',
+          ['no nada muy bien'],
+          driving: true,
+          langCode: 'es',
+        ).isCorrect,
+        isFalse,
+      );
+    });
+
+    test('a glued Korean negation counts anywhere in the sentence', () {
+      final r = validate('학교에 안가요', ['학교에 가요'], driving: true, langCode: 'ko');
+      expect(r.isCorrect, isFalse);
+    });
+
+    test('a "/" inside an annotation is not a variant', () {
+      final r = validate(
+        'i do not agree',
+        ['I agree (contrast: I disagree / I do not agree)'],
+        driving: true,
+        langCode: 'en',
+      );
+      expect(r.isCorrect, isFalse);
+    });
+
+    test('« n\'importe » is not a negation', () {
+      final r = validate("n'importe quel chat", [
+        "n'importe quel chat",
+      ], driving: true);
+      expect(r.isCorrect, isTrue);
+    });
+
     test('a glued Korean greeting is not a negation', () {
       final r = validate('안녕하세요', ['안녕하세요'], driving: true, langCode: 'ko');
       expect(r.isCorrect, isTrue);
@@ -558,7 +625,9 @@ void main() {
     });
 
     test('articles go with nouns, "to" with English verbs', () {
-      expect(typed('buy', 'to buy', 'en', 'verbe'), isTrue);
+      // The "to" of an English verb is never optional (Thomas, 6 December).
+      expect(typed('buy', 'to buy', 'en', 'verbe'), isFalse);
+      expect(typed('to buy', 'to buy', 'en', 'verbe'), isTrue);
       expect(typed('to watch', 'to see / watch', 'en', 'verbe'), isTrue);
       expect(typed('le chat', 'chat', 'fr', 'nom'), isTrue);
       expect(typed('leau', 'eau', 'fr', 'nom'), isTrue);
@@ -567,9 +636,7 @@ void main() {
       expect(typed('a drink', 'to drink', 'en', 'verbe'), isFalse);
       expect(typed('school', 'to school', 'en'), isFalse);
       expect(typed('buy', 'to buy', 'en'), isFalse);
-      // "to be …" phrases are filed as adjectives but still drop their "to".
-      expect(typed('be hungry', 'to be hungry', 'en', 'adjectif'), isTrue);
-      expect(typed('hungry', 'to be hungry', 'en', 'adjectif'), isFalse);
+      expect(typed('be hungry', 'to be hungry', 'en', 'adjectif'), isFalse);
       expect(typed('bas', 'là-bas', 'fr', 'lieu'), isFalse);
       expect(typed('ait', 'lait', 'fr', 'nom'), isFalse);
     });

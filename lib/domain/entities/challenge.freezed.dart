@@ -12,7 +12,8 @@ part of 'challenge.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 Challenge _$ChallengeFromJson(Map<String, dynamic> json) {
   return _Challenge.fromJson(json);
@@ -49,20 +50,21 @@ abstract class $ChallengeCopyWith<$Res> {
   factory $ChallengeCopyWith(Challenge value, $Res Function(Challenge) then) =
       _$ChallengeCopyWithImpl<$Res, Challenge>;
   @useResult
-  $Res call(
-      {String id,
-      String listId,
-      String listName,
-      String challengerId,
-      String challengedId,
-      AppUserSummaryC challenger,
-      AppUserSummaryC challenged,
-      ChallengeStatus status,
-      int? challengerScore,
-      int? challengedScore,
-      int wordCount,
-      DateTime? expiresAt,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String listId,
+    String listName,
+    String challengerId,
+    String challengedId,
+    AppUserSummaryC challenger,
+    AppUserSummaryC challenged,
+    ChallengeStatus status,
+    int? challengerScore,
+    int? challengedScore,
+    int wordCount,
+    DateTime? expiresAt,
+    DateTime createdAt,
+  });
 
   $AppUserSummaryCCopyWith<$Res> get challenger;
   $AppUserSummaryCCopyWith<$Res> get challenged;
@@ -97,60 +99,63 @@ class _$ChallengeCopyWithImpl<$Res, $Val extends Challenge>
     Object? expiresAt = freezed,
     Object? createdAt = null,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      listId: null == listId
-          ? _value.listId
-          : listId // ignore: cast_nullable_to_non_nullable
-              as String,
-      listName: null == listName
-          ? _value.listName
-          : listName // ignore: cast_nullable_to_non_nullable
-              as String,
-      challengerId: null == challengerId
-          ? _value.challengerId
-          : challengerId // ignore: cast_nullable_to_non_nullable
-              as String,
-      challengedId: null == challengedId
-          ? _value.challengedId
-          : challengedId // ignore: cast_nullable_to_non_nullable
-              as String,
-      challenger: null == challenger
-          ? _value.challenger
-          : challenger // ignore: cast_nullable_to_non_nullable
-              as AppUserSummaryC,
-      challenged: null == challenged
-          ? _value.challenged
-          : challenged // ignore: cast_nullable_to_non_nullable
-              as AppUserSummaryC,
-      status: null == status
-          ? _value.status
-          : status // ignore: cast_nullable_to_non_nullable
-              as ChallengeStatus,
-      challengerScore: freezed == challengerScore
-          ? _value.challengerScore
-          : challengerScore // ignore: cast_nullable_to_non_nullable
-              as int?,
-      challengedScore: freezed == challengedScore
-          ? _value.challengedScore
-          : challengedScore // ignore: cast_nullable_to_non_nullable
-              as int?,
-      wordCount: null == wordCount
-          ? _value.wordCount
-          : wordCount // ignore: cast_nullable_to_non_nullable
-              as int,
-      expiresAt: freezed == expiresAt
-          ? _value.expiresAt
-          : expiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            listId: null == listId
+                ? _value.listId
+                : listId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            listName: null == listName
+                ? _value.listName
+                : listName // ignore: cast_nullable_to_non_nullable
+                      as String,
+            challengerId: null == challengerId
+                ? _value.challengerId
+                : challengerId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            challengedId: null == challengedId
+                ? _value.challengedId
+                : challengedId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            challenger: null == challenger
+                ? _value.challenger
+                : challenger // ignore: cast_nullable_to_non_nullable
+                      as AppUserSummaryC,
+            challenged: null == challenged
+                ? _value.challenged
+                : challenged // ignore: cast_nullable_to_non_nullable
+                      as AppUserSummaryC,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as ChallengeStatus,
+            challengerScore: freezed == challengerScore
+                ? _value.challengerScore
+                : challengerScore // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            challengedScore: freezed == challengedScore
+                ? _value.challengedScore
+                : challengedScore // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            wordCount: null == wordCount
+                ? _value.wordCount
+                : wordCount // ignore: cast_nullable_to_non_nullable
+                      as int,
+            expiresAt: freezed == expiresAt
+                ? _value.expiresAt
+                : expiresAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 
   /// Create a copy of Challenge
@@ -178,24 +183,26 @@ class _$ChallengeCopyWithImpl<$Res, $Val extends Challenge>
 abstract class _$$ChallengeImplCopyWith<$Res>
     implements $ChallengeCopyWith<$Res> {
   factory _$$ChallengeImplCopyWith(
-          _$ChallengeImpl value, $Res Function(_$ChallengeImpl) then) =
-      __$$ChallengeImplCopyWithImpl<$Res>;
+    _$ChallengeImpl value,
+    $Res Function(_$ChallengeImpl) then,
+  ) = __$$ChallengeImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String listId,
-      String listName,
-      String challengerId,
-      String challengedId,
-      AppUserSummaryC challenger,
-      AppUserSummaryC challenged,
-      ChallengeStatus status,
-      int? challengerScore,
-      int? challengedScore,
-      int wordCount,
-      DateTime? expiresAt,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String listId,
+    String listName,
+    String challengerId,
+    String challengedId,
+    AppUserSummaryC challenger,
+    AppUserSummaryC challenged,
+    ChallengeStatus status,
+    int? challengerScore,
+    int? challengedScore,
+    int wordCount,
+    DateTime? expiresAt,
+    DateTime createdAt,
+  });
 
   @override
   $AppUserSummaryCCopyWith<$Res> get challenger;
@@ -208,8 +215,9 @@ class __$$ChallengeImplCopyWithImpl<$Res>
     extends _$ChallengeCopyWithImpl<$Res, _$ChallengeImpl>
     implements _$$ChallengeImplCopyWith<$Res> {
   __$$ChallengeImplCopyWithImpl(
-      _$ChallengeImpl _value, $Res Function(_$ChallengeImpl) _then)
-      : super(_value, _then);
+    _$ChallengeImpl _value,
+    $Res Function(_$ChallengeImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of Challenge
   /// with the given fields replaced by the non-null parameter values.
@@ -230,80 +238,83 @@ class __$$ChallengeImplCopyWithImpl<$Res>
     Object? expiresAt = freezed,
     Object? createdAt = null,
   }) {
-    return _then(_$ChallengeImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      listId: null == listId
-          ? _value.listId
-          : listId // ignore: cast_nullable_to_non_nullable
-              as String,
-      listName: null == listName
-          ? _value.listName
-          : listName // ignore: cast_nullable_to_non_nullable
-              as String,
-      challengerId: null == challengerId
-          ? _value.challengerId
-          : challengerId // ignore: cast_nullable_to_non_nullable
-              as String,
-      challengedId: null == challengedId
-          ? _value.challengedId
-          : challengedId // ignore: cast_nullable_to_non_nullable
-              as String,
-      challenger: null == challenger
-          ? _value.challenger
-          : challenger // ignore: cast_nullable_to_non_nullable
-              as AppUserSummaryC,
-      challenged: null == challenged
-          ? _value.challenged
-          : challenged // ignore: cast_nullable_to_non_nullable
-              as AppUserSummaryC,
-      status: null == status
-          ? _value.status
-          : status // ignore: cast_nullable_to_non_nullable
-              as ChallengeStatus,
-      challengerScore: freezed == challengerScore
-          ? _value.challengerScore
-          : challengerScore // ignore: cast_nullable_to_non_nullable
-              as int?,
-      challengedScore: freezed == challengedScore
-          ? _value.challengedScore
-          : challengedScore // ignore: cast_nullable_to_non_nullable
-              as int?,
-      wordCount: null == wordCount
-          ? _value.wordCount
-          : wordCount // ignore: cast_nullable_to_non_nullable
-              as int,
-      expiresAt: freezed == expiresAt
-          ? _value.expiresAt
-          : expiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$ChallengeImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        listId: null == listId
+            ? _value.listId
+            : listId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        listName: null == listName
+            ? _value.listName
+            : listName // ignore: cast_nullable_to_non_nullable
+                  as String,
+        challengerId: null == challengerId
+            ? _value.challengerId
+            : challengerId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        challengedId: null == challengedId
+            ? _value.challengedId
+            : challengedId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        challenger: null == challenger
+            ? _value.challenger
+            : challenger // ignore: cast_nullable_to_non_nullable
+                  as AppUserSummaryC,
+        challenged: null == challenged
+            ? _value.challenged
+            : challenged // ignore: cast_nullable_to_non_nullable
+                  as AppUserSummaryC,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as ChallengeStatus,
+        challengerScore: freezed == challengerScore
+            ? _value.challengerScore
+            : challengerScore // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        challengedScore: freezed == challengedScore
+            ? _value.challengedScore
+            : challengedScore // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        wordCount: null == wordCount
+            ? _value.wordCount
+            : wordCount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        expiresAt: freezed == expiresAt
+            ? _value.expiresAt
+            : expiresAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$ChallengeImpl implements _Challenge {
-  const _$ChallengeImpl(
-      {required this.id,
-      required this.listId,
-      required this.listName,
-      required this.challengerId,
-      required this.challengedId,
-      required this.challenger,
-      required this.challenged,
-      this.status = ChallengeStatus.pending,
-      this.challengerScore,
-      this.challengedScore,
-      this.wordCount = 0,
-      this.expiresAt,
-      required this.createdAt});
+  const _$ChallengeImpl({
+    required this.id,
+    required this.listId,
+    required this.listName,
+    required this.challengerId,
+    required this.challengedId,
+    required this.challenger,
+    required this.challenged,
+    this.status = ChallengeStatus.pending,
+    this.challengerScore,
+    this.challengedScore,
+    this.wordCount = 0,
+    this.expiresAt,
+    required this.createdAt,
+  });
 
   factory _$ChallengeImpl.fromJson(Map<String, dynamic> json) =>
       _$$ChallengeImplFromJson(json);
@@ -375,20 +386,21 @@ class _$ChallengeImpl implements _Challenge {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      listId,
-      listName,
-      challengerId,
-      challengedId,
-      challenger,
-      challenged,
-      status,
-      challengerScore,
-      challengedScore,
-      wordCount,
-      expiresAt,
-      createdAt);
+    runtimeType,
+    id,
+    listId,
+    listName,
+    challengerId,
+    challengedId,
+    challenger,
+    challenged,
+    status,
+    challengerScore,
+    challengedScore,
+    wordCount,
+    expiresAt,
+    createdAt,
+  );
 
   /// Create a copy of Challenge
   /// with the given fields replaced by the non-null parameter values.
@@ -400,27 +412,26 @@ class _$ChallengeImpl implements _Challenge {
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$ChallengeImplToJson(
-      this,
-    );
+    return _$$ChallengeImplToJson(this);
   }
 }
 
 abstract class _Challenge implements Challenge {
-  const factory _Challenge(
-      {required final String id,
-      required final String listId,
-      required final String listName,
-      required final String challengerId,
-      required final String challengedId,
-      required final AppUserSummaryC challenger,
-      required final AppUserSummaryC challenged,
-      final ChallengeStatus status,
-      final int? challengerScore,
-      final int? challengedScore,
-      final int wordCount,
-      final DateTime? expiresAt,
-      required final DateTime createdAt}) = _$ChallengeImpl;
+  const factory _Challenge({
+    required final String id,
+    required final String listId,
+    required final String listName,
+    required final String challengerId,
+    required final String challengedId,
+    required final AppUserSummaryC challenger,
+    required final AppUserSummaryC challenged,
+    final ChallengeStatus status,
+    final int? challengerScore,
+    final int? challengedScore,
+    final int wordCount,
+    final DateTime? expiresAt,
+    required final DateTime createdAt,
+  }) = _$ChallengeImpl;
 
   factory _Challenge.fromJson(Map<String, dynamic> json) =
       _$ChallengeImpl.fromJson;
@@ -483,8 +494,9 @@ mixin _$AppUserSummaryC {
 /// @nodoc
 abstract class $AppUserSummaryCCopyWith<$Res> {
   factory $AppUserSummaryCCopyWith(
-          AppUserSummaryC value, $Res Function(AppUserSummaryC) then) =
-      _$AppUserSummaryCCopyWithImpl<$Res, AppUserSummaryC>;
+    AppUserSummaryC value,
+    $Res Function(AppUserSummaryC) then,
+  ) = _$AppUserSummaryCCopyWithImpl<$Res, AppUserSummaryC>;
   @useResult
   $Res call({String id, String username, String? avatarUrl});
 }
@@ -508,29 +520,33 @@ class _$AppUserSummaryCCopyWithImpl<$Res, $Val extends AppUserSummaryC>
     Object? username = null,
     Object? avatarUrl = freezed,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      username: null == username
-          ? _value.username
-          : username // ignore: cast_nullable_to_non_nullable
-              as String,
-      avatarUrl: freezed == avatarUrl
-          ? _value.avatarUrl
-          : avatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            username: null == username
+                ? _value.username
+                : username // ignore: cast_nullable_to_non_nullable
+                      as String,
+            avatarUrl: freezed == avatarUrl
+                ? _value.avatarUrl
+                : avatarUrl // ignore: cast_nullable_to_non_nullable
+                      as String?,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$AppUserSummaryCImplCopyWith<$Res>
     implements $AppUserSummaryCCopyWith<$Res> {
-  factory _$$AppUserSummaryCImplCopyWith(_$AppUserSummaryCImpl value,
-          $Res Function(_$AppUserSummaryCImpl) then) =
-      __$$AppUserSummaryCImplCopyWithImpl<$Res>;
+  factory _$$AppUserSummaryCImplCopyWith(
+    _$AppUserSummaryCImpl value,
+    $Res Function(_$AppUserSummaryCImpl) then,
+  ) = __$$AppUserSummaryCImplCopyWithImpl<$Res>;
   @override
   @useResult
   $Res call({String id, String username, String? avatarUrl});
@@ -541,8 +557,9 @@ class __$$AppUserSummaryCImplCopyWithImpl<$Res>
     extends _$AppUserSummaryCCopyWithImpl<$Res, _$AppUserSummaryCImpl>
     implements _$$AppUserSummaryCImplCopyWith<$Res> {
   __$$AppUserSummaryCImplCopyWithImpl(
-      _$AppUserSummaryCImpl _value, $Res Function(_$AppUserSummaryCImpl) _then)
-      : super(_value, _then);
+    _$AppUserSummaryCImpl _value,
+    $Res Function(_$AppUserSummaryCImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of AppUserSummaryC
   /// with the given fields replaced by the non-null parameter values.
@@ -553,28 +570,33 @@ class __$$AppUserSummaryCImplCopyWithImpl<$Res>
     Object? username = null,
     Object? avatarUrl = freezed,
   }) {
-    return _then(_$AppUserSummaryCImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      username: null == username
-          ? _value.username
-          : username // ignore: cast_nullable_to_non_nullable
-              as String,
-      avatarUrl: freezed == avatarUrl
-          ? _value.avatarUrl
-          : avatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-    ));
+    return _then(
+      _$AppUserSummaryCImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        username: null == username
+            ? _value.username
+            : username // ignore: cast_nullable_to_non_nullable
+                  as String,
+        avatarUrl: freezed == avatarUrl
+            ? _value.avatarUrl
+            : avatarUrl // ignore: cast_nullable_to_non_nullable
+                  as String?,
+      ),
+    );
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$AppUserSummaryCImpl implements _AppUserSummaryC {
-  const _$AppUserSummaryCImpl(
-      {required this.id, required this.username, this.avatarUrl});
+  const _$AppUserSummaryCImpl({
+    required this.id,
+    required this.username,
+    this.avatarUrl,
+  });
 
   factory _$AppUserSummaryCImpl.fromJson(Map<String, dynamic> json) =>
       _$$AppUserSummaryCImplFromJson(json);
@@ -614,21 +636,22 @@ class _$AppUserSummaryCImpl implements _AppUserSummaryC {
   @pragma('vm:prefer-inline')
   _$$AppUserSummaryCImplCopyWith<_$AppUserSummaryCImpl> get copyWith =>
       __$$AppUserSummaryCImplCopyWithImpl<_$AppUserSummaryCImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$AppUserSummaryCImplToJson(
-      this,
-    );
+    return _$$AppUserSummaryCImplToJson(this);
   }
 }
 
 abstract class _AppUserSummaryC implements AppUserSummaryC {
-  const factory _AppUserSummaryC(
-      {required final String id,
-      required final String username,
-      final String? avatarUrl}) = _$AppUserSummaryCImpl;
+  const factory _AppUserSummaryC({
+    required final String id,
+    required final String username,
+    final String? avatarUrl,
+  }) = _$AppUserSummaryCImpl;
 
   factory _AppUserSummaryC.fromJson(Map<String, dynamic> json) =
       _$AppUserSummaryCImpl.fromJson;

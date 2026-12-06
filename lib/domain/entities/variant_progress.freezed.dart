@@ -12,7 +12,8 @@ part of 'variant_progress.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 VariantProgress _$VariantProgressFromJson(Map<String, dynamic> json) {
   return _VariantProgress.fromJson(json);
@@ -53,29 +54,31 @@ mixin _$VariantProgress {
 /// @nodoc
 abstract class $VariantProgressCopyWith<$Res> {
   factory $VariantProgressCopyWith(
-          VariantProgress value, $Res Function(VariantProgress) then) =
-      _$VariantProgressCopyWithImpl<$Res, VariantProgress>;
+    VariantProgress value,
+    $Res Function(VariantProgress) then,
+  ) = _$VariantProgressCopyWithImpl<$Res, VariantProgress>;
   @useResult
-  $Res call(
-      {String id,
-      String userId,
-      String variantId,
-      QuizDirection direction,
-      double stability,
-      double difficulty,
-      int elapsedDays,
-      int scheduledDays,
-      int reps,
-      int lapses,
-      CardState state,
-      DateTime? lastReview,
-      DateTime? nextReview,
-      int timesShown,
-      int timesCorrect,
-      double masteryLevel,
-      bool isSynced,
-      DateTime createdAt,
-      DateTime updatedAt});
+  $Res call({
+    String id,
+    String userId,
+    String variantId,
+    QuizDirection direction,
+    double stability,
+    double difficulty,
+    int elapsedDays,
+    int scheduledDays,
+    int reps,
+    int lapses,
+    CardState state,
+    DateTime? lastReview,
+    DateTime? nextReview,
+    int timesShown,
+    int timesCorrect,
+    double masteryLevel,
+    bool isSynced,
+    DateTime createdAt,
+    DateTime updatedAt,
+  });
 }
 
 /// @nodoc
@@ -113,115 +116,120 @@ class _$VariantProgressCopyWithImpl<$Res, $Val extends VariantProgress>
     Object? createdAt = null,
     Object? updatedAt = null,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      userId: null == userId
-          ? _value.userId
-          : userId // ignore: cast_nullable_to_non_nullable
-              as String,
-      variantId: null == variantId
-          ? _value.variantId
-          : variantId // ignore: cast_nullable_to_non_nullable
-              as String,
-      direction: null == direction
-          ? _value.direction
-          : direction // ignore: cast_nullable_to_non_nullable
-              as QuizDirection,
-      stability: null == stability
-          ? _value.stability
-          : stability // ignore: cast_nullable_to_non_nullable
-              as double,
-      difficulty: null == difficulty
-          ? _value.difficulty
-          : difficulty // ignore: cast_nullable_to_non_nullable
-              as double,
-      elapsedDays: null == elapsedDays
-          ? _value.elapsedDays
-          : elapsedDays // ignore: cast_nullable_to_non_nullable
-              as int,
-      scheduledDays: null == scheduledDays
-          ? _value.scheduledDays
-          : scheduledDays // ignore: cast_nullable_to_non_nullable
-              as int,
-      reps: null == reps
-          ? _value.reps
-          : reps // ignore: cast_nullable_to_non_nullable
-              as int,
-      lapses: null == lapses
-          ? _value.lapses
-          : lapses // ignore: cast_nullable_to_non_nullable
-              as int,
-      state: null == state
-          ? _value.state
-          : state // ignore: cast_nullable_to_non_nullable
-              as CardState,
-      lastReview: freezed == lastReview
-          ? _value.lastReview
-          : lastReview // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      nextReview: freezed == nextReview
-          ? _value.nextReview
-          : nextReview // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      timesShown: null == timesShown
-          ? _value.timesShown
-          : timesShown // ignore: cast_nullable_to_non_nullable
-              as int,
-      timesCorrect: null == timesCorrect
-          ? _value.timesCorrect
-          : timesCorrect // ignore: cast_nullable_to_non_nullable
-              as int,
-      masteryLevel: null == masteryLevel
-          ? _value.masteryLevel
-          : masteryLevel // ignore: cast_nullable_to_non_nullable
-              as double,
-      isSynced: null == isSynced
-          ? _value.isSynced
-          : isSynced // ignore: cast_nullable_to_non_nullable
-              as bool,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      updatedAt: null == updatedAt
-          ? _value.updatedAt
-          : updatedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            userId: null == userId
+                ? _value.userId
+                : userId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            variantId: null == variantId
+                ? _value.variantId
+                : variantId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            direction: null == direction
+                ? _value.direction
+                : direction // ignore: cast_nullable_to_non_nullable
+                      as QuizDirection,
+            stability: null == stability
+                ? _value.stability
+                : stability // ignore: cast_nullable_to_non_nullable
+                      as double,
+            difficulty: null == difficulty
+                ? _value.difficulty
+                : difficulty // ignore: cast_nullable_to_non_nullable
+                      as double,
+            elapsedDays: null == elapsedDays
+                ? _value.elapsedDays
+                : elapsedDays // ignore: cast_nullable_to_non_nullable
+                      as int,
+            scheduledDays: null == scheduledDays
+                ? _value.scheduledDays
+                : scheduledDays // ignore: cast_nullable_to_non_nullable
+                      as int,
+            reps: null == reps
+                ? _value.reps
+                : reps // ignore: cast_nullable_to_non_nullable
+                      as int,
+            lapses: null == lapses
+                ? _value.lapses
+                : lapses // ignore: cast_nullable_to_non_nullable
+                      as int,
+            state: null == state
+                ? _value.state
+                : state // ignore: cast_nullable_to_non_nullable
+                      as CardState,
+            lastReview: freezed == lastReview
+                ? _value.lastReview
+                : lastReview // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            nextReview: freezed == nextReview
+                ? _value.nextReview
+                : nextReview // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            timesShown: null == timesShown
+                ? _value.timesShown
+                : timesShown // ignore: cast_nullable_to_non_nullable
+                      as int,
+            timesCorrect: null == timesCorrect
+                ? _value.timesCorrect
+                : timesCorrect // ignore: cast_nullable_to_non_nullable
+                      as int,
+            masteryLevel: null == masteryLevel
+                ? _value.masteryLevel
+                : masteryLevel // ignore: cast_nullable_to_non_nullable
+                      as double,
+            isSynced: null == isSynced
+                ? _value.isSynced
+                : isSynced // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+            updatedAt: null == updatedAt
+                ? _value.updatedAt
+                : updatedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$VariantProgressImplCopyWith<$Res>
     implements $VariantProgressCopyWith<$Res> {
-  factory _$$VariantProgressImplCopyWith(_$VariantProgressImpl value,
-          $Res Function(_$VariantProgressImpl) then) =
-      __$$VariantProgressImplCopyWithImpl<$Res>;
+  factory _$$VariantProgressImplCopyWith(
+    _$VariantProgressImpl value,
+    $Res Function(_$VariantProgressImpl) then,
+  ) = __$$VariantProgressImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String userId,
-      String variantId,
-      QuizDirection direction,
-      double stability,
-      double difficulty,
-      int elapsedDays,
-      int scheduledDays,
-      int reps,
-      int lapses,
-      CardState state,
-      DateTime? lastReview,
-      DateTime? nextReview,
-      int timesShown,
-      int timesCorrect,
-      double masteryLevel,
-      bool isSynced,
-      DateTime createdAt,
-      DateTime updatedAt});
+  $Res call({
+    String id,
+    String userId,
+    String variantId,
+    QuizDirection direction,
+    double stability,
+    double difficulty,
+    int elapsedDays,
+    int scheduledDays,
+    int reps,
+    int lapses,
+    CardState state,
+    DateTime? lastReview,
+    DateTime? nextReview,
+    int timesShown,
+    int timesCorrect,
+    double masteryLevel,
+    bool isSynced,
+    DateTime createdAt,
+    DateTime updatedAt,
+  });
 }
 
 /// @nodoc
@@ -229,8 +237,9 @@ class __$$VariantProgressImplCopyWithImpl<$Res>
     extends _$VariantProgressCopyWithImpl<$Res, _$VariantProgressImpl>
     implements _$$VariantProgressImplCopyWith<$Res> {
   __$$VariantProgressImplCopyWithImpl(
-      _$VariantProgressImpl _value, $Res Function(_$VariantProgressImpl) _then)
-      : super(_value, _then);
+    _$VariantProgressImpl _value,
+    $Res Function(_$VariantProgressImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of VariantProgress
   /// with the given fields replaced by the non-null parameter values.
@@ -257,110 +266,113 @@ class __$$VariantProgressImplCopyWithImpl<$Res>
     Object? createdAt = null,
     Object? updatedAt = null,
   }) {
-    return _then(_$VariantProgressImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      userId: null == userId
-          ? _value.userId
-          : userId // ignore: cast_nullable_to_non_nullable
-              as String,
-      variantId: null == variantId
-          ? _value.variantId
-          : variantId // ignore: cast_nullable_to_non_nullable
-              as String,
-      direction: null == direction
-          ? _value.direction
-          : direction // ignore: cast_nullable_to_non_nullable
-              as QuizDirection,
-      stability: null == stability
-          ? _value.stability
-          : stability // ignore: cast_nullable_to_non_nullable
-              as double,
-      difficulty: null == difficulty
-          ? _value.difficulty
-          : difficulty // ignore: cast_nullable_to_non_nullable
-              as double,
-      elapsedDays: null == elapsedDays
-          ? _value.elapsedDays
-          : elapsedDays // ignore: cast_nullable_to_non_nullable
-              as int,
-      scheduledDays: null == scheduledDays
-          ? _value.scheduledDays
-          : scheduledDays // ignore: cast_nullable_to_non_nullable
-              as int,
-      reps: null == reps
-          ? _value.reps
-          : reps // ignore: cast_nullable_to_non_nullable
-              as int,
-      lapses: null == lapses
-          ? _value.lapses
-          : lapses // ignore: cast_nullable_to_non_nullable
-              as int,
-      state: null == state
-          ? _value.state
-          : state // ignore: cast_nullable_to_non_nullable
-              as CardState,
-      lastReview: freezed == lastReview
-          ? _value.lastReview
-          : lastReview // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      nextReview: freezed == nextReview
-          ? _value.nextReview
-          : nextReview // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      timesShown: null == timesShown
-          ? _value.timesShown
-          : timesShown // ignore: cast_nullable_to_non_nullable
-              as int,
-      timesCorrect: null == timesCorrect
-          ? _value.timesCorrect
-          : timesCorrect // ignore: cast_nullable_to_non_nullable
-              as int,
-      masteryLevel: null == masteryLevel
-          ? _value.masteryLevel
-          : masteryLevel // ignore: cast_nullable_to_non_nullable
-              as double,
-      isSynced: null == isSynced
-          ? _value.isSynced
-          : isSynced // ignore: cast_nullable_to_non_nullable
-              as bool,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      updatedAt: null == updatedAt
-          ? _value.updatedAt
-          : updatedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$VariantProgressImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        userId: null == userId
+            ? _value.userId
+            : userId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        variantId: null == variantId
+            ? _value.variantId
+            : variantId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        direction: null == direction
+            ? _value.direction
+            : direction // ignore: cast_nullable_to_non_nullable
+                  as QuizDirection,
+        stability: null == stability
+            ? _value.stability
+            : stability // ignore: cast_nullable_to_non_nullable
+                  as double,
+        difficulty: null == difficulty
+            ? _value.difficulty
+            : difficulty // ignore: cast_nullable_to_non_nullable
+                  as double,
+        elapsedDays: null == elapsedDays
+            ? _value.elapsedDays
+            : elapsedDays // ignore: cast_nullable_to_non_nullable
+                  as int,
+        scheduledDays: null == scheduledDays
+            ? _value.scheduledDays
+            : scheduledDays // ignore: cast_nullable_to_non_nullable
+                  as int,
+        reps: null == reps
+            ? _value.reps
+            : reps // ignore: cast_nullable_to_non_nullable
+                  as int,
+        lapses: null == lapses
+            ? _value.lapses
+            : lapses // ignore: cast_nullable_to_non_nullable
+                  as int,
+        state: null == state
+            ? _value.state
+            : state // ignore: cast_nullable_to_non_nullable
+                  as CardState,
+        lastReview: freezed == lastReview
+            ? _value.lastReview
+            : lastReview // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        nextReview: freezed == nextReview
+            ? _value.nextReview
+            : nextReview // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        timesShown: null == timesShown
+            ? _value.timesShown
+            : timesShown // ignore: cast_nullable_to_non_nullable
+                  as int,
+        timesCorrect: null == timesCorrect
+            ? _value.timesCorrect
+            : timesCorrect // ignore: cast_nullable_to_non_nullable
+                  as int,
+        masteryLevel: null == masteryLevel
+            ? _value.masteryLevel
+            : masteryLevel // ignore: cast_nullable_to_non_nullable
+                  as double,
+        isSynced: null == isSynced
+            ? _value.isSynced
+            : isSynced // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+        updatedAt: null == updatedAt
+            ? _value.updatedAt
+            : updatedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$VariantProgressImpl implements _VariantProgress {
-  const _$VariantProgressImpl(
-      {required this.id,
-      required this.userId,
-      required this.variantId,
-      required this.direction,
-      this.stability = 0.0,
-      this.difficulty = 5.0,
-      this.elapsedDays = 0,
-      this.scheduledDays = 0,
-      this.reps = 0,
-      this.lapses = 0,
-      this.state = CardState.newCard,
-      this.lastReview,
-      this.nextReview,
-      this.timesShown = 0,
-      this.timesCorrect = 0,
-      this.masteryLevel = 0.0,
-      this.isSynced = false,
-      required this.createdAt,
-      required this.updatedAt});
+  const _$VariantProgressImpl({
+    required this.id,
+    required this.userId,
+    required this.variantId,
+    required this.direction,
+    this.stability = 0.0,
+    this.difficulty = 5.0,
+    this.elapsedDays = 0,
+    this.scheduledDays = 0,
+    this.reps = 0,
+    this.lapses = 0,
+    this.state = CardState.newCard,
+    this.lastReview,
+    this.nextReview,
+    this.timesShown = 0,
+    this.timesCorrect = 0,
+    this.masteryLevel = 0.0,
+    this.isSynced = false,
+    required this.createdAt,
+    required this.updatedAt,
+  });
 
   factory _$VariantProgressImpl.fromJson(Map<String, dynamic> json) =>
       _$$VariantProgressImplFromJson(json);
@@ -463,27 +475,27 @@ class _$VariantProgressImpl implements _VariantProgress {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hashAll([
-        runtimeType,
-        id,
-        userId,
-        variantId,
-        direction,
-        stability,
-        difficulty,
-        elapsedDays,
-        scheduledDays,
-        reps,
-        lapses,
-        state,
-        lastReview,
-        nextReview,
-        timesShown,
-        timesCorrect,
-        masteryLevel,
-        isSynced,
-        createdAt,
-        updatedAt
-      ]);
+    runtimeType,
+    id,
+    userId,
+    variantId,
+    direction,
+    stability,
+    difficulty,
+    elapsedDays,
+    scheduledDays,
+    reps,
+    lapses,
+    state,
+    lastReview,
+    nextReview,
+    timesShown,
+    timesCorrect,
+    masteryLevel,
+    isSynced,
+    createdAt,
+    updatedAt,
+  ]);
 
   /// Create a copy of VariantProgress
   /// with the given fields replaced by the non-null parameter values.
@@ -492,37 +504,38 @@ class _$VariantProgressImpl implements _VariantProgress {
   @pragma('vm:prefer-inline')
   _$$VariantProgressImplCopyWith<_$VariantProgressImpl> get copyWith =>
       __$$VariantProgressImplCopyWithImpl<_$VariantProgressImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$VariantProgressImplToJson(
-      this,
-    );
+    return _$$VariantProgressImplToJson(this);
   }
 }
 
 abstract class _VariantProgress implements VariantProgress {
-  const factory _VariantProgress(
-      {required final String id,
-      required final String userId,
-      required final String variantId,
-      required final QuizDirection direction,
-      final double stability,
-      final double difficulty,
-      final int elapsedDays,
-      final int scheduledDays,
-      final int reps,
-      final int lapses,
-      final CardState state,
-      final DateTime? lastReview,
-      final DateTime? nextReview,
-      final int timesShown,
-      final int timesCorrect,
-      final double masteryLevel,
-      final bool isSynced,
-      required final DateTime createdAt,
-      required final DateTime updatedAt}) = _$VariantProgressImpl;
+  const factory _VariantProgress({
+    required final String id,
+    required final String userId,
+    required final String variantId,
+    required final QuizDirection direction,
+    final double stability,
+    final double difficulty,
+    final int elapsedDays,
+    final int scheduledDays,
+    final int reps,
+    final int lapses,
+    final CardState state,
+    final DateTime? lastReview,
+    final DateTime? nextReview,
+    final int timesShown,
+    final int timesCorrect,
+    final double masteryLevel,
+    final bool isSynced,
+    required final DateTime createdAt,
+    required final DateTime updatedAt,
+  }) = _$VariantProgressImpl;
 
   factory _VariantProgress.fromJson(Map<String, dynamic> json) =
       _$VariantProgressImpl.fromJson;

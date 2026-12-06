@@ -23,10 +23,7 @@ void main() {
     });
 
     test('isSuccess and isFailure are always complementary', () {
-      final results = <Result<int>>[
-        const Success(1),
-        const Failure(exception),
-      ];
+      final results = <Result<int>>[const Success(1), const Failure(exception)];
       for (final r in results) {
         expect(r.isSuccess, equals(!r.isFailure));
       }
@@ -60,44 +57,39 @@ void main() {
 
   group('fold', () {
     test('Success calls onSuccess with the value', () {
-      final result = const Success(10).fold(
-        onSuccess: (v) => 'got $v',
-        onFailure: (_) => 'fail',
-      );
+      final result = const Success(
+        10,
+      ).fold(onSuccess: (v) => 'got $v', onFailure: (_) => 'fail');
       expect(result, 'got 10');
     });
 
     test('Failure calls onFailure with the exception', () {
-      final result = const Failure<int>(exception).fold(
-        onSuccess: (_) => 'ok',
-        onFailure: (e) => 'error: ${e.message}',
-      );
+      final result = const Failure<int>(
+        exception,
+      ).fold(onSuccess: (_) => 'ok', onFailure: (e) => 'error: ${e.message}');
       expect(result, 'error: bad input');
     });
 
     test('Success never calls onFailure', () {
       var failureCalled = false;
-      const Success(1).fold(
-        onSuccess: (_) {},
-        onFailure: (_) => failureCalled = true,
-      );
+      const Success(
+        1,
+      ).fold(onSuccess: (_) {}, onFailure: (_) => failureCalled = true);
       expect(failureCalled, isFalse);
     });
 
     test('Failure never calls onSuccess', () {
       var successCalled = false;
-      const Failure<int>(exception).fold(
-        onSuccess: (_) => successCalled = true,
-        onFailure: (_) {},
-      );
+      const Failure<int>(
+        exception,
+      ).fold(onSuccess: (_) => successCalled = true, onFailure: (_) {});
       expect(successCalled, isFalse);
     });
 
     test('return value is threaded correctly from the callback', () {
-      final value = const Success(5).fold(
-        onSuccess: (v) => v * 2,
-        onFailure: (_) => -1,
-      );
+      final value = const Success(
+        5,
+      ).fold(onSuccess: (v) => v * 2, onFailure: (_) => -1);
       expect(value, 10);
     });
   });

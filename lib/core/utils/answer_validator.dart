@@ -91,8 +91,10 @@ abstract final class AnswerValidator {
     acceptedAnswers = <String>{
       ...acceptedAnswers,
       for (final a in acceptedAnswers) stripAnnotations(a),
+      // Annotations go first: a "/" inside one (« I agree (contrast: I
+      // disagree / I do not agree) ») is not a variant separator.
       for (final a in acceptedAnswers)
-        ...a.split('/').map((p) => stripAnnotations(p)),
+        ...stripAnnotations(a).split('/').map((p) => p.trim()),
     }.where((a) => a.trim().isNotEmpty).toList();
     sttLog(
       '[VAL] validate: transcript="$userAnswer"  accepted=$acceptedAnswers  isDrivingMode=$isDrivingMode',
@@ -124,7 +126,7 @@ abstract final class AnswerValidator {
       langCode: langCode,
     );
     if (acceptedAnswers.isEmpty) {
-      sttLog('[VAL] → negation not in any accepted answer → incorrect');
+      sttLog('[VAL] → no accepted variant has as many negations → incorrect');
       return const ValidationResult(
         isCorrect: false,
         score: 0,
@@ -257,11 +259,11 @@ abstract final class AnswerValidator {
   /// as separators, and a separator of the answer may be left out
   /// ("안녕히가세요", "peut etre", "aujourdhui") but never added
   /// ("잘 못했어요" is not "잘못했어요"). A noun may take a leading article
-  /// ("le chat", "l'eau", "leau", "the cat") and an English verb may drop or
-  /// add its infinitive marker ("buy", "to watch"), as may a "to be …"
-  /// phrase of any category. [category] is the concept's category ('nom',
-  /// 'verbe'…); null (a learner's own word) allows articles but not the
-  /// infinitive marker, except before "be". No similarity, phonetics, word
+  /// ("le chat", "l'eau", "leau", "the cat"), and an English verb may add an
+  /// infinitive marker the accepted form lacks ("to watch" for "watch"), never
+  /// drop one ("buy" is not "to buy"). [category] is the
+  /// concept's category ('nom', 'verbe'…); null (a learner's own word) allows
+  /// articles but not the infinitive marker. No similarity, phonetics, word
   /// splitting or particle stripping: those accepted "pas beau" for "beau",
   /// "impossible" for "possible" and "사과나무" for "사과". Speech keeps its
   /// own tolerances.
@@ -333,16 +335,15 @@ abstract final class AnswerValidator {
   static bool _takesArticle(String? category) =>
       category == null || category == 'nom' || category == 'lieu';
 
-  /// English verbs drop their "to"; so do "to be …" phrases filed under
-  /// another category ("to be hungry" is an adjective in the registry).
-  static bool _dropsTo(String? langCode, String? category, String typed) =>
-      langCode == 'en' &&
-      typed.startsWith('to ') &&
-      (category == 'verbe' || typed.startsWith('to be '));
+  /// A typed "to" before an English verb is optional only when the accepted
+  /// form lacks it ("to watch" for "to see / watch"); the "to" of an answer is
+  /// never optional ("buy" is not "to buy": Thomas, 6 December 2026).
+  static bool _addsTo(String? langCode, String? category, String typed) =>
+      langCode == 'en' && category == 'verbe' && typed.startsWith('to ');
 
   /// The normalised forms a typed answer is compared in: as typed, without a
-  /// leading article (nouns), and without "to" (English verbs and "to be …"
-  /// phrases).
+  /// leading article (nouns), and without a typed "to" (English verbs whose
+  /// accepted form lacks it).
   static Set<String> typedInputs(
     String text,
     String? langCode,
@@ -354,7 +355,7 @@ abstract final class AnswerValidator {
       if (_takesArticle(category))
         for (final bare in _withoutArticle(text, langCode, glued: true))
           typedText(bare),
-      if (_dropsTo(langCode, category, typed)) typed.substring(3),
+      if (_addsTo(langCode, category, typed)) typed.substring(3),
     }..remove('');
   }
 
@@ -362,8 +363,8 @@ abstract final class AnswerValidator {
   /// string, its annotation-free form ("café (boisson)" → "café"), each side
   /// of a slash ("riz / repas"), both readings of an attached optional ending
   /// ("enchanté(e)" → "enchanté", "enchantée"), each without a leading
-  /// article for nouns ("l'eau" → "eau"), and for English verbs and "to be …"
-  /// phrases without "to" ("to buy" → "buy", "to be hungry" → "be hungry").
+  /// article for nouns ("l'eau" → "eau"). The "to" of an English verb stays:
+  /// "to buy" is never "buy".
   static Set<String> typedForms(
     String answer,
     String? langCode, [
@@ -385,9 +386,6 @@ abstract final class AnswerValidator {
         forms.add(typed);
         if (_takesArticle(category)) {
           forms.addAll(_withoutArticle(f, langCode).map(typedText));
-        }
-        if (_dropsTo(langCode, category, typed)) {
-          forms.add(typed.substring(3));
         }
       }
     }
@@ -587,9 +585,16 @@ abstract final class AnswerValidator {
     },
   };
 
-  /// Words that say "no" on their own: they negate only when nothing else
-  /// does (« non pas du tout » holds one negation, « no grazie » one too).
-  static const _interjections = {'non', 'no', 'nein', '아니요', '아뇨'};
+  /// Words that say "no" on their own, per language: they negate only when
+  /// nothing else does (« non pas du tout » holds one negation, « no
+  /// grazie » one too). English and Spanish « no » is never one of them: it
+  /// negates the noun or the verb (« I have no tea », « no nada »).
+  static const _interjections = <String, Set<String>>{
+    'fr': {'non'},
+    'it': {'no'},
+    'de': {'nein'},
+    'ko': {'아니요', '아뇨'},
+  };
 
   /// French words that negate only after « ne » (« ne … plus », « ne …
   /// personne »), never alone (« plus grand », « une personne »).
@@ -601,7 +606,8 @@ abstract final class AnswerValidator {
   static List<String> _negationWords(String text, String? langCode) {
     var t = text.toLowerCase().removeAccents().replaceAll('’', "'");
     if (langCode == 'fr' || langCode == null) {
-      t = t.replaceAll(RegExp(r"\bn'"), 'ne ');
+      // « n'importe » is not a negation (« n'importe quel chat »).
+      t = t.replaceAll(RegExp(r"\bn'(?!importe)"), 'ne ');
     }
     return t
         .split(RegExp(r"[^\p{L}\p{N}']+", unicode: true))
@@ -640,34 +646,43 @@ abstract final class AnswerValidator {
     // « ne » pairs with the word that follows it; it counts alone only when
     // the speaker dropped that word.
     final strong = hits
-        .where((w) => w != 'ne' && !_interjections.contains(w))
+        .where(
+          (w) =>
+              w != 'ne' &&
+              !langs.any((l) => _interjections[l]?.contains(w) ?? false),
+        )
         .length;
     return strong > 0 ? strong : 1;
   }
 
-  /// Korean dictation glues 안/못 to the verb: « 안좋아요 » for 좋아요 adds a
-  /// negation that [answer] does not have. Only a glued prefix on the very
-  /// word the answer starts with counts, so « 안녕하세요 » stays a greeting.
+  /// Korean dictation glues 안/못 to the verb: « 안좋아요 » for 좋아요, or
+  /// « 학교에 안가요 » for 학교에 가요, adds a negation that [answer] does not
+  /// have. Only a prefix glued to a word of the answer counts, so « 안녕하세요 »
+  /// stays a greeting.
   static bool _gluesKoreanNegation(String transcript, String answer) {
-    final head = _negationWords(answer, 'ko').firstOrNull;
-    if (head == null || head.startsWith('안') || head.startsWith('못')) {
-      return false;
-    }
+    final answerWords = _negationWords(answer, 'ko').toSet();
     return _negationWords(transcript, 'ko').any(
       (w) =>
           (w.startsWith('안') || w.startsWith('못')) &&
           w.length > 1 &&
-          w.substring(1).startsWith(head),
+          !answerWords.contains(w) &&
+          answerWords.any(
+            (aw) =>
+                !aw.startsWith('안') &&
+                !aw.startsWith('못') &&
+                w.substring(1).startsWith(aw),
+          ),
     );
   }
 
-  /// The accepted answers a transcript may still match once its negations
-  /// are counted. Each declared variant is judged on its own, without its
-  /// annotation: a negative transcript only matches a variant with as many
-  /// negations (« pas mauvais » is not « mauvais » because « pas bon » is
-  /// accepted; « I didn't not understand » is not « I didn't understand »),
-  /// and the composite form (« unacceptable / not OK », « two (and not
-  /// three) ») is dropped, its parts being in the list already.
+  /// The accepted answers a transcript may still match once negations are
+  /// counted, in both directions. Each declared variant is judged on its own,
+  /// without its annotation; the composite forms (« unacceptable / not OK »,
+  /// « two (and not three) ») are dropped, their parts being in the list. A
+  /// variant matches only with as many negations as the transcript: « pas
+  /// mauvais » is not « mauvais » although « pas bon » is accepted, « I
+  /// didn't not understand » is not « I didn't understand », and « lecker »
+  /// is not « nicht lecker ».
   static List<String> _matchableAnswers(
     String userAnswer,
     List<String> acceptedAnswers, {
@@ -677,11 +692,10 @@ abstract final class AnswerValidator {
     final spoken = _negationCount(userAnswer, langCode);
     return [
       for (final a in acceptedAnswers)
-        if (spoken == 0
-            ? !(korean && _gluesKoreanNegation(userAnswer, a))
-            : !a.contains('/') &&
-                  stripAnnotations(a) == a &&
-                  _negationCount(a, langCode) == spoken)
+        if (!a.contains('/') &&
+            stripAnnotations(a) == a &&
+            spoken + (korean && _gluesKoreanNegation(userAnswer, a) ? 1 : 0) ==
+                _negationCount(a, langCode))
           a,
     ];
   }

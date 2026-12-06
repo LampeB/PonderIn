@@ -47,9 +47,12 @@ void main() {
       expect(HangulDecomposer.containsHangul('안녕'), isTrue);
     });
 
-    test('returns true for mixed string with at least one Hangul character', () {
-      expect(HangulDecomposer.containsHangul('hello안'), isTrue);
-    });
+    test(
+      'returns true for mixed string with at least one Hangul character',
+      () {
+        expect(HangulDecomposer.containsHangul('hello안'), isTrue);
+      },
+    );
 
     test('returns false for Latin-only input', () {
       expect(HangulDecomposer.containsHangul('hello'), isFalse);

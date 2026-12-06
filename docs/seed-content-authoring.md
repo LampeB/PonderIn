@@ -60,9 +60,10 @@ Each side of `riz / repas`, the text without its annotation (`café`) and an
 attached optional ending (`enchanté(e)`) are accepted forms of the word. The
 concept's registry `category` decides two more: a `nom` or `lieu` (or a
 learner's own word) may take a leading article (`le chat`, `l'eau`, `leau`,
-`the cat`, never `le faire`), and an English `verbe` may drop or add `to`
-(`buy`, `to watch` for `to see / watch`). A `to be …` phrase drops its `to`
-whatever its category (`be hungry` for `to be hungry`, filed as `adjectif`).
+`the cat`, never `le faire`). The `to` of an English answer is never
+optional (`buy` is not `to buy`, `be hungry` is not `to be hungry`; Thomas,
+6 December 2026); an English `verbe` may only add a `to` its accepted form
+lacks (`to watch` for `to see / watch`).
 There is no similarity, phonetics, word splitting or particle stripping when
 typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
 
