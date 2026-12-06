@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vocab_kr/core/constants/app_constants.dart';
+import 'package:vocab_kr/core/utils/answer_validator.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
@@ -130,6 +132,32 @@ void main() {
     );
     expect(container.read(audioSettingsProvider).speechRate, 1.1);
   });
+
+  // VOICE-09 and VOICE-10: the quiz reads this stored value back (see
+  // quiz_screen_test, "voice tolerance setting").
+  for (final (key, threshold) in [
+    ('settings.voice_tolerance_lenient', 0.55),
+    ('settings.voice_tolerance_strict', 0.85),
+  ]) {
+    testWidgets('choosing $key stores the voice threshold $threshold', (
+      tester,
+    ) async {
+      addTearDown(
+        () => AnswerValidator.drivingThreshold =
+            AppConstants.fuzzyThresholdDriving,
+      );
+      await pump(tester);
+      final label = key.tr();
+      await scrollToText(tester, label);
+
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getDouble('voice_strictness'), threshold);
+      expect(AnswerValidator.drivingThreshold, threshold);
+    });
+  }
 
   testWidgets('free plan shows the upgrade button and it routes to /paywall', (
     tester,

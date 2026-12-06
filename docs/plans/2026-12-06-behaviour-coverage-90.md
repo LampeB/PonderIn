@@ -1,0 +1,48 @@
+# Plan — 90 % des comportements couverts par un test
+
+**Validé par Thomas le 6 décembre 2026.** Il suit le
+[plan du 2 décembre](2026-12-02-tests-by-behaviour.md) : tous les comportements
+Élevés ont un test (plafond à zéro) ; il s'agit maintenant de couvrir 90 % de
+tout le [catalogue](../tests/behaviours.md). Seule mesure : le taux par
+comportement, pas les lignes.
+
+## Règle de calcul
+
+- **Couvert** : ✅ (vérifié) ou 🐞 (un test enregistre un défaut connu, avec son ticket).
+- **Pas couvert** : 🟡, ❌, et 📵 tant que la recette ou l'E2E sur appareil ne l'a pas prouvé.
+- **Hors calcul** : ⏳ (fonction pas encore livrée).
+- `tool/check-behaviours.ps1` affiche le taux et échoue si une ligne couverte
+  à la base ne l'est plus sans une nouvelle raison « rétrogradé : », ou si une
+  ligne non couverte sort du compte sans une nouvelle raison « reclassé : »
+  (règles détaillées dans l'en-tête de `docs/tests/behaviours.md`).
+- Un comportement se prouve à l'étage le plus bas. Un test plus haut ne sert
+  qu'à ce qu'on ne peut pas vérifier plus bas, se dit « revalidation » et ne
+  compte pas (règle de Thomas du 6 décembre).
+
+Point de départ : 152 / 285 = 53 %. 90 % = 257 comportements couverts.
+
+## Lots : 6 PR, une à la fois, par fonctionnalité
+
+| PR | Sections du catalogue | Manques visés | Palier prévu |
+|---|---|---|---|
+| 1 | Mains libres (13), Voix (12) | 21 | 61 % |
+| 2 | Écrire (11), Cartes (10) | 15 | 66 % |
+| 3 | Préparer une session (8), commun (9), révision espacée (14), série (15) | 21 | 73 % |
+| 4 | Listes (5), Mots (6), Import et export (7) | 17 | 79 % |
+| 5 | Accueil (4), Progrès (18), Réglages (20) | 25 | 88 % |
+| 6 | Grammaire (16), Rappels (19), Données (1, 2), Démarrage (3), Interface (21), Contenu (22) | 27 | 90 % atteint en cours de lot |
+
+Un test qui révèle un défaut fait passer la ligne en 🐞 avec son ticket V1 ;
+ces PR ne corrigent pas l'app. Un défaut probable sans ticket reste 🟡 ou ❌
+avec une note, et Thomas décide du ticket.
+
+## Avancement
+
+- **PR 1** : 16 comportements couverts, 168 / 285 = 58,9 %. Reste hors de
+  portée sur l'hôte HF-23 (vrai appel entrant). Une décision de Thomas
+  est attendue sur VOICE-01 (« Écoute en cours » n'existe qu'en mains libres).
+  Trois défauts probables, constatés à la lecture du code, attendent un
+  ticket : VOICE-05 (micro refusé affiché « Pas reconnu » en voix, « pas
+  entendu » en mains libres), VOICE-06 (sans moteur, « Pas reconnu » au
+  lieu d'« Aucun moteur »), HF-11 (réponse mal comprise notée fausse sans
+  message).

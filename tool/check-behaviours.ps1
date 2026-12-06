@@ -6,9 +6,11 @@ param(
   # end of lot B of docs/plans/2026-12-02-tests-by-behaviour.md.
   [int]$MaxHighUntested = 0,
   # On a pull request, the base commit: the ceiling may not rise above the
-  # base's, and a High-risk untested behaviour of the base may not leave the
-  # count except by gaining a proof (its status note must say "reclassé" and
-  # why, so the change is visible in review).
+  # base's, a High-risk untested behaviour of the base may not leave the
+  # count except by gaining a proof or a new "reclassé : <raison>", a row
+  # covered at base stays covered except with a new "rétrogradé : <raison>",
+  # and a row counted at base leaves the count only through ⏳ with a new
+  # "reclassé : <raison>" (row by row; see docs/tests/behaviours.md).
   [string]$BaseRef = '',
   # Catalogue path inside the base commit.
   [string]$BaseCatalogue = 'docs/tests/behaviours.md'
@@ -17,9 +19,10 @@ param(
 # Behaviour gate. Reads the V1 behaviour catalogue and checks that every
 # proof reference (`dir/file#fragment`, a path under test/ without the
 # _test.dart suffix and a literal piece of a test, testWidgets or group title)
-# resolves, that each status agrees with its proofs, and that High-risk
-# behaviours with no test do not grow. Prints a table by risk, also written to
-# the CI job summary.
+# resolves, that each status agrees with its proofs, that High-risk
+# behaviours with no test do not grow, and that the number of covered
+# behaviours never drops below the base's (row by row). Prints a table by risk and the
+# behaviour coverage, also written to the CI job summary.
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Catalogue)) {
@@ -36,6 +39,22 @@ $device = [char]::ConvertFromUtf32(0x1F4F5)
 $pending = [char]::ConvertFromUtf32(0x23F3)
 $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
+# "rétrogradé : <raison>" and "reclassé : <raison>" notes: a whole word, not
+# negated ("non", "pas"), any space (ordinary or non-breaking) before the
+# colon, and a non-empty reason after it. The reason must be NEW: the same
+# row's reason at base is stale and excuses nothing. This is a review aid, not
+# a lock; the reviewers read every such note.
+$noteGuard = '(?<!\w)(?<!(?:non|pas)[\s-]+)'
+# The reason of a "<word> :" note in a status cell, whitespace-normalised, or $null.
+function Get-NoteReason([string]$cell, [string]$word) {
+  if ($cell -match "${noteGuard}$word\s*:\s*([^)\s][^)]*)") { return ($Matches[1] -replace '\s+', ' ').Trim() }
+  return $null
+}
+# True when $nowCell gives a "<word> :" reason that $baseCell (same row at base) did not.
+function Test-NewNote([string]$nowCell, [string]$baseCell, [string]$word) {
+  $reason = Get-NoteReason $nowCell $word
+  return [bool]$reason -and $reason -ine (Get-NoteReason $baseCell $word)
+}
 $forbidsProof = @($untested, $pending)
 
 # Titles of the active test(), testWidgets() and group() calls of a Dart file.
@@ -205,8 +224,19 @@ foreach ($risk in 'E', 'M', 'F') {
   $table += "| $risk | $sum | $($row -join ' | ') |"
 }
 $highUntested = $counts['E'][$untested]
+# Behaviour coverage, the main test measure: a behaviour is covered when a
+# test proves it (verified) or pins its known defect; not-yet-delivered
+# behaviours are left out of the count.
+function Get-Coverage([string[]]$statusCells) {
+  $covered = @($statusCells | Where-Object { $_.StartsWith($verified) -or $_.StartsWith($defect) }).Count
+  $counted = @($statusCells | Where-Object { -not $_.StartsWith($pending) }).Count
+  return @{ Covered = $covered; Counted = $counted }
+}
+$coverage = Get-Coverage @($rows.Values | ForEach-Object { $_.Note })
+$rate = if ($coverage.Counted) { [math]::Round(100 * $coverage.Covered / $coverage.Counted, 1) } else { 0 }
 $summary = @("### Behaviours ($($seen.Count) in $Catalogue)", '') + $table + @(
   '',
+  "Behaviour coverage: $($coverage.Covered) / $($coverage.Counted) = $rate % (verified or known defect; not-yet-delivered left out).",
   "High-risk behaviours without a test: $highUntested (ceiling $MaxHighUntested)."
 )
 $summary | ForEach-Object { Write-Host $_ }
@@ -228,39 +258,59 @@ if ($BaseRef) {
   if ($LASTEXITCODE -ne 0 -and $hasBaseGate) {
     $errors.Add("the base has the gate but no $BaseCatalogue; a moved catalogue needs -BaseCatalogue")
   }
-  $baseIds = @{}
-  foreach ($line in $baseLines) {
-    if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|') { $baseIds[$Matches[1]] = $true }
-  }
-  $baseUntestedIds = @{}
+  # Base rows, parsed once: risk and status cell by ID.
+  $baseById = @{}
   foreach ($line in $baseLines) {
     $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
-    if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5 -and
-        $cells[2] -eq 'E' -and $cells[3].StartsWith($untested)) { $baseUntestedIds[$Matches[1]] = $true }
+    if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) {
+      $baseById[$Matches[1]] = @{ Risk = $cells[2]; Status = $cells[3] }
+    }
   }
   # A High-risk behaviour may become untested, and raise the ceiling by one,
-  # only when its note says why: "ajouté :" for a new row, "rétrogradé :" for
-  # a row whose cited proof turned out to prove nothing.
+  # only when its note says why: "ajouté :" for a new row, a new
+  # "rétrogradé :" for a row whose cited proof turned out to prove nothing.
   $added = @($rows.Keys | Where-Object {
-      -not $baseUntestedIds.ContainsKey($_) -and $rows[$_].Risk -eq 'E' -and
-      $rows[$_].Status -eq $untested -and (
-        ($rows[$_].Note -match 'ajouté' -and -not $baseIds.ContainsKey($_)) -or
-        ($rows[$_].Note -match 'rétrogradé' -and $baseIds.ContainsKey($_)))
+      $base = $baseById[$_]
+      -not ($base -and $base.Risk -eq 'E' -and $base.Status.StartsWith($untested)) -and
+      $rows[$_].Risk -eq 'E' -and $rows[$_].Status -eq $untested -and (
+        (-not $base -and [bool](Get-NoteReason $rows[$_].Note 'ajouté')) -or
+        ($base -and (Test-NewNote $rows[$_].Note $base.Status 'rétrogradé')))
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
-    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
+    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or with a new `"rétrogradé :`"; it may only go down")
   }
-  foreach ($line in $baseLines) {
-    $line = $line.TrimStart()
-    if ($line -notmatch '^\|\s*([A-Z]+-\d+)\s*\|') { continue }
-    $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
-    if ($cells.Count -ne 5 -or $cells[2] -ne 'E' -or -not $cells[3].StartsWith($untested)) { continue }
-    $id = $cells[0]
+  # Coverage may not go down, nor rise by shrinking the list. Row by row:
+  # - a behaviour covered at base (verified or known defect) stays in the
+  #   catalogue and stays covered, unless its note gives a new
+  #   "rétrogradé : <raison>" (its proof turned out to prove nothing);
+  # - a behaviour counted but not covered at base stays in the catalogue and
+  #   becomes not-yet-delivered only with a new "reclassé : <raison>";
+  # - a High-risk untested behaviour at base stays in the catalogue and leaves
+  #   High-risk untested only with a proof or a new "reclassé : <raison>".
+  # A gain elsewhere does not excuse a silent loss.
+  foreach ($id in $baseById.Keys) {
+    $was = $baseById[$id].Status
     $now = $rows[$id]
-    if (-not $now) {
-      $errors.Add("${id}: High-risk untested at base, removed from the catalogue")
-    } elseif (($now.Risk -ne 'E' -or $now.Status -in $device, $pending) -and $now.Note -notmatch 'reclassé') {
-      $errors.Add("${id}: High-risk untested at base, now $($now.Risk) $($now.Status) without a proof; write `"reclassé : <raison>`" in its status note")
+    if ($was.StartsWith($verified) -or $was.StartsWith($defect)) {
+      if (-not $now) {
+        $errors.Add("${id}: covered at base, removed from the catalogue (or no longer a valid row)")
+      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassé')) {
+        $errors.Add("${id}: covered at base, now $pending; leaving the count needs a new `"reclassé : <raison>`" in its status note")
+      } elseif (($now.Status -notin @($verified, $defect, $pending)) -and -not (Test-NewNote $now.Note $was 'rétrogradé')) {
+        $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"rétrogradé : <raison>`" in its status note (this row's reason at base does not count)")
+      }
+    } elseif ($baseById[$id].Risk -eq 'E' -and $was.StartsWith($untested)) {
+      if (-not $now) {
+        $errors.Add("${id}: High-risk untested at base, removed from the catalogue")
+      } elseif (($now.Risk -ne 'E' -or $now.Status -in @($device, $pending)) -and -not (Test-NewNote $now.Note $was 'reclassé')) {
+        $errors.Add("${id}: High-risk untested at base, now $($now.Risk) $($now.Status) without a proof; write a new `"reclassé : <raison>`" in its status note")
+      }
+    } elseif (-not $was.StartsWith($pending)) {
+      if (-not $now) {
+        $errors.Add("${id}: counted in the coverage at base, removed from the catalogue (or no longer a valid row); mark it $pending with a new `"reclassé : <raison>`" instead")
+      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassé')) {
+        $errors.Add("${id}: counted in the coverage at base, now $pending; write a new `"reclassé : <raison>`" in its status note")
+      }
     }
   }
 }

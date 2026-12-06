@@ -35,6 +35,13 @@ titre coupé sur deux lignes se lit d'un seul tenant ; une interpolation
 `$x` reste telle quelle, donc on cite un morceau sans elle). Un test peut prouver plusieurs
 comportements ; on ne renomme pas les tests.
 
+**Étage** (règle de Thomas du 6 décembre) : un comportement se prouve à
+l'étage le plus bas qui peut le prouver (Unit, puis Widget, Data, Flow). Un
+test à un étage plus haut ne s'écrit que pour ce qu'on ne peut pas vérifier
+plus bas ; il le dit clairement (« revalidation » dans son titre ou son
+commentaire) et ne compte pas dans la couverture : on ne le cite pas comme
+preuve d'un comportement déjà prouvé plus bas.
+
 ## Le contrôle en CI
 
 `tool/check-behaviours.ps1` lit ce fichier à chaque PR et à chaque push sur
@@ -45,14 +52,29 @@ comportements ; on ne renomme pas les tests.
 - une ligne de tableau ne commence pas par `|` en première colonne (indentée, citée avec `>`, ou sans barre initiale), n'a pas d'identifiant valide, a un identifiant en double ou un statut inconnu ;
 - le nombre de comportements **E** ❌ dépasse le plafond du script.
 
+Il calcule aussi la **couverture des comportements**, la mesure principale :
+un comportement est couvert s'il est ✅ ou 🐞 (un test le prouve, ou
+enregistre son défaut avec son ticket) ; les ⏳ sont retirés du calcul, les 🟡,
+❌ et 📵 ne sont pas couverts. Objectif : 90 %
+([plan du 6 décembre](../plans/2026-12-06-behaviour-coverage-90.md)).
+
 Sur une PR, il compare aussi à la base (et échoue si elle est introuvable) :
-le plafond ne peut pas monter, il doit égaler le nombre réel de E ❌, et un
-comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 ou ⏳
-sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
-visible dans la revue). Un nouveau comportement E découvert plus tard peut entrer
+une ligne couverte (✅ ou 🐞) dans la base reste dans le catalogue et reste
+couverte, sauf si sa note donne un nouveau « rétrogradé : <raison> » (la raison
+déjà écrite dans la base pour cette ligne ne compte pas ; un gain ailleurs
+n'excuse pas une perte ; retirer une ligne couverte demande donc une décision
+de Thomas et une modification du contrôle ; passer en ⏳ demande un nouveau
+« reclassé : <raison> »). Une ligne comptée mais non couverte
+(🟡, ❌, 📵) ne peut pas disparaître ; elle ne sort du compte qu'en passant en ⏳
+avec un nouveau « reclassé : <raison> » : le taux ne monte pas en raccourcissant
+la liste. Le plafond ne peut pas monter, il doit égaler le nombre réel de E ❌,
+et un comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵
+ou ⏳ sans preuve, sauf avec un nouveau « reclassé : <raison> » (décision de
+Thomas, visible dans la revue). Une note niée (« non rétrogradé », « pas
+reclassé ») ou sans raison ne compte pas. Un nouveau comportement E découvert plus tard peut entrer
 en ❌ et monter le plafond d'un cran, seulement si sa note dit « ajouté : » et
 pourquoi. De même, une ligne existante dont la preuve s'avère ne rien prouver
-peut passer en ❌ et monter le plafond d'un cran si sa note dit « rétrogradé : ».
+peut passer en ❌ et monter le plafond d'un cran si sa note donne un nouveau « rétrogradé : <raison> ».
 Ainsi, chaque test qui fait sortir un E de ❌ baisse le
 plafond dans la même PR. Il passe à zéro à la fin du lot B du plan. Le script
 écrit le tableau par risque dans le résumé de la CI : c'est là qu'on lit les
@@ -61,10 +83,11 @@ chiffres à jour.
 `tool/test-check-behaviours.ps1` rejoue en CI, avant le contrôle, chacun des
 contournements trouvés en revue : il doit être refusé.
 
-Ce que le script ne voit pas : qu'un test cité vérifie vraiment le résultat
-écrit, ni qu'un ✅ redescend en 🟡. C'est la revue qui le contrôle (ouvrir le
-test cité pour chaque ligne qui change), et les tests de mutation (lot D) le
-mesureront sur la logique cœur.
+Ce que le script ne voit pas : qu'un test cité vérifie vraiment tout le
+résultat écrit, ni qu'une ligne passe de ✅ à 🐞 (les deux restent couvertes).
+C'est la revue qui le contrôle (ouvrir le test cité pour chaque ligne qui
+change), et les tests de mutation (lot D) le mesureront sur la logique cœur.
+Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 
 ## 1. Données : mise à jour de l'app
 
@@ -279,18 +302,18 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| VOICE-01 | Micro autorisé → « Activer le microphone » → « Écoute en cours » | E | 🟡 (nom accessible du bouton ; « Écoute en cours » n’est pas vérifié) | `widget/screens/quiz_screen#voice microphone has a localized name` |
-| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | 🟡 (machine d’état seule ; ni l’écran ni la note enregistrée) | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct` |
-| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | 🟡 (machine d’état seule ; ni l’écran ni la note enregistrée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
-| VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | 🟡 (machine d’état seule ; le texte « Pas reconnu » n’est pas vérifié) | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
-| VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 (nouvel essai possible ; message et repli clavier non vérifiés) | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
-| VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | 🟡 (bandeau d’état seul ; le parcours d’activation n’est pas vérifié) | `widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
+| VOICE-01 | Micro autorisé → « Activer le microphone » → « Écoute en cours » | E | 🟡 (l’écoute s’ouvre et le bandeau du moteur s’affiche ; mais « Écoute en cours » n’existe qu’en mains libres : en voix, le bandeau dit « Reco. du téléphone · prêt » pendant l’écoute ; écart constaté le 6 décembre, décision de Thomas attendue) | `widget/screens/quiz_screen#Activer le microphone opens a visible listening state`<br>`widget/screens/quiz_screen#voice microphone has a localized name` |
+| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
+| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
+| VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#system voice distinguishes terminal` |
+| VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 (nouvel essai possible après une erreur de la demande d’autorisation ; défaut probable constaté à la lecture du code le 6 décembre : un refus explicite du micro affiche « Pas reconnu » en voix et « Je ne t’ai pas bien entendu — répète » en mains libres, sans message sur l’autorisation ni invitation à passer au clavier ; « La reconnaissance vocale n’a pas pu démarrer » ne sort que sur une erreur technique (demande d’autorisation en échec, moteur qui refuse de démarrer) ; ticket V1 à créer) | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
+| VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | 🟡 (bandeau d’état seul ; défaut probable constaté à la lecture du code le 6 décembre : sans moteur, toucher le micro affiche « Pas reconnu », pas « Aucun moteur », ticket V1 à créer) | `widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
 | VOICE-07 | Micro occupé → activer → message et réessai | M | ✅ | `widget/screens/quiz_screen#waits for system release` |
 | VOICE-08 | Écoute en cours → Échap ou sortie → micro fermé, résultat tardif ignoré | M | ✅ | `widget/screens/quiz_screen#closes PCM and drops a delayed result` |
-| VOICE-09 | Tolérance souple → réponse approximative → acceptée | M | 🟡 (seuil réglable dans le validateur ; le réglage de l’app n’est pas relié) | `unit/core/answer_validator#drivingThreshold is tunable` |
-| VOICE-10 | Tolérance stricte → la même réponse → refusée | M | 🟡 (seuil réglable dans le validateur ; le réglage de l’app n’est pas relié) | `unit/core/answer_validator#drivingThreshold is tunable` |
-| VOICE-11 | « Voir la réponse » → toucher → réponse affichée, carte notée à revoir | M | ❌ |  |
-| VOICE-12 | « Clavier » → toucher → passage à la saisie | M | ❌ |  |
+| VOICE-09 | Tolérance souple → réponse approximative → acceptée | M | ✅ | `unit/core/answer_validator#drivingThreshold is tunable`<br>`widget/screens/settings_screen#stores the voice threshold`<br>`widget/screens/quiz_screen#near-miss spoken answer under` |
+| VOICE-10 | Tolérance stricte → la même réponse → refusée | M | ✅ | `unit/core/answer_validator#drivingThreshold is tunable`<br>`widget/screens/settings_screen#stores the voice threshold`<br>`widget/screens/quiz_screen#near-miss spoken answer under` |
+| VOICE-11 | « Voir la réponse » → toucher → réponse affichée, carte notée à revoir | M | ✅ | `widget/screens/quiz_screen#Voir la réponse shows the answer and stores a miss` |
+| VOICE-12 | « Clavier » → toucher → passage à la saisie | M | ✅ | `widget/screens/quiz_screen#Clavier switches the card to a typed answer` |
 | VOICE-13 | Whisper absent → choisir le moteur → demande d'accord avant téléchargement | E | 🐞 (sur Android, le réglage Course, celui par défaut, demande le modèle de 142 Mo dès que l'écoute démarre, en mode vocal comme en mains libres, sans aucun accord ; seul le réglage Système ne le demande jamais ; prouvé sur l'ordinateur avec un faux moteur, le vrai téléchargement reste à voir sur appareil ; V1-23) | `widget/screens/quiz_screen#voice Course starts the Whisper download without asking first`, `widget/screens/quiz_screen#hands-free Course also starts the Whisper download without asking` |
 | VOICE-14 | Accord refusé → répondre → rien n'est téléchargé, repli sur le moteur du téléphone | E | 🐞 (aucun accord n'est demandé, donc rien ne peut être refusé : le modèle est demandé quand même ; le moteur du téléphone écoute déjà pendant que le modèle manque, quand la reconnaissance sur l'appareil existe ; V1-23) | `widget/screens/quiz_screen#voice Course starts the Whisper download without asking first`, `widget/screens/quiz_screen#voice Course listens with the phone recognizer while the`, `widget/screens/quiz_screen#voice System never asks for the Whisper model` |
 | VOICE-15 | Vrai micro, vraie voix → répondre → reconnu | E | 📵 (recette physique V1-20) |  |
@@ -299,22 +322,22 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | 🟡 (parcours jusqu'au bilan avec reconnaissance simulée ; la vraie écoute (passage au micro, machine de tours, course des moteurs) n'est prouvée qu'en widget, carte à carte, jamais jusqu'au bilan : lot E) | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
-| HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
+| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ✅ (prouvé avec le moteur Système ; la course du réglage Course est prouvée carte à carte ; le téléchargement sans accord du réglage Course, celui par défaut, est le défaut V1-23 (VOICE-13)) | `widget/screens/quiz_screen#a whole hands-free session runs to its summary without a`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
+| HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#each word read in its language` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
-| HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | 🟡 (règle audio seule ; l’affichage n’est pas vérifié) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
-| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
-| HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | 🟡 (règle audio seule ; la lecture n’est pas vérifiée) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | 🟡 (machine d’état seule ; la note enregistrée n’est pas vérifiée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
-| HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | 🟡 (machine d’état seule ; « essai n/N » non vérifié) | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
-| HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | 🟡 (machine d’état seule) | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong` |
-| HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ❌ |  |
-| HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | 🟡 (machine d’état seule) | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session` |
-| HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | 🟡 (aucune relance vérifiée ; l’écoute n’était pas ouverte) | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry` |
+| HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
+| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
+| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ (le test Data prouve la session de grammaire, que le test Widget ne couvre pas) | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
+| HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
+| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
+| HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
+| HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
+| HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ❌ (défaut probable constaté à la lecture du code le 6 décembre : une réponse mal comprise est notée fausse tout de suite, ce message n'est jamais affiché ; ticket V1 à créer) |  |
+| HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
+| HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | ✅ | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry`<br>`widget/screens/quiz_screen#Pause stops the open microphone and nothing relaunches it` |
 | HF-14 | En compte à rebours → Pause → ni signal ni écoute | E | ✅ | `widget/screens/quiz_screen#hands-free pause during countdown` |
 | HF-15 | En pause → Reprendre (ou Entrée) → la carte reprend | E | ✅ | `widget/screens/quiz_screen#Enter resumes an automatic hands-free pause`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
-| HF-16 | Carte → Répéter → le mot est relu | M | 🟡 (relecture après un échec seulement) | `widget/screens/quiz_screen#vocabulary prompt can be repeated after failure` |
+| HF-16 | Carte → Répéter → le mot est relu | M | ✅ | `widget/screens/quiz_screen#vocabulary prompt can be repeated after failure`<br>`widget/screens/quiz_screen#Répéter reads the word again before any failed attempt` |
 | HF-17 | Carte → Passer → carte reportée plus loin, sans note | M | ✅ | `integration/grammar_session#each replay once without grading`<br>`widget/screens/quiz_screen#hands-free deferred cards show their actual retry position` |
 | HF-18 | Fin des cartes → signal de fin → attend la fermeture du micro | M | ✅ | `widget/screens/quiz_screen#the hands-free end cue waits for the capture to close` |
 | HF-19 | Cartes reportées → affichage → position de relance juste | F | ✅ | `widget/screens/quiz_screen#hands-free deferred cards show their actual retry position` |
