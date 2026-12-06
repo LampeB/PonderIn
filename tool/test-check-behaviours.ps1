@@ -106,11 +106,13 @@ try {
       git -c user.name=gate -c user.email=gate@example.invalid commit -q -am 'other base' 2>&1 | Out-Null
       if ($LASTEXITCODE -ne 0) { throw "could not commit the other base for this case" }
     }
-    (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
-    $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
-    $passed = $LASTEXITCODE -eq 0
-    if ($baseRow) { git reset -q --hard $honestBase 2>&1 | Out-Null }
-    return @{ Passed = $passed; Output = $output }
+    try {
+      (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+      $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+      return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+    } finally {
+      if ($baseRow) { git reset -q --hard $honestBase 2>&1 | Out-Null }
+    }
   }
   $honest = $accepted[0..3]
   $baseCases = @(
@@ -139,6 +141,10 @@ try {
     @{ Name = 'non rétrogradé is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'uncovered base row removed shrinks the list'; Expect = 'counted in the coverage at base, removed'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
     @{ Name = 'uncovered base row moved to not-yet-delivered'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'stale reclassé note from base excuses nothing'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (reclassé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : vieux) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'stale rétrogradé note raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : vieux) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'fresh rétrogradé raises the ceiling by one'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : la preuve ne prouve rien) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'non-rétrogradé with a hyphen is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non-rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'uncovered base row moved to not-yet-delivered with reclassé'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true }
   )
   foreach ($case in $baseCases) {

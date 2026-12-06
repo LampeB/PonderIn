@@ -60,19 +60,20 @@ enregistre son défaut avec son ticket) ; les ⏳ sont retirés du calcul, les �
 
 Sur une PR, il compare aussi à la base (et échoue si elle est introuvable) :
 une ligne couverte (✅ ou 🐞) dans la base reste dans le catalogue et reste
-couverte, sauf si sa note donne un nouveau « rétrogradé : <raison> » (une raison
-déjà écrite dans la base ne compte pas ; un gain ailleurs n'excuse pas une
-perte ; retirer une ligne couverte demande donc une décision de Thomas et une
-modification du contrôle). Une ligne comptée mais non couverte (🟡, ❌, 📵) ne
-peut ni disparaître ni passer en ⏳ sans « reclassé : <raison> » : le taux ne
-monte pas en raccourcissant la liste. Le plafond ne peut pas monter, il doit
-égaler le nombre réel de E ❌, et un
-comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 ou ⏳
-sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
-visible dans la revue). Un nouveau comportement E découvert plus tard peut entrer
+couverte, sauf si sa note donne un nouveau « rétrogradé : <raison> » (la raison
+déjà écrite dans la base pour cette ligne ne compte pas ; un gain ailleurs
+n'excuse pas une perte ; retirer une ligne couverte demande donc une décision
+de Thomas et une modification du contrôle). Une ligne comptée mais non couverte
+(🟡, ❌, 📵) ne peut pas disparaître ; elle ne sort du compte qu'en passant en ⏳
+avec un nouveau « reclassé : <raison> » : le taux ne monte pas en raccourcissant
+la liste. Le plafond ne peut pas monter, il doit égaler le nombre réel de E ❌,
+et un comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵
+ou ⏳ sans preuve, sauf avec un nouveau « reclassé : <raison> » (décision de
+Thomas, visible dans la revue). Une note niée (« non rétrogradé », « pas
+reclassé ») ou sans raison ne compte pas. Un nouveau comportement E découvert plus tard peut entrer
 en ❌ et monter le plafond d'un cran, seulement si sa note dit « ajouté : » et
 pourquoi. De même, une ligne existante dont la preuve s'avère ne rien prouver
-peut passer en ❌ et monter le plafond d'un cran si sa note dit « rétrogradé : ».
+peut passer en ❌ et monter le plafond d'un cran si sa note donne un nouveau « rétrogradé : <raison> ».
 Ainsi, chaque test qui fait sortir un E de ❌ baisse le
 plafond dans la même PR. Il passe à zéro à la fin du lot B du plan. Le script
 écrit le tableau par risque dans le résumé de la CI : c'est là qu'on lit les
@@ -325,7 +326,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
 | HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
-| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
+| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ (le test Data prouve la session de grammaire, que le test Widget ne couvre pas) | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
 | HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
 | HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
 | HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |

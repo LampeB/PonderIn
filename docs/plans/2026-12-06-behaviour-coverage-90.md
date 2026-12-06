@@ -12,7 +12,9 @@ comportement, pas les lignes.
 - **Pas couvert** : 🟡, ❌, et 📵 tant que la recette ou l'E2E sur appareil ne l'a pas prouvé.
 - **Hors calcul** : ⏳ (fonction pas encore livrée).
 - `tool/check-behaviours.ps1` affiche le taux et échoue si une ligne couverte
-  à la base ne l'est plus sans note « rétrogradé : ».
+  à la base ne l'est plus sans une nouvelle raison « rétrogradé : », ou si une
+  ligne non couverte sort du compte sans une nouvelle raison « reclassé : »
+  (règles détaillées dans l'en-tête de `docs/tests/behaviours.md`).
 - Un comportement se prouve à l'étage le plus bas. Un test plus haut ne sert
   qu'à ce qu'on ne peut pas vérifier plus bas, se dit « revalidation » et ne
   compte pas (règle de Thomas du 6 décembre).

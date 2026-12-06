@@ -265,7 +265,7 @@ Depuis le 2 décembre, la mesure principale est le
 appareil seulement et 4 pas encore livrés. **Couverture par comportement**
 (✅ ou 🐞, hors ⏳) : 168 / 285 = 58,9 % le 6 décembre, objectif 90 % en six PR
 par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
-PR 1 : voix et mains libres) ; le script l'affiche et refuse qu'une ligne couverte cesse de l'être sans note « rétrogradé : ». Un
+PR 1 : voix et mains libres) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
 comportement se prouve à l'étage le plus bas ; un test plus haut est une
 « revalidation » qui ne compte pas (règle de Thomas du 6 décembre). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à

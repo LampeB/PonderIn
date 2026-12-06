@@ -51,7 +51,8 @@ On mesure maintenant trois choses, dans cet ordre d'importance :
   d'un cran par ligne notée « ajouté : » ou « rétrogradé : »). Il écrit le
   tableau par risque dans le résumé CI. Depuis le 6 décembre, il affiche aussi
   la couverture par comportement et refuse qu'une ligne couverte cesse de
-  l'être sans « rétrogradé : » ([plan du 6 décembre](2026-12-06-behaviour-coverage-90.md)).
+  l'être sans une nouvelle raison « rétrogradé : », ou qu'une ligne non
+  couverte sorte du compte sans une nouvelle raison « reclassé : » ([plan du 6 décembre](2026-12-06-behaviour-coverage-90.md)).
 - **Plafond** : 51 comportements E ❌ au lot A. Chaque PR qui en prouve un
   baisse le plafond dans le même commit ; il ne remonte jamais. Il vaut 0 à la
   fin du lot B : à partir de là, aucun comportement E sans test.
