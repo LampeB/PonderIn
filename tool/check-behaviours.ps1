@@ -263,16 +263,22 @@ if ($BaseRef) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
   }
   # Coverage may not go down: a PR never leaves fewer covered behaviours
-  # than its base, except by one per row whose proof turned out to prove
-  # nothing and whose note says "rétrogradé :".
-  $baseStatusCells = @(foreach ($line in $baseLines) {
-      $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
-      if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) { $cells[3] }
-    })
-  if ($baseStatusCells.Count -gt 0) {
-    $baseCoverage = Get-Coverage $baseStatusCells
-    $downgraded = @($rows.Values | Where-Object {
-        $_.Note -match 'rétrogradé' -and $_.Status -notin $verified, $defect
+  # than its base, except by one per row that was covered at base, is no
+  # longer covered, and whose note says "rétrogradé :" (its proof turned out
+  # to prove nothing).
+  $baseStatusById = @{}
+  foreach ($line in $baseLines) {
+    $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
+    if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) {
+      $baseStatusById[$Matches[1]] = $cells[3]
+    }
+  }
+  if ($baseStatusById.Count -gt 0) {
+    $baseCoverage = Get-Coverage @($baseStatusById.Values)
+    $downgraded = @($rows.Keys | Where-Object {
+        $baseStatusById.ContainsKey($_) -and
+        ($baseStatusById[$_].StartsWith($verified) -or $baseStatusById[$_].StartsWith($defect)) -and
+        $rows[$_].Status -notin $verified, $defect -and $rows[$_].Note -match 'rétrogradé'
       }).Count
     if ($coverage.Covered + $downgraded -lt $baseCoverage.Covered) {
       $errors.Add("behaviour coverage went down from $($baseCoverage.Covered) to $($coverage.Covered) covered behaviours")

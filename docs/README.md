@@ -41,7 +41,7 @@ et décrivent les lots à exécuter et les décisions encore ouvertes.
 | Lots V1, dépendances, décisions ouvertes et critères de validation | [Plan de réalisation V1](plans/2026-11-29-offline-v1.md) |
 | Retour des comptes et de l'IA, options de synchronisation/voix et coût | [Plan de réalisation V2](plans/2026-11-29-accounts-ai-v2.md) |
 | Offres, droits, achats, quotas et recette sandbox | [Plan de réalisation V3](plans/2026-11-29-subscriptions-v3.md) |
-| Tests mesurés par comportement, contrôle CI et lots à venir | [Plan de tests par comportement](plans/2026-12-02-tests-by-behaviour.md) · [pyramide, lots 0 à 3](plans/2026-11-30-test-pyramid.md) |
+| Tests mesurés par comportement, contrôle CI et lots à venir | [Plan de tests par comportement](plans/2026-12-02-tests-by-behaviour.md) · [90 % des comportements couverts](plans/2026-12-06-behaviour-coverage-90.md) · [pyramide, lots 0 à 3](plans/2026-11-30-test-pyramid.md) |
 | Pyramides front + back, objectifs et planchers par étage | [Plan front + back](plans/2026-12-02-test-pyramid-front-back.md) |
 | Tableau de bord des tests : rapport JSON par niveau, page, publication de nuit, widgets et thèmes | [Plan du tableau de bord](plans/2026-12-04-test-dashboard.md) · [widgets](plans/2026-12-05-dashboard-widgets.md) · [widgets génériques](plans/2026-12-05-dashboard-generic-widgets.md) · [comme l'exemple](plans/2026-12-05-dashboard-example-look.md) |
 | Retours d'audit classés par livraison | [audit et tri](audits/2026-11-28-release-triage.md) |
