@@ -20,6 +20,7 @@ class SystemSttEngine implements SttEngine {
   final Set<String> _languages;
   final bool onDevice;
   bool _ready = false;
+  bool _microphoneDenied = false;
 
   // The service exposes a single onListeningDone callback, owned by the quiz
   // screen's legacy path. While racing we borrow it to surface session-end to
@@ -44,16 +45,26 @@ class SystemSttEngine implements SttEngine {
   @override
   bool get isReady => _ready;
 
+  /// True when the last [prepare] failed because the microphone permission
+  /// is refused (not because no recognizer is installed).
+  bool get microphoneDenied => _microphoneDenied;
+
   @override
   bool supportsLanguage(String langCode) => _languages.contains(langCode);
 
   @override
   Future<void> prepare({String? langCode}) async {
+    _microphoneDenied = false;
     _ready =
         (langCode == null || supportsLanguage(langCode)) &&
         (!onDevice ||
-            await _service.supportsOnDeviceRecognition(langCode: langCode)) &&
-        await _service.initialize();
+            await _service.supportsOnDeviceRecognition(langCode: langCode));
+    if (!_ready) return;
+    // initialize() asks for the permission once and the plugin then caches
+    // its answer: ask again each time, so a microphone refused later is seen.
+    final initialized = await _service.initialize();
+    _microphoneDenied = !await _service.hasMicrophonePermission();
+    _ready = initialized && !_microphoneDenied;
   }
 
   @override

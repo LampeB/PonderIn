@@ -15,6 +15,10 @@ abstract interface class SystemSpeechCapture {
   void Function()? get onListeningDone;
   set onListeningDone(void Function()? callback);
   Future<bool> initialize();
+
+  /// Whether the app may record audio. Asked after [initialize], to tell a
+  /// refused microphone apart from a missing recognizer.
+  Future<bool> hasMicrophonePermission();
   Future<bool> supportsOnDeviceRecognition({String? langCode});
   Future<bool> startListening({
     required String langCode,
@@ -47,6 +51,7 @@ class SystemRecognitionResult {
 /// `speech_to_text`; unit tests supply deterministic status/error callbacks.
 abstract interface class SystemSpeechRecognizer {
   Future<bool> supportsOnDeviceRecognition({String? localeId});
+  Future<bool> hasPermission();
   Future<bool> initialize({
     required void Function(String message, bool permanent) onError,
     required void Function(String status) onStatus,
@@ -71,6 +76,9 @@ class _SpeechToTextRecognizer implements SystemSpeechRecognizer {
 
   @override
   Future<bool> supportsOnDeviceRecognition({String? localeId}) async => false;
+
+  @override
+  Future<bool> hasPermission() => _speech.hasPermission;
 
   @override
   Future<bool> initialize({
@@ -189,6 +197,18 @@ class SpeechRecognitionService implements SystemSpeechCapture {
       _speech.supportsOnDeviceRecognition(
         localeId: langCode == null ? null : Languages.speechLocaleFor(langCode),
       );
+
+  @override
+  Future<bool> hasMicrophonePermission() async {
+    if (_disposed) return true;
+    try {
+      return await _speech.hasPermission();
+    } on MissingPluginException {
+      return true; // Unknown: do not blame the microphone.
+    } on PlatformException {
+      return true;
+    }
+  }
 
   @override
   Future<bool> initialize() {

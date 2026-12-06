@@ -406,7 +406,14 @@ class _VoiceHarness {
     const connectivity = MethodChannel(
       'dev.fluttercommunity.plus/connectivity',
     );
-    messenger.setMockMethodCallHandler(_permissionsChannel, (_) async => true);
+    // speech_to_text: has_permission is asked on every preparation, so a
+    // refused microphone is seen even after a cached initialization.
+    messenger.setMockMethodCallHandler(_permissionsChannel, (call) async {
+      if (call.method == 'initialize' || call.method == 'has_permission') {
+        return systemPermission;
+      }
+      return true;
+    });
     messenger.setMockMethodCallHandler(_speech, (call) async {
       if (call.method == 'supportsOnDeviceRecognition') {
         final locale = call.arguments['locale'] as String;
@@ -455,6 +462,8 @@ class _VoiceHarness {
   );
   final capture = _FakeCapture();
   final whisper = _FakeWhisper();
+  // The phone's answer to the system recognizer's microphone permission.
+  bool systemPermission = true;
   final scribe = _FakeScribe();
   final _TestDirector director;
   final systemProbes = <String>[];
@@ -5149,9 +5158,72 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        find.text('quiz.stt_listening'.tr(namedArgs: {'lang': 'lang.ko'.tr()})),
+        findsOneWidget,
+      );
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
+
+    // The speech plugin caches a successful initialization for the whole
+    // test file, so "no recognizer" is reached the way a phone without one
+    // reaches it under Course: no local engine is ready.
+    Future<void> unavailable(
+      WidgetTester tester, {
+      required String engineMode,
+      required String message,
+      required void Function(_VoiceHarness) setUp,
+    }) async {
+      final voice = _VoiceHarness();
+      setUp(voice);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': engineMode,
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      expect(voice.systemListens, 0);
+      expect(find.text(message.tr()), findsOneWidget);
+      expect(find.text('quiz.stt_not_recognised'.tr()), findsNothing);
+      expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    }
+
+    testWidgets(
+      'a refused microphone under Système says so and offers the keyboard',
+      (tester) => unavailable(
+        tester,
+        engineMode: 'system',
+        message: 'quiz.stt_unavailable',
+        setUp: (v) => v.systemPermission = false,
+      ),
+    );
+    testWidgets(
+      'a refused microphone under Course says so and offers the keyboard',
+      (tester) => unavailable(
+        tester,
+        engineMode: 'race',
+        message: 'quiz.stt_unavailable',
+        setUp: (v) => v.capture.checkPermission = () async => false,
+      ),
+    );
+    testWidgets(
+      'no ready recognizer says so and offers the keyboard',
+      (tester) => unavailable(
+        tester,
+        engineMode: 'race',
+        message: 'quiz.stt_no_engine',
+        setUp: (v) => v.whisper.ready = false,
+      ),
+    );
   });
 
   group('voice tolerance setting', () {

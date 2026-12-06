@@ -817,19 +817,24 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final shared = engines.any(
       (engine) => engine.capture == SttCapture.sharedPcm,
     );
-    final canOpen =
-        engines.isNotEmpty && (!shared || await recorder.ensurePermission());
+    final micAllowed = !shared || await recorder.ensurePermission();
+    final canOpen = engines.isNotEmpty && micAllowed;
     if (stale()) return;
     if (!canOpen) {
       if (refusedEngine != null) {
         _showVoiceAttemptFailure('quiz.voice_prepare_failed');
         return;
       }
-      await _runTurnCommands(
-        m.on(NothingHeard(turn, hadRealWindow: false)),
-        card,
-        langCode,
+      // Nothing was heard because nothing could listen: say why, and in
+      // voice mode fall back to the keyboard (VOICE-05, VOICE-06).
+      final micDenied =
+          !micAllowed || (engines.isEmpty && system.microphoneDenied);
+      _showVoiceAttemptFailure(
+        micDenied ? 'quiz.stt_unavailable' : 'quiz.stt_no_engine',
       );
+      if (widget.args.mode == QuizMode.voice && mounted) {
+        setState(() => _voiceKbIndex = ref.read(_quiz).currentIndex);
+      }
       return;
     }
 
@@ -2076,6 +2081,23 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               child: Column(
                 children: [
                   Expanded(child: prompt),
+                  if (s.isListening)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'quiz.stt_listening'.tr(
+                          namedArgs: {
+                            'lang': 'lang.${_answerLangCode(card)}'.tr(),
+                          },
+                        ),
+                        key: const ValueKey(WidgetKeys.voiceListening),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.fig(
+                          15,
+                          FontWeight.w600,
+                        ).copyWith(color: cueColor),
+                      ),
+                    ),
                   if (s.isListening || !_sttOnline)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
