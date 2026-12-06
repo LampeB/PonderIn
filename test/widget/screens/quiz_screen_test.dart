@@ -98,6 +98,7 @@ class _WidgetAudioGlobal extends GlobalAudioplayersPlatformInterface {
 
 class _NoopAudio implements AudioPlayerService {
   final spoken = <String>[];
+  final spokenLanguages = <String>[];
 
   @override
   Future<void> warmUp(String langCode) async {}
@@ -114,7 +115,11 @@ class _NoopAudio implements AudioPlayerService {
     String? audioPath,
     bool requirePlayback = false,
     bool Function()? keepGoing,
-  }) async => spoken.add(text);
+  }) async {
+    spoken.add(text);
+    spokenLanguages.add(langCode);
+  }
+
   @override
   Future<void> retryDisposal() => stop();
   @override
@@ -801,11 +806,14 @@ void main() {
   });
   tearDown(() => SttSimulator.mode = '');
 
-  VariantProgress due(String variantId) => VariantProgress(
+  VariantProgress due(
+    String variantId, [
+    QuizDirection direction = QuizDirection.frToKo,
+  ]) => VariantProgress(
     id: 'p-$variantId',
     userId: 'u',
     variantId: variantId,
-    direction: QuizDirection.frToKo,
+    direction: direction,
     createdAt: _now,
     updatedAt: _now,
   );
@@ -841,7 +849,11 @@ void main() {
     ConceptDao Function(AppDatabase)? quizConceptDao,
     int initialTicks = 4,
     Map<String, String> seedIds = const {},
+    QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
   }) async {
+    final asked = direction == QuizDirectionChoice.koToFr
+        ? QuizDirection.koToFr
+        : QuizDirection.frToKo;
     navigatedTo = null;
     final dueCards = <VariantProgress>[];
     final declared = DeclaredAnswers();
@@ -866,8 +878,10 @@ void main() {
           await db.conceptDao.stampSeedId(concept.id, seedId);
         }
         final variants = await db.conceptDao.getVariantsByConcept(concept.id);
-        final variant = variants.firstWhere((v) => v.langCode == 'fr');
-        dueCards.add(due(variant.id));
+        final variant = variants.firstWhere(
+          (v) => v.langCode == asked.questionLang,
+        );
+        dueCards.add(due(variant.id, asked));
         if (questionAudioPath != null) {
           await db.conceptDao.applyProvisionedAudio(
             variantId: variant.id,
@@ -910,7 +924,7 @@ void main() {
         source: grammar ? QuizSource.grammar : QuizSource.list,
         ruleId: grammar ? 'particule-theme-eun-neun' : null,
         mode: mode,
-        direction: QuizDirectionChoice.frToKo,
+        direction: direction,
         cardLimit: cardLimit ?? words.length,
       ),
     );
@@ -4916,42 +4930,60 @@ void main() {
   });
 
   group('hands-free session', () {
-    testWidgets('a whole hands-free session runs to its summary without a '
-        'touch', (tester) async {
-      final audio = _NoopAudio();
-      final voice = _VoiceHarness(promptAudio: audio);
-      SharedPreferences.setMockInitialValues({
-        'settings_stt_engine_mode': 'system',
-      });
-      await pump(
+    for (final (direction, asked, answers) in [
+      (
+        QuizDirectionChoice.frToKo,
+        'fr',
+        {'chat': '고양이', 'chien': '개', 'eau': '물'},
+      ),
+      (
+        QuizDirectionChoice.koToFr,
+        'ko',
+        {'고양이': 'chat', '개': 'chien', '물': 'eau'},
+      ),
+    ]) {
+      testWidgets('a whole hands-free session runs to its summary without a '
+          'touch, each word read in its language (${direction.name})', (
         tester,
-        mode: QuizMode.handsFree,
-        words: [('chat', '고양이'), ('chien', '개'), ('eau', '물')],
-        voice: voice,
-        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
-      );
-      const answers = {'chat': '고양이', 'chien': '개', 'eau': '물'};
-      for (var card = 0; card < answers.length; card++) {
-        for (var i = 0; i < 40 && voice.systemListens == card; i++) {
+      ) async {
+        final audio = _NoopAudio();
+        final voice = _VoiceHarness(promptAudio: audio);
+        SharedPreferences.setMockInitialValues({
+          'settings_stt_engine_mode': 'system',
+        });
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이'), ('chien', '개'), ('eau', '물')],
+          voice: voice,
+          direction: direction,
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (var card = 0; card < answers.length; card++) {
+          for (var i = 0; i < 40 && voice.systemListens == card; i++) {
+            await tick(tester);
+          }
+          expect(voice.systemListens, card + 1);
+          await tick(tester, times: 2);
+          // The card just read is the one being answered.
+          await voice.systemFinalResult(answers[audio.spoken.last]!);
+          await voice.systemEvent('status', {'status': 'done'});
           await tick(tester);
         }
-        expect(voice.systemListens, card + 1);
-        await tick(tester, times: 2);
-        // The card just read is the one being answered.
-        await voice.systemFinalResult(answers[audio.spoken.last]!);
-        await voice.systemEvent('status', {'status': 'done'});
-        await tick(tester);
-      }
-      final summary = find.byKey(const ValueKey(WidgetKeys.summary));
-      for (var i = 0; i < 40 && summary.evaluate().isEmpty; i++) {
-        await tick(tester);
-      }
-      expect(summary, findsOneWidget);
-      expect(audio.spoken, unorderedEquals(['chat', 'chien', 'eau']));
-      expect(progressRepo.saved.map((p) => p.timesCorrect), [1, 1, 1]);
-      await unmountScreen(tester);
-      await tester.pump(const Duration(seconds: 8));
-    });
+        final summary = find.byKey(const ValueKey(WidgetKeys.summary));
+        for (var i = 0; i < 40 && summary.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(summary, findsOneWidget);
+        // HF-02: every word was read once, in the language it is written in.
+        expect(audio.spoken, unorderedEquals(answers.keys));
+        expect(audio.spokenLanguages, [asked, asked, asked]);
+        expect(progressRepo.saved.map((p) => p.timesCorrect), [1, 1, 1]);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
   });
 
   group('hands-free silence', () {
