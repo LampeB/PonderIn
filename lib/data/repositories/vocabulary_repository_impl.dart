@@ -7,6 +7,7 @@ import '../../domain/entities/word_variant.dart';
 import '../../domain/repositories/vocabulary_repository.dart';
 import '../../core/errors/failure.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/extensions/string_ext.dart';
 import '../datasources/local/daos/vocabulary_list_dao.dart';
 import '../datasources/local/daos/concept_dao.dart';
 import '../datasources/local/app_database.dart';
@@ -250,6 +251,9 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }) => _write(() async {
     final list = await _requireList(listId);
     _requireListPair(list, (langA, langB));
+    if (await _hasWordPair(list.id, (langA, wordA), (langB, wordB))) {
+      throw const DuplicateException();
+    }
     final now = DateTime.now();
     final concept = Concept(
       id: _uuid.v4(),
@@ -1539,6 +1543,28 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
   Future<VocabularyListsTableData> _requireList(String id) async =>
       await _findList(id) ?? (throw const NotFoundException('List not found'));
+
+  /// True when one concept of the list already holds both words, ignoring
+  /// case and surrounding spaces. Checked on add only (WORD-14); editing a
+  /// word does not check it.
+  Future<bool> _hasWordPair(
+    String listId,
+    (String, String) sideA,
+    (String, String) sideB,
+  ) async {
+    final ids = [
+      for (final concept in await _conceptDao.getConceptsByList(listId))
+        concept.id,
+    ];
+    if (ids.isEmpty) return false;
+    Future<Set<String>> holders((String, String) side) async => {
+      for (final row in await _conceptDao.getVariantsByConceptIds(ids, side.$1))
+        if (row.word.normalized == side.$2.normalized) row.conceptId,
+    };
+    final a = await holders(sideA);
+    if (a.isEmpty) return false;
+    return a.intersection(await holders(sideB)).isNotEmpty;
+  }
 
   void _requireListPair(VocabularyListsTableData list, (String, String) pair) {
     if ((list.langA, list.langB) != pair) {

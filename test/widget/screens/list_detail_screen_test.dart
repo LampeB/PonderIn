@@ -1373,6 +1373,61 @@ void main() {
     await unmountScreen(tester);
   });
 
+  testWidgets('adding a word already in the list says so and adds nothing', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(byKey(WidgetKeys.listDetailAddWord));
+    await tester.pumpAndSettle();
+    // Same pair as the seeded "chat / 고양이", with other case and spaces.
+    await tester.enterText(byKey(WidgetKeys.addWordFr), ' Chat ');
+    await tester.enterText(byKey(WidgetKeys.addWordKo), '고양이');
+    await tester.tap(byKey(WidgetKeys.addWordConfirm));
+    await tester.pumpAndSettle();
+
+    expect(find.text('list_detail.word_duplicate'.tr()), findsOneWidget);
+    expect(byKey(WidgetKeys.addWordConfirm), findsOneWidget);
+    final concepts = await tester.runAsync(
+      () => db.conceptDao.getConceptsByList(listId),
+    );
+    expect(concepts, hasLength(2));
+    await unmountScreen(tester);
+  });
+
+  testWidgets('a suggestion already in the list is skipped and the rest is '
+      'added', (tester) async {
+    final assistant = _PairAssistant(
+      pairs: const [
+        // Already in the list, with other case.
+        WordPairSuggestion(source: 'Chat', target: '고양이'),
+        WordPairSuggestion(source: 'new-source', target: 'new-target'),
+      ],
+    );
+    await pump(tester, assistant: assistant);
+    await tester.tap(byKey(WidgetKeys.listDetailMenu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('list_detail.menu_ai_suggest'.tr()));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('list_detail.ai_add_selected'.tr(namedArgs: {'n': '2'})),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('list_detail.ai_add_error'.tr()), findsNothing);
+    expect(byKey(WidgetKeys.listDetailAiAddSelected), findsNothing);
+    final words = await tester.runAsync(() async {
+      final concepts = await db.conceptDao.getConceptsByList(listId);
+      return (await db.conceptDao.getVariantsByConceptIds(
+        concepts.map((c) => c.id).toList(),
+        'fr',
+      )).map((v) => v.word).toList();
+    });
+    expect(words, hasLength(3));
+    expect(words, contains('new-source'));
+    expect(words, isNot(contains('Chat')));
+    await unmountScreen(tester);
+  });
+
   testWidgets('renders the list name and its word tiles', (tester) async {
     await pump(tester);
 
@@ -1859,6 +1914,27 @@ void main() {
       await unmountScreen(tester);
     },
   );
+
+  testWidgets('deleting a word then cancelling keeps the word', (tester) async {
+    await pump(tester);
+    await enterEditMode(tester);
+
+    await tester.tap(byKey(WidgetKeys.conceptDeleteIcon('chien')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('common.cancel'.tr()));
+    await tester.pumpAndSettle();
+
+    expect(byKey(WidgetKeys.deleteWordConfirm), findsNothing);
+    expect(find.text('chien'), findsOneWidget);
+    final words = await tester.runAsync(
+      () => db.select(db.wordVariantsTable).get(),
+    );
+    expect(
+      words!.where((w) => w.word == 'chien' && !w.isDeleted),
+      hasLength(1),
+    );
+    await unmountScreen(tester);
+  });
 
   testWidgets('deleting a word removes its tile after confirmation', (
     tester,

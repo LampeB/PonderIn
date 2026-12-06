@@ -7,11 +7,14 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vocab_kr/core/errors/app_exception.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/local/daos/vocabulary_list_dao.dart';
 import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
+import 'package:vocab_kr/data/repositories/progress_repository_impl.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
+import 'package:vocab_kr/domain/entities/variant_progress.dart';
 import 'package:vocab_kr/data/seed/starter_identity.dart';
 import 'package:vocab_kr/data/sync/vocabulary_sync_ids.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
@@ -812,6 +815,129 @@ void main() {
       final lists = await repo.watchMyLists().first;
       final list = lists.firstWhere((l) => l.id == listId);
       expect(list.wordCount, 0);
+    });
+  });
+
+  group('a word already in the list', () {
+    Future<String> listWithChat() async {
+      final list =
+          ((await repo.createList(name: 'Animaux')) as Success<VocabularyList>)
+              .value;
+      await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'chat',
+        wordB: '고양이',
+      );
+      return list.id;
+    }
+
+    test('is refused as a duplicate, even with other case or spaces', () async {
+      final listId = await listWithChat();
+      for (final (a, b) in [('chat', '고양이'), (' Chat ', ' 고양이')]) {
+        final result = await repo.addConceptWithVariants(
+          listId: listId,
+          wordA: a,
+          wordB: b,
+        );
+        expect(result.exceptionOrNull, isA<DuplicateException>());
+      }
+      final list = (await repo.getListById(listId)).valueOrNull!;
+      expect(list.wordCount, 1);
+    });
+
+    test('with another translation is a new word, not a duplicate', () async {
+      final listId = await listWithChat();
+      final result = await repo.addConceptWithVariants(
+        listId: listId,
+        wordA: 'chat',
+        wordB: '채팅',
+      );
+      expect(result.isSuccess, isTrue);
+      expect((await repo.getListById(listId)).valueOrNull!.wordCount, 2);
+    });
+
+    test('in another list is not a duplicate', () async {
+      await listWithChat();
+      final otherId = await listWithChat();
+      expect((await repo.getListById(otherId)).valueOrNull!.wordCount, 1);
+    });
+  });
+
+  group('an imported file', () {
+    Map<String, dynamic> file(
+      String langA,
+      String langB,
+      List<(String, String)> words,
+    ) => {
+      'version': 1,
+      'list': {
+        'name': 'Importée',
+        'langA': langA,
+        'langB': langB,
+        'concepts': [
+          for (final (a, b) in words)
+            {
+              'variants': [
+                {
+                  'word': a,
+                  'langCode': langA,
+                  'isPrimary': true,
+                  'position': 0,
+                },
+                {
+                  'word': b,
+                  'langCode': langB,
+                  'isPrimary': true,
+                  'position': 0,
+                },
+              ],
+            },
+        ],
+      },
+    };
+
+    Future<Set<(String, String)>> pairsOf(String listId, String langA) async {
+      final words = await repo.watchListWords(listId).first;
+      return {
+        for (final word in words)
+          (
+            word.variants.firstWhere((v) => v.langCode == langA).word,
+            word.variants.firstWhere((v) => v.langCode != langA).word,
+          ),
+      };
+    }
+
+    test('opens as a list with its words and their pairs', () async {
+      final list = (await repo.importFromJson(
+        file('fr', 'ko', [('lapin', '토끼'), ('cheval', '말')]),
+      )).valueOrNull!;
+      expect(list.name, 'Importée');
+      expect(await pairsOf(list.id, 'fr'), {('lapin', '토끼'), ('cheval', '말')});
+    });
+
+    test('from another language pair keeps that pair and asks in its '
+        'direction', () async {
+      final list = (await repo.importFromJson(
+        file('en', 'ja', [('cat', '猫')]),
+      )).valueOrNull!;
+      expect((list.langA, list.langB), ('en', 'ja'));
+      expect(await pairsOf(list.id, 'en'), {('cat', '猫')});
+      final progress = ProgressRepositoryImpl(
+        db.progressDao,
+        db.conceptDao,
+        _FakeRemote(),
+        _kUserId,
+      );
+      final cards = (await progress.getDueCards(
+        userId: _kUserId,
+        listId: list.id,
+        direction: const QuizDirection(questionLang: 'en', answerLang: 'ja'),
+        langA: 'en',
+        langB: 'ja',
+      )).valueOrNull!;
+      expect(cards, hasLength(1));
+      final asked = await db.conceptDao.getVariantById(cards.single.variantId);
+      expect((asked!.word, asked.langCode), ('cat', 'en'));
     });
   });
 }

@@ -66,3 +66,15 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   « carte passée sans réponse » : une réponse fausse est notée et ne revient
   pas ; l'énoncé du catalogue le dit, lecture à confirmer par Thomas. Restent hors de portée sur l'hôte SRS-10 (changement d'heure) et
   SRS-11 (changement de fuseau) : les tests tournent dans un seul fuseau.
+- **PR 4** : 17 comportements couverts, 223 / 285 = 78,2 % (prévu 79 % :
+  les trois fonctionnalités sont entièrement couvertes, l'écart vient de
+  l'estimation). Corrigés dans l'app sur décision de Thomas du 6 décembre :
+  LIST-16 (lecture en échec : message traduit, sans l'erreur brute), WORD-14
+  (une paire déjà présente, casse et espaces ignorés, est refusée avec un
+  message ; une autre traduction reste un nouveau mot), IO-11 (fichier de plus
+  de 5 Mo refusé avec un message), IO-14 (sélecteur qui ne s'ouvre pas :
+  message traduit). LIST-13 est réécrit sur décision de Thomas du 6 décembre : Mes listes montre toutes les
+  paires, chaque carte affiche la sienne (« FR → KO »), car une liste libre
+  peut avoir une paire hors des six de l'en-tête (décision multi-langue du
+  13 août) ; filtrer la rendrait introuvable. Règle notée dans
+  [multi-langue](../design/map/multi-language.md).

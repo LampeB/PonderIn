@@ -85,7 +85,7 @@
   "lists.title": "マイリスト",
   "lists.menu_import": "インポート",
   "lists.fab_new": "新しいリスト",
-  "lists.error_loading": "エラー: {error}",
+  "lists.error_loading": "リストを読み込めませんでした。",
   "lists.import_snackbar_error_fallback": "インポート失敗",
   "lists.import_snackbar_success": "インポート完了 — {wordCount}単語を追加しました",
   "lists.share_link_error_fallback": "リンクを作成できませんでした",
