@@ -25,11 +25,16 @@ class _FakeSystemCapture implements SystemSpeechCapture {
   @override
   void dispose() => disposals++;
 
+  bool microphonePermission = true;
+
   @override
   Future<bool> initialize() async {
     initializations++;
     return initializeResult;
   }
+
+  @override
+  Future<bool> hasMicrophonePermission() async => microphonePermission;
 
   @override
   Future<bool> supportsOnDeviceRecognition({String? langCode}) async =>
@@ -158,6 +163,31 @@ void main() {
       await engine.prepare();
       expect(engine.isReady, isFalse);
       expect(capture.initializations, 1);
+    });
+
+    test('a failed start says whether the microphone was refused', () async {
+      final capture = _FakeSystemCapture(initializeResult: false);
+      final engine = SystemSttEngine(capture, onDevice: false);
+
+      await engine.prepare();
+      expect(engine.microphoneDenied, isFalse, reason: 'no recognizer');
+
+      capture.microphonePermission = false;
+      await engine.prepare();
+      expect(engine.isReady, isFalse);
+      expect(engine.microphoneDenied, isTrue);
+
+      // The plugin caches a first successful initialization: a microphone
+      // refused afterwards is still seen.
+      capture.initializeResult = true;
+      await engine.prepare();
+      expect(engine.isReady, isFalse);
+      expect(engine.microphoneDenied, isTrue);
+
+      capture.microphonePermission = true;
+      await engine.prepare();
+      expect(engine.isReady, isTrue);
+      expect(engine.microphoneDenied, isFalse);
     });
 
     test(

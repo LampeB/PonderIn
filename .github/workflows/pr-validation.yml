@@ -53,6 +53,17 @@ jobs:
         id: flutter-tests
         run: flutter test --coverage --file-reporter "json:$RUNNER_TEMP/flutter-tests.json"
 
+      # A card is due from the start of its local day: the due-day tests run
+      # again in zones east and west of UTC, where SQLite's and Dart's local
+      # day differ from UTC (SRS-02).
+      - name: Test the due day away from UTC
+        run: |
+          for zone in Pacific/Kiritimati America/Los_Angeles; do
+            TZ="$zone" flutter test \
+              test/integration/progress_repository_test.dart \
+              test/integration/smart_lists_test.dart
+          done
+
       - name: Test opted-in debug diagnostics and product-mode denial
         run: |
           flutter test --dart-define=STT_DIAGNOSTICS=true \

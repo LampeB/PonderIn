@@ -35,6 +35,13 @@ titre coupé sur deux lignes se lit d'un seul tenant ; une interpolation
 `$x` reste telle quelle, donc on cite un morceau sans elle). Un test peut prouver plusieurs
 comportements ; on ne renomme pas les tests.
 
+**Étage** (règle de Thomas du 6 décembre) : un comportement se prouve à
+l'étage le plus bas qui peut le prouver (Unit, puis Widget, Data, Flow). Un
+test à un étage plus haut ne s'écrit que pour ce qu'on ne peut pas vérifier
+plus bas ; il le dit clairement (« revalidation » dans son titre ou son
+commentaire) et ne compte pas dans la couverture : on ne le cite pas comme
+preuve d'un comportement déjà prouvé plus bas.
+
 ## Le contrôle en CI
 
 `tool/check-behaviours.ps1` lit ce fichier à chaque PR et à chaque push sur
@@ -45,14 +52,29 @@ comportements ; on ne renomme pas les tests.
 - une ligne de tableau ne commence pas par `|` en première colonne (indentée, citée avec `>`, ou sans barre initiale), n'a pas d'identifiant valide, a un identifiant en double ou un statut inconnu ;
 - le nombre de comportements **E** ❌ dépasse le plafond du script.
 
+Il calcule aussi la **couverture des comportements**, la mesure principale :
+un comportement est couvert s'il est ✅ ou 🐞 (un test le prouve, ou
+enregistre son défaut avec son ticket) ; les ⏳ sont retirés du calcul, les 🟡,
+❌ et 📵 ne sont pas couverts. Objectif : 90 %
+([plan du 6 décembre](../plans/2026-12-06-behaviour-coverage-90.md)).
+
 Sur une PR, il compare aussi à la base (et échoue si elle est introuvable) :
-le plafond ne peut pas monter, il doit égaler le nombre réel de E ❌, et un
-comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 ou ⏳
-sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
-visible dans la revue). Un nouveau comportement E découvert plus tard peut entrer
+une ligne couverte (✅ ou 🐞) dans la base reste dans le catalogue et reste
+couverte, sauf si sa note donne un nouveau « rétrogradé : <raison> » (la raison
+déjà écrite dans la base pour cette ligne ne compte pas ; un gain ailleurs
+n'excuse pas une perte ; retirer une ligne couverte demande donc une décision
+de Thomas et une modification du contrôle ; passer en ⏳ demande un nouveau
+« reclassé : <raison> »). Une ligne comptée mais non couverte
+(🟡, ❌, 📵) ne peut pas disparaître ; elle ne sort du compte qu'en passant en ⏳
+avec un nouveau « reclassé : <raison> » : le taux ne monte pas en raccourcissant
+la liste. Le plafond ne peut pas monter, il doit égaler le nombre réel de E ❌,
+et un comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵
+ou ⏳ sans preuve, sauf avec un nouveau « reclassé : <raison> » (décision de
+Thomas, visible dans la revue). Une note niée (« non rétrogradé », « pas
+reclassé ») ou sans raison ne compte pas. Un nouveau comportement E découvert plus tard peut entrer
 en ❌ et monter le plafond d'un cran, seulement si sa note dit « ajouté : » et
 pourquoi. De même, une ligne existante dont la preuve s'avère ne rien prouver
-peut passer en ❌ et monter le plafond d'un cran si sa note dit « rétrogradé : ».
+peut passer en ❌ et monter le plafond d'un cran si sa note donne un nouveau « rétrogradé : <raison> ».
 Ainsi, chaque test qui fait sortir un E de ❌ baisse le
 plafond dans la même PR. Il passe à zéro à la fin du lot B du plan. Le script
 écrit le tableau par risque dans le résumé de la CI : c'est là qu'on lit les
@@ -61,10 +83,11 @@ chiffres à jour.
 `tool/test-check-behaviours.ps1` rejoue en CI, avant le contrôle, chacun des
 contournements trouvés en revue : il doit être refusé.
 
-Ce que le script ne voit pas : qu'un test cité vérifie vraiment le résultat
-écrit, ni qu'un ✅ redescend en 🟡. C'est la revue qui le contrôle (ouvrir le
-test cité pour chaque ligne qui change), et les tests de mutation (lot D) le
-mesureront sur la logique cœur.
+Ce que le script ne voit pas : qu'un test cité vérifie vraiment tout le
+résultat écrit, ni qu'une ligne passe de ✅ à 🐞 (les deux restent couvertes).
+C'est la revue qui le contrôle (ouvrir le test cité pour chaque ligne qui
+change), et les tests de mutation (lot D) le mesureront sur la logique cœur.
+Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 
 ## 1. Données : mise à jour de l'app
 
@@ -146,21 +169,21 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | LIST-01 | Bouton « Nouvelle liste » → saisir un nom et créer → la liste apparaît, 0 mot | E | ✅ | `flows/own_list_flow#a new list gets two typed words`<br>`widget/screens/lists_screen#FAB dialog creates a list` |
-| LIST-02 | Création → choisir « Je parle » et « J'apprends » → la liste a cette paire | E | 🟡 (paire relue dans le dépôt du test d’écran ; pas de parcours de bout en bout) | `widget/screens/lists_screen#free-list pair is remembered` |
-| LIST-03 | Nom vide → créer → refusé, rien créé | M | ❌ |  |
-| LIST-04 | Nom avec emoji, accents ou hangul → créer → affiché à l'identique | M | ❌ |  |
-| LIST-05 | Nom déjà utilisé → créer → deux listes distinctes | F | ❌ |  |
+| LIST-02 | Création → choisir « Je parle » et « J'apprends » → la liste a cette paire | E | ✅ | `widget/screens/lists_screen#free-list pair is remembered` |
+| LIST-03 | Nom vide → créer → refusé, rien créé | M | ✅ | `widget/screens/lists_screen#an empty or blank name creates nothing` |
+| LIST-04 | Nom avec emoji, accents ou hangul → créer → affiché à l'identique | M | ✅ | `widget/screens/lists_screen#a name with emoji, accents and Hangul` |
+| LIST-05 | Nom déjà utilisé → créer → deux listes distinctes | F | ✅ | `widget/screens/lists_screen#a name already used creates a second` |
 | LIST-06 | Création en échec → créer → message traduit, rien créé | M | ✅ | `widget/screens/lists_screen#a failed creation keeps the dialog open` |
 | LIST-07 | Une liste → Renommer → nouveau nom partout | M | ✅ | `widget/screens/lists_screen#renaming a list through the tile menu` |
 | LIST-08 | Une liste → Supprimer puis Annuler → rien supprimé | E | ✅ | `flows/list_delete_flow#cancelling a list deletion keeps everything` |
 | LIST-09 | Une liste → Supprimer et confirmer → elle disparaît | E | ✅ | `widget/screens/lists_screen#deleting a list confirms first` |
 | LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ✅ | `flows/list_delete_flow#leaves the other lists and their progress intact` |
-| LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ❌ |  |
-| LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/list_stats#deleting a list removes its words from mastery` |
-| LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → seulement la paire courante | E | 🟡 (écran Mes listes non vérifié) | `integration/smart_lists#opposite ordered language pairs do not share` |
+| LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ✅ | `integration/list_stats#keeps its past sessions in the history`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction` |
+| LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | ✅ | `integration/list_stats#no longer counts its cards on the home screen`<br>`widget/screens/due_card_labels#one concept due in both directions is two cards` |
+| LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → toutes visibles, chacune avec sa paire | E | ✅ (énoncé réécrit sur décision de Thomas du 6 décembre) | `widget/screens/lists_screen#lists of several pairs are all shown` |
 | LIST-14 | Ajouter ou supprimer un mot → revenir → le nombre de mots est juste | M | ✅ | `integration/vocabulary_repository#deleting 1 of 3 words` |
-| LIST-15 | Aucune liste → ouvrir Mes listes → « Pas encore de listes » et bouton | F | ❌ |  |
-| LIST-16 | Lecture en échec → ouvrir → message traduit | M | ❌ (défaut probable : « Erreur : {error} » brut) |  |
+| LIST-15 | Aucune liste → ouvrir Mes listes → « Pas encore de listes » et bouton | F | ✅ | `widget/screens/lists_screen#no list shows the empty state` |
+| LIST-16 | Lecture en échec → ouvrir → message traduit | M | ✅ | `widget/screens/lists_screen#a failed read shows a translated message` |
 
 ## 6. Mots
 
@@ -174,12 +197,12 @@ mesureront sur la logique cœur.
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |
 | WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | 🐞 (règle de Thomas, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md) : un mot modifié compte comme supprimé puis ajouté et repart de zéro ; aujourd'hui la variante garde son identifiant, donc la paire modifiée garde la progression de l'ancienne forme ; à corriger dans une PR qui touche `lib/`, présentée à Thomas ; rattachée au lot V1-08 par le choix du 5 décembre) | `flows/word_change_flow#a rewritten word keeps the progress of its old form` |
-| WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
+| WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ✅ | `widget/screens/list_detail_screen#deleting a word then cancelling keeps the word` |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
 | WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | ✅ | `flows/word_change_flow#and the home count of cards to review`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
-| WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | 🟡 (chargement des cartes ; acceptation au quiz non vérifiée) | `integration/quiz_load_cards#while other synonyms are accepted` |
-| WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ❌ |  |
+| WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | ✅ | `integration/quiz_load_cards#each synonym of a word is accepted` |
+| WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ✅ (refusé avec un message à l’ajout, casse et espaces ignorés ; une suggestion déjà présente est ignorée sans arrêter le lot, et la feuille la marque « Ajouté » ; la modification d’un mot ne vérifie pas, et un texte décomposé n’est pas reconnu, voir WORD-04) | `integration/vocabulary_repository#is refused as a duplicate, even with other case`<br>`integration/vocabulary_repository#with another translation is a new word`<br>`widget/screens/list_detail_screen#adding a word already in the list says so`<br>`widget/screens/list_detail_screen#a suggestion already in the list is skipped` |
 | WORD-15 | La liste change pendant l'édition → enregistrer → « La liste a changé » | F | ✅ | `widget/screens/list_detail_screen#a changed pair rejects an already open` |
 | WORD-16 | Liste vide → ouvrir → « Aucun mot pour l'instant » et bouton | F | ✅ | `widget/screens/list_detail_screen#empty preview asks for words` |
 
@@ -189,7 +212,7 @@ mesureront sur la logique cœur.
 |---|---|---|---|---|
 | IO-01 | Un fichier exporté par l'app → Importer → la liste apparaît | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`flows/import_list_flow#an exported list file is imported` |
 | IO-02 | Import réussi → afficher → « « Nom » importée — N mots ajoutés » | M | ✅ | `flows/import_list_flow#an exported list file is imported` |
-| IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | 🟡 (lit toute la table des mots, sans ouvrir la liste ; « pomme » et « 사과 » sont déjà semés) | `flows/import_list_flow#an exported list file is imported` |
+| IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | ✅ | `integration/vocabulary_repository#opens as a list with its words and their pairs`<br>`widget/screens/list_detail_screen#renders the list name and its word tiles` |
 | IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | ✅ | `flows/export_import_flow#a list exported from its page reaches the share sheet`<br>`widget/screens/lists_screen#anchors to the list menu` |
 | IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
 | IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
@@ -197,25 +220,25 @@ mesureront sur la logique cœur.
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
 | IO-09 | Fichier vide → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid JSON file » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
 | IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid export format » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
-| IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ❌ |  |
+| IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ✅ | `widget/screens/lists_screen#a file over 5 MB is refused` |
 | IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ✅ (prouvé au niveau du dépôt, que le bouton Importer appelle ; les listes déjà là restent intactes ; à part : l'écran affiche alors le message technique brut de l'exception, comme IO-09 et IO-10, V1-10) | `integration/vocabulary_repository#a write failing midway leaves no half-created list`<br>`flows/export_import_flow#imports back with the same pair and words` |
-| IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ❌ |  |
-| IO-14 | Sélecteur déjà ouvert ou sans application → Importer → message traduit (V1-10) | M | ❌ |  |
+| IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ✅ | `widget/screens/lists_screen#a cancelled picker does nothing` |
+| IO-14 | Sélecteur déjà ouvert ou sans application → Importer → message traduit (V1-10) | M | ✅ | `widget/screens/lists_screen#a picker that cannot open shows a translated` |
 | IO-15 | Le même fichier deux fois → Importer → deux listes, progrès séparés | M | ✅ | `integration/vocabulary_repository#two imports of the same JSON create two separate lists` |
-| IO-16 | Fichier d'une autre paire → Importer → liste de cette paire, visible dans cette direction | M | ❌ |  |
+| IO-16 | Fichier d'une autre paire → Importer → liste de cette paire, visible dans cette direction | M | ✅ | `integration/vocabulary_repository#from another language pair keeps that pair` |
 
 ## 8. Préparer une session
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| SET-01 | Choisir une liste → démarrer → les cartes viennent de cette liste | E | 🟡 (arguments de navigation ; l’exclusion d’une autre liste n’est pas vérifiée) | `widget/screens/start_session_screen#full journey`<br>`integration/smart_lists#the use case routes each QuizSource to the right query` |
-| SET-02 | « À réviser maintenant » → démarrer → seulement les cartes dues, toutes listes | E | 🟡 (chargement par le quiz avec deux listes et une carte future non vérifié) | `widget/screens/start_session_screen#smart list: picking`<br>`integration/smart_lists#the use case routes each QuizSource to the right query`<br>`integration/smart_lists#getAllDueCards: due cards from BOTH lists` |
+| SET-01 | Choisir une liste → démarrer → les cartes viennent de cette liste | E | ✅ | `integration/quiz_load_cards#a list session only loads cards from the chosen list`<br>`widget/screens/start_session_screen#full journey` |
+| SET-02 | « À réviser maintenant » → démarrer → seulement les cartes dues, toutes listes | E | ✅ | `widget/screens/start_session_screen#smart list: picking`<br>`integration/quiz_load_cards#a due-only session loads the due cards of every list` |
 | SET-03 | « En cours d'apprentissage » → démarrer → seulement les mots déjà commencés | M | ✅ | `widget/screens/start_session_screen#starts an in-progress session` |
-| SET-04 | Sens de la liste → démarrer → les cartes montrent la langue source | E | 🟡 (requête du dépôt sans contrôle de non-vacuité ; question affichée non vérifiée) | `integration/progress_repository#frToKo only returns fr-source variants` |
-| SET-05 | Sens inverse → démarrer → les cartes montrent la langue cible | E | 🟡 (requête du dépôt sans contrôle de non-vacuité ; question affichée non vérifiée) | `integration/progress_repository#koToFr only returns ko-source variants` |
+| SET-04 | Sens de la liste → démarrer → les cartes montrent la langue source | E | ✅ | `integration/quiz_load_cards#the list direction asks in French and expects Korean`<br>`widget/screens/quiz_screen#flashcard: flip reveals the answer`<br>`widget/screens/start_session_screen#each direction starts the session in that direction` |
+| SET-05 | Sens inverse → démarrer → les cartes montrent la langue cible | E | ✅ | `integration/quiz_load_cards#the reverse direction asks in Korean and expects French`<br>`widget/screens/quiz_screen#a finished session is recorded with its mode and direction`<br>`widget/screens/start_session_screen#each direction starts the session in that direction` |
 | SET-06 | Les deux sens → démarrer → les deux directions alternent | M | ✅ | `integration/quiz_load_cards#both directions: cards mix` |
 | SET-07 | N cartes choisies → démarrer → la session a au plus N cartes | M | ✅ | `integration/progress_repository#respects the limit parameter`<br>`widget/screens/start_session_screen#the CTA label shows the selected card count` |
-| SET-08 | Chaque mode → démarrer → la session est dans ce mode | E | 🟡 (mode écrire seulement, arguments de navigation) | `widget/screens/start_session_screen#keyboard selects mode and count` |
+| SET-08 | Chaque mode → démarrer → la session est dans ce mode | E | ✅ | `widget/screens/start_session_screen#each quiz type starts the session in that mode`<br>`widget/screens/quiz_screen#flashcard: Je savais is stored as good`<br>`widget/screens/quiz_screen#typing: a right answer shows Correct and is stored as good`<br>`widget/screens/quiz_screen#Voir la réponse shows the answer and stores a miss`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
 | SET-09 | Source sans carte → démarrer → « Aucune carte n'est disponible », pas de session | M | ✅ | `integration/quiz_load_cards#no due cards exposes a retryable empty state` |
 | SET-10 | Aucune liste → ouvrir → « Crée d'abord une liste » | F | ✅ | `widget/screens/start_session_screen#empty lists: no language to pick` |
 | SET-11 | Listes étudiées et non étudiées → ouvrir → deux groupes | F | ✅ | `widget/screens/start_session_screen#lists split into` |
@@ -227,51 +250,51 @@ mesureront sur la logique cœur.
 | QUIZ-01 | Une carte → la noter → sa planification FSRS est enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer`<br>`integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
 | QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ✅ | `flows/double_tap_flow#a grade tapped twice on a flashcard records one grade only`<br>`flows/double_tap_flow#tapped twice in a typed session`<br>`integration/quiz_session_history#a flashcard graded twice records one review event` |
 | QUIZ-03 | Carte notée → afficher → « Prochaine révision … » correspond à la date enregistrée | M | ✅ | `widget/screens/quiz_screen#vocabulary verdict shows the interval returned by the saved rating` |
-| QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | 🟡 (compteurs de l’état seulement ; le retour à l’écran n’est pas vérifié) | `unit/quiz/quiz_state#distinguish planned cards from requeued` |
-| QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ❌ |  |
+| QUIZ-04 | Une carte passée sans réponse → fin des cartes → elle revient en rattrapage | E | ✅ (carte passée sans réponse avec « Passer » ; une réponse fausse est notée et ne revient pas dans la session) | `widget/screens/quiz_screen#a card passed without an answer comes back after the last` |
+| QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ✅ | `widget/screens/quiz_screen#hands-free deferred cards show their actual retry position`<br>`widget/screens/quiz_screen#a card passed without an answer comes back after the last` |
 | QUIZ-06 | Les deux sens → session → pas deux fois la même carte dans le même sens | M | ✅ | `unit/quiz/session_assembly#adjacent same-concept pair` |
 | QUIZ-07 | Session en cours → Quitter → les cartes déjà notées restent notées | E | ✅ | `flows/killed_app_flow#in the middle of a session keeps the cards already graded` |
-| QUIZ-08 | Session en cours → Quitter → pas de session terminée dans l'historique | M | ❌ |  |
-| QUIZ-09 | Fin de session → bilan → pourcentage juste | E | 🟡 (le dénominateur est relu en base, pas comparé aux cartes montrées) | `flows/quiz_history_flow#a session with mistakes shows its score` |
-| QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | 🟡 (le dénominateur est relu en base, pas comparé aux cartes montrées) | `flows/quiz_history_flow#a session with mistakes shows its score` |
+| QUIZ-08 | Session en cours → Quitter → pas de session terminée dans l'historique | M | ✅ | `widget/screens/quiz_screen#Quitter in the middle of a session records no finished` |
+| QUIZ-09 | Fin de session → bilan → pourcentage juste | E | ✅ | `widget/screens/quiz_screen#the summary score counts the cards shown` |
+| QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | ✅ | `widget/screens/quiz_screen#the summary score counts the cards shown` |
 | QUIZ-11 | Bilan → Recommencer → nouvelle session sur la même sélection | M | ✅ | `widget/screens/quiz_screen#summary actions can restart` |
 | QUIZ-12 | Bilan → Accueil → retour à l'accueil | M | ✅ | `widget/screens/quiz_screen#done goes home` |
-| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | 🟡 (mode et sens non vérifiés) | `flows/quiz_history_flow#a session with mistakes shows its score` |
+| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | ✅ | `widget/screens/quiz_screen#a finished session is recorded with its mode and direction`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#a session with mistakes shows its score` |
 | QUIZ-14 | Première session du jour → fin → la journée compte pour la série | E | ✅ (série calculée sur l’appareil, hors ligne aussi, [ADR du 4 décembre](../decisions/2026-12-04-offline-streak.md)) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
 | QUIZ-15 | Journée étudiée → fin → le rappel de série du soir est annulé | M | ✅ | `widget/screens/quiz_screen#offline quiz completion keeps the streak warning off` |
 | QUIZ-16 | Chargement des cartes en échec → ouvrir → message traduit et retour possible | M | ✅ | `widget/screens/quiz_screen#a failed card read is localized` |
 | QUIZ-17 | Paysage, clavier ouvert, très grand texte → répondre → boutons accessibles | M | ✅ | `widget/screens/quiz_screen#landscape typing keeps input` |
-| QUIZ-18 | Bouton retour Android en session → appuyer → confirmation ou sortie sans perte | E | 🟡 (la perte de notes n’est pas vérifiée) | `widget/screens/quiz_screen#system back handles PCM cleanup failure` |
+| QUIZ-18 | Bouton retour Android en session → appuyer → confirmation ou sortie sans perte | E | ✅ (le bouton retour quitte la session sans confirmation ; les notes données restent) | `widget/screens/quiz_screen#the Android back button in a session leaves without losing`<br>`widget/screens/quiz_screen#system back handles PCM cleanup failure` |
 
 ## 10. Mode cartes
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | CARD-01 | Carte face cachée → toucher → la réponse s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
-| CARD-02 | Carte face cachée → essayer de se noter → impossible | M | ❌ |  |
-| CARD-03 | Carte retournée → « Je savais » → note « bon » enregistrée | E | 🟡 (dépôt simulé ; « bon » n’est pas distingué de « facile ») | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
+| CARD-02 | Carte face cachée → essayer de se noter → impossible | M | ✅ | `widget/screens/quiz_screen#flashcard: a hidden card cannot be graded` |
+| CARD-03 | Carte retournée → « Je savais » → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: Je savais is stored as good, not easy`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-04 | Carte retournée → « Pas encore » → note « à revoir » enregistrée | E | ✅ | `integration/progress_repository#new card + Again`<br>`integration/progress_repository#a padded card rated again then good`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
-| CARD-05 | Note donnée → planification → date conforme à FSRS | E | 🟡 (date relue en base pour « bon » seulement ; les autres notes en règle pure) | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`unit/quiz/fsrs_algorithm#good → still learning at 1 day`<br>`unit/quiz/fsrs_algorithm#easy → graduates straight to review`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
+| CARD-05 | Note donnée → planification → date conforme à FSRS | E | ✅ (date relue en base pour chaque note, par le cas d’usage que les cartes appellent) | `integration/progress_repository# grade stores the date FSRS schedules`<br>`unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`unit/quiz/fsrs_algorithm#good → still learning at 1 day`<br>`unit/quiz/fsrs_algorithm#easy → graduates straight to review` |
 | CARD-06 | Note donnée → afficher → la carte suivante | M | ✅ | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-07 | Carte retournée → glisser à droite → comme « Je savais » | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
-| CARD-08 | Carte retournée → glisser à gauche → comme « Pas encore » | M | ❌ |  |
-| CARD-09 | Carte → « Écouter » → le mot est lu dans sa langue | M | ❌ |  |
+| CARD-08 | Carte retournée → glisser à gauche → comme « Pas encore » | M | ✅ | `widget/screens/quiz_screen#flashcard: swiping left is stored as again` |
+| CARD-09 | Carte → « Écouter » → le mot est lu dans sa langue | M | ✅ (bouton ajouté le 6 décembre, décision de Thomas : il lit la face visible, la question puis la réponse) | `widget/screens/quiz_screen#flashcard: Écouter reads the visible word in its language` |
 | CARD-10 | Dernière carte → la noter → le bilan s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 
 ## 11. Mode écrire
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| TYPE-01 | Réponse exacte → Valider → « Correct ! », note « bon » | E | 🟡 (dépôt simulé ; « bon » n’est pas distingué de « facile ») | `widget/screens/quiz_screen#typing: a correct answer shows the correct verdict` |
-| TYPE-02 | Mauvaise réponse → Valider → « Réponse : … » avec la bonne, note « à revoir » | E | 🟡 (la note « à revoir » n’est pas vérifiée) | `widget/screens/quiz_screen#typing: a wrong answer shows the wrong verdict` |
-| TYPE-03 | Réponse sans accents → Valider → acceptée selon la règle | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#documented normalisations still pass` |
-| TYPE-04 | Majuscules ou espaces en trop → Valider → acceptée | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#documented normalisations still pass` |
-| TYPE-05 | Une faute de frappe → Valider → refusée (V1-09 : orthographe exacte, sans similarité) | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#no similarity: a typo is wrong` |
-| TYPE-06 | Un autre mot proche, une négation ou un suffixe → Valider → refusé | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#negation, affixes, particles and extra words change the meaning` |
-| TYPE-07 | Hangul tapé syllabe par syllabe → Valider → comparé correctement | E | 🟡 (validateur seul ; l’écran Écrire n’est pas vérifié) | `unit/core/answer_validator#documented normalisations still pass`<br>`unit/core/answer_validator#canonical French and Hangul equivalents` |
-| TYPE-08 | Particule coréenne en plus ou en moins → Valider → refusée à l’écrit (V1-09), tolérée à la voix | E | 🟡 (validateur seul) | `unit/core/answer_validator#negation, affixes, particles and extra words change the meaning`<br>`unit/core/answer_validator#prefix pass: transcript = answer + particle` |
-| TYPE-09 | Une variante du mot ou une variante déclarée (`accept`) → Valider → acceptée | E | 🟡 (validateur et source des variantes ; la session complète n’est pas vérifiée) | `unit/core/answer_validator#declared forms of the accepted answer pass`<br>`unit/seed/declared_answers#a seed word lends its declared answers to quiz cards`<br>`widget/screens/quiz_screen#typing: a declared variant of a starter word is accepted`<br>`widget/screens/quiz_screen#typing: a wrong answer never reveals a declared variant` |
-| TYPE-10 | Champ vide → Valider → rien ne se passe | F | 🟡 (règle du validateur seule ; l’écran n’est pas vérifié) | `unit/answer_validator#blank string is always incorrect` |
+| TYPE-01 | Réponse exacte → Valider → « Correct ! », note « bon » | E | ✅ (« Correct ! » depuis le 6 décembre, décision de Thomas) | `widget/screens/quiz_screen#typing: a right answer shows Correct and is stored as good`<br>`widget/screens/quiz_screen#typing: a correct answer shows the correct verdict` |
+| TYPE-02 | Mauvaise réponse → Valider → « Réponse : … » avec la bonne, note « à revoir » | E | ✅ (« À revoir ! Réponse : » puis la bonne réponse depuis le 6 décembre, décision de Thomas) | `widget/screens/quiz_screen#typing: a wrong answer shows the right one and is stored`<br>`widget/screens/quiz_screen#typing: a wrong answer shows the wrong verdict` |
+| TYPE-03 | Réponse sans accents → Valider → acceptée selon la règle | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#documented normalisations still pass`<br>`widget/screens/quiz_screen#typing: an answer without accents is accepted` |
+| TYPE-04 | Majuscules ou espaces en trop → Valider → acceptée | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#documented normalisations still pass`<br>`widget/screens/quiz_screen#typing: capitals and extra spaces are accepted` |
+| TYPE-05 | Une faute de frappe → Valider → refusée (V1-09 : orthographe exacte, sans similarité) | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#no similarity: a typo is wrong`<br>`widget/screens/quiz_screen#typing: a one-letter typo is refused` |
+| TYPE-06 | Un autre mot proche, une négation ou un suffixe → Valider → refusé | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#negation, affixes, particles and extra words change the meaning`<br>`widget/screens/quiz_screen#typing: a negation of the answer is refused` |
+| TYPE-07 | Hangul tapé syllabe par syllabe → Valider → comparé correctement | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#documented normalisations still pass`<br>`unit/core/answer_validator#canonical French and Hangul equivalents`<br>`widget/screens/quiz_screen#typing: Hangul typed as separate letters is compared as` |
+| TYPE-08 | Particule coréenne en plus ou en moins → Valider → refusée à l’écrit (V1-09), tolérée à la voix | E | ✅ (les règles au niveau Unit ; les tests Widget prouvent le refus à l’écrit et l’acceptation à la voix) | `unit/core/answer_validator#negation, affixes, particles and extra words change the meaning`<br>`unit/core/answer_validator#prefix pass: transcript = answer + particle`<br>`widget/screens/quiz_screen#typing: an extra Korean particle is refused`<br>`widget/screens/quiz_screen#saying the answer with a Korean particle is accepted` |
+| TYPE-09 | Une variante du mot ou une variante déclarée (`accept`) → Valider → acceptée | E | ✅ | `unit/core/answer_validator#declared forms of the accepted answer pass`<br>`unit/seed/declared_answers#a seed word lends its declared answers to quiz cards`<br>`widget/screens/quiz_screen#typing: a declared variant of a starter word is accepted`<br>`widget/screens/quiz_screen#typing: a declared variant is stored as a right answer`<br>`widget/screens/quiz_screen#typing: a wrong answer never reveals a declared variant` |
+| TYPE-10 | Champ vide → Valider → rien ne se passe | F | ✅ (corrigé le 6 décembre : un champ vide validait une mauvaise réponse, à l’écrit comme au clavier du mode voix) | `unit/answer_validator#blank string is always incorrect`<br>`widget/screens/quiz_screen#typing: an empty answer does nothing`<br>`widget/screens/quiz_screen#the voice keyboard ignores an empty answer` |
 | TYPE-11 | Clavier physique → Entrée → valide | F | ✅ | `widget/screens/quiz_screen#typing submits and continues to the next card by keyboard` |
 | TYPE-12 | Clavier coréen du téléphone → taper → saisie correcte | M | 📵 (recette physique V1-20) |  |
 
@@ -279,18 +302,18 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| VOICE-01 | Micro autorisé → « Activer le microphone » → « Écoute en cours » | E | 🟡 (nom accessible du bouton ; « Écoute en cours » n’est pas vérifié) | `widget/screens/quiz_screen#voice microphone has a localized name` |
-| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | 🟡 (machine d’état seule ; ni l’écran ni la note enregistrée) | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct` |
-| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | 🟡 (machine d’état seule ; ni l’écran ni la note enregistrée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
-| VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | 🟡 (machine d’état seule ; le texte « Pas reconnu » n’est pas vérifié) | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
-| VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 (nouvel essai possible ; message et repli clavier non vérifiés) | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
-| VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | 🟡 (bandeau d’état seul ; le parcours d’activation n’est pas vérifié) | `widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
+| VOICE-01 | Micro autorisé → « Activer le microphone » → « Écoute en cours » | E | ✅ (corrigé le 6 décembre sur décision de Thomas : en voix, « Écoute en cours · <langue> » s’affiche pendant l’écoute) | `widget/screens/quiz_screen#Activer le microphone opens a visible listening state`<br>`widget/screens/quiz_screen#voice microphone has a localized name` |
+| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
+| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
+| VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#system voice distinguishes terminal` |
+| VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | ✅ (corrigé le 6 décembre : « Microphone non disponible — vérifie les permissions dans les réglages. » puis le champ clavier, avec le moteur Système comme avec Course ; en mains libres, le message s’affiche sur la carte, sans noter ni passer la carte) | `widget/screens/quiz_screen#a refused microphone under Système says so`<br>`widget/screens/quiz_screen#a refused microphone under Course says so`<br>`widget/screens/quiz_screen#hands-free with a refused microphone says so and grades`<br>`unit/speech/system_stt_engine#a failed start says whether the microphone was refused`<br>`unit/speech/speech_recognition_service#an unknown microphone permission does not blame the microphone`<br>`widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
+| VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | ✅ (corrigé le 6 décembre : le message s’affiche au toucher du micro, puis le champ clavier) | `widget/screens/quiz_screen#no ready recognizer says so and offers the keyboard`<br>`widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
 | VOICE-07 | Micro occupé → activer → message et réessai | M | ✅ | `widget/screens/quiz_screen#waits for system release` |
 | VOICE-08 | Écoute en cours → Échap ou sortie → micro fermé, résultat tardif ignoré | M | ✅ | `widget/screens/quiz_screen#closes PCM and drops a delayed result` |
-| VOICE-09 | Tolérance souple → réponse approximative → acceptée | M | 🟡 (seuil réglable dans le validateur ; le réglage de l’app n’est pas relié) | `unit/core/answer_validator#drivingThreshold is tunable` |
-| VOICE-10 | Tolérance stricte → la même réponse → refusée | M | 🟡 (seuil réglable dans le validateur ; le réglage de l’app n’est pas relié) | `unit/core/answer_validator#drivingThreshold is tunable` |
-| VOICE-11 | « Voir la réponse » → toucher → réponse affichée, carte notée à revoir | M | ❌ |  |
-| VOICE-12 | « Clavier » → toucher → passage à la saisie | M | ❌ |  |
+| VOICE-09 | Tolérance souple → réponse approximative → acceptée | M | ✅ | `unit/core/answer_validator#drivingThreshold is tunable`<br>`widget/screens/settings_screen#stores the voice threshold`<br>`widget/screens/quiz_screen#near-miss spoken answer under` |
+| VOICE-10 | Tolérance stricte → la même réponse → refusée | M | ✅ | `unit/core/answer_validator#drivingThreshold is tunable`<br>`widget/screens/settings_screen#stores the voice threshold`<br>`widget/screens/quiz_screen#near-miss spoken answer under` |
+| VOICE-11 | « Voir la réponse » → toucher → réponse affichée, carte notée à revoir | M | ✅ | `widget/screens/quiz_screen#Voir la réponse shows the answer and stores a miss` |
+| VOICE-12 | « Clavier » → toucher → passage à la saisie | M | ✅ | `widget/screens/quiz_screen#Clavier switches the card to a typed answer` |
 | VOICE-13 | Whisper absent → choisir le moteur → demande d'accord avant téléchargement | E | 🐞 (sur Android, le réglage Course, celui par défaut, demande le modèle de 142 Mo dès que l'écoute démarre, en mode vocal comme en mains libres, sans aucun accord ; seul le réglage Système ne le demande jamais ; prouvé sur l'ordinateur avec un faux moteur, le vrai téléchargement reste à voir sur appareil ; V1-23) | `widget/screens/quiz_screen#voice Course starts the Whisper download without asking first`, `widget/screens/quiz_screen#hands-free Course also starts the Whisper download without asking` |
 | VOICE-14 | Accord refusé → répondre → rien n'est téléchargé, repli sur le moteur du téléphone | E | 🐞 (aucun accord n'est demandé, donc rien ne peut être refusé : le modèle est demandé quand même ; le moteur du téléphone écoute déjà pendant que le modèle manque, quand la reconnaissance sur l'appareil existe ; V1-23) | `widget/screens/quiz_screen#voice Course starts the Whisper download without asking first`, `widget/screens/quiz_screen#voice Course listens with the phone recognizer while the`, `widget/screens/quiz_screen#voice System never asks for the Whisper model` |
 | VOICE-15 | Vrai micro, vraie voix → répondre → reconnu | E | 📵 (recette physique V1-20) |  |
@@ -299,22 +322,22 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | 🟡 (parcours jusqu'au bilan avec reconnaissance simulée ; la vraie écoute (passage au micro, machine de tours, course des moteurs) n'est prouvée qu'en widget, carte à carte, jamais jusqu'au bilan : lot E) | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
-| HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
+| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ✅ (prouvé avec le moteur Système ; la course du réglage Course est prouvée carte à carte ; le téléchargement sans accord du réglage Course, celui par défaut, est le défaut V1-23 (VOICE-13)) | `widget/screens/quiz_screen#a whole hands-free session runs to its summary without a`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
+| HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#each word read in its language` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
-| HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | 🟡 (règle audio seule ; l’affichage n’est pas vérifié) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
-| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
-| HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | 🟡 (règle audio seule ; la lecture n’est pas vérifiée) | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong` |
-| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | 🟡 (machine d’état seule ; la note enregistrée n’est pas vérifiée) | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong` |
-| HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | 🟡 (machine d’état seule ; « essai n/N » non vérifié) | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt` |
-| HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | 🟡 (machine d’état seule) | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong` |
-| HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ❌ |  |
-| HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | 🟡 (machine d’état seule) | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session` |
-| HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | 🟡 (aucune relance vérifiée ; l’écoute n’était pas ouverte) | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry` |
+| HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
+| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
+| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ (le test Data prouve la session de grammaire, que le test Widget ne couvre pas) | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
+| HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
+| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
+| HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
+| HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
+| HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ✅ (corrigé le 6 décembre, règle de Thomas : « pas 100 % sûr » se lit sur l’analyse, les moteurs ne donnant pas de confiance utilisable ; une réponse fausse qui ressemble à la bonne (score de 0,55 ou plus, la tolérance Souple) fait dire « Je n’ai pas bien compris — répète » et redonne un essai ; au dernier essai elle est notée fausse ; jamais en grammaire, notée sur la forme exacte) | `unit/quiz_orchestration/unsure_miss#a wrong answer close to the right one is not sure`<br>`unit/quiz_orchestration/unsure_miss#grammar is graded on the exact form, never close`<br>`unit/quiz_orchestration/voice_turn_machine#an unsure wrong answer asks again`<br>`widget/screens/quiz_screen#an unsure wrong answer says it was not understood and` |
+| HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
+| HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | ✅ | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry`<br>`widget/screens/quiz_screen#Pause stops the open microphone and nothing relaunches it` |
 | HF-14 | En compte à rebours → Pause → ni signal ni écoute | E | ✅ | `widget/screens/quiz_screen#hands-free pause during countdown` |
 | HF-15 | En pause → Reprendre (ou Entrée) → la carte reprend | E | ✅ | `widget/screens/quiz_screen#Enter resumes an automatic hands-free pause`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
-| HF-16 | Carte → Répéter → le mot est relu | M | 🟡 (relecture après un échec seulement) | `widget/screens/quiz_screen#vocabulary prompt can be repeated after failure` |
+| HF-16 | Carte → Répéter → le mot est relu | M | ✅ | `widget/screens/quiz_screen#vocabulary prompt can be repeated after failure`<br>`widget/screens/quiz_screen#Répéter reads the word again before any failed attempt` |
 | HF-17 | Carte → Passer → carte reportée plus loin, sans note | M | ✅ | `integration/grammar_session#each replay once without grading`<br>`widget/screens/quiz_screen#hands-free deferred cards show their actual retry position` |
 | HF-18 | Fin des cartes → signal de fin → attend la fermeture du micro | M | ✅ | `widget/screens/quiz_screen#the hands-free end cue waits for the capture to close` |
 | HF-19 | Cartes reportées → affichage → position de relance juste | F | ✅ | `widget/screens/quiz_screen#hands-free deferred cards show their actual retry position` |
@@ -329,13 +352,13 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| SRS-01 | Carte notée « bon » aujourd'hui → demain avant sa date → elle n'est pas due | E | ✅ | `flows/spaced_review_flow#a card known today is not due before its date`<br>`integration/progress_repository#excludes future-scheduled cards` |
-| SRS-02 | Même carte → le jour de sa date → elle est due | E | 🟡 (testé le lendemain ; la règle de l'[ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md) veut une carte due dès le début de sa journée, alors qu’elle l’est aujourd’hui à l’heure exacte : à corriger) | `integration/progress_repository#includes cards past due` |
-| SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`integration/smart_lists#an open daily counter observes a due time` |
+| SRS-01 | Carte notée « bon » aujourd'hui → avant le jour de sa date (aujourd'hui) → elle n'est pas due | E | ✅ | `flows/spaced_review_flow#a card known today is not due before its date`<br>`integration/progress_repository#excludes future-scheduled cards` |
+| SRS-02 | Même carte → le jour de sa date → elle est due | E | ✅ (due dès le début de sa journée, règle de l'[ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md), corrigée sur décision de Thomas du 6 décembre) | `integration/progress_repository#a card is due from the start of its review day`<br>`integration/smart_lists#the daily counter counts a card due later today`<br>`integration/progress_repository#a list session loads a card due later today before a new card`<br>`integration/progress_repository#a list session offers a card dated tomorrow only as an early`<br>`integration/smart_lists#SQLite and Dart agree on the start of tomorrow` |
+| SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`integration/smart_lists#the daily counter counts a card due later today` |
 | SRS-04 | Même carte → le jour de sa date → la révision du jour (« Choisir le mode ») la propose | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date` |
-| SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | 🟡 (règle pure et requête sur une date posée à la main ; les deux ne se rejoignent pas) | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`integration/progress_repository#includes cards past due` |
-| SRS-06 | Intervalles successifs « bon » → plusieurs révisions → les intervalles grandissent | E | 🟡 (règle pure sur une révision ; le test d’intégration garde l’intervalle le même jour) | `integration/progress_repository#three Good ratings keep the learned interval`<br>`unit/fsrs_algorithm#stability increases on successful recall` |
-| SRS-07 | Une rechute après plusieurs « bon » → noter « à revoir » → l'intervalle repart court | E | 🟡 (règle pure ; l’enregistrement après une rechute n’est pas vérifié) | `unit/quiz/fsrs_algorithm#again → relearning, lapse recorded` |
+| SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | ✅ | `integration/progress_repository#an Again grade comes back due a short time later` |
+| SRS-06 | Intervalles successifs « bon » → plusieurs révisions → les intervalles grandissent | E | ✅ | `integration/progress_repository#Good grades given on each date make the intervals grow` |
+| SRS-07 | Une rechute après plusieurs « bon » → noter « à revoir » → l'intervalle repart court | E | ✅ | `integration/progress_repository#an Again grade after several Good ones restarts with a short` |
 | SRS-08 | 30 jours d'absence → rouvrir → toutes les cartes en retard sont dues, sans erreur | E | ✅ | `flows/spaced_review_flow#after 30 days away every card is due` |
 | SRS-09 | Plus de cartes dues que la taille de session → réviser → session plafonnée, le reste attend | M | ✅ | `integration/quiz_load_cards#both directions fill a due-only limit` |
 | SRS-10 | Changement d'heure (été / hiver) → le lendemain → les cartes prévues sont dues | M | 🟡 (temps écoulé dans le calcul ; aucun changement d’heure simulé) | `unit/quiz/fsrs_algorithm#recall uses elapsed time` |
@@ -351,9 +374,9 @@ mesureront sur la logique cœur.
 | STRK-02 | Série de N étudiée hier → étudier aujourd'hui → N+1 | E | ✅ (hors ligne, puis le serveur arrive au même chiffre après la synchro) | `flows/streak_flow#a streak confirmed yesterday grows by one with a session`<br>`unit/social/streak#a local day today extends the chain the server confirmed`<br>`unit/providers/displayed_streak_provider#a screen left open across midnight counts the new day` |
 | STRK-03 | Série de N → étudier deux fois le même jour → toujours N | E | ✅ (à l’écran pour N = 1 et N = 5 ; le jour n’est rejoué qu’une fois au serveur) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
 | STRK-04 | Série de N, un jour manqué → étudier → 1 | E | ✅ (après un jour manqué la série affichée tombe à 0, puis 1 à la session, hors ligne ; le serveur suit à la synchro) | `flows/streak_flow#after a missed day the streak is lost`<br>`unit/social/streak#after a missed day, studying today restarts at 1` |
-| STRK-05 | Session commencée avant minuit, finie après → fin → la bonne journée compte | M | 🟡 (jour capturé pour les rappels ; la série n’est pas vérifiée) | `integration/reminder_civil_day#restart uses captured day` |
-| STRK-06 | Série de N → accueil, profil, statistiques → N affiché partout | M | ❌ |  |
-| STRK-07 | Meilleure série → afficher au profil → juste | F | ❌ |  |
+| STRK-05 | Session commencée avant minuit, finie après → fin → la bonne journée compte | M | ✅ (le jour civil de fin de session compte, comme le dit la [synchronisation](../synchronization.md)) | `widget/screens/quiz_screen#a session started before midnight and finished after counts` |
+| STRK-06 | Série de N → accueil, profil, statistiques → N affiché partout | M | ✅ | `widget/screens/profile_stats_screen#home, profile and statistics show the same streak`<br>`unit/providers/displayed_streak_provider#a screen left open across midnight counts the new day` |
+| STRK-07 | Meilleure série → afficher au profil → juste | F | ✅ | `widget/screens/profile_stats_screen#the profile best streak is the longest one, never below` |
 
 ## 16. Leçons de grammaire
 

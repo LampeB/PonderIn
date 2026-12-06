@@ -93,8 +93,9 @@ bundle check before it fails, so a failed Deno test keeps its own entry.
 
 Not measured yet: the database (B3) and local Supabase (B4) scripts, which
 have no per-test output, iOS E2E, which has no CI run, and the Python tests
-of the repository tooling. The second Flutter
-run (STT diagnostics) repeats tests already counted and is left out.
+of the repository tooling. The other Flutter
+runs (due day away from UTC, STT diagnostics) repeat tests already counted
+and are left out.
 
 Report format (`schema` 1): the run (`run_url`, `workflow`, `commit` and
 `branch`, those of the PR head on a pull request, `generated_at`),
@@ -131,11 +132,13 @@ run and commit of each input, since they may come from different runs.
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) turns a report into
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
 inline SVG with a tooltip per night), light or dark with the system by
-default, with a theme picker when JavaScript runs. Its
+default, with a theme picker when JavaScript runs. The page is in English, for an
+international audience; the catalogue's feature and behaviour names stay as
+[behaviours.md](behaviours.md) writes them, marked `lang="fr"`. Its
 tests are `tool/test_test_dashboard.py`. It takes the look of the dashboard
 Thomas provided ([example plan](../plans/2026-12-05-dashboard-example-look.md)):
 its stylesheets verbatim (`tool/test_dashboard_example.css`,
-`tool/test_dashboard_themes.css`), its header with the « Affichage » menu, a
+`tool/test_dashboard_themes.css`), its header with the “Display” menu, a
 row of KPI tiles above the tabs (pass rate with its bar and change, passed,
 failed, skipped, chronic, behaviours verified, High-risk without a test) and
 its pill tabs.
@@ -143,18 +146,18 @@ its pill tabs.
 The overview is a board of blocks
 ([widgets plan](../plans/2026-12-05-dashboard-widgets.md)). Without
 JavaScript it shows the default layout (`DEFAULT_LAYOUT` in the tool). With
-it, « Personnaliser » lets the reader add, remove, move (drag, or the row and
+it, “Customise” lets the reader add, remove, move (drag, or the row and
 column arrows), size (⅓, ½, ⅔, full of a 6-column grid) and rename blocks, add
 empty spaces and go back to the default layout, and a menu picks the colour
 theme (system, light, dark and ten named palettes; text colours keep a
 4.5:1 contrast in each). Both stay in that browser's `localStorage`
 (`ponderin-tests:layout`, `ponderin-tests:theme`); a saved layout keeps only
 known blocks, each once but generic ones, with valid values (an empty board stays empty;
-« Disposition de départ » brings the default back). After each change, keyboard focus returns to the same
+“Default layout” brings the default back). After each change, keyboard focus returns to the same
 control. A block the reader has never been offered (`ponderin-tests:seen`)
 joins a saved, non-empty layout once, on a new row at the end.
 
-In « Personnaliser », a block with settings shows its menus under its bar
+In “Customise”, a block with settings shows its menus under its bar
 (`OPTIONS` in the tool), kept with the block in the saved layout: how many
 items a list shows and its threshold. A menu shows only where it changes the block (`when`: the
 number's flaky and chronic thresholds for those numbers, the chart's filter
@@ -166,16 +169,17 @@ Generic blocks ([generic widgets plan](../plans/2026-12-05-dashboard-generic-wid
 `MULTI` in the tool) can be added several times, each with its settings, and
 their title follows them:
 
-- **Chiffre**: every number of the night, or one of them (pass rate, passed,
+- **Number**: every number of the night, or one of them (pass rate, passed,
   failed, skipped, flaky, chronic, behaviours verified, High-risk without a
   test), with the flaky and chronic thresholds;
-- **Graphique**: the pass rate or the verified behaviours, night after night,
+- **Chart**: the pass rate or the verified behaviours, night after night,
   over 7, 14 or 30 nights; the pass rate of every test, of one level or of one
   platform;
-- **Tableau**: a row per feature, risk, level and platform, level or
+- **Table**: a row per feature, risk, level and platform, level or
   platform; a column per level or per platform, each cell one measure
-  (behaviours tested « par comportement », tests, failures, pass rate, total
-  time) with a column for all of them and a total row, or a column per
+  (behaviours tested “by behaviour”, tests, failures, pass rate, total
+  time) with a column for all of them and a total row (by behaviour and by
+  level, one stacked bar per row instead, as below), or a column per
   measure (tests, failures, rate, total and average time; by level or platform
   the rate night after night, by feature or risk the behaviours tested
   tonight). Tests that prove no behaviour have their own row (except by behaviour); by
@@ -187,8 +191,10 @@ their title follows them:
   the catalogue's (Intégration = Données, said in the table's note).
   Platforms come in one order (host, Deno, Android, iOS, then any other in
   the report), named alike in rows and columns; by behaviour, a column per
-  platform has its own note (only host tests are cited as proofs);
-- **Liste**: new failures and recovered tests together, new failures,
+  platform has its own note (only host tests are cited as proofs). By
+  behaviour, every view counts a behaviour only through a test at its lowest
+  pyramid level: a test higher up is a revalidation and counts nowhere;
+- **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
   (red at least 3, 5 or 7 nights in a row) or the most frequent errors, 3, 5,
   10, 20 or every item; a note says when nothing is left.
@@ -232,7 +238,7 @@ shows:
 
 - KPI tiles above the tabs: pass rate (bar, change since the night before), passed, failed
   (new), skipped, chronic (red 7 nights or more), behaviours verified, High-risk behaviours
-  without a test; the « Chiffre » block (« Chiffres de la nuit ») adds flaky (by default at least 3 pass/fail flips over 14 nights), chronic
+  without a test; the Number block (“Tonight’s numbers”) adds flaky (by default at least 3 pass/fail flips over 14 nights), chronic
   (by default red 7 nights or more), behaviours verified, High-risk behaviours without a
   test against the ceiling of `tool/check-behaviours.ps1`;
 - **Pyramid**: per level and platform, tests, failures, pass rate
@@ -243,19 +249,25 @@ shows:
   in red, behaviours whose cited tests fail tonight, and the verified share
   night after night. A behaviour's tests are tonight's tests whose file and
   title its proofs cite;
-- **Coverage by feature and level**: per feature, one column per pyramid
-  level (Unitaire, Widget, Intégration, Flow, E2E, Golden) and « Tous
-  niveaux », each cell « n / N » and its share, measured « par comportement »:
-  n behaviours of the feature have at least one test of that level, cited by
-  their proofs, that ran tonight (passed or failed; a skipped test does not
-  count). Proofs cite `test/…_test.dart` files only: golden stays at 0 until
+- **Coverage by feature and level**: per feature, one bar stacked by
+  pyramid level, in the pyramid's order (Unit yellow, Widget pink,
+  Integration green, Flow blue, E2E orange, Golden violet, with a legend),
+  then “All levels” as “n / N” and its share, measured “by behaviour”:
+  n behaviours of the feature have at least one test, cited by their proofs,
+  that ran tonight (passed or failed; a skipped test does not count). A
+  behaviour counts once, in the lowest level that tests it (Thomas's rule: a
+  test higher up only revalidates what a lower one cannot, and a revalidation
+  does not count in the measures; by level or platform, a row counts a
+  behaviour only through a test at its lowest level). The counts by level
+  are written under each bar, and each segment names its level and count on
+  hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
   they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
-  cannot be cited yet. A « par ligne » measure needs a files → feature table
-  first;
+  cannot be cited yet. A line-coverage measure needs a files → feature
+  table first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with
-  their last 7 nights (the list adds tests with 2 flips, marked « peut-être
-  instable »; the words « instable » and « peut-être instable » follow the
+  their last 7 nights (the list adds tests with 2 flips, marked “maybe
+  flaky”; the words “flaky” and “maybe flaky” follow the
   fixed recipe, 3 flips or more, whatever threshold the settings pick); the most frequent errors: failure signatures by number of
   tests, with their levels;
 - **Failures**: grouped by message signature (numbers, ids, e-mails, URLs,
@@ -317,10 +329,14 @@ flutter test --coverage
 pwsh -NoProfile -File tool/check-coverage.ps1
 ```
 
-The workflow adds one step between the tests and the coverage floor: a
+The workflow adds two steps between the tests and the coverage floor. The
+first runs the due-day tests (`progress_repository_test.dart`,
+`smart_lists_test.dart`) again under `TZ=Pacific/Kiritimati` and
+`TZ=America/Los_Angeles`: a card is due from the start of its local day, and
+in UTC that rule cannot fail. The second is a
 `--dart-define=STT_DIAGNOSTICS=true` run of four STT diagnostics test files and
-a release-gate executable. Copy it from the workflow when you touch speech
-code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
+a release-gate executable. Copy them from the workflow when you touch the due
+day or speech code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
 this workflow and `test.yml`: 90 % of lines without generated code
 (`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.2 % in CI
 (14684 of 16280 lines, 8 fewer than locally) on 2 December 2026. CI covers a few lines fewer than a local
@@ -613,8 +629,9 @@ scheduler are recording fakes.
 - `spaced_review_flow_test.dart`: time passes by moving the stored review
   dates back (progress, sessions, answers; not study days or the streak), and
   the app is opened again on the same database after 30 days and after the
-  clock is set back; a card known today is not due an hour before its date, then the home
-  screen counts it and the daily review proposes it; after 30 days away
+  clock is set back; a card known today is not due the same day, then from the
+  start of the day of its date, before its exact time, the home screen counts
+  it and the daily review proposes it; after 30 days away
   every card is due and the review runs to its summary; with the phone clock
   set two days back, a new review schedules no card in the past
 - `list_delete_flow_test.dart`: cancelling a list deletion removes nothing;

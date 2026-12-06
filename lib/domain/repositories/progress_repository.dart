@@ -13,7 +13,9 @@ abstract interface class ProgressRepository {
   });
 
   /// Cross-list due cards — the "À réviser maintenant" smart list. Only
-  /// already-started cards scheduled at or before now (new words are not due).
+  /// already-started cards scheduled before the start of tomorrow (a card is
+  /// due from the start of its day, see `core/utils/due_day.dart`; new words
+  /// are not due).
   Future<Result<List<VariantProgress>>> getAllDueCards({
     required String userId,
     required QuizDirection direction,

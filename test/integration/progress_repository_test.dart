@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
@@ -702,6 +703,34 @@ void main() {
       },
     );
 
+    for (final rating in FsrsRating.values) {
+      test('a ${rating.name} grade stores the date FSRS schedules', () async {
+        final result = await SubmitAnswerUseCase(
+          progressRepo,
+        ).call(progress: newCard, rating: rating);
+        final after = (result as Success<VariantProgress>).value;
+        final stored =
+            ((await progressRepo.getProgress(
+                      variantId: frVariantId,
+                      direction: QuizDirection.frToKo,
+                    ))
+                    as Success<VariantProgress>)
+                .value;
+        final expected = AppFsrs.schedule(
+          toFsrsCard(newCard),
+          rating,
+          after.lastReview!,
+        );
+        // The database keeps whole seconds.
+        expect(
+          stored.nextReview!.difference(expected.nextReview!).abs(),
+          lessThan(const Duration(seconds: 1)),
+        );
+        expect(stored.scheduledDays, expected.scheduledDays);
+        expect(stored.state, expected.state);
+      });
+    }
+
     test('new card + Good → state=learning, reps=1', () async {
       final after = await apply(newCard, FsrsRating.good);
       expect(after.state, CardState.learning);
@@ -721,6 +750,182 @@ void main() {
       final after = await apply(review, FsrsRating.again);
       expect(after.state, CardState.relearning);
       expect(after.lapses, 1);
+    });
+  });
+
+  group('spacing over time', () {
+    setUp(() async => await setup());
+
+    Future<VariantProgress> stored() async =>
+        ((await progressRepo.getProgress(
+                  variantId: frVariantId,
+                  direction: QuizDirection.frToKo,
+                ))
+                as Success<VariantProgress>)
+            .value;
+
+    Future<VariantProgress> grade(FsrsRating rating) async {
+      final result = await SubmitAnswerUseCase(
+        progressRepo,
+      ).call(progress: await stored(), rating: rating);
+      expect(result.isSuccess, isTrue);
+      return stored();
+    }
+
+    /// Moves the stored review dates back by [elapsed], as if that much time
+    /// had passed for the schedule.
+    Future<void> passTime(Duration elapsed) async {
+      for (final row in await db.select(db.variantProgressTable).get()) {
+        await db
+            .update(db.variantProgressTable)
+            .replace(
+              row.copyWith(
+                lastReview: Value(row.lastReview?.subtract(elapsed)),
+                nextReview: Value(row.nextReview?.subtract(elapsed)),
+              ),
+            );
+      }
+    }
+
+    Future<bool> dueNow() async =>
+        ((await progressRepo.getAllDueCards(
+                  userId: _kUserId,
+                  direction: QuizDirection.frToKo,
+                ))
+                as Success<List<VariantProgress>>)
+            .value
+            .any((card) => card.variantId == frVariantId);
+
+    Duration interval(VariantProgress p) =>
+        p.nextReview!.difference(p.lastReview!);
+
+    /// Grades Good on the review date, [times] times, and returns each
+    /// interval the grade scheduled.
+    Future<List<Duration>> goodOnEachDate(int times) async {
+      final intervals = <Duration>[];
+      for (var i = 0; i < times; i++) {
+        final after = await grade(FsrsRating.good);
+        intervals.add(interval(after));
+        await passTime(interval(after));
+        expect(await dueNow(), isTrue, reason: 'review ${i + 1}');
+      }
+      return intervals;
+    }
+
+    test('a card is due from the start of its review day, not from its exact '
+        'time', () async {
+      final now = DateTime.now();
+      final startOfTomorrow = DateTime(now.year, now.month, now.day + 1);
+      final card = await stored();
+      await progressRepo.updateProgress(
+        card.copyWith(
+          state: CardState.review,
+          reps: 1,
+          nextReview: startOfTomorrow.subtract(const Duration(seconds: 1)),
+        ),
+      );
+      expect(await dueNow(), isTrue);
+      await progressRepo.updateProgress(
+        (await stored()).copyWith(nextReview: startOfTomorrow),
+      );
+      expect(await dueNow(), isFalse);
+    });
+
+    /// Gives the list's first word a review date, and adds a new word.
+    Future<String> dateFirstWord(DateTime nextReview) async {
+      final list = (await db.select(db.vocabularyListsTable).get()).single;
+      await vocabRepo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'Merci',
+        wordB: '감사합니다',
+      );
+      await progressRepo.updateProgress(
+        (await stored()).copyWith(
+          state: CardState.review,
+          reps: 1,
+          nextReview: nextReview,
+        ),
+      );
+      return list.id;
+    }
+
+    Future<List<String>> listCards(
+      String listId, {
+      required int limit,
+      bool includeScheduled = false,
+    }) async =>
+        ((await progressRepo.getDueCards(
+                  userId: _kUserId,
+                  listId: listId,
+                  direction: QuizDirection.frToKo,
+                  limit: limit,
+                  includeScheduled: includeScheduled,
+                ))
+                as Success<List<VariantProgress>>)
+            .value
+            .map((card) => card.variantId)
+            .toList();
+
+    DateTime startOfTomorrow() {
+      final now = DateTime.now();
+      return DateTime(now.year, now.month, now.day + 1);
+    }
+
+    test(
+      'a list session loads a card due later today before a new card',
+      () async {
+        final listId = await dateFirstWord(
+          startOfTomorrow().subtract(const Duration(seconds: 1)),
+        );
+        expect(await listCards(listId, limit: 1), [frVariantId]);
+        expect(
+          (await progressRepo.getListStats(listId)).valueOrNull!['due'],
+          1,
+        );
+      },
+    );
+
+    test('a list session offers a card dated tomorrow only as an early '
+        'review, after the new cards', () async {
+      final listId = await dateFirstWord(startOfTomorrow());
+      final fresh = await listCards(listId, limit: 2);
+      expect(fresh, hasLength(1));
+      expect(fresh, isNot(contains(frVariantId)));
+      expect(await listCards(listId, limit: 2, includeScheduled: true), [
+        ...fresh,
+        frVariantId,
+      ]);
+      expect((await progressRepo.getListStats(listId)).valueOrNull!['due'], 0);
+    });
+
+    test('an Again grade comes back due a short time later', () async {
+      await goodOnEachDate(2);
+      final after = await grade(FsrsRating.again);
+      expect(interval(after), lessThanOrEqualTo(const Duration(days: 1)));
+      await passTime(interval(after));
+      expect(await dueNow(), isTrue);
+    });
+
+    test('Good grades given on each date make the intervals grow', () async {
+      final intervals = await goodOnEachDate(5);
+      for (var i = 2; i < intervals.length; i++) {
+        expect(
+          intervals[i],
+          greaterThan(intervals[i - 1]),
+          reason: '$intervals',
+        );
+      }
+      expect(intervals.last, greaterThan(intervals.first));
+    });
+
+    test('an Again grade after several Good ones restarts with a short '
+        'interval and records the lapse', () async {
+      final intervals = await goodOnEachDate(4);
+      final after = await grade(FsrsRating.again);
+      expect(after.state, CardState.relearning);
+      expect(after.lapses, 1);
+      expect(interval(after), lessThan(intervals.last));
+      expect(interval(after), lessThanOrEqualTo(const Duration(days: 1)));
     });
   });
 

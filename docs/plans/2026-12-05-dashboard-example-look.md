@@ -7,8 +7,8 @@ Health » : HTML, `dashboard.css`, `themes.css`, `dashboard.js`, `board.js`,
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) doit s'en
 rapprocher. Il juge le résultat de chaque lot avant le suivant.
 
-Une PR à la fois, revue par quatre relecteurs. Le texte reste en français, la
-page reste lisible sans JavaScript, les messages d'échec E2E ne sont jamais
+Une PR à la fois, revue par quatre relecteurs. La page est en anglais (lot
+« Anglais » ci-dessous), elle reste lisible sans JavaScript, les messages d'échec E2E ne sont jamais
 publiés. Le code de l'app n'est pas touché.
 
 ## Lots
@@ -35,3 +35,22 @@ publiés. Le code de l'app n'est pas touché.
    relance, « Analyser avec Claude » (sans publier les messages E2E), section
    Non exécutés.
 5. **Confort** — thèmes secrets et décorations saisonnières (`seasons.js`).
+
+**Lot « Anglais »**, entre les lots 1 et 2 — validé par Thomas le 5 décembre
+2026 (choix « Lot à part, juste après PR 95 ») : la page sert à postuler à des
+offres internationales, donc tout son texte passe en anglais (en-tête, tuiles,
+onglets, blocs, réglages, notes, nombres et dates à l'anglaise, script de
+personnalisation). Les noms des fonctionnalités et des comportements viennent
+du catalogue `docs/tests/behaviours.md` et restent en français, marqués
+`lang="fr"`. Un test vérifie qu'aucun mot français ne reste ailleurs. Les lots
+suivants écrivent leur texte en anglais. **Livré.**
+
+**Lot « Barre empilée »**, après le lot « Anglais » — demandé et validé par
+Thomas le 6 décembre 2026 (choix « Le plus bas de la pyramide ») : le tableau
+« Coverage by feature and level » montre une seule barre par ligne, ses
+segments empilés dans l'ordre de la pyramide (Unit en jaune, Integration en
+vert, etc., avec une légende), puis « n / N ». Un comportement compte une
+seule fois, au niveau le plus bas qui le teste : un test plus haut ne fait que
+revalider ce qu'on ne peut pas valider plus bas, et une revalidation ne compte
+pas dans les mesures (règle de Thomas). Marquer ces revalidations dans le
+catalogue est un autre sujet, à planifier à part. **Livré.**

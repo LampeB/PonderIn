@@ -426,16 +426,29 @@ class ListActionsNotifier extends Notifier<void> {
     }
   }
 
+  /// Largest list file accepted by [importList]. An exported list of several
+  /// thousand words stays far below it.
+  static const maxImportFileBytes = 5 * 1024 * 1024;
+
   // Returns null if the user cancelled, Result<VocabularyList> otherwise.
   Future<Result<VocabularyList>?> importList() async {
     final repo = _repo;
     final userId = ref.read(currentUserProvider)?.id;
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return const Failure(PermissionException());
-    final picked = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final FilePickerResult? picked;
+    try {
+      picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+    } catch (_) {
+      // Already open, no file app, or a platform error.
+      if (!isCurrent()) return const Failure(PermissionException());
+      return const Failure(
+        ImportException(ImportFailureReason.pickerUnavailable),
+      );
+    }
     if (picked == null || picked.files.isEmpty) return null;
     if (!isCurrent()) return const Failure(PermissionException());
 
@@ -445,7 +458,12 @@ class ListActionsNotifier extends Notifier<void> {
     }
 
     try {
-      final content = await File(path).readAsString();
+      final file = File(path);
+      if (await file.length() > maxImportFileBytes) {
+        return const Failure(ImportException(ImportFailureReason.tooLarge));
+      }
+      if (!isCurrent()) return const Failure(PermissionException());
+      final content = await file.readAsString();
       if (!isCurrent()) return const Failure(PermissionException());
       final json = jsonDecode(content) as Map<String, dynamic>;
       final result = await repo.importFromJson(json);

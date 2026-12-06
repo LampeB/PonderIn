@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 5 décembre 2026**
+**Mis à jour : 6 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -232,7 +232,12 @@ au choix), dont « Depuis la nuit d'avant », les erreurs les plus fréquentes e
 les tests instables sont des préréglages. La page prend l'allure de l'exemple
 de Thomas ([plan](docs/plans/2026-12-05-dashboard-example-look.md)) : lot 1
 livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
-« Affichage », les tuiles KPI au-dessus des onglets et ses onglets.
+« Display », les tuiles KPI au-dessus des onglets et ses onglets. La page
+est en anglais (lot « Anglais »), pour des candidatures internationales. Le tableau
+« Coverage by feature and level » montre une barre empilée par fonctionnalité
+(lot « Barre empilée ») : chaque comportement compte une fois, au niveau le
+plus bas qui le teste ; les tests plus haut sont des revalidations, hors
+mesures (règle de Thomas).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
@@ -260,8 +265,13 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-71 vérifiés, 56 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
-appareil seulement et 4 pas encore livrés. `tool/check-behaviours.ps1` vérifie
+113 vérifiés, 14 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
+appareil seulement et 4 pas encore livrés. **Couverture par comportement**
+(✅ ou 🐞, hors ⏳) : 223 / 285 = 78,2 % le 6 décembre, objectif 90 % en six PR
+par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
+PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
+comportement se prouve à l'étage le plus bas ; un test plus haut est une
+« revalidation » qui ne compte pas (règle de Thomas du 6 décembre). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
 risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
 ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la
@@ -272,8 +282,8 @@ la 4e liste créée ouvre l'offre d'abonnement
 (défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
 vocal Course, celui par défaut, demande le modèle Whisper de 142 Mo dès que
 l'écoute démarre, sans accord (défaut enregistré, VOICE-13 et VOICE-14, V1-23). Une session mains libres va
-jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
-écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
+jusqu'au bilan sans toucher l'écran, prouvée avec la vraie écoute et le moteur
+Système (HF-01, 6 décembre ; le réglage Course garde le défaut V1-23), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
 (même fichier de base, mêmes préférences) garde listes, mots, sessions, dates
 de révision, listes de départ modifiées ou supprimées et langue ; après une

@@ -69,7 +69,7 @@ class ListsScreen extends ConsumerWidget {
             loading: () => const _ListsShimmer(),
             error: (e, _) => Center(
               child: Text(
-                'lists.error_loading'.tr(namedArgs: {'error': e.toString()}),
+                'lists.error_loading'.tr(),
                 style: AppTextStyles.caption.copyWith(color: AppColors.rose),
               ),
             ),
@@ -142,12 +142,16 @@ class ListsScreen extends ConsumerWidget {
     final result = await ref.read(listActionsProvider.notifier).importList();
     if (result == null || !isCurrent()) return;
     if (result.isFailure) {
+      final error = result.exceptionOrNull;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            result.exceptionOrNull?.message ??
-                'lists.import_snackbar_error_fallback'.tr(),
-          ),
+          content: Text(switch (error) {
+            ImportException(reason: ImportFailureReason.tooLarge) =>
+              'lists.import_error_too_large'.tr(),
+            ImportException(reason: ImportFailureReason.pickerUnavailable) =>
+              'lists.import_error_picker'.tr(),
+            _ => error?.message ?? 'lists.import_snackbar_error_fallback'.tr(),
+          }),
         ),
       );
     } else {
@@ -350,8 +354,12 @@ class _ListCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${list.wordCount} ${list.wordCount == 1 ? 'lists.list_word_count_one'.tr() : 'lists.list_word_count_other'.tr()}',
+                    // Count first: it stays readable if the line is cut.
+                    '${list.wordCount} ${list.wordCount == 1 ? 'lists.list_word_count_one'.tr() : 'lists.list_word_count_other'.tr()}'
+                    ' · ${list.langA.toUpperCase()} → ${list.langB.toUpperCase()}',
                     style: AppTextStyles.caption.copyWith(color: muted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
