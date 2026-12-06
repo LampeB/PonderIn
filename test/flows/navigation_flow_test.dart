@@ -1,6 +1,7 @@
 // Layer F — App routes: the real router in PonderinApp keeps a signed-out
 // learner on the public screens and shows a page for an unknown address
 // instead of crashing.
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
@@ -32,6 +33,37 @@ void main() {
     // Current behaviour, not the target: the page is not translated and shows
     // the raw router error (recorded in the test plan's known defects).
     expect(find.textContaining('Page not found'), findsOneWidget);
+    await closeFlowApp(tester);
+  });
+
+  // UI-10, current behaviour (V1-25): the Android Back button on the root of
+  // a tab, here Lists, asks the system to close the app instead of going back
+  // to home. With V1-25 it must stay in the app on the home tab.
+  testWidgets('system Back on a tab root closes the app (known defect)', (
+    tester,
+  ) async {
+    final systemCalls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        systemCalls.add(call.method);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await launchFlowApp(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+
+    await tester.binding.handlePopRoute();
+    await settleFlow(tester);
+    expect(systemCalls, contains('SystemNavigator.pop'));
     await closeFlowApp(tester);
   });
 }
