@@ -576,7 +576,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (57 tests)
+### `test/flows/` — Flow layer (61 tests)
 The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -595,7 +595,8 @@ scheduler are recording fakes.
   once that vocabulary is known, the lesson opens and its typed drill counts
   toward rule mastery
 - `reminder_flow_test.dart`: from the profile, the daily reminder is moved,
-  turned off and allowed; each choice reaches the scheduler and is saved
+  turned off and allowed; each choice reaches the scheduler and is saved; a
+  reminder turned off stays off after a relaunch
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
@@ -605,12 +606,13 @@ scheduler are recording fakes.
   gives back the same pair and words; an empty file and another app's file
   are refused and add nothing (known defect: raw English messages, V1-10)
 - `settings_flow_test.dart`: the theme and the app language change the whole
-  app from the settings
+  app from the settings, and the daily reminder is scheduled again in the new
+  language
 - `relaunch_flow_test.dart`: the app is closed cleanly (not killed) and
   opened again on the same database file and saved preferences; a new list, its words, a finished
   session and its review dates are back; starter lists are not seeded again,
-  an edited starter word and a deleted starter list stay so; the chosen app
-  language is kept; after a relaunch without network, the streak the server
+  an edited starter word and a deleted starter list stay so; the chosen
+  theme, app language, voice speed, reminder and direction are kept; after a relaunch without network, the streak the server
   confirmed is lost (known defect, V1-03/V1-04)
 - `hands_free_flow_test.dart`: with cards due, the daily path's mode sheet
   starts the review in the chosen mode (hands free, voice, typing, cards); a
@@ -655,7 +657,8 @@ scheduler are recording fakes.
   throwaway copy, so the relaunch opens what the kill left, journal included; relaunched from the middle of either, the app
   shows no such list and imports the file whole again, or still shows the
   list with its words. Three cards graded then "Quitter", or then a kill,
-  keep their three grades after a relaunch
+  keep their three grades after a relaunch; the killed session is not
+  recorded and the stats tab stays empty
 - `content_update_flow_test.dart`: a new release's starter content (a word
   added to the greetings list, two words corrected), served in place of the
   bundled files; on an install already seeded it is not applied (known
@@ -678,9 +681,14 @@ scheduler are recording fakes.
   its words, a flashcard session to its summary) still tries the account
   server and font downloads, recorded by `flowRequests` without leaving the
   host; no interface font ships with the app, the Hangul one included
-  (known defects, V1-04/V1-07)
+  (known defects, V1-04/V1-07); the offline banner still speaks of
+  synchronisation on home and the lists (known defect, V1-06)
+- `accessibility_flow_test.dart`: Flutter's screen-reader name, tap size and
+  text contrast guidelines on each main tab, light theme; every tab still
+  fails at least one (known defects, V1-11)
 - `navigation_flow_test.dart`: the app router keeps a signed-out learner on
-  Welcome and shows a page for an unknown address
+  Welcome and shows a page for an unknown address; the system Back on a tab
+  root closes the app (known defect, V1-25)
 - `v1_scope_flow_test.dart`: screens outside V1 still visible: a first launch
   without an account opens on Welcome, the settings keep the account,
   subscription and sign-out sections, and the profile, the add-word dialog, a

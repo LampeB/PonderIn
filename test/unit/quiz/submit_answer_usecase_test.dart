@@ -56,6 +56,10 @@ class _FakeProgressRepo implements ProgressRepository {
   @override
   Stream<int> watchDueCount(String userId) => throw UnimplementedError();
   @override
+  Future<Result<int>> countMasteredWords(String userId) async =>
+      const Success(0);
+
+  @override
   Future<Result<List<VariantProgress>>> getMasteredVariants(
     String userId,
   ) async => throw UnimplementedError();

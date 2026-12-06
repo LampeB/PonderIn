@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../core/utils/stt_debug_log.dart';
 import 'elevenlabs_service.dart';
 import 'flutter_tts_service.dart';
@@ -118,6 +119,19 @@ void _logFileCleanupError(Object error) {
 }
 
 enum _PlaybackBackend { file, device }
+
+/// The settings the device voice of a player was built with (Réglages →
+/// Voix), or null when a test injected its own voice. An extension, so test
+/// doubles of the player need not implement it.
+extension AudioPlayerVoiceSettings on AudioPlayerService {
+  @visibleForTesting
+  ({double speechRate, double pitch})? get deviceVoiceSettings {
+    final tts = _tts;
+    return tts is FlutterTtsService
+        ? (speechRate: tts.speechRate, pitch: tts.pitch)
+        : null;
+  }
+}
 
 class AudioPlayerService {
   AudioPlayerService({

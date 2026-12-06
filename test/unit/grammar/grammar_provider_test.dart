@@ -457,6 +457,91 @@ void main() {
     },
   );
 
+  // GRAM-03, GRAM-04, GRAM-05: the unlock rule applied to real list progress
+  // in the database; the hub then opens an unlocked lesson and offers no
+  // start for a locked one (grammar_screen_test).
+  Future<RuleAvailability> availabilityAt(int knownA, int knownB) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final now = DateTime(2026);
+    Future<void> saveList(String id, int known) async {
+      await db.vocabularyListDao.upsert(
+        VocabularyListsTableCompanion.insert(
+          id: id,
+          ownerId: 'u',
+          name: id,
+          seedId: Value('$id:fr>ko'),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      for (var i = 0; i < 100; i++) {
+        final conceptId = '$id-$i';
+        await db.conceptDao.upsert(
+          ConceptsTableCompanion.insert(
+            id: conceptId,
+            listId: id,
+            category: const Value('nom'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await db.conceptDao.upsertVariant(
+          WordVariantsTableCompanion.insert(
+            id: '$conceptId-ko',
+            conceptId: conceptId,
+            langCode: 'ko',
+            word: '학생',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        if (i < known) {
+          await db.progressDao.upsert(_graduated('$conceptId-ko'));
+        }
+      }
+    }
+
+    await saveList('list-a', knownA);
+    await saveList('list-b', knownB);
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        currentUserProvider.overrideWithValue(_user()),
+        grammarRulesProvider.overrideWith(
+          (ref, lang) async => [
+            _rule('r', prerequisites: const ['list-a', 'list-b']),
+          ],
+        ),
+        grammarModuleProvider.overrideWith(
+          (ref, lang) async => const KoreanGrammarModule(),
+        ),
+        grammarProgressProvider.overrideWith((ref) => Stream.value(const {})),
+      ],
+    );
+    addTearDown(container.dispose);
+    final statuses = await _observe(
+      container,
+      ruleStatusesProvider('ko').future,
+    );
+    return statuses.single.availability;
+  }
+
+  test(
+    'saved progress at 80% overall with both lists at 70% unlocks',
+    () async {
+      expect(await availabilityAt(90, 70), RuleAvailability.unlocked);
+    },
+  );
+
+  test('saved progress at 79% overall keeps the lesson locked', () async {
+    expect(await availabilityAt(88, 70), RuleAvailability.locked);
+  });
+
+  test('saved progress with one list at 69% keeps the lesson locked', () async {
+    expect(await availabilityAt(100, 69), RuleAvailability.locked);
+  });
+
   test(
     'derives locked, unlocked and mastered statuses from exact prerequisites',
     () async {
