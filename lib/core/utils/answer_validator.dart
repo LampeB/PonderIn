@@ -119,9 +119,8 @@ abstract final class AnswerValidator {
     // 안 좋아요 for 좋아요, must not pass on similarity or on the per-word
     // pass, unless the expected answer is itself negative.
     acceptedAnswers = _matchableAnswers(
-      normalizedUser,
+      userAnswer,
       acceptedAnswers,
-      french: french,
       langCode: langCode,
     );
     if (acceptedAnswers.isEmpty) {
@@ -561,52 +560,129 @@ abstract final class AnswerValidator {
     'en': {
       'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
       'cannot', 'dont', 'doesnt', 'didnt', 'isnt', 'arent', 'wasnt',
-      'werent', 'cant', 'couldnt', 'wont', 'wouldnt', 'shouldnt', 'havent',
-      'hasnt', 'hadnt', 'aint', 'mustnt',
+      'werent', 'cant', 'couldnt', 'wouldnt', 'shouldnt', 'havent', 'hasnt',
+      'hadnt', 'aint', 'mustnt',
     },
     'ko': {'안', '못', '아니', '아니요', '아뇨'},
-    'es': {'no', 'nunca', 'jamas', 'nada', 'nadie', 'ninguno', 'ninguna'},
-    'it': {'non', 'mai', 'niente', 'nulla', 'nessuno', 'nessuna'},
-    'de': {'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'nie'},
+    'es': {
+      'no', 'nunca', 'jamas', 'nada', 'nadie', 'ninguno', 'ninguna', //
+      'ningun', 'ni', 'tampoco',
+    },
+    'it': {
+      'no',
+      'non',
+      'mai',
+      'niente',
+      'nulla',
+      'nessuno',
+      'nessuna',
+      'nessun',
+      'neanche',
+      'nemmeno',
+      'neppure',
+    },
+    'de': {
+      'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keins', //
+      'nie', 'niemals', 'nichts', 'niemand', 'nein',
+    },
   };
 
-  static Set<String> _words(String normalized) => normalized
-      .split(RegExp(r'[\s.,;:!?]+'))
-      .where((w) => w.isNotEmpty)
-      .toSet();
+  /// Words that say "no" on their own: they negate only when nothing else
+  /// does (« non pas du tout » holds one negation, « no grazie » one too).
+  static const _interjections = {'non', 'no', 'nein', '아니요', '아뇨'};
 
-  static bool _isNegation(String word, String? langCode) {
-    bool inLanguage(String lang) => switch (lang) {
-      'en' => word.endsWith("n't") || _negations['en']!.contains(word),
-      // 않 only ever spells the long negation -지 않다, glued or not
-      // (« 좋지않아요 » from dictation).
-      'ko' => _negations['ko']!.contains(word) || word.contains('않'),
-      _ => _negations[lang]!.contains(word),
-    };
-    // A learner's own word, or a language without its own list: any known
-    // negation counts.
-    return _negations.containsKey(langCode)
-        ? inLanguage(langCode!)
-        : _negations.keys.any(inLanguage);
+  /// French words that negate only after « ne » (« ne … plus », « ne …
+  /// personne »), never alone (« plus grand », « une personne »).
+  static const _frenchAfterNe = {'plus', 'personne'};
+
+  /// The words of [text] for negation counting: lower case, no accents,
+  /// split on anything but letters, digits and apostrophes (« didn't…
+  /// arrive », « not—really »). French elided « n' » is « ne ».
+  static List<String> _negationWords(String text, String? langCode) {
+    var t = text.toLowerCase().removeAccents().replaceAll('’', "'");
+    if (langCode == 'fr' || langCode == null) {
+      t = t.replaceAll(RegExp(r"\bn'"), 'ne ');
+    }
+    return t
+        .split(RegExp(r"[^\p{L}\p{N}']+", unicode: true))
+        .map((w) => w.replaceAll(RegExp(r"^'+|'+$"), ''))
+        .where((w) => w.isNotEmpty)
+        .toList();
   }
 
-  static bool _hasNegation(String normalized, String? langCode) =>
-      _words(normalized).any((w) => _isNegation(w, langCode));
+  static bool _isNegation(String word, String lang, bool afterNe) =>
+      switch (lang) {
+        'en' => word.endsWith("n't") || _negations['en']!.contains(word),
+        // 않 only ever spells the long negation -지 않다, glued or not
+        // (« 좋지않아요 » from dictation).
+        'ko' => _negations['ko']!.contains(word) || word.contains('않'),
+        'fr' =>
+          _negations['fr']!.contains(word) ||
+              (afterNe && _frenchAfterNe.contains(word)),
+        _ => _negations[lang]!.contains(word),
+      };
 
-  /// Whether the transcript carries a negation that the accepted answers
-  /// do not have. Only the negative accepted answers can then be matched:
-  /// « pas mauvais » must not pass for « mauvais » because « pas bon » is
-  /// also accepted.
+  /// How many negations [text] holds: « I didn't not understand » holds two,
+  /// « ce n'est pas bon » one (« ne … pas » is one negation), « no grazie »
+  /// one. A learner's own word, or a language without its own list, counts
+  /// the negations of every known language.
+  static int _negationCount(String text, String? langCode) {
+    final words = _negationWords(text, langCode);
+    final langs = _negations.containsKey(langCode)
+        ? [langCode!]
+        : _negations.keys.toList();
+    final afterNe = words.contains('ne');
+    final hits = [
+      for (final w in words)
+        if (langs.any((l) => _isNegation(w, l, afterNe))) w,
+    ];
+    if (hits.isEmpty) return 0;
+    // « ne » pairs with the word that follows it; it counts alone only when
+    // the speaker dropped that word.
+    final strong = hits
+        .where((w) => w != 'ne' && !_interjections.contains(w))
+        .length;
+    return strong > 0 ? strong : 1;
+  }
+
+  /// Korean dictation glues 안/못 to the verb: « 안좋아요 » for 좋아요 adds a
+  /// negation that [answer] does not have. Only a glued prefix on the very
+  /// word the answer starts with counts, so « 안녕하세요 » stays a greeting.
+  static bool _gluesKoreanNegation(String transcript, String answer) {
+    final head = _negationWords(answer, 'ko').firstOrNull;
+    if (head == null || head.startsWith('안') || head.startsWith('못')) {
+      return false;
+    }
+    return _negationWords(transcript, 'ko').any(
+      (w) =>
+          (w.startsWith('안') || w.startsWith('못')) &&
+          w.length > 1 &&
+          w.substring(1).startsWith(head),
+    );
+  }
+
+  /// The accepted answers a transcript may still match once its negations
+  /// are counted. Each declared variant is judged on its own, without its
+  /// annotation: a negative transcript only matches a variant with as many
+  /// negations (« pas mauvais » is not « mauvais » because « pas bon » is
+  /// accepted; « I didn't not understand » is not « I didn't understand »),
+  /// and the composite form (« unacceptable / not OK », « two (and not
+  /// three) ») is dropped, its parts being in the list already.
   static List<String> _matchableAnswers(
-    String normalizedUser,
+    String userAnswer,
     List<String> acceptedAnswers, {
-    required bool french,
     required String? langCode,
   }) {
-    if (!_hasNegation(normalizedUser, langCode)) return acceptedAnswers;
+    final korean = langCode == 'ko' || langCode == null;
+    final spoken = _negationCount(userAnswer, langCode);
     return [
       for (final a in acceptedAnswers)
-        if (_hasNegation(_normalize(a, french: french), langCode)) a,
+        if (spoken == 0
+            ? !(korean && _gluesKoreanNegation(userAnswer, a))
+            : !a.contains('/') &&
+                  stripAnnotations(a) == a &&
+                  _negationCount(a, langCode) == spoken)
+          a,
     ];
   }
 

@@ -132,11 +132,63 @@ void main() {
         ('non buono', 'buono', 'it'),
         ('nicht gut', 'gut', 'de'),
         ('pas beau', 'beau', 'pt'),
+        ('no grazie', 'grazie', 'it'),
+        ('nein danke', 'danke', 'de'),
+        ("ce n'est plus delicieux", 'délicieux', 'fr'),
+        ("didn't…arrive", 'arrive', 'en'),
+        ('not—really happy', 'really happy', 'en'),
+        ('안좋아요', '좋아요', 'ko'),
+        ('못가요', '가요', 'ko'),
         ('못 가요', '가요', 'ko'),
       ]) {
         final r = validate(spoken, [answer], driving: true, langCode: lang);
         expect(r.isCorrect, isFalse, reason: spoken);
       }
+    });
+
+    test('a double negation is not the single one', () {
+      final r = validate(
+        "i didn't not understand",
+        ["i didn't understand"],
+        driving: true,
+        langCode: 'en',
+      );
+      expect(r.isCorrect, isFalse);
+      expect(
+        validate(
+          "i didn't understand",
+          ["i didn't understand"],
+          driving: true,
+          langCode: 'en',
+        ).isCorrect,
+        isTrue,
+      );
+    });
+
+    test('a negation in an annotation or another variant does not count', () {
+      // Each variant is judged alone, without its annotation.
+      for (final (spoken, accepted) in [
+        ('not three', ['two (and not three)']),
+        ('not acceptable', ['unacceptable / not OK']),
+        ('not to make a reservation', ['to make a reservation (not cancel)']),
+      ]) {
+        final r = validate(spoken, accepted, driving: true, langCode: 'en');
+        expect(r.isCorrect, isFalse, reason: spoken);
+      }
+      expect(
+        validate(
+          'not ok',
+          ['unacceptable / not OK'],
+          driving: true,
+          langCode: 'en',
+        ).isCorrect,
+        isTrue,
+      );
+    });
+
+    test('a glued Korean greeting is not a negation', () {
+      final r = validate('안녕하세요', ['안녕하세요'], driving: true, langCode: 'ko');
+      expect(r.isCorrect, isTrue);
     });
 
     test('« dont » is a French word, not a negation', () {
