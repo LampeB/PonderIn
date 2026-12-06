@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
+import 'package:vocab_kr/core/utils/due_day.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/local/daos/progress_dao.dart';
 import 'package:vocab_kr/data/models/variant_progress_dto.dart';
@@ -437,9 +438,9 @@ void main() {
         .asBroadcastStream(onCancel: (subscription) => subscription.cancel());
     final due = counts.firstWhere((count) => count == 1);
     expect(await counts.first, 0);
-    // Stands in for midnight: the date moves under the counter with a raw
-    // statement, which notifies no watched query; only the periodic read
-    // can see it.
+    // The date moves under the counter with a raw statement, which notifies
+    // no watched query: only the periodic read can see it. The day change at
+    // midnight relies on that read; it is not simulated here.
     await db.customStatement(
       'UPDATE variant_progress SET next_review = ? WHERE variant_id = ?',
       [now.millisecondsSinceEpoch ~/ 1000, variant],
@@ -476,8 +477,21 @@ void main() {
         )).valueOrNull!.map((card) => card.variantId),
         [today],
       );
+      expect(await db.progressDao.watchDueCount(_kUserId).first, 1);
     },
   );
+
+  test('SQLite and Dart agree on the start of tomorrow in the local time '
+      'zone', () async {
+    final bound = await db
+        .customSelect('SELECT $dueBeforeSql AS bound')
+        .getSingle();
+    expect(
+      bound.read<int>('bound'),
+      dueBefore(DateTime.now()).millisecondsSinceEpoch ~/ 1000,
+      reason: 'time zone ${DateTime.now().timeZoneName}',
+    );
+  });
 
   test(
     'the pair counter releases its stream when its last listener leaves',

@@ -43,6 +43,7 @@ import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/streak_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
@@ -5785,6 +5786,18 @@ void main() {
       expect(session.mode, QuizMode.flashcard.name);
       expect(session.direction, QuizDirectionChoice.koToFr.name);
       expect((session.correctCount, session.cardCount), (1, 1));
+      // The history the statistics screen shows reads the same row back.
+      final providers = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      final history = providers.listen(quizHistoryProvider, (_, _) {});
+      final shown = (await tester.runAsync(
+        () => providers.read(quizHistoryProvider.future),
+      ))!.single;
+      history.close();
+      expect(shown.mode, QuizMode.flashcard);
+      expect(shown.direction, QuizDirectionChoice.koToFr);
+      expect((shown.correctCount, shown.cardCount), (1, 1));
     });
 
     testWidgets('the Android back button in a session leaves without losing '

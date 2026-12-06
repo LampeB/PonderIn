@@ -3,7 +3,8 @@
 /// every card scheduled before the start of tomorrow is due now.
 DateTime dueBefore(DateTime now) => DateTime(now.year, now.month, now.day + 1);
 
-/// [dueBefore] computed by SQLite at each read, in Unix seconds. A watched
+/// [dueBefore] computed by SQLite at each read, in Unix seconds, for the
+/// cross-list due cards and their counters (one-off loads too). A watched
 /// count moves to the new day at its next periodic read after midnight
 /// (`refreshEvery` in the progress DAO), without a database write.
 const dueBeforeSql =
