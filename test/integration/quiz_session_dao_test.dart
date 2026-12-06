@@ -205,9 +205,13 @@ void main() {
   test(
     'the statistics totals cover every session, past the 100 listed',
     () async {
+      // Both directions count (STAT-04): every other session is KO → FR.
       for (var i = 0; i < 101; i++) {
         await db.quizSessionDao.insertSession(
-          _session('s$i', completedAt: now.add(Duration(minutes: i))),
+          _session(
+            's$i',
+            completedAt: now.add(Duration(minutes: i)),
+          ).copyWith(direction: Value(i.isOdd ? 'koToFr' : 'frToKo')),
           studyDate: DateTime.utc(2026, 11, 30),
         );
       }
