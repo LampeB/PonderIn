@@ -11,6 +11,7 @@ import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/quiz/quiz_history_provider.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/v3_pond.dart';
@@ -30,9 +31,13 @@ class DailyPathScreen extends ConsumerWidget {
         (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
     final due = visible ? ref.watch(dueProvider) : const AsyncLoading<int>();
     final lists = ref.watch(myListsProvider);
+    final recent = ref.watch(recentlyStudiedListIdsProvider).asData?.value;
     final matching = lists.whenData(
-      (items) =>
-          items.where((list) => list.langA == pair.$1 && list.langB == pair.$2),
+      (items) => orderByRecentStudy(
+        items.where((list) => list.langA == pair.$1 && list.langB == pair.$2),
+        (list) => list.id,
+        recent,
+      ),
     );
     // The daily path must stay within the learner's selected language pair.
     // Falling back to an unrelated list sent, for example, an EN→KO learner

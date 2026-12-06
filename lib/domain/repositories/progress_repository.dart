@@ -58,4 +58,8 @@ abstract interface class ProgressRepository {
   /// scheduled ≥ [kMasteryThresholdDays] days) — the long-retention bar
   /// shown in stats.
   Future<Result<List<VariantProgress>>> getMasteredVariants(String userId);
+
+  /// Words (concepts) the user has mastered, each counted once whatever the
+  /// direction (V1-13). Grammar rows are not words and are left out.
+  Future<Result<int>> countMasteredWords(String userId);
 }

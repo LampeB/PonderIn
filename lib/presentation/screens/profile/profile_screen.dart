@@ -149,7 +149,7 @@ class ProfileScreen extends ConsumerWidget {
                       value: '$best',
                       label: 'profile.stat_best_streak'.tr(),
                       accent: AppColors.clay,
-                      suffix: ' j',
+                      suffix: 'profile.streak_unit'.tr(),
                     ),
                   ],
                 ),

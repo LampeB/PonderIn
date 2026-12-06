@@ -88,6 +88,125 @@ void main() {
     },
   );
 
+  Future<void> runScenario(
+    ({
+      String label,
+      DateTime? last,
+      int streak,
+      List<String> dates,
+      bool ack,
+      int expected,
+    })
+    scenario,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final reminders = _Reminders();
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(reminders),
+        notificationClockProvider.overrideWithValue(() => monday),
+        currentUserProvider.overrideWithValue(
+          AppUser(
+            id: 'u',
+            email: '',
+            username: 'u',
+            createdAt: friday,
+            currentStreak: scenario.streak,
+            lastStudyDate: scenario.last,
+          ),
+        ),
+      ],
+    );
+    try {
+      for (final day in scenario.dates) {
+        await db
+            .into(db.quizStudyDaysTable)
+            .insert(
+              QuizStudyDaysTableCompanion.insert(
+                userId: 'u',
+                studyDate: day,
+                isSynced: Value(scenario.ack),
+              ),
+            );
+      }
+      // Other-account and future dates must not protect this account today.
+      for (final (owner, day) in [('v', '2026-11-30'), ('u', '2026-12-01')]) {
+        await db
+            .into(db.quizStudyDaysTable)
+            .insert(
+              QuizStudyDaysTableCompanion.insert(userId: owner, studyDate: day),
+            );
+      }
+      // A legacy instant is not a preserved civil day.
+      await db
+          .into(db.quizSessionsTable)
+          .insert(
+            QuizSessionsTableCompanion.insert(
+              id: 'legacy',
+              userId: 'u',
+              listName: 'old',
+              mode: 'typing',
+              direction: 'frToKo',
+              cardCount: 1,
+              correctCount: 1,
+              durationSeconds: 1,
+              masteredWordCount: 0,
+              completedAt: sunday,
+            ),
+          );
+      for (final locale in ['fr', 'en', 'ko']) {
+        final provider = authenticatedRemindersProvider(Locale(locale));
+        final listener = container.listen(provider, (_, _) {});
+        await container.read(provider.future);
+        if (scenario.expected == 0) {
+          expect(reminders.warnings, isEmpty);
+          expect(reminders.cancelled, greaterThan(0));
+        } else {
+          expect(reminders.warnings.last, (scenario.expected, locale));
+        }
+        listener.close();
+      }
+    } finally {
+      container.dispose();
+      await db.close();
+    }
+  }
+
+  // REM-06 and REM-13: a streak not studied today arms its warning, in the
+  // interface language (the service sets it for 20:00 and writes its text,
+  // notification_schedule_test).
+  test('a streak not studied today arms its warning in each language', () {
+    return runScenario((
+      label: '',
+      last: sunday,
+      streak: 5,
+      dates: const <String>[],
+      ack: false,
+      expected: 5,
+    ));
+  });
+
+  // REM-08: no streak, or one that expired, arms no warning.
+  test('no streak or an expired one arms no warning', () async {
+    await runScenario((
+      label: '',
+      last: null,
+      streak: 0,
+      dates: const <String>[],
+      ack: false,
+      expected: 0,
+    ));
+    await runScenario((
+      label: '',
+      last: friday,
+      streak: 5,
+      dates: const <String>[],
+      ack: false,
+      expected: 0,
+    ));
+  });
+
   for (final scenario in [
     (
       label: 'local weekend extends a remote chain with the same end',
@@ -154,83 +273,7 @@ void main() {
       expected: 1,
     ),
   ]) {
-    test(scenario.label, () async {
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      final reminders = _Reminders();
-      final container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          notificationServiceProvider.overrideWithValue(reminders),
-          notificationClockProvider.overrideWithValue(() => monday),
-          currentUserProvider.overrideWithValue(
-            AppUser(
-              id: 'u',
-              email: '',
-              username: 'u',
-              createdAt: friday,
-              currentStreak: scenario.streak,
-              lastStudyDate: scenario.last,
-            ),
-          ),
-        ],
-      );
-      try {
-        for (final day in scenario.dates) {
-          await db
-              .into(db.quizStudyDaysTable)
-              .insert(
-                QuizStudyDaysTableCompanion.insert(
-                  userId: 'u',
-                  studyDate: day,
-                  isSynced: Value(scenario.ack),
-                ),
-              );
-        }
-        // Other-account and future dates must not protect this account today.
-        for (final (owner, day) in [('v', '2026-11-30'), ('u', '2026-12-01')]) {
-          await db
-              .into(db.quizStudyDaysTable)
-              .insert(
-                QuizStudyDaysTableCompanion.insert(
-                  userId: owner,
-                  studyDate: day,
-                ),
-              );
-        }
-        // A legacy instant is not a preserved civil day.
-        await db
-            .into(db.quizSessionsTable)
-            .insert(
-              QuizSessionsTableCompanion.insert(
-                id: 'legacy',
-                userId: 'u',
-                listName: 'old',
-                mode: 'typing',
-                direction: 'frToKo',
-                cardCount: 1,
-                correctCount: 1,
-                durationSeconds: 1,
-                masteredWordCount: 0,
-                completedAt: sunday,
-              ),
-            );
-        for (final locale in ['fr', 'en', 'ko']) {
-          final provider = authenticatedRemindersProvider(Locale(locale));
-          final listener = container.listen(provider, (_, _) {});
-          await container.read(provider.future);
-          if (scenario.expected == 0) {
-            expect(reminders.warnings, isEmpty);
-            expect(reminders.cancelled, greaterThan(0));
-          } else {
-            expect(reminders.warnings.last, (scenario.expected, locale));
-          }
-          listener.close();
-        }
-      } finally {
-        container.dispose();
-        await db.close();
-      }
-    });
+    test(scenario.label, () => runScenario(scenario));
   }
 
   test('civil run query covers long chains with two endpoints', () async {

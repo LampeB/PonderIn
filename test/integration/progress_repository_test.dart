@@ -1029,6 +1029,95 @@ void main() {
       expect((result as Success<List<VariantProgress>>).value.length, 1);
     });
 
+    test('a mastered word counts as one mastered word', () async {
+      await setProgress(
+        frVariantId,
+        state: CardState.review,
+        scheduledDays: 21,
+      );
+      expect((await progressRepo.countMasteredWords(_kUserId)).valueOrNull, 1);
+      await setProgress(
+        frVariantId,
+        state: CardState.review,
+        scheduledDays: 20,
+      );
+      expect((await progressRepo.countMasteredWords(_kUserId)).valueOrNull, 0);
+    });
+
+    // STAT-04 (V1-13, fixed): two mastered directions are two progress rows
+    // but one word in the statistics.
+    test('one word mastered in both directions counts once', () async {
+      for (final (variantId, direction) in [
+        (frVariantId, QuizDirection.frToKo),
+        (koVariantId, QuizDirection.koToFr),
+      ]) {
+        final base =
+            ((await progressRepo.getProgress(
+                      variantId: variantId,
+                      direction: direction,
+                    ))
+                    as Success<VariantProgress>)
+                .value;
+        await progressRepo.updateProgress(
+          base.copyWith(state: CardState.review, scheduledDays: 30, reps: 2),
+        );
+      }
+      final rows = await progressRepo.getMasteredVariants(_kUserId);
+      expect((rows as Success<List<VariantProgress>>).value, hasLength(2));
+      expect((await progressRepo.countMasteredWords(_kUserId)).valueOrNull, 1);
+    });
+
+    // STAT-04 (V1-13): only the user's live content counts, like the list
+    // statistics.
+    test('deleted words and lists and other users are not counted', () async {
+      Future<void> master(ProgressRepositoryImpl repo, String variantId) async {
+        final base = (await repo.getProgress(
+          variantId: variantId,
+          direction: QuizDirection.frToKo,
+        )).valueOrNull!;
+        await repo.updateProgress(
+          base.copyWith(state: CardState.review, scheduledDays: 30, reps: 2),
+        );
+      }
+
+      Future<int?> count() async =>
+          (await progressRepo.countMasteredWords(_kUserId)).valueOrNull;
+
+      final firstVariant = frVariantId;
+      final first = (await db.conceptDao.getVariantById(firstVariant))!;
+      await master(progressRepo, firstVariant);
+      // A variant deleted by a sync while its word stays live.
+      await setup();
+      await master(progressRepo, frVariantId);
+      expect(await count(), 2);
+      await db.conceptDao.softDeleteVariant(frVariantId);
+      expect(await count(), 1);
+      final second = await setup();
+      await master(progressRepo, frVariantId);
+      final third = await setup();
+      await master(progressRepo, frVariantId);
+      expect(await count(), 3);
+
+      const otherUser = 'other-user-xyz';
+      final other = ProgressRepositoryImpl(
+        db.progressDao,
+        db.conceptDao,
+        FakeRemote(),
+        otherUser,
+      );
+      await master(other, frVariantId);
+      expect(await count(), 3);
+      expect((await other.countMasteredWords(otherUser)).valueOrNull, 0);
+
+      await vocabRepo.deleteConcept(first.conceptId);
+      expect(await count(), 2);
+      await vocabRepo.deleteList(second.id);
+      expect(await count(), 1);
+      // A list tombstone that arrives before its words still hides them.
+      await db.vocabularyListDao.softDelete(third.id);
+      expect(await count(), 0);
+    });
+
     test('review card with scheduledDays==20 is excluded', () async {
       await setProgress(
         frVariantId,
