@@ -663,8 +663,9 @@ void main() {
   group('import from the menu', () {
     Future<_ImportPicker> importWith(
       WidgetTester tester,
-      _ImportPicker picker,
-    ) async {
+      _ImportPicker picker, {
+      bool expectMessage = true,
+    }) async {
       // No default picker in tests; each test sets its own.
       FilePicker.platform = picker;
       await tester.tap(
@@ -675,11 +676,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('lists.menu_import'.tr()));
-      // The size check and the read are real file I/O.
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pumpAndSettle();
+      // The size check and the read are real file I/O: wait for the message,
+      // or a fixed time when none is expected.
+      for (var i = 0; i < (expectMessage ? 100 : 10); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pumpAndSettle();
+        if (expectMessage && find.byType(SnackBar).evaluate().isNotEmpty) {
+          break;
+        }
+      }
       return picker;
     }
 
@@ -690,7 +697,11 @@ void main() {
       tester,
     ) async {
       await pump(tester, seedLists: ['Animaux']);
-      final picker = await importWith(tester, _ImportPicker());
+      final picker = await importWith(
+        tester,
+        _ImportPicker(),
+        expectMessage: false,
+      );
       expect(picker.calls, 1);
       expect(find.byType(SnackBar), findsNothing);
       expect(await listCount(tester), 1);

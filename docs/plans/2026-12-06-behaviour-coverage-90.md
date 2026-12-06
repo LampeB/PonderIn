@@ -76,4 +76,5 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   message traduit). LIST-13 est réécrit : Mes listes montre toutes les
   paires, chaque carte affiche la sienne (« FR → KO »), car une liste libre
   peut avoir une paire hors des six de l'en-tête (décision multi-langue du
-  13 août) ; filtrer la rendrait introuvable.
+  13 août) ; filtrer la rendrait introuvable. Règle notée dans
+  [multi-langue](../design/map/multi-language.md).

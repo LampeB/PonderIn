@@ -24,6 +24,10 @@
   du plateau, du chemin ou des leçons ; seul le sélecteur d'en-tête change
   ce contexte guidé. Sans préférence de création, le formulaire reprend la
   paire active de l'en-tête.
+- (2026-12-06, à confirmer par Thomas) Mes listes montre les listes de toutes les paires, sans
+  filtre sur la paire de l'en-tête ; chaque carte affiche sa paire
+  (« FR → KO »). Une liste libre ou importée hors des six paires guidées reste
+  ainsi trouvable (comportement LIST-13).
 
 ## Décidé (utilisateur, 2026-07-22, livré en partie)
 - Toute feature doit marcher pour TOUTES les paires étudiables — rien de

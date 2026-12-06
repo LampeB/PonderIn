@@ -7,6 +7,7 @@ import '../../domain/entities/word_variant.dart';
 import '../../domain/repositories/vocabulary_repository.dart';
 import '../../core/errors/failure.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/extensions/string_ext.dart';
 import '../datasources/local/daos/vocabulary_list_dao.dart';
 import '../datasources/local/daos/concept_dao.dart';
 import '../datasources/local/app_database.dart';
@@ -1544,13 +1545,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       await _findList(id) ?? (throw const NotFoundException('List not found'));
 
   /// True when one concept of the list already holds both words, ignoring
-  /// case and surrounding spaces.
+  /// case and surrounding spaces. Checked on add only (WORD-14); editing a
+  /// word does not check it.
   Future<bool> _hasWordPair(
     String listId,
     (String, String) sideA,
     (String, String) sideB,
   ) async {
-    String norm(String word) => word.trim().toLowerCase();
     final ids = [
       for (final concept in await _conceptDao.getConceptsByList(listId))
         concept.id,
@@ -1558,7 +1559,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     if (ids.isEmpty) return false;
     Future<Set<String>> holders((String, String) side) async => {
       for (final row in await _conceptDao.getVariantsByConceptIds(ids, side.$1))
-        if (norm(row.word) == norm(side.$2)) row.conceptId,
+        if (row.word.normalized == side.$2.normalized) row.conceptId,
     };
     final a = await holders(sideA);
     if (a.isEmpty) return false;

@@ -178,7 +178,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | LIST-08 | Une liste → Supprimer puis Annuler → rien supprimé | E | ✅ | `flows/list_delete_flow#cancelling a list deletion keeps everything` |
 | LIST-09 | Une liste → Supprimer et confirmer → elle disparaît | E | ✅ | `widget/screens/lists_screen#deleting a list confirms first` |
 | LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ✅ | `flows/list_delete_flow#leaves the other lists and their progress intact` |
-| LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ✅ | `integration/list_stats#keeps its past sessions in the history` |
+| LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ✅ | `integration/list_stats#keeps its past sessions in the history`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction` |
 | LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | ✅ | `integration/list_stats#no longer counts its cards on the home screen`<br>`widget/screens/due_card_labels#one concept due in both directions is two cards` |
 | LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → toutes visibles, chacune avec sa paire | E | ✅ | `widget/screens/lists_screen#lists of several pairs are all shown` |
 | LIST-14 | Ajouter ou supprimer un mot → revenir → le nombre de mots est juste | M | ✅ | `integration/vocabulary_repository#deleting 1 of 3 words` |
@@ -202,7 +202,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
 | WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | ✅ | `flows/word_change_flow#and the home count of cards to review`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
 | WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | ✅ | `integration/quiz_load_cards#each synonym of a word is accepted` |
-| WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ✅ | `integration/vocabulary_repository#is refused as a duplicate, even with other case`<br>`integration/vocabulary_repository#with another translation is a new word`<br>`widget/screens/list_detail_screen#adding a word already in the list says so` |
+| WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ✅ (refusé avec un message à l’ajout, casse et espaces ignorés ; une suggestion déjà présente est ignorée sans arrêter le lot ; la modification d’un mot ne vérifie pas, et un texte décomposé n’est pas reconnu, voir WORD-04) | `integration/vocabulary_repository#is refused as a duplicate, even with other case`<br>`integration/vocabulary_repository#with another translation is a new word`<br>`widget/screens/list_detail_screen#adding a word already in the list says so`<br>`widget/screens/list_detail_screen#a suggestion already in the list is skipped` |
 | WORD-15 | La liste change pendant l'édition → enregistrer → « La liste a changé » | F | ✅ | `widget/screens/list_detail_screen#a changed pair rejects an already open` |
 | WORD-16 | Liste vide → ouvrir → « Aucun mot pour l'instant » et bouton | F | ✅ | `widget/screens/list_detail_screen#empty preview asks for words` |
 
@@ -212,7 +212,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 |---|---|---|---|---|
 | IO-01 | Un fichier exporté par l'app → Importer → la liste apparaît | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`flows/import_list_flow#an exported list file is imported` |
 | IO-02 | Import réussi → afficher → « « Nom » importée — N mots ajoutés » | M | ✅ | `flows/import_list_flow#an exported list file is imported` |
-| IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | ✅ | `integration/vocabulary_repository#opens as a list with its words and their pairs` |
+| IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | ✅ | `integration/vocabulary_repository#opens as a list with its words and their pairs`<br>`widget/screens/list_detail_screen#renders the list name and its word tiles` |
 | IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | ✅ | `flows/export_import_flow#a list exported from its page reaches the share sheet`<br>`widget/screens/lists_screen#anchors to the list menu` |
 | IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
 | IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |

@@ -1394,6 +1394,40 @@ void main() {
     await unmountScreen(tester);
   });
 
+  testWidgets('a suggestion already in the list is skipped and the rest is '
+      'added', (tester) async {
+    final assistant = _PairAssistant(
+      pairs: const [
+        // Already in the list, with other case.
+        WordPairSuggestion(source: 'Chat', target: '고양이'),
+        WordPairSuggestion(source: 'new-source', target: 'new-target'),
+      ],
+    );
+    await pump(tester, assistant: assistant);
+    await tester.tap(byKey(WidgetKeys.listDetailMenu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('list_detail.menu_ai_suggest'.tr()));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('list_detail.ai_add_selected'.tr(namedArgs: {'n': '2'})),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('list_detail.ai_add_error'.tr()), findsNothing);
+    expect(byKey(WidgetKeys.listDetailAiAddSelected), findsNothing);
+    final words = await tester.runAsync(() async {
+      final concepts = await db.conceptDao.getConceptsByList(listId);
+      return (await db.conceptDao.getVariantsByConceptIds(
+        concepts.map((c) => c.id).toList(),
+        'fr',
+      )).map((v) => v.word).toList();
+    });
+    expect(words, hasLength(3));
+    expect(words, contains('new-source'));
+    expect(words, isNot(contains('Chat')));
+    await unmountScreen(tester);
+  });
+
   testWidgets('renders the list name and its word tiles', (tester) async {
     await pump(tester);
 
