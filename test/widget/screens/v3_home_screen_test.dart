@@ -148,6 +148,10 @@ void main() {
         myListsProvider.overrideWith(
           (ref) => Stream.value([list('a', 'Animaux'), list('b', 'Cuisine')]),
         ),
+        // Cuisine was studied last, so it is named although it comes second.
+        recentlyStudiedListIdsProvider.overrideWith(
+          (ref) => Stream.value(const ['b', 'a']),
+        ),
         dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
         grammarRulesProvider.overrideWith((_, _) async => const []),
         grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
@@ -167,10 +171,10 @@ void main() {
     await tester.tap(entry);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.text('v3.resume_list'.tr(namedArgs: {'name': 'Animaux'})),
+      find.text('v3.resume_list'.tr(namedArgs: {'name': 'Cuisine'})),
     );
     await tester.pumpAndSettle();
-    expect(opened, 'a');
+    expect(opened, 'b');
     await unmountScreen(tester);
   });
 

@@ -160,8 +160,9 @@ void main() {
     });
   }
 
-  // SETG-10: the quiz reads this stored engine (quiz_screen_test, "System
-  // starts without consulting" and "lets Course continue locally").
+  // SETG-10: the quiz reads this stored engine through the real notifier
+  // (quiz_screen_test, "a near-miss spoken answer under ... tolerance" stores
+  // System and listens with it).
   testWidgets('choosing the System engine stores it for the voice modes', (
     tester,
   ) async {
