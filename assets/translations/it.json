@@ -306,6 +306,7 @@
   "stats.chip_cards": "Carte",
   "stats.chip_mastered": "Padronegiate",
   "stats.chip_streak": "Serie",
+  "stats.streak_value": "{count} g",
   "stats.section_mastered_chart": "PAROLE PADRONEGIATE",
   "stats.section_recent_sessions": "SESSIONI RECENTI",
   "stats.chart_empty": "I dati appariranno dopo la tua prima sessione.",

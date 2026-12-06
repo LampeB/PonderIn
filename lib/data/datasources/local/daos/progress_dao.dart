@@ -845,6 +845,24 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.desc(t.scheduledDays)]))
           .get();
 
+  /// Distinct live concepts with at least one mastered direction: one word
+  /// known both ways counts once (V1-13). Same mastery rule as
+  /// [getMasteredProgress] and the list statistics.
+  Future<int> countMasteredConcepts({
+    required String userId,
+    int minScheduledDays = kMasteryThresholdDays,
+  }) async {
+    final row = await customSelect(
+      'SELECT COUNT(DISTINCT c.id) AS n FROM variant_progress p '
+      'JOIN word_variants v ON v.id = p.variant_id AND v.is_deleted = 0 '
+      'JOIN concepts c ON c.id = v.concept_id AND c.is_deleted = 0 '
+      "WHERE p.user_id = ? AND p.state = 'review' AND p.scheduled_days >= ?",
+      variables: [Variable(userId), Variable(minScheduledDays)],
+      readsFrom: {variantProgressTable, wordVariantsTable, db.conceptsTable},
+    ).getSingle();
+    return row.read<int>('n');
+  }
+
   Future<int> markProgressSynced(List<String> ids) =>
       (update(variantProgressTable)..where((t) => t.id.isIn(ids))).write(
         const VariantProgressTableCompanion(isSynced: Value(true)),

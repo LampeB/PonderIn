@@ -306,6 +306,7 @@
   "stats.chip_cards": "Karten",
   "stats.chip_mastered": "Gemeistert",
   "stats.chip_streak": "Serie",
+  "stats.streak_value": "{count} T",
   "stats.section_mastered_chart": "GEMEISTERTE WÖRTER",
   "stats.section_recent_sessions": "LETZTE SITZUNGEN",
   "stats.chart_empty": "Daten erscheinen nach deiner ersten Sitzung.",

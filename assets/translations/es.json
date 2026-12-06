@@ -306,6 +306,7 @@
   "stats.chip_cards": "Tarjetas",
   "stats.chip_mastered": "Dominadas",
   "stats.chip_streak": "Racha",
+  "stats.streak_value": "{count} d",
   "stats.section_mastered_chart": "PALABRAS DOMINADAS",
   "stats.section_recent_sessions": "SESIONES RECIENTES",
   "stats.chart_empty": "Los datos aparecerán tras tu primera sesión.",

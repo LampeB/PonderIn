@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vocab_kr/presentation/providers/settings/stt_engine_mode_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocab_kr/core/constants/app_constants.dart';
@@ -158,6 +159,27 @@ void main() {
       expect(AnswerValidator.drivingThreshold, threshold);
     });
   }
+
+  // SETG-10: the quiz reads this stored engine (quiz_screen_test, "System
+  // starts without consulting" and "lets Course continue locally").
+  testWidgets('choosing the System engine stores it for the voice modes', (
+    tester,
+  ) async {
+    await pump(tester);
+    final label = 'settings.stt_engine_system'.tr();
+    await scrollToText(tester, label);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey(WidgetKeys.screenSettings))),
+    );
+    expect(container.read(sttEngineModeProvider), SttEngineMode.race);
+
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+
+    expect(container.read(sttEngineModeProvider), SttEngineMode.system);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings_stt_engine_mode'), 'system');
+  });
 
   testWidgets('free plan shows the upgrade button and it routes to /paywall', (
     tester,

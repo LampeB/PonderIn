@@ -330,6 +330,7 @@
   "stats.chip_cards": "카드",
   "stats.chip_mastered": "습득",
   "stats.chip_streak": "연속",
+  "stats.streak_value": "{count}일",
   "stats.section_mastered_chart": "습득한 단어",
   "stats.section_recent_sessions": "최근 세션",
   "stats.chart_empty": "첫 번째 세션 후 데이터가 표시됩니다.",

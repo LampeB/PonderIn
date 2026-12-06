@@ -146,23 +146,23 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | HOME-01 | N cartes dues → ouvrir l'accueil → « N cartes à revoir » | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own path`<br>`integration/smart_lists#the path counter follows the active answer variant` |
-| HOME-02 | Aucune carte due → ouvrir → « Rien à revoir » | M | 🟡 (un seul cas d’affichage ; le texte « Rien à revoir » n’est pas vérifié) | `widget/screens/daily_path_screen#no due cards do not imply` |
-| HOME-03 | M mots jamais vus → ouvrir → « M mots à découvrir » | M | ❌ |  |
+| HOME-02 | Aucune carte due → ouvrir → « Rien à revoir » | M | ✅ | `widget/screens/v3_home_screen#no card due says there is nothing to review` |
+| HOME-03 | M mots jamais vus → ouvrir → « M mots à découvrir » | M | ⏳ (reclassé : le libellé « M mots à découvrir » a été retiré le 27 novembre car son nombre était inventé ; aucun compte des mots jamais vus n’est livré) |  |
 | HOME-04 | Cartes dues → la révision du jour (« Choisir le mode ») → la session contient ces cartes dues | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
 | HOME-05 | « Choisir le mode » → choisir Mains libres → la session démarre en mains libres | E | ✅ | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HOME-06 | Idem pour Voix, Écrire, Cartes → la session démarre dans ce mode | E | ✅ | `flows/hands_free_flow#on the daily path starts the review in` |
-| HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ❌ (défaut probable, instable au lot 3) |  |
-| HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ❌ (défaut probable) |  |
-| HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | 🟡 (compteur et liste en cours prouvés par direction sur l'accueil ; les autres listes et les métriques de listes ne sont pas vérifiées) | `flows/two_directions_flow#two studied directions each keep their own path`<br>`widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
+| HOME-07 | Une liste étudiée en dernier → ouvrir → « Reprendre » montre cette liste | M | ✅ | `integration/quiz_session_dao#lists are ranked by their latest session`<br>`widget/screens/v3_home_screen#resumes the list studied ` |
+| HOME-08 | « Reprendre … » → toucher → ouvre la liste affichée, pas une autre | M | ✅ | `widget/screens/v3_home_screen#Resume opens the list it names` |
+| HOME-09 | Changer de direction → ouvrir l'accueil → compteurs et listes de cette direction seulement | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own path`<br>`widget/screens/v3_home_screen#header switch keeps shared bootstrap subscribed to the new pair`<br>`widget/screens/home_list_availability#list failure is not empty in`<br>`integration/smart_lists#opposite ordered language pairs do not share` |
 | HOME-10 | Deux directions étudiées → passer de l'une à l'autre → chacune garde son parcours | E | ✅ | `flows/two_directions_flow#two studied directions each keep their own path` |
 | HOME-11 | Série de N jours → ouvrir → « N JOURS » | M | ✅ (série calculée sur l’appareil) | `flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
-| HOME-12 | Chemin du jour préparé → étudier en journée → le chemin ne change pas avant le lendemain | M | ❌ |  |
+| HOME-12 | Chemin du jour préparé → étudier en journée → le chemin ne change pas avant le lendemain | M | ⏳ (reclassé : le chemin du jour est encore une recommandation en direct ; le plan figé au premier lancement reste à construire, voir docs/design/map/app-map.md et daily-chain.md) |  |
 | HOME-13 | Lecture des cartes dues en échec → ouvrir → message d'erreur, le reste reste utilisable | M | ✅ | `widget/screens/v3_home_screen#review counts fail and recover`<br>`widget/screens/home_lesson_availability#Home lesson reads fail and recover` |
-| HOME-14 | Lecture des listes en échec → ouvrir → message d'erreur | M | 🟡 (le reste de l’accueil reste utilisable ; le message n’est pas vérifié) | `widget/screens/home_list_availability#keeps due reviews usable without lists` |
-| HOME-15 | Aucune liste → ouvrir → « Créer une première liste » | M | ❌ |  |
+| HOME-14 | Lecture des listes en échec → ouvrir → message d'erreur | M | ✅ | `widget/screens/home_list_availability#list failure is not empty in` |
+| HOME-15 | Aucune liste → ouvrir → « Créer une première liste » | M | ✅ | `widget/screens/v3_home_screen#no list offers to create a first list` |
 | HOME-16 | Parcours du jour → « Réviser » → choix du mode de révision | M | ✅ | `widget/screens/daily_path_screen#passes the active pair into an all-due review session` |
 | HOME-17 | Parcours du jour → « Pratique libre » → mon vocabulaire | M | ✅ | `flows/first_launch_flow#seeds its lists and runs a first ` |
-| HOME-18 | Parcours du jour → « Leçons » → la liste des leçons | M | 🟡 (le plan du jour s’affiche ; l’ouverture des leçons n’est pas vérifiée) | `widget/screens/daily_path_screen#shows an optional daily plan` |
+| HOME-18 | Parcours du jour → « Leçons » → la liste des leçons | M | ✅ | `widget/screens/home_list_availability#list failure is not empty in` |
 
 ## 5. Listes
 
@@ -415,15 +415,15 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| STAT-01 | N sessions → Statistiques → « Sessions » vaut N | M | ❌ |  |
-| STAT-02 | N cartes étudiées → Statistiques → « Cartes » vaut N | M | ❌ |  |
-| STAT-03 | N mots maîtrisés → Statistiques → « Maîtrisés » vaut N | M | 🟡 (données, pas l’écran) | `integration/list_stats#counts total, mastered` |
-| STAT-04 | Sessions dans deux directions → Statistiques → totaux justes (V1-13) | M | ❌ |  |
-| STAT-05 | Une session → historique → liste, score, sens, nombre de cartes | M | 🟡 (le sens n’est pas vérifié) | `flows/quiz_history_flow#the progress history` |
-| STAT-06 | Aucune session → historique → « Aucune session pour l'instant » | F | 🟡 (rendu sans erreur ; le texte n’est pas vérifié) | `widget/screens/profile_stats_screen#renders the empty-history state` |
-| STAT-07 | Mots maîtrisés dans le temps → courbe → points justes | F | 🟡 (rendu non vérifié) | `integration/quiz_session_dao#the mastered-over-time series is oldest first` |
-| STAT-08 | Interface en anglais ou coréen → dates et nombres → format de cette langue (V1-13) | M | ❌ |  |
-| STAT-09 | Progrès ouvert depuis le profil → Retour → profil ; depuis l'onglet → reste dans l'onglet (V1-12) | F | ❌ |  |
+| STAT-01 | N sessions → Statistiques → « Sessions » vaut N | M | ✅ | `integration/quiz_session_dao#the statistics totals cover every session`<br>`widget/screens/profile_stats_screen#the summary counts every session and card` |
+| STAT-02 | N cartes étudiées → Statistiques → « Cartes » vaut N | M | ✅ | `integration/quiz_session_dao#the statistics totals cover every session`<br>`widget/screens/profile_stats_screen#the summary counts every session and card` |
+| STAT-03 | N mots maîtrisés → Statistiques → « Maîtrisés » vaut N | M | ✅ (les bilans enregistrés avant le 6 décembre gardent leur ancien compte, qui doublait les mots maîtrisés dans les deux sens) | `integration/progress_repository#a mastered word counts as one mastered word`<br>`integration/quiz_session_history#completed quiz survives`<br>`widget/screens/profile_stats_screen#the summary counts every session and card` |
+| STAT-04 | Sessions dans deux directions → Statistiques → totaux justes (V1-13) | M | ✅ | `integration/progress_repository#one word mastered in both directions counts once`<br>`integration/quiz_session_dao#the statistics totals cover every session`<br>`widget/screens/profile_stats_screen#the summary counts every session and card` |
+| STAT-05 | Une session → historique → liste, score, sens, nombre de cartes | M | ✅ | `widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#the progress history` |
+| STAT-06 | Aucune session → historique → « Aucune session pour l'instant » | F | ✅ | `widget/screens/profile_stats_screen#an empty history says there is no session yet` |
+| STAT-07 | Mots maîtrisés dans le temps → courbe → points justes | F | ✅ | `integration/quiz_session_dao#the mastered-over-time series is oldest first`<br>`widget/screens/profile_stats_screen#the mastered chart draws one point per session` |
+| STAT-08 | Interface en anglais ou coréen → dates et nombres → format de cette langue (V1-13) | M | ✅ | `widget/screens/profile_stats_screen#the streak and dates follow the ` |
+| STAT-09 | Progrès ouvert depuis le profil → Retour → profil ; depuis l'onglet → reste dans l'onglet (V1-12) | F | ✅ | `widget/screens/profile_stats_screen#opened from the profile returns to the profile`<br>`widget/screens/profile_stats_screen#opened as a tab has no Back and stays` |
 | STAT-10 | Une liste → Réinitialiser la progression → ses cartes redeviennent nouvelles | M | ✅ | `integration/list_stats#progress so its words are new again` |
 | STAT-11 | Liste réinitialisée → autres listes → progrès intacts | M | ✅ | `integration/list_stats#does not touch another list` |
 
@@ -457,11 +457,11 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | SETG-03 | Langue anglaise → choisir → toute l'interface en anglais | E | 🟡 (écrans principaux (chaque onglet, parcours du jour, liste et ses mots) et une session de cartes jusqu’au bilan, textes affichés, infobulles et libellés du lecteur d’écran  ; seule l’absence de français est vérifiée, pas la présence de la langue choisie ; non parcourus : mains libres, modes écrire et voix, leçon de grammaire, import et export, premier lancement et sa préparation, statistiques avec des sessions, sous-écrans du profil (rappel, abonnement), modification ou suppression d’un mot, dialogues et messages éphémères) | `flows/interface_language_flow#English chosen in the settings leaves no French`<br>`flows/settings_flow#the dark theme and the English language` |
 | SETG-04 | Langue coréenne → choisir → toute l'interface en coréen | E | 🟡 (écrans principaux (chaque onglet, parcours du jour, liste et ses mots) et une session de cartes jusqu’au bilan, textes affichés, infobulles et libellés du lecteur d’écran  ; seule l’absence de français est vérifiée, pas la présence de la langue choisie : en coréen, l’onglet Grammaire montre trois titres de règles en anglais (titres coréens absents de `assets/seed/grammar/ko/rules.json`, repli sur l’anglais ; contenu à compléter, décision de Thomas du 4 décembre) ; non parcourus : mains libres, modes écrire et voix, leçon de grammaire, import et export, premier lancement et sa préparation, statistiques avec des sessions, sous-écrans du profil (rappel, abonnement), modification ou suppression d’un mot, dialogues et messages éphémères) | `flows/interface_language_flow#Korean chosen in the settings leaves no French` |
 | SETG-05 | Langue choisie → relancer → langue gardée | E | ✅ | `flows/relaunch_flow#the app language chosen in the settings is kept after a` |
-| SETG-06 | Vitesse de lecture lente → lire un mot → lu plus lentement | M | 🟡 (vitesse enregistrée ; la lecture plus lente n’est pas vérifiée) | `widget/screens/settings_screen#selecting the fast speech option persists rate 1.1` |
-| SETG-07 | Tonalité → lire un mot → tonalité appliquée | F | 🟡 (tonalité enregistrée ; son application n’est pas vérifiée) | `unit/settings/settings_provider#setPitch updates + persists` |
-| SETG-08 | Tolérance vocale → répondre → tolérance appliquée | M | ❌ |  |
+| SETG-06 | Vitesse de lecture lente → lire un mot → lu plus lentement | M | ✅ | `widget/screens/settings_screen#selecting the fast speech option persists rate 1.1`<br>`unit/audio/audio_provider#the player reading words uses the chosen speech rate`<br>`unit/audio/flutter_tts_service#mobile release keeps queued requests fenced`<br>`unit/audio/audio_player_service#premium playback uses a cached Storage clip at the chosen` |
+| SETG-07 | Tonalité → lire un mot → tonalité appliquée | F | 🟡 (la voix de l’appareil reçoit la tonalité ; les enregistrements gardent la leur) | `unit/settings/settings_provider#setPitch updates + persists`<br>`unit/audio/audio_provider#the player reading words uses the chosen speech rate`<br>`unit/audio/flutter_tts_service#mobile release keeps queued requests fenced` |
+| SETG-08 | Tolérance vocale → répondre → tolérance appliquée | M | ✅ | `widget/screens/settings_screen#stores the voice threshold`<br>`unit/core/answer_validator#drivingThreshold is tunable`<br>`widget/screens/quiz_screen#near-miss spoken answer under` |
 | SETG-09 | Temps d'écoute de N s → écouter → l'écoute dure N s | M | 🟡 (bornes du réglage ; la durée d’écoute n’est pas vérifiée) | `unit/settings/settings_provider#values are clamped to 3–15 seconds` |
-| SETG-10 | Moteur vocal → choisir → ce moteur est utilisé | M | ❌ |  |
+| SETG-10 | Moteur vocal → choisir → ce moteur est utilisé | M | ✅ | `widget/screens/settings_screen#choosing the System engine stores it`<br>`widget/screens/quiz_screen#System starts without consulting the connectivity`<br>`widget/screens/quiz_screen#a rejected connectivity channel lets Course continue` |
 | SETG-11 | V1 → ouvrir les réglages → aucune section compte, abonnement, déconnexion (V1-06) | E | 🐞 (les réglages montrent encore COMPTE, ABONNEMENT avec « Passer Premium », et « Se déconnecter » ; à inverser avec V1-06) | `flows/v1_scope_flow#the V1 settings still show the account, subscription and` |
 
 ## 21. Interface, langue et accessibilité

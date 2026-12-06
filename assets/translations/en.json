@@ -330,6 +330,7 @@
   "stats.chip_cards": "Cards",
   "stats.chip_mastered": "Mastered",
   "stats.chip_streak": "Streak",
+  "stats.streak_value": "{count} d",
   "stats.section_mastered_chart": "MASTERED WORDS",
   "stats.section_recent_sessions": "RECENT SESSIONS",
   "stats.chart_empty": "Data will appear after your first session.",

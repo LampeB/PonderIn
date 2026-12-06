@@ -18,12 +18,14 @@ import 'package:vocab_kr/core/theme/v3_colors.dart';
 import 'package:vocab_kr/data/datasources/local/daos/progress_dao.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
+import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart';
 import 'package:vocab_kr/presentation/widgets/session_bootstrap.dart';
 import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_availability_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
 import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
 import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
@@ -87,6 +89,143 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/');
     await unmountScreen(tester);
   });
+
+  Future<void> pumpEmptyHome(WidgetTester tester) => pumpScreen(
+    tester,
+    screen: const MediaQuery(
+      data: MediaQueryData(disableAnimations: true),
+      child: V3HomeScreen(),
+    ),
+    overrides: [
+      currentUserProvider.overrideWithValue(null),
+      myListsProvider.overrideWith((ref) => Stream.value([])),
+      dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
+      grammarRulesProvider.overrideWith((_, _) async => const []),
+      grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+    ],
+  );
+
+  testWidgets('no card due says there is nothing to review', (tester) async {
+    await pumpEmptyHome(tester);
+    expect(find.text('v3.nothing_due_label'.tr()), findsOneWidget);
+    expect(find.text('v3.nothing_due'.tr()), findsOneWidget);
+    expect(find.textContaining('v3.words_due'.tr()), findsNothing);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('no list offers to create a first list', (tester) async {
+    await pumpEmptyHome(tester);
+    expect(find.text('v3.prepare_list'.tr()), findsOneWidget);
+    final entry = find.byKey(const ValueKey(WidgetKeys.homeGrammar));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text('v3.create_list'.tr()), findsOneWidget);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('Resume opens the list it names, not another one', (
+    tester,
+  ) async {
+    final now = DateTime(2026);
+    VocabularyList list(String id, String name) => VocabularyList(
+      id: id,
+      ownerId: 'u',
+      name: name,
+      wordCount: 3,
+      createdAt: now,
+      updatedAt: now,
+    );
+    String? opened;
+    await pumpScreen(
+      tester,
+      screen: const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: V3HomeScreen(),
+      ),
+      overrides: [
+        currentUserProvider.overrideWithValue(null),
+        myListsProvider.overrideWith(
+          (ref) => Stream.value([list('a', 'Animaux'), list('b', 'Cuisine')]),
+        ),
+        dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
+        grammarRulesProvider.overrideWith((_, _) async => const []),
+        grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+      ],
+      routes: [
+        GoRoute(
+          path: '/lists/:id',
+          builder: (_, state) {
+            opened = state.pathParameters['id'];
+            return const Scaffold();
+          },
+        ),
+      ],
+    );
+    final entry = find.byKey(const ValueKey(WidgetKeys.homeGrammar));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('v3.resume_list'.tr(namedArgs: {'name': 'Animaux'})),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, 'a');
+    await unmountScreen(tester);
+  });
+
+  for (final home in [true, false]) {
+    testWidgets('${home ? 'Home' : 'Daily Path'} resumes the list studied '
+        'last, not the one edited last', (tester) async {
+      final now = DateTime(2026);
+      VocabularyList list(String id, String name) => VocabularyList(
+        id: id,
+        ownerId: 'u',
+        name: name,
+        wordCount: 3,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await pumpScreen(
+        tester,
+        screen: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: home ? const V3HomeScreen() : const DailyPathScreen(),
+        ),
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          // Edited last first, as the repository orders them.
+          myListsProvider.overrideWith(
+            (ref) => Stream.value([list('a', 'Animaux'), list('b', 'Cuisine')]),
+          ),
+          recentlyStudiedListIdsProvider.overrideWith(
+            (ref) => Stream.value(['b', 'a']),
+          ),
+          dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
+          grammarRulesProvider.overrideWith((_, _) async => const []),
+          grammarProgressProvider.overrideWith((_) => Stream.value(const {})),
+        ],
+      );
+      if (home) {
+        final entry = find.byKey(const ValueKey(WidgetKeys.homeGrammar));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('v3.resume_list'.tr(namedArgs: {'name': 'Cuisine'})),
+          findsOneWidget,
+        );
+        expect(
+          find.text('v3.resume_list'.tr(namedArgs: {'name': 'Animaux'})),
+          findsNothing,
+        );
+      } else {
+        expect(find.text('Cuisine'), findsWidgets);
+        expect(find.text('Animaux'), findsNothing);
+      }
+      await unmountScreen(tester);
+    });
+  }
 
   testWidgets('pair picker announces selection after change and reopening', (
     tester,

@@ -1,4 +1,13 @@
+import 'dart:convert';
+
 import 'package:easy_localization/easy_localization.dart';
+// ignore: implementation_imports
+import 'package:easy_localization/src/localization.dart';
+// ignore: implementation_imports
+import 'package:easy_localization/src/translations.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -127,6 +136,7 @@ void main() {
     Future<void> pump(
       WidgetTester tester, {
       List<QuizSession> sessions = const [],
+      ({int sessions, int cards})? totals,
     }) {
       return pumpScreen(
         tester,
@@ -134,6 +144,14 @@ void main() {
         overrides: [
           currentUserProvider.overrideWithValue(_user()),
           quizHistoryProvider.overrideWith((ref) async => sessions),
+          statsTotalsProvider.overrideWith(
+            (ref) async =>
+                totals ??
+                (
+                  sessions: sessions.length,
+                  cards: sessions.fold(0, (sum, s) => sum + s.cardCount),
+                ),
+          ),
           masteredOverTimeProvider.overrideWith(
             (ref) async => [
               (DateTime(2026, 7, 1), 3),
@@ -207,6 +225,137 @@ void main() {
       );
       expect(inRow('Fruits', find.text('25 %')), findsOne);
     });
+
+    testWidgets('the summary counts every session and card and the mastered '
+        'words', (tester) async {
+      await pump(
+        tester,
+        sessions: [
+          _session(total: 4),
+          _session(id: 's2', total: 6),
+          _session(id: 's3', total: 8),
+        ],
+        // The whole history, beyond the sessions listed (V1-13).
+        totals: (sessions: 120, cards: 1500),
+      );
+      // The value sits in the same small column as its label.
+      Finder chip(String label, String value) => find.descendant(
+        of: find
+            .ancestor(of: find.text(label.tr()), matching: find.byType(Column))
+            .first,
+        matching: find.text(value),
+      );
+      expect(chip('stats.chip_sessions', '120'), findsOneWidget);
+      expect(chip('stats.chip_cards', '1500'), findsOneWidget);
+      // The latest session's mastered-word count (5 in _session).
+      expect(chip('stats.chip_mastered', '5'), findsOneWidget);
+    });
+
+    testWidgets('an empty history says there is no session yet', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.text('stats.sessions_empty'.tr()), findsOneWidget);
+    });
+
+    testWidgets('the mastered chart draws one point per session, in order', (
+      tester,
+    ) async {
+      await pump(tester, sessions: [_session()]);
+      final chart = tester.widget<LineChart>(find.byType(LineChart));
+      expect(
+        chart.data.lineBarsData.single.spots.map((spot) => (spot.x, spot.y)),
+        [(0.0, 3.0), (1.0, 5.0)],
+      );
+    });
+  });
+
+  // STAT-08 (V1-13, fixed): the streak unit follows the interface language,
+  // like the dates.
+  for (final (locale, streak) in [('en', '5 d'), ('ko', '5일')]) {
+    testWidgets('the streak and dates follow the $locale interface', (
+      tester,
+    ) async {
+      final copy =
+          jsonDecode(
+                (await tester.runAsync(
+                  () =>
+                      rootBundle.loadString('assets/translations/$locale.json'),
+                ))!,
+              )
+              as Map<String, dynamic>;
+      final translations = Translations(copy);
+      Localization.load(
+        Locale(locale),
+        translations: translations,
+        fallbackTranslations: translations,
+      );
+      addTearDown(initTestLocalization);
+      await pumpScreen(
+        tester,
+        screen: const StatsScreen(),
+        overrides: [
+          currentUserProvider.overrideWithValue(_user()),
+          displayedStreakProvider.overrideWith((ref) => 5),
+          quizHistoryProvider.overrideWith((ref) async => [_session()]),
+          statsTotalsProvider.overrideWith(
+            (ref) async => (sessions: 1, cards: 3),
+          ),
+          masteredOverTimeProvider.overrideWith((ref) async => []),
+        ],
+      );
+      expect(find.text(copy['stats.chip_streak'] as String), findsOneWidget);
+      expect(find.text(streak), findsOneWidget);
+      expect(find.text('5 j'), findsNothing);
+      final months = (copy['date.months_short'] as String).split(',');
+      expect(find.textContaining(months[6]), findsOneWidget);
+    });
+  }
+
+  // STAT-09 (V1-12, fixed): Back returns to the profile when Progress was
+  // pushed from it; as a root tab there is no Back to fail.
+  group('Back from Progress', () {
+    List<Override> overrides() => [
+      currentUserProvider.overrideWithValue(_user()),
+      isPremiumProvider.overrideWithValue(false),
+      quizHistoryProvider.overrideWith((ref) async => const []),
+      masteredOverTimeProvider.overrideWith((ref) async => []),
+      statsTotalsProvider.overrideWith((ref) async => (sessions: 0, cards: 0)),
+    ];
+
+    testWidgets('opened from the profile returns to the profile', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        screen: const ProfileScreen(),
+        overrides: overrides(),
+        routes: [
+          GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
+        ],
+      );
+      final tile = find.byKey(const ValueKey(WidgetKeys.profileTileStats));
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('common.back'.tr()));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(WidgetKeys.screenProfile)), findsOne);
+    });
+
+    testWidgets('opened as a tab has no Back and stays in the tab', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        screen: const StatsScreen(),
+        overrides: overrides(),
+      );
+      expect(find.byTooltip('common.back'.tr()), findsNothing);
+      expect(find.byType(BackButton), findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey(WidgetKeys.screenStats)), findsOne);
+    });
   });
 
   group('streak everywhere', () {
@@ -257,6 +406,9 @@ void main() {
           streakOf,
           quizHistoryProvider.overrideWith((ref) async => const []),
           masteredOverTimeProvider.overrideWith((ref) async => const []),
+          statsTotalsProvider.overrideWith(
+            (ref) async => (sessions: 0, cards: 0),
+          ),
         ],
       );
       expect(find.text('5 j'), findsOneWidget);

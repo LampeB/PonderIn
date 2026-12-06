@@ -121,6 +121,34 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
             ..limit(limit))
           .get();
 
+  /// Sessions and cards over the whole history, not only the sessions the
+  /// screen lists (V1-13).
+  Future<({int sessions, int cards})> getTotals(String userId) async {
+    final row = await customSelect(
+      'SELECT COUNT(*) AS sessions, COALESCE(SUM(card_count), 0) AS cards '
+      'FROM quiz_sessions WHERE user_id = ?',
+      variables: [Variable(userId)],
+      readsFrom: {quizSessionsTable},
+    ).getSingle();
+    return (sessions: row.read<int>('sessions'), cards: row.read<int>('cards'));
+  }
+
+  /// The lists this user studied, most recent session first (HOME-07: the
+  /// home screen's « Reprendre » follows the last list studied).
+  Stream<List<String>> watchRecentlyStudiedListIds(
+    String userId, {
+    int limit = 50,
+  }) =>
+      customSelect(
+        'SELECT list_id FROM quiz_sessions '
+        'WHERE user_id = ? AND list_id IS NOT NULL '
+        'GROUP BY list_id ORDER BY MAX(completed_at) DESC LIMIT ?',
+        variables: [Variable(userId), Variable(limit)],
+        readsFrom: {quizSessionsTable},
+      ).watch().map(
+        (rows) => [for (final row in rows) row.read<String>('list_id')],
+      );
+
   /// All sessions that have a mastered-word count > 0, ascending by date —
   /// used to build the "mastered over time" line chart.
   Future<List<QuizSessionsTableData>> getMasteredOverTime(String userId) =>

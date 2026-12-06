@@ -1111,13 +1111,11 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       final list = (await vocabulary?.getListById(
         snapshot.listId.value!,
       ))?.valueOrNull;
-      final mastered = await progress.getMasteredVariants(
-        snapshot.userId.value,
-      );
+      final mastered = await progress.countMasteredWords(snapshot.userId.value);
       session = snapshot.copyWith(
         listId: list == null ? null : Value(list.id),
         listName: list == null ? null : Value(list.name),
-        masteredWordCount: Value(mastered.valueOrNull?.length ?? 0),
+        masteredWordCount: Value(mastered.valueOrNull ?? 0),
       );
     } catch (error) {
       sttLog('[QUIZ] history metadata unavailable: $error');

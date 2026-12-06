@@ -20,16 +20,22 @@ class StatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(quizHistoryProvider);
     final masteredAsync = ref.watch(masteredOverTimeProvider);
+    final totals = ref.watch(statsTotalsProvider).asData?.value;
     final streak = ref.watch(displayedStreakProvider);
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenStats),
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'common.back'.tr(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
-        ),
+        // As a root tab there is nothing to go back to (V1-12): Back only
+        // when Progress was pushed, for example from the profile.
+        automaticallyImplyLeading: false,
+        leading: context.canPop()
+            ? IconButton(
+                tooltip: 'common.back'.tr(),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                onPressed: () => context.pop(),
+              )
+            : null,
         title: Text('stats.title'.tr()),
       ),
       body: Stack(
@@ -44,7 +50,6 @@ class StatsScreen extends ConsumerWidget {
             ),
             error: (e, _) => Center(child: Text('$e')),
             data: (sessions) {
-              final totalCards = sessions.fold(0, (s, e) => s + e.cardCount);
               final currentMastered = sessions.isEmpty
                   ? 0
                   : sessions.first.masteredWordCount;
@@ -57,13 +62,13 @@ class StatsScreen extends ConsumerWidget {
                     children: [
                       _StatChip(
                         label: 'stats.chip_sessions'.tr(),
-                        value: '${sessions.length}',
+                        value: totals == null ? '—' : '${totals.sessions}',
                         color: AppColors.clay,
                       ),
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_cards'.tr(),
-                        value: '$totalCards',
+                        value: totals == null ? '—' : '${totals.cards}',
                         color: AppColors.teal,
                       ),
                       const SizedBox(width: 10),
@@ -75,7 +80,9 @@ class StatsScreen extends ConsumerWidget {
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_streak'.tr(),
-                        value: '$streak j',
+                        value: 'stats.streak_value'.tr(
+                          namedArgs: {'count': '$streak'},
+                        ),
                         color: AppColors.rose,
                       ),
                     ],

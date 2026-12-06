@@ -1029,6 +1029,44 @@ void main() {
       expect((result as Success<List<VariantProgress>>).value.length, 1);
     });
 
+    test('a mastered word counts as one mastered word', () async {
+      await setProgress(
+        frVariantId,
+        state: CardState.review,
+        scheduledDays: 21,
+      );
+      expect((await progressRepo.countMasteredWords(_kUserId)).valueOrNull, 1);
+      await setProgress(
+        frVariantId,
+        state: CardState.review,
+        scheduledDays: 20,
+      );
+      expect((await progressRepo.countMasteredWords(_kUserId)).valueOrNull, 0);
+    });
+
+    // STAT-04 (V1-13, fixed): two mastered directions are two progress rows
+    // but one word in the statistics.
+    test('one word mastered in both directions counts once', () async {
+      for (final (variantId, direction) in [
+        (frVariantId, QuizDirection.frToKo),
+        (koVariantId, QuizDirection.koToFr),
+      ]) {
+        final base =
+            ((await progressRepo.getProgress(
+                      variantId: variantId,
+                      direction: direction,
+                    ))
+                    as Success<VariantProgress>)
+                .value;
+        await progressRepo.updateProgress(
+          base.copyWith(state: CardState.review, scheduledDays: 30, reps: 2),
+        );
+      }
+      final rows = await progressRepo.getMasteredVariants(_kUserId);
+      expect((rows as Success<List<VariantProgress>>).value, hasLength(2));
+      expect((await progressRepo.countMasteredWords(_kUserId)).valueOrNull, 1);
+    });
+
     test('review card with scheduledDays==20 is excluded', () async {
       await setProgress(
         frVariantId,

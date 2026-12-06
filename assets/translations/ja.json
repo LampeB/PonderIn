@@ -306,6 +306,7 @@
   "stats.chip_cards": "カード",
   "stats.chip_mastered": "習得済み",
   "stats.chip_streak": "連続",
+  "stats.streak_value": "{count}日",
   "stats.section_mastered_chart": "習得単語数",
   "stats.section_recent_sessions": "最近のセッション",
   "stats.chart_empty": "最初のセッション後にデータが表示されます。",
