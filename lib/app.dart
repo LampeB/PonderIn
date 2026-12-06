@@ -77,13 +77,20 @@ List<GoRoute> get testToolsRoutes => [
 ];
 
 /// Wraps every screen with the gesture that opens the admin screen, and
-/// returns [child] unchanged when test tools are off.
+/// returns [child] unchanged when test tools are off. The gesture does
+/// nothing while signed out: the route needs an account, and pushing it would
+/// only stack the redirect target.
 @visibleForTesting
-Widget withTestToolsGesture(GoRouter router, Widget child) {
+Widget withTestToolsGesture(
+  GoRouter router,
+  Widget child, {
+  required bool Function() isSignedIn,
+}) {
   if (!testToolsCompiled || !testToolsEnabled) return child;
   return TwoFingerLongPress(
     onTriggered: () {
-      if (router.state.matchedLocation != TestToolsScreen.routePath) {
+      if (isSignedIn() &&
+          router.state.matchedLocation != TestToolsScreen.routePath) {
         router.push(TestToolsScreen.routePath);
       }
     },
@@ -308,8 +315,11 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
             : AppTheme.dark,
         themeMode: themeMode,
         routerConfig: _router,
-        builder: (_, child) =>
-            withTestToolsGesture(_router, child ?? const SizedBox()),
+        builder: (_, child) => withTestToolsGesture(
+          _router,
+          child ?? const SizedBox(),
+          isSignedIn: () => Supabase.instance.client.auth.currentUser != null,
+        ),
         debugShowCheckedModeBanner: false,
         localizationsDelegates: context.localizationDelegates,
         supportedLocales: context.supportedLocales,

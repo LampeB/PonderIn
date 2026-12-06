@@ -101,12 +101,14 @@ libres restent génériques pour d'autres langues.
 
 ### Outils de test
 
-- Écran admin caché des builds debug et de recette (lot 1 sur 3) : appui long
-  à deux doigts n'importe où, environnement affiché (serveur, commit, compte)
-  et interrupteur « Grammaire : tout débloquer », déplacé depuis Paramètres et
-  actif aussi en recette. Absent des builds de production, vérifié en CI.
-  Lots suivants : marquer une liste comme connue, puis remise à zéro.
-  Voir [outils de test](docs/test-tools.md).
+- Écran admin caché des builds debug et de recette (lots 1 et 2 sur 3) : appui
+  long à deux doigts n'importe où, une fois connecté. Il affiche
+  l'environnement (serveur, commit, compte), l'interrupteur « Grammaire : tout
+  débloquer » (déplacé depuis Paramètres, actif aussi en recette) et
+  « Marquer connue » pour chaque liste, qui prépare un compte aux exercices de
+  grammaire (même service que Patrol). La porte reste fermée dans les builds
+  de production, ce que la CI vérifie. Reste le lot 3, remise à zéro de la
+  progression, confirmé pour la V1. Voir [outils de test](docs/test-tools.md).
 
 ### Slice V3 livrée
 
