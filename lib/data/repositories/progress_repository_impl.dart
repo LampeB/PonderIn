@@ -245,6 +245,15 @@ class ProgressRepositoryImpl implements ProgressRepository {
   }
 
   @override
+  Future<Result<int>> countMasteredWords(String userId) async {
+    try {
+      return Success(await _progressDao.countMasteredConcepts(userId: userId));
+    } catch (e) {
+      return Failure(StorageException(e.toString()));
+    }
+  }
+
+  @override
   Future<Result<void>> resetProgress(String listId) async {
     try {
       // Rows are deleted (not zeroed) so the words become genuinely NEW cards

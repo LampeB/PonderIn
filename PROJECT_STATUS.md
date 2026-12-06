@@ -20,10 +20,11 @@ les travaux V1 de ceux à traiter avant réintroduction des capacités reportée
 Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
 l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
 validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et trois
-fiches de suite. Aucun correctif V1 n'est encore livré. Le
+fiches de suite. Les correctifs livrés sont notés ci-dessous. Le
 [pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
 relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
 V1-09 (faux positifs des réponses écrites) est livré le 4 décembre : saisie stricte et variantes déclarées.
+V1-12 (retour de l'écran Progrès) est livré le 6 décembre ; V1-13 (agrégats de progression) l'est en partie : les anciens bilans gardent leur compte (décision de Thomas) ; restent « Maîtrisés » qui reprend le dernier bilan, le format des nombres et la mesure sur un gros volume.
 Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
 la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 
@@ -265,11 +266,11 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-113 vérifiés, 14 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
+114 vérifiés, 13 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
 appareil seulement et 4 pas encore livrés. **Couverture par comportement**
-(✅ ou 🐞, hors ⏳) : 223 / 285 = 78,2 % le 6 décembre, objectif 90 % en six PR
+(✅ ou 🐞, hors ⏳) : 240 / 283 = 84,8 % le 6 décembre, objectif 90 % en six PR
 par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
-PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
+PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export ; PR 5 : accueil, progrès et réglages) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
 comportement se prouve à l'étage le plus bas ; un test plus haut est une
 « revalidation » qui ne compte pas (règle de Thomas du 6 décembre). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à

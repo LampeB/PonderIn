@@ -84,13 +84,13 @@ class _PausedMasteryDao extends ProgressDao {
   final release = Completer<void>();
 
   @override
-  Future<List<VariantProgressTableData>> getMasteredProgress({
+  Future<int> countMasteredConcepts({
     required String userId,
     int minScheduledDays = 21,
   }) async {
     masteryRequested.complete();
     await release.future;
-    return super.getMasteredProgress(
+    return super.countMasteredConcepts(
       userId: userId,
       minScheduledDays: minScheduledDays,
     );

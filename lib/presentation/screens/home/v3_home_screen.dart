@@ -12,6 +12,7 @@ import '../../navigation/shell_route_visibility.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/quiz/quiz_history_provider.dart';
 import '../../providers/quiz/streak_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/v3_pond.dart';
@@ -31,6 +32,7 @@ class V3HomeScreen extends ConsumerWidget {
     final pair = ref.watch(defaultPairProvider);
     final user = ref.watch(currentUserProvider);
     final lists = ref.watch(myListsProvider);
+    final recent = ref.watch(recentlyStudiedListIdsProvider).asData?.value;
     final dueProvider = dueCountForPairProvider(pair);
     final visible =
         (ModalRoute.isCurrentOf(context) ?? true) &&
@@ -74,6 +76,7 @@ class V3HomeScreen extends ConsumerWidget {
               due: due,
               onRetryDue: () => ref.invalidate(dueProvider),
               lists: lists,
+              recentListIds: recent,
               onRetryLists: () => ref.invalidate(myListsProvider),
               lessons: lessons,
               onRetryLessons: () {
@@ -154,6 +157,7 @@ class _V3HomeBody extends StatelessWidget {
     required this.due,
     required this.onRetryDue,
     required this.lists,
+    this.recentListIds,
     required this.onRetryLists,
     required this.lessons,
     required this.onRetryLessons,
@@ -166,6 +170,7 @@ class _V3HomeBody extends StatelessWidget {
   final AsyncValue<int> due;
   final VoidCallback onRetryDue;
   final AsyncValue<List<VocabularyList>> lists;
+  final List<String>? recentListIds;
   final VoidCallback onRetryLists;
   final AsyncValue<_LessonCounts> lessons;
   final VoidCallback onRetryLessons;
@@ -174,9 +179,15 @@ class _V3HomeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final confirmedLists = lists.isLoading ? null : lists.asData?.value;
-    final pairLists = confirmedLists
-        ?.where((list) => list.langA == pair.$1 && list.langB == pair.$2)
-        .toList();
+    final pairLists = confirmedLists == null
+        ? null
+        : orderByRecentStudy(
+            confirmedLists.where(
+              (list) => list.langA == pair.$1 && list.langB == pair.$2,
+            ),
+            (list) => list.id,
+            recentListIds,
+          );
     final firstList = pairLists == null || pairLists.isEmpty
         ? null
         : pairLists.first;
