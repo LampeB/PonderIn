@@ -186,6 +186,11 @@ BLOCK_TITLES = {
 # (patrol_test/) cannot be cited yet.
 MATRIX_LEVELS = (('unit', 'Unit'), ('widget', 'Widget'), ('data', 'Integration'), ('flow', 'Flow'),
                  ('e2e', 'E2E'), ('golden', 'Golden'))
+# The colour of each level in the stacked bar, light and dark (the dataviz reference palette, in an order whose
+# neighbours stay apart for colour-blind readers and pass scripts/validate_palette.js in both modes; Thomas: unit
+# in yellow, integration in green). Under 3:1 on the light surface for some: the numbers sit beside the bar.
+LEVEL_COLOURS = {'unit': ('#f2a600', '#d28e05'), 'widget': ('#ee7fac', '#e24d8b'), 'data': ('#008a17', '#0aac23'),
+                 'flow': ('#257de0', '#338ced'), 'e2e': ('#f47230', '#e76624'), 'golden': ('#6a4ce2', '#9887ef')}
 # The words of the table's title by its measure, and its notes.
 TABLE_TITLES = [('behaviours', 'Coverage'), ('tests', 'Tests'), ('failed', 'Failures'), ('rate', 'Pass rate'),
                 ('duration', 'Test time')]
@@ -201,10 +206,11 @@ PROVEN_ROWS_NOTE = ('A test counts in the row of each feature (or risk) it prove
                     'No behaviour: tests no proof cites.')
 BY_TEST_NOTE = ('Rows by level or platform: N = every behaviour of the catalogue; n = the behaviours with a test of '
                 'this row and column that ran tonight.')
-BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this level, cited by their '
+BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test, cited by their '
                    'proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or failed; a skipped test '
-                   'does not count). A behaviour counts in every level that tests it. Golden stays at 0 until the '
-                   'proofs cite a test of <code>test/golden/</code>. E2E stays at 0: the proofs only cite tests of '
+                   'does not count). One bar per row: a behaviour counts once, in the lowest level of the pyramid '
+                   'that tests it (tested by a unit and an integration test, it counts in Unit). Golden stays at 0 '
+                   'until the proofs cite a test of <code>test/golden/</code>. E2E stays at 0: the proofs only cite tests of '
                    '<code>test/</code>, and the E2E lives in <code>patrol_test/</code>. Integration = the pyramid’s '
                    '“Data” level (<code>test/integration/</code>). A line-coverage measure will come once a '
                    'files → feature table exists.')
@@ -344,11 +350,12 @@ def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]
     return links
 
 
-def matrix_cell(part: int, whole: int) -> str:
+def matrix_cell(part: int, whole: int, meter: bool = True) -> str:
     share = percent(part, whole)
     width = 0 if share is None else share
+    bar = f'<span class="meter" aria-hidden="true"><span style="width:{width:.1f}%"></span></span>' if meter else ''
     return (f'<td class="num cell"><span>{part} / {whole}</span> <span class="muted small">{esc(show_percent(share))}'
-            f'</span><span class="meter" aria-hidden="true"><span style="width:{width:.1f}%"></span></span></td>')
+            f'</span>{bar}</td>')
 
 
 def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, str]) -> dict:
@@ -744,6 +751,9 @@ def theme_css() -> str:
     dark one (the system's or chosen), then the named themes."""
     rules = {name: ';'.join(f'{k}:{v}' for k, v in values.items() if k in OWN_VARS)
              for name, values in theme_vars().items()}
+    # the levels' colours follow the base only: a named theme keeps its base's (THEME_BASES)
+    for base, step in (('light', 0), ('dark', 1)):
+        rules[base] += ''.join(f';--lv-{k}:{pair[step]}' for k, pair in LEVEL_COLOURS.items())
     return (f':root{{{rules["light"]}}}'
             f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{{rules["dark"]}}}}}'
             f':root[data-theme="dark"]{{{rules["dark"]}}}'
@@ -1023,8 +1033,43 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             return f'{dict(TABLE_TITLES)[m]} by level and platform, then by {column}'
         return f'{dict(TABLE_TITLES)[m]} by {row_words[r][1]} and {column}'
 
+    def stacked_table(r: str) -> str:
+        """Rows × behaviours by level: one bar per row, each behaviour in the lowest level that tests it."""
+        keys = [k for k, _ in MATRIX_LEVELS]
+        names = dict(MATRIX_LEVELS)
+        legend = ''.join(f'<span class="key"><span class="swatch lv-{k}"></span>{esc(label)}</span>'
+                         for k, label in MATRIX_LEVELS)
+        out = [f'<p class="stack-legend">{legend}</p>'
+               f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(table_title(r, "level", "behaviours"))}">'
+               f'<table class="matrix stacked"><thead><tr><th>{esc(row_words[r][0])}</th>'
+               '<th>Behaviours tested, by lowest level</th><th class="num">All levels</th></tr></thead><tbody>']
+
+        def line(head: str, row_key, total: bool) -> str:
+            members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
+            lowest = dict.fromkeys(keys, 0)
+            for b in members:
+                levels = {t['level'] for t in ran.get(b['id'], [])
+                          if t['level'] in keys and (total or r in ('feature', 'risk') or row_key in row_keys(t, r))}
+                if levels:
+                    lowest[min(levels, key=keys.index)] += 1
+            whole = len(members)
+            segments = ''.join(
+                f'<span class="seg lv-{k}" data-level="{k}" data-count="{n}" style="width:{100 * n / whole:.1f}%" '
+                f'title="{esc(names[k])}: {n} / {whole}"></span>' for k, n in lowest.items() if n)
+            said = ', '.join(f'{names[k]} {n}' for k, n in lowest.items() if n) or 'none'
+            mark = ' class="total"' if total else ''
+            return (f'<tr{mark}><th scope="row">{head}</th><td class="bar"><span class="stack" role="img" '
+                    f'aria-label="{esc(f"{said}, of {whole} behaviour{"s" if whole != 1 else ""}")}">{segments}</span></td>'
+                    + matrix_cell(sum(lowest.values()), whole, False) + '</tr>')
+        for key, label in row_list(r, False):
+            out.append(line(label, key, False))
+        out.append(line('Total', None, True) + '</tbody></table></div>')
+        return ''.join(out)
+
     def dimension_table(r: str, c: str, m: str) -> str:
         """Rows × levels or platforms, each cell measure `m`, a column for all of them and a total row."""
+        if c == 'level' and m == 'behaviours':
+            return stacked_table(r)
         if c == 'level':
             # by behaviour, the catalogue's levels (BEHAVIOURS_NOTE: Integration = Data); else every level,
             # named as in the rows and the Pyramid
@@ -1379,7 +1424,15 @@ tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .flag,.bad-text{color:var(--bad-ink);font-weight:600}.ok-text{color:var(--good-ink)}
 .tile-slot{display:contents}.tile-slot[hidden]{display:none}.list .sig{font-family:ui-monospace,monospace;font-size:13px}
 .bopts{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13px}.bopts select{padding:2px 4px}
-.matrix .cell{white-space:nowrap}.matrix thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+.matrix .cell{white-space:nowrap}
+.stacked td.bar{width:100%;min-width:180px;vertical-align:middle}.stacked tbody th{min-width:200px}.stacked td,.stacked th{vertical-align:middle}
+.stack{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--grid)}
+.stack .seg{display:block;height:100%;min-width:4px;box-sizing:border-box;border-right:2px solid var(--surface)}
+.stack .seg:last-child{border-right:0}.stack-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;font-size:13px}
+.stack-legend .key{display:inline-flex;align-items:center;gap:6px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px}
+.lv-unit{background:var(--lv-unit)}.lv-widget{background:var(--lv-widget)}.lv-data{background:var(--lv-data)}.lv-flow{background:var(--lv-flow)}.lv-e2e{background:var(--lv-e2e)}.lv-golden{background:var(--lv-golden)}
+.matrix thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
 .matrix tbody th{position:sticky;left:0;z-index:1;background:var(--surface);
 font-weight:400;color:var(--ink);font-size:inherit}.matrix tr.total th{font-weight:600}.meter{display:block;height:4px;margin-top:4px;border-radius:2px;
 background:var(--grid)}.meter>span{display:block;height:100%;border-radius:2px;background:var(--series)}

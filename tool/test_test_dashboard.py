@@ -171,6 +171,11 @@ class Failures(unittest.TestCase):
         self.assertEqual(dash.show_duration(125000), '2 min 05 s')
 
 
+def stack(cells: str) -> dict[str, int]:
+    """The segments of a stacked bar: level → behaviours, in their order."""
+    return {k: int(n) for k, n in re.findall(r'data-level="([a-z0-9]+)" data-count="(\d+)"', cells)}
+
+
 def list_card(page: str, source: str) -> str:
     """The list card of the default layout (the page read without JavaScript) whose source is `source`."""
     board = page[:page.index('<template id="block-')]
@@ -259,9 +264,17 @@ class Page(unittest.TestCase):
         template = page[page.index('<template id="block-table">'):]
         block = template[template.index('<div data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours"'):]
         block = block[:block.index('</table>')]
-        heads = re.findall(r'<th class="num">([^<]+)<br><span class="muted small">by behaviour</span>', block)
-        self.assertEqual(heads, ['Unit', 'Widget', 'Integration', 'Flow', 'E2E', 'Golden', 'All levels'])
-        self.assertIn('<span>1 / 3</span> <span class="muted small">33.3%</span>', block)
+        # one bar per row, its legend in the order of the pyramid, then the behaviours tested
+        legend = re.findall(r'<span class="key"><span class="swatch lv-([a-z0-9]+)"></span>([^<]+)</span>', block)
+        self.assertEqual(legend, [('unit', 'Unit'), ('widget', 'Widget'), ('data', 'Integration'), ('flow', 'Flow'),
+                                  ('e2e', 'E2E'), ('golden', 'Golden')])
+        self.assertIn('<th>Behaviours tested, by lowest level</th><th class="num">All levels</th>', block)
+        self.assertIn('<span class="seg lv-data" data-level="data" data-count="1" style="width:33.3%" '
+                      'title="Integration: 1 / 3"></span>', block)
+        self.assertIn('aria-label="Integration 1, of 3 behaviours"', block)
+        self.assertIn('<span>1 / 3</span> <span class="muted small">33.3%</span></td>', block)
+        self.assertIn('aria-label="none, of 2 behaviours"', block)
+        self.assertIn('aria-label="none, of 1 behaviour"', block)
         self.assertIn('<tr class="total"><th scope="row">Total</th>', block)
         self.assertIn('data-first-blocks="tiles pyramid rate verified features changes flaky"', page)
 
@@ -303,15 +316,17 @@ class Page(unittest.TestCase):
                           test('a', 'test/unit/x_test.dart')])
         table = page[page.index('<div data-show-rows="risk" data-show-cols="level" data-show-measure="behaviours" hidden>'):]
         table = table[:table.index('</table>')]
-        rows = {head: re.findall(r'<span>(\d+ / \d+)</span>', cells)
+        rows = {head: (stack(cells), re.search(r'<span>(\d+ / \d+)</span>', cells).group(1))
                 for head, cells in re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', table)}
-        # E, M, F, then the unknown risk; columns Unit, Widget, Integration, Flow, E2E, Golden, All levels
+        # E, M, F, then the unknown risk: each bar by lowest level, then the behaviours tested
         self.assertEqual(list(rows), ['High risk', 'Medium risk', 'Low risk', 'X risk', 'Total'])
-        self.assertEqual(rows['High risk'], ['0 / 2', '0 / 2', '1 / 2', '0 / 2', '0 / 2', '0 / 2', '1 / 2'])
-        self.assertEqual(rows['Medium risk'], ['0 / 3'] * 7)
-        self.assertEqual(rows['Low risk'], ['0 / 1', '0 / 1', '0 / 1', '1 / 1', '0 / 1', '0 / 1', '1 / 1'])
-        self.assertEqual(rows['X risk'], ['1 / 1'] + ['0 / 1'] * 5 + ['1 / 1'])
-        self.assertEqual(rows['Total'], ['1 / 7', '0 / 7', '1 / 7', '1 / 7', '0 / 7', '0 / 7', '3 / 7'])
+        self.assertEqual(rows['High risk'], ({'data': 1}, '1 / 2'))
+        self.assertEqual(rows['Medium risk'], ({}, '0 / 3'))
+        self.assertEqual(rows['Low risk'], ({'flow': 1}, '1 / 1'))
+        self.assertEqual(rows['X risk'], ({'unit': 1}, '1 / 1'))
+        # the total's segments in the order of the pyramid
+        self.assertEqual(rows['Total'], ({'unit': 1, 'data': 1, 'flow': 1}, '3 / 7'))
+        self.assertEqual(list(rows['Total'][0]), ['unit', 'data', 'flow'])
 
     def test_the_charts_follow_their_period(self):
         history = self.dir / 'history.json'
@@ -428,21 +443,21 @@ class Page(unittest.TestCase):
             page = self.page(tests)
             table = page[page.index('<div data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours"'):]
             table = table[table.index('<tbody>'):table.index('</table>')]
-            return {head: re.findall(r'<span>(\d+) / \d+</span>', cells)
+            return {head: (stack(cells), re.search(r'<span>(\d+) / \d+</span>', cells).group(1))
                     for head, cells in re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', table)}
-        # columns: Unit, Widget, Integration, Flow, E2E, Golden, All levels
         features = matrix(tests)
-        # UPG-03 counts in both levels its proofs reach; a failed test still covers it
-        self.assertEqual(features['Données : mise à jour'], ['0', '0', '2', '1', '0', '0', '2'])
+        # UPG-03 has an integration and a flow test: it counts once, in the lowest level, Integration; a failed
+        # test still covers it
+        self.assertEqual(features['Données : mise à jour'], ({'data': 2}, '2'))
         # STRK-01's only test was skipped: it did not run, so it covers nothing
-        self.assertEqual(features['Série'], ['0'] * 7)
-        self.assertEqual(features['No feature'], ['0'] * 7)
+        self.assertEqual(features['Série'], ({}, '0'))
+        self.assertEqual(features['No feature'], ({}, '0'))
         # a server test, outside the table's levels, changes nothing
         server = tests + [test('keeps its lists on the server', 'test/integration/database_upgrade_test.dart',
                                level='server')]
         self.assertEqual(matrix(server)['Données : mise à jour'], features['Données : mise à jour'])
-        # no test tonight: every cell is 0
-        self.assertEqual({cell for cells in matrix([]).values() for cell in cells}, {'0'})
+        # no test tonight: every bar is empty
+        self.assertEqual(set(map(str, matrix([]).values())), {"({}, '0')"})
         # the table's levels are the pyramid's, server aside
         self.assertEqual([level for level, _ in dash.MATRIX_LEVELS],
                          [level for level in test_report.LEVELS if level != 'server'])

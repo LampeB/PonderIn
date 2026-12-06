@@ -177,7 +177,8 @@ their title follows them:
 - **Table**: a row per feature, risk, level and platform, level or
   platform; a column per level or per platform, each cell one measure
   (behaviours tested “by behaviour”, tests, failures, pass rate, total
-  time) with a column for all of them and a total row, or a column per
+  time) with a column for all of them and a total row (by behaviour and by
+  level, one stacked bar per row instead, as below), or a column per
   measure (tests, failures, rate, total and average time; by level or platform
   the rate night after night, by feature or risk the behaviours tested
   tonight). Tests that prove no behaviour have their own row (except by behaviour); by
@@ -245,12 +246,16 @@ shows:
   in red, behaviours whose cited tests fail tonight, and the verified share
   night after night. A behaviour's tests are tonight's tests whose file and
   title its proofs cite;
-- **Coverage by feature and level**: per feature, one column per pyramid
-  level (Unit, Widget, Integration, Flow, E2E, Golden) and “All
-  levels”, each cell “n / N” and its share, measured “by behaviour”:
-  n behaviours of the feature have at least one test of that level, cited by
-  their proofs, that ran tonight (passed or failed; a skipped test does not
-  count). Proofs cite `test/…_test.dart` files only: golden stays at 0 until
+- **Coverage by feature and level**: per feature, one bar stacked by
+  pyramid level, in the pyramid's order (Unit yellow, Widget pink,
+  Integration green, Flow blue, E2E orange, Golden violet, with a legend),
+  then “All levels” as “n / N” and its share, measured “by behaviour”:
+  n behaviours of the feature have at least one test, cited by their proofs,
+  that ran tonight (passed or failed; a skipped test does not count). A
+  behaviour counts once, in the lowest level that tests it (Thomas's rule: a
+  test higher up only revalidates what a lower one cannot, and a revalidation
+  does not count in the measures). Each segment names its level and count
+  on hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
   they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
   cannot be cited yet. A line-coverage measure needs a files → feature
   table first;
