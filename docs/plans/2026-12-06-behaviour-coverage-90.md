@@ -78,17 +78,17 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   peut avoir une paire hors des six de l'en-tête (décision multi-langue du
   13 août) ; filtrer la rendrait introuvable. Règle notée dans
   [multi-langue](../design/map/multi-language.md).
-- **PR 5** : 18 comportements couverts, 241 / 283 = 85,2 % (prévu 88 % :
+- **PR 5** : 17 comportements couverts, 240 / 283 = 84,8 % (prévu 88 % :
   il restait 25 manques et non 28). Corrigés dans l'app sur décision de
   Thomas du 6 décembre : HOME-07 (« Reprendre » suit la dernière liste
   étudiée, sur l'accueil et le chemin du jour), V1-12 (Progrès ouvert en
   onglet n'a plus de Retour qui échoue ; depuis le profil, Retour y revient),
   V1-13 (totaux de sessions et de cartes sur tout l'historique, un mot maîtrisé
   dans les deux sens compte une fois, unité de série traduite). V1-13 reste
-  ouvert sur deux points : la présentation des bilans enregistrés avant la
+  ouvert sur trois points : la présentation des bilans enregistrés avant la
   correction (leur ancien compte doublé reste tel quel, en attendant la
-  décision de Thomas) et le format des nombres et du pourcentage, d'où STAT-08
-  en 🟡. Reclassés ⏳ : HOME-03 (le libellé
+  décision de Thomas), « Maîtrisés » qui reprend le dernier bilan (STAT-03 en
+  🟡) et le format des nombres et du pourcentage (STAT-08 en 🟡). Reclassés ⏳ : HOME-03 (le libellé
   « M mots à découvrir » a été retiré le 27 novembre, car son nombre était
   inventé) et HOME-12 (le plan du jour figé reste à construire). Restent
   partiels : SETG-03 et SETG-04 (langue de toute l'interface), SETG-07 (les

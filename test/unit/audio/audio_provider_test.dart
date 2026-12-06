@@ -1,7 +1,7 @@
 // SETG-06 and SETG-07: the speech rate and pitch chosen in the settings
-// build the player that reads the words. The device voice then receives them
-// (flutter_tts_service_test) and recorded clips the rate
-// (audio_player_service_test).
+// build the device voice of the player that reads the words. That voice then
+// sends them to the platform (flutter_tts_service_test); recorded clips get
+// the rate (audio_player_service_test).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,13 +22,19 @@ void main() {
         audioPlayerServiceProvider,
         (_, _) {},
       );
-      expect(subscription.read().voiceSettings, (speechRate: .85, pitch: 1.0));
+      expect(subscription.read().deviceVoiceSettings, (
+        speechRate: .85,
+        pitch: 1.0,
+      ));
 
       final settings = container.read(audioSettingsProvider.notifier);
       await settings.setSpeechRate(.7);
       await settings.setPitch(1.2);
 
-      expect(subscription.read().voiceSettings, (speechRate: .7, pitch: 1.2));
+      expect(subscription.read().deviceVoiceSettings, (
+        speechRate: .7,
+        pitch: 1.2,
+      ));
       subscription.close();
     },
   );

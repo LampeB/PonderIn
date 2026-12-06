@@ -261,6 +261,24 @@ void main() {
     );
   });
 
+  test(
+    'two lists finished in the same second keep the last one first',
+    () async {
+      Future<void> finish(String id, String list) =>
+          db.quizSessionDao.insertSession(
+            _session(id, listId: list, completedAt: now),
+            studyDate: DateTime.utc(2026, 11, 30),
+          );
+      Future<List<String>> ranked() =>
+          db.quizSessionDao.watchRecentlyStudiedListIds('u').first;
+      await finish('x1', 'animaux');
+      await finish('x2', 'cuisine');
+      expect(await ranked(), ['cuisine', 'animaux']);
+      await finish('x3', 'animaux');
+      expect(await ranked(), ['animaux', 'cuisine']);
+    },
+  );
+
   // V1-13: the totals and the mastered count are bounded aggregates that
   // read through indexes, not a scan of every row.
   test('the statistics aggregates read through indexes', () async {

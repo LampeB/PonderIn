@@ -120,12 +120,17 @@ void _logFileCleanupError(Object error) {
 
 enum _PlaybackBackend { file, device }
 
-/// The voice settings a player was built with (Réglages → Voix). An extension,
-/// so test doubles of the player need not implement it.
+/// The settings the device voice of a player was built with (Réglages →
+/// Voix), or null when a test injected its own voice. An extension, so test
+/// doubles of the player need not implement it.
 extension AudioPlayerVoiceSettings on AudioPlayerService {
   @visibleForTesting
-  ({double speechRate, double pitch}) get voiceSettings =>
-      (speechRate: _speechRate, pitch: _pitch);
+  ({double speechRate, double pitch})? get deviceVoiceSettings {
+    final tts = _tts;
+    return tts is FlutterTtsService
+        ? (speechRate: tts.speechRate, pitch: tts.pitch)
+        : null;
+  }
 }
 
 class AudioPlayerService {
@@ -141,7 +146,6 @@ class AudioPlayerService {
        _tts = tts ?? FlutterTtsService(speechRate: speechRate, pitch: pitch),
        _player = filePlayer ?? _AudioplayersFilePlayer(),
        _speechRate = speechRate,
-       _pitch = pitch,
        _usePremium = usePremium {
     if (usePremium) _assetCache.scheduleIdleCacheCleanup();
   }
@@ -149,7 +153,6 @@ class AudioPlayerService {
   final AudioAssetCache _assetCache;
   final DeviceSpeech _tts;
   final double _speechRate;
-  final double _pitch;
   final bool _usePremium;
   final FileAudioPlayer _player;
   int _playbackGeneration = 0;

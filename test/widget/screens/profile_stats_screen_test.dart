@@ -336,6 +336,30 @@ void main() {
       expect(find.text('5 j'), findsNothing);
       final months = (copy['date.months_short'] as String).split(',');
       expect(find.textContaining(months[6]), findsOneWidget);
+      await unmountScreen(tester);
+
+      // The profile's best streak uses the same unit.
+      await pumpScreen(
+        tester,
+        screen: const ProfileScreen(),
+        overrides: [
+          currentUserProvider.overrideWithValue(_user(longest: 5)),
+          isPremiumProvider.overrideWithValue(false),
+          displayedStreakProvider.overrideWith((ref) => 5),
+        ],
+      );
+      final card = find.ancestor(
+        of: find.text(copy['profile.stat_best_streak'] as String),
+        matching: find.byType(FrostedBox),
+      );
+      final shown = tester
+          .widgetList<Text>(
+            find.descendant(of: card, matching: find.byType(Text)),
+          )
+          .take(2)
+          .map((text) => text.data)
+          .join();
+      expect(shown, streak);
     });
   }
 
