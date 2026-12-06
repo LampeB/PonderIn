@@ -159,6 +159,47 @@ void main() {
     expect(latest.map((s) => s.id), ['late', 'middle', 'early']);
   });
 
+  // STAT-07: the chart gets one point per session of this user, oldest
+  // first, with the mastered count each summary recorded.
+  test(
+    'the mastered chart points are the recorded counts, oldest first',
+    () async {
+      for (final (id, day, mastered, user) in [
+        ('late', 3, 7, 'u'),
+        ('early', 1, 2, 'u'),
+        ('other', 2, 40, 'v'),
+        ('middle', 2, 5, 'u'),
+      ]) {
+        final at = DateTime.utc(2026, 11, day, 9);
+        await db.quizSessionDao.insertSession(
+          _session(
+            id,
+            completedAt: at,
+          ).copyWith(userId: Value(user), masteredWordCount: Value(mastered)),
+          studyDate: at,
+        );
+      }
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          currentUserProvider.overrideWithValue(
+            AppUser(id: 'u', email: '', username: 'u', createdAt: now),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final points = await container.read(masteredOverTimeProvider.future);
+      expect(
+        [for (final (at, n) in points) (at.toUtc(), n)],
+        [
+          (DateTime.utc(2026, 11, 1, 9), 2),
+          (DateTime.utc(2026, 11, 2, 9), 5),
+          (DateTime.utc(2026, 11, 3, 9), 7),
+        ],
+      );
+    },
+  );
+
   // STAT-01 and STAT-02 (V1-13, fixed): the screen lists the latest 100
   // sessions, but its totals cover the whole history.
   test(

@@ -134,17 +134,16 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// The lists this user studied, most recent session first (HOME-07: the
-  /// home screen's « Reprendre » follows the last list studied).
-  Stream<List<String>> watchRecentlyStudiedListIds(
-    String userId, {
-    int limit = 50,
-  }) =>
+  /// home screen's « Reprendre » follows the last list studied). One row per
+  /// list, of every language pair: no limit, so the pair the screen filters
+  /// on never loses its lists to more recent study in other pairs.
+  Stream<List<String>> watchRecentlyStudiedListIds(String userId) =>
       customSelect(
         'SELECT list_id FROM quiz_sessions '
         'WHERE user_id = ? AND list_id IS NOT NULL '
         'GROUP BY list_id '
-        'ORDER BY MAX(completed_at) DESC, MAX(rowid) DESC LIMIT ?',
-        variables: [Variable(userId), Variable(limit)],
+        'ORDER BY MAX(completed_at) DESC, MAX(rowid) DESC',
+        variables: [Variable(userId)],
         readsFrom: {quizSessionsTable},
       ).watch().map(
         (rows) => [for (final row in rows) row.read<String>('list_id')],
