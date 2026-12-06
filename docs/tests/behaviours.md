@@ -180,7 +180,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ✅ | `flows/list_delete_flow#leaves the other lists and their progress intact` |
 | LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ✅ | `integration/list_stats#keeps its past sessions in the history`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction` |
 | LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | ✅ | `integration/list_stats#no longer counts its cards on the home screen`<br>`widget/screens/due_card_labels#one concept due in both directions is two cards` |
-| LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → toutes visibles, chacune avec sa paire | E | ✅ (énoncé réécrit le 6 décembre, à confirmer par Thomas) | `widget/screens/lists_screen#lists of several pairs are all shown` |
+| LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → toutes visibles, chacune avec sa paire | E | ✅ (énoncé réécrit sur décision de Thomas du 6 décembre) | `widget/screens/lists_screen#lists of several pairs are all shown` |
 | LIST-14 | Ajouter ou supprimer un mot → revenir → le nombre de mots est juste | M | ✅ | `integration/vocabulary_repository#deleting 1 of 3 words` |
 | LIST-15 | Aucune liste → ouvrir Mes listes → « Pas encore de listes » et bouton | F | ✅ | `widget/screens/lists_screen#no list shows the empty state` |
 | LIST-16 | Lecture en échec → ouvrir → message traduit | M | ✅ | `widget/screens/lists_screen#a failed read shows a translated message` |
