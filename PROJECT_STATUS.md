@@ -233,7 +233,11 @@ les tests instables sont des préréglages. La page prend l'allure de l'exemple
 de Thomas ([plan](docs/plans/2026-12-05-dashboard-example-look.md)) : lot 1
 livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
 « Display », les tuiles KPI au-dessus des onglets et ses onglets. La page
-est en anglais (lot « Anglais »), pour des candidatures internationales.
+est en anglais (lot « Anglais »), pour des candidatures internationales. Le tableau
+« Coverage by feature and level » montre une barre empilée par fonctionnalité
+(lot « Barre empilée ») : chaque comportement compte une fois, au niveau le
+plus bas qui le teste ; les tests plus haut sont des revalidations, hors
+mesures (règle de Thomas).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
