@@ -76,4 +76,42 @@ void main() {
     expect(prefs.getInt('notif_minute'), 45);
     await closeFlowApp(tester);
   });
+
+  // REM-05: a reminder turned off stays off when the app is opened again.
+  testWidgets('a reminder turned off stays off after a relaunch', (
+    tester,
+  ) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(app.reminders.daily, isNotEmpty);
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+    await tapFlow(tester, _dailySwitch());
+    expect(find.text('Heure du rappel'), findsNothing);
+
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    // Opened again: nothing is scheduled, the reminder is cleared instead.
+    expect(app.reminders.daily, isEmpty);
+    expect(app.reminders.cancelledDaily, greaterThan(0));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+    expect(tester.widget<Switch>(_dailySwitch()).value, isFalse);
+    expect(find.text('Heure du rappel'), findsNothing);
+    await closeFlowApp(tester);
+  });
 }
+
+Finder _dailySwitch() => find.descendant(
+  of: find.ancestor(
+    of: find.text("Rappel d'étude"),
+    matching: find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_SwitchTile',
+    ),
+  ),
+  matching: find.byType(Switch),
+);

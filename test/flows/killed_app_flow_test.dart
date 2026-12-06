@@ -213,6 +213,13 @@ void main() {
     app = await relaunchFlowApp(tester, app, killedAt: crash.killNow());
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     expect(await _grades(app.db), graded);
+    // LIFE-11: the interrupted session is not recorded as a finished one.
+    expect(await app.db.select(app.db.quizSessionsTable).get(), isEmpty);
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await pumpUntilFound(
+      tester,
+      find.text("Aucune session pour l'instant.\nCommence un quiz !"),
+    );
     await closeFlowApp(tester);
   });
 }

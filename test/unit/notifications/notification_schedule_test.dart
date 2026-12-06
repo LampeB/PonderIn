@@ -143,6 +143,9 @@ void main() {
         expect(schedules, hasLength(2));
         expect(schedules[0]['title'], messages['notifications.daily_title']);
         expect(schedules[0]['body'], messages['notifications.daily_body']);
+        // REM-06: the streak warning is set for 20:00 today, the daily
+        // reminder for its 09:00 slot.
+        expect(schedules[1]['scheduledDateTime'], endsWith('T20:00:00'));
         expect(schedules[1]['title'], messages['notifications.streak_title']);
         expect(
           schedules[1]['body'],

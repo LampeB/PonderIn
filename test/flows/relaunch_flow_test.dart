@@ -3,9 +3,11 @@
 // saved preferences. The close is clean: a kill by the OS is not simulated.
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:vocab_kr/presentation/providers/settings/audio_settings_provider.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -212,6 +214,97 @@ void main() {
     await closeFlowApp(tester);
     // The failed profile requests leave timers behind: let them fire.
     await tester.pump(const Duration(minutes: 5));
+  });
+
+  // LIFE-06: the choices made in the app come back after a relaunch.
+  testWidgets('the theme, language, voice speed, reminder and direction '
+      'chosen come back after a relaunch', (tester) async {
+    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+
+    // Direction: Korean to French.
+    await tapFlow(tester, byFlowKey(WidgetKeys.homePairPicker));
+    await tapFlow(tester, byFlowKey(WidgetKeys.homePair('ko', 'fr')));
+    await pumpUntilFound(tester, find.text('KO → FR'));
+
+    // Reminder off.
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+    await tapFlow(
+      tester,
+      find.descendant(
+        of: find.ancestor(
+          of: find.text("Rappel d'étude"),
+          matching: find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_SwitchTile',
+          ),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tapFlow(tester, find.byTooltip('Retour'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+
+    // Dark theme, fast voice, English.
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+    await tapFlow(tester, find.byIcon(Icons.dark_mode_outlined));
+    final settings = find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenSettings),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Rapide'),
+      300,
+      scrollable: settings,
+    );
+    await tapFlow(tester, find.text('Rapide'));
+    await tester.scrollUntilVisible(
+      find.text("Langue de l'application"),
+      300,
+      scrollable: settings,
+    );
+    await tapFlow(tester, find.text("Langue de l'application"));
+    await tapFlow(tester, find.text('English'));
+    await tester.tapAt(const Offset(8, 8));
+    await settleFlow(tester);
+    expect(find.text('App language'), findsOneWidget);
+
+    app = await relaunchFlowApp(tester, app);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    expect(find.text('KO → FR'), findsWidgets);
+    expect(app.reminders.daily, isEmpty);
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+    expect(find.text('Settings'), findsWidgets);
+    final reopened = find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenSettings),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Fast'),
+      300,
+      scrollable: reopened,
+    );
+    expect(
+      ProviderScope.containerOf(
+        tester.element(byFlowKey(WidgetKeys.screenSettings)),
+      ).read(audioSettingsProvider).speechRate,
+      1.1,
+    );
+    await closeFlowApp(tester);
   });
 }
 

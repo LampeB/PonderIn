@@ -883,6 +883,63 @@ void main() {
     );
   });
 
+  // GRAM-09: catalog nouns ending in a vowel or a consonant take their own
+  // topic particle in a real session.
+  test('catalog nouns take the topic particle of their last sound', () async {
+    final session = await masterCatalog('fr', 'ko');
+    final sub = session.listen(_quiz, (_, _) {});
+    addTearDown(sub.close);
+    final notifier = session.read(_quiz.notifier);
+    for (final (word, right, wrong) in [
+      ('친구', '친구는', '친구은'),
+      ('저', '저는', '저은'),
+      ('사람', '사람은', '사람는'),
+      ('선생님', '선생님은', '선생님는'),
+      ('이름', '이름은', '이름는'),
+    ]) {
+      for (final (answer, verdict) in [
+        (right, QuizAnswerState.correct),
+        (wrong, QuizAnswerState.incorrect),
+      ]) {
+        await notifier.loadCards(
+          const QuizArgs(
+            source: QuizSource.grammar,
+            ruleId: 'particule-theme-eun-neun',
+            mode: QuizMode.typing,
+            direction: QuizDirectionChoice.frToKo,
+            cardLimit: 40,
+          ),
+        );
+        final index = sub.read().cards.indexWhere(
+          (card) => card.grammarAudioPrompt!.word.endsWith(' $word'),
+        );
+        expect(index, isNonNegative, reason: word);
+        for (var i = 0; i < index; i++) {
+          notifier.skipCurrentCard();
+        }
+        expect(sub.read().currentCard!.answerWords, [right]);
+        notifier.submitTextAnswer(answer);
+        expect(sub.read().answerState, verdict, reason: answer);
+      }
+    }
+  });
+
+  // GRAM-10: the Korean polite present on catalog verbs in a real session.
+  test('catalog verbs take the Korean polite present', () async {
+    final session = await masterCatalog('fr', 'ko');
+    await gradeCatalogAnswers(
+      session,
+      ruleId: 'present-poli-ayo-eoyo',
+      targetLang: 'ko',
+      modes: const [QuizMode.typing],
+      cases: const {
+        '가다': {'가요': true, '가어요': false},
+        '공부하다': {'공부해요': true, '공부하어요': false},
+        '좋아하다': {'좋아해요': true, '좋아하요': false},
+      },
+    );
+  });
+
   test(
     'a decomposed Korean catalog word still takes the batchim particle',
     () async {

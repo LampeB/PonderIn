@@ -1,5 +1,6 @@
 // Layer F — Offline resources: a V1 journey sends nothing over the network,
-// and the interface and Hangul fonts come with the app.
+// speaks of no synchronisation, and the interface and Hangul fonts come with
+// the app.
 //
 // Known defects, recorded and not fixed here (V1-04, V1-07): the app still
 // calls the account's server at start-up and after a session, and every
@@ -44,6 +45,28 @@ void main() {
       serverPaths,
       containsAll(['/rest/v1/profiles', '/rest/v1/rpc/record_study_day']),
     );
+  });
+
+  testWidgets('without network the banner still speaks of synchronisation '
+      '(known defect)', (tester) async {
+    final seen = <String>{};
+    await launchFlowApp(tester, network: false);
+    await _journey(
+      tester,
+      onScreen: (tester) async {
+        for (final element in find.byType(RichText).evaluate()) {
+          final text = (element.widget as RichText).text.toPlainText();
+          if (text.toLowerCase().contains('synchronis')) seen.add(text);
+        }
+      },
+    );
+    await _close(tester);
+    // OFF-11, current behaviour: the offline banner is the only text that
+    // mentions synchronisation, on every screen of the journey. With V1-06
+    // the banner goes and this must become `expect(seen, isEmpty)`.
+    expect(seen, {
+      'Pas de connexion — les changements se synchroniseront en ligne.',
+    });
   });
 
   testWidgets('the interface fonts do not ship with the app and are '

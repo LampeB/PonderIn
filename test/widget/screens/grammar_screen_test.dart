@@ -6,12 +6,14 @@ import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 import 'package:vocab_kr/domain/entities/grammar_rule.dart';
 import 'package:vocab_kr/data/seed/seed_catalog.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
+import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart';
 import 'package:vocab_kr/presentation/screens/grammar/grammar_screen.dart';
 import 'package:vocab_kr/presentation/screens/grammar/grammar_lesson_screen.dart';
 import '../../helpers/pump_screen.dart';
@@ -42,6 +44,14 @@ GrammarRule _rule(String id, String title, {List<String> prereqs = const []}) =>
       ),
       testVectors: const [],
     );
+
+class _Pair extends DefaultPairNotifier {
+  _Pair(this.pair);
+  final (String, String) pair;
+
+  @override
+  (String, String) build() => pair;
+}
 
 void main() {
   setUpAll(initTestLocalization);
@@ -311,4 +321,69 @@ void main() {
       expect(s.unlockFraction, 0);
     });
   });
+
+  // GRAM-16: each V1 direction opens the lessons of the language it studies,
+  // read from the shipped curriculum; a language without one says lessons
+  // arrive soon.
+  for (final (source, target) in [
+    ('fr', 'ko'),
+    ('en', 'ko'),
+    ('ko', 'fr'),
+    ('ko', 'en'),
+    ('fr', 'en'),
+    ('en', 'fr'),
+    ('fr', 'ja'),
+  ]) {
+    testWidgets('the $source to $target hub lists the lessons of $target', (
+      tester,
+    ) async {
+      // The shipped curriculum of the studied language.
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final rules = (await tester.runAsync(
+        () => container.read(grammarRulesProvider(target).future),
+      ))!;
+      String? requested;
+      await pumpScreen(
+        tester,
+        screen: const GrammarScreen(),
+        overrides: [
+          defaultPairProvider.overrideWith(() => _Pair((source, target))),
+          ruleStatusesProvider.overrideWith((ref, lang) async {
+            requested = lang;
+            return [
+              for (final rule in lang == target ? rules : const <GrammarRule>[])
+                RuleStatus(
+                  rule: rule,
+                  availability: RuleAvailability.locked,
+                  missingLists: rule.prerequisiteLists,
+                  enoughWords: false,
+                  correct: 0,
+                ),
+            ];
+          }),
+          grammarPrerequisiteNameKeysProvider.overrideWith(
+            (ref) async => const {},
+          ),
+        ],
+      );
+      expect(requested, target);
+      final cards = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              WidgetKeys.grammarRuleCard(''),
+            ),
+      );
+      final soon = find.text('grammar.no_curriculum'.tr());
+      if (target == 'ja') {
+        expect(rules, isEmpty);
+        expect(soon, findsOneWidget);
+      } else {
+        expect(rules, isNotEmpty);
+        expect(soon, findsNothing);
+        expect(cards, findsWidgets);
+      }
+    });
+  }
 }

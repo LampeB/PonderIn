@@ -63,6 +63,9 @@ class _BundledTranslations extends AssetLoader {
 /// Records what the app asks of the OS notification layer.
 class FlowReminders implements NotificationService {
   final daily = <(int, int)>[];
+
+  /// The interface language of each daily reminder scheduled, in order.
+  final dailyLanguages = <String?>[];
   int cancelledDaily = 0;
   int permissionRequests = 0;
 
@@ -71,7 +74,10 @@ class FlowReminders implements NotificationService {
     int hour = 9,
     int minute = 0,
     Locale? locale,
-  }) async => daily.add((hour, minute));
+  }) async {
+    daily.add((hour, minute));
+    dailyLanguages.add(locale?.languageCode);
+  }
 
   @override
   Future<void> cancelDailyReminder() async => cancelledDaily++;
