@@ -85,10 +85,10 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   onglet n'a plus de Retour qui échoue ; depuis le profil, Retour y revient),
   V1-13 (totaux de sessions et de cartes sur tout l'historique, un mot maîtrisé
   dans les deux sens compte une fois, unité de série traduite). V1-13 reste
-  ouvert sur trois points : la présentation des bilans enregistrés avant la
-  correction (leur ancien compte doublé reste tel quel, en attendant la
-  décision de Thomas), « Maîtrisés » qui reprend le dernier bilan (STAT-03 en
-  🟡) et le format des nombres et du pourcentage (STAT-08 en 🟡). Reclassés ⏳ : HOME-03 (le libellé
+  ouvert sur trois points : « Maîtrisés » qui reprend le dernier bilan
+  (STAT-03 en 🟡), le format des nombres et du pourcentage (STAT-08 en 🟡) et
+  la mesure du coût sur un gros volume. Les bilans enregistrés avant la
+  correction gardent leur compte doublé (décision de Thomas du 6 décembre). Reclassés ⏳ : HOME-03 (le libellé
   « M mots à découvrir » a été retiré le 27 novembre, car son nombre était
   inventé) et HOME-12 (le plan du jour figé reste à construire). Restent
   partiels : SETG-03 et SETG-04 (langue de toute l'interface), SETG-07 (les

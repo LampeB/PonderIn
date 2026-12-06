@@ -24,7 +24,7 @@ fiches de suite. Les correctifs livrés sont notés ci-dessous. Le
 [pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
 relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
 V1-09 (faux positifs des réponses écrites) est livré le 4 décembre : saisie stricte et variantes déclarées.
-V1-12 (retour de l'écran Progrès) est livré le 6 décembre ; V1-13 (agrégats de progression) l'est en partie : restent la présentation des anciens bilans, à décider, « Maîtrisés » qui reprend le dernier bilan, et le format des nombres.
+V1-12 (retour de l'écran Progrès) est livré le 6 décembre ; V1-13 (agrégats de progression) l'est en partie : les anciens bilans gardent leur compte (décision de Thomas) ; restent « Maîtrisés » qui reprend le dernier bilan, le format des nombres et la mesure sur un gros volume.
 Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
 la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 

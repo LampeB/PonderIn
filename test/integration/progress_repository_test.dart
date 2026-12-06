@@ -1086,6 +1086,12 @@ void main() {
       final firstVariant = frVariantId;
       final first = (await db.conceptDao.getVariantById(firstVariant))!;
       await master(progressRepo, firstVariant);
+      // A variant deleted by a sync while its word stays live.
+      await setup();
+      await master(progressRepo, frVariantId);
+      expect(await count(), 2);
+      await db.conceptDao.softDeleteVariant(frVariantId);
+      expect(await count(), 1);
       final second = await setup();
       await master(progressRepo, frVariantId);
       final third = await setup();
