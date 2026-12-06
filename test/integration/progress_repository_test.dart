@@ -831,6 +831,73 @@ void main() {
       expect(await dueNow(), isFalse);
     });
 
+    /// Gives the list's first word a review date, and adds a new word.
+    Future<String> dateFirstWord(DateTime nextReview) async {
+      final list = (await db.select(db.vocabularyListsTable).get()).single;
+      await vocabRepo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'Merci',
+        wordB: '감사합니다',
+      );
+      await progressRepo.updateProgress(
+        (await stored()).copyWith(
+          state: CardState.review,
+          reps: 1,
+          nextReview: nextReview,
+        ),
+      );
+      return list.id;
+    }
+
+    Future<List<String>> listCards(
+      String listId, {
+      required int limit,
+      bool includeScheduled = false,
+    }) async =>
+        ((await progressRepo.getDueCards(
+                  userId: _kUserId,
+                  listId: listId,
+                  direction: QuizDirection.frToKo,
+                  limit: limit,
+                  includeScheduled: includeScheduled,
+                ))
+                as Success<List<VariantProgress>>)
+            .value
+            .map((card) => card.variantId)
+            .toList();
+
+    DateTime startOfTomorrow() {
+      final now = DateTime.now();
+      return DateTime(now.year, now.month, now.day + 1);
+    }
+
+    test(
+      'a list session loads a card due later today before a new card',
+      () async {
+        final listId = await dateFirstWord(
+          startOfTomorrow().subtract(const Duration(seconds: 1)),
+        );
+        expect(await listCards(listId, limit: 1), [frVariantId]);
+        expect(
+          (await progressRepo.getListStats(listId)).valueOrNull!['due'],
+          1,
+        );
+      },
+    );
+
+    test('a list session offers a card dated tomorrow only as an early '
+        'review, after the new cards', () async {
+      final listId = await dateFirstWord(startOfTomorrow());
+      final fresh = await listCards(listId, limit: 2);
+      expect(fresh, hasLength(1));
+      expect(fresh, isNot(contains(frVariantId)));
+      expect(await listCards(listId, limit: 2, includeScheduled: true), [
+        ...fresh,
+        frVariantId,
+      ]);
+      expect((await progressRepo.getListStats(listId)).valueOrNull!['due'], 0);
+    });
+
     test('an Again grade comes back due a short time later', () async {
       await goodOnEachDate(2);
       final after = await grade(FsrsRating.again);

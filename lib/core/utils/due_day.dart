@@ -3,8 +3,9 @@
 /// every card scheduled before the start of tomorrow is due now.
 DateTime dueBefore(DateTime now) => DateTime(now.year, now.month, now.day + 1);
 
-/// [dueBefore] computed by SQLite at each read, in Unix seconds, so that a
-/// watched count moves to the new day at midnight without a new query.
+/// [dueBefore] computed by SQLite at each read, in Unix seconds. A watched
+/// count moves to the new day at its next periodic read after midnight
+/// (`refreshEvery` in the progress DAO), without a database write.
 const dueBeforeSql =
     "CAST(strftime('%s','now','localtime','start of day','+1 day','utc') "
     'AS INTEGER)';

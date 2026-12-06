@@ -63,7 +63,7 @@ void main() {
       app,
     )).where((row) => due.contains(_key(row))).toList();
     for (final row in reviewed) {
-      expect(row.nextReview!.isAfter(DateTime.now()), isTrue);
+      expect(row.nextReview!.isBefore(_startOfTomorrow()), isFalse);
     }
     await closeFlowApp(tester);
   });

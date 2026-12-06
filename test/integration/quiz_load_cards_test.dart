@@ -1259,11 +1259,13 @@ void main() {
 
     test('a list session only loads cards from the chosen list', () async {
       final container = liveQuizContainer();
+      // The other list comes first, and the limit is above the chosen list's
+      // size: a missing list filter would let its words in.
+      await seedList(container, 'Fruits', [('pomme', '사과'), ('poire', '배')]);
       final (chosen, _) = await seedList(container, 'Animaux', [
         ('lapin', '토끼'),
         ('cheval', '말'),
       ]);
-      await seedList(container, 'Fruits', [('pomme', '사과'), ('poire', '배')]);
 
       final state = await load(
         container,
@@ -1271,7 +1273,7 @@ void main() {
           listId: chosen,
           mode: QuizMode.flashcard,
           direction: QuizDirectionChoice.frToKo,
-          cardLimit: 2,
+          cardLimit: 4,
         ),
       );
       expect(state.cards.map((card) => card.questionWord).toSet(), {
@@ -1301,7 +1303,8 @@ void main() {
         fruits['pomme']!.$1,
         now.subtract(const Duration(hours: 2)),
       );
-      // 'poire' was never studied: a new card is not due.
+      // 'poire' was never studied: a new card is not due. The limit is above
+      // the two due cards, so a card let in by mistake would show.
 
       final state = await load(
         container,
@@ -1309,7 +1312,7 @@ void main() {
           source: QuizSource.allDue,
           mode: QuizMode.flashcard,
           direction: QuizDirectionChoice.frToKo,
-          cardLimit: 2,
+          cardLimit: 5,
         ),
       );
       expect(state.cards.map((card) => card.questionWord).toSet(), {

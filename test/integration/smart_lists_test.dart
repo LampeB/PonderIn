@@ -417,6 +417,36 @@ void main() {
     },
   );
 
+  test('an open daily counter reads again by itself without a database '
+      'notification', () async {
+    final list = (await vocabRepo.createList(name: 'Due soon')).valueOrNull!;
+    final variant = await seedWord(list, 'chat', '고양이');
+    final now = DateTime.now();
+    await seedProgress(
+      variant,
+      state: 'review',
+      nextReview: DateTime(now.year, now.month, now.day + 2),
+    );
+    final counts = db.progressDao
+        .watchDueCountForPair(
+          _kUserId,
+          'fr',
+          'ko',
+          refreshEvery: const Duration(milliseconds: 40),
+        )
+        .asBroadcastStream(onCancel: (subscription) => subscription.cancel());
+    final due = counts.firstWhere((count) => count == 1);
+    expect(await counts.first, 0);
+    // Stands in for midnight: the date moves under the counter with a raw
+    // statement, which notifies no watched query; only the periodic read
+    // can see it.
+    await db.customStatement(
+      'UPDATE variant_progress SET next_review = ? WHERE variant_id = ?',
+      [now.millisecondsSinceEpoch ~/ 1000, variant],
+    );
+    expect(await due.timeout(const Duration(seconds: 5)), 1);
+  });
+
   test(
     'the daily counter counts a card due later today but not one due tomorrow',
     () async {
