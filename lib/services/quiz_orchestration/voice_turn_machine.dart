@@ -105,10 +105,13 @@ class MatchHeard extends TurnEvent {
   final String candidate;
 }
 
-/// Real speech was heard but nothing validated (a genuine wrong answer).
+/// Real speech was heard but nothing validated. [unsure]: what was heard is
+/// close to the answer, so it may have been misheard (HF-11) — the machine
+/// asks for a repeat while attempts remain instead of grading it wrong.
 class WrongHeard extends TurnEvent {
-  const WrongHeard(super.turn, this.transcript);
+  const WrongHeard(super.turn, this.transcript, {this.unsure = false});
   final String transcript;
+  final bool unsure;
 }
 
 /// The listen window ended with no usable speech at all.
@@ -161,9 +164,13 @@ class ShowAnalyzing extends TurnCommand {
 
 /// Show the "pas entendu — essai n/3" prompt.
 class ShowNotHeard extends TurnCommand {
-  const ShowNotHeard(this.attempt, this.maxAttempts);
+  const ShowNotHeard(this.attempt, this.maxAttempts, {this.misheard = false});
   final int attempt;
   final int maxAttempts;
+
+  /// Speech was heard but not understood surely (« pas bien compris »),
+  /// rather than nothing heard.
+  final bool misheard;
 }
 
 /// Wait [duration], then reply [WaitElapsed]. Ladder beats + pacing guard.
@@ -279,6 +286,15 @@ class VoiceTurnMachine {
         _phase = TurnPhase.graded;
         _consecutiveSilentCards = 0; // real speech reached us
         return [GradeCorrect(candidate)];
+
+      case WrongHeard(:final unsure)
+          when unsure && _attempt < maxListenAttempts:
+        _phase = TurnPhase.waitingRetry;
+        _consecutiveSilentCards = 0; // real speech reached us
+        return [
+          ShowNotHeard(_attempt, maxListenAttempts, misheard: true),
+          WaitThenRetry(ladderBeat),
+        ];
 
       case WrongHeard(:final transcript):
         _phase = TurnPhase.graded;

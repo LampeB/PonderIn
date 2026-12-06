@@ -187,6 +187,7 @@
   "quiz.hands_free_label": "MAINS LIBRES",
   "quiz.feedback_correct": "JUSTE !",
   "quiz.feedback_wrong": "À REVOIR",
+  "quiz.typing_wrong": "À revoir ! Réponse :",
   "quiz.next_review_tomorrow": "Prochaine révision demain",
   "quiz.next_review_in_days": "Prochaine révision dans {days} jours",
   "quiz.next_review_soon": "On le reverra très bientôt",

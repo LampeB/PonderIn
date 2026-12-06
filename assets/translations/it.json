@@ -169,6 +169,7 @@
   "quiz.hands_free_label": "MANI LIBERE",
   "quiz.feedback_correct": "GIUSTO!",
   "quiz.feedback_wrong": "DA RIPASSARE",
+  "quiz.typing_wrong": "Da ripassare! Risposta:",
   "quiz.next_review_tomorrow": "Prossima revisione domani",
   "quiz.next_review_in_days": "Prossima revisione tra {days} giorni",
   "quiz.next_review_soon": "Lo rivedremo molto presto",

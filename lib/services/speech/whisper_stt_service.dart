@@ -18,8 +18,12 @@ class WhisperSttService {
   Future<WhisperResult?> transcribeUtterance({
     required String langCode,
     required String expectedWord,
-    Duration maxDuration = const Duration(milliseconds: AppConstants.sttMaxRecordingMs),
-    Duration silenceThreshold = const Duration(milliseconds: AppConstants.sttSilenceThresholdMs),
+    Duration maxDuration = const Duration(
+      milliseconds: AppConstants.sttMaxRecordingMs,
+    ),
+    Duration silenceThreshold = const Duration(
+      milliseconds: AppConstants.sttSilenceThresholdMs,
+    ),
   }) async {
     final path = await _startRecording();
     if (path == null) return null;
@@ -60,7 +64,9 @@ class WhisperSttService {
   }
 
   Future<void> _waitForSpeechEnd(
-      Duration silenceThreshold, Duration maxDuration) async {
+    Duration silenceThreshold,
+    Duration maxDuration,
+  ) async {
     final deadline = DateTime.now().add(maxDuration);
     DateTime? lastAmplitudeAboveGate;
 
@@ -71,7 +77,8 @@ class WhisperSttService {
         lastAmplitudeAboveGate = DateTime.now();
       } else if (lastAmplitudeAboveGate != null) {
         final silent =
-            DateTime.now().difference(lastAmplitudeAboveGate) >= silenceThreshold;
+            DateTime.now().difference(lastAmplitudeAboveGate) >=
+            silenceThreshold;
         if (silent) break;
       }
     }
@@ -93,18 +100,23 @@ class WhisperSttService {
   }
 
   Future<WhisperResult?> _transcribe(
-      Uint8List audioBytes, String langCode, String expectedWord) async {
+    Uint8List audioBytes,
+    String langCode,
+    String expectedWord,
+  ) async {
     try {
       final base64Audio = base64Encode(audioBytes);
-      final res = await http.post(
-        Uri.parse(AppConfig.whisperEdgeFunctionUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'audio_base64': base64Audio,
-          'language': langCode,
-          'expected_word': expectedWord,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse(AppConfig.whisperEdgeFunctionUrl),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'audio_base64': base64Audio,
+              'language': langCode,
+              'expected_word': expectedWord,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (res.statusCode != 200) return null;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
