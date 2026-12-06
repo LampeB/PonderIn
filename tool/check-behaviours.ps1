@@ -281,8 +281,11 @@ if ($BaseRef) {
     $now = $rows[$id]
     if (-not $now) {
       $errors.Add("${id}: covered at base, removed from the catalogue")
-    } elseif ($now.Status -notin $verified, $defect -and $now.Note -notmatch $downgradeNote) {
-      $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write `"rétrogradé : <raison>`" in its status note")
+    } elseif ($now.Status -notin $verified, $defect -and
+        ($now.Note -notmatch $downgradeNote -or $was -match $downgradeNote)) {
+      # A "rétrogradé :" note already present at base is stale: it does not
+      # excuse a new loss.
+      $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"rétrogradé : <raison>`" in its status note")
     }
   }
   foreach ($line in $baseLines) {

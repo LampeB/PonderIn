@@ -36,9 +36,11 @@ avec une note, et Thomas décide du ticket.
 
 ## Avancement
 
-- **PR 1** : 17 comportements couverts, 169 / 285 = 59,3 %. Reste hors de
-  portée sur l'hôte HF-23 (vrai appel entrant). Trois défauts probables,
-  constatés à la lecture du code, attendent un ticket : VOICE-05 (micro
-  refusé affiché « Pas reconnu »), VOICE-06 (sans moteur, « Pas reconnu » au
+- **PR 1** : 16 comportements couverts, 168 / 285 = 58,9 %. Reste hors de
+  portée sur l'hôte HF-23 (vrai appel entrant). Une décision de Thomas
+  est attendue sur VOICE-01 (« Écoute en cours » n'existe qu'en mains libres).
+  Trois défauts probables, constatés à la lecture du code, attendent un
+  ticket : VOICE-05 (micro refusé affiché « Pas reconnu » en voix, « pas
+  entendu » en mains libres), VOICE-06 (sans moteur, « Pas reconnu » au
   lieu d'« Aucun moteur »), HF-11 (réponse mal comprise notée fausse sans
   message).

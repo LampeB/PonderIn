@@ -851,6 +851,10 @@ void main() {
     Map<String, String> seedIds = const {},
     QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
   }) async {
+    assert(
+      direction != QuizDirectionChoice.both,
+      'pump seeds one direction; both is not supported here',
+    );
     final asked = direction == QuizDirectionChoice.koToFr
         ? QuizDirection.koToFr
         : QuizDirection.frToKo;
@@ -5106,6 +5110,7 @@ void main() {
         await tick(tester);
       }
       expect(audio.spoken, ['chat', 'chat']);
+      expect(audio.spokenLanguages, ['fr', 'fr']);
       // The open microphone was closed once before the word was read again.
       expect(voice.systemStops, 1);
       expect(progressRepo.saved, isEmpty);

@@ -96,10 +96,17 @@ try {
   git init -q 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
-  function Invoke-BaseGate([string[]]$rows, [int]$ceiling) {
+  function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow) {
+    # A case with its own base row commits that base on top, runs, then drops it.
+    if ($baseRow) {
+      (@($header) + @($accepted[1..4]) + $baseRow) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+      git -c user.name=gate -c user.email=gate@example.invalid commit -q -am 'other base' 2>&1 | Out-Null
+    }
     (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
     $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
-    return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+    $passed = $LASTEXITCODE -eq 0
+    if ($baseRow) { git reset -q --hard HEAD~1 2>&1 | Out-Null }
+    return @{ Passed = $passed; Output = $output }
   }
   $honest = $accepted[0..3]
   $baseCases = @(
@@ -121,10 +128,11 @@ try {
     @{ Name = 'loss hidden by a gain elsewhere'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'covered row removed, replaced by a new covered row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-04 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'verified row now a known defect stays covered'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $defect (ticket V1-99) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
-    @{ Name = 'rétrogradé with a non-breaking space'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé$([char]0x00A0): test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true }
+    @{ Name = 'rétrogradé with a non-breaking space'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé$([char]0x00A0): test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'stale rétrogradé note from base excuses nothing'; Expect = 'covered at base, now'; Base = "| A-01 | x | M | $verified (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false }
   )
   foreach ($case in $baseCases) {
-    $result = Invoke-BaseGate $case.Rows $case.Ceiling
+    $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base
     if ($result.Passed -ne $case.Pass) {
       $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
     }
