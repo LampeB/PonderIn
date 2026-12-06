@@ -11,6 +11,7 @@ import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/audio/audio_provider.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../../core/languages.dart';
+import '../../../core/utils/answer_validator.dart';
 import '../../../core/network/connectivity_status.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -143,6 +144,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // machine's ShowNotHeard command (the "essai x/3" banner).
   int _notHeardRetries = 0;
   bool _hfNotHeard = false;
+  // The retry banner says « pas bien compris » rather than « pas entendu ».
+  bool _hfMisheard = false;
   // Hands-free "analyse" phase: mic closed, answer captured, verdict pending.
   // Marked by a low closing tick + pulsing status text so the user knows to
   // stop talking (protocol spec, user request 2026-07-08).
@@ -661,7 +664,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           unawaited(_runRaceLanes(card, langCode, rescue: useRescueEngine));
         case ShowAnalyzing():
           _enterAnalyzing();
-        case ShowNotHeard(:final attempt, :final maxAttempts):
+        case ShowNotHeard(:final attempt, :final maxAttempts, :final misheard):
           sttLog('[RACE][HF] 🔇 pas entendu — attempt $attempt/$maxAttempts');
           ref.read(_quiz.notifier).setListening(false);
           if (widget.args.mode == QuizMode.handsFree) {
@@ -669,6 +672,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               setState(() {
                 _notHeardRetries = attempt; // "essai ${attempt+1}/max" banner
                 _hfNotHeard = true;
+                _hfMisheard = misheard;
                 _hfAnalyzing = false; // retry prompt outranks "analyse"
               });
             }
@@ -977,9 +981,37 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final TurnEvent verdictEvent = outcome.matched
         ? MatchHeard(turn, outcome.matchedCandidate!)
         : (heard != null && heard.trim().isNotEmpty)
-        ? WrongHeard(turn, heard)
+        ? WrongHeard(
+            turn,
+            heard,
+            unsure:
+                widget.args.mode == QuizMode.handsFree &&
+                _closeToAnswer(outcome, card, langCode),
+          )
         : NothingHeard(turn, hadRealWindow: hadReal);
     await _runTurnCommands(m.on(verdictEvent), card, langCode);
+  }
+
+  /// Hands-free HF-11 (Thomas, 6 December): a wrong answer whose analysis is
+  /// not sure — something heard scores close to the answer without reaching
+  /// the tolerance — is asked again (« pas bien compris ») instead of graded.
+  static const _misheardFloor = 0.55;
+
+  bool _closeToAnswer(SttRaceOutcome outcome, QuizCard card, String langCode) {
+    final heard = {
+      ?outcome.bestTranscript,
+      for (final h in outcome.hypotheses) ...[h.transcript, ...h.candidates],
+    };
+    return heard.any((text) {
+      if (text.trim().isEmpty) return false;
+      final score = AnswerValidator.validate(
+        userAnswer: text,
+        acceptedAnswers: card.acceptedAnswers,
+        langCode: langCode,
+        isDrivingMode: true,
+      ).score;
+      return score >= _misheardFloor;
+    });
   }
 
   Future<void> _startListeningInner(
@@ -1419,6 +1451,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       HfCue.listening => 'quiz.stt_listening'.tr(namedArgs: {'lang': langName}),
       HfCue.hearing => 'quiz.stt_hearing'.tr(),
       HfCue.analyzing => 'quiz.hf_analyzing'.tr(),
+      HfCue.notHeard when _hfMisheard => 'quiz.hf_misheard'.tr(),
       HfCue.notHeard => 'quiz.hf_not_heard_retry'.tr(
         namedArgs: {'attempt': '${_notHeardRetries + 1}', 'total': '3'},
       ),
@@ -1694,6 +1727,31 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     });
   }
 
+  /// Cartes « Écouter » (CARD-09): reads the visible face's word in its own
+  /// language.
+  void _speakCardFace(QuizCard card, {required bool back}) {
+    final direction = card.progress.direction;
+    final text = back ? card.answerWords.firstOrNull : card.questionWord;
+    if (text == null) return;
+    unawaited(
+      ref
+          .read(audioDirectorProvider)
+          .speak(
+            text,
+            back ? direction.answerLang : direction.questionLang,
+            audioPath: back ? card.answerAudioPath : card.questionAudioPath,
+            keepGoing: () =>
+                mounted &&
+                _canInteract &&
+                !_quitting &&
+                identical(ref.read(_quiz).currentCard, card),
+          )
+          .catchError((Object error) {
+            sttLog('[QUIZ] card playback failed: $error');
+          }),
+    );
+  }
+
   /// Cartes — one stable physical stack: tap to turn, swipe to peel away.
   Widget _buildCartesStudy(BuildContext context, QuizState s, QuizCard card) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1838,6 +1896,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                 ),
               ),
             ),
+            if (card.grammarCardIndex == null)
+              TextButton.icon(
+                key: const ValueKey(WidgetKeys.cartesListen),
+                onPressed: () => _speakCardFace(card, back: showBack),
+                icon: const Icon(Icons.volume_up_rounded),
+                label: Text('quiz.play_audio'.tr()),
+              ),
             if (showBack) ...[
               const SizedBox(height: 12),
               Row(
@@ -1916,9 +1981,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                           identical(ref.read(_quiz).currentCard, card),
                     ),
               ),
-        label: correct
-            ? 'quiz.feedback_correct'.tr()
-            : 'quiz.feedback_wrong'.tr(),
+        // Écrire says « Correct ! » / « À revoir ! Réponse : » (Thomas,
+        // 6 December); the other modes keep « Juste ! » / « À revoir ».
+        label: correct ? 'quiz.typing_correct'.tr() : 'quiz.typing_wrong'.tr(),
         answer: card.answerWords.join(' / '),
         answerIsKorean: answerIsHangul,
         detail: _nextReviewText(s.scheduledDays),

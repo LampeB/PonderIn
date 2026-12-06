@@ -169,6 +169,8 @@
   "quiz.hands_free_label": "MANOS LIBRES",
   "quiz.feedback_correct": "¡CORRECTO!",
   "quiz.feedback_wrong": "A REPASAR",
+  "quiz.typing_correct": "¡Correcto!",
+  "quiz.typing_wrong": "¡A repasar! Respuesta:",
   "quiz.next_review_tomorrow": "Próxima revisión mañana",
   "quiz.next_review_in_days": "Próxima revisión en {days} días",
   "quiz.next_review_soon": "Lo veremos de nuevo muy pronto",

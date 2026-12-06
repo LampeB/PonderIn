@@ -169,6 +169,8 @@
   "quiz.hands_free_label": "ハンズフリー",
   "quiz.feedback_correct": "正解！",
   "quiz.feedback_wrong": "再確認",
+  "quiz.typing_correct": "正解！",
+  "quiz.typing_wrong": "要復習！答え：",
   "quiz.next_review_tomorrow": "次の復習は明日",
   "quiz.next_review_in_days": "次の復習は{days}日後",
   "quiz.next_review_soon": "すぐにまた出てきます",

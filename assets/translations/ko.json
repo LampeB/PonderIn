@@ -187,6 +187,8 @@
   "quiz.hands_free_label": "핸즈프리",
   "quiz.feedback_correct": "정답!",
   "quiz.feedback_wrong": "다시 확인",
+  "quiz.typing_correct": "정답!",
+  "quiz.typing_wrong": "다시 보기! 정답:",
   "quiz.next_review_tomorrow": "다음 복습: 내일",
   "quiz.next_review_in_days": "다음 복습: {days}일 후",
   "quiz.next_review_soon": "곧 다시 나타납니다",

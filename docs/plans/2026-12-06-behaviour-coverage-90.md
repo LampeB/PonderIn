@@ -34,7 +34,10 @@ Point de départ : 152 / 285 = 53 %. 90 % = 257 comportements couverts.
 
 Un test qui révèle un défaut fait passer la ligne en 🐞 avec son ticket V1 ;
 ces PR ne corrigent pas l'app. Un défaut probable sans ticket reste 🟡 ou ❌
-avec une note, et Thomas décide du ticket.
+avec une note, et Thomas décide du ticket. Le 6 décembre, Thomas a décidé de
+corriger dans la PR 2 les défauts trouvés par la PR 1 (VOICE-01, VOICE-05,
+VOICE-06, HF-11) et ceux de la PR 2 (TYPE-10, CARD-09), et de changer les
+libellés du verdict Écrire (TYPE-01, TYPE-02).
 
 ## Avancement
 
@@ -46,3 +49,11 @@ avec une note, et Thomas décide du ticket.
   entendu » en mains libres), VOICE-06 (sans moteur, « Pas reconnu » au
   lieu d'« Aucun moteur »), HF-11 (réponse mal comprise notée fausse sans
   message).
+- **PR 2** : 19 comportements couverts, 187 / 285 = 65,6 % (prévu 66 %).
+  Corrigés dans l'app sur décision de Thomas : VOICE-01 (« Écoute en cours »
+  en voix), VOICE-05 (micro refusé : message et clavier), VOICE-06 (« Aucun
+  moteur » au toucher du micro), HF-11 (réponse fausse mais proche : « pas
+  bien compris — répète »), TYPE-10 (champ vide ignoré), CARD-09 (bouton
+  « Écouter ») ; libellés Écrire « Correct ! » et « À revoir ! Réponse : »
+  (TYPE-01, TYPE-02). Reste TYPE-12 (clavier coréen du téléphone, sur
+  appareil).

@@ -278,15 +278,15 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | CARD-06 | Note donnée → afficher → la carte suivante | M | ✅ | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-07 | Carte retournée → glisser à droite → comme « Je savais » | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 | CARD-08 | Carte retournée → glisser à gauche → comme « Pas encore » | M | ✅ | `widget/screens/quiz_screen#flashcard: swiping left is stored as again` |
-| CARD-09 | Carte → « Écouter » → le mot est lu dans sa langue | M | ❌ |  |
+| CARD-09 | Carte → « Écouter » → le mot est lu dans sa langue | M | ✅ (bouton ajouté le 6 décembre, décision de Thomas : il lit la face visible, la question puis la réponse) | `widget/screens/quiz_screen#flashcard: Écouter reads the visible word in its language` |
 | CARD-10 | Dernière carte → la noter → le bilan s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 
 ## 11. Mode écrire
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| TYPE-01 | Réponse exacte → Valider → « Correct ! », note « bon » | E | 🟡 (dépôt simulé ; « bon » n’est pas distingué de « facile ») | `widget/screens/quiz_screen#typing: a correct answer shows the correct verdict` |
-| TYPE-02 | Mauvaise réponse → Valider → « Réponse : … » avec la bonne, note « à revoir » | E | 🟡 (la note « à revoir » n’est pas vérifiée) | `widget/screens/quiz_screen#typing: a wrong answer shows the wrong verdict` |
+| TYPE-01 | Réponse exacte → Valider → « Correct ! », note « bon » | E | ✅ (« Correct ! » depuis le 6 décembre, décision de Thomas) | `widget/screens/quiz_screen#typing: a right answer shows Correct and is stored as good`<br>`widget/screens/quiz_screen#typing: a correct answer shows the correct verdict` |
+| TYPE-02 | Mauvaise réponse → Valider → « Réponse : … » avec la bonne, note « à revoir » | E | ✅ (« À revoir ! Réponse : » puis la bonne réponse depuis le 6 décembre, décision de Thomas) | `widget/screens/quiz_screen#typing: a wrong answer shows the right one and is stored`<br>`widget/screens/quiz_screen#typing: a wrong answer shows the wrong verdict` |
 | TYPE-03 | Réponse sans accents → Valider → acceptée selon la règle | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#documented normalisations still pass`<br>`widget/screens/quiz_screen#typing: an answer without accents is accepted` |
 | TYPE-04 | Majuscules ou espaces en trop → Valider → acceptée | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#documented normalisations still pass`<br>`widget/screens/quiz_screen#typing: capitals and extra spaces are accepted` |
 | TYPE-05 | Une faute de frappe → Valider → refusée (V1-09 : orthographe exacte, sans similarité) | E | ✅ (la règle au niveau Unit ; le test Widget prouve que l’écran Écrire l’applique) | `unit/core/answer_validator#no similarity: a typo is wrong`<br>`widget/screens/quiz_screen#typing: a one-letter typo is refused` |
@@ -332,7 +332,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
 | HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
 | HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
-| HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ❌ (défaut probable constaté à la lecture du code le 6 décembre : une réponse mal comprise est notée fausse tout de suite, ce message n'est jamais affiché ; ticket V1 à créer) |  |
+| HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ✅ (corrigé le 6 décembre, règle de Thomas : une réponse fausse mais proche de la bonne, donc pas sûre, fait dire « Je n’ai pas bien compris — répète » et redonne un essai ; au dernier essai elle est notée fausse) | `unit/quiz_orchestration/voice_turn_machine#an unsure wrong answer asks again`<br>`widget/screens/quiz_screen#an unsure wrong answer says it was not understood and` |
 | HF-12 | Silence prolongé → attente → pause « Je ne t'entends pas » | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#two silent-skipped cards in a row pause the session`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
 | HF-13 | En écoute → Pause → écoute arrêtée, aucune relance | E | ✅ | `widget/screens/quiz_screen#hands-free pause cancels the scheduled retry`<br>`widget/screens/quiz_screen#Pause stops the open microphone and nothing relaunches it` |
 | HF-14 | En compte à rebours → Pause → ni signal ni écoute | E | ✅ | `widget/screens/quiz_screen#hands-free pause during countdown` |

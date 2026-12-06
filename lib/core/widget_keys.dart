@@ -69,6 +69,7 @@ abstract final class WidgetKeys {
   static const voiceValidate = 'study.voice.validate';
   static const voiceListening = 'study.voice.listening';
   static const cartesCard = 'study.cartes.card';
+  static const cartesListen = 'study.cartes.listen';
   static const gradeAgain = 'study.grade.again';
   static const gradeKnew = 'study.grade.knew';
   static const ecrireInput = 'study.ecrire.input';
