@@ -47,16 +47,8 @@ void main() {
     test('difficulty stays in [1, 10] for all ratings', () {
       for (final rating in FsrsRating.values) {
         final next = AppFsrs.schedule(newCard, rating, now);
-        expect(
-          next.difficulty,
-          greaterThanOrEqualTo(1.0),
-          reason: 'rating=$rating',
-        );
-        expect(
-          next.difficulty,
-          lessThanOrEqualTo(10.0),
-          reason: 'rating=$rating',
-        );
+        expect(next.difficulty, greaterThanOrEqualTo(1.0), reason: 'rating=$rating');
+        expect(next.difficulty, lessThanOrEqualTo(10.0), reason: 'rating=$rating');
       }
     });
   });

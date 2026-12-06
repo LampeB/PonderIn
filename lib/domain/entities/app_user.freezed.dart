@@ -12,8 +12,7 @@ part of 'app_user.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
+    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
 
 AppUser _$AppUserFromJson(Map<String, dynamic> json) {
   return _AppUser.fromJson(json);
@@ -49,24 +48,21 @@ abstract class $AppUserCopyWith<$Res> {
   factory $AppUserCopyWith(AppUser value, $Res Function(AppUser) then) =
       _$AppUserCopyWithImpl<$Res, AppUser>;
   @useResult
-  $Res call({
-    String id,
-    String email,
-    String username,
-    String? displayName,
-    String? avatarUrl,
-    String? bio,
-    int totalWordsMastered,
-    int currentStreak,
-    int longestStreak,
-    DateTime? lastStudyDate,
-    @JsonKey(
-      fromJson: _subscriptionTypeFromJson,
-      toJson: _subscriptionTypeToJson,
-    )
-    SubscriptionType subscriptionType,
-    DateTime createdAt,
-  });
+  $Res call(
+      {String id,
+      String email,
+      String username,
+      String? displayName,
+      String? avatarUrl,
+      String? bio,
+      int totalWordsMastered,
+      int currentStreak,
+      int longestStreak,
+      DateTime? lastStudyDate,
+      @JsonKey(
+          fromJson: _subscriptionTypeFromJson, toJson: _subscriptionTypeToJson)
+      SubscriptionType subscriptionType,
+      DateTime createdAt});
 }
 
 /// @nodoc
@@ -97,88 +93,81 @@ class _$AppUserCopyWithImpl<$Res, $Val extends AppUser>
     Object? subscriptionType = null,
     Object? createdAt = null,
   }) {
-    return _then(
-      _value.copyWith(
-            id: null == id
-                ? _value.id
-                : id // ignore: cast_nullable_to_non_nullable
-                      as String,
-            email: null == email
-                ? _value.email
-                : email // ignore: cast_nullable_to_non_nullable
-                      as String,
-            username: null == username
-                ? _value.username
-                : username // ignore: cast_nullable_to_non_nullable
-                      as String,
-            displayName: freezed == displayName
-                ? _value.displayName
-                : displayName // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            avatarUrl: freezed == avatarUrl
-                ? _value.avatarUrl
-                : avatarUrl // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            bio: freezed == bio
-                ? _value.bio
-                : bio // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            totalWordsMastered: null == totalWordsMastered
-                ? _value.totalWordsMastered
-                : totalWordsMastered // ignore: cast_nullable_to_non_nullable
-                      as int,
-            currentStreak: null == currentStreak
-                ? _value.currentStreak
-                : currentStreak // ignore: cast_nullable_to_non_nullable
-                      as int,
-            longestStreak: null == longestStreak
-                ? _value.longestStreak
-                : longestStreak // ignore: cast_nullable_to_non_nullable
-                      as int,
-            lastStudyDate: freezed == lastStudyDate
-                ? _value.lastStudyDate
-                : lastStudyDate // ignore: cast_nullable_to_non_nullable
-                      as DateTime?,
-            subscriptionType: null == subscriptionType
-                ? _value.subscriptionType
-                : subscriptionType // ignore: cast_nullable_to_non_nullable
-                      as SubscriptionType,
-            createdAt: null == createdAt
-                ? _value.createdAt
-                : createdAt // ignore: cast_nullable_to_non_nullable
-                      as DateTime,
-          )
-          as $Val,
-    );
+    return _then(_value.copyWith(
+      id: null == id
+          ? _value.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as String,
+      email: null == email
+          ? _value.email
+          : email // ignore: cast_nullable_to_non_nullable
+              as String,
+      username: null == username
+          ? _value.username
+          : username // ignore: cast_nullable_to_non_nullable
+              as String,
+      displayName: freezed == displayName
+          ? _value.displayName
+          : displayName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      avatarUrl: freezed == avatarUrl
+          ? _value.avatarUrl
+          : avatarUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bio: freezed == bio
+          ? _value.bio
+          : bio // ignore: cast_nullable_to_non_nullable
+              as String?,
+      totalWordsMastered: null == totalWordsMastered
+          ? _value.totalWordsMastered
+          : totalWordsMastered // ignore: cast_nullable_to_non_nullable
+              as int,
+      currentStreak: null == currentStreak
+          ? _value.currentStreak
+          : currentStreak // ignore: cast_nullable_to_non_nullable
+              as int,
+      longestStreak: null == longestStreak
+          ? _value.longestStreak
+          : longestStreak // ignore: cast_nullable_to_non_nullable
+              as int,
+      lastStudyDate: freezed == lastStudyDate
+          ? _value.lastStudyDate
+          : lastStudyDate // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      subscriptionType: null == subscriptionType
+          ? _value.subscriptionType
+          : subscriptionType // ignore: cast_nullable_to_non_nullable
+              as SubscriptionType,
+      createdAt: null == createdAt
+          ? _value.createdAt
+          : createdAt // ignore: cast_nullable_to_non_nullable
+              as DateTime,
+    ) as $Val);
   }
 }
 
 /// @nodoc
 abstract class _$$AppUserImplCopyWith<$Res> implements $AppUserCopyWith<$Res> {
   factory _$$AppUserImplCopyWith(
-    _$AppUserImpl value,
-    $Res Function(_$AppUserImpl) then,
-  ) = __$$AppUserImplCopyWithImpl<$Res>;
+          _$AppUserImpl value, $Res Function(_$AppUserImpl) then) =
+      __$$AppUserImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({
-    String id,
-    String email,
-    String username,
-    String? displayName,
-    String? avatarUrl,
-    String? bio,
-    int totalWordsMastered,
-    int currentStreak,
-    int longestStreak,
-    DateTime? lastStudyDate,
-    @JsonKey(
-      fromJson: _subscriptionTypeFromJson,
-      toJson: _subscriptionTypeToJson,
-    )
-    SubscriptionType subscriptionType,
-    DateTime createdAt,
-  });
+  $Res call(
+      {String id,
+      String email,
+      String username,
+      String? displayName,
+      String? avatarUrl,
+      String? bio,
+      int totalWordsMastered,
+      int currentStreak,
+      int longestStreak,
+      DateTime? lastStudyDate,
+      @JsonKey(
+          fromJson: _subscriptionTypeFromJson, toJson: _subscriptionTypeToJson)
+      SubscriptionType subscriptionType,
+      DateTime createdAt});
 }
 
 /// @nodoc
@@ -186,9 +175,8 @@ class __$$AppUserImplCopyWithImpl<$Res>
     extends _$AppUserCopyWithImpl<$Res, _$AppUserImpl>
     implements _$$AppUserImplCopyWith<$Res> {
   __$$AppUserImplCopyWithImpl(
-    _$AppUserImpl _value,
-    $Res Function(_$AppUserImpl) _then,
-  ) : super(_value, _then);
+      _$AppUserImpl _value, $Res Function(_$AppUserImpl) _then)
+      : super(_value, _then);
 
   /// Create a copy of AppUser
   /// with the given fields replaced by the non-null parameter values.
@@ -208,82 +196,77 @@ class __$$AppUserImplCopyWithImpl<$Res>
     Object? subscriptionType = null,
     Object? createdAt = null,
   }) {
-    return _then(
-      _$AppUserImpl(
-        id: null == id
-            ? _value.id
-            : id // ignore: cast_nullable_to_non_nullable
-                  as String,
-        email: null == email
-            ? _value.email
-            : email // ignore: cast_nullable_to_non_nullable
-                  as String,
-        username: null == username
-            ? _value.username
-            : username // ignore: cast_nullable_to_non_nullable
-                  as String,
-        displayName: freezed == displayName
-            ? _value.displayName
-            : displayName // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        avatarUrl: freezed == avatarUrl
-            ? _value.avatarUrl
-            : avatarUrl // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        bio: freezed == bio
-            ? _value.bio
-            : bio // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        totalWordsMastered: null == totalWordsMastered
-            ? _value.totalWordsMastered
-            : totalWordsMastered // ignore: cast_nullable_to_non_nullable
-                  as int,
-        currentStreak: null == currentStreak
-            ? _value.currentStreak
-            : currentStreak // ignore: cast_nullable_to_non_nullable
-                  as int,
-        longestStreak: null == longestStreak
-            ? _value.longestStreak
-            : longestStreak // ignore: cast_nullable_to_non_nullable
-                  as int,
-        lastStudyDate: freezed == lastStudyDate
-            ? _value.lastStudyDate
-            : lastStudyDate // ignore: cast_nullable_to_non_nullable
-                  as DateTime?,
-        subscriptionType: null == subscriptionType
-            ? _value.subscriptionType
-            : subscriptionType // ignore: cast_nullable_to_non_nullable
-                  as SubscriptionType,
-        createdAt: null == createdAt
-            ? _value.createdAt
-            : createdAt // ignore: cast_nullable_to_non_nullable
-                  as DateTime,
-      ),
-    );
+    return _then(_$AppUserImpl(
+      id: null == id
+          ? _value.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as String,
+      email: null == email
+          ? _value.email
+          : email // ignore: cast_nullable_to_non_nullable
+              as String,
+      username: null == username
+          ? _value.username
+          : username // ignore: cast_nullable_to_non_nullable
+              as String,
+      displayName: freezed == displayName
+          ? _value.displayName
+          : displayName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      avatarUrl: freezed == avatarUrl
+          ? _value.avatarUrl
+          : avatarUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bio: freezed == bio
+          ? _value.bio
+          : bio // ignore: cast_nullable_to_non_nullable
+              as String?,
+      totalWordsMastered: null == totalWordsMastered
+          ? _value.totalWordsMastered
+          : totalWordsMastered // ignore: cast_nullable_to_non_nullable
+              as int,
+      currentStreak: null == currentStreak
+          ? _value.currentStreak
+          : currentStreak // ignore: cast_nullable_to_non_nullable
+              as int,
+      longestStreak: null == longestStreak
+          ? _value.longestStreak
+          : longestStreak // ignore: cast_nullable_to_non_nullable
+              as int,
+      lastStudyDate: freezed == lastStudyDate
+          ? _value.lastStudyDate
+          : lastStudyDate // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      subscriptionType: null == subscriptionType
+          ? _value.subscriptionType
+          : subscriptionType // ignore: cast_nullable_to_non_nullable
+              as SubscriptionType,
+      createdAt: null == createdAt
+          ? _value.createdAt
+          : createdAt // ignore: cast_nullable_to_non_nullable
+              as DateTime,
+    ));
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$AppUserImpl implements _AppUser {
-  const _$AppUserImpl({
-    required this.id,
-    required this.email,
-    required this.username,
-    this.displayName,
-    this.avatarUrl,
-    this.bio,
-    this.totalWordsMastered = 0,
-    this.currentStreak = 0,
-    this.longestStreak = 0,
-    this.lastStudyDate,
-    @JsonKey(
-      fromJson: _subscriptionTypeFromJson,
-      toJson: _subscriptionTypeToJson,
-    )
-    this.subscriptionType = SubscriptionType.free,
-    required this.createdAt,
-  });
+  const _$AppUserImpl(
+      {required this.id,
+      required this.email,
+      required this.username,
+      this.displayName,
+      this.avatarUrl,
+      this.bio,
+      this.totalWordsMastered = 0,
+      this.currentStreak = 0,
+      this.longestStreak = 0,
+      this.lastStudyDate,
+      @JsonKey(
+          fromJson: _subscriptionTypeFromJson, toJson: _subscriptionTypeToJson)
+      this.subscriptionType = SubscriptionType.free,
+      required this.createdAt});
 
   factory _$AppUserImpl.fromJson(Map<String, dynamic> json) =>
       _$$AppUserImplFromJson(json);
@@ -353,20 +336,19 @@ class _$AppUserImpl implements _AppUser {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(
-    runtimeType,
-    id,
-    email,
-    username,
-    displayName,
-    avatarUrl,
-    bio,
-    totalWordsMastered,
-    currentStreak,
-    longestStreak,
-    lastStudyDate,
-    subscriptionType,
-    createdAt,
-  );
+      runtimeType,
+      id,
+      email,
+      username,
+      displayName,
+      avatarUrl,
+      bio,
+      totalWordsMastered,
+      currentStreak,
+      longestStreak,
+      lastStudyDate,
+      subscriptionType,
+      createdAt);
 
   /// Create a copy of AppUser
   /// with the given fields replaced by the non-null parameter values.
@@ -378,29 +360,28 @@ class _$AppUserImpl implements _AppUser {
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$AppUserImplToJson(this);
+    return _$$AppUserImplToJson(
+      this,
+    );
   }
 }
 
 abstract class _AppUser implements AppUser {
-  const factory _AppUser({
-    required final String id,
-    required final String email,
-    required final String username,
-    final String? displayName,
-    final String? avatarUrl,
-    final String? bio,
-    final int totalWordsMastered,
-    final int currentStreak,
-    final int longestStreak,
-    final DateTime? lastStudyDate,
-    @JsonKey(
-      fromJson: _subscriptionTypeFromJson,
-      toJson: _subscriptionTypeToJson,
-    )
-    final SubscriptionType subscriptionType,
-    required final DateTime createdAt,
-  }) = _$AppUserImpl;
+  const factory _AppUser(
+      {required final String id,
+      required final String email,
+      required final String username,
+      final String? displayName,
+      final String? avatarUrl,
+      final String? bio,
+      final int totalWordsMastered,
+      final int currentStreak,
+      final int longestStreak,
+      final DateTime? lastStudyDate,
+      @JsonKey(
+          fromJson: _subscriptionTypeFromJson, toJson: _subscriptionTypeToJson)
+      final SubscriptionType subscriptionType,
+      required final DateTime createdAt}) = _$AppUserImpl;
 
   factory _AppUser.fromJson(Map<String, dynamic> json) = _$AppUserImpl.fromJson;
 

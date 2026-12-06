@@ -31,32 +31,32 @@ final pendingRequestsProvider = StreamProvider<List<FriendRequest>>((ref) {
 
 // ─── User search ──────────────────────────────────────────────────────────────
 
-final userSearchProvider = FutureProvider.autoDispose
-    .family<Result<List<AppUser>>, String>((ref, query) {
-      if (query.length < 2) return Future.value(const Success([]));
-      return ref.watch(socialRepositoryProvider).searchUsers(query);
-    });
+final userSearchProvider =
+    FutureProvider.autoDispose.family<Result<List<AppUser>>, String>(
+        (ref, query) {
+  if (query.length < 2) return Future.value(const Success([]));
+  return ref.watch(socialRepositoryProvider).searchUsers(query);
+});
 
-final userSummaryProvider = FutureProvider.autoDispose
-    .family<AppUserSummary?, String>((ref, userId) async {
-      final result = await ref
-          .watch(socialRemoteDataSourceProvider)
-          .getUserSummary(userId);
-      return result.valueOrNull;
-    });
+final userSummaryProvider =
+    FutureProvider.autoDispose.family<AppUserSummary?, String>((ref, userId) async {
+  final result =
+      await ref.watch(socialRemoteDataSourceProvider).getUserSummary(userId);
+  return result.valueOrNull;
+});
 
 // ─── Leaderboard ─────────────────────────────────────────────────────────────
 
-final leaderboardPeriodProvider = StateProvider<LeaderboardPeriod>(
-  (_) => LeaderboardPeriod.weekly,
-);
+final leaderboardPeriodProvider =
+    StateProvider<LeaderboardPeriod>((_) => LeaderboardPeriod.weekly);
 
-final leaderboardProvider = FutureProvider.autoDispose
-    .family<Result<List<LeaderboardEntry>>, LeaderboardPeriod>((ref, period) {
-      return ref
-          .watch(socialRepositoryProvider)
-          .getLeaderboard(period: period, limit: 100);
-    });
+final leaderboardProvider =
+    FutureProvider.autoDispose.family<Result<List<LeaderboardEntry>>, LeaderboardPeriod>(
+        (ref, period) {
+  return ref
+      .watch(socialRepositoryProvider)
+      .getLeaderboard(period: period, limit: 100);
+});
 
 // ─── Social actions ───────────────────────────────────────────────────────────
 
@@ -98,5 +98,4 @@ class SocialActionsNotifier extends Notifier<AsyncValue<void>> {
 
 final socialActionsProvider =
     NotifierProvider<SocialActionsNotifier, AsyncValue<void>>(
-      SocialActionsNotifier.new,
-    );
+        SocialActionsNotifier.new);

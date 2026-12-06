@@ -13,7 +13,7 @@ _$FriendRequestImpl _$$FriendRequestImplFromJson(Map<String, dynamic> json) =>
       toUserId: json['toUserId'] as String,
       status:
           $enumDecodeNullable(_$FriendRequestStatusEnumMap, json['status']) ??
-          FriendRequestStatus.pending,
+              FriendRequestStatus.pending,
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
 
@@ -61,12 +61,12 @@ _$AppUserSummaryImpl _$$AppUserSummaryImplFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$$AppUserSummaryImplToJson(
-  _$AppUserSummaryImpl instance,
-) => <String, dynamic>{
-  'id': instance.id,
-  'username': instance.username,
-  'displayName': instance.displayName,
-  'avatarUrl': instance.avatarUrl,
-  'currentStreak': instance.currentStreak,
-  'totalWordsMastered': instance.totalWordsMastered,
-};
+        _$AppUserSummaryImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'username': instance.username,
+      'displayName': instance.displayName,
+      'avatarUrl': instance.avatarUrl,
+      'currentStreak': instance.currentStreak,
+      'totalWordsMastered': instance.totalWordsMastered,
+    };
