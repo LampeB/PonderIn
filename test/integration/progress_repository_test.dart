@@ -702,6 +702,34 @@ void main() {
       },
     );
 
+    for (final rating in FsrsRating.values) {
+      test('a ${rating.name} grade stores the date FSRS schedules', () async {
+        final result = await SubmitAnswerUseCase(
+          progressRepo,
+        ).call(progress: newCard, rating: rating);
+        final after = (result as Success<VariantProgress>).value;
+        final stored =
+            ((await progressRepo.getProgress(
+                      variantId: frVariantId,
+                      direction: QuizDirection.frToKo,
+                    ))
+                    as Success<VariantProgress>)
+                .value;
+        final expected = AppFsrs.schedule(
+          toFsrsCard(newCard),
+          rating,
+          after.lastReview!,
+        );
+        // The database keeps whole seconds.
+        expect(
+          stored.nextReview!.difference(expected.nextReview!).abs(),
+          lessThan(const Duration(seconds: 1)),
+        );
+        expect(stored.scheduledDays, expected.scheduledDays);
+        expect(stored.state, expected.state);
+      });
+    }
+
     test('new card + Good → state=learning, reps=1', () async {
       final after = await apply(newCard, FsrsRating.good);
       expect(after.state, CardState.learning);

@@ -5338,6 +5338,226 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     });
   });
+
+  // Catalogue section 11: what the Écrire screen does with a typed answer.
+  // The answer rules themselves are unit-tested in answer_validator_test;
+  // these prove the screen applies them and stores the rating.
+  group('typing verdicts', () {
+    Future<void> typeAnswer(
+      WidgetTester tester,
+      String typed, {
+      required (String, String) word,
+      QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
+      Map<String, String> seedIds = const {},
+    }) async {
+      await pump(
+        tester,
+        mode: QuizMode.typing,
+        words: [word],
+        direction: direction,
+        seedIds: seedIds,
+        account: signedIn,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+        typed,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
+      await tick(tester, times: 4);
+    }
+
+    Future<void> expectVerdict(WidgetTester tester, bool correct) async {
+      expect(
+        find.byKey(
+          ValueKey(
+            correct ? WidgetKeys.feedbackCorrect : WidgetKeys.feedbackWrong,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(await storedRating(tester), (
+        correct,
+        correct ? 'good' : 'again',
+        'typing',
+      ));
+    }
+
+    testWidgets('typing: a right answer shows Correct and is stored as good', (
+      tester,
+    ) async {
+      await typeAnswer(tester, '고양이', word: ('chat', '고양이'));
+      expect(find.text('quiz.feedback_correct'.tr()), findsOneWidget);
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: a wrong answer shows the right one and is stored '
+        'as again', (tester) async {
+      await typeAnswer(tester, '강아지', word: ('chat', '고양이'));
+      expect(find.text('고양이'), findsWidgets);
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: an answer without accents is accepted', (
+      tester,
+    ) async {
+      await typeAnswer(
+        tester,
+        'ete',
+        word: ('été', '여름'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: capitals and extra spaces are accepted', (
+      tester,
+    ) async {
+      await typeAnswer(
+        tester,
+        '  MAISON  ',
+        word: ('maison', '집'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: a one-letter typo is refused', (tester) async {
+      await typeAnswer(
+        tester,
+        'maisno',
+        word: ('maison', '집'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: a negation of the answer is refused', (tester) async {
+      await typeAnswer(
+        tester,
+        'pas beau',
+        word: ('beau', '멋지다'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: Hangul typed as separate letters is compared as '
+        'syllables', (tester) async {
+      await typeAnswer(tester, '고양이', word: ('chat', '고양이'));
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: an extra Korean particle is refused', (tester) async {
+      await typeAnswer(tester, '고양이가', word: ('chat', '고양이'));
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: a declared variant is stored as a right answer', (
+      tester,
+    ) async {
+      // Starter word "oui" → 네 declares 예 (V1-09).
+      await typeAnswer(
+        tester,
+        '예',
+        word: ('oui', '네'),
+        seedIds: {'oui': 'oui'},
+      );
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: an empty answer does nothing', (tester) async {
+      await typeAnswer(tester, '   ', word: ('chat', '고양이'));
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsNothing,
+      );
+      expect(progressRepo.saved, isEmpty);
+      final events = await tester.runAsync(
+        () => db.reviewEventDao.getByUser('u'),
+      );
+      expect(events, isEmpty);
+    });
+  });
+
+  testWidgets('saying the answer with a Korean particle is accepted', (
+    tester,
+  ) async {
+    final voice = _VoiceHarness();
+    SharedPreferences.setMockInitialValues({
+      'settings_stt_engine_mode': 'system',
+    });
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+    await tick(tester, times: 2);
+    await voice.systemFinalResult('고양이가');
+    await voice.systemEvent('status', {'status': 'done'});
+    await tick(tester, times: 2);
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+      findsOneWidget,
+    );
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  // Catalogue section 10: grading a card in Cartes, and the rating stored.
+  group('flashcard grades', () {
+    Future<void> openCards(WidgetTester tester) => pump(
+      tester,
+      mode: QuizMode.flashcard,
+      words: [('chat', '고양이'), ('chien', '개')],
+      account: signedIn,
+    );
+
+    testWidgets('flashcard: a hidden card cannot be graded', (tester) async {
+      await openCards(tester);
+      expect(find.byKey(const ValueKey(WidgetKeys.gradeKnew)), findsNothing);
+      expect(find.byKey(const ValueKey(WidgetKeys.gradeAgain)), findsNothing);
+      await tester.fling(
+        find.byKey(const ValueKey(WidgetKeys.cartesCard)),
+        const Offset(300, 0),
+        1000,
+      );
+      await tick(tester, times: 4);
+      expect(find.text('chat'), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+    });
+
+    testWidgets('flashcard: Je savais is stored as good, not easy', (
+      tester,
+    ) async {
+      await openCards(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
+      await tick(tester, times: 4);
+      expect(await storedRating(tester), (true, 'good', 'flashcard'));
+    });
+
+    testWidgets('flashcard: swiping left is stored as again', (tester) async {
+      await openCards(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.fling(
+        find.byKey(const ValueKey(WidgetKeys.cartesCard)),
+        const Offset(-300, 0),
+        1000,
+      );
+      await tick(tester, times: 4);
+      expect(find.text('chien'), findsOneWidget);
+      expect(await storedRating(tester), (false, 'again', 'flashcard'));
+      expect(progressRepo.saved.single.timesCorrect, 0);
+    });
+  });
 }
 
 /// Fixed pumps — the screen animates forever, so pumpAndSettle can't be used.

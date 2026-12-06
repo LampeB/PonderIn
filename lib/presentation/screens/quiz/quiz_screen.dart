@@ -1935,6 +1935,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final cueColor = isDark ? AppColors.clayLight : AppColors.clayText;
 
     void submit() {
+      // An empty field is not an answer (TYPE-10): nothing happens.
+      if (_answerCtrl.text.trim().isEmpty) return;
       ref.read(_quiz.notifier).submitTextAnswer(_answerCtrl.text);
       _answerCtrl.clear();
     }
@@ -2038,6 +2040,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       waveActive: s.isListening,
     );
     void submit() {
+      // An empty field is not an answer (TYPE-10): nothing happens.
+      if (_answerCtrl.text.trim().isEmpty) return;
       ref.read(_quiz.notifier).submitTextAnswer(_answerCtrl.text);
       _answerCtrl.clear();
     }
