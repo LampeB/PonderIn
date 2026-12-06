@@ -103,8 +103,6 @@ void main() {
     expect(find.text('Home ready'), findsOneWidget);
   });
 
-  // OFF-08: a preparation that never ends does not hold the learner on the
-  // splash: the local lists open after 20 seconds.
   // OFF-09, current behaviour (V1-24): a failed preparation opens home at
   // once, with no message and no « Réessayer ». With V1-24 the splash must
   // show a message and a retry instead.
@@ -142,10 +140,11 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Home ready'), findsOneWidget);
-    expect(find.text('Réessayer'), findsNothing);
     expect(find.text('common.retry'.tr()), findsNothing);
   });
 
+  // OFF-08: a preparation that never ends does not hold the learner on the
+  // splash: the local lists open after 20 seconds.
   testWidgets('a preparation that never ends still opens home', (tester) async {
     await pumpScreen(
       tester,

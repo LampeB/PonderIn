@@ -1,6 +1,7 @@
 // Layer F — App routes: the real router in PonderinApp keeps a signed-out
 // learner on the public screens and shows a page for an unknown address
-// instead of crashing.
+// instead of crashing; the system Back on a tab root still closes the app
+// (known defect, V1-25).
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -42,6 +43,11 @@ void main() {
   testWidgets('system Back on a tab root closes the app (known defect)', (
     tester,
   ) async {
+    await launchFlowApp(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+
     final systemCalls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -56,11 +62,6 @@ void main() {
         null,
       ),
     );
-    await launchFlowApp(tester);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-
     await tester.binding.handlePopRoute();
     await settleFlow(tester);
     expect(systemCalls, contains('SystemNavigator.pop'));
