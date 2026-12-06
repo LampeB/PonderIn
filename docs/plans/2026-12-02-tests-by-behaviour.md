@@ -155,7 +155,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    (changement de fuseau) reste ❌ : le fuseau du processus de test ne se
    change pas en cours de route ; il demandera l'horloge contrôlée ou le
    lot E. SRS-02 reste 🟡 : la règle est fixée le 4 décembre (due dès le début du
-   jour), la correction reste à faire.
+   jour), la correction reste à faire. Suivi du 6 décembre : corrigé dans la
+   PR 3 du [plan des 90 %](2026-12-06-behaviour-coverage-90.md), SRS-02 est vérifié.
 6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
    par l'interface, IO-09, IO-10, IO-12. Fait le 4 décembre
    (`test/flows/export_import_flow_test.dart`) : une liste anglais → coréen

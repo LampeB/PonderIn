@@ -159,7 +159,7 @@ a **>1s** wait (second-precision column).
 | 2.3.1 | `getProgress` returns sensible defaults for an unseen variant | D | ✅ |
 | 2.3.2 | `updateProgress` persists FSRS fields; resets `isSynced` | D | ✅ |
 | 2.3.3 | `getDueCards`: new cards (no progress row) selected up to limit | D | ✅ |
-| 2.3.4 | `getDueCards`: due cards (`nextReview <= now`) selected | D | ✅ |
+| 2.3.4 | `getDueCards`: due cards (`nextReview` before the start of tomorrow) selected | D | ✅ |
 | 2.3.5 | `getDueCards`: future-scheduled cards excluded from due **and** not treated as new | D | ✅ |
 | 2.3.6 | `getDueCards`: early-review fallback returns scheduled cards when nothing due/new (never an empty quiz) | D | ✅ |
 | 2.3.7 | `watchDueCount` emits the count and updates after a submit | D | ✅ |

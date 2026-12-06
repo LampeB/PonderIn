@@ -1208,4 +1208,154 @@ void main() {
       expect(state.isComplete, isFalse);
     },
   );
+
+  group('session sources on the real database', () {
+    /// Seeds [words] in a new list and returns the list id with the variant
+    /// ids of each word, French then Korean.
+    Future<(String, Map<String, (String, String)>)> seedList(
+      ProviderContainer container,
+      String name,
+      List<(String, String)> words,
+    ) async {
+      final vocab = container.read(vocabularyRepositoryProvider);
+      final list = (await vocab.createList(name: name)).valueOrNull!;
+      final ids = <String, (String, String)>{};
+      for (final (fr, ko) in words) {
+        final concept = (await vocab.addConceptWithVariants(
+          listId: list.id,
+          wordA: fr,
+          wordB: ko,
+        )).valueOrNull!;
+        final variants = await db.conceptDao.getVariantsByConcept(concept.id);
+        ids[fr] = (
+          variants.firstWhere((v) => v.langCode == 'fr').id,
+          variants.firstWhere((v) => v.langCode == 'ko').id,
+        );
+      }
+      return (list.id, ids);
+    }
+
+    Future<void> schedule(String variantId, DateTime nextReview) =>
+        db.progressDao.upsert(
+          VariantProgressTableCompanion.insert(
+            id: 'p-$variantId',
+            userId: 'u',
+            variantId: variantId,
+            direction: QuizDirection.frToKo.name,
+            state: const Value('review'),
+            nextReview: Value(nextReview),
+            createdAt: _now,
+            updatedAt: _now,
+          ),
+        );
+
+    Future<QuizState> load(ProviderContainer container, QuizArgs args) async {
+      final quiz = container.listen(_quiz, (_, _) {});
+      addTearDown(quiz.close);
+      await container.read(_quiz.notifier).loadCards(args);
+      expect(quiz.read().errorMessage, isNull);
+      return quiz.read();
+    }
+
+    test('a list session only loads cards from the chosen list', () async {
+      final container = liveQuizContainer();
+      // The other list comes first, and the limit is above the chosen list's
+      // size: a missing list filter would let its words in.
+      await seedList(container, 'Fruits', [('pomme', '사과'), ('poire', '배')]);
+      final (chosen, _) = await seedList(container, 'Animaux', [
+        ('lapin', '토끼'),
+        ('cheval', '말'),
+      ]);
+
+      final state = await load(
+        container,
+        QuizArgs(
+          listId: chosen,
+          mode: QuizMode.flashcard,
+          direction: QuizDirectionChoice.frToKo,
+          cardLimit: 4,
+        ),
+      );
+      expect(state.cards.map((card) => card.questionWord).toSet(), {
+        'lapin',
+        'cheval',
+      });
+    });
+
+    test('a due-only session loads the due cards of every list and no '
+        'other card', () async {
+      final container = liveQuizContainer();
+      final (_, animals) = await seedList(container, 'Animaux', [
+        ('lapin', '토끼'),
+        ('cheval', '말'),
+      ]);
+      final (_, fruits) = await seedList(container, 'Fruits', [
+        ('pomme', '사과'),
+        ('poire', '배'),
+      ]);
+      final now = DateTime.now();
+      await schedule(
+        animals['lapin']!.$1,
+        now.subtract(const Duration(days: 1)),
+      );
+      await schedule(animals['cheval']!.$1, now.add(const Duration(days: 30)));
+      await schedule(
+        fruits['pomme']!.$1,
+        now.subtract(const Duration(hours: 2)),
+      );
+      // 'poire' was never studied: a new card is not due. The limit is above
+      // the two due cards, so a card let in by mistake would show.
+
+      final state = await load(
+        container,
+        const QuizArgs(
+          source: QuizSource.allDue,
+          mode: QuizMode.flashcard,
+          direction: QuizDirectionChoice.frToKo,
+          cardLimit: 5,
+        ),
+      );
+      expect(state.cards.map((card) => card.questionWord).toSet(), {
+        'lapin',
+        'pomme',
+      });
+    });
+
+    Future<void> expectAsked(
+      QuizDirectionChoice direction, {
+      required String question,
+      required String answer,
+    }) async {
+      final container = liveQuizContainer();
+      final (list, _) = await seedList(container, 'Animaux', [('lapin', '토끼')]);
+      final state = await load(
+        container,
+        QuizArgs(
+          listId: list,
+          mode: QuizMode.flashcard,
+          direction: direction,
+          cardLimit: 1,
+        ),
+      );
+      expect(state.cards, hasLength(1));
+      expect(state.cards.single.questionWord, question);
+      expect(state.cards.single.answerWords, [answer]);
+    }
+
+    test('the list direction asks in French and expects Korean', () async {
+      await expectAsked(
+        QuizDirectionChoice.frToKo,
+        question: 'lapin',
+        answer: '토끼',
+      );
+    });
+
+    test('the reverse direction asks in Korean and expects French', () async {
+      await expectAsked(
+        QuizDirectionChoice.koToFr,
+        question: '토끼',
+        answer: 'lapin',
+      );
+    });
+  });
 }

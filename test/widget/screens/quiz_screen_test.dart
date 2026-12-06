@@ -43,6 +43,8 @@ import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/streak_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
 import 'package:vocab_kr/presentation/providers/settings/audio_settings_provider.dart';
@@ -858,6 +860,7 @@ void main() {
     int initialTicks = 4,
     Map<String, String> seedIds = const {},
     QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
+    DateTime Function()? clock,
   }) async {
     assert(
       direction != QuizDirectionChoice.both,
@@ -1056,6 +1059,7 @@ void main() {
         notificationServiceProvider.overrideWithValue(
           reminders ?? _FakeNotifService(),
         ),
+        if (clock != null) notificationClockProvider.overrideWithValue(clock),
       ],
       routes: [
         if (grammar && importRemote == null) ...[
@@ -5666,6 +5670,201 @@ void main() {
       expect(find.text('chien'), findsOneWidget);
       expect(await storedRating(tester), (false, 'again', 'flashcard'));
       expect(progressRepo.saved.single.timesCorrect, 0);
+    });
+  });
+
+  group('session course', () {
+    Future<void> knowCard(WidgetTester tester, {bool known = true}) async {
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.tap(
+        find.byKey(
+          ValueKey(known ? WidgetKeys.gradeKnew : WidgetKeys.gradeAgain),
+        ),
+      );
+      await tick(tester, times: 4);
+    }
+
+    Future<List<QuizSessionsTableData>> sessions(WidgetTester tester) async =>
+        (await tester.runAsync(
+          () => db.quizSessionDao.getSessionsByUser('u'),
+        ))!;
+
+    Future<int> grades(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.reviewEventDao.getByUser('u')))!.length;
+
+    testWidgets('a card passed without an answer comes back after the last '
+        'card', (tester) async {
+      final voice = _VoiceHarness();
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+      );
+      await tick(tester, times: 8);
+      String shown() => tester.widget<WordInWave>(find.byType(WordInWave)).word;
+      expect(shown(), 'chat');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      await tick(tester, times: 8);
+      expect(shown(), 'chien');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      await tick(tester, times: 8);
+      expect(shown(), 'chat');
+      expect(
+        find.text('quiz.review_tail'.tr(namedArgs: {'n': '1', 'm': '2'})),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('Quitter in the middle of a session records no finished '
+        'session', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개')],
+        account: signedIn,
+      );
+      await knowCard(tester);
+      expect(find.text('chien'), findsOneWidget);
+      await tester.tap(find.byTooltip('v3.quit'.tr()));
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(await grades(tester), 1);
+      expect(await sessions(tester), isEmpty);
+    });
+
+    testWidgets('the summary score counts the cards shown', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개'), ('pomme', '사과')],
+        account: signedIn,
+      );
+      final shown = <String>[];
+      for (final known in [true, false, true]) {
+        shown.add(
+          [
+            'chat',
+            'chien',
+            'pomme',
+          ].singleWhere((word) => find.text(word).evaluate().isNotEmpty),
+        );
+        await knowCard(tester, known: known);
+      }
+      expect(shown, ['chat', 'chien', 'pomme']);
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      expect(find.text('67 %'), findsOneWidget);
+      expect(
+        find.text(
+          'quiz.summary_correct_count'.tr(
+            namedArgs: {'correct': '2', 'total': '3'},
+          ),
+        ),
+        findsOneWidget,
+      );
+      final session = (await sessions(tester)).single;
+      expect((session.correctCount, session.cardCount), (2, 3));
+    });
+
+    testWidgets('a finished session is recorded with its mode and direction', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이')],
+        account: signedIn,
+        direction: QuizDirectionChoice.koToFr,
+      );
+      expect(find.text('고양이'), findsOneWidget);
+      await knowCard(tester);
+      final session = (await sessions(tester)).single;
+      expect(session.mode, QuizMode.flashcard.name);
+      expect(session.direction, QuizDirectionChoice.koToFr.name);
+      expect((session.correctCount, session.cardCount), (1, 1));
+      // The history the statistics screen shows reads the same row back.
+      final providers = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      final history = providers.listen(quizHistoryProvider, (_, _) {});
+      final shown = (await tester.runAsync(
+        () => providers.read(quizHistoryProvider.future),
+      ))!.single;
+      history.close();
+      expect(shown.mode, QuizMode.flashcard);
+      expect(shown.direction, QuizDirectionChoice.koToFr);
+      expect((shown.correctCount, shown.cardCount), (1, 1));
+    });
+
+    testWidgets('the Android back button in a session leaves without losing '
+        'the grades', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        entry: '/lists',
+        words: [('chat', '고양이'), ('chien', '개')],
+        account: signedIn,
+      );
+      await knowCard(tester);
+      expect(find.text('chien'), findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(find.byKey(const ValueKey('open-quiz')), findsOneWidget);
+      expect(await grades(tester), 1);
+      expect(progressRepo.saved, hasLength(1));
+      expect(await sessions(tester), isEmpty);
+    });
+
+    testWidgets('a session started before midnight and finished after counts '
+        'for the day it ends', (tester) async {
+      final day = DateTime(2026, 12, 6);
+      var now = day.add(const Duration(hours: 23, minutes: 58));
+      final learner = StateProvider<AppUser?>(
+        (_) => AppUser(
+          id: 'u',
+          email: 'u@example.com',
+          username: 'u',
+          currentStreak: 3,
+          lastStudyDate: day,
+          createdAt: _now,
+        ),
+      );
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개')],
+        account: learner,
+        clock: () => now,
+      );
+      final providers = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      final streak = providers.listen(displayedStreakProvider, (_, _) {});
+      await knowCard(tester);
+      expect(streak.read(), 3);
+
+      now = day.add(const Duration(days: 1, minutes: 2));
+      providers.invalidate(currentStudyDayProvider);
+      await knowCard(tester);
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      final next = day.add(const Duration(days: 1));
+      expect(
+        await tester.runAsync(() => db.quizSessionDao.hasStudyDay('u', next)),
+        isTrue,
+      );
+      for (var i = 0; i < 10 && streak.read() != 4; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tick(tester);
+      }
+      expect(streak.read(), 4);
+      streak.close();
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }

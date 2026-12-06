@@ -57,3 +57,12 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   « Écouter ») ; libellés Écrire « Correct ! » et « À revoir ! Réponse : »
   (TYPE-01, TYPE-02). Reste TYPE-12 (clavier coréen du téléphone, sur
   appareil).
+- **PR 3** : 19 comportements couverts, 206 / 285 = 72,3 % (prévu 73 %).
+  Corrigé dans l'app sur décision de Thomas du 6 décembre : SRS-02 (une
+  carte est due dès le début de sa journée, règle de l'ADR du 4 décembre).
+  L'heure de fin de session est lue sur l'horloge du jour d'étude, pour
+  prouver STRK-05 (le jour civil de fin de session compte, comme le dit
+  [la synchronisation](../synchronization.md)). QUIZ-04 se lit
+  « carte passée sans réponse » : une réponse fausse est notée et ne revient
+  pas ; l'énoncé du catalogue le dit, lecture à confirmer par Thomas. Restent hors de portée sur l'hôte SRS-10 (changement d'heure) et
+  SRS-11 (changement de fuseau) : les tests tournent dans un seul fuseau.

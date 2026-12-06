@@ -93,8 +93,9 @@ bundle check before it fails, so a failed Deno test keeps its own entry.
 
 Not measured yet: the database (B3) and local Supabase (B4) scripts, which
 have no per-test output, iOS E2E, which has no CI run, and the Python tests
-of the repository tooling. The second Flutter
-run (STT diagnostics) repeats tests already counted and is left out.
+of the repository tooling. The other Flutter
+runs (due day away from UTC, STT diagnostics) repeat tests already counted
+and are left out.
 
 Report format (`schema` 1): the run (`run_url`, `workflow`, `commit` and
 `branch`, those of the PR head on a pull request, `generated_at`),
@@ -328,10 +329,14 @@ flutter test --coverage
 pwsh -NoProfile -File tool/check-coverage.ps1
 ```
 
-The workflow adds one step between the tests and the coverage floor: a
+The workflow adds two steps between the tests and the coverage floor. The
+first runs the due-day tests (`progress_repository_test.dart`,
+`smart_lists_test.dart`) again under `TZ=Pacific/Kiritimati` and
+`TZ=America/Los_Angeles`: a card is due from the start of its local day, and
+in UTC that rule cannot fail. The second is a
 `--dart-define=STT_DIAGNOSTICS=true` run of four STT diagnostics test files and
-a release-gate executable. Copy it from the workflow when you touch speech
-code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
+a release-gate executable. Copy them from the workflow when you touch the due
+day or speech code. The coverage floor is enforced by `tool/check-coverage.ps1`, in both
 this workflow and `test.yml`: 90 % of lines without generated code
 (`*.g.dart`, `*.freezed.dart`) and Drift table classes, measured at 90.2 % in CI
 (14684 of 16280 lines, 8 fewer than locally) on 2 December 2026. CI covers a few lines fewer than a local
@@ -624,8 +629,9 @@ scheduler are recording fakes.
 - `spaced_review_flow_test.dart`: time passes by moving the stored review
   dates back (progress, sessions, answers; not study days or the streak), and
   the app is opened again on the same database after 30 days and after the
-  clock is set back; a card known today is not due an hour before its date, then the home
-  screen counts it and the daily review proposes it; after 30 days away
+  clock is set back; a card known today is not due the same day, then from the
+  start of the day of its date, before its exact time, the home screen counts
+  it and the daily review proposes it; after 30 days away
   every card is due and the review runs to its summary; with the phone clock
   set two days back, a new review schedules no card in the past
 - `list_delete_flow_test.dart`: cancelling a list deletion removes nothing;
