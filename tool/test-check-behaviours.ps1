@@ -31,6 +31,7 @@ void main() {
   Set-Content -Encoding utf8 (Join-Path $root 'unit/platform_only_test.dart')
 
 $verified = [char]::ConvertFromUtf32(0x2705)
+$defect = [char]::ConvertFromUtf32(0x1F41E)
 $untested = [char]::ConvertFromUtf32(0x274C)
 $device = [char]::ConvertFromUtf32(0x1F4F5)
 $partial = [char]::ConvertFromUtf32(0x1F7E1)
@@ -112,18 +113,23 @@ try {
     @{ Name = 'new E untested noted ajouté'; Rows = $accepted + "| B-01 | x | E | $untested (ajouté : test) | |"; Ceiling = 2; Pass = $true },
     @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
     @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true },
-    @{ Name = 'coverage drops: verified row now partial'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'coverage drops: verified row now partial'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'coverage drops with rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
-    @{ Name = 'coverage drops: verified row removed'; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
-    @{ Name = 'loss hidden by rétrogradé on a row untested at base'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'loss hidden by rétrogradé on a new row'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (rétrogradé : neuf) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'loss hidden by a gain elsewhere'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'covered row removed, replaced by a new covered row'; Rows = @($accepted[1..4]) + "| B-04 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false }
+    @{ Name = 'coverage drops: verified row removed'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by rétrogradé on a row untested at base'; Expect = 'covered at base, removed'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by rétrogradé on a new row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (rétrogradé : neuf) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by a gain elsewhere'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row removed, replaced by a new covered row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-04 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'verified row now a known defect stays covered'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $defect (ticket V1-99) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'rétrogradé with a non-breaking space'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé$([char]0x00A0): test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true }
   )
   foreach ($case in $baseCases) {
     $result = Invoke-BaseGate $case.Rows $case.Ceiling
     if ($result.Passed -ne $case.Pass) {
       $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
+    }
+    if ($case.Expect -and $result.Output -notmatch $case.Expect) {
+      $failures += "base comparison, $($case.Name): refused for another reason than '$($case.Expect)'`n$($result.Output)"
     }
   }
 } finally {

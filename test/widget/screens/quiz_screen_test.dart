@@ -4915,6 +4915,45 @@ void main() {
     }
   });
 
+  group('hands-free session', () {
+    testWidgets('a whole hands-free session runs to its summary without a '
+        'touch', (tester) async {
+      final audio = _NoopAudio();
+      final voice = _VoiceHarness(promptAudio: audio);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개'), ('eau', '물')],
+        voice: voice,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      const answers = {'chat': '고양이', 'chien': '개', 'eau': '물'};
+      for (var card = 0; card < answers.length; card++) {
+        for (var i = 0; i < 40 && voice.systemListens == card; i++) {
+          await tick(tester);
+        }
+        expect(voice.systemListens, card + 1);
+        await tick(tester, times: 2);
+        // The card just read is the one being answered.
+        await voice.systemFinalResult(answers[audio.spoken.last]!);
+        await voice.systemEvent('status', {'status': 'done'});
+        await tick(tester);
+      }
+      final summary = find.byKey(const ValueKey(WidgetKeys.summary));
+      for (var i = 0; i < 40 && summary.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(summary, findsOneWidget);
+      expect(audio.spoken, unorderedEquals(['chat', 'chien', 'eau']));
+      expect(progressRepo.saved.map((p) => p.timesCorrect), [1, 1, 1]);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  });
+
   group('hands-free silence', () {
     testWidgets('silence retries with essai n/3, skips ungraded, then pauses', (
       tester,
@@ -4935,32 +4974,36 @@ void main() {
       String retry(int attempt) => 'quiz.hf_not_heard_retry'
           .tr(namedArgs: {'attempt': '$attempt', 'total': '3'})
           .toUpperCase();
-      Future<void> silenceThenNextListen() async {
-        final listens = voice.systemListens;
-        await voice.systemEvent('error', {'message': 'error_no_match'});
-        await tester.pump();
-        for (var i = 0; i < 40 && voice.systemListens == listens; i++) {
+      // Waits for the next listen to open, then lets it settle (MicOpened on
+      // the turn machine) before the recognizer reports anything: a real
+      // recognizer cannot answer before it has started.
+      Future<void> nextListen(int previous) async {
+        for (var i = 0; i < 40 && voice.systemListens == previous; i++) {
           await tick(tester);
         }
+        expect(voice.systemListens, previous + 1);
+        await tick(tester, times: 2);
       }
 
-      await tick(tester, times: 8);
-      expect(voice.systemListens, 1);
+      Future<void> silence() async {
+        await voice.systemEvent('error', {'message': 'error_no_match'});
+        await tick(tester);
+      }
+
+      Future<void> silenceThenNextListen() async {
+        final listens = voice.systemListens;
+        await silence();
+        await nextListen(listens);
+      }
+
+      await nextListen(0);
       // HF-09: each silent attempt says which attempt comes next.
-      await voice.systemEvent('error', {'message': 'error_no_match'});
-      await tick(tester);
+      await silence();
       expect(find.text(retry(2)), findsOneWidget);
-      for (var i = 0; i < 40 && voice.systemListens == 1; i++) {
-        await tick(tester);
-      }
-      expect(voice.systemListens, 2);
-      await voice.systemEvent('error', {'message': 'error_no_match'});
-      await tick(tester);
+      await nextListen(1);
+      await silence();
       expect(find.text(retry(3)), findsOneWidget);
-      for (var i = 0; i < 40 && voice.systemListens == 2; i++) {
-        await tick(tester);
-      }
-      expect(voice.systemListens, 3);
+      await nextListen(2);
 
       // HF-10: the last silent attempt moves on without grading the card.
       await silenceThenNextListen();
@@ -4971,8 +5014,8 @@ void main() {
       // HF-12: a second silent card in a row pauses the session.
       await silenceThenNextListen();
       await silenceThenNextListen();
-      await voice.systemEvent('error', {'message': 'error_no_match'});
-      await tick(tester, times: 4);
+      await silence();
+      await tick(tester, times: 3);
       expect(find.text('quiz.hf_paused_silence'.tr()), findsOneWidget);
       final listens = voice.systemListens;
       await tick(tester, times: 20);
@@ -5084,6 +5127,7 @@ void main() {
     );
     for (final (setting, threshold, heard, accepted) in [
       ('Souple', 0.55, '고얀이', true),
+      ('Souple', 0.55, '고양', true),
       ('Normale', 0.75, '고얀이', false),
       ('Normale', 0.75, '고양', true),
       ('Stricte', 0.85, '고양', false),
@@ -5134,6 +5178,7 @@ void main() {
         mode: QuizMode.voice,
         words: [('chat', '고양이'), ('chien', '개')],
         voice: voice,
+        account: signedIn,
       );
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
       await tick(tester, times: 2);
@@ -5155,6 +5200,7 @@ void main() {
         findsOneWidget,
       );
       expect(progressRepo.saved.single.timesCorrect, 0);
+      expect(await storedRating(tester), (false, 'again', 'voice'));
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });

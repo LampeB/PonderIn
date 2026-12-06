@@ -261,9 +261,9 @@ qui détaille l'état des listes B2 et B3.
 Depuis le 2 décembre, la mesure principale est le
 [catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-80 vérifiés, 47 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
+81 vérifiés, 46 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
 appareil seulement et 4 pas encore livrés. **Couverture par comportement**
-(✅ ou 🐞, hors ⏳) : 168 / 285 = 58,9 % le 6 décembre, objectif 90 % en six PR
+(✅ ou 🐞, hors ⏳) : 169 / 285 = 59,3 % le 6 décembre, objectif 90 % en six PR
 par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1 : voix et mains libres) ; le script l'affiche et refuse qu'une ligne couverte cesse de l'être sans note « rétrogradé : ». Un
 comportement se prouve à l'étage le plus bas ; un test plus haut est une

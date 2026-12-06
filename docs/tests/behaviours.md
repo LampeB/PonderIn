@@ -78,10 +78,11 @@ chiffres à jour.
 `tool/test-check-behaviours.ps1` rejoue en CI, avant le contrôle, chacun des
 contournements trouvés en revue : il doit être refusé.
 
-Ce que le script ne voit pas : qu'un test cité vérifie vraiment le résultat
-écrit, ni qu'un ✅ redescend en 🟡. C'est la revue qui le contrôle (ouvrir le
-test cité pour chaque ligne qui change), et les tests de mutation (lot D) le
-mesureront sur la logique cœur.
+Ce que le script ne voit pas : qu'un test cité vérifie vraiment tout le
+résultat écrit, ni qu'une ligne passe de ✅ à 🐞 (les deux restent couvertes).
+C'est la revue qui le contrôle (ouvrir le test cité pour chaque ligne qui
+change), et les tests de mutation (lot D) le mesureront sur la logique cœur.
+Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 
 ## 1. Données : mise à jour de l'app
 
@@ -316,12 +317,12 @@ mesureront sur la logique cœur.
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | 🟡 (parcours jusqu'au bilan avec reconnaissance simulée ; la vraie écoute (passage au micro, machine de tours, course des moteurs) n'est prouvée qu'en widget, carte à carte, jamais jusqu'au bilan : lot E) | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
+| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ✅ | `widget/screens/quiz_screen#a whole hands-free session runs to its summary without a`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
 | HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
-| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
-| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
+| HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
+| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
 | HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
 | HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
 | HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |

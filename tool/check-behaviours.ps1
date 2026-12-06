@@ -37,6 +37,8 @@ $device = [char]::ConvertFromUtf32(0x1F4F5)
 $pending = [char]::ConvertFromUtf32(0x23F3)
 $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
+# "rétrogradé :" note, any space (ordinary or non-breaking) before the colon.
+$downgradeNote = 'rétrogradé\s*:'
 $forbidsProof = @($untested, $pending)
 
 # Titles of the active test(), testWidgets() and group() calls of a Dart file.
@@ -257,7 +259,7 @@ if ($BaseRef) {
       -not $baseUntestedIds.ContainsKey($_) -and $rows[$_].Risk -eq 'E' -and
       $rows[$_].Status -eq $untested -and (
         ($rows[$_].Note -match 'ajouté' -and -not $baseIds.ContainsKey($_)) -or
-        ($rows[$_].Note -match 'rétrogradé' -and $baseIds.ContainsKey($_)))
+        ($rows[$_].Note -match $downgradeNote -and $baseIds.ContainsKey($_)))
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
@@ -279,7 +281,7 @@ if ($BaseRef) {
     $now = $rows[$id]
     if (-not $now) {
       $errors.Add("${id}: covered at base, removed from the catalogue")
-    } elseif ($now.Status -notin $verified, $defect -and $now.Note -notmatch 'rétrogradé :') {
+    } elseif ($now.Status -notin $verified, $defect -and $now.Note -notmatch $downgradeNote) {
       $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write `"rétrogradé : <raison>`" in its status note")
     }
   }
