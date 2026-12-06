@@ -93,3 +93,12 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   inventé) et HOME-12 (le plan du jour figé reste à construire). Restent
   partiels : SETG-03 et SETG-04 (langue de toute l'interface), SETG-07 (les
   enregistrements gardent leur tonalité), SETG-09 (durée d'écoute).
+- **PR 6** : 17 comportements couverts, 257 / 283 = 90,8 %, **objectif
+  atteint**. Vérifiés : GRAM-03, GRAM-04, GRAM-05, GRAM-09, GRAM-10, GRAM-16,
+  OFF-08, REM-05, REM-06, REM-08, REM-13, LIFE-06, LIFE-11. Défauts enregistrés
+  par un test qui les décrit : OFF-11 (bandeau hors ligne qui parle encore de
+  synchronisation sur l'accueil et les listes, V1-06), UI-05, UI-06 et UI-07 (noms pour le lecteur d'écran,
+  tailles de cible et contrastes des onglets, V1-11). V1-11 est élargi à ces trois
+  défauts (décision de Thomas du 6 décembre). Défauts probables sans ticket, laissés tels quels : OFF-09
+  (un démarrage en échec ouvre l'accueil sans « Réessayer ») et UI-10 (Retour
+  système sur la racine d'un onglet quitte l'app).

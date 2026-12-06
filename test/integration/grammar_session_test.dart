@@ -883,6 +883,127 @@ void main() {
     );
   });
 
+  // GRAM-09: catalog nouns ending in a vowel or a consonant take their own
+  // topic particle in a real session.
+  test('catalog nouns take the topic particle of their last sound', () async {
+    final session = await masterCatalog('fr', 'ko');
+    final sub = session.listen(_quiz, (_, _) {});
+    addTearDown(sub.close);
+    final notifier = session.read(_quiz.notifier);
+    for (final (word, right, wrong) in [
+      ('친구', '친구는', '친구은'),
+      ('저', '저는', '저은'),
+      ('사람', '사람은', '사람는'),
+      ('선생님', '선생님은', '선생님는'),
+      ('이름', '이름은', '이름는'),
+    ]) {
+      for (final (answer, verdict) in [
+        (right, QuizAnswerState.correct),
+        (wrong, QuizAnswerState.incorrect),
+      ]) {
+        await notifier.loadCards(
+          const QuizArgs(
+            source: QuizSource.grammar,
+            ruleId: 'particule-theme-eun-neun',
+            mode: QuizMode.typing,
+            direction: QuizDirectionChoice.frToKo,
+            cardLimit: 40,
+          ),
+        );
+        final index = sub.read().cards.indexWhere(
+          (card) => card.grammarAudioPrompt!.word.endsWith(' $word'),
+        );
+        expect(index, isNonNegative, reason: word);
+        for (var i = 0; i < index; i++) {
+          notifier.skipCurrentCard();
+        }
+        expect(sub.read().currentCard!.answerWords, [right]);
+        notifier.submitTextAnswer(answer);
+        expect(sub.read().answerState, verdict, reason: answer);
+      }
+    }
+  });
+
+  // GRAM-09: subject and object particles follow the last sound too, and the
+  // humble 저 takes its own forms.
+  test('catalog nouns take the subject and object particles', () async {
+    final session = await masterCatalog('fr', 'ko');
+    final sub = session.listen(_quiz, (_, _) {});
+    addTearDown(sub.close);
+    final notifier = session.read(_quiz.notifier);
+    const forms = {
+      '선생님': {'sujet': ('선생님이', '선생님가'), 'objet': ('선생님을', '선생님를')},
+      '친구': {'sujet': ('친구가', '친구이'), 'objet': ('친구를', '친구을')},
+      '밥': {'sujet': ('밥이', '밥가'), 'objet': ('밥을', '밥를')},
+      '우유': {'sujet': ('우유가', '우유이'), 'objet': ('우유를', '우유을')},
+      '저': {'sujet': ('제가', '저가'), 'objet': ('저를', '저을')},
+    };
+    // The drill shuffles its words and gives each one the subject or the
+    // object, so drills are drawn again until every noun was asked both ways.
+    final graded = <String>{};
+    for (var draw = 0; draw < 60 && graded.length < 20; draw++) {
+      await notifier.loadCards(
+        const QuizArgs(
+          source: QuizSource.grammar,
+          ruleId: 'particules-sujet-objet-i-ga-eul-reul',
+          mode: QuizMode.typing,
+          direction: QuizDirectionChoice.frToKo,
+          cardLimit: 40,
+        ),
+      );
+      final cards = sub.read().cards;
+      final index = cards.indexWhere((card) {
+        final noun = forms.keys.where(
+          (noun) => card.questionWord.contains('« $noun »'),
+        );
+        if (noun.isEmpty) return false;
+        final role = card.questionWord.contains('de sujet') ? 'sujet' : 'objet';
+        final (right, wrong) = forms[noun.single]![role]!;
+        return !graded.contains(right) || !graded.contains(wrong);
+      });
+      if (index < 0) continue;
+      for (var i = 0; i < index; i++) {
+        notifier.skipCurrentCard();
+      }
+      final card = sub.read().currentCard!;
+      final noun = forms.keys.singleWhere(
+        (noun) => card.questionWord.contains('« $noun »'),
+      );
+      final role = card.questionWord.contains('de sujet') ? 'sujet' : 'objet';
+      final (right, wrong) = forms[noun]![role]!;
+      expect(card.answerWords, [right]);
+      final answer = graded.contains(right) ? wrong : right;
+      notifier.submitTextAnswer(answer);
+      expect(
+        sub.read().answerState,
+        answer == right ? QuizAnswerState.correct : QuizAnswerState.incorrect,
+        reason: answer,
+      );
+      graded.add(answer);
+    }
+    // Every right and wrong form of the five nouns was graded.
+    expect(graded, {
+      for (final byRole in forms.values)
+        for (final (right, wrong) in byRole.values) ...[right, wrong],
+    });
+  });
+
+  // GRAM-10: the Korean polite present on catalog verbs in a real session.
+  test('catalog verbs take the Korean polite present', () async {
+    final session = await masterCatalog('fr', 'ko');
+    await gradeCatalogAnswers(
+      session,
+      ruleId: 'present-poli-ayo-eoyo',
+      targetLang: 'ko',
+      modes: const [QuizMode.typing],
+      cases: const {
+        '가다': {'가요': true, '가어요': false},
+        '공부하다': {'공부해요': true, '공부하어요': false},
+        '좋아하다': {'좋아해요': true, '좋아하요': false},
+      },
+    );
+  });
+
   test(
     'a decomposed Korean catalog word still takes the batchim particle',
     () async {
