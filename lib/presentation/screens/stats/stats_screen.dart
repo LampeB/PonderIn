@@ -20,7 +20,7 @@ class StatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(quizHistoryProvider);
     final masteredAsync = ref.watch(masteredOverTimeProvider);
-    final totals = ref.watch(statsTotalsProvider).asData?.value;
+    final totalsAsync = ref.watch(statsTotalsProvider);
     final streak = ref.watch(displayedStreakProvider);
 
     return Scaffold(
@@ -53,6 +53,19 @@ class StatsScreen extends ConsumerWidget {
               final currentMastered = sessions.isEmpty
                   ? 0
                   : sessions.first.masteredWordCount;
+              // If the totals cannot be read, fall back to the listed
+              // history rather than a dash that never resolves.
+              final totals =
+                  totalsAsync.asData?.value ??
+                  (totalsAsync.hasError
+                      ? (
+                          sessions: sessions.length,
+                          cards: sessions.fold<int>(
+                            0,
+                            (sum, s) => sum + s.cardCount,
+                          ),
+                        )
+                      : null);
 
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),

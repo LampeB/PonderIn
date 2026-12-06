@@ -847,7 +847,8 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
 
   /// Distinct live concepts with at least one mastered direction: one word
   /// known both ways counts once (V1-13). Same mastery rule as
-  /// [getMasteredProgress] and the list statistics.
+  /// [getMasteredProgress], restricted to the user's live lists, concepts and
+  /// variants like the list statistics.
   Future<int> countMasteredConcepts({
     required String userId,
     int minScheduledDays = kMasteryThresholdDays,
@@ -856,9 +857,16 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       'SELECT COUNT(DISTINCT c.id) AS n FROM variant_progress p '
       'JOIN word_variants v ON v.id = p.variant_id AND v.is_deleted = 0 '
       'JOIN concepts c ON c.id = v.concept_id AND c.is_deleted = 0 '
+      'JOIN vocabulary_lists l ON l.id = c.list_id AND l.is_deleted = 0 '
+      'AND l.owner_id = p.user_id '
       "WHERE p.user_id = ? AND p.state = 'review' AND p.scheduled_days >= ?",
       variables: [Variable(userId), Variable(minScheduledDays)],
-      readsFrom: {variantProgressTable, wordVariantsTable, db.conceptsTable},
+      readsFrom: {
+        variantProgressTable,
+        wordVariantsTable,
+        db.conceptsTable,
+        db.vocabularyListsTable,
+      },
     ).getSingle();
     return row.read<int>('n');
   }

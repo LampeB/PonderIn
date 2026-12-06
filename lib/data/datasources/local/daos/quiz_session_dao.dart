@@ -142,7 +142,8 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
       customSelect(
         'SELECT list_id FROM quiz_sessions '
         'WHERE user_id = ? AND list_id IS NOT NULL '
-        'GROUP BY list_id ORDER BY MAX(completed_at) DESC LIMIT ?',
+        'GROUP BY list_id '
+        'ORDER BY MAX(completed_at) DESC, MAX(rowid) DESC LIMIT ?',
         variables: [Variable(userId), Variable(limit)],
         readsFrom: {quizSessionsTable},
       ).watch().map(

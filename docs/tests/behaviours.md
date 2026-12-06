@@ -422,7 +422,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | STAT-05 | Une session → historique → liste, score, sens, nombre de cartes | M | ✅ | `widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#the progress history` |
 | STAT-06 | Aucune session → historique → « Aucune session pour l'instant » | F | ✅ | `widget/screens/profile_stats_screen#an empty history says there is no session yet` |
 | STAT-07 | Mots maîtrisés dans le temps → courbe → points justes | F | ✅ | `integration/quiz_session_dao#the mastered-over-time series is oldest first`<br>`widget/screens/profile_stats_screen#the mastered chart draws one point per session` |
-| STAT-08 | Interface en anglais ou coréen → dates et nombres → format de cette langue (V1-13) | M | ✅ | `widget/screens/profile_stats_screen#the streak and dates follow the ` |
+| STAT-08 | Interface en anglais ou coréen → dates et nombres → format de cette langue (V1-13) | M | 🟡 (série et dates vérifiées ; nombres et pourcentage restent au format français : « 1500 », « 25 % ») | `widget/screens/profile_stats_screen#the streak and dates follow the ` |
 | STAT-09 | Progrès ouvert depuis le profil → Retour → profil ; depuis l'onglet → reste dans l'onglet (V1-12) | F | ✅ | `widget/screens/profile_stats_screen#opened from the profile returns to the profile`<br>`widget/screens/profile_stats_screen#opened as a tab has no Back and stays` |
 | STAT-10 | Une liste → Réinitialiser la progression → ses cartes redeviennent nouvelles | M | ✅ | `integration/list_stats#progress so its words are new again` |
 | STAT-11 | Liste réinitialisée → autres listes → progrès intacts | M | ✅ | `integration/list_stats#does not touch another list` |

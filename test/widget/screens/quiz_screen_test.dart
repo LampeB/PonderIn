@@ -588,9 +588,8 @@ class _FakeProgressRepo implements ProgressRepository {
   );
 
   @override
-  Future<Result<List<VariantProgress>>> getMasteredVariants(
-    String userId,
-  ) async => const Success([]);
+  Future<Result<int>> countMasteredWords(String userId) async =>
+      const Success(0);
 
   @override
   Future<Result<VariantProgress>> mutateProgress({

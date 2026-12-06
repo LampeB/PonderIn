@@ -30,6 +30,30 @@ QuizSessionsTableCompanion _session(
   completedAt: completedAt,
 );
 
+/// Records the SQLite query plan of every read that touches [table].
+class _PlanRecorder extends QueryInterceptor {
+  _PlanRecorder(this.table);
+
+  final String table;
+  final plans = <String>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (statement.contains(table) && !statement.startsWith('EXPLAIN')) {
+      final plan = await executor.runSelect(
+        'EXPLAIN QUERY PLAN $statement',
+        args,
+      );
+      plans.add(plan.map((row) => row['detail']).join('\n'));
+    }
+    return super.runSelect(executor, statement, args);
+  }
+}
+
 void main() {
   late AppDatabase db;
   final now = DateTime.utc(2026, 11, 30, 9);
@@ -199,14 +223,74 @@ void main() {
       _session('smart', completedAt: now.add(const Duration(minutes: 9))),
       studyDate: DateTime.utc(2026, 11, 30),
     );
-    expect(await db.quizSessionDao.watchRecentlyStudiedListIds('u').first, [
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        currentUserProvider.overrideWithValue(
+          AppUser(id: 'u', email: '', username: 'u', createdAt: now),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(recentlyStudiedListIdsProvider, (_, _) {});
+    addTearDown(sub.close);
+    expect(await container.read(recentlyStudiedListIdsProvider.future), [
       'voyage',
       'animaux',
       'cuisine',
+    ]);
+
+    // A new session moves its list first without reopening the screen.
+    await db.quizSessionDao.insertSession(
+      _session(
+        'c2',
+        listId: 'cuisine',
+        completedAt: now.add(const Duration(minutes: 10)),
+      ),
+      studyDate: DateTime.utc(2026, 11, 30),
+    );
+    await pumpEventQueue();
+    expect(container.read(recentlyStudiedListIdsProvider).value, [
+      'cuisine',
+      'voyage',
+      'animaux',
     ]);
     expect(
       await db.quizSessionDao.watchRecentlyStudiedListIds('v').first,
       isEmpty,
     );
+  });
+
+  // V1-13: the totals and the mastered count are bounded aggregates that
+  // read through indexes, not a scan of every row.
+  test('the statistics aggregates read through indexes', () async {
+    // A second, traced database per query; each one has its own executor.
+    final previous = driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    addTearDown(
+      () => driftRuntimeOptions.dontWarnAboutMultipleDatabases = previous,
+    );
+    for (final (table, read) in [
+      ('quiz_sessions', (AppDatabase d) => d.quizSessionDao.getTotals('u')),
+      (
+        'variant_progress',
+        (AppDatabase d) => d.progressDao.countMasteredConcepts(userId: 'u'),
+      ),
+    ]) {
+      final recorder = _PlanRecorder(table);
+      final traced = AppDatabase.forTesting(
+        NativeDatabase.memory().interceptWith(recorder),
+      );
+      addTearDown(traced.close);
+      await read(traced);
+      expect(recorder.plans, hasLength(1), reason: table);
+      final plan = recorder.plans.single;
+      expect(plan, contains('USING'), reason: plan);
+      expect(
+        plan,
+        isNot(matches(RegExp(r'^SCAN ', multiLine: true))),
+        reason: plan,
+      );
+    }
   });
 }

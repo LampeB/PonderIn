@@ -251,6 +251,33 @@ void main() {
       expect(chip('stats.chip_mastered', '5'), findsOneWidget);
     });
 
+    testWidgets('unreadable totals fall back to the listed sessions', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        screen: const StatsScreen(),
+        overrides: [
+          currentUserProvider.overrideWithValue(_user()),
+          quizHistoryProvider.overrideWith(
+            (ref) async => [_session(total: 4), _session(id: 's2', total: 6)],
+          ),
+          statsTotalsProvider.overrideWith(
+            (ref) async => throw StateError('disk'),
+          ),
+          masteredOverTimeProvider.overrideWith((ref) async => []),
+        ],
+      );
+      Finder chip(String label, String value) => find.descendant(
+        of: find
+            .ancestor(of: find.text(label.tr()), matching: find.byType(Column))
+            .first,
+        matching: find.text(value),
+      );
+      expect(chip('stats.chip_sessions', '2'), findsOneWidget);
+      expect(chip('stats.chip_cards', '10'), findsOneWidget);
+    });
+
     testWidgets('an empty history says there is no session yet', (
       tester,
     ) async {
@@ -341,6 +368,14 @@ void main() {
       await tester.tap(find.byTooltip('common.back'.tr()));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey(WidgetKeys.screenProfile)), findsOne);
+
+      // The system Back follows the same route.
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(WidgetKeys.screenStats)), findsOne);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(WidgetKeys.screenProfile)), findsOne);
     });
 
     testWidgets('opened as a tab has no Back and stays in the tab', (
@@ -353,6 +388,9 @@ void main() {
       );
       expect(find.byTooltip('common.back'.tr()), findsNothing);
       expect(find.byType(BackButton), findsNothing);
+      // The system Back has nothing to pop here: no routing error.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey(WidgetKeys.screenStats)), findsOne);
     });

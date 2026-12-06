@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../core/utils/stt_debug_log.dart';
 import 'elevenlabs_service.dart';
 import 'flutter_tts_service.dart';
@@ -122,6 +123,7 @@ enum _PlaybackBackend { file, device }
 /// The voice settings a player was built with (Réglages → Voix). An extension,
 /// so test doubles of the player need not implement it.
 extension AudioPlayerVoiceSettings on AudioPlayerService {
+  @visibleForTesting
   ({double speechRate, double pitch}) get voiceSettings =>
       (speechRate: _speechRate, pitch: _pitch);
 }
