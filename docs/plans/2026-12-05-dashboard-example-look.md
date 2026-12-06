@@ -44,3 +44,13 @@ personnalisation). Les noms des fonctionnalités et des comportements viennent
 du catalogue `docs/tests/behaviours.md` et restent en français, marqués
 `lang="fr"`. Un test vérifie qu'aucun mot français ne reste ailleurs. Les lots
 suivants écrivent leur texte en anglais. **Livré.**
+
+**Lot « Barre empilée »**, après le lot « Anglais » — demandé et validé par
+Thomas le 6 décembre 2026 (choix « Le plus bas de la pyramide ») : le tableau
+« Coverage by feature and level » montre une seule barre par ligne, ses
+segments empilés dans l'ordre de la pyramide (Unit en jaune, Integration en
+vert, etc., avec une légende), puis « n / N ». Un comportement compte une
+seule fois, au niveau le plus bas qui le teste : un test plus haut ne fait que
+revalider ce qu'on ne peut pas valider plus bas, et une revalidation ne compte
+pas dans les mesures (règle de Thomas). Marquer ces revalidations dans le
+catalogue est un autre sujet, à planifier à part. **Livré.**
