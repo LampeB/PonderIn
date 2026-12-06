@@ -145,6 +145,9 @@ try {
     @{ Name = 'stale rétrogradé note raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : vieux) | |"; Ceiling = 2; Pass = $false },
     @{ Name = 'fresh rétrogradé raises the ceiling by one'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : la preuve ne prouve rien) | |"; Ceiling = 2; Pass = $true },
     @{ Name = 'non-rétrogradé with a hyphen is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non-rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row moved to not-yet-delivered with only rétrogradé'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (rétrogradé : test) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row moved to not-yet-delivered with reclassé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'negated ajouté raises the ceiling'; Expect = 'the ceiling rose'; Rows = $accepted + "| B-05 | x | E | $untested (pas ajouté : test) | |"; Ceiling = 2; Pass = $false },
     @{ Name = 'uncovered base row moved to not-yet-delivered with reclassé'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true }
   )
   foreach ($case in $baseCases) {

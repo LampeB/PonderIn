@@ -110,7 +110,8 @@ Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
    Le simulateur saute la vraie écoute (passage du haut-parleur au micro,
    course des moteurs) : les tests de widget de `quiz_screen` les prouvent
    carte à carte, mais aucun ne va jusqu'au bilan. HF-01 reste donc 🟡 ; le
-   lot E le prouvera sur appareil.
+   lot E le prouvera sur appareil. Depuis le 6 décembre, HF-01 est ✅ (test
+   de widget jusqu'au bilan avec la vraie écoute, plan du 6 décembre).
 3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
    WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a tranché le
    4 décembre : un mot modifié compte comme un mot supprimé puis un nouveau

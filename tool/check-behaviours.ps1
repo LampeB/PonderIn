@@ -6,9 +6,11 @@ param(
   # end of lot B of docs/plans/2026-12-02-tests-by-behaviour.md.
   [int]$MaxHighUntested = 0,
   # On a pull request, the base commit: the ceiling may not rise above the
-  # base's, and a High-risk untested behaviour of the base may not leave the
-  # count except by gaining a proof (its status note must say "reclassé" and
-  # why, so the change is visible in review).
+  # base's, a High-risk untested behaviour of the base may not leave the
+  # count except by gaining a proof or a new "reclassé : <raison>", a row
+  # covered at base stays covered except with a new "rétrogradé : <raison>",
+  # and a row counted at base leaves the count only through ⏳ with a new
+  # "reclassé : <raison>" (row by row; see docs/tests/behaviours.md).
   [string]$BaseRef = '',
   # Catalogue path inside the base commit.
   [string]$BaseCatalogue = 'docs/tests/behaviours.md'
@@ -51,7 +53,7 @@ function Get-NoteReason([string]$cell, [string]$word) {
 # True when $nowCell gives a "<word> :" reason that $baseCell (same row at base) did not.
 function Test-NewNote([string]$nowCell, [string]$baseCell, [string]$word) {
   $reason = Get-NoteReason $nowCell $word
-  return [bool]$reason -and $reason -cne (Get-NoteReason $baseCell $word)
+  return [bool]$reason -and $reason -ine (Get-NoteReason $baseCell $word)
 }
 $forbidsProof = @($untested, $pending)
 
@@ -271,7 +273,7 @@ if ($BaseRef) {
       $base = $baseById[$_]
       -not ($base -and $base.Risk -eq 'E' -and $base.Status.StartsWith($untested)) -and
       $rows[$_].Risk -eq 'E' -and $rows[$_].Status -eq $untested -and (
-        (-not $base -and $rows[$_].Note -match 'ajouté') -or
+        (-not $base -and [bool](Get-NoteReason $rows[$_].Note 'ajouté')) -or
         ($base -and (Test-NewNote $rows[$_].Note $base.Status 'rétrogradé')))
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
@@ -292,7 +294,9 @@ if ($BaseRef) {
     if ($was.StartsWith($verified) -or $was.StartsWith($defect)) {
       if (-not $now) {
         $errors.Add("${id}: covered at base, removed from the catalogue (or no longer a valid row)")
-      } elseif (($now.Status -notin @($verified, $defect)) -and -not (Test-NewNote $now.Note $was 'rétrogradé')) {
+      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassé')) {
+        $errors.Add("${id}: covered at base, now $pending; leaving the count needs a new `"reclassé : <raison>`" in its status note")
+      } elseif (($now.Status -notin @($verified, $defect, $pending)) -and -not (Test-NewNote $now.Note $was 'rétrogradé')) {
         $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"rétrogradé : <raison>`" in its status note (this row's reason at base does not count)")
       }
     } elseif ($baseById[$id].Risk -eq 'E' -and $was.StartsWith($untested)) {

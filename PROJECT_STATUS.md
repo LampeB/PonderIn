@@ -278,8 +278,8 @@ la 4e liste créée ouvre l'offre d'abonnement
 (défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
 vocal Course, celui par défaut, demande le modèle Whisper de 142 Mo dès que
 l'écoute démarre, sans accord (défaut enregistré, VOICE-13 et VOICE-14, V1-23). Une session mains libres va
-jusqu'au bilan sans toucher l'écran avec la reconnaissance simulée (la vraie
-écoute jusqu'au bilan reste à prouver, lot E), et chaque mode
+jusqu'au bilan sans toucher l'écran, prouvée avec la vraie écoute et le moteur
+Système (HF-01, 6 décembre ; le réglage Course garde le défaut V1-23), et chaque mode
 choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
 (même fichier de base, mêmes préférences) garde listes, mots, sessions, dates
 de révision, listes de départ modifiées ou supprimées et langue ; après une

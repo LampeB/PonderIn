@@ -63,7 +63,8 @@ une ligne couverte (✅ ou 🐞) dans la base reste dans le catalogue et reste
 couverte, sauf si sa note donne un nouveau « rétrogradé : <raison> » (la raison
 déjà écrite dans la base pour cette ligne ne compte pas ; un gain ailleurs
 n'excuse pas une perte ; retirer une ligne couverte demande donc une décision
-de Thomas et une modification du contrôle). Une ligne comptée mais non couverte
+de Thomas et une modification du contrôle ; passer en ⏳ demande un nouveau
+« reclassé : <raison> »). Une ligne comptée mais non couverte
 (🟡, ❌, 📵) ne peut pas disparaître ; elle ne sort du compte qu'en passant en ⏳
 avec un nouveau « reclassé : <raison> » : le taux ne monte pas en raccourcissant
 la liste. Le plafond ne peut pas monter, il doit égaler le nombre réel de E ❌,
