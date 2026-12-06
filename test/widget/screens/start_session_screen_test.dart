@@ -693,6 +693,19 @@ void main() {
     },
   );
 
+  testWidgets('each quiz type starts the session in that mode', (tester) async {
+    for (final mode in QuizMode.values) {
+      await pump(tester);
+      await pickList(tester, 'Animaux');
+      await tapKey(tester, WidgetKeys.startQuizType(mode.name));
+      await tapKey(tester, WidgetKeys.startDirection('frToKo'));
+      await tapKey(tester, WidgetKeys.startCount(20));
+      await tapKey(tester, WidgetKeys.startSessionStart);
+      expect(capturedArgs?.mode, mode, reason: mode.name);
+      expect(capturedArgs?.listId, 'l1', reason: mode.name);
+    }
+  });
+
   testWidgets(
     'smart list: picking "À réviser maintenant" (after a language) starts an '
     'all-due session scoped to that pair (no listId)',

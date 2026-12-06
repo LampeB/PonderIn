@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
@@ -749,6 +750,115 @@ void main() {
       final after = await apply(review, FsrsRating.again);
       expect(after.state, CardState.relearning);
       expect(after.lapses, 1);
+    });
+  });
+
+  group('spacing over time', () {
+    setUp(() async => await setup());
+
+    Future<VariantProgress> stored() async =>
+        ((await progressRepo.getProgress(
+                  variantId: frVariantId,
+                  direction: QuizDirection.frToKo,
+                ))
+                as Success<VariantProgress>)
+            .value;
+
+    Future<VariantProgress> grade(FsrsRating rating) async {
+      final result = await SubmitAnswerUseCase(
+        progressRepo,
+      ).call(progress: await stored(), rating: rating);
+      expect(result.isSuccess, isTrue);
+      return stored();
+    }
+
+    /// Moves the stored review dates back by [elapsed], as if that much time
+    /// had passed for the schedule.
+    Future<void> passTime(Duration elapsed) async {
+      for (final row in await db.select(db.variantProgressTable).get()) {
+        await db
+            .update(db.variantProgressTable)
+            .replace(
+              row.copyWith(
+                lastReview: Value(row.lastReview?.subtract(elapsed)),
+                nextReview: Value(row.nextReview?.subtract(elapsed)),
+              ),
+            );
+      }
+    }
+
+    Future<bool> dueNow() async =>
+        ((await progressRepo.getAllDueCards(
+                  userId: _kUserId,
+                  direction: QuizDirection.frToKo,
+                ))
+                as Success<List<VariantProgress>>)
+            .value
+            .any((card) => card.variantId == frVariantId);
+
+    Duration interval(VariantProgress p) =>
+        p.nextReview!.difference(p.lastReview!);
+
+    /// Grades Good on the review date, [times] times, and returns each
+    /// interval the grade scheduled.
+    Future<List<Duration>> goodOnEachDate(int times) async {
+      final intervals = <Duration>[];
+      for (var i = 0; i < times; i++) {
+        final after = await grade(FsrsRating.good);
+        intervals.add(interval(after));
+        await passTime(interval(after));
+        expect(await dueNow(), isTrue, reason: 'review ${i + 1}');
+      }
+      return intervals;
+    }
+
+    test('a card is due from the start of its review day, not from its exact '
+        'time', () async {
+      final now = DateTime.now();
+      final startOfTomorrow = DateTime(now.year, now.month, now.day + 1);
+      final card = await stored();
+      await progressRepo.updateProgress(
+        card.copyWith(
+          state: CardState.review,
+          reps: 1,
+          nextReview: startOfTomorrow.subtract(const Duration(seconds: 1)),
+        ),
+      );
+      expect(await dueNow(), isTrue);
+      await progressRepo.updateProgress(
+        (await stored()).copyWith(nextReview: startOfTomorrow),
+      );
+      expect(await dueNow(), isFalse);
+    });
+
+    test('an Again grade comes back due a short time later', () async {
+      await goodOnEachDate(2);
+      final after = await grade(FsrsRating.again);
+      expect(interval(after), lessThanOrEqualTo(const Duration(days: 1)));
+      await passTime(interval(after));
+      expect(await dueNow(), isTrue);
+    });
+
+    test('Good grades given on each date make the intervals grow', () async {
+      final intervals = await goodOnEachDate(5);
+      for (var i = 2; i < intervals.length; i++) {
+        expect(
+          intervals[i],
+          greaterThan(intervals[i - 1]),
+          reason: '$intervals',
+        );
+      }
+      expect(intervals.last, greaterThan(intervals.first));
+    });
+
+    test('an Again grade after several Good ones restarts with a short '
+        'interval and records the lapse', () async {
+      final intervals = await goodOnEachDate(4);
+      final after = await grade(FsrsRating.again);
+      expect(after.state, CardState.relearning);
+      expect(after.lapses, 1);
+      expect(interval(after), lessThan(intervals.last));
+      expect(interval(after), lessThanOrEqualTo(const Duration(days: 1)));
     });
   });
 

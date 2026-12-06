@@ -231,14 +231,14 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| SET-01 | Choisir une liste → démarrer → les cartes viennent de cette liste | E | 🟡 (arguments de navigation ; l’exclusion d’une autre liste n’est pas vérifiée) | `widget/screens/start_session_screen#full journey`<br>`integration/smart_lists#the use case routes each QuizSource to the right query` |
-| SET-02 | « À réviser maintenant » → démarrer → seulement les cartes dues, toutes listes | E | 🟡 (chargement par le quiz avec deux listes et une carte future non vérifié) | `widget/screens/start_session_screen#smart list: picking`<br>`integration/smart_lists#the use case routes each QuizSource to the right query`<br>`integration/smart_lists#getAllDueCards: due cards from BOTH lists` |
+| SET-01 | Choisir une liste → démarrer → les cartes viennent de cette liste | E | ✅ | `integration/quiz_load_cards#a list session only loads cards from the chosen list`<br>`widget/screens/start_session_screen#full journey` |
+| SET-02 | « À réviser maintenant » → démarrer → seulement les cartes dues, toutes listes | E | ✅ | `widget/screens/start_session_screen#smart list: picking`<br>`integration/quiz_load_cards#a due-only session loads the due cards of every list` |
 | SET-03 | « En cours d'apprentissage » → démarrer → seulement les mots déjà commencés | M | ✅ | `widget/screens/start_session_screen#starts an in-progress session` |
-| SET-04 | Sens de la liste → démarrer → les cartes montrent la langue source | E | 🟡 (requête du dépôt sans contrôle de non-vacuité ; question affichée non vérifiée) | `integration/progress_repository#frToKo only returns fr-source variants` |
-| SET-05 | Sens inverse → démarrer → les cartes montrent la langue cible | E | 🟡 (requête du dépôt sans contrôle de non-vacuité ; question affichée non vérifiée) | `integration/progress_repository#koToFr only returns ko-source variants` |
+| SET-04 | Sens de la liste → démarrer → les cartes montrent la langue source | E | ✅ | `integration/quiz_load_cards#the list direction asks in French and expects Korean`<br>`widget/screens/quiz_screen#flashcard: flip reveals the answer` |
+| SET-05 | Sens inverse → démarrer → les cartes montrent la langue cible | E | ✅ | `integration/quiz_load_cards#the reverse direction asks in Korean and expects French`<br>`widget/screens/quiz_screen#a finished session is recorded with its mode and direction` |
 | SET-06 | Les deux sens → démarrer → les deux directions alternent | M | ✅ | `integration/quiz_load_cards#both directions: cards mix` |
 | SET-07 | N cartes choisies → démarrer → la session a au plus N cartes | M | ✅ | `integration/progress_repository#respects the limit parameter`<br>`widget/screens/start_session_screen#the CTA label shows the selected card count` |
-| SET-08 | Chaque mode → démarrer → la session est dans ce mode | E | 🟡 (mode écrire seulement, arguments de navigation) | `widget/screens/start_session_screen#keyboard selects mode and count` |
+| SET-08 | Chaque mode → démarrer → la session est dans ce mode | E | ✅ | `widget/screens/start_session_screen#each quiz type starts the session in that mode`<br>`widget/screens/quiz_screen#flashcard: Je savais is stored as good`<br>`widget/screens/quiz_screen#typing: a right answer shows Correct and is stored as good`<br>`widget/screens/quiz_screen#Voir la réponse shows the answer and stores a miss`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
 | SET-09 | Source sans carte → démarrer → « Aucune carte n'est disponible », pas de session | M | ✅ | `integration/quiz_load_cards#no due cards exposes a retryable empty state` |
 | SET-10 | Aucune liste → ouvrir → « Crée d'abord une liste » | F | ✅ | `widget/screens/start_session_screen#empty lists: no language to pick` |
 | SET-11 | Listes étudiées et non étudiées → ouvrir → deux groupes | F | ✅ | `widget/screens/start_session_screen#lists split into` |
@@ -250,21 +250,21 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | QUIZ-01 | Une carte → la noter → sa planification FSRS est enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer`<br>`integration/progress_repository#three Good ratings keep the learned interval on SQLite readback` |
 | QUIZ-02 | Une carte notée → double appui → une seule note enregistrée | E | ✅ | `flows/double_tap_flow#a grade tapped twice on a flashcard records one grade only`<br>`flows/double_tap_flow#tapped twice in a typed session`<br>`integration/quiz_session_history#a flashcard graded twice records one review event` |
 | QUIZ-03 | Carte notée → afficher → « Prochaine révision … » correspond à la date enregistrée | M | ✅ | `widget/screens/quiz_screen#vocabulary verdict shows the interval returned by the saved rating` |
-| QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | 🟡 (compteurs de l’état seulement ; le retour à l’écran n’est pas vérifié) | `unit/quiz/quiz_state#distinguish planned cards from requeued` |
-| QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ❌ |  |
+| QUIZ-04 | Une carte ratée → fin des cartes → elle revient en rattrapage | E | ✅ (carte passée sans réponse, par le silence ou « Passer » ; une réponse fausse est notée et ne revient pas dans la session) | `widget/screens/quiz_screen#a card passed without an answer comes back after the last` |
+| QUIZ-05 | Rattrapage → afficher → « Rattrapage n/m » juste | F | ✅ | `widget/screens/quiz_screen#hands-free deferred cards show their actual retry position`<br>`widget/screens/quiz_screen#a card passed without an answer comes back after the last` |
 | QUIZ-06 | Les deux sens → session → pas deux fois la même carte dans le même sens | M | ✅ | `unit/quiz/session_assembly#adjacent same-concept pair` |
 | QUIZ-07 | Session en cours → Quitter → les cartes déjà notées restent notées | E | ✅ | `flows/killed_app_flow#in the middle of a session keeps the cards already graded` |
-| QUIZ-08 | Session en cours → Quitter → pas de session terminée dans l'historique | M | ❌ |  |
-| QUIZ-09 | Fin de session → bilan → pourcentage juste | E | 🟡 (le dénominateur est relu en base, pas comparé aux cartes montrées) | `flows/quiz_history_flow#a session with mistakes shows its score` |
-| QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | 🟡 (le dénominateur est relu en base, pas comparé aux cartes montrées) | `flows/quiz_history_flow#a session with mistakes shows its score` |
+| QUIZ-08 | Session en cours → Quitter → pas de session terminée dans l'historique | M | ✅ | `widget/screens/quiz_screen#Quitter in the middle of a session records no finished` |
+| QUIZ-09 | Fin de session → bilan → pourcentage juste | E | ✅ | `widget/screens/quiz_screen#the summary score counts the cards shown`<br>`flows/quiz_history_flow#a session with mistakes shows its score` |
+| QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | ✅ | `widget/screens/quiz_screen#the summary score counts the cards shown`<br>`flows/quiz_history_flow#a session with mistakes shows its score` |
 | QUIZ-11 | Bilan → Recommencer → nouvelle session sur la même sélection | M | ✅ | `widget/screens/quiz_screen#summary actions can restart` |
 | QUIZ-12 | Bilan → Accueil → retour à l'accueil | M | ✅ | `widget/screens/quiz_screen#done goes home` |
-| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | 🟡 (mode et sens non vérifiés) | `flows/quiz_history_flow#a session with mistakes shows its score` |
+| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | ✅ | `widget/screens/quiz_screen#a finished session is recorded with its mode and direction`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#a session with mistakes shows its score` |
 | QUIZ-14 | Première session du jour → fin → la journée compte pour la série | E | ✅ (série calculée sur l’appareil, hors ligne aussi, [ADR du 4 décembre](../decisions/2026-12-04-offline-streak.md)) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
 | QUIZ-15 | Journée étudiée → fin → le rappel de série du soir est annulé | M | ✅ | `widget/screens/quiz_screen#offline quiz completion keeps the streak warning off` |
 | QUIZ-16 | Chargement des cartes en échec → ouvrir → message traduit et retour possible | M | ✅ | `widget/screens/quiz_screen#a failed card read is localized` |
 | QUIZ-17 | Paysage, clavier ouvert, très grand texte → répondre → boutons accessibles | M | ✅ | `widget/screens/quiz_screen#landscape typing keeps input` |
-| QUIZ-18 | Bouton retour Android en session → appuyer → confirmation ou sortie sans perte | E | 🟡 (la perte de notes n’est pas vérifiée) | `widget/screens/quiz_screen#system back handles PCM cleanup failure` |
+| QUIZ-18 | Bouton retour Android en session → appuyer → confirmation ou sortie sans perte | E | ✅ (le bouton retour quitte la session sans confirmation ; les notes données restent) | `widget/screens/quiz_screen#the Android back button in a session leaves without losing`<br>`widget/screens/quiz_screen#system back handles PCM cleanup failure` |
 
 ## 10. Mode cartes
 
@@ -353,12 +353,12 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | SRS-01 | Carte notée « bon » aujourd'hui → demain avant sa date → elle n'est pas due | E | ✅ | `flows/spaced_review_flow#a card known today is not due before its date`<br>`integration/progress_repository#excludes future-scheduled cards` |
-| SRS-02 | Même carte → le jour de sa date → elle est due | E | 🟡 (testé le lendemain ; la règle de l'[ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md) veut une carte due dès le début de sa journée, alors qu’elle l’est aujourd’hui à l’heure exacte : à corriger) | `integration/progress_repository#includes cards past due` |
-| SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`integration/smart_lists#an open daily counter observes a due time` |
+| SRS-02 | Même carte → le jour de sa date → elle est due | E | ✅ (due dès le début de sa journée, règle de l'[ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md), corrigée sur décision de Thomas du 6 décembre) | `integration/progress_repository#a card is due from the start of its review day`<br>`integration/smart_lists#the daily counter counts a card due later today`<br>`flows/spaced_review_flow#comes back on the home screen and in the review on its date` |
+| SRS-03 | Même carte → le jour de sa date → l'accueil la compte dans « à revoir » | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date`<br>`integration/smart_lists#the daily counter counts a card due later today` |
 | SRS-04 | Même carte → le jour de sa date → la révision du jour (« Choisir le mode ») la propose | E | ✅ | `flows/spaced_review_flow#comes back on the home screen and in the review on its date` |
-| SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | 🟡 (règle pure et requête sur une date posée à la main ; les deux ne se rejoignent pas) | `unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`integration/progress_repository#includes cards past due` |
-| SRS-06 | Intervalles successifs « bon » → plusieurs révisions → les intervalles grandissent | E | 🟡 (règle pure sur une révision ; le test d’intégration garde l’intervalle le même jour) | `integration/progress_repository#three Good ratings keep the learned interval`<br>`unit/fsrs_algorithm#stability increases on successful recall` |
-| SRS-07 | Une rechute après plusieurs « bon » → noter « à revoir » → l'intervalle repart court | E | 🟡 (règle pure ; l’enregistrement après une rechute n’est pas vérifié) | `unit/quiz/fsrs_algorithm#again → relearning, lapse recorded` |
+| SRS-05 | Carte notée « à revoir » → peu après → elle redevient due | E | ✅ | `integration/progress_repository#an Again grade comes back due a short time later` |
+| SRS-06 | Intervalles successifs « bon » → plusieurs révisions → les intervalles grandissent | E | ✅ | `integration/progress_repository#Good grades given on each date make the intervals grow` |
+| SRS-07 | Une rechute après plusieurs « bon » → noter « à revoir » → l'intervalle repart court | E | ✅ | `integration/progress_repository#an Again grade after several Good ones restarts with a short` |
 | SRS-08 | 30 jours d'absence → rouvrir → toutes les cartes en retard sont dues, sans erreur | E | ✅ | `flows/spaced_review_flow#after 30 days away every card is due` |
 | SRS-09 | Plus de cartes dues que la taille de session → réviser → session plafonnée, le reste attend | M | ✅ | `integration/quiz_load_cards#both directions fill a due-only limit` |
 | SRS-10 | Changement d'heure (été / hiver) → le lendemain → les cartes prévues sont dues | M | 🟡 (temps écoulé dans le calcul ; aucun changement d’heure simulé) | `unit/quiz/fsrs_algorithm#recall uses elapsed time` |
@@ -374,9 +374,9 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | STRK-02 | Série de N étudiée hier → étudier aujourd'hui → N+1 | E | ✅ (hors ligne, puis le serveur arrive au même chiffre après la synchro) | `flows/streak_flow#a streak confirmed yesterday grows by one with a session`<br>`unit/social/streak#a local day today extends the chain the server confirmed`<br>`unit/providers/displayed_streak_provider#a screen left open across midnight counts the new day` |
 | STRK-03 | Série de N → étudier deux fois le même jour → toujours N | E | ✅ (à l’écran pour N = 1 et N = 5 ; le jour n’est rejoué qu’une fois au serveur) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
 | STRK-04 | Série de N, un jour manqué → étudier → 1 | E | ✅ (après un jour manqué la série affichée tombe à 0, puis 1 à la session, hors ligne ; le serveur suit à la synchro) | `flows/streak_flow#after a missed day the streak is lost`<br>`unit/social/streak#after a missed day, studying today restarts at 1` |
-| STRK-05 | Session commencée avant minuit, finie après → fin → la bonne journée compte | M | 🟡 (jour capturé pour les rappels ; la série n’est pas vérifiée) | `integration/reminder_civil_day#restart uses captured day` |
-| STRK-06 | Série de N → accueil, profil, statistiques → N affiché partout | M | ❌ |  |
-| STRK-07 | Meilleure série → afficher au profil → juste | F | ❌ |  |
+| STRK-05 | Session commencée avant minuit, finie après → fin → la bonne journée compte | M | ✅ (le jour où la session se termine compte) | `widget/screens/quiz_screen#a session started before midnight and finished after counts` |
+| STRK-06 | Série de N → accueil, profil, statistiques → N affiché partout | M | ✅ | `widget/screens/profile_stats_screen#home, profile and statistics show the same streak`<br>`unit/providers/displayed_streak_provider#a screen left open across midnight counts the new day` |
+| STRK-07 | Meilleure série → afficher au profil → juste | F | ✅ | `widget/screens/profile_stats_screen#the profile best streak is the longest one, never below` |
 
 ## 16. Leçons de grammaire
 

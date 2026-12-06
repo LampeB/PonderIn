@@ -21,32 +21,36 @@ void main() {
     final rows = await _progress(app);
     expect(rows, isNotEmpty);
     final now = DateTime.now();
+    // A new card known once waits a day: every date is on a later day.
     for (final row in rows) {
-      expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
+      expect(
+        row.nextReview!.isBefore(_startOfTomorrow()),
+        isFalse,
+        reason: row.variantId,
+      );
     }
     final first = rows
         .map((row) => row.nextReview!)
         .reduce((a, b) => a.isBefore(b) ? a : b);
-    final wait = first.difference(now);
-    // A new card known once waits a day: the hour before its date is ahead.
-    expect(wait, greaterThan(const Duration(hours: 2)));
-    // Cards answered a few seconds apart fall due a few seconds apart: count
-    // those due by the time the test reaches, an hour after the first date.
-    final cardsOnFirstDay = rows
-        .where(
-          (row) =>
-              !row.nextReview!.isAfter(first.add(const Duration(hours: 1))),
-        )
-        .length;
 
-    // SRS-01: an hour before the first date, nothing is due yet.
-    await _passTime(tester, app, wait - const Duration(hours: 1));
+    // SRS-01: the same day, before the day of its date, nothing is due.
     await _openHome(tester);
     await pumpUntilFound(tester, find.text('Rien à rattraper aujourd’hui'));
 
-    // SRS-02 and SRS-03: once that date has passed, the home screen counts
-    // exactly the cards scheduled for it.
-    await _passTime(tester, app, const Duration(hours: 2));
+    // SRS-02 and SRS-03: once the day of that date has come, the home screen
+    // counts exactly the cards scheduled for that day, before the first one's
+    // exact time (an hour ahead, or less late in the evening). Cards answered
+    // a few seconds apart fall due a few seconds apart; the count is read
+    // from the moved dates.
+    final lastMinute = _startOfTomorrow().subtract(const Duration(minutes: 1));
+    var later = now.add(const Duration(hours: 1));
+    if (later.isAfter(lastMinute)) {
+      later = lastMinute.isAfter(now) ? lastMinute : now;
+    }
+    final ahead = first.difference(later);
+    await _passTime(tester, app, ahead);
+    final cardsOnFirstDay = (await _dueKeys(app)).length;
+    expect(cardsOnFirstDay, greaterThan(0));
     await _openHome(tester);
     await pumpUntilFound(tester, find.text('$cardsOnFirstDay cartes à revoir'));
 
@@ -254,11 +258,18 @@ Future<List<VariantProgressTableData>> _progress(FlowApp app) =>
 String _key(VariantProgressTableData row) =>
     '${row.variantId} ${row.direction}';
 
+/// The start of tomorrow: a card is due from the start of its day.
+DateTime _startOfTomorrow() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day + 1);
+}
+
 /// The progress rows due now, by variant and direction.
 Future<Set<String>> _dueKeys(FlowApp app) async {
-  final now = DateTime.now();
+  final dueBefore = _startOfTomorrow();
   return {
     for (final row in await _progress(app))
-      if (row.nextReview != null && !row.nextReview!.isAfter(now)) _key(row),
+      if (row.nextReview != null && row.nextReview!.isBefore(dueBefore))
+        _key(row),
   };
 }

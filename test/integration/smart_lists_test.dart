@@ -418,26 +418,34 @@ void main() {
   );
 
   test(
-    'an open daily counter observes a due time without a database write',
+    'the daily counter counts a card due later today but not one due tomorrow',
     () async {
       final list = (await vocabRepo.createList(name: 'Due soon')).valueOrNull!;
-      final variant = await seedWord(list, 'chat', '고양이');
+      final today = await seedWord(list, 'chat', '고양이');
+      final tomorrow = await seedWord(list, 'chien', '개');
+      final now = DateTime.now();
+      final startOfTomorrow = DateTime(now.year, now.month, now.day + 1);
       await seedProgress(
-        variant,
+        today,
         state: 'review',
-        nextReview: DateTime.now().add(const Duration(seconds: 2)),
+        nextReview: startOfTomorrow.subtract(const Duration(seconds: 1)),
       );
-      final counts = db.progressDao
-          .watchDueCountForPair(
-            _kUserId,
-            'fr',
-            'ko',
-            refreshEvery: const Duration(milliseconds: 40),
-          )
-          .asBroadcastStream(onCancel: (subscription) => subscription.cancel());
-      final due = counts.firstWhere((count) => count == 1);
-      expect(await counts.first, 0);
-      expect(await due.timeout(const Duration(seconds: 5)), 1);
+      await seedProgress(
+        tomorrow,
+        state: 'review',
+        nextReview: startOfTomorrow,
+      );
+      expect(
+        await db.progressDao.watchDueCountForPair(_kUserId, 'fr', 'ko').first,
+        1,
+      );
+      expect(
+        (await progressRepo.getAllDueCards(
+          userId: _kUserId,
+          direction: QuizDirection.frToKo,
+        )).valueOrNull!.map((card) => card.variantId),
+        [today],
+      );
     },
   );
 

@@ -77,6 +77,13 @@ forme) et s'inversera avec la correction. Le même jour, Thomas a laissé
 choisir le lot : la correction de WORD-08 va au lot V1-08, celle de
 WORD-04 (normalisation à l'enregistrement) est une suite de V1-09.
 
+## Suivi du 6 décembre 2026
+
+Thomas a choisi de corriger SRS-02 dans la PR 3 du
+[plan des 90 %](../plans/2026-12-06-behaviour-coverage-90.md) : les cartes
+dues, leurs compteurs et les statistiques de liste comptent toute carte
+prévue avant le début du lendemain (`lib/core/utils/due_day.dart`).
+
 ## Références
 
 - [Catalogue des comportements](../tests/behaviours.md) : WORD-04, WORD-08,
