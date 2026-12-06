@@ -37,8 +37,15 @@ $device = [char]::ConvertFromUtf32(0x1F4F5)
 $pending = [char]::ConvertFromUtf32(0x23F3)
 $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
-# "rétrogradé :" note, any space (ordinary or non-breaking) before the colon.
-$downgradeNote = 'rétrogradé\s*:'
+# "rétrogradé : <raison>" note: a whole word, any space (ordinary or
+# non-breaking) before the colon, and a non-empty reason after it.
+$downgradeNote = '(?<!\w)(?<!non\s)rétrogradé\s*:\s*[^)\s]'
+$reclassNote = '(?<!\w)(?<!non\s)reclassé\s*:\s*[^)\s]'
+# The reason of a "rétrogradé :" note, or $null.
+function Get-DowngradeReason([string]$cell) {
+  if ($cell -match '(?<!\w)(?<!non\s)rétrogradé\s*:\s*([^)\s][^)]*)') { return $Matches[1].TrimEnd() }
+  return $null
+}
 $forbidsProof = @($untested, $pending)
 
 # Titles of the active test(), testWidgets() and group() calls of a Dart file.
@@ -264,28 +271,43 @@ if ($BaseRef) {
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
   }
-  # Coverage may not go down. Row by row: a behaviour covered at base (verified
-  # or known defect) stays in the catalogue and stays covered, unless its note
-  # says "rétrogradé :" (its proof turned out to prove nothing). A gain
-  # elsewhere does not excuse a silent loss.
-  $baseStatusById = @{}
+  # Coverage may not go down, nor rise by shrinking the list. Row by row,
+  # against the base catalogue parsed once (risk and status cell by ID):
+  # - a behaviour covered at base (verified or known defect) stays in the
+  #   catalogue and stays covered, unless its note gives a NEW
+  #   "rétrogradé : <raison>" (its proof turned out to prove nothing); a
+  #   reason already written at base is stale and excuses nothing;
+  # - a behaviour counted but not covered at base stays in the catalogue and
+  #   does not become not-yet-delivered, unless its note says
+  #   "reclassé : <raison>".
+  # A gain elsewhere does not excuse a silent loss.
+  $baseById = @{}
   foreach ($line in $baseLines) {
     $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
     if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) {
-      $baseStatusById[$Matches[1]] = $cells[3]
+      $baseById[$Matches[1]] = @{ Risk = $cells[2]; Status = $cells[3] }
     }
   }
-  foreach ($id in $baseStatusById.Keys) {
-    $was = $baseStatusById[$id]
-    if (-not ($was.StartsWith($verified) -or $was.StartsWith($defect))) { continue }
+  foreach ($id in $baseById.Keys) {
+    $was = $baseById[$id].Status
     $now = $rows[$id]
-    if (-not $now) {
-      $errors.Add("${id}: covered at base, removed from the catalogue")
-    } elseif ($now.Status -notin $verified, $defect -and
-        ($now.Note -notmatch $downgradeNote -or $was -match $downgradeNote)) {
-      # A "rétrogradé :" note already present at base is stale: it does not
-      # excuse a new loss.
-      $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"rétrogradé : <raison>`" in its status note")
+    if ($was.StartsWith($verified) -or $was.StartsWith($defect)) {
+      if (-not $now) {
+        $errors.Add("${id}: covered at base, removed from the catalogue (or no longer a valid row)")
+      } elseif ($now.Status -notin @($verified, $defect)) {
+        $reason = Get-DowngradeReason $now.Note
+        if (-not $reason -or $reason -eq (Get-DowngradeReason $was)) {
+          $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"rétrogradé : <raison>`" in its status note (a reason already there at base does not count)")
+        }
+      }
+    } elseif (-not $was.StartsWith($pending)) {
+      # High-risk untested rows at base are checked just below.
+      if ($baseById[$id].Risk -eq 'E' -and $was.StartsWith($untested)) { continue }
+      if (-not $now) {
+        $errors.Add("${id}: counted in the coverage at base, removed from the catalogue (or no longer a valid row); mark it $pending with `"reclassé : <raison>`" instead")
+      } elseif ($now.Status -eq $pending -and $now.Note -notmatch $reclassNote) {
+        $errors.Add("${id}: counted in the coverage at base, now $pending; write `"reclassé : <raison>`" in its status note")
+      }
     }
   }
   foreach ($line in $baseLines) {

@@ -60,9 +60,12 @@ enregistre son défaut avec son ticket) ; les ⏳ sont retirés du calcul, les �
 
 Sur une PR, il compare aussi à la base (et échoue si elle est introuvable) :
 une ligne couverte (✅ ou 🐞) dans la base reste dans le catalogue et reste
-couverte, sauf si sa note dit « rétrogradé : » et pourquoi (un gain ailleurs
-n'excuse pas une perte ; retirer une ligne couverte demande donc une décision
-de Thomas et une modification du contrôle), le plafond ne peut pas monter, il doit
+couverte, sauf si sa note donne un nouveau « rétrogradé : <raison> » (une raison
+déjà écrite dans la base ne compte pas ; un gain ailleurs n'excuse pas une
+perte ; retirer une ligne couverte demande donc une décision de Thomas et une
+modification du contrôle). Une ligne comptée mais non couverte (🟡, ❌, 📵) ne
+peut ni disparaître ni passer en ⏳ sans « reclassé : <raison> » : le taux ne
+monte pas en raccourcissant la liste. Le plafond ne peut pas monter, il doit
 égaler le nombre réel de E ❌, et un
 comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 ou ⏳
 sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
@@ -301,7 +304,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
 | VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
 | VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#system voice distinguishes terminal` |
-| VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 (nouvel essai possible après une erreur de la demande d’autorisation ; défaut probable constaté à la lecture du code le 6 décembre : un refus explicite du micro affiche « Pas reconnu » en voix et « Je ne t’ai pas bien entendu — répète » en mains libres, sans message sur l’autorisation ni invitation à passer au clavier ; « La reconnaissance vocale n’a pas pu démarrer » ne sort que si la demande d’autorisation échoue ; ticket V1 à créer) | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
+| VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 (nouvel essai possible après une erreur de la demande d’autorisation ; défaut probable constaté à la lecture du code le 6 décembre : un refus explicite du micro affiche « Pas reconnu » en voix et « Je ne t’ai pas bien entendu — répète » en mains libres, sans message sur l’autorisation ni invitation à passer au clavier ; « La reconnaissance vocale n’a pas pu démarrer » ne sort que sur une erreur technique (demande d’autorisation en échec, moteur qui refuse de démarrer) ; ticket V1 à créer) | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
 | VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | 🟡 (bandeau d’état seul ; défaut probable constaté à la lecture du code le 6 décembre : sans moteur, toucher le micro affiche « Pas reconnu », pas « Aucun moteur », ticket V1 à créer) | `widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
 | VOICE-07 | Micro occupé → activer → message et réessai | M | ✅ | `widget/screens/quiz_screen#waits for system release` |
 | VOICE-08 | Écoute en cours → Échap ou sortie → micro fermé, résultat tardif ignoré | M | ✅ | `widget/screens/quiz_screen#closes PCM and drops a delayed result` |
@@ -317,7 +320,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
-| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ✅ (prouvé avec le moteur Système ; la course du réglage Course est prouvée carte à carte, et son téléchargement par VOICE-13) | `widget/screens/quiz_screen#a whole hands-free session runs to its summary without a`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
+| HF-01 | Session mains libres → démarrer sans toucher l'écran → elle va jusqu'au bilan | E | ✅ (prouvé avec le moteur Système ; la course du réglage Course est prouvée carte à carte ; le téléchargement sans accord du réglage Course, celui par défaut, est le défaut V1-23 (VOICE-13)) | `widget/screens/quiz_screen#a whole hands-free session runs to its summary without a`<br>`widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts` |
 | HF-02 | Nouvelle carte → affichage → le mot est lu dans sa langue | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#each word read in its language` |
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
