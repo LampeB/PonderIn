@@ -144,54 +144,6 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  testWidgets('the app language chosen in the settings is kept after a '
-      'relaunch', (tester) async {
-    var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
-    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-    await tester.scrollUntilVisible(
-      find.text("Langue de l'application"),
-      300,
-      scrollable: find
-          .descendant(
-            of: byFlowKey(WidgetKeys.screenSettings),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tapFlow(tester, find.text("Langue de l'application"));
-    await tapFlow(tester, find.text('English'));
-    await tester.tapAt(const Offset(8, 8));
-    await settleFlow(tester);
-    expect(find.text('App language'), findsOneWidget);
-
-    app = await relaunchFlowApp(tester, app);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-    expect(
-      Localizations.localeOf(
-        tester.element(byFlowKey(WidgetKeys.screenHome)),
-      ).languageCode,
-      'en',
-    );
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
-    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-    await tester.scrollUntilVisible(
-      find.text('App language'),
-      300,
-      scrollable: find
-          .descendant(
-            of: byFlowKey(WidgetKeys.screenSettings),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(find.text("Langue de l'application"), findsNothing);
-    await closeFlowApp(tester);
-  });
-
   // Known defect (V1-03, V1-04): the streak is computed on the device from
   // the server profile and the local study days, but the profile is not kept
   // on the device, so a relaunch without network loses the 4 days the server
@@ -266,6 +218,12 @@ void main() {
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     expect(
+      Localizations.localeOf(
+        tester.element(byFlowKey(WidgetKeys.screenHome)),
+      ).languageCode,
+      'en',
+    );
+    expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.dark,
     );
@@ -276,6 +234,7 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
     expect(find.text('Settings'), findsWidgets);
+    expect(find.text("Langue de l'application"), findsNothing);
     final reopened = find
         .descendant(
           of: byFlowKey(WidgetKeys.screenSettings),
