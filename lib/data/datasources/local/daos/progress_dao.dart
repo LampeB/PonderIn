@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import '../../../../core/utils/due_day.dart';
 import '../../../../domain/entities/variant_progress.dart';
 import '../app_database.dart';
 import '../sync_snapshot.dart';
@@ -234,7 +235,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       'JOIN vocabulary_lists l ON l.id=c.list_id '
       'WHERE p.user_id=? AND l.owner_id=? AND w.is_deleted=0 '
       'AND c.is_deleted=0 AND l.is_deleted=0 '
-      "AND (p.next_review IS NULL OR p.next_review <= CAST(strftime('%s','now') AS INTEGER))",
+      'AND (p.next_review IS NULL OR p.next_review < $dueBeforeSql)',
       variables: [Variable<String>(userId), Variable<String>(userId)],
       readsFrom: {
         variantProgressTable,
@@ -383,7 +384,9 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     final poolFilter = switch (pool) {
       SmartQuizPool.due =>
         progress.nextReview.isNull() |
-            progress.nextReview.isSmallerOrEqual(currentDateAndTime),
+            progress.nextReview.isSmallerThan(
+              const CustomExpression<DateTime>(dueBeforeSql),
+            ),
       SmartQuizPool.inProgress => progress.state.equals('newCard').not(),
     };
     final playable = directions.fold<Expression<bool>>(
@@ -425,7 +428,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       final (predicate, orderBy) = switch (pool) {
         _ListQuizPool.due => (
           progress.nextReview.isNull() |
-              progress.nextReview.isSmallerOrEqualValue(now),
+              progress.nextReview.isSmallerThanValue(dueBefore(now)),
           [
             OrderingTerm.asc(progress.nextReview),
             OrderingTerm.asc(progress.reps),
@@ -440,7 +443,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
           ],
         ),
         _ListQuizPool.scheduled => (
-          progress.nextReview.isBiggerThanValue(now),
+          progress.nextReview.isBiggerOrEqualValue(dueBefore(now)),
           [
             OrderingTerm.asc(progress.nextReview),
             OrderingTerm.asc(progress.rowId),
@@ -725,7 +728,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         filter:
             progress.id.isNotNull() &
             (progress.nextReview.isNull() |
-                progress.nextReview.isSmallerOrEqualValue(now)),
+                progress.nextReview.isSmallerThanValue(dueBefore(now))),
       ),
     };
     final query =

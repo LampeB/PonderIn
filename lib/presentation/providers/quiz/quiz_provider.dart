@@ -366,7 +366,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _lastArgs = args;
     _sessionUserId = userId;
     _cardShownAt = null;
-    _sessionStartTime = args == null ? null : DateTime.now();
+    _sessionStartTime = args == null ? null : _studyClock();
     _requeuedOnce.clear();
     return QuizState(isLoading: args != null, errorMessage: errorMessage);
   }
@@ -1039,7 +1039,10 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     final userId = _sessionUserId;
     if (userId == null) return;
 
-    final completedAt = DateTime.now();
+    // The study day is the day the session ends, read from the same clock
+    // as the streak's current day.
+    final clock = ref.read(notificationClockProvider);
+    final completedAt = clock();
     final studyDate = civilDate(completedAt);
     final startedAt = _sessionStartTime;
     final snapshot = QuizSessionsTableCompanion.insert(
@@ -1084,7 +1087,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       if (previousDay == null || studyDate.isAfter(previousDay)) {
         localStudyDay.state = studyDate;
       }
-      if (studyDate == civilDate(DateTime.now())) {
+      if (studyDate == civilDate(clock())) {
         unawaited(
           reminders.cancelStreakWarning().catchError((Object error) {
             sttLog('[QUIZ] streak warning cancellation failed: $error');
@@ -1191,6 +1194,8 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
   /// Session positions for grammar exercises, variant ids for vocabulary.
   /// Each can return once, so silence cannot loop a session forever.
   final _requeuedOnce = <Object>{};
+
+  DateTime _studyClock() => ref.read(notificationClockProvider)();
 
   /// Skips the current card WITHOUT grading: nothing is persisted (no FSRS
   /// rating, no grammar progress), and the card is requeued at the end of

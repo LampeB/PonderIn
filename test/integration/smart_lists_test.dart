@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
+import 'package:vocab_kr/core/utils/due_day.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/local/daos/progress_dao.dart';
 import 'package:vocab_kr/data/models/variant_progress_dto.dart';
@@ -417,29 +418,80 @@ void main() {
     },
   );
 
+  test('an open daily counter reads again by itself without a database '
+      'notification', () async {
+    final list = (await vocabRepo.createList(name: 'Due soon')).valueOrNull!;
+    final variant = await seedWord(list, 'chat', '고양이');
+    final now = DateTime.now();
+    await seedProgress(
+      variant,
+      state: 'review',
+      nextReview: DateTime(now.year, now.month, now.day + 2),
+    );
+    final counts = db.progressDao
+        .watchDueCountForPair(
+          _kUserId,
+          'fr',
+          'ko',
+          refreshEvery: const Duration(milliseconds: 40),
+        )
+        .asBroadcastStream(onCancel: (subscription) => subscription.cancel());
+    final due = counts.firstWhere((count) => count == 1);
+    expect(await counts.first, 0);
+    // The date moves under the counter with a raw statement, which notifies
+    // no watched query: only the periodic read can see it. The day change at
+    // midnight relies on that read; it is not simulated here.
+    await db.customStatement(
+      'UPDATE variant_progress SET next_review = ? WHERE variant_id = ?',
+      [now.millisecondsSinceEpoch ~/ 1000, variant],
+    );
+    expect(await due.timeout(const Duration(seconds: 5)), 1);
+  });
+
   test(
-    'an open daily counter observes a due time without a database write',
+    'the daily counter counts a card due later today but not one due tomorrow',
     () async {
       final list = (await vocabRepo.createList(name: 'Due soon')).valueOrNull!;
-      final variant = await seedWord(list, 'chat', '고양이');
+      final today = await seedWord(list, 'chat', '고양이');
+      final tomorrow = await seedWord(list, 'chien', '개');
+      final now = DateTime.now();
+      final startOfTomorrow = DateTime(now.year, now.month, now.day + 1);
       await seedProgress(
-        variant,
+        today,
         state: 'review',
-        nextReview: DateTime.now().add(const Duration(seconds: 2)),
+        nextReview: startOfTomorrow.subtract(const Duration(seconds: 1)),
       );
-      final counts = db.progressDao
-          .watchDueCountForPair(
-            _kUserId,
-            'fr',
-            'ko',
-            refreshEvery: const Duration(milliseconds: 40),
-          )
-          .asBroadcastStream(onCancel: (subscription) => subscription.cancel());
-      final due = counts.firstWhere((count) => count == 1);
-      expect(await counts.first, 0);
-      expect(await due.timeout(const Duration(seconds: 5)), 1);
+      await seedProgress(
+        tomorrow,
+        state: 'review',
+        nextReview: startOfTomorrow,
+      );
+      expect(
+        await db.progressDao.watchDueCountForPair(_kUserId, 'fr', 'ko').first,
+        1,
+      );
+      expect(
+        (await progressRepo.getAllDueCards(
+          userId: _kUserId,
+          direction: QuizDirection.frToKo,
+        )).valueOrNull!.map((card) => card.variantId),
+        [today],
+      );
+      expect(await db.progressDao.watchDueCount(_kUserId).first, 1);
     },
   );
+
+  test('SQLite and Dart agree on the start of tomorrow in the local time '
+      'zone', () async {
+    final bound = await db
+        .customSelect('SELECT $dueBeforeSql AS bound')
+        .getSingle();
+    expect(
+      bound.read<int>('bound'),
+      dueBefore(DateTime.now()).millisecondsSinceEpoch ~/ 1000,
+      reason: 'time zone ${DateTime.now().timeZoneName}',
+    );
+  });
 
   test(
     'the pair counter releases its stream when its last listener leaves',

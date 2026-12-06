@@ -45,6 +45,27 @@ void main() {
       expect(m.on(const WrongHeard(1, 'bonjour')), [isA<GradeWrong>()]);
       expect(m.phase, TurnPhase.graded);
     });
+
+    test('an unsure wrong answer asks again, then grades wrong on the last '
+        'attempt', () {
+      final m = machine();
+      toListening(m, 1); // attempt 1
+      var out = m.on(const WrongHeard(1, '고향이', unsure: true));
+      expect(out, [isA<ShowNotHeard>(), isA<WaitThenRetry>()]);
+      expect((out.first as ShowNotHeard).misheard, isTrue);
+      expect(m.phase, TurnPhase.waitingRetry);
+      for (var attempt = 2; attempt <= m.maxListenAttempts; attempt++) {
+        tick(const Duration(seconds: 4));
+        expect(m.on(const WaitElapsed(1)), [isA<OpenMic>()]);
+        m.on(const MicOpened(1));
+        out = m.on(const WrongHeard(1, '고향이', unsure: true));
+        if (attempt < m.maxListenAttempts) {
+          expect(out, [isA<ShowNotHeard>(), isA<WaitThenRetry>()]);
+        }
+      }
+      expect(out, [isA<GradeWrong>()]);
+      expect(m.phase, TurnPhase.graded);
+    });
   });
 
   group('grade exactly once (90→100→110% score, field 2026-07-19)', () {

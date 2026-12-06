@@ -309,6 +309,18 @@ void main() {
       expect(validate('pain', ['riz / repas']).isCorrect, isFalse);
     });
 
+    // The voice tolerance widget test (quiz_screen_test) relies on these.
+    test('Korean near-misses sit between the voice tolerance steps', () {
+      double score(String heard) => AnswerValidator.validate(
+        userAnswer: heard,
+        acceptedAnswers: const ['고양이'],
+        langCode: 'ko',
+        isDrivingMode: true,
+      ).score;
+      expect(score('고얀이'), allOf(greaterThan(0.55), lessThan(0.75)));
+      expect(score('고양'), allOf(greaterThan(0.75), lessThan(0.85)));
+    });
+
     test('drivingThreshold is tunable: a 0.78 near-miss flips with it', () {
       // "Restourant" vs "restaurant" ≈ 0.78 — accepted at the default
       // (0.75), rejected once the user picks Strict (0.85).

@@ -31,9 +31,11 @@ void main() {
   Set-Content -Encoding utf8 (Join-Path $root 'unit/platform_only_test.dart')
 
 $verified = [char]::ConvertFromUtf32(0x2705)
+$defect = [char]::ConvertFromUtf32(0x1F41E)
 $untested = [char]::ConvertFromUtf32(0x274C)
 $device = [char]::ConvertFromUtf32(0x1F4F5)
 $partial = [char]::ConvertFromUtf32(0x1F7E1)
+$pending = [char]::ConvertFromUtf32(0x23F3)
 $header = "| ID | B | R | S | P |`n|---|---|---|---|---|"
 
 function Invoke-Gate([string[]]$rows) {
@@ -95,10 +97,22 @@ try {
   git init -q 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
-  function Invoke-BaseGate([string[]]$rows, [int]$ceiling) {
-    (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
-    $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
-    return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+  function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow) {
+    # A case with its own base row (it stands in for A-01) commits that base on
+    # top, runs, then goes back to the honest base.
+    $honestBase = git rev-parse HEAD
+    if ($baseRow) {
+      (@($header) + @($accepted[1..4]) + $baseRow) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+      git -c user.name=gate -c user.email=gate@example.invalid commit -q -am 'other base' 2>&1 | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "could not commit the other base for this case" }
+    }
+    try {
+      (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+      $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+      return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
+    } finally {
+      if ($baseRow) { git reset -q --hard $honestBase 2>&1 | Out-Null }
+    }
   }
   $honest = $accepted[0..3]
   $baseCases = @(
@@ -111,12 +125,38 @@ try {
     @{ Name = 'new E untested raises the ceiling silently'; Rows = $accepted + "| B-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
     @{ Name = 'new E untested noted ajouté'; Rows = $accepted + "| B-01 | x | E | $untested (ajouté : test) | |"; Ceiling = 2; Pass = $true },
     @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
-    @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true }
+    @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'coverage drops: verified row now partial'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'coverage drops with rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'coverage drops: verified row removed'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by rétrogradé on a row untested at base'; Expect = 'covered at base, removed'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by rétrogradé on a new row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (rétrogradé : neuf) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by a gain elsewhere'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row removed, replaced by a new covered row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-04 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'verified row now a known defect stays covered'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $defect (ticket V1-99) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'rétrogradé with a non-breaking space'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé$([char]0x00A0): test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'stale rétrogradé note from base excuses nothing'; Expect = 'covered at base, now'; Base = "| A-01 | x | M | $verified (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'fresh rétrogradé reason over a stale base note'; Base = "| A-01 | x | M | $verified (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : la preuve passe par un raccourci) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'rétrogradé with an empty reason'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé :) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'non rétrogradé is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'uncovered base row removed shrinks the list'; Expect = 'counted in the coverage at base, removed'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
+    @{ Name = 'uncovered base row moved to not-yet-delivered'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'stale reclassé note from base excuses nothing'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (reclassé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : vieux) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'stale rétrogradé note raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : vieux) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'fresh rétrogradé raises the ceiling by one'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : la preuve ne prouve rien) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'non-rétrogradé with a hyphen is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non-rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row moved to not-yet-delivered with only rétrogradé'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (rétrogradé : test) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row moved to not-yet-delivered with reclassé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'negated ajouté raises the ceiling'; Expect = 'the ceiling rose'; Rows = $accepted + "| B-05 | x | E | $untested (pas ajouté : test) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'uncovered base row moved to not-yet-delivered with reclassé'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true }
   )
   foreach ($case in $baseCases) {
-    $result = Invoke-BaseGate $case.Rows $case.Ceiling
+    $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base
     if ($result.Passed -ne $case.Pass) {
       $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
+    }
+    if ($case.Expect -and $result.Output -notmatch $case.Expect) {
+      $failures += "base comparison, $($case.Name): refused for another reason than '$($case.Expect)'`n$($result.Output)"
     }
   }
 } finally {

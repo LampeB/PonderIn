@@ -3,6 +3,13 @@
 // free, the whole session runs to its summary without touching the screen,
 // with the speech simulator answering every card correctly and the device
 // voice recorded instead of played.
+//
+// It proves what only the whole app shows: the mode chosen on the daily path
+// (HOME-05, HOME-06) and the session in the progress history (HF-22). The
+// rest (reading in each language, grading, chaining to the summary) is a
+// revalidation of
+// widget tests that use the real listening path (quiz_screen_test), not a
+// proof of its own.
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +37,7 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
     expect(_quizMode(tester), QuizMode.handsFree);
 
-    // HF-01 and HF-06: no tap from here; each verdict moves to the next card
+    // Revalidation of HF-01 and HF-06: no tap from here; each verdict moves to the next card
     // until the summary.
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
     final session = (await app.db.select(app.db.quizSessionsTable).get())
@@ -42,7 +49,7 @@ void main() {
       findsOneWidget,
     );
 
-    // HF-02: each card's word was read once, in its own language.
+    // Revalidation of HF-02: each card's word was read once, in its own language.
     final spoken = app.audio.spoken.skip(spokenBefore).toList();
     expect(spoken, hasLength(session.cardCount));
     for (final (word, lang) in spoken) {
@@ -51,7 +58,7 @@ void main() {
     // Both directions were asked, so both languages were read.
     expect(spoken.map((s) => s.$2).toSet(), {'fr', 'ko'});
 
-    // HF-05: every right answer is stored with the "good" rating.
+    // Revalidation of HF-05: every right answer is stored with the "good" rating.
     final events = await (app.db.select(
       app.db.reviewEventsTable,
     )..where((e) => e.mode.equals(QuizMode.handsFree.name))).get();

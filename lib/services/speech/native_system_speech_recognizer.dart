@@ -26,6 +26,9 @@ class _NativeSystemSpeechRecognizer implements SystemSpeechRecognizer {
   }
 
   @override
+  Future<bool> hasPermission() => _permissions.hasPermission;
+
+  @override
   Future<bool> initialize({
     required void Function(String, bool) onError,
     required void Function(String) onStatus,

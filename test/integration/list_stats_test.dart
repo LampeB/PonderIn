@@ -230,6 +230,57 @@ void main() {
     );
   });
 
+  group('a deleted list', () {
+    test('keeps its past sessions in the history', () async {
+      final list = (await vocabRepo.createList(name: 'Animaux')).valueOrNull!;
+      await db.quizSessionDao.insertSession(
+        QuizSessionsTableCompanion.insert(
+          id: 'session',
+          userId: _kUserId,
+          listId: Value(list.id),
+          listName: 'Animaux',
+          mode: 'flashcard',
+          direction: 'frToKo',
+          cardCount: 4,
+          correctCount: 3,
+          durationSeconds: 30,
+          masteredWordCount: 0,
+          completedAt: _now,
+        ),
+        studyDate: DateTime.utc(_now.year, _now.month, _now.day),
+      );
+
+      expect((await vocabRepo.deleteList(list.id)).isSuccess, isTrue);
+
+      final history = await db.quizSessionDao.getSessionsByUser(_kUserId);
+      expect(history.map((row) => (row.listName, row.correctCount)), [
+        ('Animaux', 3),
+      ]);
+    });
+
+    test('no longer counts its cards on the home screen', () async {
+      final list = (await vocabRepo.createList(name: 'A')).valueOrNull!;
+      final kept = (await vocabRepo.createList(name: 'B')).valueOrNull!;
+      await seedProgress(
+        await seedWord(list.id, 'chat', '고양이'),
+        state: 'review',
+        nextReview: _now,
+      );
+      await seedProgress(
+        await seedWord(kept.id, 'chien', '개'),
+        state: 'review',
+        nextReview: _now,
+      );
+      Future<int> homeCount() =>
+          db.progressDao.watchDueCountForPair(_kUserId, 'fr', 'ko').first;
+      expect(await homeCount(), 2);
+
+      await vocabRepo.deleteList(list.id);
+
+      expect(await homeCount(), 1);
+    });
+  });
+
   group('arePrerequisitesKnown (grammar prerequisite gate)', () {
     PrerequisiteProgress p(int known, int total) =>
         PrerequisiteProgress(known: known, total: total);

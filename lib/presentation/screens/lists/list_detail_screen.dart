@@ -551,7 +551,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 wordB: p.target,
                 expectedPair: (list.langA, list.langB),
               );
-              if (result.isFailure) {
+              // A suggestion already in the list counts as added: nothing to do.
+              if (result.isFailure &&
+                  result.exceptionOrNull is! DuplicateException) {
                 return (added: added, error: result.exceptionOrNull);
               }
               added.add(p);
@@ -721,6 +723,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
       ValidationException() ||
       PermissionException() ||
       NotFoundException() => 'list_detail.word_pair_changed',
+      DuplicateException() => 'list_detail.word_duplicate',
       _ => 'common.error',
     };
   });

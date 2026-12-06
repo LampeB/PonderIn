@@ -17,10 +17,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vocab_kr/core/constants/app_constants.dart';
 import 'package:vocab_kr/core/errors/app_exception.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
 import 'package:vocab_kr/core/stt_simulator.dart';
+import 'package:vocab_kr/core/utils/answer_validator.dart';
 import 'package:vocab_kr/core/utils/list_mastery.dart';
 import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
@@ -41,6 +43,8 @@ import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
 import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
 import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
+import 'package:vocab_kr/presentation/providers/quiz/streak_provider.dart';
 import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
 import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
 import 'package:vocab_kr/presentation/providers/settings/audio_settings_provider.dart';
@@ -53,6 +57,7 @@ import 'package:vocab_kr/presentation/screens/quiz/quiz_screen.dart';
 import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
 import 'package:vocab_kr/presentation/screens/import/import_from_link_screen.dart';
 import 'package:vocab_kr/presentation/screens/lists/list_detail_screen.dart';
+import 'package:vocab_kr/presentation/widgets/mic_button.dart';
 import 'package:vocab_kr/presentation/widgets/study/study_feedback_flood.dart';
 import 'package:vocab_kr/presentation/widgets/study/stt_status_strip.dart';
 import 'package:vocab_kr/presentation/widgets/study/word_in_wave.dart';
@@ -95,6 +100,7 @@ class _WidgetAudioGlobal extends GlobalAudioplayersPlatformInterface {
 
 class _NoopAudio implements AudioPlayerService {
   final spoken = <String>[];
+  final spokenLanguages = <String>[];
 
   @override
   Future<void> warmUp(String langCode) async {}
@@ -111,7 +117,11 @@ class _NoopAudio implements AudioPlayerService {
     String? audioPath,
     bool requirePlayback = false,
     bool Function()? keepGoing,
-  }) async => spoken.add(text);
+  }) async {
+    spoken.add(text);
+    spokenLanguages.add(langCode);
+  }
+
   @override
   Future<void> retryDisposal() => stop();
   @override
@@ -398,7 +408,13 @@ class _VoiceHarness {
     const connectivity = MethodChannel(
       'dev.fluttercommunity.plus/connectivity',
     );
-    messenger.setMockMethodCallHandler(_permissionsChannel, (_) async => true);
+    // speech_to_text caches a successful initialize for the whole file;
+    // has_permission is asked on every preparation, so a refused microphone
+    // is seen anyway.
+    messenger.setMockMethodCallHandler(_permissionsChannel, (call) async {
+      if (call.method == 'has_permission') return systemPermission;
+      return true;
+    });
     messenger.setMockMethodCallHandler(_speech, (call) async {
       if (call.method == 'supportsOnDeviceRecognition') {
         final locale = call.arguments['locale'] as String;
@@ -447,6 +463,8 @@ class _VoiceHarness {
   );
   final capture = _FakeCapture();
   final whisper = _FakeWhisper();
+  // The phone's answer to the system recognizer's microphone permission.
+  bool systemPermission = true;
   final scribe = _FakeScribe();
   final _TestDirector director;
   final systemProbes = <String>[];
@@ -798,11 +816,14 @@ void main() {
   });
   tearDown(() => SttSimulator.mode = '');
 
-  VariantProgress due(String variantId) => VariantProgress(
+  VariantProgress due(
+    String variantId, [
+    QuizDirection direction = QuizDirection.frToKo,
+  ]) => VariantProgress(
     id: 'p-$variantId',
     userId: 'u',
     variantId: variantId,
-    direction: QuizDirection.frToKo,
+    direction: direction,
     createdAt: _now,
     updatedAt: _now,
   );
@@ -838,7 +859,16 @@ void main() {
     ConceptDao Function(AppDatabase)? quizConceptDao,
     int initialTicks = 4,
     Map<String, String> seedIds = const {},
+    QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
+    DateTime Function()? clock,
   }) async {
+    assert(
+      direction != QuizDirectionChoice.both,
+      'pump seeds one direction; both is not supported here',
+    );
+    final asked = direction == QuizDirectionChoice.koToFr
+        ? QuizDirection.koToFr
+        : QuizDirection.frToKo;
     navigatedTo = null;
     final dueCards = <VariantProgress>[];
     final declared = DeclaredAnswers();
@@ -863,8 +893,10 @@ void main() {
           await db.conceptDao.stampSeedId(concept.id, seedId);
         }
         final variants = await db.conceptDao.getVariantsByConcept(concept.id);
-        final variant = variants.firstWhere((v) => v.langCode == 'fr');
-        dueCards.add(due(variant.id));
+        final variant = variants.firstWhere(
+          (v) => v.langCode == asked.questionLang,
+        );
+        dueCards.add(due(variant.id, asked));
         if (questionAudioPath != null) {
           await db.conceptDao.applyProvisionedAudio(
             variantId: variant.id,
@@ -907,7 +939,7 @@ void main() {
         source: grammar ? QuizSource.grammar : QuizSource.list,
         ruleId: grammar ? 'particule-theme-eun-neun' : null,
         mode: mode,
-        direction: QuizDirectionChoice.frToKo,
+        direction: direction,
         cardLimit: cardLimit ?? words.length,
       ),
     );
@@ -1027,6 +1059,7 @@ void main() {
         notificationServiceProvider.overrideWithValue(
           reminders ?? _FakeNotifService(),
         ),
+        if (clock != null) notificationClockProvider.overrideWithValue(clock),
       ],
       routes: [
         if (grammar && importRemote == null) ...[
@@ -4772,6 +4805,1067 @@ void main() {
     expect(voice.systemListens, 0);
     expect(voice.director.cues, 0);
     expect(tester.takeException(), isNull);
+  });
+
+  // Catalogue sections 12 and 13: what the learner sees after a spoken
+  // verdict, through the real listening path (phone recognizer channel, turn
+  // machine, GradeCorrect / GradeWrong), and the rating written to the
+  // review log of the in-memory database.
+  final signedIn = StateProvider<AppUser?>(
+    (_) => AppUser(
+      id: 'u',
+      email: 'u@example.com',
+      username: 'u',
+      createdAt: _now,
+    ),
+  );
+  Future<(bool, String, String)> storedRating(WidgetTester tester) async {
+    final events = await tester.runAsync(
+      () => db.reviewEventDao.getByUser('u'),
+    );
+    final event = events!.single;
+    return (event.correct, event.rating, event.mode);
+  }
+
+  group('hands-free verdicts', () {
+    Future<(_VoiceHarness, _NoopAudio)> answer(
+      WidgetTester tester,
+      String heard,
+    ) async {
+      final audio = _NoopAudio();
+      final voice = _VoiceHarness(promptAudio: audio);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+        account: signedIn,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      await tick(tester, times: 8);
+      expect(voice.systemListens, 1);
+      expect(audio.spoken, ['chat']);
+      await voice.systemFinalResult(heard);
+      await voice.systemEvent('status', {'status': 'done'});
+      await tick(tester);
+      return (voice, audio);
+    }
+
+    testWidgets('a right spoken answer shows JUSTE and is not read back', (
+      tester,
+    ) async {
+      final (_, audio) = await answer(tester, '고양이');
+      final screen = find.byKey(const ValueKey(WidgetKeys.feedbackCorrect));
+      expect(screen, findsOneWidget);
+      expect(
+        find.descendant(
+          of: screen,
+          matching: find.text('quiz.feedback_correct'.tr()),
+        ),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved.single.timesCorrect, 1);
+      expect(await storedRating(tester), (true, 'good', 'handsFree'));
+      // The next card is read straight after: the answer never was.
+      for (var i = 0; i < 20 && audio.spoken.length < 2; i++) {
+        await tick(tester);
+      }
+      expect(audio.spoken, ['chat', 'chien']);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('a wrong spoken answer reads the right one aloud and is '
+        'graded a miss', (tester) async {
+      final (_, audio) = await answer(tester, '강아지');
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved.single.timesCorrect, 0);
+      expect(await storedRating(tester), (false, 'again', 'handsFree'));
+      for (var i = 0; i < 8 && audio.spoken.length < 2; i++) {
+        await tick(tester);
+      }
+      expect(audio.spoken, ['chat', '고양이']);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('an unsure wrong answer says it was not understood and '
+        'listens again', (tester) async {
+      // 고향이 scores 0.67 against 고양이: close, but below the tolerance.
+      final (voice, audio) = await answer(tester, '고향이');
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('quiz.hf_misheard'.tr().toUpperCase()),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved, isEmpty);
+      for (var i = 0; i < 40 && voice.systemListens == 1; i++) {
+        await tick(tester);
+      }
+      expect(voice.systemListens, 2);
+      await tick(tester, times: 2);
+      await voice.systemFinalResult('고양이');
+      await voice.systemEvent('status', {'status': 'done'});
+      await tick(tester);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        findsOneWidget,
+      );
+      expect(await storedRating(tester), (true, 'good', 'handsFree'));
+      expect(audio.spoken.first, 'chat');
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  });
+
+  group('voice verdicts', () {
+    for (final (heard, verdict, label) in [
+      ('고양이', WidgetKeys.feedbackCorrect, 'quiz.feedback_correct'),
+      ('강아지', WidgetKeys.feedbackWrong, 'quiz.feedback_wrong'),
+    ]) {
+      testWidgets('saying $heard shows its verdict screen with the answer', (
+        tester,
+      ) async {
+        final voice = _VoiceHarness();
+        SharedPreferences.setMockInitialValues({
+          'settings_stt_engine_mode': 'system',
+        });
+        await pump(
+          tester,
+          mode: QuizMode.voice,
+          words: [('chat', '고양이'), ('chien', '개')],
+          voice: voice,
+          account: signedIn,
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+        await tick(tester, times: 2);
+        expect(voice.systemListens, 1);
+        await voice.systemFinalResult(heard);
+        await voice.systemEvent('status', {'status': 'done'});
+        await tick(tester, times: 2);
+        final screen = find.byKey(ValueKey(verdict));
+        expect(screen, findsOneWidget);
+        expect(
+          find.descendant(of: screen, matching: find.text(label.tr())),
+          findsOneWidget,
+        );
+        // The right answer is shown under the verdict.
+        expect(
+          find.descendant(of: screen, matching: find.text('고양이')),
+          findsOneWidget,
+        );
+        final right = verdict == WidgetKeys.feedbackCorrect;
+        expect(progressRepo.saved.single.timesCorrect, right ? 1 : 0);
+        expect(await storedRating(tester), (
+          right,
+          right ? 'good' : 'again',
+          'voice',
+        ));
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+  });
+
+  group('hands-free session', () {
+    for (final (direction, asked, answers) in [
+      (
+        QuizDirectionChoice.frToKo,
+        'fr',
+        {'chat': '고양이', 'chien': '개', 'eau': '물'},
+      ),
+      (
+        QuizDirectionChoice.koToFr,
+        'ko',
+        {'고양이': 'chat', '개': 'chien', '물': 'eau'},
+      ),
+    ]) {
+      testWidgets('a whole hands-free session runs to its summary without a '
+          'touch, each word read in its language (${direction.name})', (
+        tester,
+      ) async {
+        final audio = _NoopAudio();
+        final voice = _VoiceHarness(promptAudio: audio);
+        SharedPreferences.setMockInitialValues({
+          'settings_stt_engine_mode': 'system',
+        });
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이'), ('chien', '개'), ('eau', '물')],
+          voice: voice,
+          direction: direction,
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (var card = 0; card < answers.length; card++) {
+          for (var i = 0; i < 40 && voice.systemListens == card; i++) {
+            await tick(tester);
+          }
+          expect(voice.systemListens, card + 1);
+          await tick(tester, times: 2);
+          // The card just read is the one being answered.
+          await voice.systemFinalResult(answers[audio.spoken.last]!);
+          await voice.systemEvent('status', {'status': 'done'});
+          await tick(tester);
+        }
+        final summary = find.byKey(const ValueKey(WidgetKeys.summary));
+        for (var i = 0; i < 40 && summary.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(summary, findsOneWidget);
+        // HF-02: every word was read once, in the language it is written in.
+        expect(audio.spoken, unorderedEquals(answers.keys));
+        expect(audio.spokenLanguages, [asked, asked, asked]);
+        expect(progressRepo.saved.map((p) => p.timesCorrect), [1, 1, 1]);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+  });
+
+  group('hands-free silence', () {
+    testWidgets('silence retries with essai n/3, skips ungraded, then pauses', (
+      tester,
+    ) async {
+      final audio = _NoopAudio();
+      final voice = _VoiceHarness(promptAudio: audio);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      // The cue is drawn in capitals.
+      String retry(int attempt) => 'quiz.hf_not_heard_retry'
+          .tr(namedArgs: {'attempt': '$attempt', 'total': '3'})
+          .toUpperCase();
+      // Waits for the next listen to open, then lets it settle (MicOpened on
+      // the turn machine) before the recognizer reports anything: a real
+      // recognizer cannot answer before it has started.
+      Future<void> nextListen(int previous) async {
+        for (var i = 0; i < 40 && voice.systemListens == previous; i++) {
+          await tick(tester);
+        }
+        expect(voice.systemListens, previous + 1);
+        await tick(tester, times: 2);
+      }
+
+      Future<void> silence() async {
+        await voice.systemEvent('error', {'message': 'error_no_match'});
+        await tick(tester);
+      }
+
+      Future<void> silenceThenNextListen() async {
+        final listens = voice.systemListens;
+        await silence();
+        await nextListen(listens);
+      }
+
+      await nextListen(0);
+      // HF-09: each silent attempt says which attempt comes next.
+      await silence();
+      expect(find.text(retry(2)), findsOneWidget);
+      await nextListen(1);
+      await silence();
+      expect(find.text(retry(3)), findsOneWidget);
+      await nextListen(2);
+
+      // HF-10: the last silent attempt moves on without grading the card.
+      await silenceThenNextListen();
+      expect(audio.spoken, ['chat', 'chien']);
+      expect(progressRepo.saved, isEmpty);
+      expect(voice.director.incorrectCues, 0);
+
+      // HF-12: a second silent card in a row pauses the session.
+      await silenceThenNextListen();
+      await silenceThenNextListen();
+      await silence();
+      await tick(tester, times: 3);
+      expect(find.text('quiz.hf_paused_silence'.tr()), findsOneWidget);
+      final listens = voice.systemListens;
+      await tick(tester, times: 20);
+      expect(voice.systemListens, listens);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  });
+
+  group('hands-free controls while listening', () {
+    Future<(_VoiceHarness, _NoopAudio)> listening(WidgetTester tester) async {
+      final audio = _NoopAudio();
+      final voice = _VoiceHarness(promptAudio: audio);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      await tick(tester, times: 8);
+      expect(voice.systemListens, 1);
+      expect(voice.systemStops, 0);
+      return (voice, audio);
+    }
+
+    testWidgets('Pause stops the open microphone and nothing relaunches it', (
+      tester,
+    ) async {
+      final (voice, _) = await listening(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
+      await tick(tester, times: 2);
+      expect(voice.systemStops, 1);
+      expect(find.text('quiz.hf_paused'.tr()), findsOneWidget);
+      expect(find.byKey(const ValueKey(WidgetKeys.hfPause)), findsNothing);
+      // 5 s on the test clock, past the machine's 3.5 s retry pacing.
+      await tick(tester, times: 20);
+      expect(voice.systemListens, 1);
+      expect(voice.director.cues, 1);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('Répéter reads the word again before any failed attempt', (
+      tester,
+    ) async {
+      final (voice, audio) = await listening(tester);
+      expect(audio.spoken, ['chat']);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfRepeat)));
+      for (var i = 0; i < 20 && audio.spoken.length < 2; i++) {
+        await tick(tester);
+      }
+      expect(audio.spoken, ['chat', 'chat']);
+      expect(audio.spokenLanguages, ['fr', 'fr']);
+      // The open microphone was closed once before the word was read again.
+      expect(voice.systemStops, 1);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  });
+
+  group('voice microphone', () {
+    testWidgets('Activer le microphone opens a visible listening state', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness();
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      expect(voice.systemListens, 1);
+      expect(
+        tester.widget<MicButton>(find.byType(MicButton)).isListening,
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SttStatusStrip),
+          matching: find.text(
+            '${'quiz.stt_engine_system'.tr()} · ${'quiz.stt_engine_waiting'.tr()}',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('quiz.stt_listening'.tr(namedArgs: {'lang': 'lang.ko'.tr()})),
+        findsOneWidget,
+      );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    // The speech plugin caches a successful initialization for the whole
+    // test file, so "no recognizer" is reached the way a phone without one
+    // reaches it under Course: no local engine is ready.
+    Future<void> unavailable(
+      WidgetTester tester, {
+      required String engineMode,
+      required String message,
+      required void Function(_VoiceHarness) setUp,
+    }) async {
+      final voice = _VoiceHarness();
+      setUp(voice);
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': engineMode,
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      expect(voice.systemListens, 0);
+      expect(find.text(message.tr()), findsOneWidget);
+      expect(find.text('quiz.stt_not_recognised'.tr()), findsNothing);
+      expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    }
+
+    testWidgets('hands-free with a refused microphone says so and grades '
+        'nothing', (tester) async {
+      final voice = _VoiceHarness()..systemPermission = false;
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      await tick(tester, times: 8);
+      expect(voice.systemListens, 0);
+      expect(find.text('quiz.stt_unavailable'.tr()), findsOneWidget);
+      await tick(tester, times: 20);
+      expect(voice.systemListens, 0);
+      expect(progressRepo.saved, isEmpty);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsNothing,
+      );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('the voice keyboard ignores an empty answer', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: _VoiceHarness(),
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceKeyboard)));
+      await tick(tester, times: 2);
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.voiceInput)),
+        '  ',
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceValidate)));
+      await tick(tester, times: 2);
+      expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets(
+      'a refused microphone under Système says so and offers the keyboard',
+      (tester) => unavailable(
+        tester,
+        engineMode: 'system',
+        message: 'quiz.stt_unavailable',
+        setUp: (v) => v.systemPermission = false,
+      ),
+    );
+    testWidgets(
+      'a refused microphone under Course says so and offers the keyboard',
+      (tester) => unavailable(
+        tester,
+        engineMode: 'race',
+        message: 'quiz.stt_unavailable',
+        setUp: (v) => v.capture.checkPermission = () async => false,
+      ),
+    );
+    testWidgets(
+      'no ready recognizer says so and offers the keyboard',
+      (tester) => unavailable(
+        tester,
+        engineMode: 'race',
+        message: 'quiz.stt_no_engine',
+        setUp: (v) => v.whisper.ready = false,
+      ),
+    );
+  });
+
+  group('voice tolerance setting', () {
+    // 고얀이 for 고양이 scores about 0.67 (inside Souple 0.55, outside
+    // Normale 0.75); 고양 scores 0.80 (inside Normale, outside Stricte 0.85).
+    // answer_validator_test checks these scores ("near-misses sit between").
+    tearDown(
+      () =>
+          AnswerValidator.drivingThreshold = AppConstants.fuzzyThresholdDriving,
+    );
+    for (final (setting, threshold, heard, accepted) in [
+      ('Souple', 0.55, '고얀이', true),
+      ('Souple', 0.55, '고양', true),
+      ('Normale', 0.75, '고얀이', false),
+      ('Normale', 0.75, '고양', true),
+      ('Stricte', 0.85, '고양', false),
+    ]) {
+      testWidgets('a near-miss spoken answer under $setting tolerance '
+          '($heard) is ${accepted ? 'accepted' : 'refused'}', (tester) async {
+        final voice = _VoiceHarness();
+        SharedPreferences.setMockInitialValues({
+          'settings_stt_engine_mode': 'system',
+          'voice_strictness': threshold,
+        });
+        await pump(
+          tester,
+          mode: QuizMode.voice,
+          words: [('chat', '고양이')],
+          voice: voice,
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+        await tick(tester, times: 2);
+        expect(voice.systemListens, 1);
+        await voice.systemFinalResult(heard);
+        await voice.systemEvent('status', {'status': 'done'});
+        await tick(tester, times: 2);
+        expect(
+          find.byKey(
+            ValueKey(
+              accepted ? WidgetKeys.feedbackCorrect : WidgetKeys.feedbackWrong,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(progressRepo.saved.single.timesCorrect, accepted ? 1 : 0);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+  });
+
+  group('voice escapes', () {
+    // Both escapes stop the open microphone first (real listening path).
+    Future<_VoiceHarness> listening(WidgetTester tester) async {
+      final voice = _VoiceHarness();
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+        account: signedIn,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      expect(voice.systemListens, 1);
+      return voice;
+    }
+
+    testWidgets('Voir la réponse shows the answer and stores a miss', (
+      tester,
+    ) async {
+      final voice = await listening(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceReveal)));
+      await tick(tester, times: 2);
+      expect(voice.systemStops, 1);
+      final screen = find.byKey(const ValueKey(WidgetKeys.feedbackWrong));
+      expect(screen, findsOneWidget);
+      expect(
+        find.descendant(of: screen, matching: find.text('고양이')),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved.single.timesCorrect, 0);
+      expect(await storedRating(tester), (false, 'again', 'voice'));
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('Clavier switches the card to a typed answer', (tester) async {
+      final voice = await listening(tester);
+      expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsNothing);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceKeyboard)));
+      await tick(tester, times: 2);
+      expect(voice.systemStops, 1);
+      expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsOneWidget);
+      expect(find.byKey(const ValueKey(WidgetKeys.micButton)), findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.voiceInput)),
+        '고양이',
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceValidate)));
+      await tick(tester, times: 2);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved.single.timesCorrect, 1);
+      expect(voice.systemListens, 1);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  });
+
+  // Catalogue section 11: what the Écrire screen does with a typed answer.
+  // The answer rules themselves are unit-tested in answer_validator_test;
+  // these prove the screen applies them and stores the rating.
+  group('typing verdicts', () {
+    Future<void> typeAnswer(
+      WidgetTester tester,
+      String typed, {
+      required (String, String) word,
+      QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
+      Map<String, String> seedIds = const {},
+    }) async {
+      await pump(
+        tester,
+        mode: QuizMode.typing,
+        words: [word],
+        direction: direction,
+        seedIds: seedIds,
+        account: signedIn,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+        typed,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
+      await tick(tester, times: 4);
+    }
+
+    Future<void> expectVerdict(WidgetTester tester, bool correct) async {
+      expect(
+        find.byKey(
+          ValueKey(
+            correct ? WidgetKeys.feedbackCorrect : WidgetKeys.feedbackWrong,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(await storedRating(tester), (
+        correct,
+        correct ? 'good' : 'again',
+        'typing',
+      ));
+    }
+
+    testWidgets('typing: a right answer shows Correct and is stored as good', (
+      tester,
+    ) async {
+      await typeAnswer(tester, '고양이', word: ('chat', '고양이'));
+      expect(find.text('quiz.typing_correct'.tr()), findsOneWidget);
+      expect(find.text('Correct !'), findsOneWidget);
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: a wrong answer shows the right one and is stored '
+        'as again', (tester) async {
+      await typeAnswer(tester, '강아지', word: ('chat', '고양이'));
+      expect(find.text('À revoir ! Réponse :'), findsOneWidget);
+      expect(find.text('고양이'), findsWidgets);
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: an answer without accents is accepted', (
+      tester,
+    ) async {
+      await typeAnswer(
+        tester,
+        'ete',
+        word: ('été', '여름'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: capitals and extra spaces are accepted', (
+      tester,
+    ) async {
+      await typeAnswer(
+        tester,
+        '  MAISON  ',
+        word: ('maison', '집'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: a one-letter typo is refused', (tester) async {
+      await typeAnswer(
+        tester,
+        'maisno',
+        word: ('maison', '집'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: a negation of the answer is refused', (tester) async {
+      await typeAnswer(
+        tester,
+        'pas beau',
+        word: ('beau', '멋지다'),
+        direction: QuizDirectionChoice.koToFr,
+      );
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: Hangul typed as separate letters is compared as '
+        'syllables', (tester) async {
+      await typeAnswer(tester, '고양이', word: ('chat', '고양이'));
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: an extra Korean particle is refused', (tester) async {
+      await typeAnswer(tester, '고양이가', word: ('chat', '고양이'));
+      await expectVerdict(tester, false);
+    });
+
+    testWidgets('typing: a declared variant is stored as a right answer', (
+      tester,
+    ) async {
+      // Starter word "oui" → 네 declares 예 (V1-09).
+      await typeAnswer(
+        tester,
+        '예',
+        word: ('oui', '네'),
+        seedIds: {'oui': 'oui'},
+      );
+      await expectVerdict(tester, true);
+    });
+
+    testWidgets('typing: an empty answer does nothing', (tester) async {
+      await typeAnswer(tester, '   ', word: ('chat', '고양이'));
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsNothing,
+      );
+      expect(progressRepo.saved, isEmpty);
+      final events = await tester.runAsync(
+        () => db.reviewEventDao.getByUser('u'),
+      );
+      expect(events, isEmpty);
+    });
+  });
+
+  testWidgets('saying the answer with a Korean particle is accepted', (
+    tester,
+  ) async {
+    final voice = _VoiceHarness();
+    SharedPreferences.setMockInitialValues({
+      'settings_stt_engine_mode': 'system',
+    });
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+    await tick(tester, times: 2);
+    await voice.systemFinalResult('고양이가');
+    await voice.systemEvent('status', {'status': 'done'});
+    await tick(tester, times: 2);
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+      findsOneWidget,
+    );
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  // Catalogue section 10: grading a card in Cartes, and the rating stored.
+  group('flashcard grades', () {
+    Future<void> openCards(WidgetTester tester) => pump(
+      tester,
+      mode: QuizMode.flashcard,
+      words: [('chat', '고양이'), ('chien', '개')],
+      account: signedIn,
+    );
+
+    testWidgets('flashcard: a hidden card cannot be graded', (tester) async {
+      await openCards(tester);
+      expect(find.byKey(const ValueKey(WidgetKeys.gradeKnew)), findsNothing);
+      expect(find.byKey(const ValueKey(WidgetKeys.gradeAgain)), findsNothing);
+      await tester.fling(
+        find.byKey(const ValueKey(WidgetKeys.cartesCard)),
+        const Offset(300, 0),
+        1000,
+      );
+      await tick(tester, times: 4);
+      expect(find.text('chat'), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+    });
+
+    testWidgets('flashcard: Je savais is stored as good, not easy', (
+      tester,
+    ) async {
+      await openCards(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
+      await tick(tester, times: 4);
+      expect(await storedRating(tester), (true, 'good', 'flashcard'));
+    });
+
+    testWidgets('flashcard: Écouter reads the visible word in its language', (
+      tester,
+    ) async {
+      final audio = _NoopAudio();
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이')],
+        voice: _VoiceHarness(promptAudio: audio),
+      );
+      // The card reads itself when it shows and when it turns; each tap on
+      // Écouter reads the visible face once more.
+      Future<(String, String)> listen() async {
+        final before = audio.spoken.length;
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesListen)));
+        await tick(tester, times: 2);
+        expect(audio.spoken, hasLength(before + 1));
+        return (audio.spoken.last, audio.spokenLanguages.last);
+      }
+
+      expect(find.text('quiz.play_audio'.tr()), findsOneWidget);
+      expect(await listen(), ('chat', 'fr'));
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      expect(await listen(), ('고양이', 'ko'));
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('flashcard: swiping left is stored as again', (tester) async {
+      await openCards(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.fling(
+        find.byKey(const ValueKey(WidgetKeys.cartesCard)),
+        const Offset(-300, 0),
+        1000,
+      );
+      await tick(tester, times: 4);
+      expect(find.text('chien'), findsOneWidget);
+      expect(await storedRating(tester), (false, 'again', 'flashcard'));
+      expect(progressRepo.saved.single.timesCorrect, 0);
+    });
+  });
+
+  group('session course', () {
+    Future<void> knowCard(WidgetTester tester, {bool known = true}) async {
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.tap(
+        find.byKey(
+          ValueKey(known ? WidgetKeys.gradeKnew : WidgetKeys.gradeAgain),
+        ),
+      );
+      await tick(tester, times: 4);
+    }
+
+    Future<List<QuizSessionsTableData>> sessions(WidgetTester tester) async =>
+        (await tester.runAsync(
+          () => db.quizSessionDao.getSessionsByUser('u'),
+        ))!;
+
+    Future<int> grades(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.reviewEventDao.getByUser('u')))!.length;
+
+    testWidgets('a card passed without an answer comes back after the last '
+        'card', (tester) async {
+      final voice = _VoiceHarness();
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+      );
+      await tick(tester, times: 8);
+      String shown() => tester.widget<WordInWave>(find.byType(WordInWave)).word;
+      expect(shown(), 'chat');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      await tick(tester, times: 8);
+      expect(shown(), 'chien');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      await tick(tester, times: 8);
+      expect(shown(), 'chat');
+      expect(
+        find.text('quiz.review_tail'.tr(namedArgs: {'n': '1', 'm': '2'})),
+        findsOneWidget,
+      );
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('Quitter in the middle of a session records no finished '
+        'session', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개')],
+        account: signedIn,
+      );
+      await knowCard(tester);
+      expect(find.text('chien'), findsOneWidget);
+      await tester.tap(find.byTooltip('v3.quit'.tr()));
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(await grades(tester), 1);
+      expect(await sessions(tester), isEmpty);
+    });
+
+    testWidgets('the summary score counts the cards shown', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개'), ('pomme', '사과')],
+        account: signedIn,
+      );
+      final shown = <String>[];
+      for (final known in [true, false, true]) {
+        shown.add(
+          [
+            'chat',
+            'chien',
+            'pomme',
+          ].singleWhere((word) => find.text(word).evaluate().isNotEmpty),
+        );
+        await knowCard(tester, known: known);
+      }
+      expect(shown, ['chat', 'chien', 'pomme']);
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      expect(find.text('67 %'), findsOneWidget);
+      expect(
+        find.text(
+          'quiz.summary_correct_count'.tr(
+            namedArgs: {'correct': '2', 'total': '3'},
+          ),
+        ),
+        findsOneWidget,
+      );
+      final session = (await sessions(tester)).single;
+      expect((session.correctCount, session.cardCount), (2, 3));
+    });
+
+    testWidgets('a finished session is recorded with its mode and direction', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이')],
+        account: signedIn,
+        direction: QuizDirectionChoice.koToFr,
+      );
+      expect(find.text('고양이'), findsOneWidget);
+      await knowCard(tester);
+      final session = (await sessions(tester)).single;
+      expect(session.mode, QuizMode.flashcard.name);
+      expect(session.direction, QuizDirectionChoice.koToFr.name);
+      expect((session.correctCount, session.cardCount), (1, 1));
+      // The history the statistics screen shows reads the same row back.
+      final providers = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      final history = providers.listen(quizHistoryProvider, (_, _) {});
+      final shown = (await tester.runAsync(
+        () => providers.read(quizHistoryProvider.future),
+      ))!.single;
+      history.close();
+      expect(shown.mode, QuizMode.flashcard);
+      expect(shown.direction, QuizDirectionChoice.koToFr);
+      expect((shown.correctCount, shown.cardCount), (1, 1));
+    });
+
+    testWidgets('the Android back button in a session leaves without losing '
+        'the grades', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        entry: '/lists',
+        words: [('chat', '고양이'), ('chien', '개')],
+        account: signedIn,
+      );
+      await knowCard(tester);
+      expect(find.text('chien'), findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(find.byKey(const ValueKey('open-quiz')), findsOneWidget);
+      expect(await grades(tester), 1);
+      expect(progressRepo.saved, hasLength(1));
+      expect(await sessions(tester), isEmpty);
+    });
+
+    testWidgets('a session started before midnight and finished after counts '
+        'for the day it ends', (tester) async {
+      final day = DateTime(2026, 12, 6);
+      var now = day.add(const Duration(hours: 23, minutes: 58));
+      final learner = StateProvider<AppUser?>(
+        (_) => AppUser(
+          id: 'u',
+          email: 'u@example.com',
+          username: 'u',
+          currentStreak: 3,
+          lastStudyDate: day,
+          createdAt: _now,
+        ),
+      );
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개')],
+        account: learner,
+        clock: () => now,
+      );
+      final providers = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      final streak = providers.listen(displayedStreakProvider, (_, _) {});
+      await knowCard(tester);
+      expect(streak.read(), 3);
+
+      now = day.add(const Duration(days: 1, minutes: 2));
+      providers.invalidate(currentStudyDayProvider);
+      await knowCard(tester);
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      final next = day.add(const Duration(days: 1));
+      expect(
+        await tester.runAsync(() => db.quizSessionDao.hasStudyDay('u', next)),
+        isTrue,
+      );
+      for (var i = 0; i < 10 && streak.read() != 4; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tick(tester);
+      }
+      expect(streak.read(), 4);
+      streak.close();
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 1));
+    });
   });
 }
 
