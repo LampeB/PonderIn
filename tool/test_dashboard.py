@@ -206,8 +206,8 @@ PROVEN_ROWS_NOTE = ('A test counts in the row of each feature (or risk) it prove
                     'proofs of <code>docs/tests/behaviours.md</code>: the rows do not add up. '
                     'No behaviour: tests no proof cites.')
 BY_TEST_NOTE = ('Rows by level or platform: N = every behaviour of the catalogue; n = the behaviours with a test of '
-                'this row (and, by platform, of this column) that ran tonight. In the stacked bar, a behaviour counts '
-                'in a row only through a test at its lowest level.')
+                'this row (and, by platform, of this column) that ran tonight, at the behaviour’s lowest level of the '
+                'pyramid.')
 BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test, cited by their '
                    'proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or failed; a skipped test '
                    'does not count). One bar per row: a behaviour counts once, in the lowest level of the pyramid '
@@ -218,8 +218,9 @@ BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least on
                    'files → feature table exists.')
 PLATFORM_BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this platform, '
                             'cited by their proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or '
-                            'failed; a skipped test does not count). A behaviour counts in every platform that tests '
-                            'it. The proofs only cite tests of <code>test/</code>, which run on the host: the other '
+                            'failed; a skipped test does not count). A behaviour counts in every platform with a test '
+                            'of its lowest level of the pyramid; a test higher up only revalidates and counts nowhere. '
+                            'The proofs only cite tests of <code>test/</code>, which run on the host: the other '
                             'platforms stay at 0.')
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
 # The look of the dashboard Thomas provided, verbatim: its stylesheet (dashboard.css) and its named themes
@@ -996,6 +997,12 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
 
     platforms = {l['platform'] for l in report['levels']}
 
+    # Each behaviour's lowest level of the pyramid among its tests that ran tonight: the only level it counts in,
+    # by behaviour (Thomas's rule: a test higher up revalidates, and a revalidation counts in no measure).
+    pyramid = [k for k, _ in MATRIX_LEVELS]
+    lowest = {b['id']: min(levels, key=pyramid.index) if levels else None
+              for b in rows for levels in [{t['level'] for t in ran[b['id']] if t['level'] in pyramid}]}
+
     # the tests of each (row, column) of a table, counted once for all its measures
     grouped: dict[tuple, dict] = {}
     any_column, total_row = object(), object()
@@ -1046,33 +1053,28 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                f'<table class="matrix stacked"><thead><tr><th>{esc(row_words[r][0])}</th>'
                '<th>Behaviours tested, by lowest level</th><th class="num">All levels</th></tr></thead><tbody>']
 
-        def lowest_of(b: dict) -> str | None:
-            """The lowest level of the pyramid among the behaviour's tests that ran tonight."""
-            levels = {t['level'] for t in ran.get(b['id'], []) if t['level'] in keys}
-            return min(levels, key=keys.index) if levels else None
-
         def line(head: str, row_key, total: bool) -> str:
             members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
-            lowest = dict.fromkeys(keys, 0)
+            counted = dict.fromkeys(keys, 0)
             for b in members:
-                level = lowest_of(b)
+                level = lowest[b['id']]
                 # by level, platform or pair, a row counts the behaviour only through a test at its lowest level:
                 # a test higher up revalidates and counts nowhere (Thomas's rule)
                 if level and (total or r in ('feature', 'risk') or any(
                         t['level'] == level and row_key in row_keys(t, r) for t in ran.get(b['id'], []))):
-                    lowest[level] += 1
+                    counted[level] += 1
             whole = len(members)
             segments = ''.join(
                 f'<span class="seg lv-{k}" data-level="{k}" data-count="{n}" style="width:{100 * n / whole:.1f}%" '
-                f'title="{esc(names[k])}: {n} / {whole}"></span>' for k, n in lowest.items() if n)
-            said = ', '.join(f'{names[k]} {n}' for k, n in lowest.items() if n) or 'none'
+                f'title="{esc(names[k])}: {n} / {whole}"></span>' for k, n in counted.items() if n)
+            said = ', '.join(f'{names[k]} {n}' for k, n in counted.items() if n) or 'none'
             plural = 's' if whole != 1 else ''
-            shown = ' · '.join(f'{names[k]} {n}' for k, n in lowest.items() if n)
+            shown = ' · '.join(f'{names[k]} {n}' for k, n in counted.items() if n)
             mark = ' class="total"' if total else ''
             return (f'<tr{mark}><th scope="row">{head}</th><td class="bar"><span class="stack" role="img" '
                     f'aria-label="{esc(f"{said}, of {whole} behaviour{plural}")}">{segments}</span>'
                     + (f'<span class="muted small stack-counts" aria-hidden="true">{esc(shown)}</span>' if shown else '')
-                    + '</td>' + matrix_cell(sum(lowest.values()), whole, False) + '</tr>')
+                    + '</td>' + matrix_cell(sum(counted.values()), whole, False) + '</tr>')
         for key, label in row_list(r, False):
             out.append(line(label, key, False))
         out.append(line('Total', None, True) + '</tbody></table></div>')
@@ -1100,10 +1102,11 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
             members = [b for b in rows if total or r not in ('feature', 'risk') or b[r] == row_key]
             for col in keys + [None]:
                 if m == 'behaviours':
-                    def fits(t: dict) -> bool:
+                    def fits(t: dict, b: dict) -> bool:
                         in_col = t[c] in keys if col is None else t[c] == col
+                        in_col = in_col and t['level'] == lowest[b['id']]   # a revalidation counts nowhere
                         return in_col and (total or r in ('feature', 'risk') or row_key in row_keys(t, r))
-                    part_ = sum(any(fits(t) for t in ran.get(b['id'], [])) for b in members)
+                    part_ = sum(any(fits(t, b) for t in ran.get(b['id'], [])) for b in members)
                     cells.append(matrix_cell(part_, len(members)))
                 else:
                     chosen = cell_tests(r, c, keys).get((total_row if total else row_key, any_column if col is None else col), [])
@@ -1438,7 +1441,8 @@ tr.total td{font-weight:600}tr.risk td{background:var(--risk)}
 .stacked td.bar{width:100%;min-width:180px;vertical-align:middle}.stacked tbody th{min-width:200px}.stacked td,.stacked th{vertical-align:middle}
 .stack{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--grid)}
 .stack .seg{display:block;height:100%;min-width:4px;box-sizing:border-box;border-right:2px solid var(--surface)}
-.stack .seg:last-child{border-right:0}.stack-counts{display:block;margin-top:2px;text-align:left}.stack-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;font-size:13px}
+.stack .seg:last-child{border-right:0}@media (forced-colors:active){.stack .seg,.swatch{forced-color-adjust:none}.stack{outline:1px solid CanvasText}}
+.stack-counts{display:block;margin-top:2px;text-align:left}.stack-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;font-size:13px}
 .stack-legend .key{display:inline-flex;align-items:center;gap:6px}
 .swatch{display:inline-block;width:10px;height:10px;border-radius:2px}
 .lv-unit{background:var(--lv-unit)}.lv-widget{background:var(--lv-widget)}.lv-data{background:var(--lv-data)}.lv-flow{background:var(--lv-flow)}.lv-e2e{background:var(--lv-e2e)}.lv-golden{background:var(--lv-golden)}

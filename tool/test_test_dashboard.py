@@ -491,6 +491,13 @@ class Page(unittest.TestCase):
         by_pair = bars('pair')
         self.assertEqual(by_pair['Data · host'], ({'data': 1}, '1 / 6'))
         self.assertEqual(by_pair['Flow · Android'], ({}, '0 / 6'))
+        # a column per platform follows the same rule: Android has only the revalidation
+        found = template[template.index('<div data-show-rows="feature" data-show-cols="platform" '
+                                        'data-show-measure="behaviours"'):]
+        found = found[found.index('<tbody>'):found.index('</table>')]
+        cells = dict(re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', found))
+        upgrade = re.findall(r'<span>(\d+) / \d+</span>', cells['Données : mise à jour'])
+        self.assertEqual(upgrade, ['1', '0', '0', '0', '1'])   # Host, Deno, Android, iOS, All platforms
         # the counts by level are written under the bar, not only in its title and label
         self.assertIn('<span class="muted small stack-counts" aria-hidden="true">Integration 1</span>', template)
 

@@ -190,7 +190,9 @@ their title follows them:
   the catalogue's (Intégration = Données, said in the table's note).
   Platforms come in one order (host, Deno, Android, iOS, then any other in
   the report), named alike in rows and columns; by behaviour, a column per
-  platform has its own note (only host tests are cited as proofs);
+  platform has its own note (only host tests are cited as proofs). By
+  behaviour, every view counts a behaviour only through a test at its lowest
+  pyramid level: a test higher up is a revalidation and counts nowhere;
 - **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
   (red at least 3, 5 or 7 nights in a row) or the most frequent errors, 3, 5,
