@@ -268,9 +268,9 @@ Depuis le 2 décembre, la mesure principale est le
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
 121 vérifiés, 6 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
 appareil seulement et 4 pas encore livrés. **Couverture par comportement**
-(✅ ou 🐞, hors ⏳) : 257 / 283 = 90,8 % le 6 décembre, objectif 90 % atteint en six PR
+(✅ ou 🐞, hors ⏳) : 259 / 283 = 91,5 % le 6 décembre, objectif 90 % atteint en six PR
 par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
-PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export ; PR 5 : accueil, progrès et réglages ; PR 6 : grammaire, rappels, données, démarrage, interface) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
+PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export ; PR 5 : accueil, progrès et réglages ; PR 6 : grammaire, rappels, données, démarrage, interface ; puis tickets V1-24 et V1-25) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
 comportement se prouve à l'étage le plus bas ; un test plus haut est une
 « revalidation » qui ne compte pas (règle de Thomas du 6 décembre). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à

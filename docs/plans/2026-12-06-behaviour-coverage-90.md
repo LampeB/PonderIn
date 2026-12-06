@@ -102,3 +102,7 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   défauts (décision de Thomas du 6 décembre). Défauts probables sans ticket, laissés tels quels : OFF-09
   (un démarrage en échec ouvre l'accueil sans « Réessayer ») et UI-10 (Retour
   système sur la racine d'un onglet quitte l'app).
+- **Après la PR 6** : sur décision de Thomas du 6 décembre, OFF-09 et UI-10
+  reçoivent un ticket, V1-24 (message et « Réessayer » au démarrage) et V1-25
+  (Retour système sur la racine des onglets). Un test décrit chaque défaut ;
+  les deux lignes passent en 🐞 : 259 / 283 = 91,5 %.

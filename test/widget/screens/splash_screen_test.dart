@@ -103,6 +103,49 @@ void main() {
     expect(find.text('Home ready'), findsOneWidget);
   });
 
+  // OFF-09, current behaviour (V1-24): a failed preparation opens home at
+  // once, with no message and no « Réessayer ». With V1-24 the splash must
+  // show a message and a retry instead.
+  testWidgets('a failed preparation opens home without a retry (known '
+      'defect)', (tester) async {
+    var seedTried = false;
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(),
+      settle: false,
+      overrides: [
+        authStateProvider.overrideWith(
+          () => _DelayedAuthNotifier(
+            Future.value(
+              AppUser(
+                id: 'user',
+                email: 'user@example.com',
+                username: 'learner',
+                subscriptionType: SubscriptionType.free,
+                createdAt: DateTime(2026),
+              ),
+            ),
+          ),
+        ),
+        seedStarterListsProvider.overrideWith((ref) {
+          seedTried = true;
+          return Future<void>.error(StateError('seed failed'));
+        }),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    // The failure branch ran, and the splash went straight on to home.
+    expect(seedTried, isTrue);
+    expect(find.text('Home ready'), findsOneWidget);
+  });
+
   // OFF-08: a preparation that never ends does not hold the learner on the
   // splash: the local lists open after 20 seconds.
   testWidgets('a preparation that never ends still opens home', (tester) async {
