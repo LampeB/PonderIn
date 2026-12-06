@@ -19,7 +19,7 @@ param(
 # _test.dart suffix and a literal piece of a test, testWidgets or group title)
 # resolves, that each status agrees with its proofs, that High-risk
 # behaviours with no test do not grow, and that the number of covered
-# behaviours never drops below the base's. Prints a table by risk and the
+# behaviours never drops below the base's (row by row). Prints a table by risk and the
 # behaviour coverage, also written to the CI job summary.
 
 $ErrorActionPreference = 'Stop'
@@ -262,10 +262,10 @@ if ($BaseRef) {
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or `"rétrogradé :`"; it may only go down")
   }
-  # Coverage may not go down: a PR never leaves fewer covered behaviours
-  # than its base, except by one per row that was covered at base, is no
-  # longer covered, and whose note says "rétrogradé :" (its proof turned out
-  # to prove nothing).
+  # Coverage may not go down. Row by row: a behaviour covered at base (verified
+  # or known defect) stays in the catalogue and stays covered, unless its note
+  # says "rétrogradé :" (its proof turned out to prove nothing). A gain
+  # elsewhere does not excuse a silent loss.
   $baseStatusById = @{}
   foreach ($line in $baseLines) {
     $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
@@ -273,15 +273,14 @@ if ($BaseRef) {
       $baseStatusById[$Matches[1]] = $cells[3]
     }
   }
-  if ($baseStatusById.Count -gt 0) {
-    $baseCoverage = Get-Coverage @($baseStatusById.Values)
-    $downgraded = @($rows.Keys | Where-Object {
-        $baseStatusById.ContainsKey($_) -and
-        ($baseStatusById[$_].StartsWith($verified) -or $baseStatusById[$_].StartsWith($defect)) -and
-        $rows[$_].Status -notin $verified, $defect -and $rows[$_].Note -match 'rétrogradé'
-      }).Count
-    if ($coverage.Covered + $downgraded -lt $baseCoverage.Covered) {
-      $errors.Add("behaviour coverage went down from $($baseCoverage.Covered) to $($coverage.Covered) covered behaviours")
+  foreach ($id in $baseStatusById.Keys) {
+    $was = $baseStatusById[$id]
+    if (-not ($was.StartsWith($verified) -or $was.StartsWith($defect))) { continue }
+    $now = $rows[$id]
+    if (-not $now) {
+      $errors.Add("${id}: covered at base, removed from the catalogue")
+    } elseif ($now.Status -notin $verified, $defect -and $now.Note -notmatch 'rétrogradé :') {
+      $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write `"rétrogradé : <raison>`" in its status note")
     }
   }
   foreach ($line in $baseLines) {

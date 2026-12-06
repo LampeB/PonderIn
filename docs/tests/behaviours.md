@@ -59,8 +59,10 @@ enregistre son défaut avec son ticket) ; les ⏳ sont retirés du calcul, les �
 ([plan du 6 décembre](../plans/2026-12-06-behaviour-coverage-90.md)).
 
 Sur une PR, il compare aussi à la base (et échoue si elle est introuvable) :
-le nombre de comportements couverts ne peut pas baisser (sauf d'une ligne
-par ligne notée « rétrogradé : »), le plafond ne peut pas monter, il doit
+une ligne couverte (✅ ou 🐞) dans la base reste dans le catalogue et reste
+couverte, sauf si sa note dit « rétrogradé : » et pourquoi (un gain ailleurs
+n'excuse pas une perte ; retirer une ligne couverte demande donc une décision
+de Thomas et une modification du contrôle), le plafond ne peut pas monter, il doit
 égaler le nombre réel de E ❌, et un
 comportement E ❌ de la base ne peut ni disparaître, ni passer en M, F, 📵 ou ⏳
 sans preuve, sauf si sa note dit « reclassé : » et pourquoi (décision de Thomas,
@@ -295,8 +297,8 @@ mesureront sur la logique cœur.
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | VOICE-01 | Micro autorisé → « Activer le microphone » → l'écoute s'ouvre, bandeau du moteur affiché | E | ✅ (reformulé le 6 décembre : « Écoute en cours » n’existe qu’en mains libres ; en voix, l’écoute se voit au micro animé et au bandeau du moteur) | `widget/screens/quiz_screen#Activer le microphone opens a visible listening state`<br>`widget/screens/quiz_screen#voice microphone has a localized name` |
-| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer`<br>`integration/voice_answer_rating#is stored with the` |
-| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer`<br>`integration/voice_answer_rating#is stored with the` |
+| VOICE-02 | Bonne réponse dite → fin d'écoute → « Juste ! », note « bon » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#transition → prompt → cue → mic → match → grade correct`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
+| VOICE-03 | Mauvaise réponse dite → fin d'écoute → « À revoir », bonne réponse affichée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#shows its verdict screen with the answer` |
 | VOICE-04 | Rien dit → fin d'écoute → « Pas reconnu », réessayer possible | M | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#system voice distinguishes terminal` |
 | VOICE-05 | Micro refusé → activer → message traduit et repli clavier | E | 🟡 (nouvel essai possible ; défaut probable constaté à la lecture du code le 6 décembre : un micro refusé affiche « Pas reconnu », sans message sur l'autorisation ni invitation à passer au clavier ; ticket V1 à créer) | `widget/screens/quiz_screen#a rejected native recorder permission allows a safe retry` |
 | VOICE-06 | Aucun moteur → activer → « Aucun moteur de reconnaissance disponible » | E | 🟡 (bandeau d’état seul ; défaut probable constaté à la lecture du code le 6 décembre : sans moteur, toucher le micro affiche « Pas reconnu », pas « Aucun moteur », ticket V1 à créer) | `widget/widgets/stt_status_strip#a finished attempt without any engine says so` |
@@ -321,7 +323,7 @@ mesureront sur la logique cœur.
 | HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ | `integration/grammar_session#a hands-free correct answer advances only after its audio window`<br>`flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
 | HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
-| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`integration/voice_answer_rating#is stored with the`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
+| HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` |
 | HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
 | HF-10 | Dernier essai sans réponse → fin → carte passée sans note | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence NEVER grades wrong`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` |
 | HF-11 | Mal compris → fin → « Je n'ai pas bien compris — répète » | M | ❌ (défaut probable constaté à la lecture du code le 6 décembre : une réponse mal comprise est notée fausse tout de suite, ce message n'est jamais affiché ; ticket V1 à créer) |  |

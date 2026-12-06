@@ -115,8 +115,10 @@ try {
     @{ Name = 'coverage drops: verified row now partial'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'coverage drops with rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
     @{ Name = 'coverage drops: verified row removed'; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
-    @{ Name = 'coverage drop hidden by rétrogradé on a row untested at base'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'coverage drop hidden by rétrogradé on a new row'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (rétrogradé : neuf) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false }
+    @{ Name = 'loss hidden by rétrogradé on a row untested at base'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by rétrogradé on a new row'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (rétrogradé : neuf) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by a gain elsewhere'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row removed, replaced by a new covered row'; Rows = @($accepted[1..4]) + "| B-04 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false }
   )
   foreach ($case in $baseCases) {
     $result = Invoke-BaseGate $case.Rows $case.Ceiling

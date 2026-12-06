@@ -4779,8 +4779,24 @@ void main() {
 
   // Catalogue sections 12 and 13: what the learner sees after a spoken
   // verdict, through the real listening path (phone recognizer channel, turn
-  // machine, GradeCorrect / GradeWrong). The stored rating itself is proved
-  // at the Data layer (integration/voice_answer_rating_test.dart).
+  // machine, GradeCorrect / GradeWrong), and the rating written to the
+  // review log of the in-memory database.
+  final signedIn = StateProvider<AppUser?>(
+    (_) => AppUser(
+      id: 'u',
+      email: 'u@example.com',
+      username: 'u',
+      createdAt: _now,
+    ),
+  );
+  Future<(bool, String, String)> storedRating(WidgetTester tester) async {
+    final events = await tester.runAsync(
+      () => db.reviewEventDao.getByUser('u'),
+    );
+    final event = events!.single;
+    return (event.correct, event.rating, event.mode);
+  }
+
   group('hands-free verdicts', () {
     Future<(_VoiceHarness, _NoopAudio)> answer(
       WidgetTester tester,
@@ -4796,6 +4812,7 @@ void main() {
         mode: QuizMode.handsFree,
         words: [('chat', '고양이'), ('chien', '개')],
         voice: voice,
+        account: signedIn,
         machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
       );
       await tick(tester, times: 8);
@@ -4821,6 +4838,7 @@ void main() {
         findsOneWidget,
       );
       expect(progressRepo.saved.single.timesCorrect, 1);
+      expect(await storedRating(tester), (true, 'good', 'handsFree'));
       // The next card is read straight after: the answer never was.
       for (var i = 0; i < 20 && audio.spoken.length < 2; i++) {
         await tick(tester);
@@ -4838,6 +4856,7 @@ void main() {
         findsOneWidget,
       );
       expect(progressRepo.saved.single.timesCorrect, 0);
+      expect(await storedRating(tester), (false, 'again', 'handsFree'));
       for (var i = 0; i < 8 && audio.spoken.length < 2; i++) {
         await tick(tester);
       }
@@ -4864,6 +4883,7 @@ void main() {
           mode: QuizMode.voice,
           words: [('chat', '고양이'), ('chien', '개')],
           voice: voice,
+          account: signedIn,
         );
         await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
         await tick(tester, times: 2);
@@ -4882,10 +4902,13 @@ void main() {
           find.descendant(of: screen, matching: find.text('고양이')),
           findsOneWidget,
         );
-        expect(
-          progressRepo.saved.single.timesCorrect,
-          verdict == WidgetKeys.feedbackCorrect ? 1 : 0,
-        );
+        final right = verdict == WidgetKeys.feedbackCorrect;
+        expect(progressRepo.saved.single.timesCorrect, right ? 1 : 0);
+        expect(await storedRating(tester), (
+          right,
+          right ? 'good' : 'again',
+          'voice',
+        ));
         await unmountScreen(tester);
         await tester.pump(const Duration(seconds: 8));
       });
@@ -5004,9 +5027,12 @@ void main() {
       final (voice, audio) = await listening(tester);
       expect(audio.spoken, ['chat']);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfRepeat)));
-      await tick(tester, times: 4);
+      for (var i = 0; i < 20 && audio.spoken.length < 2; i++) {
+        await tick(tester);
+      }
       expect(audio.spoken, ['chat', 'chat']);
-      expect(voice.systemStops, greaterThanOrEqualTo(1));
+      // The open microphone was closed once before the word was read again.
+      expect(voice.systemStops, 1);
       expect(progressRepo.saved, isEmpty);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
@@ -5048,60 +5074,14 @@ void main() {
     });
   });
 
-  group('voice verdicts', () {
-    for (final (simulated, verdict, label) in [
-      (
-        SttSimulator.correct,
-        WidgetKeys.feedbackCorrect,
-        'quiz.feedback_correct',
-      ),
-      (SttSimulator.wrong, WidgetKeys.feedbackWrong, 'quiz.feedback_wrong'),
-    ]) {
-      testWidgets('a $simulated spoken answer shows its verdict screen', (
-        tester,
-      ) async {
-        SttSimulator.mode = simulated;
-        await pump(
-          tester,
-          mode: QuizMode.voice,
-          words: [('chat', '고양이'), ('chien', '개')],
-        );
-        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
-        await tick(tester, times: 4);
-        final screen = find.byKey(ValueKey(verdict));
-        expect(screen, findsOneWidget);
-        expect(
-          find.descendant(of: screen, matching: find.text(label.tr())),
-          findsOneWidget,
-        );
-        // The right answer is shown under the verdict.
-        expect(
-          find.descendant(of: screen, matching: find.text('고양이')),
-          findsOneWidget,
-        );
-        await unmountScreen(tester);
-        await tester.pump(const Duration(seconds: 8));
-      });
-    }
-  });
-
   group('voice tolerance setting', () {
     // 고얀이 for 고양이 scores about 0.67 (inside Souple 0.55, outside
     // Normale 0.75); 고양 scores 0.80 (inside Normale, outside Stricte 0.85).
+    // answer_validator_test checks these scores ("near-misses sit between").
     tearDown(
       () =>
           AnswerValidator.drivingThreshold = AppConstants.fuzzyThresholdDriving,
     );
-    test('the near-misses sit between the tolerance steps', () {
-      double score(String heard) => AnswerValidator.validate(
-        userAnswer: heard,
-        acceptedAnswers: const ['고양이'],
-        langCode: 'ko',
-        isDrivingMode: true,
-      ).score;
-      expect(score('고얀이'), allOf(greaterThan(0.55), lessThan(0.75)));
-      expect(score('고양'), allOf(greaterThan(0.75), lessThan(0.85)));
-    });
     for (final (setting, threshold, heard, accepted) in [
       ('Souple', 0.55, '고얀이', true),
       ('Normale', 0.75, '고얀이', false),
@@ -5143,35 +5123,48 @@ void main() {
   });
 
   group('voice escapes', () {
-    testWidgets('Voir la réponse shows the answer and stores a miss', (
-      tester,
-    ) async {
+    // Both escapes stop the open microphone first (real listening path).
+    Future<_VoiceHarness> listening(WidgetTester tester) async {
+      final voice = _VoiceHarness();
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
       await pump(
         tester,
         mode: QuizMode.voice,
         words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
       );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      expect(voice.systemListens, 1);
+      return voice;
+    }
+
+    testWidgets('Voir la réponse shows the answer and stores a miss', (
+      tester,
+    ) async {
+      final voice = await listening(tester);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceReveal)));
       await tick(tester, times: 2);
+      expect(voice.systemStops, 1);
+      final screen = find.byKey(const ValueKey(WidgetKeys.feedbackWrong));
+      expect(screen, findsOneWidget);
       expect(
-        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        find.descendant(of: screen, matching: find.text('고양이')),
         findsOneWidget,
       );
-      expect(find.text('고양이'), findsOneWidget);
       expect(progressRepo.saved.single.timesCorrect, 0);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
 
     testWidgets('Clavier switches the card to a typed answer', (tester) async {
-      await pump(
-        tester,
-        mode: QuizMode.voice,
-        words: [('chat', '고양이'), ('chien', '개')],
-      );
+      final voice = await listening(tester);
       expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsNothing);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceKeyboard)));
       await tick(tester, times: 2);
+      expect(voice.systemStops, 1);
       expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsOneWidget);
       expect(find.byKey(const ValueKey(WidgetKeys.micButton)), findsNothing);
       await tester.enterText(
@@ -5185,6 +5178,7 @@ void main() {
         findsOneWidget,
       );
       expect(progressRepo.saved.single.timesCorrect, 1);
+      expect(voice.systemListens, 1);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });

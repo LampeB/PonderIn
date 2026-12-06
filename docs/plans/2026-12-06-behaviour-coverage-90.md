@@ -11,8 +11,8 @@ comportement, pas les lignes.
 - **Couvert** : ✅ (vérifié) ou 🐞 (un test enregistre un défaut connu, avec son ticket).
 - **Pas couvert** : 🟡, ❌, et 📵 tant que la recette ou l'E2E sur appareil ne l'a pas prouvé.
 - **Hors calcul** : ⏳ (fonction pas encore livrée).
-- `tool/check-behaviours.ps1` affiche le taux et échoue si le nombre de
-  comportements couverts baisse.
+- `tool/check-behaviours.ps1` affiche le taux et échoue si une ligne couverte
+  à la base ne l'est plus sans note « rétrogradé : ».
 - Un comportement se prouve à l'étage le plus bas. Un test plus haut ne sert
   qu'à ce qu'on ne peut pas vérifier plus bas, se dit « revalidation » et ne
   compte pas (règle de Thomas du 6 décembre).
