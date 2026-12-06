@@ -181,8 +181,9 @@ void main() {
       expect(find.text('La nourriture'), findsOneWidget);
       // Equal-sized lists: (18 + 9) / (20 + 20) = 67.5%.
       expect(find.text('68%'), findsOneWidget);
+      // GRAM-04/05: a locked rule offers no way into its lesson.
       expect(
-        find.byKey(ValueKey(WidgetKeys.grammarRuleStart('r1'))),
+        find.byKey(ValueKey(WidgetKeys.grammarRuleOpenLesson('r1'))),
         findsNothing,
       );
     },

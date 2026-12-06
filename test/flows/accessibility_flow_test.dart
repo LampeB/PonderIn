@@ -32,6 +32,7 @@ void main() {
       }
     }
     await closeFlowApp(tester);
+    // Disposed here: a tear-down runs after the handle check.
     semantics.dispose();
 
     // UI-05, UI-06 and UI-07, current behaviour (V1-11).
