@@ -690,12 +690,23 @@ void main() {
       return picker;
     }
 
+    // Real-time waits would let font downloads run and fail offline: hold
+    // them, as the export test does. Call before pump.
+    void holdFonts() {
+      final original = google_fonts.httpClient;
+      google_fonts.httpClient = MockClient(
+        (_) => Completer<http.Response>().future,
+      );
+      addTearDown(() => google_fonts.httpClient = original);
+    }
+
     Future<int> listCount(WidgetTester tester) async =>
         (await tester.runAsync(() => repo.watchMyLists().first))!.length;
 
     testWidgets('a cancelled picker does nothing and shows no message', (
       tester,
     ) async {
+      holdFonts();
       await pump(tester, seedLists: ['Animaux']);
       final picker = await importWith(
         tester,
@@ -711,6 +722,7 @@ void main() {
     testWidgets('a picker that cannot open shows a translated message', (
       tester,
     ) async {
+      holdFonts();
       await pump(tester, seedLists: ['Animaux']);
       await importWith(
         tester,
@@ -730,6 +742,7 @@ void main() {
     testWidgets('a file over 5 MB is refused with a translated message', (
       tester,
     ) async {
+      holdFonts();
       await pump(tester, seedLists: ['Animaux']);
       final folder = (await tester.runAsync(
         () => Directory.systemTemp.createTemp('lists-import-'),

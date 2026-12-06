@@ -73,7 +73,7 @@ libellés du verdict Écrire (TYPE-01, TYPE-02).
   (une paire déjà présente, casse et espaces ignorés, est refusée avec un
   message ; une autre traduction reste un nouveau mot), IO-11 (fichier de plus
   de 5 Mo refusé avec un message), IO-14 (sélecteur qui ne s'ouvre pas :
-  message traduit). LIST-13 est réécrit : Mes listes montre toutes les
+  message traduit). LIST-13 est réécrit (à confirmer par Thomas) : Mes listes montre toutes les
   paires, chaque carte affiche la sienne (« FR → KO »), car une liste libre
   peut avoir une paire hors des six de l'en-tête (décision multi-langue du
   13 août) ; filtrer la rendrait introuvable. Règle notée dans
