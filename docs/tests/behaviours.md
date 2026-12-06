@@ -169,21 +169,21 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | ID | Étant donné → quand → alors | R | Statut | Preuve |
 |---|---|---|---|---|
 | LIST-01 | Bouton « Nouvelle liste » → saisir un nom et créer → la liste apparaît, 0 mot | E | ✅ | `flows/own_list_flow#a new list gets two typed words`<br>`widget/screens/lists_screen#FAB dialog creates a list` |
-| LIST-02 | Création → choisir « Je parle » et « J'apprends » → la liste a cette paire | E | 🟡 (paire relue dans le dépôt du test d’écran ; pas de parcours de bout en bout) | `widget/screens/lists_screen#free-list pair is remembered` |
-| LIST-03 | Nom vide → créer → refusé, rien créé | M | ❌ |  |
-| LIST-04 | Nom avec emoji, accents ou hangul → créer → affiché à l'identique | M | ❌ |  |
-| LIST-05 | Nom déjà utilisé → créer → deux listes distinctes | F | ❌ |  |
+| LIST-02 | Création → choisir « Je parle » et « J'apprends » → la liste a cette paire | E | ✅ | `widget/screens/lists_screen#free-list pair is remembered` |
+| LIST-03 | Nom vide → créer → refusé, rien créé | M | ✅ | `widget/screens/lists_screen#an empty or blank name creates nothing` |
+| LIST-04 | Nom avec emoji, accents ou hangul → créer → affiché à l'identique | M | ✅ | `widget/screens/lists_screen#a name with emoji, accents and Hangul` |
+| LIST-05 | Nom déjà utilisé → créer → deux listes distinctes | F | ✅ | `widget/screens/lists_screen#a name already used creates a second` |
 | LIST-06 | Création en échec → créer → message traduit, rien créé | M | ✅ | `widget/screens/lists_screen#a failed creation keeps the dialog open` |
 | LIST-07 | Une liste → Renommer → nouveau nom partout | M | ✅ | `widget/screens/lists_screen#renaming a list through the tile menu` |
 | LIST-08 | Une liste → Supprimer puis Annuler → rien supprimé | E | ✅ | `flows/list_delete_flow#cancelling a list deletion keeps everything` |
 | LIST-09 | Une liste → Supprimer et confirmer → elle disparaît | E | ✅ | `widget/screens/lists_screen#deleting a list confirms first` |
 | LIST-10 | Liste supprimée → ouvrir les autres listes → elles sont intactes | E | ✅ | `flows/list_delete_flow#leaves the other lists and their progress intact` |
-| LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ❌ |  |
-| LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | 🟡 (données, pas l’écran d’accueil) | `integration/list_stats#deleting a list removes its words from mastery` |
-| LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → seulement la paire courante | E | 🟡 (écran Mes listes non vérifié) | `integration/smart_lists#opposite ordered language pairs do not share` |
+| LIST-11 | Liste supprimée → ouvrir l'historique → ses sessions passées restent | M | ✅ | `integration/list_stats#keeps its past sessions in the history` |
+| LIST-12 | Liste supprimée → ouvrir l'accueil → ses cartes ne sont plus dues | E | ✅ | `integration/list_stats#no longer counts its cards on the home screen`<br>`widget/screens/due_card_labels#one concept due in both directions is two cards` |
+| LIST-13 | Listes de plusieurs paires → ouvrir Mes listes → toutes visibles, chacune avec sa paire | E | ✅ | `widget/screens/lists_screen#lists of several pairs are all shown` |
 | LIST-14 | Ajouter ou supprimer un mot → revenir → le nombre de mots est juste | M | ✅ | `integration/vocabulary_repository#deleting 1 of 3 words` |
-| LIST-15 | Aucune liste → ouvrir Mes listes → « Pas encore de listes » et bouton | F | ❌ |  |
-| LIST-16 | Lecture en échec → ouvrir → message traduit | M | ❌ (défaut probable : « Erreur : {error} » brut) |  |
+| LIST-15 | Aucune liste → ouvrir Mes listes → « Pas encore de listes » et bouton | F | ✅ | `widget/screens/lists_screen#no list shows the empty state` |
+| LIST-16 | Lecture en échec → ouvrir → message traduit | M | ✅ | `widget/screens/lists_screen#a failed read shows a translated message` |
 
 ## 6. Mots
 
@@ -197,12 +197,12 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | WORD-06 | Mot modifié → session suivante → la carte montre la nouvelle forme | E | ✅ | `flows/word_change_flow#a rewritten word shows its new form in the next session` |
 | WORD-07 | Mot modifié → répondre avec l'ancienne forme → refusé | E | ✅ | `flows/word_change_flow#its old form is no longer accepted` |
 | WORD-08 | Mot modifié → sa progression suit la règle écrite (la progression de l'ancienne forme est retirée) | E | 🐞 (règle de Thomas, [ADR du 4 décembre](../decisions/2026-12-04-word-forms-edits-and-due-day.md) : un mot modifié compte comme supprimé puis ajouté et repart de zéro ; aujourd'hui la variante garde son identifiant, donc la paire modifiée garde la progression de l'ancienne forme ; à corriger dans une PR qui touche `lib/`, présentée à Thomas ; rattachée au lot V1-08 par le choix du 5 décembre) | `flows/word_change_flow#a rewritten word keeps the progress of its old form` |
-| WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ❌ |  |
+| WORD-09 | Un mot → Supprimer puis Annuler → il reste | M | ✅ | `widget/screens/list_detail_screen#deleting a word then cancelling keeps the word` |
 | WORD-10 | Un mot → Supprimer et confirmer → il disparaît de la liste | E | ✅ | `widget/screens/list_detail_screen#deleting a word removes its tile` |
 | WORD-11 | Mot supprimé → session suivante → il n'apparaît plus | E | ✅ | `flows/word_change_flow#a deleted word leaves the next session`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
 | WORD-12 | Mot supprimé → accueil → il n'est plus compté dans les cartes dues | E | ✅ | `flows/word_change_flow#and the home count of cards to review`, `integration/smart_lists#repository concept deletion removes due and in-progress cards` |
-| WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | 🟡 (chargement des cartes ; acceptation au quiz non vérifiée) | `integration/quiz_load_cards#while other synonyms are accepted` |
-| WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ❌ |  |
+| WORD-13 | Un mot avec variantes → session → chaque variante est acceptée | E | ✅ | `integration/quiz_load_cards#each synonym of a word is accepted` |
+| WORD-14 | Un mot déjà présent → l'ajouter → signalé ou fusionné, pas de doublon silencieux | M | ✅ | `integration/vocabulary_repository#is refused as a duplicate, even with other case`<br>`integration/vocabulary_repository#with another translation is a new word`<br>`widget/screens/list_detail_screen#adding a word already in the list says so` |
 | WORD-15 | La liste change pendant l'édition → enregistrer → « La liste a changé » | F | ✅ | `widget/screens/list_detail_screen#a changed pair rejects an already open` |
 | WORD-16 | Liste vide → ouvrir → « Aucun mot pour l'instant » et bouton | F | ✅ | `widget/screens/list_detail_screen#empty preview asks for words` |
 
@@ -212,7 +212,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 |---|---|---|---|---|
 | IO-01 | Un fichier exporté par l'app → Importer → la liste apparaît | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`flows/import_list_flow#an exported list file is imported` |
 | IO-02 | Import réussi → afficher → « « Nom » importée — N mots ajoutés » | M | ✅ | `flows/import_list_flow#an exported list file is imported` |
-| IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | 🟡 (lit toute la table des mots, sans ouvrir la liste ; « pomme » et « 사과 » sont déjà semés) | `flows/import_list_flow#an exported list file is imported` |
+| IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | ✅ | `integration/vocabulary_repository#opens as a list with its words and their pairs` |
 | IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | ✅ | `flows/export_import_flow#a list exported from its page reaches the share sheet`<br>`widget/screens/lists_screen#anchors to the list menu` |
 | IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
 | IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words`<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
@@ -220,12 +220,12 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
 | IO-09 | Fichier vide → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid JSON file » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
 | IO-10 | Fichier d'une autre app → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid export format » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
-| IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ❌ |  |
+| IO-11 | Fichier très gros → Importer → borne technique respectée, message | M | ✅ | `widget/screens/lists_screen#a file over 5 MB is refused` |
 | IO-12 | Échec en cours d'écriture → Importer → aucune liste à moitié créée (V1-10) | E | ✅ (prouvé au niveau du dépôt, que le bouton Importer appelle ; les listes déjà là restent intactes ; à part : l'écran affiche alors le message technique brut de l'exception, comme IO-09 et IO-10, V1-10) | `integration/vocabulary_repository#a write failing midway leaves no half-created list`<br>`flows/export_import_flow#imports back with the same pair and words` |
-| IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ❌ |  |
-| IO-14 | Sélecteur déjà ouvert ou sans application → Importer → message traduit (V1-10) | M | ❌ |  |
+| IO-13 | Sélecteur annulé → Importer → rien ne se passe, pas de message d'erreur | M | ✅ | `widget/screens/lists_screen#a cancelled picker does nothing` |
+| IO-14 | Sélecteur déjà ouvert ou sans application → Importer → message traduit (V1-10) | M | ✅ | `widget/screens/lists_screen#a picker that cannot open shows a translated` |
 | IO-15 | Le même fichier deux fois → Importer → deux listes, progrès séparés | M | ✅ | `integration/vocabulary_repository#two imports of the same JSON create two separate lists` |
-| IO-16 | Fichier d'une autre paire → Importer → liste de cette paire, visible dans cette direction | M | ❌ |  |
+| IO-16 | Fichier d'une autre paire → Importer → liste de cette paire, visible dans cette direction | M | ✅ | `integration/vocabulary_repository#from another language pair keeps that pair` |
 
 ## 8. Préparer une session
 

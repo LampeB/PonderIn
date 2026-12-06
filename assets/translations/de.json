@@ -85,7 +85,7 @@
   "lists.title": "Meine Listen",
   "lists.menu_import": "Importieren",
   "lists.fab_new": "Neue Liste",
-  "lists.error_loading": "Fehler: {error}",
+  "lists.error_loading": "Deine Listen konnten nicht geladen werden.",
   "lists.import_snackbar_error_fallback": "Import fehlgeschlagen",
   "lists.import_snackbar_success": "importiert — {wordCount} Wörter hinzugefügt",
   "lists.share_link_error_fallback": "Link nicht erstellt",

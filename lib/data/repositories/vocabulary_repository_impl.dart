@@ -250,6 +250,9 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }) => _write(() async {
     final list = await _requireList(listId);
     _requireListPair(list, (langA, langB));
+    if (await _hasWordPair(list.id, (langA, wordA), (langB, wordB))) {
+      throw const DuplicateException();
+    }
     final now = DateTime.now();
     final concept = Concept(
       id: _uuid.v4(),
@@ -1539,6 +1542,28 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
   Future<VocabularyListsTableData> _requireList(String id) async =>
       await _findList(id) ?? (throw const NotFoundException('List not found'));
+
+  /// True when one concept of the list already holds both words, ignoring
+  /// case and surrounding spaces.
+  Future<bool> _hasWordPair(
+    String listId,
+    (String, String) sideA,
+    (String, String) sideB,
+  ) async {
+    String norm(String word) => word.trim().toLowerCase();
+    final ids = [
+      for (final concept in await _conceptDao.getConceptsByList(listId))
+        concept.id,
+    ];
+    if (ids.isEmpty) return false;
+    Future<Set<String>> holders((String, String) side) async => {
+      for (final row in await _conceptDao.getVariantsByConceptIds(ids, side.$1))
+        if (norm(row.word) == norm(side.$2)) row.conceptId,
+    };
+    final a = await holders(sideA);
+    if (a.isEmpty) return false;
+    return a.intersection(await holders(sideB)).isNotEmpty;
+  }
 
   void _requireListPair(VocabularyListsTableData list, (String, String) pair) {
     if ((list.langA, list.langB) != pair) {

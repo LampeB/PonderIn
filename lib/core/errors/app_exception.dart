@@ -48,3 +48,16 @@ final class QuotaExceededException extends AppException {
 final class UnknownException extends AppException {
   const UnknownException([super.message = 'An unexpected error occurred']);
 }
+
+/// The same word pair already exists in the list.
+final class DuplicateException extends AppException {
+  const DuplicateException([super.message = 'Word already in this list']);
+}
+
+enum ImportFailureReason { tooLarge, pickerUnavailable }
+
+final class ImportException extends AppException {
+  const ImportException(this.reason) : super('Import failed');
+
+  final ImportFailureReason reason;
+}

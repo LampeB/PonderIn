@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,11 @@ class _PendingListRepository extends VocabularyRepositoryImpl {
   Completer<void>? finishCreate;
   bool committed = false;
   AppException? createError;
+  Object? readError;
+
+  @override
+  Stream<List<VocabularyList>> watchMyLists() =>
+      readError == null ? super.watchMyLists() : Stream.error(readError!);
 
   @override
   Future<Result<VocabularyList>> createList({
@@ -68,6 +74,38 @@ class _PendingListRepository extends VocabularyRepositoryImpl {
     committed = result.isSuccess;
     await finishCreate?.future;
     return result;
+  }
+}
+
+/// Picker that cancels, fails like a picker already open, or returns [path].
+class _ImportPicker extends FilePicker {
+  _ImportPicker({this.path, this.error});
+  final String? path;
+  final Object? error;
+  int calls = 0;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    calls++;
+    if (error case final error?) throw error;
+    final path = this.path;
+    if (path == null) return null;
+    return FilePickerResult([
+      PlatformFile(path: path, name: path.split('/').last, size: 0),
+    ]);
   }
 }
 
@@ -108,13 +146,14 @@ void main() {
     List<String> seedLists = const [],
     bool premium = true,
     FakeRemote? shareRemote,
+    Object? readError,
   }) async {
     pushedRoute = null;
     late _PendingListRepository other;
     await tester.runAsync(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
-      repo = _PendingListRepository(db, 'u');
+      repo = _PendingListRepository(db, 'u')..readError = readError;
       other = _PendingListRepository(db, 'v');
       for (final name in seedLists) {
         await repo.createList(name: name);
@@ -360,6 +399,66 @@ void main() {
     await unmountScreen(tester);
   });
 
+  Future<void> createNamed(WidgetTester tester, String name) async {
+    await tester.tap(byKey(WidgetKeys.listsFab));
+    await tester.pumpAndSettle();
+    await tester.enterText(byKey(WidgetKeys.listNameField), name);
+    await tester.tap(byKey(WidgetKeys.listNameConfirm));
+    await tester.pumpAndSettle();
+  }
+
+  Future<List<String>> storedNames(WidgetTester tester) async =>
+      (await tester.runAsync(
+        () => repo.watchMyLists().first,
+      ))!.map((list) => list.name).toList();
+
+  testWidgets('an empty or blank name creates nothing', (tester) async {
+    await pump(tester);
+    await tester.tap(byKey(WidgetKeys.listsFab));
+    await tester.pumpAndSettle();
+    for (final name in ['', '   ']) {
+      await tester.enterText(byKey(WidgetKeys.listNameField), name);
+      await tester.tap(byKey(WidgetKeys.listNameConfirm));
+      await tester.pumpAndSettle();
+      // The dialog stays open: nothing was submitted.
+      expect(byKey(WidgetKeys.listNameField), findsOneWidget);
+    }
+    expect(await storedNames(tester), isEmpty);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('a name with emoji, accents and Hangul is shown and stored '
+      'as typed', (tester) async {
+    await pump(tester);
+    const name = 'Été 🌞 한국어 — l’île';
+    await createNamed(tester, name);
+    expect(find.text(name), findsOneWidget);
+    expect(await storedNames(tester), [name]);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('a name already used creates a second, distinct list', (
+    tester,
+  ) async {
+    await pump(tester, seedLists: ['Animaux']);
+    await createNamed(tester, 'Animaux');
+    expect(find.text('Animaux'), findsNWidgets(2));
+    final lists = (await tester.runAsync(() => repo.watchMyLists().first))!;
+    expect(lists.map((list) => list.name), ['Animaux', 'Animaux']);
+    expect(lists.map((list) => list.id).toSet(), hasLength(2));
+    await unmountScreen(tester);
+  });
+
+  testWidgets('no list shows the empty state and its button opens the '
+      'creation', (tester) async {
+    await pump(tester);
+    expect(find.text('lists.empty_title'.tr()), findsOneWidget);
+    await tester.tap(find.text('lists.empty_button'.tr()));
+    await tester.pumpAndSettle();
+    expect(byKey(WidgetKeys.listNameField), findsOneWidget);
+    await unmountScreen(tester);
+  });
+
   testWidgets('a failed creation keeps the dialog open and explains why', (
     tester,
   ) async {
@@ -560,4 +659,115 @@ void main() {
       await unmountScreen(tester);
     },
   );
+
+  group('import from the menu', () {
+    Future<_ImportPicker> importWith(
+      WidgetTester tester,
+      _ImportPicker picker,
+    ) async {
+      // No default picker in tests; each test sets its own.
+      FilePicker.platform = picker;
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('lists.menu_import'.tr()));
+      // The size check and the read are real file I/O.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+      return picker;
+    }
+
+    Future<int> listCount(WidgetTester tester) async =>
+        (await tester.runAsync(() => repo.watchMyLists().first))!.length;
+
+    testWidgets('a cancelled picker does nothing and shows no message', (
+      tester,
+    ) async {
+      await pump(tester, seedLists: ['Animaux']);
+      final picker = await importWith(tester, _ImportPicker());
+      expect(picker.calls, 1);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(await listCount(tester), 1);
+      await unmountScreen(tester);
+    });
+
+    testWidgets('a picker that cannot open shows a translated message', (
+      tester,
+    ) async {
+      await pump(tester, seedLists: ['Animaux']);
+      await importWith(
+        tester,
+        _ImportPicker(error: PlatformException(code: 'already_active')),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('lists.import_error_picker'.tr()),
+        ),
+        findsOneWidget,
+      );
+      expect(await listCount(tester), 1);
+      await unmountScreen(tester);
+    });
+
+    testWidgets('a file over 5 MB is refused with a translated message', (
+      tester,
+    ) async {
+      await pump(tester, seedLists: ['Animaux']);
+      final folder = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('lists-import-'),
+      ))!;
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final big = File('${folder.path}/big_vocabkr.json');
+      await tester.runAsync(
+        () => big.writeAsBytes(
+          List.filled(ListActionsNotifier.maxImportFileBytes + 1, 32),
+        ),
+      );
+      await importWith(tester, _ImportPicker(path: big.path));
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('lists.import_error_too_large'.tr()),
+        ),
+        findsOneWidget,
+      );
+      expect(await listCount(tester), 1);
+      await unmountScreen(tester);
+    });
+  });
+
+  testWidgets('a failed read shows a translated message, not the raw error', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      readError: StateError('SqliteException(11): disk image malformed'),
+    );
+    expect(find.text('lists.error_loading'.tr()), findsOneWidget);
+    expect(find.textContaining('SqliteException'), findsNothing);
+    expect(find.textContaining('{error}'), findsNothing);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('lists of several pairs are all shown, each with its pair', (
+    tester,
+  ) async {
+    await pump(tester, seedLists: ['Animaux']);
+    await tester.runAsync(
+      () => repo.createList(name: 'Japonais', langA: 'en', langB: 'ja'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('FR → KO'), findsOneWidget);
+    expect(find.textContaining('EN → JA'), findsOneWidget);
+    expect(find.text('Animaux'), findsOneWidget);
+    expect(find.text('Japonais'), findsOneWidget);
+    await unmountScreen(tester);
+  });
 }

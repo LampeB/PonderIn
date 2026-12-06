@@ -18,7 +18,7 @@ void main() {
     await tester.enterText(byFlowKey(WidgetKeys.listNameField), 'Au café');
     await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
     await pumpUntilFound(tester, find.text('Au café'));
-    expect(find.text('0 mots'), findsOneWidget);
+    expect(find.text('0 mots · FR → KO'), findsOneWidget);
     await tapFlow(tester, find.text('Au café'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
 

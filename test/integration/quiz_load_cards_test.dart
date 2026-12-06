@@ -675,6 +675,35 @@ void main() {
     });
   }
 
+  test('each synonym of a word is accepted as the answer', () async {
+    final old = (await db.conceptDao.getVariantById(frVariantId['chat']!))!;
+    await db.conceptDao.upsertVariant(
+      WordVariantsTableCompanion.insert(
+        id: 'synonym-minou',
+        conceptId: old.conceptId,
+        word: 'minou',
+        langCode: 'fr',
+        position: const Value(1),
+        createdAt: _now,
+        updatedAt: _now,
+      ),
+    );
+    for (final answer in ['chat', 'minou']) {
+      final (container, sub) = harness({
+        QuizDirection.koToFr: Success([
+          _due(koVariantId['고양이']!, QuizDirection.koToFr),
+        ]),
+      });
+      final quiz = container.read(_quiz.notifier);
+      await quiz.loadCards(
+        args(direction: QuizDirectionChoice.koToFr, cardLimit: 1),
+      );
+      expect(sub.read().currentCard!.answerWords.toSet(), {'chat', 'minou'});
+      quiz.submitTextAnswer(answer);
+      expect(sub.read().answerState, QuizAnswerState.correct, reason: answer);
+    }
+  });
+
   test('both directions fill a due-only limit with 20 distinct real '
       'SQLite cards when only one direction is due', () async {
     final remote = FakeRemote();
