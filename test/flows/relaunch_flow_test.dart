@@ -234,7 +234,6 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
     expect(find.text('Settings'), findsWidgets);
-    expect(find.text("Langue de l'application"), findsNothing);
     final reopened = find
         .descendant(
           of: byFlowKey(WidgetKeys.screenSettings),
@@ -246,6 +245,12 @@ void main() {
       300,
       scrollable: reopened,
     );
+    await tester.scrollUntilVisible(
+      find.text('App language'),
+      300,
+      scrollable: reopened,
+    );
+    expect(find.text("Langue de l'application"), findsNothing);
     expect(
       ProviderScope.containerOf(
         tester.element(byFlowKey(WidgetKeys.screenSettings)),
