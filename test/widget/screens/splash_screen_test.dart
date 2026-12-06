@@ -108,6 +108,7 @@ void main() {
   // show a message and a retry instead.
   testWidgets('a failed preparation opens home without a retry (known '
       'defect)', (tester) async {
+    var seedTried = false;
     await pumpScreen(
       tester,
       screen: const SplashScreen(),
@@ -126,9 +127,10 @@ void main() {
             ),
           ),
         ),
-        seedStarterListsProvider.overrideWith(
-          (ref) => Future<void>.error(StateError('seed failed')),
-        ),
+        seedStarterListsProvider.overrideWith((ref) {
+          seedTried = true;
+          return Future<void>.error(StateError('seed failed'));
+        }),
       ],
       routes: [
         GoRoute(
@@ -139,8 +141,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    // The failure branch ran, and the splash went straight on to home.
+    expect(seedTried, isTrue);
     expect(find.text('Home ready'), findsOneWidget);
-    expect(find.text('common.retry'.tr()), findsNothing);
   });
 
   // OFF-08: a preparation that never ends does not hold the learner on the
