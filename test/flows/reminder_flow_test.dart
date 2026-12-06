@@ -50,16 +50,7 @@ void main() {
           )
           .first,
     );
-    final dailySwitch = find.descendant(
-      of: find.ancestor(
-        of: find.text("Rappel d'étude"),
-        matching: find.byWidgetPredicate(
-          (widget) => widget.runtimeType.toString() == '_SwitchTile',
-        ),
-      ),
-      matching: find.byType(Switch),
-    );
-    await tapFlow(tester, dailySwitch);
+    await tapFlow(tester, flowDailyReminderSwitch());
     expect(reminders.cancelledDaily, greaterThan(cancelled));
     expect(find.text('Heure du rappel'), findsNothing);
 
@@ -88,7 +79,7 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
-    await tapFlow(tester, _dailySwitch());
+    await tapFlow(tester, flowDailyReminderSwitch());
     expect(find.text('Heure du rappel'), findsNothing);
 
     app = await relaunchFlowApp(tester, app);
@@ -100,18 +91,8 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
-    expect(tester.widget<Switch>(_dailySwitch()).value, isFalse);
+    expect(tester.widget<Switch>(flowDailyReminderSwitch()).value, isFalse);
     expect(find.text('Heure du rappel'), findsNothing);
     await closeFlowApp(tester);
   });
 }
-
-Finder _dailySwitch() => find.descendant(
-  of: find.ancestor(
-    of: find.text("Rappel d'étude"),
-    matching: find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_SwitchTile',
-    ),
-  ),
-  matching: find.byType(Switch),
-);

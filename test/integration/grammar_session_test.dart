@@ -924,6 +924,53 @@ void main() {
     }
   });
 
+  // GRAM-09: subject and object particles follow the last sound too, and the
+  // humble 저 takes its own forms. The drill shuffles its words and asks for
+  // the subject or the object, so each noun lists both.
+  test('catalog nouns take the subject and object particles', () async {
+    final session = await masterCatalog('fr', 'ko');
+    final sub = session.listen(_quiz, (_, _) {});
+    addTearDown(sub.close);
+    final notifier = session.read(_quiz.notifier);
+    const forms = {
+      '선생님': {'sujet': ('선생님이', '선생님가'), 'objet': ('선생님을', '선생님를')},
+      '친구': {'sujet': ('친구가', '친구이'), 'objet': ('친구를', '친구을')},
+      '밥': {'sujet': ('밥이', '밥가'), 'objet': ('밥을', '밥를')},
+      '우유': {'sujet': ('우유가', '우유이'), 'objet': ('우유를', '우유을')},
+      '저': {'sujet': ('제가', '저가'), 'objet': ('저를', '저을')},
+    };
+    for (final MapEntry(key: noun, value: byRole) in forms.entries) {
+      for (final wantRight in [true, false]) {
+        await notifier.loadCards(
+          const QuizArgs(
+            source: QuizSource.grammar,
+            ruleId: 'particules-sujet-objet-i-ga-eul-reul',
+            mode: QuizMode.typing,
+            direction: QuizDirectionChoice.frToKo,
+            cardLimit: 40,
+          ),
+        );
+        final index = sub.read().cards.indexWhere(
+          (card) => card.questionWord.contains('« $noun »'),
+        );
+        expect(index, isNonNegative, reason: noun);
+        for (var i = 0; i < index; i++) {
+          notifier.skipCurrentCard();
+        }
+        final card = sub.read().currentCard!;
+        final role = card.questionWord.contains('de sujet') ? 'sujet' : 'objet';
+        final (right, wrong) = byRole[role]!;
+        expect(card.answerWords, [right]);
+        notifier.submitTextAnswer(wantRight ? right : wrong);
+        expect(
+          sub.read().answerState,
+          wantRight ? QuizAnswerState.correct : QuizAnswerState.incorrect,
+          reason: wantRight ? right : wrong,
+        );
+      }
+    }
+  });
+
   // GRAM-10: the Korean polite present on catalog verbs in a real session.
   test('catalog verbs take the Korean polite present', () async {
     final session = await masterCatalog('fr', 'ko');

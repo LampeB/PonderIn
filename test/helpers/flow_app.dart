@@ -816,3 +816,14 @@ Future<void> closeFlowApp(WidgetTester tester) async {
   await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   await tester.pump();
 }
+
+/// The "Rappel d'étude" switch of the notifications screen (French UI).
+Finder flowDailyReminderSwitch() => find.descendant(
+  of: find.ancestor(
+    of: find.text("Rappel d'étude"),
+    matching: find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_SwitchTile',
+    ),
+  ),
+  matching: find.byType(Switch),
+);

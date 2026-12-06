@@ -91,7 +91,8 @@ void main() {
     auth.complete(user);
     await tester.pump();
     expect(find.text('Home ready'), findsNothing);
-    // OFF-08: a slow preparation says what it is doing.
+    // OFF-08: while it prepares, the splash says what it is doing, and still
+    // does five seconds later.
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('v3.preparing'.tr()), findsOneWidget);
     expect(find.text('Home ready'), findsNothing);

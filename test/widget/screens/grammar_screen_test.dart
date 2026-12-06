@@ -383,6 +383,10 @@ void main() {
         expect(rules, isNotEmpty);
         expect(soon, findsNothing);
         expect(cards, findsWidgets);
+        expect(
+          find.byKey(ValueKey(WidgetKeys.grammarRuleCard(rules.first.id))),
+          findsOneWidget,
+        );
       }
     });
   }

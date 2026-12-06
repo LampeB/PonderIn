@@ -232,18 +232,7 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
-    await tapFlow(
-      tester,
-      find.descendant(
-        of: find.ancestor(
-          of: find.text("Rappel d'étude"),
-          matching: find.byWidgetPredicate(
-            (widget) => widget.runtimeType.toString() == '_SwitchTile',
-          ),
-        ),
-        matching: find.byType(Switch),
-      ),
-    );
+    await tapFlow(tester, flowDailyReminderSwitch());
     await tapFlow(tester, find.byTooltip('Retour'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
 
