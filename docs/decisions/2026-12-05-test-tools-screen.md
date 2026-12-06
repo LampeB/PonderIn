@@ -47,10 +47,20 @@ qui prépare cet écran :
   code des builds de production.
 - Les gestes à deux doigts restent libres dans l'appli de production.
 
+## Suivi
+
+- 6 décembre 2026 : Thomas confirme le lot 3 (remise à zéro de la
+  progression) dans la V1, dans le fil du projet qui prépare cet écran.
+- Lot 2 : le geste ne fait rien tant que personne n'est connecté, et
+  « Marquer connue » passe par le service `MarkListKnown`, partagé avec Patrol.
+
 ## Références
 
 - Spécification : [outils de test](../test-tools.md)
 - Code : `lib/core/config/test_tools.dart`,
   `lib/presentation/widgets/two_finger_long_press.dart`,
-  `lib/presentation/screens/test_tools/test_tools_screen.dart`
+  `lib/presentation/screens/test_tools/test_tools_screen.dart`,
+  `lib/services/test_tools/mark_list_known.dart` (partagé avec le pas Patrol
+  `theStarterListIsKnown`),
+  `lib/presentation/providers/test_tools/test_tools_providers.dart`
 - Sonde CI : `test/helpers/check_release_test_tools.dart`
