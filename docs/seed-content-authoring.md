@@ -79,17 +79,20 @@ not count, it denies a word, not the verb). So `plus`,
 `personne` and `ni` negate in a sentence even without `ne` (`j'en veux
 plus`, `je peux plus venir`, `j'ai plus faim`, `j'habite plus à Paris`,
 `j'ai vu personne hier`, `personne parle`), but not as a comparative or a
-noun (`plus grand`, `il va plus vite`, `un peu plus de café`, `personne
-âgée`, `une seule personne`). Known ambiguities: `c'est plus
+noun (`plus grand`, `il va plus vite`, `un peu plus de café`, `plus de
+temps que toi`, `personne âgée`, `une belle personne`, `par personne`). Known ambiguities: `c'est plus
 possible` reads as a comparative, and `j'ai que deux euros` is refused for
 `je n'ai que deux euros` (`ne` is its only negation). An elision of the answer must be heard
-(`accord` is not `d'accord`, `j'aime` is not `je t'aime`); an added one is
+(`accord` is not `d'accord`, `j'aime` is not `je t'aime`; the article
+`l'` alone may be left out outside grammar cards, `eau` for `l'eau`); an added one is
 fine (`d'eau` for `eau`). Numbers match by value in figures or in
 the same language and series (`7`, `sept`; `17`, `dix-sept`, `dix sept`),
 but `seven` is not `sept` and Sino-Korean `칠` is not native `일곱`. A Korean
 number that is also an everyday word (`네` yes, `일` work) matches only
 itself (`4` is not `네`). A sign or a decimal mark is heard (`-1`, `moins
-sept` and `15` are not `1`, `sept` and `1,5`), and a number glued in one
+sept` and `15` are not `1`, `sept` and `1,5`; `7,5` is not `sept`), and a
+thousands separator is not a decimal mark (`2,000` and `2.000` are `2000`,
+except in French where `1,500` is 1.5), and a number glued in one
 word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
 `trois`), only a well-formed number adds up (`un deux` is not `trois`, `sept
 dix` is not `dix-sept`, `four twenty` is not `eighty`: the
@@ -104,7 +107,7 @@ us`). Known ambiguity:
 passes for `my sister's car`. Extra words are
 fine, except a negation the answer does not have (`pas beau` for `beau`,
 `안 좋아요` for `좋아요`, `sans sucre` for `sucre`); the card `안` is held by a
-glued `학교에 안가요`, so a negative meaning
+glued `학교에 안가요`, while `안아 주세요` (hug) is no negation, so a negative meaning
 belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:

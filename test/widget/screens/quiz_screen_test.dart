@@ -5592,6 +5592,35 @@ void main() {
     await tester.pump(const Duration(seconds: 8));
   });
 
+  // VOICE-16: extra words pass, an added negation does not.
+  for (final (said, accepted) in [('고양이 주세요', true), ('고양이 아니에요', false)]) {
+    testWidgets('saying « $said » for « 고양이 »: accepted=$accepted', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness();
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      await voice.systemFinalResult(said);
+      await voice.systemEvent('status', {'status': 'done'});
+      await tick(tester, times: 2);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        accepted ? findsOneWidget : findsNothing,
+      );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  }
+
   // Catalogue section 10: grading a card in Cartes, and the rating stored.
   group('flashcard grades', () {
     Future<void> openCards(WidgetTester tester) => pump(

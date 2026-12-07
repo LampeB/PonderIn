@@ -448,7 +448,7 @@ abstract final class AnswerValidator {
     },
     'en': {
       'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
-      'nowhere', 'without', 'hardly', 'barely', 'scarcely', 'seldom',
+      'nowhere', 'without', 'hardly', 'barely', 'scarcely', 'seldom', 'non',
     },
     'ko': {'안', '못'},
     'es': {
@@ -519,17 +519,24 @@ abstract final class AnswerValidator {
     '안을', '안이', '안으', '안약', '안면', '안팎',
   ];
 
+  /// Forms of 안다 "to hug" that open with 안 (« 안아 주세요 »), not a
+  /// negation, while « 안아파요 » is « 안 아파요 ».
+  static const _hugWords = {'안아', '안아요', '안아줘', '안아줘요', '안아주세요'};
+
   /// 안/못 glued to the verb by dictation (« 안먹어요 », « 못가요 »).
   static bool _gluedKoreanNegation(String word) =>
       word.length > 1 &&
       (word.startsWith('못') ||
-          (word.startsWith('안') && !_anWords.any(word.startsWith)));
+          (word.startsWith('안') &&
+              !_anWords.any(word.startsWith) &&
+              !_hugWords.contains(word)));
 
   /// French words after which « plus » and « personne » do not negate
   /// (« une personne », « le plus »).
   static const _frenchDeterminers = {
     'un', 'une', 'le', 'la', 'les', 'des', 'de', 'du', 'cette', 'chaque', //
-    'en', 'au', 'aux', 'quelque', 'toute',
+    'en', 'au', 'aux', 'quelque', 'toute', 'ma', 'ta', 'sa', 'mon', 'ton', //
+    'son', 'notre', 'votre', 'leur', 'ces', 'ce', 'cet', 'par', 'toutes',
   };
 
   /// Korean "do not" after -지 (« 가지 마세요 », « 마십시오 », « 말아요 »).
@@ -553,6 +560,8 @@ abstract final class AnswerValidator {
     'senza',
     'ohne',
   };
+
+  static const _comparativeQue = {'que', 'qu'};
 
   /// Words after which « plus » means "more" (« un peu plus de café »,
   /// « encore plus »).
@@ -627,6 +636,11 @@ abstract final class AnswerValidator {
                           // hier », « Personne parle »); « une personne »,
                           // « personne âgée » are people.
                           ? !_beforeAPerson.contains(previous) &&
+                                // « une belle personne »
+                                !(k > 1 &&
+                                    _frenchDeterminers.contains(
+                                      words[k - 2],
+                                    )) &&
                                 (afterNe ||
                                     (words.length > 1 &&
                                         !(k == 0 &&
@@ -635,8 +649,12 @@ abstract final class AnswerValidator {
                           // too: at the end (« j'en veux plus ») or before
                           // what it denies (« j'aime plus le café »); before
                           // an adjective it compares (« plus grand »).
+                          // « plus de temps que toi » compares.
                           : !_frenchDeterminers.contains(previous) &&
                                 !_beforeMorePlus.contains(previous) &&
+                                !words
+                                    .skip(k + 1)
+                                    .any(_comparativeQue.contains) &&
                                 (afterNe ||
                                     (words.length > 1 &&
                                         (next.isEmpty ||
@@ -681,6 +699,16 @@ abstract final class AnswerValidator {
         .replaceAllMapped(
           RegExp(r'(^|[^\p{L}\p{N}])-(?=\d)', unicode: true),
           (m) => '${m[1]}minus ',
+        )
+        // « 2,000 », « 2.000 », « 2 000 »: a thousands separator, not a
+        // decimal mark (French writes « 1,500 » for 1.5, so not there).
+        .replaceAllMapped(
+          RegExp(
+            langCode == 'fr'
+                ? r'(\d)[ .](?=\d{3}(?!\d))'
+                : r'(\d)[ .,](?=\d{3}(?!\d))',
+          ),
+          (m) => m[1]!,
         )
         .replaceAllMapped(
           RegExp(r'(\d)[.,](?=\d)'),
@@ -751,9 +779,11 @@ abstract final class AnswerValidator {
     // word in front.
     for (var w in t.split(RegExp(r"[^\p{L}\p{N}'-]+", unicode: true))) {
       w = w.replaceAll(RegExp(r"^['-]+|['-]+$"), '');
+      // The elided article goes on both sides: outside grammar cards a
+      // spoken « eau » holds « l'eau » (an isolated « l' » stays). Other
+      // elisions stay on their word: the heard one is dropped only in the
+      // comparison, when the answer has none (« d'eau » for « eau »).
       if (langCode == 'fr' || langCode == null) {
-        // An isolated elision can itself be a study entry ("l'"). Only the
-        // article goes: « d'accord » and « je t'aime » keep theirs.
         final bare = w.replaceFirst(RegExp(r"^l'"), '');
         if (bare.isNotEmpty) w = bare;
       }
@@ -846,6 +876,8 @@ abstract final class AnswerValidator {
           joinsNumbers(j)) {
         return false;
       }
+      // « 7,5 » is not « sept ».
+      if (w == 'decimalpoint' && !expected.contains(w)) return false;
       // « moins sept » is not « sept ».
       if (_minusWords.contains(w) &&
           !expected.contains(w) &&
@@ -1029,7 +1061,7 @@ abstract final class AnswerValidator {
   /// (안경, 안내) has the same count on both sides, so only a heard word with
   /// more or fewer than the expected one adds or drops a negation.
   static int _leadingKoreanNegations(String word) {
-    if (_anWords.any(word.startsWith)) return 0;
+    if (_anWords.any(word.startsWith) || _hugWords.contains(word)) return 0;
     var count = 0;
     while (count < word.length - 1 &&
         (word[count] == '안' || word[count] == '못')) {
@@ -1351,7 +1383,7 @@ abstract final class AnswerValidator {
 
   static final _elision = RegExp(r"^(d|m|t|qu|s|n|c|j)'");
 
-  static final _heardElision = RegExp(r"^(?:d|j|m|t|qu)'");
+  static final _heardElision = RegExp(r"^(?:l|d|j|m|t|qu)'");
   static const _koreanNegationWords = {'안', '못'};
 
   static final _shortLatin = RegExp(r'^[a-z]{1,2}$');
