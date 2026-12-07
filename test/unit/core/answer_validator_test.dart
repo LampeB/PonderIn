@@ -1273,6 +1273,7 @@ void main() {
         ('enchanté', 'enchanté(e)', 'fr'),
         ('enchantée', 'enchanté(e)', 'fr'),
         ('encantada', 'encantado/a', 'es'),
+        ('encantado/a', 'encantado/a', 'es'),
         ('to watch', 'to see / watch', 'en'),
         ('to buy', 'to buy', 'en'),
         ('toward', 'to / toward (destination, time)', 'en'),

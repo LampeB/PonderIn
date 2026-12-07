@@ -310,6 +310,12 @@ abstract final class AnswerValidator {
       .replaceAll('æ', 'ae')
       .replaceAll(RegExp('[’‘ʼ`´＇]'), "'")
       .replaceAll(_dashes, '-')
+      // « encantado/a »: a slash between two letters is part of the word
+      // (« encantadoa » is nothing).
+      .replaceAllMapped(
+        RegExp(r'(\p{L})/(\p{L})', unicode: true),
+        (m) => '${m[1]}⁄${m[2]}',
+      )
       .replaceAll(_typedPunctuation, '')
       .replaceAllMapped(RegExp(r"\s*(['-])\s*"), (m) => m[1]!)
       .replaceAll(RegExp(r'\s+'), ' ')
@@ -345,6 +351,10 @@ abstract final class AnswerValidator {
     ]) {
       final bare = stripAnnotations(reading);
       forms.addAll(_slashSides(bare).map(typedText));
+      // « encantado/a » typed as the dictionary writes it.
+      if (RegExp(r'\p{L}/\p{L}', unicode: true).hasMatch(bare)) {
+        forms.add(typedText(bare));
+      }
     }
     return forms..remove('');
   }
