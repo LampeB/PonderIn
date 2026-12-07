@@ -50,7 +50,7 @@ void main() {
         'attempt', () {
       final m = machine();
       toListening(m, 1); // attempt 1
-      var out = m.on(const WrongHeard(1, '고향이', unsure: true));
+      var out = m.on(const WrongHeard(1, '고야', unsure: true));
       expect(out, [isA<ShowNotHeard>(), isA<WaitThenRetry>()]);
       expect((out.first as ShowNotHeard).misheard, isTrue);
       expect(m.phase, TurnPhase.waitingRetry);
@@ -58,7 +58,7 @@ void main() {
         tick(const Duration(seconds: 4));
         expect(m.on(const WaitElapsed(1)), [isA<OpenMic>()]);
         m.on(const MicOpened(1));
-        out = m.on(const WrongHeard(1, '고향이', unsure: true));
+        out = m.on(const WrongHeard(1, '고야', unsure: true));
         if (attempt < m.maxListenAttempts) {
           expect(out, [isA<ShowNotHeard>(), isA<WaitThenRetry>()]);
         }

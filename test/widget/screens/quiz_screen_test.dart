@@ -4896,8 +4896,8 @@ void main() {
 
     testWidgets('an unsure wrong answer says it was not understood and '
         'listens again', (tester) async {
-      // 고향이 scores 0.67 against 고양이: close, but below the tolerance.
-      final (voice, audio) = await answer(tester, '고향이');
+      // 고야 scores 0.67 against 고양이: close, but below the tolerance.
+      final (voice, audio) = await answer(tester, '고야');
       expect(
         find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
         findsNothing,
@@ -5308,7 +5308,7 @@ void main() {
   });
 
   group('voice tolerance setting', () {
-    // 고얀이 for 고양이 scores about 0.67 (inside Souple 0.55, outside
+    // 고야 for 고양이 scores about 0.67 (inside Souple 0.55, outside
     // Normale 0.75); 고양 scores 0.80 (inside Normale, outside Stricte 0.85).
     // answer_validator_test checks these scores ("near-misses sit between").
     tearDown(
@@ -5316,9 +5316,9 @@ void main() {
           AnswerValidator.drivingThreshold = AppConstants.fuzzyThresholdDriving,
     );
     for (final (setting, threshold, heard, accepted) in [
-      ('Souple', 0.55, '고얀이', true),
+      ('Souple', 0.55, '고야', true),
       ('Souple', 0.55, '고양', true),
-      ('Normale', 0.75, '고얀이', false),
+      ('Normale', 0.75, '고야', false),
       ('Normale', 0.75, '고양', true),
       ('Stricte', 0.85, '고양', false),
     ]) {

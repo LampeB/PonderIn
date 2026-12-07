@@ -15,6 +15,7 @@ import '../../../core/network/connectivity_status.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/stt_simulator.dart';
+import '../../../core/utils/answer_validator.dart';
 import '../../../core/utils/stt_debug_log.dart';
 import '../../../core/utils/fsrs_algorithm.dart';
 import '../../../core/widget_keys.dart';
@@ -1032,7 +1033,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       await Future.delayed(const Duration(milliseconds: 800));
       if (stale()) return;
       final answer = switch (SttSimulator.mode) {
-        'correct' => card.answerWords.isNotEmpty ? card.answerWords.first : '',
+        // The answer as a learner says it: no annotation, one side of a
+        // « / ».
+        'correct' =>
+          card.answerWords.isNotEmpty
+              ? AnswerValidator.spokenVariants(
+                      card.answerWords.first,
+                    ).firstOrNull ??
+                    ''
+              : '',
         'wrong' => '__wrong__',
         _ => '',
       };

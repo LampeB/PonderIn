@@ -261,7 +261,10 @@ normalisations tolérantes et peut valider une hypothèse partielle. Le pont
 PCM préserve le caractère provisoire d'un texte conservé après une erreur
 ou un résultat final vide.
 En vocabulaire, la phonétique et les élisions françaises s'appliquent
-aux réponses attendues en français, à l'écrit et dans les deux voies vocales.
+aux réponses attendues en français, dans les deux voies vocales (l'écrit
+compare à la forme du dictionnaire). Depuis le 7 décembre 2026 (V1), la
+voix n'a qu'un score de ressemblance, sans règle de sens : voir
+`docs/seed-content-authoring.md` (V1-09).
 Les réponses de grammaire alimentent la maîtrise de la règle. Le feedback de
 vocabulaire annonce l'intervalle renvoyé par la notation FSRS enregistrée
 pour cette réponse. Les verdicts s'affichent dès la validation.
