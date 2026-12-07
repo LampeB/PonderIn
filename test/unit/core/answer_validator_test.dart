@@ -544,6 +544,8 @@ void main() {
         ('to watch', 'to see / watch', 'en'),
         ('to buy', 'to buy', 'en'),
         ('toward', 'to / toward (destination, time)', 'en'),
+        ('and / with', 'and / with (spoken)', 'en'),
+        ('temps / heure', 'temps / heure (durée)', 'fr'),
       ]) {
         expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
       }

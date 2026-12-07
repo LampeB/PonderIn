@@ -322,8 +322,11 @@ abstract final class AnswerValidator {
       for (final answer in acceptedAnswers) {
         if (typedForms(answer).contains(input) ||
             // The answer as the card shows it, annotation and « / »
-            // included: a learner who copies the correction is right.
-            _shownText(userAnswer) == _shownText(answer)) {
+            // included, or the same without its annotation (`and / with`
+            // for `and / with (spoken)`): a learner who copies the
+            // correction is right.
+            _shownText(userAnswer) == _shownText(answer) ||
+            _shownText(userAnswer) == _shownText(stripAnnotations(answer))) {
           return ValidationResult(
             isCorrect: true,
             score: 1,
