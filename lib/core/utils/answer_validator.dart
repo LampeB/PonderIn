@@ -493,7 +493,8 @@ abstract final class AnswerValidator {
                 (word.startsWith('아니') && !word.startsWith('아니면')) ||
                 word.startsWith('아닌') ||
                 // « 커피 말고 물 »: "not coffee, water".
-                word == '말고' ||
+                word.startsWith('말고') ||
+                word.startsWith('아녜') ||
                 word.startsWith('아냐') ||
                 word.startsWith('아닙') ||
                 word.startsWith('아뇨') ||
@@ -510,6 +511,12 @@ abstract final class AnswerValidator {
           'fr' =>
             _negations['fr']!.contains(word) ||
                 (afterNe && _frenchAfterNe.contains(word)),
+          // « nondairy »: « non » glued to an English word.
+          'en' =>
+            _negations['en']!.contains(word) ||
+                (word.length > 6 &&
+                    word.startsWith('non') &&
+                    !word.startsWith('none')),
           _ => _negations[lang]!.contains(word),
         },
       );
@@ -553,7 +560,8 @@ abstract final class AnswerValidator {
     'personne', 'aucun', 'aucune', 'ca', 'cela', 'ici', 'la-bas', 'trop',
     'beaucoup', 'vraiment', 'tellement', 'maintenant', 'a', 'au', 'aux', //
     'chez', 'dans', 'avec', 'pour', 'depuis', 'parce', 'car', 'mais', //
-    'quand',
+    'quand', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses',
+    'notre', 'votre', 'nos', 'vos', 'leur', 'leurs',
   };
 
   /// Negations that deny a word, not the verb (« sans », « without »).
@@ -564,6 +572,13 @@ abstract final class AnswerValidator {
     'sin',
     'senza',
     'ohne',
+  };
+
+  /// Words after which « personne » is "nobody" (« personne me répond »).
+  static const _nobodyNext = {
+    'me', 'te', 'se', 'nous', 'vous', 'lui', 'leur', 'y', 'en', 'est', 'a', //
+    'va', 'vient', 'sait', 'veut', 'peut', 'fait', 'dit', 'parle', 'repond',
+    'comprend', 'aime', 'connait', 'etait', 'sera', 'viendra',
   };
 
   static const _timeNouns = {
@@ -906,6 +921,17 @@ abstract final class AnswerValidator {
     final elides = langCode == 'fr' || langCode == null;
     final expectedNeg = _negationCounts(expected, langCode);
     final heardNeg = _negationCounts(heard, langCode);
+    // The card « personne » is the word "person": « personne sympa » holds
+    // it, unless a « ne » or a verb makes it "nobody" (« personne me
+    // répond »).
+    if (n == 1 && expected.single == 'personne' && !heard.contains('ne')) {
+      for (var k = 0; k < m; k++) {
+        if (heard[k] == 'personne' &&
+            (k + 1 == m || !_nobodyNext.contains(heard[k + 1]))) {
+          heardNeg[k] = 0;
+        }
+      }
+    }
     final negative = expectedNeg.any((c) => c > 0);
     final verbNegative = [
       for (var k = 0; k < n; k++)
@@ -1081,11 +1107,22 @@ abstract final class AnswerValidator {
               // « dix-sept » and « dix sept » are one number. Words count
               // only in the same language and series: « seven » is not
               // « sept », « 칠 » is not « 일곱 ».
+              final counterForm =
+                  heardText != expectedText &&
+                  _counterForms[heardText] == expectedText;
               if (heardValue == expectedValue &&
                   _sameNumberSeries(
                     heard.sublist(j, j + gh),
                     expected.sublist(i, i + ge),
-                  )) {
+                  ) &&
+                  // « 네 개 » is « 넷 », « 네, 알겠습니다 » is not.
+                  (!counterForm ||
+                      (j + gh < m &&
+                          _counters.any(heard[j + gh].startsWith))) &&
+                  // « 1.5 » does not hold « five ».
+                  (j == 0 ||
+                      heard[j - 1] != 'decimalpoint' ||
+                      expected.contains('decimalpoint'))) {
                 reach(i + ge, j + gh, here + ge);
               }
               continue;
@@ -1150,7 +1187,10 @@ abstract final class AnswerValidator {
               // match only when they spell the same: any looser match
               // swallows a short word (« rien » for « de rien »,
               // « understands » for « I understand »).
-              close = _sameWords(heardText, expectedText);
+              close =
+                  _sameWords(heardText, expectedText) ||
+                  // « 공부 해요 » for « 공부하다 »
+                  (ge == 1 && _koreanVerbForm(heardText, expectedText));
             }
             if (close) {
               // A homophone counts as just close enough, so the verdict does
@@ -1469,7 +1509,8 @@ abstract final class AnswerValidator {
   /// Words that make a number a decimal one.
   static const _decimalWords = {
     'decimalpoint', 'virgule', 'point', 'comma', 'coma', 'punto', 'komma', //
-    'demi', 'demie', 'half', 'medio', 'mezzo', 'halb',
+    'demi', 'demie', 'half', 'medio', 'media', 'mezzo', 'mezza', 'halb', //
+    'quart', 'quarter', 'cuarto', 'quarto', 'viertel', '반', '점', 'virgola',
   };
 
   /// Whether the number word [w] belongs to [langCode] (a figure, a word
@@ -1543,12 +1584,70 @@ abstract final class AnswerValidator {
         _verbEndings.contains(heard.substring(stem.length))) {
       return true;
     }
+    for (final form in _politeStems(stem)) {
+      if (heard == form || heard == '$form요') return true;
+    }
     if (stem.endsWith('하')) {
       final base = stem.substring(0, stem.length - 1);
       return heard.startsWith(base) &&
           _haEndings.contains(heard.substring(base.length));
     }
     return false;
+  }
+
+  /// The -아/-어 stems of a Korean verb stem, contracted and irregular
+  /// (마시 → 마셔, 오 → 와, 바쁘 → 바빠, 듣 → 들어, 돕 → 도와), plus its
+  /// formal form (갑니다, 먹습니다).
+  static Set<String> _politeStems(String stem) {
+    final last = stem.codeUnitAt(stem.length - 1) - 0xAC00;
+    if (last < 0 || last > 11171) return const {};
+    final head = stem.substring(0, stem.length - 1);
+    final cho = last ~/ 588;
+    final jung = (last % 588) ~/ 28;
+    final jong = last % 28;
+    String syllable(int c, int v, [int t = 0]) =>
+        String.fromCharCode(0xAC00 + (c * 21 + v) * 28 + t);
+    // ㅏ or ㅗ in the last vowel takes 아, any other 어.
+    var bright = jung == 0 || jung == 8;
+    if (jung == 18 && head.isNotEmpty) {
+      final before = head.codeUnitAt(head.length - 1) - 0xAC00;
+      if (before >= 0 && before <= 11171) {
+        final v = (before % 588) ~/ 28;
+        bright = v == 0 || v == 8;
+      }
+    }
+    final ah = bright ? '아' : '어';
+    final forms = <String>{};
+    if (jong == 0) {
+      forms.add('$stem$ah');
+      forms.add('$head${syllable(cho, jung, 17)}니다');
+      switch (jung) {
+        case 0 || 4 || 1 || 5 || 6: // 가 → 가, 서 → 서
+          forms.add(stem);
+        case 8: // 오 → 와
+          forms.add('$head${syllable(cho, 9)}');
+        case 13: // 주 → 줘
+          forms.add('$head${syllable(cho, 14)}');
+        case 20: // 마시 → 마셔
+          forms.add('$head${syllable(cho, 6)}');
+        case 18: // 바쁘 → 바빠, 쓰 → 써
+          forms.add('$head${syllable(cho, bright ? 0 : 4)}');
+        case 11: // 되 → 돼
+          forms.add('$head${syllable(cho, 10)}');
+      }
+    } else {
+      forms.add('$stem$ah');
+      forms.add('$stem습니다');
+      if (jong == 7) {
+        // 듣 → 들어, 걷 → 걸어
+        forms.add('$head${syllable(cho, jung, 8)}$ah');
+      } else if (jong == 17) {
+        // 돕 → 도와, 춥 → 추워
+        forms.add('$head${syllable(cho, jung)}와');
+        forms.add('$head${syllable(cho, jung)}워');
+      }
+    }
+    return forms;
   }
 
   static const _verbEndings = {

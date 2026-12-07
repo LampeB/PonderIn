@@ -98,7 +98,9 @@ Korean, `2.000` and `2 000` elsewhere, where a comma is decimal), and a number g
 word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
 `trois`), a Korean number takes its counter and particles (`일곱개`, `7시예요`,
 `하나만`; `백만` stays a million), a Korean dictionary verb is heard in its
-polite form (`맛있어요` for `맛있다`, `공부해요` for `공부하다`), only a
+polite or formal form, contracted or irregular (`맛있어요`, `마셔요`, `와요`,
+`바빠요`, `들어요`, `도와요`, `갑니다`, `공부 해요`; `르` and `ㅎ` verbs are
+not covered), only a
 well-formed number adds up (`un deux` is not `trois`, `sept
 dix` is not `dix-sept`, `four twenty` is not `eighty`: the
 `quatre-vingt` rule is French only), and a number word next to the expected
@@ -113,7 +115,10 @@ passes for `my sister's car`. Extra words are
 fine, except a negation the answer does not have (`pas beau` for `beau`,
 `안 좋아요` for `좋아요`, `sans sucre` for `sucre`); the card `안` is held by a
 glued `학교에 안가요`, while `안아 주세요` (hug) is no negation and
-`커피 말고 물` ("not coffee, water") is one, so a negative meaning
+`커피 말고 물` ("not coffee, water"), `커피는 말고요` and `커피 아녜요` are; `네 개`
+is `넷` but a bare `네` (yes) is not. On the card `personne` itself, the
+word is a person (`personne sympa`), unless a `ne` or a verb makes it
+"nobody" (`personne me répond`), so a negative meaning
 belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:
