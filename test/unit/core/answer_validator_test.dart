@@ -336,6 +336,14 @@ void main() {
         ('she has already eaten', "she's already eaten", 'en'),
         ('une autre personne attend', 'attend', 'fr'),
         ('마라탕 먹어요', '마라탕 먹어요', 'ko'),
+        ('sept chats et deux chiens', 'sept', 'fr'),
+        ("j'ai un café dans une tasse", 'un café', 'fr'),
+        ('le plus grand', 'grand', 'fr'),
+        ('the shop is open', "the shop's open", 'en'),
+        ('someone is waiting', "someone's waiting", 'en'),
+        ('excusez-mois', 'excusez-moi', 'fr'),
+        ('정말 안타까워요', '정말 안타까워요', 'ko'),
+        ('n importe quoi', "n'importe quoi", 'fr'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
@@ -410,6 +418,26 @@ void main() {
         ("j'ai vu personne", "j'ai vu", 'fr'),
         ('personne est d\'accord', "d'accord", 'fr'),
         ('ni bonjour ni merci', 'merci', 'fr'),
+        ("je t'aime plus", "je t'aime", 'fr'),
+        ("c'est plus possible", "c'est possible", 'fr'),
+        ("j'en veux plus", "j'en veux", 'fr'),
+        ('personne me répond', 'personne', 'fr'),
+        ('il est guère content', 'il est content', 'fr'),
+        ('I hardly like it', 'I like it', 'en'),
+        ('it isn t good', 'it is good', 'en'),
+        ('커피 마시지 마요', '커피', 'ko'),
+        ('오늘은 안기다려요', '오늘은', 'ko'),
+        ('맛없어요', '맛있어요', 'ko'),
+        ('열 하나', '하나', 'ko'),
+        ('열일곱', '일곱', 'ko'),
+        ('백만', '백', 'ko'),
+        ('treinta y uno', 'uno', 'es'),
+        ('quatre-vingt sept', 'sept', 'fr'),
+        ('two million', 'two', 'en'),
+        ('seventy', 'seven', 'en'),
+        ('cinquante', 'cinq', 'fr'),
+        ('the top buy', 'to buy', 'en'),
+        ('one time', 'on time', 'en'),
         ('a car', 'a cat', 'en'),
         ('안녕히 가세요', '안녕히 계세요', 'ko'),
         ('불 마셔요', '물 마셔요', 'ko'),
@@ -433,6 +461,10 @@ void main() {
         ('défaire', 'faire', 'fr'),
         ('mécontent', 'content', 'fr'),
         ('misunderstand', 'understand', 'en'),
+        ('inintéressant', 'intéressant', 'fr'),
+        ('불가능해요', '가능해요', 'ko'),
+        ('비정상', '정상', 'ko'),
+        ('무관심', '관심', 'ko'),
         ('sans sucre', 'sucre', 'fr'),
         ('without sugar', 'sugar', 'en'),
       ]) {
@@ -521,6 +553,32 @@ void main() {
       final nested = '${'(' * 5000}x${')' * 5000} chat';
       expect(AnswerValidator.stripAnnotations(nested), 'chat');
       expect(AnswerValidator.stripAnnotations('two (and (not) three)'), 'two');
+      // An unclosed parenthesis is text, not an annotation.
+      expect(
+        AnswerValidator.stripAnnotations('café (au lait'),
+        'café (au lait',
+      );
+    });
+
+    test('a long run of Korean particles is graded at once', () {
+      final watch = Stopwatch()..start();
+      expect(
+        validate(
+          '사과${'이랑' * 40}',
+          ['사과'],
+          driving: true,
+          langCode: 'ko',
+        ).isCorrect,
+        isTrue,
+      );
+      expect(watch.elapsedMilliseconds, lessThan(2000));
+    });
+
+    test('a word close to an intensifier is not a negation', () {
+      expect(
+        validate('intéressante', ['intéressant'], driving: true).isCorrect,
+        isTrue,
+      );
     });
 
     test('a negation-only miss is not "almost right"', () {

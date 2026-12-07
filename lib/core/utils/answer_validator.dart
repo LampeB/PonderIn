@@ -50,6 +50,7 @@ abstract final class AnswerValidator {
         langCode: langCode,
         isDrivingMode: isDrivingMode,
         preserveGrammar: preserveGrammar,
+        scoreMiss: false,
       );
       if (v.isCorrect) return candidate;
     }
@@ -63,19 +64,30 @@ abstract final class AnswerValidator {
   /// "café (boisson)" failed dozens of times in one session). Nested
   /// parentheses go too: « two (and not (three)) » → « two ».
   static String stripAnnotations(String s) {
-    // One linear pass: a long run of nested parentheses (an imported list)
-    // must not slow the quiz down.
+    // One linear pass with a stack: a long run of nested parentheses (an
+    // imported list) must not slow the quiz down, and an unclosed « ( »
+    // stays text (« café (au lait »).
+    final chars = s.split('');
+    final drop = List<bool>.filled(chars.length, false);
+    final open = <int>[];
+    for (var k = 0; k < chars.length; k++) {
+      if (chars[k] == '(') {
+        open.add(k);
+      } else if (chars[k] == ')' && open.isNotEmpty) {
+        final start = open.removeLast();
+        if (open.isEmpty) {
+          for (var d = start; d <= k; d++) {
+            drop[d] = true;
+          }
+        }
+      }
+    }
     final out = StringBuffer();
-    var depth = 0;
-    for (final rune in s.runes) {
-      final c = String.fromCharCode(rune);
-      if (c == '(') {
-        depth++;
+    for (var k = 0; k < chars.length; k++) {
+      if (!drop[k]) {
+        out.write(chars[k]);
+      } else if (k == 0 || !drop[k - 1]) {
         out.write(' ');
-      } else if (c == ')' && depth > 0) {
-        depth--;
-      } else if (depth == 0) {
-        out.write(c);
       }
     }
     return out.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -97,6 +109,9 @@ abstract final class AnswerValidator {
     bool isDrivingMode = false,
     bool preserveGrammar = false,
     bool typed = false,
+    // How close a wrong spoken answer came, for the "not sure" prompt.
+    // [firstCorrect] only needs the verdict, on every partial result.
+    bool scoreMiss = true,
   }) {
     if (preserveGrammar) {
       return _validateGrammar(
@@ -163,6 +178,13 @@ abstract final class AnswerValidator {
       );
     }
 
+    if (!scoreMiss) {
+      return const ValidationResult(
+        isCorrect: false,
+        score: 0,
+        type: ValidationResultType.incorrect,
+      );
+    }
     // Not accepted. The score says how close it came, for the "not sure"
     // prompt (HF-11): a transcript that only fails on a negation (« pas
     // beau » for « beau ») is a clear miss and scores 0.
@@ -421,11 +443,11 @@ abstract final class AnswerValidator {
   static const _negations = <String, Set<String>>{
     'fr': {
       'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', 'nul', //
-      'nulle', 'sans', 'ni',
+      'nulle', 'sans', 'ni', 'guere',
     },
     'en': {
       'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
-      'nowhere', 'without',
+      'nowhere', 'without', 'hardly', 'barely', 'scarcely', 'seldom',
     },
     'ko': {'안', '못'},
     'es': {
@@ -471,6 +493,9 @@ abstract final class AnswerValidator {
                 word.startsWith('아닙') ||
                 word.startsWith('아뇨') ||
                 word.contains('않') ||
+                // 없다, "there is not": 맛없어요 is not 맛있어요.
+                word.contains('없') ||
+                (word.startsWith('마요') && !word.startsWith('마요네')) ||
                 // 잘못했어요 is not 잘했어요.
                 word.contains('잘못') ||
                 _gluedKoreanNegation(word) ||
@@ -494,8 +519,8 @@ abstract final class AnswerValidator {
   /// "inside" with its particles.
   static const _anWords = [
     '안녕', '안경', '안내', '안전', '안쪽', '안개', '안부', '안방', '안주', //
-    '안심', '안정', '안과', '안테', '안색', '안락', '안건', '안타깝', //
-    '안았', '안는', '안고', '안기', '안다', '안에', '안의', '안은',
+    '안심', '안정', '안과', '안테', '안색', '안락', '안건', '안타깝', '안타까', //
+    '안았', '안는', '안고', '안다', '안에', '안의', '안은',
     '안을', '안이', '안으', '안약', '안면', '안팎',
   ];
 
@@ -520,8 +545,9 @@ abstract final class AnswerValidator {
   };
 
   /// How many negations each word of [words] holds (a hyphenated word may
-  /// hold one per part: « non-remboursable »). « plus » negates only after a
-  /// « ne » and not after a determiner (« le plus »); « personne » negates
+  /// hold one per part: « non-remboursable »). « plus » negates after a
+  /// « ne » or in a sentence, not after a determiner (« le plus »);
+  /// « personne » negates
   /// after a « ne », or in a sentence unless a determiner or an adjective
   /// makes it a person (spoken French drops the « ne »: « j'ai vu
   /// personne »); alone, it is the word "person".
@@ -542,7 +568,10 @@ abstract final class AnswerValidator {
                       part == 'personne'
                           ? !_beforeAPerson.contains(previous) &&
                                 (afterNe || words.length > 1)
-                          : afterNe && !_frenchDeterminers.contains(previous),
+                          // Spoken French drops the « ne » of « ne … plus »
+                          // too (« j'en veux plus »); « le plus » stays.
+                          : (afterNe || words.length > 1) &&
+                                !_frenchDeterminers.contains(previous),
                     ),
               )
               .length;
@@ -581,7 +610,7 @@ abstract final class AnswerValidator {
           .replaceAll(RegExp(r"\bj'(?=\p{L})", unicode: true), 'je ')
           // « c est », « n est »: an elision heard apart.
           .replaceAll(RegExp(r'\bc (?=[aeiouyh])'), 'ce ')
-          .replaceAll(RegExp(r'\bn (?=[aeiouyh])'), 'ne ');
+          .replaceAll(RegExp(r'\bn (?!importe)(?=[aeiouyh])'), 'ne ');
     }
     if (langCode == 'en' || langCode == null) {
       t = t
@@ -589,6 +618,14 @@ abstract final class AnswerValidator {
           .replaceAll(RegExp(r"\b(?:can'?t|cannot)\b"), 'can not')
           .replaceAll(RegExp(r"\bain'?t\b"), 'is not')
           .replaceAll(RegExp(r"n't\b"), ' not')
+          // « isn t »: the apostrophe heard as a space.
+          .replaceAllMapped(
+            RegExp(
+              r'\b(do|does|did|is|are|was|were|could|would|should|'
+              r'have|has|had|must|need)n t\b',
+            ),
+            (m) => '${m[1]} not',
+          )
           .replaceAllMapped(
             RegExp(
               r'\b(do|does|did|is|are|was|were|could|would|should|have|has|'
@@ -612,10 +649,7 @@ abstract final class AnswerValidator {
           // contraction stays a word of its own that matches either.
           .replaceAll(RegExp(r"'d\b"), ' ʼd')
           .replaceAllMapped(
-            RegExp(
-              r'\b(it|he|she|that|what|there|here|who|where|how|when|why|'
-              r"everyone|everything|nobody|nothing|this)'s\b",
-            ),
+            RegExp(r"(\p{L})'s\b", unicode: true),
             (m) => '${m[1]} ʼs',
           );
     }
@@ -663,6 +697,8 @@ abstract final class AnswerValidator {
     bool checkNegations = true,
   }) {
     if (expected.isEmpty || heard.isEmpty) return null;
+    final n = expected.length;
+    final m = heard.length;
     // French « ne » (also read in a learner's own word) may be left out.
     final elides = langCode == 'fr' || langCode == null;
     final expectedNeg = _negationCounts(expected, langCode);
@@ -675,11 +711,19 @@ abstract final class AnswerValidator {
     // repeats it (« No, no »); anywhere else it negates (« I do not want no
     // tea »).
     final counts = expected.any(_isNumberWord);
+    bool numberAt(int k) => k >= 0 && k < m && _isNumberWord(heard[k]);
+    bool joinsNumbers(int j) =>
+        numberAt(j - 1) ||
+        numberAt(j + 1) ||
+        (j - 2 >= 0 &&
+            _numberJoins.contains(heard[j - 1]) &&
+            numberAt(j - 2)) ||
+        (j + 2 < m && _numberJoins.contains(heard[j + 1]) && numberAt(j + 2));
     bool extraAllowed(int j) {
       final w = heard[j];
-      // « dix sept » is not « sept »: a number word added to a number
-      // makes another number.
-      if (counts && _isNumberWord(w)) return false;
+      // « dix sept » is not « sept »: a number word next to a number makes
+      // another number; « sept chats et deux chiens » still holds « sept ».
+      if (counts && _isNumberWord(w) && joinsNumbers(j)) return false;
       if (!checkNegations || heardNeg[j] == 0) return true;
       if (!negative) return false;
       if (w == 'ne') return true;
@@ -698,7 +742,13 @@ abstract final class AnswerValidator {
         return true;
       }
       if (ge == 1 && gh == 1) {
-        if (e.single == h.single) return true;
+        // Two different numbers never match (« seventy » is not « seven »).
+        if (e.single != h.single &&
+            ((_isNumberWord(e.single) && _isNumberWord(h.single)) ||
+                _gluedNumber(h.single, e.single) ||
+                _gluedNumber(e.single, h.single))) {
+          return false;
+        }
         if (_leadingKoreanNegations(e.single) !=
                 _leadingKoreanNegations(h.single) ||
             _negativePrefix(h.single, e.single, langCode, threshold)) {
@@ -708,8 +758,6 @@ abstract final class AnswerValidator {
       return sum(expectedNeg, i, ge) == sum(heardNeg, j, gh);
     }
 
-    final n = expected.length;
-    final m = heard.length;
     // best[i][j]: highest summed closeness with expected[0..i) and
     // heard[0..j) consumed; null when unreachable.
     final best = List.generate(n + 1, (_) => List<double?>.filled(m + 1, null));
@@ -740,20 +788,32 @@ abstract final class AnswerValidator {
             );
             final bool close;
             if (gh == 1 && heardText.contains('-')) {
-              // A hyphenated word heard is one word, matched only by the
-              // expected words it spells (« dix-sept » is neither « dix »
-              // nor « sept »).
-              close = _sameWords(heardText, expectedText);
+              // A hyphenated word heard is one word, matched only by as many
+              // expected words as it has parts, each close enough
+              // (« excusez-mois » for « excusez-moi »); « dix-sept » is
+              // neither « dix » nor « sept ».
+              final parts = heardText.split('-');
+              close =
+                  _sameWords(heardText, expectedText) ||
+                  (parts.length == ge &&
+                      [
+                        for (var k = 0; k < ge; k++)
+                          _wordScore(
+                                parts[k],
+                                expected[i + k],
+                                spoken: spoken,
+                                french: french,
+                              ) >=
+                              threshold,
+                      ].every((ok) => ok));
             } else if (ge == 1 && gh == 1) {
-              // A Latin word of one or two letters (« to », « a ») heard
-              // approximately (« too ») counts
-              // when the whole answer stays close (the mean below): the
-              // letter-pair similarity of two or three letters says little.
+              // A short word heard as its homophone (« too » or « two » for
+              // « to ») counts: letter pairs say little about two letters.
               close =
                   s >= threshold ||
                   (n > 1 &&
-                      RegExp(r'^[a-z]{1,2}$').hasMatch(_bare(expectedText)) &&
-                      s >= 0.5);
+                      (_homophones[expectedText]?.contains(heardText) ??
+                          false));
             } else {
               // Words said together or apart (« aujourd hui », « 안녕히가세요 »)
               // match only when they spell the same: any looser match
@@ -762,8 +822,8 @@ abstract final class AnswerValidator {
               close = _sameWords(heardText, expectedText);
             }
             if (close) {
-              // A short word let through counts as just close enough, so the
-              // verdict does not hang on how « to » was spelled.
+              // A homophone counts as just close enough, so the verdict does
+              // not hang on how « to » was spelled.
               final credit = ge == 1 && gh == 1
                   ? (s < threshold ? threshold : s)
                   : 1.0;
@@ -801,28 +861,79 @@ abstract final class AnswerValidator {
   /// Whether [tail] is only particles, then maybe a polite ending
   /// (« 를요 », « 에서요 », « 예요 »).
   static bool _particleTail(String tail) {
-    if (tail.isEmpty) return true;
-    if (_politeEndings.contains(tail)) return true;
-    for (final p in _particles) {
-      if (tail.startsWith(p) && _particleTail(tail.substring(p.length))) {
-        return true;
+    // ok[k]: tail[0..k) is a run of particles. Linear in the tail, whatever
+    // repeats it holds.
+    final ok = List<bool>.filled(tail.length + 1, false)..[0] = true;
+    for (var k = 0; k < tail.length; k++) {
+      if (!ok[k]) continue;
+      final rest = tail.substring(k);
+      if (_politeEndings.contains(rest)) return true;
+      for (final p in _particles) {
+        if (rest.startsWith(p)) ok[k + p.length] = true;
       }
     }
-    return false;
+    return ok[tail.length];
   }
 
   /// Number words that combine into another number (« dix sept »,
-  /// « twenty one »), French and English.
+  /// « twenty one », « 열 일곱 »), in every studiable language, after
+  /// [_spokenWords] (no accents).
   static const _numberWords = {
-    'un', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', //
-    'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize',
-    'vingt', 'vingts', 'trente', 'quarante', 'cinquante', 'soixante', 'cent',
-    'cents', 'mille', 'one', 'two', 'three', 'four', 'five', 'seven',
-    'eight', 'nine', 'ten', 'eleven', 'twelve', 'twenty', 'thirty', 'forty',
+    // fr
+    'zero', 'un', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', //
+    'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze',
+    'seize', 'vingt', 'vingts', 'trente', 'quarante', 'cinquante',
+    'soixante', 'cent', 'cents', 'mille', 'million', 'millions', 'milliard',
+    'milliards',
+    // en
+    'one', 'two', 'three', 'four', 'five', 'seven', 'eight', 'nine', 'ten',
+    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
+    'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty',
     'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred', 'thousand',
+    'billion',
+    // es
+    'cero', 'uno', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete',
+    'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince',
+    'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta',
+    'ochenta', 'noventa', 'cien', 'ciento', 'mil', 'millon', 'millones',
+    // it
+    'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove',
+    'dieci', 'undici', 'dodici', 'venti', 'trenta', 'quaranta', 'cinquanta',
+    'sessanta', 'settanta', 'ottanta', 'novanta', 'cento',
+    'milione', 'milioni',
+    // de
+    'null', 'eins', 'zwei', 'drei', 'vier', 'funf', 'sechs', 'sieben', 'acht',
+    'neun', 'zehn', 'elf', 'zwolf', 'zwanzig', 'dreissig', 'dreißig',
+    'vierzig', 'hundert', 'tausend', 'millionen',
+    // ko, native and Sino-Korean
+    '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '스물',
+    '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔', '한', '두', '세', '네',
+    '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십', '백', '천', '만',
+    '억', '영', '공',
   };
 
-  static bool _isNumberWord(String w) => _numberWords.contains(w);
+  /// Whether [w] is a number word, or a hyphenated one made of them
+  /// (« quatre-vingt »).
+  static bool _isNumberWord(String w) =>
+      _numberWords.contains(w) ||
+      (w.contains('-') && w.split('-').every(_numberWords.contains));
+
+  /// Words that join two number words (« vingt et un », « treinta y uno »).
+  static const _numberJoins = {'et', 'and', 'y', 'e', 'und'};
+
+  /// Whether a Korean number word heard glued to another one (« 열일곱 »,
+  /// « 백만 ») is another number than [expected].
+  static bool _gluedNumber(String heard, String expected) {
+    if (!_numberWords.contains(expected) || heard == expected) return false;
+    if (heard.endsWith(expected) &&
+        _numberWords.contains(
+          heard.substring(0, heard.length - expected.length),
+        )) {
+      return true;
+    }
+    return heard.startsWith(expected) &&
+        _numberWords.contains(heard.substring(expected.length));
+  }
 
   /// Korean particles that dictation may glue to the end of a word.
   static const _particles = [
@@ -831,6 +942,19 @@ abstract final class AnswerValidator {
     '랑', '께', '만', '요',
   ];
 
+  /// Short words and the homophones speech may write for them.
+  static const _homophones = {
+    'to': {'too', 'two'},
+    'by': {'buy', 'bye'},
+    'for': {'four'},
+    'a': {'ah', 'uh'},
+    'i': {'eye'},
+    'be': {'bee'},
+    'or': {'oar'},
+    'et': {'est', 'e'},
+    'ou': {'u'},
+  };
+
   /// The English words a spelled-out contraction may stand for.
   static const _contractions = {
     'ʼs': {'ʼs', 'is', 'has'},
@@ -838,7 +962,9 @@ abstract final class AnswerValidator {
   };
 
   /// A word without its apostrophes and hyphens, which are not sounds.
-  static String _bare(String s) => s.replaceAll(RegExp("['-]"), '');
+  static String _bare(String s) => s.replaceAll(_separators, '');
+
+  static final _separators = RegExp("['-]");
 
   /// Two joined groups spell the same words, a Korean particle aside.
   static bool _sameWords(String heard, String expected) {
@@ -859,6 +985,7 @@ abstract final class AnswerValidator {
     'es': {'in', 'im', 'des', 'dis', 'i', 'a'},
     'it': {'in', 'im', 'il', 'ir', 'dis', 's', 'a'},
     'de': {'un', 'miss'},
+    'ko': {'불', '부', '비', '무', '미'},
   };
 
   /// The similarity under which a word stripped of a reversing prefix is
@@ -882,11 +1009,15 @@ abstract final class AnswerValidator {
         ..._privatives[l]!,
     };
     bool adds(String long, String short) {
+      final minLength = HangulDecomposer.containsHangul(short) ? 2 : 3;
       for (final p in prefixes) {
-        if (!long.startsWith(p) || short.startsWith(p)) continue;
+        if (!long.startsWith(p)) continue;
         final rest = long.substring(p.length);
-        if (rest.length < 3 || short.length < 3) continue;
-        if (rest == short || rest.similarityTo(short) >= threshold) {
+        if (rest.length < minLength || short.length < minLength) continue;
+        // « inintéressant » is « in » + « intéressant »; « intéressante »
+        // is closer to « intéressant » whole than without its « in ».
+        final restScore = rest == short ? 1.0 : rest.similarityTo(short);
+        if (restScore >= threshold && restScore > long.similarityTo(short)) {
           return true;
         }
       }

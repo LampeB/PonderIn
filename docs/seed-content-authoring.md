@@ -67,14 +67,14 @@ A spoken answer is graded word by word: every word of the answer (or of one
 side of a `/`, without its annotation), every part of a hyphenated word
 included, must be heard, in order, each close enough on its own (the voice
 tolerance, phonetics; Korean particles and a polite ending such as `사과예요`;
-a Latin word of one or two letters, `to` heard `too`, when the whole stays
-close). Words said together or apart (`aujourd hui`, `안녕히가세요`) match
+a short word heard as its homophone, `to` as `too`). Words said together or apart (`aujourd hui`, `안녕히가세요`) match
 only when they spell the same (`bientôt` is not `à bientôt`, `understands`
-is not `I understand`); a hyphenated word heard is one word, and a number
-word added to a number makes another (`dix-sept` and `dix sept` are neither
-`dix` nor `sept`). A reversing prefix is refused (`impossible`, `unhappy`,
-`défaire`, `mécontent`), and a French `ne` may be dropped (so `personne`
-and `ni` negate in a sentence even without it: `j'ai vu personne`). English
+is not `I understand`); a hyphenated word heard is matched part by part
+(`dix-sept` and `dix sept` are neither `dix` nor `sept`). A reversing prefix is refused (`impossible`, `unhappy`,
+`défaire`, `mécontent`, `불가능`), and a French `ne` may be dropped (so
+`plus`, `personne` and `ni` negate in a sentence even without it: `j'en veux
+plus`, `j'ai vu personne`). Two different numbers never match, and a number
+word next to the expected number makes another (`열 일곱`, `treinta y uno`). English
 contractions read as their full words (`you're` = `you are`; `'s` and `'d`
 match either `is`/`has` and `would`/`had`). Extra words are
 fine, except a negation the answer does not have (`pas beau` for `beau`,
