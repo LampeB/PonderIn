@@ -260,12 +260,12 @@ void main() {
         for (final (given, expected, directScore) in [
           ('des', 'est', 0.5),
           ('est', 'des', 0.5),
-          ('chat', 'est', 0.0),
-          ('est', 'chat', 0.0),
+          ('chat', 'est', 0.25),
+          ('est', 'chat', 0.25),
         ]) {
           final result = validate(given, [expected], driving: spoken);
           expect(result.isCorrect, isFalse, reason: '$given → $expected');
-          expect(result.score, lessThanOrEqualTo(directScore + 0.25));
+          expect(result.score, directScore);
         }
         expect(
           validate('est', ['est'], driving: spoken).type,
@@ -512,6 +512,8 @@ void main() {
       for (final (user, answer, lang) in [
         ('repas', 'riz / repas', 'fr'),
         ('café', 'café (boisson)', 'fr'),
+        ('café (boisson)', 'café (boisson)', 'fr'),
+        ('riz / repas', 'riz / repas', 'fr'),
         ('enchanté', 'enchanté(e)', 'fr'),
         ('enchantée', 'enchanté(e)', 'fr'),
         ('encantada', 'encantado/a', 'es'),
@@ -539,14 +541,15 @@ void main() {
         ('encantadoa', 'encantado/a', 'es'),
         ('buy', 'to buy', 'en'),
         ('to to buy', 'to buy', 'en'),
+        ('cafe boisson', 'café (boisson)', 'fr'),
+        ('watch', 'to see / watch', 'en'),
+        ('riz repas', 'riz / repas', 'fr'),
         ('be hungry', 'to be hungry', 'en'),
         ('to watch', 'watch', 'en'),
         ('the cat', 'cat', 'en'),
         ('le chat', 'chat', 'fr'),
         ("l'eau", 'eau', 'fr'),
         ('eau', "l'eau", 'fr'),
-        ('café (boisson)', 'café (boisson)', 'fr'),
-        ('riz / repas', 'riz / repas', 'fr'),
       ]) {
         expect(typed(user, answer, lang), isFalse, reason: '$user / $answer');
       }

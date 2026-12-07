@@ -58,11 +58,12 @@ apostrophes, hyphens and spaces are part of the word (`aujourdhui`,
 `peut etre` and `안녕히가세요` are wrong for `aujourd'hui`, `peut-être` and
 `안녕히 가세요`). Nothing may be added or left out: no article (`le chat` is
 not `chat`), no `to` (`buy` is not `to buy`). The text without its
-annotation (`café`), an attached optional ending (`enchanté(e)`) and each
-side of `riz / repas` (never both at once) are accepted forms of the word. A
+annotation (`café`), an attached optional ending (`enchanté(e)`), each side
+of `riz / repas`, and the answer exactly as the card shows it (`café
+(boisson)`, `riz / repas`) are accepted forms of the word. A
 gender ending glued to a slash is a whole word (`encantado/a` is `encantado`
 or `encantada`, never `a`), and the `to` of an English verb holds for every
-side (`to see / watch` is also `to watch`). There is no similarity,
+side (`to see / watch` is `to see` or `to watch`, never `watch`). There is no similarity,
 phonetics, word splitting or particle stripping when typing, so `pas beau` is
 never `beau` and `사과를` is never `사과`.
 
@@ -70,7 +71,7 @@ A spoken answer gets one similarity score (V1, Thomas, 7 December 2026,
 evening). Speech is graded on what dictation wrote, and dictation is
 approximate: `pas con` is most likely `pas bon` misheard, so it passes. The
 transcript and each accepted form are put in lower case without accents or
-punctuation, and a figure from 0 to 10 reads as the language's word (`7` is
+punctuation (a French elision such as `l'` or `d'` goes too), and a figure from 0 to 10 reads as the language's word (`7` is
 `sept`, `일곱`). The run of heard words that best matches the answer is scored
 (letter pairs or edit distance, French sounds, Korean letters, a Korean
 particle left out), so words around it (`euh`, `s'il vous plaît`, `커피

@@ -104,7 +104,7 @@ abstract final class AnswerValidator {
   /// Each side of a « / »: a gender ending is a whole word
   /// (« encantado/a » is « encantado » or « encantada », never « a »), and
   /// the « to » of an English verb holds for every side (« to see / watch »
-  /// is also « to watch »).
+  /// is « to see » or « to watch », never « watch »).
   static List<String> _slashSides(String text) {
     final sides = text
         .replaceAllMapped(
@@ -115,9 +115,9 @@ abstract final class AnswerValidator {
         .map((side) => side.trim())
         .toList();
     if (sides.length > 1 && sides.first.startsWith('to ')) {
-      for (final side in sides.toList()) {
-        if (!side.startsWith('to ')) sides.add('to $side');
-      }
+      return [
+        for (final side in sides) side.startsWith('to ') ? side : 'to $side',
+      ];
     }
     return sides;
   }
@@ -314,7 +314,10 @@ abstract final class AnswerValidator {
     final input = typedText(userAnswer);
     if (input.isNotEmpty) {
       for (final answer in acceptedAnswers) {
-        if (typedForms(answer).contains(input)) {
+        if (typedForms(answer).contains(input) ||
+            // The answer as the card shows it, annotation and « / »
+            // included: a learner who copies the correction is right.
+            _shownText(userAnswer) == _shownText(answer)) {
           return ValidationResult(
             isCorrect: true,
             score: 1,
@@ -352,6 +355,12 @@ abstract final class AnswerValidator {
       .replaceAllMapped(RegExp(r"\s*(['-])\s*"), (m) => m[1]!)
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+
+  /// [typedText] that keeps parentheses and slashes, so only the answer
+  /// as shown (« café (boisson) ») matches, not its words run together.
+  static String _shownText(String text) => typedText(
+    text.replaceAll('(', '¤').replaceAll(')', '¦').replaceAll('/', '¬'),
+  );
 
   /// [typedText] without its spaces, apostrophes and hyphens: two answers
   /// with the same key are typed almost the same way. The content gate uses
