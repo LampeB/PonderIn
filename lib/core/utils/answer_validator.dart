@@ -534,13 +534,20 @@ abstract final class AnswerValidator {
   /// negation, while « 안아파요 » is « 안 아파요 ».
   static const _hugWords = {'안아', '안아요', '안아줘', '안아줘요', '안아주세요'};
 
+  /// Verbs glued to a 안 that look like an [_anWords] word: « 안내려요 » is
+  /// « 안 내려요 » (not getting off), not 안내 (guide).
+  static const _anNegatedVerbs = ['안내려', '안내리', '안내렸', '안고파', '안고프', '안고팠'];
+
+  /// Whether the 안 opening [word] belongs to it (안경, 안내, 안아 주세요).
+  static bool _anOwnWord(String word) =>
+      (_anWords.any(word.startsWith) &&
+          !_anNegatedVerbs.any(word.startsWith)) ||
+      _hugWords.contains(word);
+
   /// 안/못 glued to the verb by dictation (« 안먹어요 », « 못가요 »).
   static bool _gluedKoreanNegation(String word) =>
       word.length > 1 &&
-      (word.startsWith('못') ||
-          (word.startsWith('안') &&
-              !_anWords.any(word.startsWith) &&
-              !_hugWords.contains(word)));
+      (word.startsWith('못') || (word.startsWith('안') && !_anOwnWord(word)));
 
   /// French words after which « plus » and « personne » do not negate
   /// (« une personne », « le plus »).
@@ -579,6 +586,20 @@ abstract final class AnswerValidator {
     'me', 'te', 'se', 'nous', 'vous', 'lui', 'leur', 'y', 'en', 'est', 'a', //
     'va', 'vient', 'sait', 'veut', 'peut', 'fait', 'dit', 'parle', 'repond',
     'comprend', 'aime', 'connait', 'etait', 'sera', 'viendra',
+  };
+
+  /// Words said before an answer that add nothing to it (« euh personne »).
+  static const _fillers = {
+    'euh',
+    'heu',
+    'hum',
+    'ben',
+    'bah',
+    'bon',
+    'alors',
+    'donc',
+    'oui',
+    'eh',
   };
 
   static const _timeNouns = {
@@ -886,7 +907,7 @@ abstract final class AnswerValidator {
     for (final n in _numberSeries['ko-native']!) {
       if (w.length > n.length &&
           w.startsWith(n) &&
-          _counters.any((c) => w.startsWith(c, n.length))) {
+          _isCounter(w.substring(n.length))) {
         return [n, w.substring(n.length)];
       }
     }
@@ -926,9 +947,19 @@ abstract final class AnswerValidator {
     // répond »).
     if (n == 1 && expected.single == 'personne' && !heard.contains('ne')) {
       for (var k = 0; k < m; k++) {
-        // « y a personne », « j'ai vu personne » still deny.
-        if (heard[k] == 'personne' &&
-            (m == 1 || (k + 1 < m && !_nobodyNext.contains(heard[k + 1])))) {
+        if (heard[k] != 'personne') continue;
+        // « euh personne », « personne personne » keep the word; a verb
+        // before it (« y a personne », « j'ai vu personne hier ») or after
+        // it (« personne me répond ») makes it "nobody".
+        var p = k - 1;
+        while (p >= 0 &&
+            (_fillers.contains(heard[p]) || heard[p] == 'personne')) {
+          p--;
+        }
+        // « ça se dit personne » names the word.
+        final named = p >= 1 && heard[p] == 'dit' && heard[p - 1] == 'se';
+        if ((p < 0 || named) &&
+            !(k + 1 < m && _nobodyNext.contains(heard[k + 1]))) {
           heardNeg[k] = 0;
         }
       }
@@ -994,8 +1025,11 @@ abstract final class AnswerValidator {
       // « 7,5 », « sept virgule cinq », « sept et demi » are not « sept »;
       // « un café à 2,50 » still holds « café ».
       if (counts &&
-          _decimalWords.contains(w) &&
+          (_decimalWords.contains(w) || _fractionBars.contains(w)) &&
           !expected.contains(w) &&
+          // « one point » is still « one »: a point needs a number after it.
+          (!_decimalSeparators.contains(w) ||
+              (j + 1 < m && _isNumberWord(heard[j + 1]))) &&
           (numberAt(j - 1) ||
               (j > 1 &&
                   _numberJoins.contains(heard[j - 1]) &&
@@ -1117,15 +1151,12 @@ abstract final class AnswerValidator {
                     expected.sublist(i, i + ge),
                   ) &&
                   // « 네 개 » is « 넷 », « 네, 알겠습니다 » is not.
-                  (!counterForm ||
-                      (j + gh < m &&
-                          _counters.any(heard[j + gh].startsWith))) &&
+                  (!counterForm || (j + gh < m && _isCounter(heard[j + gh]))) &&
                   // « 네 개 » is four things, not the card « 네 » (yes).
                   !(_ambiguousNumbers.contains(expectedText) &&
                       j + gh < m &&
-                      _counters.any(heard[j + gh].startsWith) &&
-                      !(i + ge < n &&
-                          _counters.any(expected[i + ge].startsWith))) &&
+                      _isCounter(heard[j + gh]) &&
+                      !(i + ge < n && _isCounter(expected[i + ge]))) &&
                   // « 1.5 » does not hold « five ».
                   (j == 0 ||
                       !_decimalWords.contains(heard[j - 1]) ||
@@ -1204,6 +1235,13 @@ abstract final class AnswerValidator {
                                 '${heard[j].replaceFirst(_caseParticle, '')}'
                                 '${heard[j + 1]}',
                                 expectedText,
+                              )) ||
+                          (gh == 3 &&
+                              _koreanAdverbs.contains(heard[j + 1]) &&
+                              _koreanVerbForm(
+                                '${heard[j].replaceFirst(_caseParticle, '')}'
+                                '${heard[j + 2]}',
+                                expectedText,
                               ))));
             }
             if (close) {
@@ -1228,7 +1266,7 @@ abstract final class AnswerValidator {
   /// (안경, 안내) has the same count on both sides, so only a heard word with
   /// more or fewer than the expected one adds or drops a negation.
   static int _leadingKoreanNegations(String word) {
-    if (_anWords.any(word.startsWith) || _hugWords.contains(word)) return 0;
+    if (_anOwnWord(word)) return 0;
     var count = 0;
     while (count < word.length - 1 &&
         (word[count] == '안' || word[count] == '못')) {
@@ -1526,8 +1564,21 @@ abstract final class AnswerValidator {
     'demi', 'demie', 'half', 'medio', 'media', 'mezzo', 'mezza', 'halb', //
     'quart', 'quarter', 'cuarto', 'quarto', 'viertel', '반', '점', 'virgola', //
     'quarts', 'quarters', 'cuartos', 'quarti', 'tiers', 'third', 'thirds', //
-    'tercio', 'terzo', 'drittel',
+    'tercio', 'terzo', 'drittel', 'tercios', 'terzi', 'halves', 'demis', //
+    'fourth', 'fourths', 'fifth', 'fifths', 'sixth', 'sixths', 'eighth', //
+    'eighths', 'tenth', 'tenths', 'cinquieme', 'cinquiemes', 'sixieme', //
+    'sixiemes', 'huitieme', 'huitiemes', 'dixieme', 'dixiemes', 'quinto', //
+    'quintos', 'quinti', 'funftel', 'achtel', 'zehntel',
   };
+
+  /// [_decimalWords] that need a number after them (« sept virgule cinq »).
+  static const _decimalSeparators = {
+    'decimalpoint', 'virgule', 'point', 'comma', 'coma', 'punto', 'komma', //
+    'virgola', '점', 'sur', 'over',
+  };
+
+  /// Words that make a fraction of two numbers (« trois sur quatre »).
+  static const _fractionBars = {'sur', 'over'};
 
   /// Whether the number word [w] belongs to [langCode] (a figure, a word
   /// of an unknown language, always does).
@@ -1608,13 +1659,53 @@ abstract final class AnswerValidator {
         return true;
       }
     }
+    // « 가세요 », « 읽으세요 »: the honorific form.
+    if (_honorificForms(stem).contains(heard)) return true;
     if (stem.endsWith('하')) {
       final base = stem.substring(0, stem.length - 1);
-      return heard.startsWith(base) &&
-          _haEndings.contains(heard.substring(base.length));
+      if (!heard.startsWith(base)) return false;
+      final tail = heard.substring(base.length);
+      // « 공부해주세요 »
+      return _haEndings.contains(tail) ||
+          _helpEndings.any((e) => tail == '해$e');
     }
     return false;
   }
+
+  /// The honorific forms of a Korean verb stem (가 → 가세요, 읽 → 읽으세요,
+  /// 살 → 사세요, 듣 → 들으세요, 돕 → 도우세요).
+  static Set<String> _honorificForms(String stem) {
+    final last = stem.codeUnitAt(stem.length - 1) - 0xAC00;
+    if (last < 0 || last > 11171) return const {};
+    final head = stem.substring(0, stem.length - 1);
+    final cho = last ~/ 588;
+    final jung = (last % 588) ~/ 28;
+    final jong = last % 28;
+    String syllable(int t) =>
+        String.fromCharCode(0xAC00 + (cho * 21 + jung) * 28 + t);
+    final String base;
+    if (jong == 0) {
+      base = stem;
+    } else if (jong == 8) {
+      base = '$head${syllable(0)}'; // ㄹ drops: 살 → 사세요
+    } else if (_dIrregular.any(stem.endsWith)) {
+      base = '$head${syllable(8)}으';
+    } else if (jong == 17) {
+      base = '$head${syllable(0)}우';
+    } else {
+      base = '$stem으';
+    }
+    return {for (final e in _honorificEndings) '$base$e'};
+  }
+
+  static const _honorificEndings = {'세요', '십니다', '십시오', '셔요'};
+
+  /// Adverbs that may come between a Korean subject and its verb
+  /// (« 배가 너무 고파요 »).
+  static const _koreanAdverbs = {
+    '너무', '정말', '진짜', '아주', '많이', '좀', '조금', '되게', '엄청', //
+    '매우', '참', '완전', '너무너무',
+  };
 
   /// The -아/-어 stems of a Korean verb stem, contracted and irregular
   /// (마시 → 마셔, 오 → 와, 바쁘 → 바빠, 듣 → 들어, 돕 → 도와), plus its
@@ -1680,7 +1771,7 @@ abstract final class AnswerValidator {
   /// Verbs whose final ㄷ turns ㄹ before a vowel (듣다, 걷다, 묻다).
   static const _dIrregular = {'듣', '걷', '묻', '싣', '깨닫'};
 
-  static final _caseParticle = RegExp('(?:이|가|을|를|은|는)\$');
+  static final _caseParticle = RegExp('(?:이|가|을|를|은|는|도|만)\$');
 
   static const _helpEndings = {'주세요', '줘요', '줘', '주십시오'};
 
@@ -1690,14 +1781,20 @@ abstract final class AnswerValidator {
   /// Counters a Korean number takes (« 일곱 개 », « 7시 »).
   static const _counters = [
     '마리', '개', '시', '명', '살', '번', '잔', '병', '권', '장', '분', '층', //
-    '사람', '달', '가지', '대',
+    '사람', '달', '가지', '대', '주',
   ];
+
+  /// Whether [w] is a counter, alone or with its particles (« 개 »,
+  /// « 시예요 »): « 살게요 » and « 대단해요 » only open like one.
+  static bool _isCounter(String w) => _counters.any(
+    (c) => w == c || (w.startsWith(c) && _particleTail(w.substring(c.length))),
+  );
 
   /// Korean particles that dictation may glue to the end of a word.
   static const _particles = [
     '에서', '으로', '이랑', '한테', '에게', '까지', '부터', '처럼', '보다', //
     '이', '가', '을', '를', '은', '는', '에', '의', '도', '로', '와', '과',
-    '랑', '께', '만', '요',
+    '랑', '께', '만', '요', '하고',
   ];
 
   static final _elision = RegExp(r"^(d|m|t|qu|s|n|c|j)'");

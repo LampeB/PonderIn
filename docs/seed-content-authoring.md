@@ -91,8 +91,8 @@ the same language and series (`7`, `sept`; `17`, `dix-sept`, `dix sept`),
 but `seven` is not `sept` and Sino-Korean `칠` is not native `일곱`. A Korean
 number that is also an everyday word (`네` yes, `일` work) matches only
 itself (`4` is not `네`). A sign or a decimal mark is heard (`-1`, `moins
-sept` and `15` are not `1`, `sept` and `1,5`; `7,5`, `sept virgule cinq` and `sept et demi`
-are not `sept`, while `un café à 2,50` holds `café`), and a
+sept` and `15` are not `1`, `sept` and `1,5`; `7,5`, `sept virgule cinq`, `sept et demi`,
+`un tiers`, `trois quarts` and `trois sur quatre` are not their first number, while `un café à 2,50` holds `café` and `one point` still holds `one`), and a
 thousands separator is not a decimal mark (`2,000` is `2000` in English and
 Korean, `2.000` and `2 000` elsewhere, where a comma is decimal), and a number glued in one
 word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
@@ -116,10 +116,13 @@ fine, except a negation the answer does not have (`pas beau` for `beau`,
 `안 좋아요` for `좋아요`, `sans sucre` for `sucre`); the card `안` is held by a
 glued `학교에 안가요`, while `안아 주세요` (hug) is no negation and
 `커피 말고 물` ("not coffee, water"), `커피는 말고요` and `커피 아녜요` are; `네 개`
-is `넷` but a bare `네` (yes) is not. On the card `personne` itself, the
-word is a person (`personne sympa`), unless a `ne` or a verb makes it
-"nobody" (`personne me répond`, `y a personne`); `네 개` (four things) is not
-the card `네` (yes), so a negative meaning
+is `넷` but a bare `네` (yes) is not, and `네 개` (four things) is not the
+card `네`, while `네, 살게요` is (a counter counts alone or with its
+particles). A Korean verb is also heard in its honorific form (`가세요`) and
+with an adverb before it (`배가 너무 고파요`). On the card `personne` itself, the
+word is a person (`personne sympa`, `euh personne`), unless a `ne` or a
+verb makes it "nobody" (`personne me répond`, `y a personne`, `j'ai vu
+personne hier`), so a negative meaning
 belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:
