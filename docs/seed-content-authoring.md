@@ -60,7 +60,9 @@ apostrophes, hyphens and spaces are part of the word (`aujourdhui`,
 not `chat`), no `to` (`buy` is not `to buy`, `to to buy` is nothing). The text
 without its annotation (`café`), an attached optional ending (`enchanté(e)`)
 and each side of `riz / repas` (never both at once) are accepted forms of the
-word. There is no similarity, phonetics, word splitting or particle stripping
+word. A gender ending glued to a slash is a whole word (`encantado/a` is
+`encantado` or `encantada`, never `a`), and the `to` of an English verb holds
+for every side (`to see / watch` is also `to watch`). There is no similarity, phonetics, word splitting or particle stripping
 when typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
 
 A spoken answer is graded word by word (Thomas, 7 December 2026, revised
@@ -90,7 +92,8 @@ the same evening):
   said again (`personne personne`, `네 네`). Any other word fails the answer:
   `il est beau` for `beau`, `personne travaille` or `personne sympa` for
   `personne`, `sept et demi` or `dix sept` for `sept`, `커피 빼고요` for
-  `커피`, `7 %` for `sept`. A learner who says more answers again. A
+  `커피`, `7 %` for `sept`. More than twelve extra words are not an answer.
+  A learner who says more answers again. A
   negative answer may open with `non` / `no`, said once or repeated, after a
   hesitation (`Euh, non, pas bon`, `Um, no, no`). A `네` that opens an
   answer is "yes" (`네, 일곱` for `일곱`); known ambiguity: `네 시간` passes

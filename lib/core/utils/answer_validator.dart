@@ -99,9 +99,30 @@ abstract final class AnswerValidator {
   /// disagree / I do not agree) ») is not a variant separator, then each side
   /// of a slash (« riz / repas ») is a variant of its own.
   static List<String> spokenVariants(String answer) => [
-    for (final part in stripAnnotations(answer).split('/'))
+    for (final part in _slashSides(stripAnnotations(answer)))
       if (part.trim().isNotEmpty) part.trim(),
   ];
+
+  /// Each side of a « / »: a gender ending is a whole word
+  /// (« encantado/a » is « encantado » or « encantada », never « a »), and
+  /// the « to » of an English verb holds for every side (« to see / watch »
+  /// is also « to watch »).
+  static List<String> _slashSides(String text) {
+    final sides = text
+        .replaceAllMapped(
+          RegExp(r'(\p{L}+)(os|o)/(as|a)(?!\p{L})', unicode: true),
+          (m) => '${m[1]}${m[2]} / ${m[1]}${m[3]}',
+        )
+        .split('/')
+        .map((side) => side.trim())
+        .toList();
+    if (sides.length > 1 && sides.first.startsWith('to ')) {
+      for (final side in sides.toList()) {
+        if (!side.startsWith('to ')) sides.add('to $side');
+      }
+    }
+    return sides;
+  }
 
   static ValidationResult validate({
     required String userAnswer,
@@ -323,7 +344,11 @@ abstract final class AnswerValidator {
       answer.replaceAllMapped(optional, (m) => '${m[1]}${m[2]}'),
     ]) {
       final bare = stripAnnotations(reading);
-      forms.addAll(bare.split('/').map(typedText));
+      forms.addAll(_slashSides(bare).map(typedText));
+      // « encantado/a » typed as the dictionary writes it.
+      if (RegExp(r'\p{L}/\p{L}', unicode: true).hasMatch(bare)) {
+        forms.add(typedText(bare));
+      }
     }
     return forms..remove('');
   }
@@ -648,6 +673,9 @@ abstract final class AnswerValidator {
 
   /// Safe only as a whole: « vous » or « it » alone may be the answer's
   /// subject, « s'il vous plaît » cannot.
+  /// Extra words a spoken answer may hold before it is not an answer.
+  static const _maxExtraWords = 12;
+
   static const _safePhrases = [
     ["s'il", 'vous', 'plait'],
     ['s', 'il', 'vous', 'plait'],
@@ -1037,6 +1065,9 @@ abstract final class AnswerValidator {
     if (expected.isEmpty || heard.isEmpty) return null;
     final n = expected.length;
     final m = heard.length;
+    // A long transcript (radio, a hallucination) is not an answer, and the
+    // search grows with its length: grading stays fast on every partial.
+    if (m > n + _maxExtraWords) return null;
     // French « ne » (also read in a learner's own word) may be left out.
     final elides = langCode == 'fr' || langCode == null;
     final expectedNeg = _negationCounts(expected, langCode);
@@ -1081,7 +1112,7 @@ abstract final class AnswerValidator {
     final keepsDe =
         expected.any(_keepsDe.contains) ||
         expected.join(' ').contains('la bas');
-    bool safe(int j) {
+    bool computeSafe(int j) {
       final w = heard[j];
       if (keepsDe && (w == 'de' || w == 'd' || w == 'du')) return false;
       // « 네, 일곱 »: a « yes » that opens the answer, not the number four.
@@ -1112,7 +1143,10 @@ abstract final class AnswerValidator {
           _isCounter(w, loose: true);
     }
 
-    bool extraAllowed(int j) {
+    final safeCache = List<bool?>.filled(m, null);
+    bool safe(int j) => safeCache[j] ??= computeSafe(j);
+
+    bool computeExtraAllowed(int j) {
       final w = heard[j];
       // The card's word said again (« personne personne », « No, no »).
       if (heardNeg[j] == 0 ||
@@ -1136,6 +1170,9 @@ abstract final class AnswerValidator {
               if (heard[k] != w && (expected.contains(heard[k]) || !safe(k))) k,
           ].isEmpty;
     }
+
+    final extraCache = List<bool?>.filled(m, null);
+    bool extraAllowed(int j) => extraCache[j] ??= computeExtraAllowed(j);
 
     bool pairAllowed(int i, int ge, int j, int gh) {
       if (!checkNegations) return true;

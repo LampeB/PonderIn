@@ -308,6 +308,8 @@ void main() {
         ('계세요', '있다', 'ko'),
         ('the shop is open', "the shop's open", 'en'),
         ('물주세요', '물', 'ko'),
+        ('to watch', 'to see / watch', 'en'),
+        ('encantada', 'encantado/a', 'es'),
         ('non merci', 'non', 'fr'),
         ('no thanks', 'no', 'en'),
         ('sí, gracias', 'sí', 'es'),
@@ -360,6 +362,7 @@ void main() {
         ("d'où", 'où', 'fr'),
         ("d'ici", 'ici', 'fr'),
         ('de là-bas', 'là-bas', 'fr'),
+        ('a', 'encantado/a', 'es'),
         ('de où', 'où', 'fr'),
         ("ce n'est beau", 'beau', 'fr'),
         ('it cat', 'cat', 'en'),
@@ -372,6 +375,16 @@ void main() {
         );
       }
     });
+  });
+
+  test('a long transcript is not an answer, and is graded fast', () {
+    final noise = List.filled(60, 'deux cent vingt et un je crois').join(' ');
+    final watch = Stopwatch()..start();
+    expect(
+      validate(noise, ['deux cent vingt et un'], driving: true).isCorrect,
+      isFalse,
+    );
+    expect(watch.elapsedMilliseconds, lessThan(200));
   });
 
   group('spoken answers: every expected word must be heard', () {
@@ -1252,6 +1265,9 @@ void main() {
         ('café', 'café (boisson)', 'fr'),
         ('enchanté', 'enchanté(e)', 'fr'),
         ('enchantée', 'enchanté(e)', 'fr'),
+        ('encantada', 'encantado/a', 'es'),
+        ('encantado/a', 'encantado/a', 'es'),
+        ('to watch', 'to see / watch', 'en'),
         ('to buy', 'to buy', 'en'),
         ('toward', 'to / toward (destination, time)', 'en'),
       ]) {

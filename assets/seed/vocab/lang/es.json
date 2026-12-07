@@ -44,7 +44,10 @@
         {
           "word": "gustar (me gusta)",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "me gusta"
+          ]
         }
       ],
       "example": "Me gusta el café."
