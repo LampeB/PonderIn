@@ -222,27 +222,26 @@ void main() {
   });
 
   group('Korean particle passes (STT appends particles)', () {
-    test('prefix pass: transcript = answer + particle → exact', () {
-      // User said 사과, STT transcribed 사과를 (object particle appended).
-      final r = validate('사과를', ['사과']);
-      expect(r.isCorrect, isTrue);
-      expect(r.type, ValidationResultType.exact);
-      expect(r.score, 1.0);
-      expect(r.matchedWord, '사과');
-    });
-
     test(
-      'trailing-strip pass: single-char answer + particle → exact '
-      '(prefix pass requires ≥ 2 chars, so this exercises the strip loop)',
+      'a heard run longer than the answer is cut back: answer + particle → exact',
       () {
-        // 물 (water) + 을 → prefix check is skipped (answer < 2 chars), the
-        // 1-char strip re-score finds the exact match.
-        final r = validate('물을', ['물']);
+        // User said 사과, STT transcribed 사과를 (object particle appended).
+        final r = validate('사과를', ['사과']);
         expect(r.isCorrect, isTrue);
+        expect(r.type, ValidationResultType.exact);
         expect(r.score, 1.0);
-        expect(r.matchedWord, '물');
+        expect(r.matchedWord, '사과');
       },
     );
+
+    test('a single-char answer + particle is cut back too → exact', () {
+      // 물 (water) + 을: the heard run is longer than the answer, so the
+      // 1-char cut re-scores it and finds the exact match.
+      final r = validate('물을', ['물']);
+      expect(r.isCorrect, isTrue);
+      expect(r.score, 1.0);
+      expect(r.matchedWord, '물');
+    });
 
     test('unrelated Korean word is still rejected after all passes', () {
       final r = validate('바나나', ['사과']);

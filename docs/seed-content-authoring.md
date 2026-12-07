@@ -56,7 +56,8 @@ the expected answer or a declared variant (Thomas, 7 December 2026). Unicode
 form, case, accents, ligatures, punctuation and extra spaces are ignored;
 apostrophes, hyphens and spaces are part of the word (`aujourdhui`,
 `peut etre` and `안녕히가세요` are wrong for `aujourd'hui`, `peut-être` and
-`안녕히 가세요`). Nothing may be added or left out: no article (`le chat` is
+`안녕히 가세요`). A `/` that separates two forms is not punctuation:
+`encantadoa` and `riz repas` are wrong. Nothing may be added or left out: no article (`le chat` is
 not `chat`), no `to` (`buy` is not `to buy`). The text without its
 annotation (`café`), an attached optional ending (`enchanté(e)`), each side
 of `riz / repas`, and the answer exactly as the card shows it (`café
