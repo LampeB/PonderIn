@@ -496,6 +496,8 @@ abstract final class AnswerValidator {
                 word.startsWith('말고') ||
                 // « 커피 빼고요 »: "without coffee".
                 word.startsWith('빼고') ||
+                // « 그만 공부해요 »: "stop studying".
+                word.startsWith('그만') ||
                 word.startsWith('아녜') ||
                 word.startsWith('아냐') ||
                 word.startsWith('아닙') ||
@@ -544,10 +546,27 @@ abstract final class AnswerValidator {
   ];
 
   /// Whether the 안 opening [word] belongs to it (안경, 안내, 안아 주세요).
-  static bool _anOwnWord(String word) =>
-      (_anWords.any(word.startsWith) &&
-          !_anNegatedVerbs.any(word.startsWith)) ||
-      _hugWords.contains(word);
+  static bool _anOwnWord(String word) {
+    if (_hugWords.contains(word)) return true;
+    if (!_anWords.any(word.startsWith) ||
+        _anNegatedVerbs.any(word.startsWith)) {
+      return false;
+    }
+    // 안주 (snack), 안내 (guide), 안고 (hugging) are also 안 + 주다, 내다,
+    // 고프다: only the noun with its particles keeps its 안 (« 안주를 »,
+    // « 안내해요 »), « 안주나요 » is « 안 주나요 ».
+    for (final w in _anVerbLike) {
+      if (word.startsWith(w)) {
+        final tail = word.substring(w.length);
+        return tail.isEmpty ||
+            _particleTail(tail) ||
+            (w == '안내' && (tail.startsWith('하') || tail.startsWith('해')));
+      }
+    }
+    return true;
+  }
+
+  static const _anVerbLike = ['안주', '안내', '안고'];
 
   /// 안/못 glued to the verb by dictation (« 안먹어요 », « 못가요 »).
   static bool _gluedKoreanNegation(String word) =>
@@ -595,7 +614,8 @@ abstract final class AnswerValidator {
 
   /// Words after the card « personne » that keep it a person.
   static const _personAdjectives = {
-    ..._afterAPerson,
+    'agee', 'agees', 'age', 'ages', 'handicapee', 'handicape', 'morale', //
+    'physique', 'humaine', 'aimable', 'gentille', 'importante', 'seule',
     'sympa', 'sympathique', 'gentil', 'belle', 'bien', 'formidable', //
     'genial', 'geniale', 'adorable', 'charmante', 'intelligente', 'drole',
     'agreable', 'interessante', 'normale', 'speciale', 'ideale', 'parfaite',
@@ -659,7 +679,7 @@ abstract final class AnswerValidator {
   static const _afterAPerson = {
     'agee', 'agees', 'age', 'ages', 'handicapee', 'handicape', 'qui', //
     'morale', 'physique', 'humaine', 'aimable', 'gentille', 'importante',
-    'seule', 'de', 'en', 'pour', 'avec', 'tres', 'si', 'assez',
+    'seule', 'tres', 'assez',
   };
 
   /// Words after which « personne » is a person (« une autre personne »).
@@ -970,6 +990,8 @@ abstract final class AnswerValidator {
         if ((p < 0 || named) &&
             (k + 1 == m ||
                 heard[k + 1] == 'personne' ||
+                _fillers.contains(heard[k + 1]) ||
+                _fillerSound.hasMatch(heard[k + 1]) ||
                 _personAdjectives.contains(heard[k + 1]))) {
           heardNeg[k] = 0;
         }
@@ -1050,15 +1072,34 @@ abstract final class AnswerValidator {
               (j > 1 &&
                   _numberJoins.contains(heard[j - 1]) &&
                   numberAt(j - 2)) ||
-              // « seven and a half »
+              // « seven and a half », « deux heures et demie »
               (j > 2 &&
                   _fractionArticles.contains(heard[j - 1]) &&
                   _numberJoins.contains(heard[j - 2]) &&
-                  numberAt(j - 3)))) {
+                  numberAt(j - 3)) ||
+              (j > 2 &&
+                  _numberJoins.contains(heard[j - 1]) &&
+                  numberAt(j - 3)) ||
+              (j > 3 &&
+                  _fractionArticles.contains(heard[j - 1]) &&
+                  _numberJoins.contains(heard[j - 2]) &&
+                  numberAt(j - 4)))) {
         return false;
       }
+      // « three out of four » is neither number.
+      if (counts &&
+          w == 'out' &&
+          j + 2 < m &&
+          heard[j + 1] == 'of' &&
+          _isNumberWord(heard[j + 2]) &&
+          numberAt(j - 1)) {
+        return false;
+      }
+      // « 다섯 번째 » is the fifth, not « 다섯 ».
+      if (counts && w.endsWith('째') && numberAt(j - 1)) return false;
       // « moins sept » is not « sept ».
-      if (_minusWords.contains(w) &&
+      if (counts &&
+          _minusWords.contains(w) &&
           !expected.contains(w) &&
           j + 1 < m &&
           _isNumberWord(heard[j + 1])) {
@@ -1182,10 +1223,20 @@ abstract final class AnswerValidator {
                   !(j > 1 &&
                       _fractionBars.contains(heard[j - 1]) &&
                       _isNumberWord(heard[j - 2])) &&
+                  !(j > 2 &&
+                      heard[j - 1] == 'of' &&
+                      heard[j - 2] == 'out' &&
+                      _isNumberWord(heard[j - 3])) &&
+                  // « 일곱 번째 », « 네 번째요 »: an ordinal.
+                  !(j + gh < m && heard[j + gh].contains('째')) &&
                   // « 두 시간 반 » is two and a half hours, not « 둘 ».
                   !(j + gh + 1 < m &&
                       _isCounter(heard[j + gh], loose: true) &&
-                      heard[j + gh + 1].startsWith('반'))) {
+                      (heard[j + gh + 1] == '반' ||
+                          (heard[j + gh + 1].startsWith('반') &&
+                              _particleTail(
+                                heard[j + gh + 1].substring(1),
+                              ))))) {
                 reach(i + ge, j + gh, here + ge);
               }
               continue;
@@ -1223,8 +1274,9 @@ abstract final class AnswerValidator {
               close =
                   // « eighth » is not « eight », « quart » not « quatre ».
                   heardText != expectedText &&
-                      _decimalWords.contains(heardText) &&
-                      _isNumberWord(expectedText)
+                      _isNumberWord(expectedText) &&
+                      (_decimalWords.contains(heardText) ||
+                          _ordinal.hasMatch(heardText))
                   ? false
                   : elision != null && !_bare(heardText).startsWith(elision)
                   // « accord » is not « d'accord », « aime » not « t'aime ».
@@ -1734,8 +1786,9 @@ abstract final class AnswerValidator {
     if (jong == 0) {
       bases = [stem];
     } else if (jong == 8) {
-      // 살 → 사세요 is also 사다 (« 책을 사세요 »): left out.
-      bases = [];
+      // 만들 → 만드세요; 살 → 사세요 is also 사다 (« 책을 사세요 »): left
+      // out.
+      bases = _lDropHomonyms.contains(stem) ? [] : ['$head${syllable(0)}'];
     } else if (_dIrregular.any(stem.endsWith)) {
       bases = ['$head${syllable(8)}으'];
     } else if (jong == 17) {
@@ -1795,8 +1848,11 @@ abstract final class AnswerValidator {
     } else {
       forms.add('$stem$ah');
       if (jong == 8) {
-        // 살 → 삽니다: ㄹ drops before ㅂ니다.
-        forms.add('$head${syllable(cho, jung, 17)}니다');
+        // 만들 → 만듭니다: ㄹ drops before ㅂ니다; 살 → 삽니다 is also
+        // 사다 (« 빵을 삽니다 »): left out.
+        if (!_lDropHomonyms.contains(stem)) {
+          forms.add('$head${syllable(cho, jung, 17)}니다');
+        }
       } else {
         forms.add('$stem습니다');
       }
@@ -1813,6 +1869,10 @@ abstract final class AnswerValidator {
     return forms;
   }
 
+  /// ㄹ verbs whose ㄹ-less forms are another verb's (살다 → 사세요, 삽니다
+  /// are 사다's too; 갈다 → 가다; 팔다 → 파다).
+  static const _lDropHomonyms = {'살', '갈', '팔'};
+
   /// Verbs whose final ㄷ turns ㄹ before a vowel (듣다, 걷다, 묻다).
   static const _dIrregular = {'듣', '걷', '묻', '싣', '깨닫'};
 
@@ -1826,7 +1886,7 @@ abstract final class AnswerValidator {
   /// Counters a Korean number takes (« 일곱 개 », « 7시 »).
   static const _counters = [
     '마리', '개', '시', '명', '살', '번', '잔', '병', '권', '장', '분', '층', //
-    '사람', '달', '가지', '대', '주',
+    '사람', '달', '가지', '대', '주', '컵', '그릇', '송이', '켤레', '벌',
   ];
 
   /// Whether [w] is a counter, alone or with its particles (« 개 »,
@@ -1848,9 +1908,13 @@ abstract final class AnswerValidator {
         return _particleTail(tail);
       });
 
-  /// Unit words a counter-form number takes (« 한 시간 », « 세 개월 »).
   /// Adverbs dictation glues to a verb (« 잘해요 », « 열심히해요 »).
+  /// An ordinal (« seventh », « quatrième », « 다섯째 »): not its number.
+  static final _ordinal = RegExp(r'(?:th|ths|iemes?|째)$');
+
   static const _gluedAdverbs = ['잘', '열심히', '많이', '너무', '좀', '같이', '자주'];
+
+  /// Unit words a counter-form number takes (« 한 시간 », « 세 개월 »).
 
   static const _unitCounters = ['시간', '개월', '주일', '년'];
 

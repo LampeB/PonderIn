@@ -93,15 +93,17 @@ number that is also an everyday word (`네` yes, `일` work) matches only
 itself (`4` is not `네`). A sign or a decimal mark is heard (`-1`, `moins
 sept` and `15` are not `1`, `sept` and `1,5`; `7,5`, `sept virgule cinq`, `sept et demi`,
 `un tiers`, `trois quarts` and `trois sur quatre` are none of their numbers,
-an ordinal is not its number (`eighth` is not `eight`), while `un café à 2,50` holds `café` and `one point` still holds `one`), and a
+an ordinal is not its number (`eighth`, `seventh`, `quatrième`, `다섯 번째`),
+nor is a number in a fraction or a half (`three out of four`, `deux heures et demie`), while `un café à 2,50` holds `café` and `one point` still holds `one`), and a
 thousands separator is not a decimal mark (`2,000` is `2000` in English and
 Korean, `2.000` and `2 000` elsewhere, where a comma is decimal), and a number glued in one
 word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
 `trois`), a Korean number takes its counter and particles (`일곱개`, `7시예요`,
 `하나만`; `백만` stays a million), a Korean dictionary verb is heard in its
 polite or formal form, contracted or irregular (`맛있어요`, `마셔요`, `와요`,
-`바빠요`, `들어요`, `도와요`, `도와주세요`, `갑니다`, `삽니다`, `공부를 해요`,
-`배가 고파요`; `르` and `ㅎ` verbs are not covered), only a
+`바빠요`, `들어요`, `도와요`, `도와주세요`, `갑니다`, `만듭니다`, `공부를 해요`,
+`배가 고파요`; `르` and `ㅎ` verbs are not covered, and a form another verb
+shares is left out: `삽니다` and `사세요` are `사다`, not `살다`), only a
 well-formed number adds up (`un deux` is not `trois`, `sept
 dix` is not `dix-sept`, `four twenty` is not `eighty`: the
 `quatre-vingt` rule is French only), and a number word next to the expected
