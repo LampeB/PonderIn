@@ -491,6 +491,8 @@ abstract final class AnswerValidator {
           'ko' =>
             _negations['ko']!.contains(word) ||
                 (word.startsWith('아니') && !word.startsWith('아니면')) ||
+                word.startsWith('아닌') ||
+                word.startsWith('아냐') ||
                 word.startsWith('아닙') ||
                 word.startsWith('아뇨') ||
                 word.contains('않') ||
@@ -548,7 +550,8 @@ abstract final class AnswerValidator {
     'le', 'la', 'les', 'l', 'du', 'de', 'des', 'd', 'jamais', 'rien', //
     'personne', 'aucun', 'aucune', 'ca', 'cela', 'ici', 'la-bas', 'trop',
     'beaucoup', 'vraiment', 'tellement', 'maintenant', 'a', 'au', 'aux', //
-    'chez', 'dans', 'avec', 'pour',
+    'chez', 'dans', 'avec', 'pour', 'depuis', 'parce', 'car', 'mais', //
+    'quand',
   };
 
   /// Negations that deny a word, not the verb (« sans », « without »).
@@ -561,7 +564,29 @@ abstract final class AnswerValidator {
     'ohne',
   };
 
-  static const _comparativeQue = {'que', 'qu'};
+  static const _timeNouns = {
+    'matin', 'soir', 'jour', 'nuit', 'midi', 'fois', 'moment', 'semaine', //
+    'annee', 'mois', 'temps', 'ici',
+  };
+
+  static const _partitives = {'de', 'du', 'des', 'd'};
+
+  /// « plus de temps que toi », « plus grand qu'avant »: a « que » within
+  /// three words compares, unless it opens a clause of its own (« parce
+  /// que », « depuis que », « ce que »).
+  static bool _comparativeNear(List<String> words, int k) {
+    for (var q = k + 2; q < words.length && q <= k + 4; q++) {
+      final w = words[q];
+      if (w != 'que' && w != 'qu' && !w.startsWith("qu'")) continue;
+      return !_clauseQue.contains(words[q - 1]);
+    }
+    return false;
+  }
+
+  static const _clauseQue = {
+    'parce', 'depuis', 'maintenant', 'alors', 'pendant', 'tandis', 'ce', //
+    'bien', 'sans', 'pour', 'avant', 'apres',
+  };
 
   /// Words after which « plus » means "more" (« un peu plus de café »,
   /// « encore plus »).
@@ -627,6 +652,10 @@ abstract final class AnswerValidator {
               .where(
                 (part) =>
                     part.isNotEmpty &&
+                    // « non-stop » is « nonstop », not a negation.
+                    !(part == 'non' &&
+                        words[k].contains('-') &&
+                        langCode == 'en') &&
                     _isNegation(
                       part,
                       langCode,
@@ -637,10 +666,17 @@ abstract final class AnswerValidator {
                           // « personne âgée » are people.
                           ? !_beforeAPerson.contains(previous) &&
                                 // « une belle personne »
+                                // « une (très) belle personne », not « le
+                                // matin personne vient ».
                                 !(k > 1 &&
-                                    _frenchDeterminers.contains(
-                                      words[k - 2],
-                                    )) &&
+                                    !_timeNouns.contains(previous) &&
+                                    (_frenchDeterminers.contains(
+                                          words[k - 2],
+                                        ) ||
+                                        (k > 2 &&
+                                            _frenchDeterminers.contains(
+                                              words[k - 3],
+                                            )))) &&
                                 (afterNe ||
                                     (words.length > 1 &&
                                         !(k == 0 &&
@@ -652,13 +688,23 @@ abstract final class AnswerValidator {
                           // « plus de temps que toi » compares.
                           : !_frenchDeterminers.contains(previous) &&
                                 !_beforeMorePlus.contains(previous) &&
-                                !words
-                                    .skip(k + 1)
-                                    .any(_comparativeQue.contains) &&
+                                !_comparativeNear(words, k) &&
                                 (afterNe ||
                                     (words.length > 1 &&
                                         (next.isEmpty ||
-                                            _afterNegativePlus.contains(next) ||
+                                            (_afterNegativePlus.contains(
+                                                  next,
+                                                ) &&
+                                                // « il y a plus de café »
+                                                // denies, « je bois plus de
+                                                // café » compares.
+                                                (!_partitives.contains(next) ||
+                                                    _avoirForms.contains(
+                                                      previous,
+                                                    ) ||
+                                                    _modalsBeforePlus.contains(
+                                                      previous,
+                                                    ))) ||
                                             // « je peux plus venir »
                                             _modalsBeforePlus.contains(
                                               previous,
@@ -700,13 +746,13 @@ abstract final class AnswerValidator {
           RegExp(r'(^|[^\p{L}\p{N}])-(?=\d)', unicode: true),
           (m) => '${m[1]}minus ',
         )
-        // « 2,000 », « 2.000 », « 2 000 »: a thousands separator, not a
-        // decimal mark (French writes « 1,500 » for 1.5, so not there).
+        // « 2,000 » (en, ko), « 2.000 » and « 2 000 » (fr, de, es, it): a
+        // thousands separator, not a decimal mark.
         .replaceAllMapped(
           RegExp(
-            langCode == 'fr'
-                ? r'(\d)[ .](?=\d{3}(?!\d))'
-                : r'(\d)[ .,](?=\d{3}(?!\d))',
+            langCode == 'en' || langCode == 'ko'
+                ? r'(\d)[ ,](?=\d{3}(?!\d))'
+                : r'(\d)[ .](?=\d{3}(?!\d))',
           ),
           (m) => m[1]!,
         )
@@ -828,6 +874,11 @@ abstract final class AnswerValidator {
     final expectedNeg = _negationCounts(expected, langCode);
     final heardNeg = _negationCounts(heard, langCode);
     final negative = expectedNeg.any((c) => c > 0);
+    final verbNegative = [
+      for (var k = 0; k < n; k++)
+        if (!_privativeWords.contains(expected[k]) || expected[k] == 'ne')
+          expectedNeg[k],
+    ].any((c) => c > 0);
     // « ne » may be left out only when another word carries the negation
     // (« c'est pas bon »), never when it is the only one (« je ne peux »).
     var otherNegations = 0;
@@ -876,8 +927,17 @@ abstract final class AnswerValidator {
           joinsNumbers(j)) {
         return false;
       }
-      // « 7,5 » is not « sept ».
-      if (w == 'decimalpoint' && !expected.contains(w)) return false;
+      // « 7,5 », « sept virgule cinq », « sept et demi » are not « sept »;
+      // « un café à 2,50 » still holds « café ».
+      if (counts &&
+          _decimalWords.contains(w) &&
+          !expected.contains(w) &&
+          (numberAt(j - 1) ||
+              (j > 1 &&
+                  _numberJoins.contains(heard[j - 1]) &&
+                  numberAt(j - 2)))) {
+        return false;
+      }
       // « moins sept » is not « sept ».
       if (_minusWords.contains(w) &&
           !expected.contains(w) &&
@@ -887,7 +947,9 @@ abstract final class AnswerValidator {
       }
       if (!checkNegations || heardNeg[j] == 0) return true;
       if (!negative) return false;
-      if (w == 'ne') return true;
+      // « je ne peux venir sans toi » is not « je peux venir sans toi »:
+      // « sans » denies a word, not the verb.
+      if (w == 'ne') return verbNegative;
       return _isInterjection(w, langCode) &&
           (j == 0 || (heard[j - 1] == w && (j == 1 || heard[j - 2] == w)));
     }
@@ -952,6 +1014,14 @@ abstract final class AnswerValidator {
             // An elision the answer does not have is dropped (« d'eau » for
             // « eau »); one it has must be heard (« d'accord »).
             if (gh == 1 && !_elision.hasMatch(expectedText)) {
+              // « d'ici » holds « de » of « à partir de »: the elided word
+              // is heard, then the next one.
+              final elided = _heardElision.firstMatch(heardText)?[0];
+              if (ge == 1 &&
+                  elided != null &&
+                  _elidedWords[expectedText] == elided) {
+                reach(i + 1, j, here + 1);
+              }
               heardText = heardText.replaceFirst(_heardElision, '');
             }
             final s = _wordScore(
@@ -1353,6 +1423,12 @@ abstract final class AnswerValidator {
 
   static const _gluedNumberLanguages = {'es', 'it', 'de'};
 
+  /// Words that make a number a decimal one.
+  static const _decimalWords = {
+    'decimalpoint', 'virgule', 'point', 'comma', 'coma', 'punto', 'komma', //
+    'demi', 'demie', 'half', 'medio', 'mezzo', 'halb',
+  };
+
   /// Words that make a number negative.
   static const _minusWords = {'minus', 'moins', 'menos', 'meno'};
 
@@ -1382,6 +1458,14 @@ abstract final class AnswerValidator {
   ];
 
   static final _elision = RegExp(r"^(d|m|t|qu|s|n|c|j)'");
+
+  /// The word each French elision stands for.
+  static const _elidedWords = {
+    'de': "d'",
+    'me': "m'",
+    'te': "t'",
+    'que': "qu'",
+  };
 
   static final _heardElision = RegExp(r"^(?:l|d|j|m|t|qu)'");
   static const _koreanNegationWords = {'안', '못'};

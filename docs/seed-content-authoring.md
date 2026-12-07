@@ -75,12 +75,13 @@ is not `I understand`); a hyphenated word heard is matched part by part
 `défaire`, `mécontent`, `inintéressant`, `불가능`), and a French `ne` may be
 dropped when another word carries the negation (`c'est pas bon`), never when
 it is the only one (`je peux venir` is not `je ne peux venir`; `sans` does
-not count, it denies a word, not the verb). So `plus`,
+not count, it denies a word, not the verb, and allows no added `ne`). So `plus`,
 `personne` and `ni` negate in a sentence even without `ne` (`j'en veux
 plus`, `je peux plus venir`, `j'ai plus faim`, `j'habite plus à Paris`,
 `j'ai vu personne hier`, `personne parle`), but not as a comparative or a
 noun (`plus grand`, `il va plus vite`, `un peu plus de café`, `plus de
-temps que toi`, `personne âgée`, `une belle personne`, `par personne`). Known ambiguities: `c'est plus
+temps que toi`, `je bois plus de café` (while `il y a plus de café`,
+`je peux plus venir parce que…` deny), `personne âgée`, `une très belle personne`, `par personne`). Known ambiguities: `c'est plus
 possible` reads as a comparative, and `j'ai que deux euros` is refused for
 `je n'ai que deux euros` (`ne` is its only negation). An elision of the answer must be heard
 (`accord` is not `d'accord`, `j'aime` is not `je t'aime`; the article
@@ -90,9 +91,10 @@ the same language and series (`7`, `sept`; `17`, `dix-sept`, `dix sept`),
 but `seven` is not `sept` and Sino-Korean `칠` is not native `일곱`. A Korean
 number that is also an everyday word (`네` yes, `일` work) matches only
 itself (`4` is not `네`). A sign or a decimal mark is heard (`-1`, `moins
-sept` and `15` are not `1`, `sept` and `1,5`; `7,5` is not `sept`), and a
-thousands separator is not a decimal mark (`2,000` and `2.000` are `2000`,
-except in French where `1,500` is 1.5), and a number glued in one
+sept` and `15` are not `1`, `sept` and `1,5`; `7,5`, `sept virgule cinq` and `sept et demi`
+are not `sept`, while `un café à 2,50` holds `café`), and a
+thousands separator is not a decimal mark (`2,000` is `2000` in English and
+Korean, `2.000` and `2 000` elsewhere, where a comma is decimal), and a number glued in one
 word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
 `trois`), only a well-formed number adds up (`un deux` is not `trois`, `sept
 dix` is not `dix-sept`, `four twenty` is not `eighty`: the
