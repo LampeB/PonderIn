@@ -120,8 +120,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     await ensureModel();
     if (!_modelReady || _whisper == null) return null;
     final prompt = {
-      for (final hint in promptHints)
-        ...hint.split('/').map(AnswerValidator.stripAnnotations),
+      for (final hint in promptHints) ...AnswerValidator.spokenVariants(hint),
     }.where((hint) => hint.isNotEmpty).join(', ');
     try {
       final stopwatch = Stopwatch()..start();
@@ -267,8 +266,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     _onSpeechStart = onSpeechStart;
     _onSegment = onSegment;
     _promptHints = {
-      for (final h in promptHints)
-        ...h.split('/').map(AnswerValidator.stripAnnotations),
+      for (final h in promptHints) ...AnswerValidator.spokenVariants(h),
     }.where((h) => h.isNotEmpty).join(', ');
     final windowSerial = ++_inferenceSerial;
 
@@ -380,8 +378,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       return Future.error(StateError('whisper model not ready'));
     }
     final prompt = {
-      for (final h in promptHints)
-        ...h.split('/').map(AnswerValidator.stripAnnotations),
+      for (final h in promptHints) ...AnswerValidator.spokenVariants(h),
     }.where((h) => h.isNotEmpty).join(', ');
     final epoch = _sharedEpoch;
     final result = _sharedChain.then((_) async {

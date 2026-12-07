@@ -51,21 +51,25 @@ Enforced by `test/seed/seed_catalog_validity_test.dart` (CI):
 
 ### Declared answer variants (`accept`, V1-09)
 
-A typed answer is right only when it equals the expected answer or a declared
-variant after the documented normalisations: Unicode form, case, accents,
-ligatures and punctuation are ignored; apostrophes, hyphens and `=` count as
-separators, and a separator of the answer may be left out (`안녕히가세요`,
-`peut etre`, `aujourdhui`) but never added (`잘 못했어요` is not `잘못했어요`).
-Each side of `riz / repas`, the text without its annotation (`café`) and an
-attached optional ending (`enchanté(e)`) are accepted forms of the word. The
-concept's registry `category` decides two more: a `nom` or `lieu` (or a
-learner's own word) may take a leading article (`le chat`, `l'eau`, `leau`,
-`the cat`, never `le faire`). The `to` of an English answer is never
-optional (`buy` is not `to buy`, `be hungry` is not `to be hungry`; Thomas,
-6 December 2026); an English `verbe` may only add a `to` its accepted form
-lacks (`to watch` for `to see / watch`).
-There is no similarity, phonetics, word splitting or particle stripping when
-typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
+A typed answer is right only when it is written as the dictionary writes
+the expected answer or a declared variant (Thomas, 7 December 2026). Unicode
+form, case, accents, ligatures, punctuation and extra spaces are ignored;
+apostrophes, hyphens and spaces are part of the word (`aujourdhui`,
+`peut etre` and `안녕히가세요` are wrong for `aujourd'hui`, `peut-être` and
+`안녕히 가세요`). Nothing may be added or left out: no article (`le chat` is
+not `chat`), no `to` (`buy` is not `to buy`, `to to buy` is nothing). The text
+without its annotation (`café`), an attached optional ending (`enchanté(e)`)
+and each side of `riz / repas` (never both at once) are accepted forms of the
+word. There is no similarity, phonetics, word splitting or particle stripping
+when typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
+
+A spoken answer is graded word by word: every word of the answer (or of one
+side of a `/`, without its annotation) must be heard, in order, each close
+enough on its own (the voice tolerance, phonetics, Korean particles); words
+said together or apart (`aujourd hui`, `안녕히가세요`) still match, and a
+French `ne` may be dropped. Extra words are fine, except a negation the answer
+does not have (`pas beau` for `beau`, `안 좋아요` for `좋아요`), so a negative
+meaning belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:
 

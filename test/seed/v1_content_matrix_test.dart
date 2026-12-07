@@ -183,12 +183,11 @@ void main() {
                 .cast<Map<String, dynamic>>()) ...[
           for (final form in AnswerValidator.typedForms(
             w['word'] as String,
-            lang,
           ))
             AnswerValidator.typedKey(form),
           if (withAccept)
             for (final a in (w['accept'] as List? ?? const []))
-              for (final form in AnswerValidator.typedForms('$a', lang))
+              for (final form in AnswerValidator.typedForms('$a'))
                 AnswerValidator.typedKey(form),
         ],
       };
