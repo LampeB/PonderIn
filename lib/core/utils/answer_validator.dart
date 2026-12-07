@@ -926,8 +926,9 @@ abstract final class AnswerValidator {
     // répond »).
     if (n == 1 && expected.single == 'personne' && !heard.contains('ne')) {
       for (var k = 0; k < m; k++) {
+        // « y a personne », « j'ai vu personne » still deny.
         if (heard[k] == 'personne' &&
-            (k + 1 == m || !_nobodyNext.contains(heard[k + 1]))) {
+            (m == 1 || (k + 1 < m && !_nobodyNext.contains(heard[k + 1])))) {
           heardNeg[k] = 0;
         }
       }
@@ -1119,10 +1120,16 @@ abstract final class AnswerValidator {
                   (!counterForm ||
                       (j + gh < m &&
                           _counters.any(heard[j + gh].startsWith))) &&
+                  // « 네 개 » is four things, not the card « 네 » (yes).
+                  !(_ambiguousNumbers.contains(expectedText) &&
+                      j + gh < m &&
+                      _counters.any(heard[j + gh].startsWith) &&
+                      !(i + ge < n &&
+                          _counters.any(expected[i + ge].startsWith))) &&
                   // « 1.5 » does not hold « five ».
                   (j == 0 ||
-                      heard[j - 1] != 'decimalpoint' ||
-                      expected.contains('decimalpoint'))) {
+                      !_decimalWords.contains(heard[j - 1]) ||
+                      expected.contains(heard[j - 1]))) {
                 reach(i + ge, j + gh, here + ge);
               }
               continue;
@@ -1189,8 +1196,15 @@ abstract final class AnswerValidator {
               // « understands » for « I understand »).
               close =
                   _sameWords(heardText, expectedText) ||
-                  // « 공부 해요 » for « 공부하다 »
-                  (ge == 1 && _koreanVerbForm(heardText, expectedText));
+                  // « 공부 해요 », « 공부를 해요 », « 배가 고파요 »
+                  (ge == 1 &&
+                      (_koreanVerbForm(heardText, expectedText) ||
+                          (gh == 2 &&
+                              _koreanVerbForm(
+                                '${heard[j].replaceFirst(_caseParticle, '')}'
+                                '${heard[j + 1]}',
+                                expectedText,
+                              ))));
             }
             if (close) {
               // A homophone counts as just close enough, so the verdict does
@@ -1510,7 +1524,9 @@ abstract final class AnswerValidator {
   static const _decimalWords = {
     'decimalpoint', 'virgule', 'point', 'comma', 'coma', 'punto', 'komma', //
     'demi', 'demie', 'half', 'medio', 'media', 'mezzo', 'mezza', 'halb', //
-    'quart', 'quarter', 'cuarto', 'quarto', 'viertel', '반', '점', 'virgola',
+    'quart', 'quarter', 'cuarto', 'quarto', 'viertel', '반', '점', 'virgola', //
+    'quarts', 'quarters', 'cuartos', 'quarti', 'tiers', 'third', 'thirds', //
+    'tercio', 'terzo', 'drittel',
   };
 
   /// Whether the number word [w] belongs to [langCode] (a figure, a word
@@ -1585,7 +1601,12 @@ abstract final class AnswerValidator {
       return true;
     }
     for (final form in _politeStems(stem)) {
-      if (heard == form || heard == '$form요') return true;
+      if (heard == form ||
+          heard == '$form요' ||
+          // « 도와주세요 »: the verb asked for politely.
+          _helpEndings.any((e) => heard == '$form$e')) {
+        return true;
+      }
     }
     if (stem.endsWith('하')) {
       final base = stem.substring(0, stem.length - 1);
@@ -1637,27 +1658,39 @@ abstract final class AnswerValidator {
       }
     } else {
       forms.add('$stem$ah');
-      forms.add('$stem습니다');
-      if (jong == 7) {
-        // 듣 → 들어, 걷 → 걸어
+      if (jong == 8) {
+        // 살 → 삽니다: ㄹ drops before ㅂ니다.
+        forms.add('$head${syllable(cho, jung, 17)}니다');
+      } else {
+        forms.add('$stem습니다');
+      }
+      if (_dIrregular.any(stem.endsWith)) {
+        // 듣 → 들어, 걷 → 걸어 (믿 stays 믿어)
         forms.add('$head${syllable(cho, jung, 8)}$ah');
       } else if (jong == 17) {
         // 돕 → 도와, 춥 → 추워
-        forms.add('$head${syllable(cho, jung)}와');
-        forms.add('$head${syllable(cho, jung)}워');
+        forms.add(
+          '$head${syllable(cho, jung)}${bright && jung == 8 ? '와' : '워'}',
+        );
       }
     }
     return forms;
   }
 
-  static const _verbEndings = {
-    '요', '어요', '아요', '어', '아', '습니다', '어요요', '네요', '지요', '죠', //
-  };
+  /// Verbs whose final ㄷ turns ㄹ before a vowel (듣다, 걷다, 묻다).
+  static const _dIrregular = {'듣', '걷', '묻', '싣', '깨닫'};
+
+  static final _caseParticle = RegExp('(?:이|가|을|를|은|는)\$');
+
+  static const _helpEndings = {'주세요', '줘요', '줘', '주십시오'};
+
+  static const _verbEndings = {'요', '어요', '아요', '어', '아', '네요', '지요', '죠'};
   static const _haEndings = {'해요', '해', '합니다', '하네요', '하죠'};
 
   /// Counters a Korean number takes (« 일곱 개 », « 7시 »).
   static const _counters = [
     '마리', '개', '시', '명', '살', '번', '잔', '병', '권', '장', '분', '층', //
+    '사람', '달', '가지', '대',
   ];
 
   /// Korean particles that dictation may glue to the end of a word.

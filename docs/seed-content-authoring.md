@@ -99,8 +99,8 @@ word in Spanish, Italian or German (`dreihundert`) matches only itself. Two diff
 `trois`), a Korean number takes its counter and particles (`일곱개`, `7시예요`,
 `하나만`; `백만` stays a million), a Korean dictionary verb is heard in its
 polite or formal form, contracted or irregular (`맛있어요`, `마셔요`, `와요`,
-`바빠요`, `들어요`, `도와요`, `갑니다`, `공부 해요`; `르` and `ㅎ` verbs are
-not covered), only a
+`바빠요`, `들어요`, `도와요`, `도와주세요`, `갑니다`, `삽니다`, `공부를 해요`,
+`배가 고파요`; `르` and `ㅎ` verbs are not covered), only a
 well-formed number adds up (`un deux` is not `trois`, `sept
 dix` is not `dix-sept`, `four twenty` is not `eighty`: the
 `quatre-vingt` rule is French only), and a number word next to the expected
@@ -118,7 +118,8 @@ glued `학교에 안가요`, while `안아 주세요` (hug) is no negation and
 `커피 말고 물` ("not coffee, water"), `커피는 말고요` and `커피 아녜요` are; `네 개`
 is `넷` but a bare `네` (yes) is not. On the card `personne` itself, the
 word is a person (`personne sympa`), unless a `ne` or a verb makes it
-"nobody" (`personne me répond`), so a negative meaning
+"nobody" (`personne me répond`, `y a personne`); `네 개` (four things) is not
+the card `네` (yes), so a negative meaning
 belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:
