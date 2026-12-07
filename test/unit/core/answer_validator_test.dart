@@ -99,10 +99,10 @@ void main() {
   });
 
   group('multi-word transcript pass (STT gives a sentence)', () {
-    test('the answer buried in a longer transcript is found word-by-word', () {
-      // Whole-string similarity of "le petit chat" vs "chat" is far below the
+    test('the answer with an article is found word by word', () {
+      // Whole-string similarity of "le chat" vs "chat" is below the
       // threshold; the per-word pass matches "chat" exactly.
-      final r = validate('le petit chat', ['chat']);
+      final r = validate('le chat', ['chat']);
       expect(r.isCorrect, isTrue);
       expect(r.type, ValidationResultType.exact);
       expect(r.matchedWord, 'chat');
@@ -258,11 +258,6 @@ void main() {
       expect(r.isCorrect, isTrue);
     });
 
-    test('« dont » is a French word, not a negation', () {
-      final r = validate('la maison dont je parle', ['maison'], driving: true);
-      expect(r.isCorrect, isTrue);
-    });
-
     test('a negation only matches a negative accepted answer', () {
       // « pas bon » is a declared variant of « mauvais (au goût) »: it must
       // not open the door to « pas mauvais », its opposite.
@@ -280,9 +275,56 @@ void main() {
       expect(r.isCorrect, isTrue);
     });
 
-    test('words around the answer without negation still pass', () {
-      final r = validate('il est beau', ['beau'], driving: true);
-      expect(r.isCorrect, isTrue);
+    test('only words that cannot change the answer are heard around it', () {
+      // Thomas, 7 December 2026 (evening): a whitelist of extra words.
+      for (final (spoken, answer, lang) in [
+        ("c'est beau", 'beau', 'fr'),
+        ('euh une personne', 'personne', 'fr'),
+        ('personne personne', 'personne', 'fr'),
+        ("s'il vous plaît, un café", 'café', 'fr'),
+        ('oui, le chat', 'chat', 'fr'),
+        ("it's a cat, please", 'cat', 'en'),
+        ('um the station', 'station', 'en'),
+        ('por favor, un café', 'café', 'es'),
+        ('ähm, bitte die Katze', 'Katze', 'de'),
+        ('커피 주세요', '커피', 'ko'),
+        ('저기요 커피요', '커피', 'ko'),
+        ('일곱 개', '일곱', 'ko'),
+        ('두 시간', '둘', 'ko'),
+        ('네 네', '네', 'ko'),
+        ('안경 주세요', '안경', 'ko'),
+        ('연못이요', '연못', 'ko'),
+        ('마십니다', '마시다', 'ko'),
+      ]) {
+        expect(
+          validate(spoken, [answer], driving: true, langCode: lang).isCorrect,
+          isTrue,
+          reason: spoken,
+        );
+      }
+      for (final (spoken, answer, lang) in [
+        ('il est beau', 'beau', 'fr'),
+        ('personne travaille', 'personne', 'fr'),
+        ('personne sympa', 'personne', 'fr'),
+        ('la maison dont je parle', 'maison', 'fr'),
+        ('sept et demi', 'sept', 'fr'),
+        ('dix sept', 'sept', 'fr'),
+        ('trois sur quatre', 'quatre', 'fr'),
+        ('seventh', 'seven', 'en'),
+        ('two cents', 'two', 'en'),
+        ('je bois plus de café', 'café', 'fr'),
+        ('커피 빼고요', '커피', 'ko'),
+        ('그만 공부해요', '공부하다', 'ko'),
+        ('배가 너무 고파요', '배고프다', 'ko'),
+        ('네, 살게요', '네', 'ko'),
+        ('두 번 반복해요', '둘', 'ko'),
+      ]) {
+        expect(
+          validate(spoken, [answer], driving: true, langCode: lang).isCorrect,
+          isFalse,
+          reason: spoken,
+        );
+      }
     });
   });
 
@@ -310,7 +352,6 @@ void main() {
         ('sil vous plais', "s'il vous plaît", 'fr'),
         ('aujourd hui', "aujourd'hui", 'fr'),
         ("c'est pas bon", "ce n'est pas bon", 'fr'),
-        ('merci beaucoup madame', 'merci beaucoup', 'fr'),
         ('i do not understand', "I don't understand", 'en'),
         ('i dont understand', 'I do not understand', 'en'),
         ('안녕히가세요', '안녕히 가세요', 'ko'),
@@ -334,18 +375,10 @@ void main() {
         ('where is the station', "where's the station", 'en'),
         ('i had already seen him', "I'd already seen him", 'en'),
         ('she has already eaten', "she's already eaten", 'en'),
-        ('une autre personne attend', 'attend', 'fr'),
         ('마라탕 먹어요', '마라탕 먹어요', 'ko'),
-        ('sept chats et deux chiens', 'sept', 'fr'),
         ('네 네', '네', 'ko'),
         ('네네', '네', 'ko'),
-        ('seven cats and twenty one dogs', 'seven', 'en'),
         ('quatre-vingt-dix-sept', 'quatre-vingt-dix-sept', 'fr'),
-        ('il est plus grand que moi', 'grand', 'fr'),
-        ('encore plus grand', 'plus grand', 'fr'),
-        ('personne âgée', 'personne', 'fr'),
-        ('une seule et unique personne', 'personne', 'fr'),
-        ('물을 마십시오', '물', 'ko'),
         ('einundzwanzig', 'einundzwanzig', 'de'),
         ("it's cold", 'it is cold', 'en'),
         ("what's your name", 'what is your name', 'en'),
@@ -367,29 +400,17 @@ void main() {
         ('마셔요', '마시다', 'ko'),
         ('만듭니다', '만들다', 'ko'),
         ('만드세요', '만들다', 'ko'),
-        ('두 번 반복해요', '둘', 'ko'),
         ('두 컵이요', '둘', 'ko'),
-        ('une heure moins dix', 'heure', 'fr'),
         ('안주를 주세요', '안주', 'ko'),
         ('공부를 해요', '공부하다', 'ko'),
         ('배가 고파요', '배고프다', 'ko'),
-        ('배가 너무 고파요', '배고프다', 'ko'),
-        ('공부를 열심히 해요', '공부하다', 'ko'),
-        ('공부를 잘해요', '공부하다', 'ko'),
-        ('그만큼 좋아요', '좋다', 'ko'),
         ('두 접시 주세요', '둘', 'ko'),
         ('네 인분이요', '넷', 'ko'),
         ('사과뿐이에요', '사과', 'ko'),
         ('선생님이세요', '선생님', 'ko'),
-        ('아버지, 마시세요', '마시다', 'ko'),
-        ('belle personne', 'personne', 'fr'),
         ('hm personne', 'personne', 'fr'),
         ('personne euh', 'personne', 'fr'),
-        ('on dit personne', 'personne', 'fr'),
-        ('네, 한 번이요', '네', 'ko'),
-        ('네, 두 개요', '네', 'ko'),
         ('둘씩', '둘', 'ko'),
-        ('일을 열심히 해요', '일하다', 'ko'),
         ('두 시간', '둘', 'ko'),
         ('한 시간이요', '하나', 'ko'),
         ('두 개씩', '둘', 'ko'),
@@ -399,25 +420,16 @@ void main() {
         ('읽으세요', '읽다', 'ko'),
         ('공부해주세요', '공부하다', 'ko'),
         ('공부도 해요', '공부하다', 'ko'),
-        ('커피하고 빵', '커피', 'ko'),
-        ('네, 살게요', '네', 'ko'),
-        ('네 대단해요', '네', 'ko'),
-        ('네, 시간이 있어요', '네', 'ko'),
         ('두 주', '둘', 'ko'),
-        ('one point', 'one', 'en'),
-        ('un point', 'un', 'fr'),
         ('euh personne', 'personne', 'fr'),
         ('oui personne', 'personne', 'fr'),
         ('personne personne', 'personne', 'fr'),
-        ('ça se dit personne', 'personne', 'fr'),
         ('도와주세요', '돕다', 'ko'),
         ('두 사람', '둘', 'ko'),
         ('네 달', '넷', 'ko'),
         ('personne', 'personne', 'fr'),
         ('네 개', '넷', 'ko'),
-        ('personne sympa', 'personne', 'fr'),
         ('twenty-six', 'twenty-six', 'en'),
-        ('물 마셔요', '마시다', 'ko'),
         ('와요', '오다', 'ko'),
         ('봐요', '보다', 'ko'),
         ('들어요', '듣다', 'ko'),
@@ -430,36 +442,19 @@ void main() {
         ('살아요', '살다', 'ko'),
         ('공부 해요', '공부하다', 'ko'),
         ('공부해요', '공부하다', 'ko'),
-        ('two cents', 'two', 'en'),
-        ('personne très âgée', 'personne', 'fr'),
         ('your welcome', "you're welcome", 'en'),
         ('deux cent vingt et un', '221', 'fr'),
-        ('je bois plus de café', 'café', 'fr'),
         ('2 000', '2000', 'fr'),
         ('아냐', '아냐', 'ko'),
-        ('un café à 2,50 €', 'café', 'fr'),
-        ("1,5 litre d'eau", 'eau', 'fr'),
-        ("j'ai plus de temps qu'avant", 'temps', 'fr'),
-        ('ça va prendre plus de temps', 'temps', 'fr'),
-        ('une très belle personne', 'personne', 'fr'),
-        ("à partir d'ici", 'à partir de', 'fr'),
-        ("j'ai plus de temps que toi", 'temps', 'fr'),
-        ('ça prend plus de temps que prévu', 'temps', 'fr'),
-        ('sept euros par personne', 'personne', 'fr'),
-        ("c'est une belle personne", 'belle', 'fr'),
         ("l'eau", "l'eau", 'fr'),
         ('a l ecole', "à l'école", 'fr'),
-        ('안아 주세요', '주세요', 'ko'),
-        ('말해 주세요', '주세요', 'ko'),
         ('it costs 2,000 dollars', 'it costs 2000 dollars', 'en'),
         ('2.000', '2000', 'de'),
         ('221', 'deux cent vingt et un', 'fr'),
         ('1,5 kg', '1,5 kg', 'fr'),
-        ('il va plus vite que moi', 'vite', 'fr'),
         ("d'accord", "d'accord", 'fr'),
         ('d accord', "d'accord", 'fr'),
         ("je t'aime", "je t'aime", 'fr'),
-        ('학교에 안가요', '안', 'ko'),
         ("let's go", 'let us go', 'en'),
         ('let us go', "let's go", 'en'),
         ('10', '열', 'ko'),
@@ -470,7 +465,6 @@ void main() {
         ("j'ai plus faim", "je n'ai plus faim", 'fr'),
         ("where's the station", 'where is the station', 'en'),
         ('180', 'cent quatre-vingts', 'fr'),
-        ('je voudrais un peu plus de café', 'café', 'fr'),
         ("je n'ai pas faim", "je n'ai pas faim", 'fr'),
         ('two two', 'two', 'en'),
         ('7', 'sept', 'fr'),
@@ -481,8 +475,6 @@ void main() {
         ('une', 'un', 'fr'),
         ('its cold', "it's cold", 'en'),
         ('whats your name', "what's your name", 'en'),
-        ("j'ai un café dans une tasse", 'un café', 'fr'),
-        ('le plus grand', 'grand', 'fr'),
         ('the shop is open', "the shop's open", 'en'),
         ('someone is waiting', "someone's waiting", 'en'),
         ('excusez-mois', 'excusez-moi', 'fr'),
@@ -516,11 +508,6 @@ void main() {
         ('plus grand', 'plus grand', 'fr'),
         ('non remboursable', 'non remboursable', 'fr'),
         ('No, I have no idea', 'I have no idea', 'en'),
-        ('안경이 좋아요', '좋아요', 'ko'),
-        ('안내해 주셔서 감사합니다', '감사합니다', 'ko'),
-        ('물을 마십니다', '물', 'ko'),
-        ('연못이 예뻐요', '예뻐요', 'ko'),
-        ('je ne sais pas, une personne attend', 'je ne sais pas', 'fr'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
@@ -774,8 +761,6 @@ void main() {
         ('사과입니다', '사과'),
         ('물이요', '물'),
         ('학교에서요', '학교'),
-        ('저 안았어요', '저'),
-        ('커피 아니면 차', '차'),
         ('학교에서', '학교'),
         ('가지 마세요', '가지 마세요'),
         ('잘못했어요', '잘못했어요'),
@@ -1057,9 +1042,9 @@ void main() {
       expect(r.type, ValidationResultType.exact);
     });
 
-    test('typing the full annotated string still matches', () {
+    test('an annotation said aloud is an extra word', () {
       final r = validate('café (boisson)', ['café (boisson)']);
-      expect(r.isCorrect, isTrue);
+      expect(r.isCorrect, isFalse);
     });
 
     test('annotation does not open the door to wrong words', () {

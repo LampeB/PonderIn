@@ -63,72 +63,60 @@ and each side of `riz / repas` (never both at once) are accepted forms of the
 word. There is no similarity, phonetics, word splitting or particle stripping
 when typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
 
-A spoken answer is graded word by word: every word of the answer (or of one
-side of a `/`, without its annotation), every part of a hyphenated word
-included, must be heard, in order, each close enough on its own (the voice
-tolerance, phonetics; Korean particles and a polite ending such as `사과예요`;
-a word of one or two letters only exact, or as its homophone inside an
-answer of several words, `to` as `too`, never `the` or `top`). Words said together or apart (`aujourd hui`, `안녕히가세요`) match
-only when they spell the same (`bientôt` is not `à bientôt`, `understands`
-is not `I understand`); a hyphenated word heard is matched part by part
-(`dix-sept` and `dix sept` are neither `dix` nor `sept`). A reversing prefix is refused (`impossible`, `unhappy`,
-`défaire`, `mécontent`, `inintéressant`, `불가능`), and a French `ne` may be
-dropped when another word carries the negation (`c'est pas bon`), never when
-it is the only one (`je peux venir` is not `je ne peux venir`; `sans` does
-not count, it denies a word, not the verb, and allows no added `ne`). So `plus`,
-`personne` and `ni` negate in a sentence even without `ne` (`j'en veux
-plus`, `je peux plus venir`, `j'ai plus faim`, `j'habite plus à Paris`,
-`j'ai vu personne hier`, `personne parle`), but not as a comparative or a
-noun (`plus grand`, `il va plus vite`, `un peu plus de café`, `plus de
-temps que toi`, `je bois plus de café` (while `il y a plus de café`,
-`je peux plus venir parce que…` deny), `personne âgée`, `une très belle personne`, `par personne`). Known ambiguities: `c'est plus
-possible` reads as a comparative, and `j'ai que deux euros` is refused for
-`je n'ai que deux euros` (`ne` is its only negation). An elision of the answer must be heard
-(`accord` is not `d'accord`, `j'aime` is not `je t'aime`; the article
-`l'` alone may be left out outside grammar cards, `eau` for `l'eau`); an added one is
-fine (`d'eau` for `eau`). Numbers match by value in figures or in
-the same language and series (`7`, `sept`; `17`, `dix-sept`, `dix sept`),
-but `seven` is not `sept` and Sino-Korean `칠` is not native `일곱`. A Korean
-number that is also an everyday word (`네` yes, `일` work) matches only
-itself (`4` is not `네`). A sign or a decimal mark is heard (`-1`, `moins
-sept` and `15` are not `1`, `sept` and `1,5`; `7,5`, `sept virgule cinq`, `sept et demi`,
-`un tiers`, `trois quarts` and `trois sur quatre` are none of their numbers,
-an ordinal is not its number (`eighth`, `seventh`, `quatrième`, `4e`, `다섯 번째`),
-nor is a number in a fraction or a half (`three out of four`, `deux heures et demie`), while `un café à 2,50` holds `café` and `one point` still holds `one`), and a
-thousands separator is not a decimal mark (`2,000` is `2000` in English and
-Korean, `2.000` and `2 000` elsewhere, where a comma is decimal), and a number glued in one
-word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
-`trois`), a Korean number takes its counter and particles (`일곱개`, `7시예요`,
-`하나만`; `백만` stays a million), a Korean dictionary verb is heard in its
-polite or formal form, contracted or irregular (`맛있어요`, `마셔요`, `와요`,
-`바빠요`, `들어요`, `도와요`, `도와주세요`, `갑니다`, `만듭니다`, `공부를 해요`,
-`배가 고파요`; `르` and `ㅎ` verbs are not covered, and a form another verb
-shares is left out: `삽니다` and `사세요` are `사다`, not `살다`), only a
-well-formed number adds up (`un deux` is not `trois`, `sept
-dix` is not `dix-sept`, `four twenty` is not `eighty`: the
-`quatre-vingt` rule is French only), and a number word next to the expected
-number makes another (`열 일곱`, `treinta y uno`), unless it repeats it
-(`네 네`). English
-contractions read as their full words (`you're` = `you are`; `'s` and `'d`
-match either `is`/`has` and `would`/`had`; `'s` only after a pronoun or a
-question word, since `my sister's car` is a possessive; `let's` is `let
-us`, and dictation's `your welcome` is `you're welcome`). Known ambiguity:
-`the shop is open` matches `the shop's open`, so `my sister is car` also
-passes for `my sister's car`. Extra words are
-fine, except a negation the answer does not have (`pas beau` for `beau`,
-`안 좋아요` for `좋아요`, `sans sucre` for `sucre`); the card `안` is held by a
-glued `학교에 안가요`, while `안아 주세요` (hug) is no negation and
-`커피 말고 물` ("not coffee, water"), `커피 빼고요` ("without coffee"), `그만 공부해요` ("stop studying"), `커피는 말고요` and `커피 아녜요` are; `네 개`
-is `넷` but a bare `네` (yes) is not, and `네 개` (four things) is not the
-card `네`, while `네, 살게요` is (a counter counts alone or with its
-particles; `두 시간` and `두 개씩` still hold `둘`). A Korean verb is also heard in its honorific form (`가세요`) and
-with a word between its subject and its verb (`배가 너무 고파요`,
-`공부를 열심히 해요`). On the card `personne` itself, the
-word is a person when said alone, after a hesitation or `on dit`, or
-with a word that makes it a person (`personne sympa`, `belle personne`,
-`euh personne`, `personne euh`); any other word around it makes it "nobody" (`personne
-travaille`, `y a personne`, `j'ai vu personne hier`), so a negative meaning
-belongs in its own answer, never in an annotation.
+A spoken answer is graded word by word (Thomas, 7 December 2026, revised
+the same evening):
+
+- **Every word of the answer is heard, in order.** This covers one side of a
+  `/` without its annotation, and every part of a hyphenated word
+  (`dix-sept` is neither `dix` nor `sept`). Each word is close enough on its
+  own: the voice tolerance and phonetics apply to words of four letters or
+  more. A shorter word is heard exactly, or as a listed homophone inside an
+  answer of several words (`to` as `too`, never `top`). Words said together
+  or apart match only when they spell the same (`aujourd hui`,
+  `안녕히가세요`; `bientôt` is not `à bientôt`).
+- **Around the answer, only words that cannot change it are heard** (a
+  whitelist): hesitations (`euh`, `hm`, `um`), articles, a "yes" (`oui`,
+  `yes`, `네`), politeness (`s'il vous plaît`, `please`, `주세요`), `c'est` /
+  `it's`, Korean particles and polite endings (`사과예요`, `물이요`), a
+  counter after a number (`일곱 개`, `두 시간`), and the answer's own word
+  said again (`personne personne`, `네 네`). Any other word fails the answer:
+  `il est beau` for `beau`, `personne travaille` or `personne sympa` for
+  `personne`, `sept et demi` or `dix sept` for `sept`, `커피 빼고요` for
+  `커피`. A learner who says more answers again; no wrong answer passes
+  unseen. A negative answer may open with `non` / `no`, said once or
+  repeated (`Non, pas bon`, `No, no`).
+- **Negations.** A negation the answer has must be heard, one it does not
+  have fails it (`pas beau` for `beau`, `안 좋아요` for `좋아요`, a glued
+  `안가요` for `가요`), and a reversing prefix too (`impossible`, `unhappy`,
+  `inintéressant`, `불가능`). A French `ne` may be dropped when another word
+  carries the negation (`c'est pas bon`), never when it is the only one
+  (`je peux venir` is not `je ne peux venir`). Known ambiguity: `j'ai que
+  deux euros` is refused for `je n'ai que deux euros`.
+- **Elisions and contractions.** An elision of the answer must be heard
+  (`accord` is not `d'accord`); the article `l'` alone may be left out
+  outside grammar cards (`eau` for `l'eau`). English contractions read as
+  their full words (`you're` = `you are`; `'s` and `'d` match `is`/`has` and
+  `would`/`had`, `'s` only after a pronoun or a question word; `let's` is
+  `let us`; dictation's `your welcome` is `you're welcome`). Known
+  ambiguity: `my sister is car` passes for `my sister's car`.
+- **Numbers** match by value, in figures or in the same language and series
+  (`7`, `sept`; `17`, `dix-sept`, `dix sept`), with no spelling tolerance:
+  `seven` is not `sept`, Sino-Korean `칠` is not native `일곱`, `eighth` is
+  not `eight`, `13` is not `trois`. Only a well-formed number adds up (`un
+  deux` is not `trois`, `four twenty` is not `eighty`); a thousands
+  separator is read as such (`2,000` is `2000` in English and Korean,
+  `2.000` elsewhere). A Korean number takes its counter and particles
+  (`일곱개`, `7시예요`, `하나만`, `둘씩`; `백만` stays a million). A Korean
+  number that is also an everyday word matches only itself: a bare `네` is
+  "yes", `네 개` is `넷` (four), not the card `네`.
+- **Korean verbs.** A dictionary verb is heard in its polite, formal or
+  honorific form, contracted or irregular (`맛있어요`, `마셔요`, `와요`,
+  `바빠요`, `들어요`, `도와요`, `도와주세요`, `갑니다`, `가세요`, `만듭니다`,
+  `공부를 해요`, `배가 고파요`). A form another verb shares is left out
+  (`삽니다` and `사세요` are `사다`, not `살다`), and `르` and `ㅎ` verbs are
+  not covered.
+
+So a negative meaning belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:
 

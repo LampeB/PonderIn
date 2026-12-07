@@ -607,25 +607,50 @@ abstract final class AnswerValidator {
   };
 
   /// Words said before an answer that add nothing to it (« euh personne »).
+  /// Words heard around a spoken answer that cannot change it: hesitations,
+  /// articles, a « yes », politeness, « c'est » / « it's » (Thomas, 7
+  /// December 2026 evening). Any other extra word fails the answer. Words
+  /// as [_spokenWords] gives them: no accents, « c'est » is « ce est ».
+  static const _safeWords = <String, Set<String>>{
+    'fr': {
+      'euh', 'heu', 'hum', 'ben', 'bah', 'bon', 'ah', 'oh', 'eh', 'alors', //
+      'donc', 'voila', 'ok', 'oui', 'ouais', 'le', 'la', 'les', 'un', 'une',
+      'des', 'du', 'de', 'l', 'd', "s'il", 'vous', 'plait', 'merci', 'ce', //
+      'est',
+    },
+    'en': {
+      'uh', 'um', 'er', 'erm', 'ah', 'oh', 'ok', 'okay', 'yes', 'yeah', 'so', //
+      'well', 'the', 'a', 'an', 'please', 'it', 'is', 'ʼs', "'s", 'its',
+      'thanks',
+    },
+    'es': {
+      'eh', 'este', 'pues', 'bueno', 'si', 'el', 'la', 'los', 'las', 'un', //
+      'una', 'unos', 'unas', 'por', 'favor', 'es', 'gracias',
+    },
+    'it': {
+      'eh', 'ehm', 'allora', 'si', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', //
+      'uno', 'una', 'per', 'favore', 'grazie',
+    },
+    'de': {
+      'ah', 'ahm', 'also', 'ja', 'der', 'die', 'das', 'den', 'dem', 'ein', //
+      'eine', 'einen', 'bitte', 'danke', 'es', 'ist',
+    },
+    'ko': {
+      '음', '어', '아', '저', '저기', '저기요', '네', '예', '주세요', '그', '이거', //
+      '이건', '그거', '감사합니다',
+    },
+  };
+
+  static bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var k = 0; k < a.length; k++) {
+      if (a[k] != b[k]) return false;
+    }
+    return true;
+  }
+
   /// Hesitations however dictation spells them (« hm », « euhm », « mmm »).
   static final _fillerSound = RegExp(r'^(e+u+h*m*|h+e*u*m+|h*m+h*|b[ae]h+)$');
-
-  /// Words that name the answer said after them (« on dit personne »).
-  static const _sayWords = {'dit', 'dis', 'dirais', 'dirait'};
-
-  /// Words after the card « personne » that keep it a person.
-  static const _personAdjectives = {
-    'agee', 'agees', 'age', 'ages', 'handicapee', 'handicape', 'morale', //
-    'physique', 'humaine', 'aimable', 'gentille', 'importante', 'seule',
-    'sympa', 'sympathique', 'gentil', 'belle', 'bien', 'formidable', //
-    'genial', 'geniale', 'adorable', 'charmante', 'intelligente', 'drole',
-    'agreable', 'interessante', 'normale', 'speciale', 'ideale', 'parfaite',
-  };
-
-  static const _fillers = {
-    'euh', 'heu', 'hum', 'hmm', 'mmh', 'ben', 'bah', 'bon', 'alors', //
-    'donc', 'oui', 'ouais', 'eh', 'ah', 'oh', 'ok', 'voila',
-  };
 
   static const _timeNouns = {
     'matin', 'soir', 'jour', 'nuit', 'midi', 'fois', 'moment', 'semaine', //
@@ -968,41 +993,6 @@ abstract final class AnswerValidator {
     final elides = langCode == 'fr' || langCode == null;
     final expectedNeg = _negationCounts(expected, langCode);
     final heardNeg = _negationCounts(heard, langCode);
-    // The card « personne » is the word "person": « personne sympa » holds
-    // it, unless a « ne » or a verb makes it "nobody" (« personne me
-    // répond »).
-    if (n == 1 && expected.single == 'personne' && !heard.contains('ne')) {
-      for (var k = 0; k < m; k++) {
-        if (heard[k] != 'personne') continue;
-        // « euh personne », « personne personne » keep the word; a verb
-        // before it (« y a personne », « j'ai vu personne hier ») or after
-        // it (« personne me répond ») makes it "nobody".
-        var p = k - 1;
-        while (p >= 0 &&
-            (_fillers.contains(heard[p]) ||
-                _fillerSound.hasMatch(heard[p]) ||
-                heard[p] == 'personne')) {
-          p--;
-        }
-        // « ça se dit personne », « on dit personne » name the word.
-        final named = p >= 0 && _sayWords.contains(heard[p]);
-        // After it, only a word that makes it a person (« personne
-        // sympa »): any verb makes it "nobody" (« personne travaille »).
-        // Hesitations after it are skipped too (« personne euh », not
-        // « personne euh vient »).
-        var q = k + 1;
-        while (q < m &&
-            (_fillers.contains(heard[q]) || _fillerSound.hasMatch(heard[q]))) {
-          q++;
-        }
-        if ((p < 0 || named) &&
-            (q == m ||
-                heard[q] == 'personne' ||
-                _personAdjectives.contains(heard[q]))) {
-          heardNeg[k] = 0;
-        }
-      }
-    }
     final negative = expectedNeg.any((c) => c > 0);
     final verbNegative = [
       for (var k = 0; k < n; k++)
@@ -1024,98 +1014,48 @@ abstract final class AnswerValidator {
     int sum(List<int> counts, int from, int length) =>
         counts.sublist(from, from + length).fold(0, (a, b) => a + b);
 
-    // An added « non » / « no » opens the answer (« Non, pas bon ») or
-    // repeats it (« No, no »); anywhere else it negates (« I do not want no
-    // tea »).
     final counts = expected.any(_isNumberWord);
-    // A number word joins the expected number only next to it: « dix sept »
-    // for « sept », not « seven cats and twenty one dogs » for « seven ».
-    final expectedValues = {
-      for (final w in expected)
-        if (_isNumberWord(w)) _numberValue([w]),
-      // The whole number too: « 21.5 » is not « twenty-one ».
-      ..._numberRuns(expected),
-    };
-    bool numberAt(int k) =>
-        k >= 0 &&
-        k < m &&
-        _isNumberWord(heard[k]) &&
-        expectedValues.contains(_numberValue([heard[k]]));
-    bool joinsNumbers(int j) =>
-        numberAt(j - 1) ||
-        numberAt(j + 1) ||
-        (j - 2 >= 0 &&
-            _numberJoins.contains(heard[j - 1]) &&
-            numberAt(j - 2)) ||
-        (j + 2 < m && _numberJoins.contains(heard[j + 1]) && numberAt(j + 2));
+    final languages = _languages(langCode);
+    // Thomas, 7 December 2026 (evening): around the answer, only words that
+    // cannot change it are heard as extra (a whitelist). « euh une
+    // personne », « 커피 주세요 », « it's a cat, please » pass; « personne
+    // travaille », « sept et demi », « 커피 빼고요 » do not. A learner who
+    // says more answers again: no wrong answer passes unseen.
+    bool safe(int j) {
+      final w = heard[j];
+      // « dix sept » is not « sept », « un deux » is not « deux ».
+      if (counts && _isNumberWord(w) && !expected.contains(w)) return false;
+      if (expected.contains(w)) return true; // « personne personne »
+      if (_fillerSound.hasMatch(w)) return true;
+      if (languages.any((l) => _safeWords[l]?.contains(w) ?? false)) {
+        return true;
+      }
+      // « 이에요 », « 요 »: particles and a polite ending alone.
+      if (HangulDecomposer.containsHangul(w) && _particleTail(w)) return true;
+      // « 일곱 개 », « 두 시간 »: a counter after a number.
+      return counts &&
+          j > 0 &&
+          _isNumberWord(heard[j - 1]) &&
+          _isCounter(w, loose: true);
+    }
+
     bool extraAllowed(int j) {
       final w = heard[j];
-      // « dix sept » is not « sept »: a number word next to a number makes
-      // another number; « sept chats et deux chiens » still holds « sept ».
-      // « two cents » holds « two »: « cents » is a number in French only.
-      if (counts &&
-          _isNumberWord(w) &&
-          _inLanguage(w, langCode) &&
-          // « 네 네 » repeats the word; « one hundred and one » adds to it.
-          !((j > 0 && heard[j - 1] == w) || (j + 1 < m && heard[j + 1] == w)) &&
-          // « 네, 한 번이요 »: a Korean number with its counter is a count
-          // of its own, not a part of « 네 ».
-          !(expected.any(_ambiguousNumbers.contains) &&
-              j + 1 < m &&
-              _isCounter(heard[j + 1], loose: true)) &&
-          joinsNumbers(j)) {
-        return false;
+      // The card's word said again (« personne personne », « No, no »).
+      if (heardNeg[j] == 0 ||
+          [
+            for (var k = 0; k < n; k++)
+              if (expected[k] == w && expectedNeg[k] == 0) k,
+          ].isNotEmpty) {
+        return safe(j);
       }
-      // « 7,5 », « sept virgule cinq », « sept et demi » are not « sept »;
-      // « un café à 2,50 » still holds « café ».
-      if (counts &&
-          (_decimalWords.contains(w) || _fractionBars.contains(w)) &&
-          !expected.contains(w) &&
-          // « one point » is still « one »: a point needs a number after it.
-          (!_decimalSeparators.contains(w) ||
-              (j + 1 < m && _isNumberWord(heard[j + 1]))) &&
-          (numberAt(j - 1) ||
-              (j > 1 &&
-                  _numberJoins.contains(heard[j - 1]) &&
-                  numberAt(j - 2)) ||
-              // « seven and a half », « deux heures et demie »
-              (j > 2 &&
-                  _fractionArticles.contains(heard[j - 1]) &&
-                  _numberJoins.contains(heard[j - 2]) &&
-                  numberAt(j - 3)) ||
-              (j > 2 &&
-                  _numberJoins.contains(heard[j - 1]) &&
-                  numberAt(j - 3)) ||
-              (j > 3 &&
-                  _fractionArticles.contains(heard[j - 1]) &&
-                  _numberJoins.contains(heard[j - 2]) &&
-                  numberAt(j - 4)))) {
-        return false;
-      }
-      // « three out of four » is neither number.
-      if (counts &&
-          w == 'out' &&
-          j + 2 < m &&
-          heard[j + 1] == 'of' &&
-          _isNumberWord(heard[j + 2]) &&
-          numberAt(j - 1)) {
-        return false;
-      }
-      // « 다섯 번째 » is the fifth, not « 다섯 ».
-      if (counts && w.endsWith('째') && numberAt(j - 1)) return false;
-      // « moins sept » is not « sept ».
-      if (counts &&
-          _minusWords.contains(w) &&
-          !expected.contains(w) &&
-          j + 1 < m &&
-          _isNumberWord(heard[j + 1])) {
-        return false;
-      }
-      if (!checkNegations || heardNeg[j] == 0) return true;
+      if (!checkNegations) return true;
       if (!negative) return false;
       // « je ne peux venir sans toi » is not « je peux venir sans toi »:
       // « sans » denies a word, not the verb.
       if (w == 'ne') return verbNegative;
+      // An added « non » / « no » opens a negative answer (« Non, pas
+      // bon ») or repeats it (« No, no »).
       return _isInterjection(w, langCode) &&
           (j == 0 || (heard[j - 1] == w && (j == 1 || heard[j - 2] == w)));
     }
@@ -1130,6 +1070,9 @@ abstract final class AnswerValidator {
       if (HangulDecomposer.containsHangul(e.join()) && e.join() == h.join()) {
         return true;
       }
+      // The card's own words, heard as they are, mean what the card means:
+      // « euh personne » is the card « personne », not "nobody".
+      if (ge == gh && _listEquals(e, h)) return true;
       if (ge == 1 && gh == 1) {
         // Two different numbers never match (« seventy » is not « seven »,
         // « 13 » is not « trois »); « une » is « un », « 7 » is « sept ».
@@ -1220,29 +1163,7 @@ abstract final class AnswerValidator {
                   !(_ambiguousNumbers.contains(expectedText) &&
                       j + gh < m &&
                       _isCounter(heard[j + gh]) &&
-                      !(i + ge < n && _isCounter(expected[i + ge]))) &&
-                  // « 1.5 » does not hold « five ».
-                  (j == 0 ||
-                      !_decimalWords.contains(heard[j - 1]) ||
-                      expected.contains(heard[j - 1])) &&
-                  // « trois sur quatre » does not hold « quatre ».
-                  !(j > 1 &&
-                      _fractionBars.contains(heard[j - 1]) &&
-                      _isNumberWord(heard[j - 2])) &&
-                  !(j > 2 &&
-                      heard[j - 1] == 'of' &&
-                      heard[j - 2] == 'out' &&
-                      _isNumberWord(heard[j - 3])) &&
-                  // « 일곱 번째 », « 네 번째요 »: an ordinal.
-                  !(j + gh < m && heard[j + gh].contains('째')) &&
-                  // « 두 시간 반 » is two and a half hours, not « 둘 ».
-                  !(j + gh + 1 < m &&
-                      _isCounter(heard[j + gh], loose: true) &&
-                      (heard[j + gh + 1] == '반' ||
-                          (heard[j + gh + 1].startsWith('반') &&
-                              _particleTail(
-                                heard[j + gh + 1].substring(1),
-                              ))))) {
+                      !(i + ge < n && _isCounter(expected[i + ge])))) {
                 reach(i + ge, j + gh, here + ge);
               }
               continue;
@@ -1259,8 +1180,7 @@ abstract final class AnswerValidator {
                         for (var k = 0; k < ge; k++)
                           // « twenty-seventh » is not « twenty-seven ».
                           !(parts[k] != expected[i + k] &&
-                                  _isNumberWord(expected[i + k]) &&
-                                  _ordinal.hasMatch(parts[k])) &&
+                                  _isNumberWord(expected[i + k])) &&
                               !_negativePrefix(
                                 parts[k],
                                 expected[i + k],
@@ -1282,12 +1202,17 @@ abstract final class AnswerValidator {
               // homophone: « top » is not « to » at any tolerance.
               final elision = _elision.firstMatch(expectedText)?[1];
               close =
-                  // « eighth » is not « eight », « quart » not « quatre ».
-                  heardText != expectedText &&
-                      _isNumberWord(expectedText) &&
-                      (_decimalWords.contains(heardText) ||
-                          _ordinal.hasMatch(heardText))
-                  ? false
+                  // A number is heard exactly (« eighth » is not « eight »,
+                  // « quart » not « quatre »): its value matched above.
+                  _isNumberWord(expectedText)
+                  ? heardText == expectedText ||
+                        // « 네네 » repeats it, « 하나만 », « 둘씩 » add particles.
+                        heardText.replaceAll(expectedText, '').isEmpty ||
+                        (HangulDecomposer.containsHangul(heardText) &&
+                            heardText.startsWith(expectedText) &&
+                            _particleTail(
+                              heardText.substring(expectedText.length),
+                            ))
                   : elision != null && !_bare(heardText).startsWith(elision)
                   // « accord » is not « d'accord », « aime » not « t'aime ».
                   ? false
@@ -1327,29 +1252,6 @@ abstract final class AnswerValidator {
                               _koreanVerbForm(
                                 '${heard[j].replaceFirst(_caseParticle, '')}'
                                 '${heard[j + 1]}',
-                                expectedText,
-                              )) ||
-                          // « 배가 너무 고파요 », « 공부를 열심히 해요 »: a word
-                          // between them (a negation is counted apart).
-                          // « 공부를 잘해요 »: an adverb glued to the verb.
-                          (gh == 2 &&
-                              _gluedAdverbs.any(
-                                (a) =>
-                                    heard[j + 1].length > a.length &&
-                                    heard[j + 1].startsWith(a) &&
-                                    _koreanVerbForm(
-                                      '${heard[j].replaceFirst(_caseParticle, '')}'
-                                      '${heard[j + 1].substring(a.length)}',
-                                      expectedText,
-                                    ),
-                              )) ||
-                          (gh == 3 &&
-                              HangulDecomposer.containsHangul(heard[j + 1]) &&
-                              // « 공부를 그만 해요 » stops studying.
-                              heard[j + 1] != '그만' &&
-                              _koreanVerbForm(
-                                '${heard[j].replaceFirst(_caseParticle, '')}'
-                                '${heard[j + 2]}',
                                 expectedText,
                               ))));
             }
@@ -1668,70 +1570,6 @@ abstract final class AnswerValidator {
 
   static const _gluedNumberLanguages = {'es', 'it', 'de'};
 
-  /// Words that make a number a decimal one.
-  static const _decimalWords = {
-    'decimalpoint', 'virgule', 'point', 'comma', 'coma', 'punto', 'komma', //
-    'demi', 'demie', 'half', 'medio', 'media', 'mezzo', 'mezza', 'halb', //
-    'quart', 'quarter', 'cuarto', 'quarto', 'viertel', '반', '점', 'virgola', //
-    'quarts', 'quarters', 'cuartos', 'quarti', 'tiers', 'third', 'thirds', //
-    'tercio', 'terzo', 'drittel', 'tercios', 'terzi', 'halves', 'demis', //
-    'fourth', 'fourths', 'fifth', 'fifths', 'sixth', 'sixths', 'eighth', //
-    'eighths', 'tenth', 'tenths', 'cinquieme', 'cinquiemes', 'sixieme', //
-    'sixiemes', 'huitieme', 'huitiemes', 'dixieme', 'dixiemes', 'quinto', //
-    'quintos', 'quinti', 'funftel', 'achtel', 'zehntel',
-  };
-
-  /// [_decimalWords] that need a number after them (« sept virgule cinq »).
-  static const _decimalSeparators = {
-    'decimalpoint', 'virgule', 'point', 'comma', 'coma', 'punto', 'komma', //
-    'virgola', '점', 'sur', 'over',
-  };
-
-  /// Words that make a fraction of two numbers (« trois sur quatre »).
-  static const _fractionBars = {'sur', 'over'};
-
-  /// Whether the number word [w] belongs to [langCode] (a figure, a word
-  /// of an unknown language, always does).
-  static bool _inLanguage(String w, String? langCode) =>
-      langCode == null ||
-      !_numberSeries.keys.any((s) => s.startsWith(langCode)) ||
-      _seriesOf([w]).any((s) => s.startsWith(langCode));
-
-  static const _fractionArticles = {'a', 'un', 'une', 'ein', 'eine'};
-
-  /// The values of the runs of number words in [words] (« twenty one »).
-  static Iterable<int> _numberRuns(List<String> words) sync* {
-    var k = 0;
-    while (k < words.length) {
-      if (!_isNumberWord(words[k])) {
-        k++;
-        continue;
-      }
-      var end = k;
-      while (end + 1 < words.length &&
-          (_isNumberWord(words[end + 1]) ||
-              (_numberJoins.contains(words[end + 1]) &&
-                  end + 2 < words.length &&
-                  _isNumberWord(words[end + 2])))) {
-        end++;
-      }
-      final v = _numberValue(words.sublist(k, end + 1));
-      if (v != null) yield v;
-      k = end + 1;
-    }
-  }
-
-  /// Words that make a number negative.
-  static const _minusWords = {
-    'minus',
-    'moins',
-    'menos',
-    'meno',
-    'negative',
-    'negatif',
-    'negativo',
-  };
-
   static const _numberJoins = {'et', 'and', 'y', 'e', 'und'};
 
   /// Whether a Korean number word heard glued to another one (« 열일곱 »,
@@ -1928,15 +1766,6 @@ abstract final class AnswerValidator {
         return _particleTail(tail);
       });
 
-  /// An ordinal (« seventh », « quatrième », « 다섯째 », « 4e », « 2nd »):
-  /// not its number.
-  static final _ordinal = RegExp(
-    r'(?:th|ths|iemes?|째)$|^\d+(?:e|es|eme|emes|er|re|ere|th|st|nd|rd)$',
-  );
-
-  /// Adverbs dictation glues to a verb (« 잘해요 », « 열심히해요 »).
-  static const _gluedAdverbs = ['잘', '열심히', '많이', '너무', '좀', '같이', '자주'];
-
   /// Unit words a counter-form number takes (« 한 시간 », « 세 개월 »).
   static const _unitCounters = ['시간', '개월', '주일', '년'];
 
@@ -1960,7 +1789,7 @@ abstract final class AnswerValidator {
   static final _heardElision = RegExp(r"^(?:l|d|j|m|t|qu)'");
   static const _koreanNegationWords = {'안', '못'};
 
-  static final _shortLatin = RegExp(r'^[a-z]{1,2}$');
+  static final _shortLatin = RegExp(r'^[a-z]{1,3}$');
 
   /// Short words and the homophones speech may write for them.
   static const _homophones = {
