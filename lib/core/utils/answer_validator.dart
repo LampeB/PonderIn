@@ -1077,8 +1077,13 @@ abstract final class AnswerValidator {
         }
       }
     }
+    // « de là-bas » is « from over there », « de où » « from where ».
+    final keepsDe =
+        expected.any(_keepsDe.contains) ||
+        expected.join(' ').contains('la bas');
     bool safe(int j) {
       final w = heard[j];
+      if (keepsDe && (w == 'de' || w == 'd' || w == 'du')) return false;
       // « 네, 일곱 »: a « yes » that opens the answer, not the number four.
       final yesFirst = j == 0 && m > 1 && w == '네';
       // « dix sept » is not « sept », « un deux » is not « deux ».
