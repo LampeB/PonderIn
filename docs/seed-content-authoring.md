@@ -96,7 +96,10 @@ are not `sept`, while `un café à 2,50` holds `café`), and a
 thousands separator is not a decimal mark (`2,000` is `2000` in English and
 Korean, `2.000` and `2 000` elsewhere, where a comma is decimal), and a number glued in one
 word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
-`trois`), only a well-formed number adds up (`un deux` is not `trois`, `sept
+`trois`), a Korean number takes its counter and particles (`일곱개`, `7시예요`,
+`하나만`; `백만` stays a million), a Korean dictionary verb is heard in its
+polite form (`맛있어요` for `맛있다`, `공부해요` for `공부하다`), only a
+well-formed number adds up (`un deux` is not `trois`, `sept
 dix` is not `dix-sept`, `four twenty` is not `eighty`: the
 `quatre-vingt` rule is French only), and a number word next to the expected
 number makes another (`열 일곱`, `treinta y uno`), unless it repeats it
@@ -104,12 +107,13 @@ number makes another (`열 일곱`, `treinta y uno`), unless it repeats it
 contractions read as their full words (`you're` = `you are`; `'s` and `'d`
 match either `is`/`has` and `would`/`had`; `'s` only after a pronoun or a
 question word, since `my sister's car` is a possessive; `let's` is `let
-us`). Known ambiguity:
+us`, and dictation's `your welcome` is `you're welcome`). Known ambiguity:
 `the shop is open` matches `the shop's open`, so `my sister is car` also
 passes for `my sister's car`. Extra words are
 fine, except a negation the answer does not have (`pas beau` for `beau`,
 `안 좋아요` for `좋아요`, `sans sucre` for `sucre`); the card `안` is held by a
-glued `학교에 안가요`, while `안아 주세요` (hug) is no negation, so a negative meaning
+glued `학교에 안가요`, while `안아 주세요` (hug) is no negation and
+`커피 말고 물` ("not coffee, water") is one, so a negative meaning
 belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:

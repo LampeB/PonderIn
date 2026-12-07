@@ -492,6 +492,8 @@ abstract final class AnswerValidator {
             _negations['ko']!.contains(word) ||
                 (word.startsWith('아니') && !word.startsWith('아니면')) ||
                 word.startsWith('아닌') ||
+                // « 커피 말고 물 »: "not coffee, water".
+                word == '말고' ||
                 word.startsWith('아냐') ||
                 word.startsWith('아닙') ||
                 word.startsWith('아뇨') ||
@@ -571,8 +573,8 @@ abstract final class AnswerValidator {
 
   static const _partitives = {'de', 'du', 'des', 'd'};
 
-  /// « plus de temps que toi », « plus grand qu'avant »: a « que » within
-  /// three words compares, unless it opens a clause of its own (« parce
+  /// « plus de temps que toi », « plus grand qu'avant »: a « que » two to
+  /// four words after « plus » compares, unless it opens a clause of its own (« parce
   /// que », « depuis que », « ce que »).
   static bool _comparativeNear(List<String> words, int k) {
     for (var q = k + 2; q < words.length && q <= k + 4; q++) {
@@ -603,8 +605,9 @@ abstract final class AnswerValidator {
     'doivent', 'faut',
   };
 
-  /// « avoir » and the nouns it denies with « plus » (« j'ai plus faim »),
-  /// while « j'ai plus de temps » has more.
+  /// « avoir » and the nouns it denies with « plus » (« j'ai plus faim »);
+  /// « j'ai plus de temps » reads as a denial too, « j'ai plus de temps
+  /// qu'avant » compares.
   static const _avoirForms = {'ai', 'as', 'a', 'avons', 'avez', 'ont'};
   static const _avoirNouns = {
     'faim', 'soif', 'peur', 'envie', 'sommeil', 'froid', 'chaud', 'mal', //
@@ -616,7 +619,7 @@ abstract final class AnswerValidator {
   static const _afterAPerson = {
     'agee', 'agees', 'age', 'ages', 'handicapee', 'handicape', 'qui', //
     'morale', 'physique', 'humaine', 'aimable', 'gentille', 'importante',
-    'seule', 'de', 'en', 'pour', 'avec',
+    'seule', 'de', 'en', 'pour', 'avec', 'tres', 'si', 'assez',
   };
 
   /// Words after which « personne » is a person (« une autre personne »).
@@ -652,10 +655,6 @@ abstract final class AnswerValidator {
               .where(
                 (part) =>
                     part.isNotEmpty &&
-                    // « non-stop » is « nonstop », not a negation.
-                    !(part == 'non' &&
-                        words[k].contains('-') &&
-                        langCode == 'en') &&
                     _isNegation(
                       part,
                       langCode,
@@ -665,7 +664,6 @@ abstract final class AnswerValidator {
                           // hier », « Personne parle »); « une personne »,
                           // « personne âgée » are people.
                           ? !_beforeAPerson.contains(previous) &&
-                                // « une belle personne »
                                 // « une (très) belle personne », not « le
                                 // matin personne vient ».
                                 !(k > 1 &&
@@ -688,10 +686,20 @@ abstract final class AnswerValidator {
                           // « plus de temps que toi » compares.
                           : !_frenchDeterminers.contains(previous) &&
                                 !_beforeMorePlus.contains(previous) &&
-                                !_comparativeNear(words, k) &&
+                                // « je peux plus croire que… » denies.
+                                (_modalsBeforePlus.contains(previous) ||
+                                    !_comparativeNear(words, k)) &&
                                 (afterNe ||
                                     (words.length > 1 &&
                                         (next.isEmpty ||
+                                            // « y a plus d'eau »
+                                            (next.startsWith("d'") &&
+                                                (_avoirForms.contains(
+                                                      previous,
+                                                    ) ||
+                                                    _modalsBeforePlus.contains(
+                                                      previous,
+                                                    ))) ||
                                             (_afterNegativePlus.contains(
                                                   next,
                                                 ) &&
@@ -699,6 +707,11 @@ abstract final class AnswerValidator {
                                                 // denies, « je bois plus de
                                                 // café » compares.
                                                 (!_partitives.contains(next) ||
+                                                    // « plus du tout »
+                                                    (next == 'du' &&
+                                                        k + 2 < words.length &&
+                                                        words[k + 2] ==
+                                                            'tout') ||
                                                     _avoirForms.contains(
                                                       previous,
                                                     ) ||
@@ -800,6 +813,8 @@ abstract final class AnswerValidator {
                 '${m[1]} ${const {'re': 'are', 've': 'have', 'll': 'will'}[m[2]]}',
           )
           .replaceAll(RegExp(r"\blet'?s\b"), 'let us')
+          // Dictation writes « your welcome » for « you're welcome ».
+          .replaceAll(RegExp(r'\byour welcome\b'), 'you are welcome')
           .replaceAll(RegExp(r'\bim\b'), 'i am')
           .replaceAll(RegExp(r'\bive\b'), 'i have')
           .replaceAll(RegExp(r"'re\b"), ' are')
@@ -839,10 +854,28 @@ abstract final class AnswerValidator {
         // (« excusez » is not « excusez-moi »).
         words.addAll(w.split('-').where((part) => part.isNotEmpty));
       } else {
-        words.add(w);
+        words.addAll(_splitCounter(w));
       }
     }
     return words;
+  }
+
+  /// A Korean number glued to its counter is two words: « 7시예요 » is « 7 »
+  /// and « 시예요 », « 일곱개 » is « 일곱 » and « 개 ».
+  static List<String> _splitCounter(String w) {
+    final figure = RegExp(
+      r'^(\d+)(\p{Script=Hangul}.*)$',
+      unicode: true,
+    ).firstMatch(w);
+    if (figure != null) return [figure[1]!, figure[2]!];
+    for (final n in _numberSeries['ko-native']!) {
+      if (w.length > n.length &&
+          w.startsWith(n) &&
+          _counters.any((c) => w.startsWith(c, n.length))) {
+        return [n, w.substring(n.length)];
+      }
+    }
+    return [w];
   }
 
   /// How well [heard] covers [expected], or null when it does not
@@ -903,6 +936,8 @@ abstract final class AnswerValidator {
     final expectedValues = {
       for (final w in expected)
         if (_isNumberWord(w)) _numberValue([w]),
+      // The whole number too: « 21.5 » is not « twenty-one ».
+      ..._numberRuns(expected),
     };
     bool numberAt(int k) =>
         k >= 0 &&
@@ -920,8 +955,10 @@ abstract final class AnswerValidator {
       final w = heard[j];
       // « dix sept » is not « sept »: a number word next to a number makes
       // another number; « sept chats et deux chiens » still holds « sept ».
+      // « two cents » holds « two »: « cents » is a number in French only.
       if (counts &&
           _isNumberWord(w) &&
+          _inLanguage(w, langCode) &&
           // « 네 네 » repeats the word; « one hundred and one » adds to it.
           !((j > 0 && heard[j - 1] == w) || (j + 1 < m && heard[j + 1] == w)) &&
           joinsNumbers(j)) {
@@ -935,7 +972,12 @@ abstract final class AnswerValidator {
           (numberAt(j - 1) ||
               (j > 1 &&
                   _numberJoins.contains(heard[j - 1]) &&
-                  numberAt(j - 2)))) {
+                  numberAt(j - 2)) ||
+              // « seven and a half »
+              (j > 2 &&
+                  _fractionArticles.contains(heard[j - 1]) &&
+                  _numberJoins.contains(heard[j - 2]) &&
+                  numberAt(j - 3)))) {
         return false;
       }
       // « moins sept » is not « sept ».
@@ -1007,7 +1049,8 @@ abstract final class AnswerValidator {
         // A number may take more words (« deux cent vingt et un »).
         final maxGe = i < n && _isNumberWord(expected[i]) ? 6 : 4;
         for (var ge = 1; ge <= maxGe && i + ge <= n; ge++) {
-          for (var gh = 1; gh <= 3 && j + gh <= m; gh++) {
+          final maxGh = _isNumberWord(heard[j < m ? j : 0]) ? 6 : 3;
+          for (var gh = 1; gh <= maxGh && j + gh <= m; gh++) {
             if (!pairAllowed(i, ge, j, gh)) continue;
             final expectedText = expected.sublist(i, i + ge).join();
             var heardText = heard.sublist(j, j + gh).join();
@@ -1429,6 +1472,37 @@ abstract final class AnswerValidator {
     'demi', 'demie', 'half', 'medio', 'mezzo', 'halb',
   };
 
+  /// Whether the number word [w] belongs to [langCode] (a figure, a word
+  /// of an unknown language, always does).
+  static bool _inLanguage(String w, String? langCode) =>
+      langCode == null ||
+      !_numberSeries.keys.any((s) => s.startsWith(langCode)) ||
+      _seriesOf([w]).any((s) => s.startsWith(langCode));
+
+  static const _fractionArticles = {'a', 'un', 'une', 'ein', 'eine'};
+
+  /// The values of the runs of number words in [words] (« twenty one »).
+  static Iterable<int> _numberRuns(List<String> words) sync* {
+    var k = 0;
+    while (k < words.length) {
+      if (!_isNumberWord(words[k])) {
+        k++;
+        continue;
+      }
+      var end = k;
+      while (end + 1 < words.length &&
+          (_isNumberWord(words[end + 1]) ||
+              (_numberJoins.contains(words[end + 1]) &&
+                  end + 2 < words.length &&
+                  _isNumberWord(words[end + 2])))) {
+        end++;
+      }
+      final v = _numberValue(words.sublist(k, end + 1));
+      if (v != null) yield v;
+      k = end + 1;
+    }
+  }
+
   /// Words that make a number negative.
   static const _minusWords = {'minus', 'moins', 'menos', 'meno'};
 
@@ -1440,6 +1514,14 @@ abstract final class AnswerValidator {
     if (!_numberWords.contains(expected) || heard == expected) return false;
     // « 네네 » repeats « 네 »: a repeated word is not another number.
     if (heard.replaceAll(expected, '').isEmpty) return false;
+    // « 하나만 », « 둘이 »: a native number takes particles (« 만 » is only
+    // a number after a Sino-Korean one, « 백만 »).
+    if (heard.startsWith(expected) &&
+        _numberSeries['ko-native']!.contains(expected) &&
+        !_numberSeries['ko-sino']!.contains(expected) &&
+        _particleTail(heard.substring(expected.length))) {
+      return false;
+    }
     if (heard.endsWith(expected) &&
         _numberWords.contains(
           heard.substring(0, heard.length - expected.length),
@@ -1449,6 +1531,35 @@ abstract final class AnswerValidator {
     return heard.startsWith(expected) &&
         _numberWords.contains(heard.substring(expected.length));
   }
+
+  static bool _koreanVerbForm(String heard, String expected) {
+    if (expected.length < 2 ||
+        !expected.endsWith('다') ||
+        !HangulDecomposer.containsHangul(expected)) {
+      return false;
+    }
+    final stem = expected.substring(0, expected.length - 1);
+    if (heard.startsWith(stem) &&
+        _verbEndings.contains(heard.substring(stem.length))) {
+      return true;
+    }
+    if (stem.endsWith('하')) {
+      final base = stem.substring(0, stem.length - 1);
+      return heard.startsWith(base) &&
+          _haEndings.contains(heard.substring(base.length));
+    }
+    return false;
+  }
+
+  static const _verbEndings = {
+    '요', '어요', '아요', '어', '아', '습니다', '어요요', '네요', '지요', '죠', //
+  };
+  static const _haEndings = {'해요', '해', '합니다', '하네요', '하죠'};
+
+  /// Counters a Korean number takes (« 일곱 개 », « 7시 »).
+  static const _counters = [
+    '마리', '개', '시', '명', '살', '번', '잔', '병', '권', '장', '분', '층', //
+  ];
 
   /// Korean particles that dictation may glue to the end of a word.
   static const _particles = [
@@ -1582,6 +1693,9 @@ abstract final class AnswerValidator {
     // « sil » heard for « s'il »: an apostrophe is not a sound.
     heard = _bare(heard);
     expected = _bare(expected);
+    // A Korean dictionary verb heard in its polite form: « 맛있어요 » for
+    // « 맛있다 », « 공부해요 » for « 공부하다 », « 가요 » for « 가다 ».
+    if (_koreanVerbForm(heard, expected)) return 1;
     // A Korean word with more than particles and a polite ending after it
     // is another word (« 사과나무 » is not « 사과 », « 책상 » not « 책 »).
     if (HangulDecomposer.containsHangul(heard) &&
