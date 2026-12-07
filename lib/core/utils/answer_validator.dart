@@ -179,12 +179,18 @@ abstract final class AnswerValidator {
         closestMatch = null;
         break;
       }
-      final score = _scoreAgainst(
-        heard.join(' '),
-        words.join(' '),
-        spoken: isDrivingMode,
-        french: french,
-      );
+      // « not good idea » for « a good idea » adds a negation: a clear miss.
+      final addsNegation =
+          _negationCounts(heard, langCode).fold(0, (a, b) => a + b) >
+          _negationCounts(words, langCode).fold(0, (a, b) => a + b);
+      final score = addsNegation
+          ? 0.0
+          : _scoreAgainst(
+              heard.join(' '),
+              words.join(' '),
+              spoken: isDrivingMode,
+              french: french,
+            );
       if (score > closest) {
         closest = score;
         closestMatch = variant;
@@ -235,7 +241,7 @@ abstract final class AnswerValidator {
   }
 
   /// Normalised typed text: accents removed (Hangul recomposes), lower case,
-  /// ligatures expanded, punctuation dropped, every apostrophe written ' and
+  /// œ and æ expanded, punctuation dropped, every apostrophe written ' and
   /// every hyphen written -, without spaces around them, and spaces
   /// collapsed.
   static String typedText(String text) => unorm
@@ -243,8 +249,8 @@ abstract final class AnswerValidator {
       .toLowerCase()
       .replaceAll('œ', 'oe')
       .replaceAll('æ', 'ae')
-      .replaceAll(RegExp('[’‘ʼ`´]'), "'")
-      .replaceAll(RegExp('[‐‑–—]'), '-')
+      .replaceAll(RegExp('[’‘ʼ`´＇]'), "'")
+      .replaceAll(_dashes, '-')
       .replaceAll(_typedPunctuation, '')
       .replaceAllMapped(RegExp(r"\s*(['-])\s*"), (m) => m[1]!)
       .replaceAll(RegExp(r'\s+'), ' ')
@@ -256,10 +262,13 @@ abstract final class AnswerValidator {
   static String typedKey(String text) =>
       typedText(text).replaceAll(RegExp("[ '-]"), '');
 
-  /// Every punctuation mark or symbol but the apostrophe and the hyphen,
-  /// full-width ones included (« 잘 지내요？ »).
+  /// Hyphens and dashes, the figure dash and the minus sign included.
+  static final _dashes = RegExp('[‐‑‒–—−－]');
+
+  /// Every punctuation mark but the apostrophe and the hyphen, full-width
+  /// ones included (« 잘 지내요？ »). Symbols stay: « a=b » is not « ab ».
   static final _typedPunctuation = RegExp(
-    r"[^\p{L}\p{N}\p{M}\s'-]",
+    r"[^\p{L}\p{N}\p{M}\p{S}\s'-]",
     unicode: true,
   );
 
@@ -397,7 +406,7 @@ abstract final class AnswerValidator {
   static const _negations = <String, Set<String>>{
     'fr': {
       'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', 'nul', //
-      'sans',
+      'nulle', 'sans',
     },
     'en': {
       'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
@@ -448,11 +457,11 @@ abstract final class AnswerValidator {
                 word.startsWith('아뇨') ||
                 word.contains('않') ||
                 // 잘못했어요 is not 잘했어요.
-                word.contains('못') ||
+                word.contains('잘못') ||
+                _gluedKoreanNegation(word) ||
                 // -지 마세요, "don't": 가지 마세요 is not 가세요.
                 word == '마' ||
                 word.startsWith('마세') ||
-                word.startsWith('마십') ||
                 word.startsWith('마라') ||
                 word.startsWith('말아') ||
                 word.startsWith('말고') ||
@@ -465,19 +474,70 @@ abstract final class AnswerValidator {
         },
       );
 
+  /// Words that open with 안 without negating: 안녕, 안경, 안내… and 안
+  /// "inside" with its particles.
+  static const _anWords = [
+    '안녕', '안경', '안내', '안전', '안쪽', '안개', '안부', '안방', '안주', //
+    '안심', '안정', '안과', '안타', '안테', '안마', '안색', '안락', '안건',
+    '안아', '안고', '안기', '안다', '안에', '안의', '안은', '안을', '안이',
+    '안으',
+  ];
+
+  /// 안/못 glued to the verb by dictation (« 안먹어요 », « 못가요 »).
+  static bool _gluedKoreanNegation(String word) =>
+      word.length > 1 &&
+      (word.startsWith('못') ||
+          (word.startsWith('안') && !_anWords.any(word.startsWith)));
+
+  /// French words after which « plus » and « personne » do not negate
+  /// (« une personne », « le plus »).
+  static const _frenchDeterminers = {
+    'un', 'une', 'le', 'la', 'les', 'des', 'de', 'du', 'cette', 'chaque', //
+    'en', 'au', 'aux', 'quelque', 'toute',
+  };
+
+  /// How many negations each word of [words] holds (a hyphenated word may
+  /// hold one per part: « non-remboursable »). « plus » and « personne »
+  /// negate only after a « ne » and not after a determiner.
+  static List<int> _negationCounts(List<String> words, String? langCode) {
+    var afterNe = false;
+    return [
+      for (var k = 0; k < words.length; k++)
+        () {
+          final previous = k > 0 ? words[k - 1] : '';
+          final count = words[k]
+              .split('-')
+              .where(
+                (part) =>
+                    part.isNotEmpty &&
+                    _isNegation(
+                      part,
+                      langCode,
+                      afterNe && !_frenchDeterminers.contains(previous),
+                    ),
+              )
+              .length;
+          if (words[k] == 'ne') afterNe = true;
+          return count;
+        }(),
+    ];
+  }
+
   static bool _isInterjection(String word, String? langCode) =>
       _languages(langCode).any((l) => _interjections[l]!.contains(word));
 
   /// The words a spoken answer is graded on: lower case, no accents, split
-  /// on anything but letters, digits and apostrophes. French elisions are
+  /// on anything but letters, digits, apostrophes and hyphens. French elisions are
   /// dropped (« l'eau » → « eau ») except « s' » (« s'il ») and « n' » and
   /// « c' », which read « ne » and « ce »;
   /// English contractions are spelled out (« don't » → « do not »).
   static List<String> _spokenWords(String text, String? langCode) {
-    var t = text.trim().toLowerCase().removeAccents().replaceAll(
-      RegExp('[’‘ʼ]'),
-      "'",
-    );
+    var t = text
+        .trim()
+        .toLowerCase()
+        .removeAccents()
+        .replaceAll(RegExp('[’‘ʼ＇]'), "'")
+        .replaceAll(_dashes, '-');
     if (langCode == 'fr' || langCode == null) {
       // « n'importe » is not a negation (« n'importe quel chat »).
       // « c' » reads « ce », so « c'est pas bon » holds every word of « ce
@@ -498,11 +558,23 @@ abstract final class AnswerValidator {
               r'had|must|need)nt\b',
             ),
             (m) => '${m[1]} not',
+          )
+          // « you are welcome » is « you're welcome ».
+          .replaceAll(RegExp(r"'re\b"), ' are')
+          .replaceAll(RegExp(r"\bi'm\b"), 'i am')
+          .replaceAll(RegExp(r"'ll\b"), ' will')
+          .replaceAll(RegExp(r"'ve\b"), ' have')
+          .replaceAll(RegExp(r"'d\b"), ' would')
+          .replaceAllMapped(
+            RegExp(r"\b(it|he|she|that|what|there|here|who)'s\b"),
+            (m) => '${m[1]} is',
           );
     }
     final words = <String>[];
-    for (var w in t.split(RegExp(r"[^\p{L}\p{N}']+", unicode: true))) {
-      w = w.replaceAll(RegExp(r"^'+|'+$"), '');
+    // A hyphen stays inside its word: « dix-sept » is not « sept » with a
+    // word in front.
+    for (var w in t.split(RegExp(r"[^\p{L}\p{N}'-]+", unicode: true))) {
+      w = w.replaceAll(RegExp(r"^['-]+|['-]+$"), '');
       if (langCode == 'fr' || langCode == null) {
         // An isolated elision can itself be a study entry ("l'").
         final bare = w.replaceFirst(RegExp(r"^(?:l|d|j|m|t|qu)'"), '');
@@ -538,40 +610,43 @@ abstract final class AnswerValidator {
     if (expected.isEmpty || heard.isEmpty) return null;
     // French « ne » (also read in a learner's own word) may be left out.
     final elides = langCode == 'fr' || langCode == null;
-    final expectedNe = expected.contains('ne');
-    final heardNe = heard.contains('ne');
-    bool negates(String w, bool afterNe) => _isNegation(w, langCode, afterNe);
-    final negative = expected.any((w) => negates(w, expectedNe));
+    final expectedNeg = _negationCounts(expected, langCode);
+    final heardNeg = _negationCounts(heard, langCode);
+    final negative = expectedNeg.any((c) => c > 0);
+    int sum(List<int> counts, int from, int length) =>
+        counts.sublist(from, from + length).fold(0, (a, b) => a + b);
 
     // An added « non » / « no » opens the answer (« Non, pas bon ») or
     // repeats it (« No, no »); anywhere else it negates (« I do not want no
     // tea »).
     bool extraAllowed(int j) {
       final w = heard[j];
-      if (!checkNegations || !negates(w, heardNe)) return true;
+      if (!checkNegations || heardNeg[j] == 0) return true;
       if (!negative) return false;
       if (w == 'ne') return true;
       return _isInterjection(w, langCode) &&
           (j == 0 || (heard[j - 1] == w && (j == 1 || heard[j - 2] == w)));
     }
 
-    bool pairAllowed(List<String> e, List<String> h) {
+    bool pairAllowed(int i, int ge, int j, int gh) {
       if (!checkNegations) return true;
-      // The same word on both sides, or Korean words spaced differently
-      // (« 안 가요 », « 안가요 »): spacing does not change a Korean meaning,
-      // while « not able » is not « notable ».
-      if (e.length == 1 && h.length == 1 && e.single == h.single) return true;
+      final e = expected.sublist(i, i + ge);
+      final h = heard.sublist(j, j + gh);
+      // Korean words spaced differently (« 안 가요 », « 안가요 »): spacing
+      // does not change a Korean meaning, while « not able » is not
+      // « notable ».
       if (HangulDecomposer.containsHangul(e.join()) && e.join() == h.join()) {
         return true;
       }
-      if (e.length == 1 &&
-          h.length == 1 &&
-          _leadingKoreanNegations(e.single) !=
-              _leadingKoreanNegations(h.single)) {
-        return false;
+      if (ge == 1 && gh == 1) {
+        if (e.single == h.single) return true;
+        if (_leadingKoreanNegations(e.single) !=
+                _leadingKoreanNegations(h.single) ||
+            _negativePrefix(h.single, e.single, langCode, threshold)) {
+          return false;
+        }
       }
-      return e.where((w) => negates(w, expectedNe)).length ==
-          h.where((w) => negates(w, heardNe)).length;
+      return sum(expectedNeg, i, ge) == sum(heardNeg, j, gh);
     }
 
     final n = expected.length;
@@ -595,31 +670,47 @@ abstract final class AnswerValidator {
         }
         for (var ge = 1; ge <= 3 && i + ge <= n; ge++) {
           for (var gh = 1; gh <= 3 && j + gh <= m; gh++) {
-            final e = expected.sublist(i, i + ge);
-            final h = heard.sublist(j, j + gh);
-            if (!pairAllowed(e, h)) continue;
-            final double s;
+            if (!pairAllowed(i, ge, j, gh)) continue;
+            final heardText = heard.sublist(j, j + gh).join();
+            final expectedText = expected.sublist(i, i + ge).join();
+            final s = _wordScore(
+              heardText,
+              expectedText,
+              spoken: spoken,
+              french: french,
+            );
+            final bool close;
             if (ge == 1 && gh == 1) {
-              if (_negativePrefix(h.single, e.single, langCode)) continue;
-              s = _wordScore(
-                h.single,
-                e.single,
-                spoken: spoken,
-                french: french,
-              );
+              // A short word (« to », « by ») heard approximately counts
+              // when the whole answer stays close (the mean below): the
+              // letter-pair similarity of two or three letters says little.
+              close =
+                  s >= threshold ||
+                  (n > 1 && _bare(expectedText).length <= 3 && s >= 0.5);
             } else {
-              // Words said together or apart only match when they spell the
-              // same thing: a similarity on the joined text would swallow a
-              // short word (« rien » for « de rien », « nice meet you »).
-              s = _sameWords(h.join(), e.join()) ? 1 : 0;
+              // Words said together or apart (« aujourd hui », « orevoir »,
+              // « good by ») match when they spell the same, or when one
+              // side is a single word that differs by one letter at most; a looser match would swallow a short word (« rien »
+              // for « de rien », « nice meet you »).
+              close =
+                  _sameWords(heardText, expectedText) ||
+                  // One side is a single word, so no reordering hides here
+                  // (« terre de pomme »).
+                  ((ge == 1 || gh == 1) &&
+                      !_dropsAWord(heardText, expected.sublist(i, i + ge)) &&
+                      s >= 0.9 &&
+                      (_bare(heardText).length - _bare(expectedText).length)
+                              .abs() <=
+                          1);
             }
-            if (s >= threshold) reach(i + ge, j + gh, here + s * ge);
+            if (close) reach(i + ge, j + gh, here + s * ge);
           }
         }
       }
     }
     final total = best[n][m];
-    return total == null ? null : total / n;
+    if (total == null || total / n < threshold) return null;
+    return total / n;
   }
 
   /// How many 안/못 open a Korean word: dictation glues the negation to the
@@ -643,38 +734,68 @@ abstract final class AnswerValidator {
     '랑', '께', '만', '요',
   ];
 
-  static String _withoutApostrophes(String s) => s.replaceAll("'", '');
+  /// Whether [heard] is [expected] with one of its words left out
+  /// (« bientôt » for « à bientôt »).
+  static bool _dropsAWord(String heard, List<String> expected) {
+    if (expected.length < 2) return false;
+    for (var k = 0; k < expected.length; k++) {
+      final rest = [...expected]..removeAt(k);
+      if (_bare(rest.join()) == _bare(heard)) return true;
+    }
+    return false;
+  }
+
+  /// A word without its apostrophes and hyphens, which are not sounds.
+  static String _bare(String s) => s.replaceAll(RegExp("['-]"), '');
 
   /// Two joined groups spell the same words, a Korean particle aside.
   static bool _sameWords(String heard, String expected) {
-    heard = _withoutApostrophes(heard);
-    expected = _withoutApostrophes(expected);
+    heard = _bare(heard);
+    expected = _bare(expected);
     if (heard == expected) return true;
     return heard.startsWith(expected) &&
         _particles.contains(heard.substring(expected.length));
   }
 
   /// Prefixes that turn a word into its opposite: « impossible » is not
-  /// « possible », « unhappy » is not « happy », either way round.
+  /// « possible », « impolie » not « poli », « unhappy » not « happy »,
+  /// either way round.
   static const _privatives = <String, Set<String>>{
-    'fr': {'in', 'im', 'il', 'ir', 'mal', 'des', 'non'},
-    'en': {'un', 'in', 'im', 'il', 'ir', 'dis', 'non'},
-    'es': {'in', 'im', 'des', 'dis', 'i'},
-    'it': {'in', 'im', 'il', 'ir', 'dis', 's'},
+    'fr': {'in', 'im', 'il', 'ir', 'mal', 'des', 'non', 'a'},
+    'en': {'un', 'in', 'im', 'il', 'ir', 'dis', 'non', 'a'},
+    'es': {'in', 'im', 'des', 'dis', 'i', 'a'},
+    'it': {'in', 'im', 'il', 'ir', 'dis', 's', 'a'},
     'de': {'un', 'miss'},
   };
 
-  static bool _negativePrefix(String heard, String expected, String? lang) {
+  /// Whether [heard] is [expected] with a reversing prefix added or
+  /// dropped, endings aside (« impossibles » for « possible »).
+  static bool _negativePrefix(
+    String heard,
+    String expected,
+    String? lang,
+    double threshold,
+  ) {
+    heard = _bare(heard);
+    expected = _bare(expected);
+    if (heard == expected) return false;
     final prefixes = <String>{
       for (final l
           in _privatives.containsKey(lang) ? [lang!] : _privatives.keys)
         ..._privatives[l]!,
     };
-    bool adds(String long, String short) =>
-        short.length >= 3 &&
-        long.length > short.length &&
-        long.endsWith(short) &&
-        prefixes.contains(long.substring(0, long.length - short.length));
+    bool adds(String long, String short) {
+      for (final p in prefixes) {
+        if (!long.startsWith(p) || short.startsWith(p)) continue;
+        final rest = long.substring(p.length);
+        if (rest.length < 3 || short.length < 3) continue;
+        if (rest == short || rest.similarityTo(short) >= threshold) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     return adds(heard, expected) || adds(expected, heard);
   }
 
@@ -689,8 +810,16 @@ abstract final class AnswerValidator {
     required bool french,
   }) {
     // « sil » heard for « s'il »: an apostrophe is not a sound.
-    heard = _withoutApostrophes(heard);
-    expected = _withoutApostrophes(expected);
+    heard = _bare(heard);
+    expected = _bare(expected);
+    // A Korean word with more than a particle after it is another word
+    // (« 사과나무 » is not « 사과 », « 책상 » not « 책 »).
+    if (HangulDecomposer.containsHangul(heard) &&
+        heard.length > expected.length &&
+        heard.startsWith(expected) &&
+        !_particles.contains(heard.substring(expected.length))) {
+      return 0;
+    }
     var score = _scoreAgainst(heard, expected, spoken: spoken, french: french);
     if (score < 1 && HangulDecomposer.containsHangul(heard)) {
       for (final particle in _particles) {

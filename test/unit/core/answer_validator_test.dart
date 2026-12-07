@@ -318,6 +318,15 @@ void main() {
         ('안 가요', '안가요', 'ko'),
         ('안가요', '안 가요', 'ko'),
         ('아니오', '아니요', 'ko'),
+        ('peut être', 'peut-être', 'fr'),
+        ('non-remboursable', 'non remboursable', 'fr'),
+        ('you are welcome', "you're welcome", 'en'),
+        ('how are you', "how're you", 'en'),
+        ('i am sure', "I'm sure", 'en'),
+        ('nice too meet you', 'nice to meet you', 'en'),
+        ('too buy', 'to buy', 'en'),
+        ('good by', 'goodbye', 'en'),
+        ('orevoir', 'au revoir', 'fr'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
@@ -333,6 +342,8 @@ void main() {
         ('학교에 안가요', '학교에 가요', 'ko'),
         ('i do not want no tea', 'I do not want tea', 'en'),
         ('not able', 'notable', 'en'),
+        ('고기 안먹어요', '고기', 'ko'),
+        ('가요 안가요', '가요', 'ko'),
       ]) {
         expect(said(spoken, [answer], lang), isFalse, reason: spoken);
       }
@@ -346,6 +357,9 @@ void main() {
         ('No, I have no idea', 'I have no idea', 'en'),
         ('안경이 좋아요', '좋아요', 'ko'),
         ('안내해 주셔서 감사합니다', '감사합니다', 'ko'),
+        ('물을 마십니다', '물', 'ko'),
+        ('연못이 예뻐요', '예뻐요', 'ko'),
+        ('je ne sais pas, une personne attend', 'je ne sais pas', 'fr'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
@@ -367,6 +381,10 @@ void main() {
         ('night good', 'good night', 'en'),
         ('understand', 'I understand', 'en'),
         ('bonjour', 'ne', 'fr'),
+        ('dix-sept', 'sept', 'fr'),
+        ('après-demain', 'demain', 'fr'),
+        ('grand-mère', 'mère', 'fr'),
+        ('twenty-one', 'one', 'en'),
       ]) {
         expect(said(spoken, [answer], lang), isFalse, reason: spoken);
       }
@@ -380,6 +398,10 @@ void main() {
         ('malheureux', 'heureux', 'fr'),
         ('unhappy', 'happy', 'en'),
         ('unknown', 'known', 'en'),
+        ('impossibles', 'possible', 'fr'),
+        ('possibles', 'impossible', 'fr'),
+        ('impolie', 'poli', 'fr'),
+        ('anormal', 'normal', 'fr'),
         ('sans sucre', 'sucre', 'fr'),
         ('without sugar', 'sugar', 'en'),
       ]) {
@@ -419,6 +441,18 @@ void main() {
         ).score,
         0,
       );
+      for (final (spoken, answer, lang) in [
+        ('impossible', 'possible', 'fr'),
+        ('unhappy', 'happy', 'en'),
+        ('not good idea', 'a good idea', 'en'),
+        ('안좋아요', '좋아요', 'ko'),
+      ]) {
+        expect(
+          validate(spoken, [answer], driving: true, langCode: lang).score,
+          0,
+          reason: spoken,
+        );
+      }
       expect(
         validate("s'il plaît", ["s'il vous plaît"], driving: true).score,
         greaterThan(0.55),
@@ -731,6 +765,7 @@ void main() {
         ('\u110c\u1166\u1100\u1161', '제가', 'ko'),
         ('잘 지내요', '잘 지내요?', 'ko'),
         ('잘 지내요？', '잘 지내요?', 'ko'),
+        ('peut−être', 'peut-être', 'fr'),
       ]) {
         expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
       }
@@ -785,6 +820,8 @@ void main() {
         ('잘 못했어요', '잘못했어요', 'ko'),
         ('now here', 'nowhere', 'en'),
         ('re-sign', 'resign', 'en'),
+        ('a=b', 'ab', 'en'),
+        ('peutêtre', 'peut－être', 'fr'),
       ]) {
         expect(typed(user, answer, lang), isFalse, reason: '$user / $answer');
       }
