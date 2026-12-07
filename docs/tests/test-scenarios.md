@@ -67,7 +67,7 @@ are the highest-value additions.
 | 1.2.7 | Korean single-jamo typo (간 vs 칸) scored via jamo path, classified `typo` not `incorrect` | U | 🆕 |
 | 1.2.8 | Korean trailing particle stripped (답을 → 답) still matches | U | 🆕 |
 | 1.2.9 | Korean: expected word + a known particle → accepted; + any other syllable (사과나무 for 사과) → refused | U | ✅ |
-| 1.2.10 | Extra STT words around the answer → accepted, unless one is a negation the answer lacks; a missing expected word → refused | U | ✅ |
+| 1.2.10 | Extra STT words around the answer → accepted only from the whitelist (hesitations, articles, « yes », politeness, Korean polite endings, a counter after a number), any other word → refused; a missing expected word → refused | U | ✅ |
 | 1.2.11 | Result `type` boundaries: exact ≥0.98, typo band, acceptable band, incorrect below threshold | U | 🆕 |
 
 ### 1.3 Hangul decomposer — `core/utils/hangul_decomposer.dart`

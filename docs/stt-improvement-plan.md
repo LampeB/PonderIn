@@ -263,7 +263,8 @@ ou un résultat final vide.
 En vocabulaire, la phonétique et les élisions françaises s'appliquent
 aux réponses attendues en français, dans les deux voies vocales (l'écrit
 compare à la forme du dictionnaire). Depuis le 7 décembre 2026, chaque mot
-de la réponse doit être entendu et une négation en plus est refusée : la
+de la réponse doit être entendu et, autour, seuls les mots d'une liste
+blanche (hésitations, articles, politesse…) sont acceptés : la
 règle est décrite dans `docs/seed-content-authoring.md` (V1-09).
 Les réponses de grammaire alimentent la maîtrise de la règle. Le feedback de
 vocabulaire annonce l'intervalle renvoyé par la notation FSRS enregistrée

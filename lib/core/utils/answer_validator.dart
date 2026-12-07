@@ -385,6 +385,14 @@ abstract final class AnswerValidator {
     'ㅆ': 'ㅅ',
   };
 
+  /// Whether the syllable [heard] is [expected], or sounds the same once
+  /// lenis, aspirated and tense consonants are one (field 2026-07-13: 팝
+  /// for 밥). Known limit: 방 and 빵, 자 and 차 are then one word.
+  static bool _sameSyllable(String heard, String expected) =>
+      heard == expected ||
+      _laxKorean(HangulDecomposer.decompose(heard)) ==
+          _laxKorean(HangulDecomposer.decompose(expected));
+
   // Jamo are single BMP code units — split('') is safe here.
   static String _laxKorean(String jamo) =>
       jamo.split('').map((c) => _laxJamo[c] ?? c).join();
@@ -606,39 +614,66 @@ abstract final class AnswerValidator {
     'ohne',
   };
 
-  /// Words said before an answer that add nothing to it (« euh personne »).
   /// Words heard around a spoken answer that cannot change it: hesitations,
   /// articles, a « yes », politeness, « c'est » / « it's » (Thomas, 7
   /// December 2026 evening). Any other extra word fails the answer. Words
   /// as [_spokenWords] gives them: no accents, « c'est » is « ce est ».
   static const _safeWords = <String, Set<String>>{
     'fr': {
-      'euh', 'heu', 'hum', 'ben', 'bah', 'bon', 'ah', 'oh', 'eh', 'alors', //
-      'donc', 'voila', 'ok', 'oui', 'ouais', 'le', 'la', 'les', 'un', 'une',
-      'des', 'du', 'de', 'l', 'd', "s'il", 'vous', 'plait', 'merci', 'ce', //
-      'est',
+      'euh', 'heu', 'hum', 'ben', 'bah', 'ah', 'oh', 'eh', 'alors', //
+      'donc', 'voila', 'ok', 'oui', 'ouais', 'le', 'la', 'les', 'un', 'une', //
+      'des', 'du', 'de', 'l', 'd', 'merci',
     },
     'en': {
       'uh', 'um', 'er', 'erm', 'ah', 'oh', 'ok', 'okay', 'yes', 'yeah', 'so', //
-      'well', 'the', 'a', 'an', 'please', 'it', 'is', 'ʼs', "'s", 'its',
-      'thanks',
+      'well', 'the', 'a', 'an', 'please', 'its', 'thanks',
     },
     'es': {
       'eh', 'este', 'pues', 'bueno', 'si', 'el', 'la', 'los', 'las', 'un', //
-      'una', 'unos', 'unas', 'por', 'favor', 'es', 'gracias',
+      'una', 'unos', 'unas', 'es', 'gracias',
     },
     'it': {
       'eh', 'ehm', 'allora', 'si', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', //
-      'uno', 'una', 'per', 'favore', 'grazie',
+      'uno', 'una', 'grazie',
     },
     'de': {
       'ah', 'ahm', 'also', 'ja', 'der', 'die', 'das', 'den', 'dem', 'ein', //
-      'eine', 'einen', 'bitte', 'danke', 'es', 'ist',
+      'eine', 'einen', 'bitte', 'danke',
     },
     'ko': {
-      '음', '어', '아', '저', '저기', '저기요', '네', '예', '주세요', '그', '이거', //
-      '이건', '그거', '감사합니다',
+      '음', '어', '아', '저', '저기요', '네', '예', '주세요', '좀', '그', '이거', //
+      '이건', '그거', '그건', '저거', '저건', '감사합니다',
     },
+  };
+
+  /// Safe only as a whole: « vous » or « it » alone may be the answer's
+  /// subject, « s'il vous plaît » cannot.
+  static const _safePhrases = [
+    ["s'il", 'vous', 'plait'],
+    ['s', 'il', 'vous', 'plait'],
+    ["s'il", 'te', 'plait'],
+    ['s', 'il', 'te', 'plait'],
+    ['ce', 'est'],
+    ['it', 'ʼs'],
+    ['it', 'is'],
+    ['es', 'ist'],
+    ['por', 'favor'],
+    ['per', 'favore'],
+  ];
+
+  /// « yes » words: not heard around an answer that says « no » (« oui
+  /// non » is not « non »).
+  static const _yesWords = {
+    'oui',
+    'ouais',
+    'ok',
+    'okay',
+    'yes',
+    'yeah',
+    'si',
+    'ja',
+    '네',
+    '예',
   };
 
   static bool _listEquals(List<String> a, List<String> b) {
@@ -859,7 +894,9 @@ abstract final class AnswerValidator {
         .replaceAllMapped(
           RegExp(r'(\d)[.,](?=\d)'),
           (m) => '${m[1]} decimalpoint ',
-        );
+        )
+        // « 7 % » is not « sept ».
+        .replaceAll('%', ' percent ');
     if (langCode == 'fr' || langCode == null) {
       // « n'importe » is not a negation (« n'importe quel chat »).
       // « c' » reads « ce », so « c'est pas bon » holds every word of « ce
@@ -871,6 +908,13 @@ abstract final class AnswerValidator {
           // « c est », « n est »: an elision heard apart.
           .replaceAll(RegExp(r'\bc (?=[aeiouyh])'), 'ce ')
           .replaceAll(RegExp(r'\bn (?!importe)(?=[aeiouyh])'), 'ne ');
+    }
+    if (!expected && (langCode == 'ko' || langCode == null)) {
+      // « 커피주세요 »: dictation glues « 주세요 » to the word asked for.
+      t = t.replaceAllMapped(
+        RegExp(r'([\uAC00-\uD7A3]{2,})주세요'),
+        (m) => '${m[1]} 주세요',
+      );
     }
     if (langCode == 'en' || langCode == null) {
       t = t
@@ -971,12 +1015,13 @@ abstract final class AnswerValidator {
   /// beaucoup »). Every expected word must be heard, in order, each close
   /// enough on its own ([threshold], phonetics and Korean particles
   /// included); up to three words on either side may be read as one
-  /// (« aujourd hui », « 안녕히가세요 »). French « ne » may be left out. Extra
-  /// words are fine, except a negation the answer does not have: « pas
-  /// beau » is not « beau », « I did not not understand » is not « I did
-  /// not understand ». A negative answer allows an added « non » / « no »
-  /// and a repeated one (« No, no »), and a French « ne ». The score is the
-  /// mean closeness of the expected words.
+  /// (« aujourd hui », « 안녕히가세요 »). French « ne » may be left out.
+  /// Around them, only [_safeWords] and the like are heard (« euh une
+  /// personne »); any other word, a negation the answer does not have
+  /// first (« pas beau »), fails it. A negative answer allows an added
+  /// « non » / « no » and a repeated one (« No, no »), and a French « ne ».
+  /// The score is the mean closeness of the expected words. Contract:
+  /// docs/seed-content-authoring.md.
   static double? _coverage(
     List<String> expected,
     List<String> heard, {
@@ -1021,17 +1066,37 @@ abstract final class AnswerValidator {
     // personne », « 커피 주세요 », « it's a cat, please » pass; « personne
     // travaille », « sept et demi », « 커피 빼고요 » do not. A learner who
     // says more answers again: no wrong answer passes unseen.
+    final inSafePhrase = List<bool>.filled(m, false);
+    for (final p in _safePhrases) {
+      for (var k = 0; k + p.length <= m; k++) {
+        if (_listEquals(heard.sublist(k, k + p.length), p)) {
+          inSafePhrase.fillRange(k, k + p.length, true);
+        }
+      }
+    }
     bool safe(int j) {
       final w = heard[j];
+      // « 네, 일곱 »: a « yes » that opens the answer, not the number four.
+      final yesFirst = j == 0 && m > 1 && w == '네';
       // « dix sept » is not « sept », « un deux » is not « deux ».
-      if (counts && _isNumberWord(w) && !expected.contains(w)) return false;
+      if (counts && _isNumberWord(w) && !expected.contains(w) && !yesFirst) {
+        return false;
+      }
       if (expected.contains(w)) return true; // « personne personne »
       if (_fillerSound.hasMatch(w)) return true;
+      if (negative && _yesWords.contains(w)) return false;
+      if (inSafePhrase[j]) return true;
+      // « the shop is open » for « the shop's open ».
+      if ((w == 'is' || w == 'has') &&
+          j > 0 &&
+          expected.contains("${heard[j - 1]}'s")) {
+        return true;
+      }
       if (languages.any((l) => _safeWords[l]?.contains(w) ?? false)) {
         return true;
       }
-      // « 이에요 », « 요 »: particles and a polite ending alone.
-      if (HangulDecomposer.containsHangul(w) && _particleTail(w)) return true;
+      // « 이에요 », « 요 »: a polite ending alone (not « 가요 », a verb).
+      if (_politeEndings.contains(w)) return true;
       // « 일곱 개 », « 두 시간 »: a counter after a number.
       return counts &&
           j > 0 &&
@@ -1056,8 +1121,12 @@ abstract final class AnswerValidator {
       if (w == 'ne') return verbNegative;
       // An added « non » / « no » opens a negative answer (« Non, pas
       // bon ») or repeats it (« No, no »).
+      // « Euh, non, pas bon », « Um, no, no »: a hesitation may come first.
       return _isInterjection(w, langCode) &&
-          (j == 0 || (heard[j - 1] == w && (j == 1 || heard[j - 2] == w)));
+          [
+            for (var k = 0; k < j; k++)
+              if (heard[k] != w && (expected.contains(heard[k]) || !safe(k))) k,
+          ].isEmpty;
     }
 
     bool pairAllowed(int i, int ge, int j, int gh) {
@@ -1132,7 +1201,7 @@ abstract final class AnswerValidator {
                   _elidedWords[expectedText] == elided) {
                 reach(i + 1, j, here + 1);
               }
-              heardText = heardText.replaceFirst(_heardElision, '');
+              heardText = heardText.replaceFirst(_strippedElision, '');
             }
             final s = _wordScore(
               heardText,
@@ -1216,11 +1285,21 @@ abstract final class AnswerValidator {
                   : elision != null && !_bare(heardText).startsWith(elision)
                   // « accord » is not « d'accord », « aime » not « t'aime ».
                   ? false
-                  // « 학교에 안가요 » holds the card « 안 »: dictation glues
-                  // the negation to its verb.
+                  // « m'aider » is not « aider »: only an article is dropped.
+                  : elision == null && _heardElision.hasMatch(heardText)
+                  ? false
+                  // The card « 안 » is heard alone: « 안먹어요 » adds a verb.
                   : _koreanNegationWords.contains(expectedText)
-                  ? heardText == expectedText ||
-                        _leadingKoreanNegations(heardText) > 0
+                  ? heardText == expectedText
+                  // A Korean word of one syllable is heard exactly, with its
+                  // particles: « 방 » is not « 빵 », « 여기 » not « 역 ».
+                  : HangulDecomposer.containsHangul(expectedText) &&
+                        expectedText.length == 1
+                  ? (spoken
+                            ? _sameSyllable(heardText[0], expectedText)
+                            : heardText[0] == expectedText) &&
+                        (heardText.length == 1 ||
+                            _particleTail(heardText.substring(1)))
                   : _shortLatin.hasMatch(expectedText)
                   ? heardText == expectedText ||
                         (_contractions[heardText]?.contains(expectedText) ??
@@ -1290,7 +1369,7 @@ abstract final class AnswerValidator {
   /// (« 사과예요 », « 물이요 », « 사과입니다 »).
   static const _politeEndings = [
     '이에요', '입니다', '예요', '에요', '이요', '이야', '요', '야', //
-    '이세요', '이십니다', '세요', '십니다',
+    '이세요', '이십니다',
   ];
 
   /// Whether [tail] is only particles, then maybe a polite ending
@@ -1617,6 +1696,12 @@ abstract final class AnswerValidator {
     }
     // « 가세요 », « 읽으세요 »: the honorific form.
     if (_honorificForms(stem).contains(heard)) return true;
+    // « 주무세요 » for 자다, « 드세요 » for 먹다, « 계세요 » for 있다.
+    final honorificStem = _suppletiveHonorifics[stem];
+    if (honorificStem != null &&
+        _honorificEndings.any((e) => heard == '$honorificStem$e')) {
+      return true;
+    }
     if (stem.endsWith('하')) {
       final base = stem.substring(0, stem.length - 1);
       if (!heard.startsWith(base)) return false;
@@ -1659,6 +1744,13 @@ abstract final class AnswerValidator {
         for (final e in _honorificEndings) '$base$e',
     };
   }
+
+  static const _suppletiveHonorifics = {
+    '자': '주무',
+    '먹': '드',
+    '마시': '드',
+    '있': '계',
+  };
 
   static const _honorificEndings = {'세요', '십니다', '십시오', '셔요'};
 
@@ -1737,7 +1829,8 @@ abstract final class AnswerValidator {
 
   static const _helpEndings = {'주세요', '줘요', '줘', '주십시오'};
 
-  static const _verbEndings = {'요', '어요', '아요', '어', '아', '네요', '지요', '죠'};
+  // « 먹아요 » is not « 먹어요 »: the -아/-어 forms come from [_politeStems].
+  static const _verbEndings = {'네요', '지요', '죠'};
   static const _haEndings = {'해요', '해', '합니다', '하네요', '하죠'};
 
   /// Counters a Korean number takes (« 일곱 개 », « 7시 »).
@@ -1787,6 +1880,10 @@ abstract final class AnswerValidator {
   };
 
   static final _heardElision = RegExp(r"^(?:l|d|j|m|t|qu)'");
+
+  /// Only an article is dropped for the comparison: « m'aider » is not
+  /// « aider ».
+  static final _strippedElision = RegExp(r"^(?:l|d)'");
   static const _koreanNegationWords = {'안', '못'};
 
   static final _shortLatin = RegExp(r'^[a-z]{1,3}$');

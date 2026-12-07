@@ -1037,7 +1037,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         // « / ».
         'correct' =>
           card.answerWords.isNotEmpty
-              ? AnswerValidator.spokenVariants(card.answerWords.first).first
+              ? AnswerValidator.spokenVariants(
+                      card.answerWords.first,
+                    ).firstOrNull ??
+                    ''
               : '',
         'wrong' => '__wrong__',
         _ => '',
