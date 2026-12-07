@@ -81,7 +81,7 @@ the same evening):
   `안녕히가세요`; `bientôt` is not `à bientôt`).
 - **Around the answer, only words that cannot change it are heard** (a
   whitelist): hesitations and discourse words (`euh`, `hm`, `um`, `alors`,
-  `well`, `bueno`, `also`), articles, Korean demonstratives (`이거`, `저`), a
+  `well`, `pues`, `also`), articles, Korean demonstratives (`이거`, `저`), a
   thanks (`merci`, `thanks`, `감사합니다`), a "yes" (`oui`,
   `yes`, `네`; never around a "no": `oui non` is not `non`), politeness
   (`s'il vous plaît`, `s'il te plaît`, `please`, `주세요`, even glued:

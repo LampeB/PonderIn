@@ -345,10 +345,6 @@ abstract final class AnswerValidator {
     ]) {
       final bare = stripAnnotations(reading);
       forms.addAll(_slashSides(bare).map(typedText));
-      // « encantado/a » typed as the dictionary writes it.
-      if (RegExp(r'\p{L}/\p{L}', unicode: true).hasMatch(bare)) {
-        forms.add(typedText(bare));
-      }
     }
     return forms..remove('');
   }
@@ -654,7 +650,7 @@ abstract final class AnswerValidator {
       'well', 'the', 'a', 'an', 'please', 'its', 'thanks',
     },
     'es': {
-      'eh', 'este', 'pues', 'bueno', 'si', 'el', 'la', 'los', 'las', 'un', //
+      'eh', 'este', 'pues', 'si', 'el', 'la', 'los', 'las', 'un', //
       'una', 'unos', 'unas', 'es', 'gracias',
     },
     'it': {
@@ -671,10 +667,11 @@ abstract final class AnswerValidator {
     },
   };
 
-  /// Safe only as a whole: « vous » or « it » alone may be the answer's
-  /// subject, « s'il vous plaît » cannot.
   /// Extra words a spoken answer may hold before it is not an answer.
   static const _maxExtraWords = 12;
+
+  /// Safe only as a whole: « vous » or « it » alone may be the answer's
+  /// subject, « s'il vous plaît » cannot.
 
   static const _safePhrases = [
     ["s'il", 'vous', 'plait'],
