@@ -118,8 +118,9 @@ glued `학교에 안가요`, while `안아 주세요` (hug) is no negation and
 `커피 말고 물` ("not coffee, water"), `커피는 말고요` and `커피 아녜요` are; `네 개`
 is `넷` but a bare `네` (yes) is not, and `네 개` (four things) is not the
 card `네`, while `네, 살게요` is (a counter counts alone or with its
-particles). A Korean verb is also heard in its honorific form (`가세요`) and
-with an adverb before it (`배가 너무 고파요`). On the card `personne` itself, the
+particles; `두 시간` and `두 개씩` still hold `둘`). A Korean verb is also heard in its honorific form (`가세요`) and
+with a word between its subject and its verb (`배가 너무 고파요`,
+`공부를 열심히 해요`). On the card `personne` itself, the
 word is a person (`personne sympa`, `euh personne`), unless a `ne` or a
 verb makes it "nobody" (`personne me répond`, `y a personne`, `j'ai vu
 personne hier`), so a negative meaning

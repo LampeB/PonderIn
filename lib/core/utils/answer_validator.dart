@@ -590,16 +590,8 @@ abstract final class AnswerValidator {
 
   /// Words said before an answer that add nothing to it (« euh personne »).
   static const _fillers = {
-    'euh',
-    'heu',
-    'hum',
-    'ben',
-    'bah',
-    'bon',
-    'alors',
-    'donc',
-    'oui',
-    'eh',
+    'euh', 'heu', 'hum', 'hmm', 'mmh', 'ben', 'bah', 'bon', 'alors', //
+    'donc', 'oui', 'ouais', 'eh', 'ah', 'oh', 'ok', 'voila',
   };
 
   static const _timeNouns = {
@@ -907,7 +899,7 @@ abstract final class AnswerValidator {
     for (final n in _numberSeries['ko-native']!) {
       if (w.length > n.length &&
           w.startsWith(n) &&
-          _isCounter(w.substring(n.length))) {
+          _isCounter(w.substring(n.length), loose: true)) {
         return [n, w.substring(n.length)];
       }
     }
@@ -1151,7 +1143,8 @@ abstract final class AnswerValidator {
                     expected.sublist(i, i + ge),
                   ) &&
                   // « 네 개 » is « 넷 », « 네, 알겠습니다 » is not.
-                  (!counterForm || (j + gh < m && _isCounter(heard[j + gh]))) &&
+                  (!counterForm ||
+                      (j + gh < m && _isCounter(heard[j + gh], loose: true))) &&
                   // « 네 개 » is four things, not the card « 네 » (yes).
                   !(_ambiguousNumbers.contains(expectedText) &&
                       j + gh < m &&
@@ -1236,8 +1229,10 @@ abstract final class AnswerValidator {
                                 '${heard[j + 1]}',
                                 expectedText,
                               )) ||
+                          // « 배가 너무 고파요 », « 공부를 열심히 해요 »: a word
+                          // between them (a negation is counted apart).
                           (gh == 3 &&
-                              _koreanAdverbs.contains(heard[j + 1]) &&
+                              HangulDecomposer.containsHangul(heard[j + 1]) &&
                               _koreanVerbForm(
                                 '${heard[j].replaceFirst(_caseParticle, '')}'
                                 '${heard[j + 2]}',
@@ -1683,29 +1678,26 @@ abstract final class AnswerValidator {
     final jong = last % 28;
     String syllable(int t) =>
         String.fromCharCode(0xAC00 + (cho * 21 + jung) * 28 + t);
-    final String base;
+    final List<String> bases;
     if (jong == 0) {
-      base = stem;
+      bases = [stem];
     } else if (jong == 8) {
-      base = '$head${syllable(0)}'; // ㄹ drops: 살 → 사세요
+      bases = ['$head${syllable(0)}']; // ㄹ drops: 살 → 사세요
     } else if (_dIrregular.any(stem.endsWith)) {
-      base = '$head${syllable(8)}으';
+      bases = ['$head${syllable(8)}으'];
     } else if (jong == 17) {
-      base = '$head${syllable(0)}우';
+      // 돕 → 도우세요, while 입 → 입으세요 is regular.
+      bases = ['$head${syllable(0)}우', '$stem으'];
     } else {
-      base = '$stem으';
+      bases = ['$stem으'];
     }
-    return {for (final e in _honorificEndings) '$base$e'};
+    return {
+      for (final base in bases)
+        for (final e in _honorificEndings) '$base$e',
+    };
   }
 
   static const _honorificEndings = {'세요', '십니다', '십시오', '셔요'};
-
-  /// Adverbs that may come between a Korean subject and its verb
-  /// (« 배가 너무 고파요 »).
-  static const _koreanAdverbs = {
-    '너무', '정말', '진짜', '아주', '많이', '좀', '조금', '되게', '엄청', //
-    '매우', '참', '완전', '너무너무',
-  };
 
   /// The -아/-어 stems of a Korean verb stem, contracted and irregular
   /// (마시 → 마셔, 오 → 와, 바쁘 → 바빠, 듣 → 들어, 돕 → 도와), plus its
@@ -1786,9 +1778,25 @@ abstract final class AnswerValidator {
 
   /// Whether [w] is a counter, alone or with its particles (« 개 »,
   /// « 시예요 »): « 살게요 » and « 대단해요 » only open like one.
-  static bool _isCounter(String w) => _counters.any(
-    (c) => w == c || (w.startsWith(c) && _particleTail(w.substring(c.length))),
-  );
+  ///
+  /// [loose] also takes a unit word (« 두 시간 », « 두 개월 ») and 씩/쯤
+  /// (« 두 개씩 »): only where the number has its counter form (두 for 둘),
+  /// never to tell « 네 » (yes) from « 네 » (four), where « 네, 시간이
+  /// 있어요 » is yes.
+  static bool _isCounter(String w, {bool loose = false}) =>
+      (loose ? [..._counters, ..._unitCounters] : _counters).any((c) {
+        if (w == c) return true;
+        if (!w.startsWith(c)) return false;
+        var tail = w.substring(c.length);
+        if (loose && (tail.startsWith('씩') || tail.startsWith('쯤'))) {
+          tail = tail.substring(1);
+          if (tail.isEmpty) return true;
+        }
+        return _particleTail(tail);
+      });
+
+  /// Unit words a counter-form number takes (« 한 시간 », « 세 개월 »).
+  static const _unitCounters = ['시간', '개월', '주일', '년'];
 
   /// Korean particles that dictation may glue to the end of a word.
   static const _particles = [
