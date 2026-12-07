@@ -73,15 +73,17 @@ the same evening):
   more. A shorter word is heard exactly, or as a listed homophone inside an
   answer of several words (`to` as `too`, never `top`); a Korean word of one
   syllable is heard as that syllable, with its particles (`여기` is not
-  `역`); dictation may swap a plain, aspirated or tense consonant (`팝` for
+  `역`); in driving mode only, dictation may swap a plain, aspirated or tense consonant (`팝` for
   `밥`), so `방` and `빵`, `자` and `차` are a known ambiguity. Words said together
   or apart match only when they spell the same (`aujourd hui`,
   `안녕히가세요`; `bientôt` is not `à bientôt`).
 - **Around the answer, only words that cannot change it are heard** (a
-  whitelist): hesitations (`euh`, `hm`, `um`), articles, a "yes" (`oui`,
+  whitelist): hesitations and discourse words (`euh`, `hm`, `um`, `alors`,
+  `well`, `bueno`, `also`), articles, Korean demonstratives (`이거`, `저`), a
+  thanks (`merci`, `thanks`, `감사합니다`), a "yes" (`oui`,
   `yes`, `네`; never around a "no": `oui non` is not `non`), politeness
   (`s'il vous plaît`, `s'il te plaît`, `please`, `주세요`, even glued:
-  `커피주세요`, `좀`), `c'est` / `it's` (as a whole: `it` or `vous` alone
+  `물주세요`, `커피좀주세요`, `좀`), `c'est` / `it's` (as a whole: `it` or `vous` alone
   fails), a Korean
   polite ending said apart (`커피 이에요`; glued ones too: `사과예요`), a
   counter after a number (`일곱 개`, `두 시간`), and the answer's own word
@@ -92,7 +94,7 @@ the same evening):
   negative answer may open with `non` / `no`, said once or repeated, after a
   hesitation (`Euh, non, pas bon`, `Um, no, no`). A `네` that opens an
   answer is "yes" (`네, 일곱` for `일곱`); known ambiguity: `네 시간` passes
-  for the card `네`.
+  for the card `네`, `네 다섯` for `다섯`.
 - **Known limit: the tolerance can hear another card's word.** A close word
   of four letters or more passes (`듣어요` for `듣다`), and so may a real
   word one sound away; a card should not hold two answers that close.
@@ -107,7 +109,7 @@ the same evening):
   (`accord` is not `d'accord`); the article `l'` alone may be left out
   outside grammar cards (`eau` for `l'eau`), and only an article elision is
   dropped when the answer has none (`d'eau` for `eau`, never `m'aider` for
-  `aider`). Known ambiguity: `c'est personne` passes for `personne`. English contractions read as
+  `aider`, `d'où` for `où` or `d'ici` for `ici`). Known ambiguity: `c'est personne` passes for `personne`. English contractions read as
   their full words (`you're` = `you are`; `'s` and `'d` match `is`/`has` and
   `would`/`had`, `'s` only after a pronoun or a question word; `let's` is
   `let us`; dictation's `your welcome` is `you're welcome`). Known
@@ -126,7 +128,7 @@ the same evening):
   honorific form, contracted or irregular (`맛있어요`, `마셔요`, `와요`,
   `바빠요`, `들어요`, `도와요`, `도와주세요`, `갑니다`, `가세요`, `만듭니다`,
   `공부를 해요`, `배가 고파요`), the honorific verbs included (`주무세요` for
-  `자다`, `드세요` for `먹다`, `계세요` for `있다`), never with the wrong vowel
+  `자다`, `드세요` for `먹다` and `마시다`, both right, `계세요` for `있다`), never with the wrong vowel
   (`먹아요`). A form another verb shares is left out
   (`삽니다` and `사세요` are `사다`, not `살다`), and `르` and `ㅎ` verbs are
   not covered.

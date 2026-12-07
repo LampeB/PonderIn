@@ -654,6 +654,8 @@ abstract final class AnswerValidator {
     ["s'il", 'te', 'plait'],
     ['s', 'il', 'te', 'plait'],
     ['ce', 'est'],
+    // « ce n'est pas bon »: the « ne » itself is graded as a negation.
+    ['ce', 'ne', 'est'],
     ['it', 'ʼs'],
     ['it', 'is'],
     ['es', 'ist'],
@@ -910,10 +912,11 @@ abstract final class AnswerValidator {
           .replaceAll(RegExp(r'\bn (?!importe)(?=[aeiouyh])'), 'ne ');
     }
     if (!expected && (langCode == 'ko' || langCode == null)) {
-      // « 커피주세요 »: dictation glues « 주세요 » to the word asked for.
+      // « 물주세요 », « 커피좀주세요 »: dictation glues « 주세요 » (and
+      // « 좀 ») to the word asked for.
       t = t.replaceAllMapped(
-        RegExp(r'([\uAC00-\uD7A3]{2,})주세요'),
-        (m) => '${m[1]} 주세요',
+        RegExp(r'([\uAC00-\uD7A3]+?)(좀)?주세요'),
+        (m) => '${m[1]} ${m[2] ?? ''} 주세요',
       );
     }
     if (langCode == 'en' || langCode == null) {
@@ -1201,7 +1204,10 @@ abstract final class AnswerValidator {
                   _elidedWords[expectedText] == elided) {
                 reach(i + 1, j, here + 1);
               }
-              heardText = heardText.replaceFirst(_strippedElision, '');
+              // « d'où » is not « où », « d'ici » not « ici ».
+              if (!_keepsDe.contains(expectedText)) {
+                heardText = heardText.replaceFirst(_strippedElision, '');
+              }
             }
             final s = _wordScore(
               heardText,
@@ -1884,6 +1890,9 @@ abstract final class AnswerValidator {
   /// Only an article is dropped for the comparison: « m'aider » is not
   /// « aider ».
   static final _strippedElision = RegExp(r"^(?:l|d)'");
+
+  /// Words a heard « d' » changes: « d'où » is « from where ».
+  static const _keepsDe = {'ou', 'ici', 'ailleurs', 'la-bas', 'dehors'};
   static const _koreanNegationWords = {'안', '못'};
 
   static final _shortLatin = RegExp(r'^[a-z]{1,3}$');

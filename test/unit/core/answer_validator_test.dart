@@ -307,6 +307,12 @@ void main() {
         ('드세요', '먹다', 'ko'),
         ('계세요', '있다', 'ko'),
         ('the shop is open', "the shop's open", 'en'),
+        ('물주세요', '물', 'ko'),
+        ('커피좀주세요', '커피', 'ko'),
+        ('커피 이에요', '커피', 'ko'),
+        ('물 이요', '물', 'ko'),
+        ("ce n'est pas bon", 'pas bon', 'fr'),
+        ("non, ce n'est pas bon", 'pas bon', 'fr'),
       ]) {
         expect(
           validate(spoken, [answer], driving: true, langCode: lang).isCorrect,
@@ -340,6 +346,9 @@ void main() {
         ('가세요', '가', 'ko'),
         ('먹아요', '먹다', 'ko'),
         ('7 %', 'sept', 'fr'),
+        ("d'où", 'où', 'fr'),
+        ("d'ici", 'ici', 'fr'),
+        ("ce n'est beau", 'beau', 'fr'),
         ('it cat', 'cat', 'en'),
         ('vous café', 'café', 'fr'),
       ]) {
