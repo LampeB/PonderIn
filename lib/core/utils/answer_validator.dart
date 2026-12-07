@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:string_similarity/string_similarity.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
@@ -542,12 +543,45 @@ abstract final class AnswerValidator {
     'beaucoup', 'vraiment', 'tellement', 'maintenant',
   };
 
+  /// Negations that deny a word, not the verb (« sans », « without »).
+  static const _privativeWords = {
+    'ne',
+    'sans',
+    'without',
+    'sin',
+    'senza',
+    'ohne',
+  };
+
+  /// Words after which « plus » means "more" (« un peu plus de café »,
+  /// « encore plus »).
+  static const _beforeMorePlus = {
+    'peu', 'encore', 'beaucoup', 'bien', 'tellement', 'toujours', 'de', //
+    'et', 'ou', 'en', 'deux', 'fois',
+  };
+
+  /// Verbs after which a « plus » without « ne » denies what follows
+  /// (« je peux plus venir », « il veut plus manger »).
+  static const _modalsBeforePlus = {
+    'peux', 'peut', 'peuvent', 'pouvons', 'pouvez', 'veux', 'veut', //
+    'veulent', 'voulons', 'voulez', 'sais', 'sait', 'savent', 'dois', 'doit',
+    'doivent', 'vais', 'vas', 'va', 'vont', 'faut',
+  };
+
   /// Verbs after which « personne » at the head of a sentence means
   /// "nobody" (« personne est venu »).
   static const _personneVerbs = {
     'est', 'a', 'sait', 'veut', 'peut', 'vient', 'comprend', 'repond', //
     'connait', 'aime', 'fait', 'va', 'dit', 'm', 'me', 'te', 'nous', 'vous',
     'ne', 'n', 'etait', 'avait', 'viendra', 'sera',
+  };
+
+  /// Words after which a leading « personne » is a person (« personne
+  /// âgée »), not « nobody ».
+  static const _afterAPerson = {
+    'agee', 'agees', 'age', 'ages', 'handicapee', 'handicape', 'qui', //
+    'morale', 'physique', 'humaine', 'aimable', 'gentille', 'importante',
+    'seule', 'de', 'en', 'pour', 'avec',
   };
 
   /// Words after which « personne » is a person (« une autre personne »).
@@ -591,17 +625,26 @@ abstract final class AnswerValidator {
                                 (afterNe ||
                                     (words.length > 1 &&
                                         (next.isEmpty ||
-                                            _personneVerbs.contains(next))))
+                                            _personneVerbs.contains(next) ||
+                                            // « Personne parle »: first
+                                            // word, before a verb.
+                                            (k == 0 &&
+                                                !_afterAPerson.contains(
+                                                  next,
+                                                )))))
                           // Spoken French drops the « ne » of « ne … plus »
                           // too: at the end (« j'en veux plus ») or before
                           // what it denies (« j'aime plus le café »); before
                           // an adjective it compares (« plus grand »).
                           : !_frenchDeterminers.contains(previous) &&
+                                !_beforeMorePlus.contains(previous) &&
                                 (afterNe ||
                                     (words.length > 1 &&
                                         (next.isEmpty ||
-                                            _afterNegativePlus.contains(
-                                              next,
+                                            _afterNegativePlus.contains(next) ||
+                                            // « je peux plus venir »
+                                            _modalsBeforePlus.contains(
+                                              previous,
                                             )))),
                     ),
               )
@@ -745,9 +788,14 @@ abstract final class AnswerValidator {
     // (« c'est pas bon »), never when it is the only one (« je ne peux »).
     var otherNegations = 0;
     for (var k = 0; k < n; k++) {
-      if (expected[k] != 'ne') otherNegations += expectedNeg[k];
+      // « sans » denies a word, not the verb: « je ne peux venir sans
+      // toi » still needs its « ne ».
+      if (!_privativeWords.contains(expected[k])) {
+        otherNegations += expectedNeg[k];
+      }
     }
     final droppableNe = n > 1 && otherNegations > 0;
+
     int sum(List<int> counts, int from, int length) =>
         counts.sublist(from, from + length).fold(0, (a, b) => a + b);
 
@@ -779,7 +827,8 @@ abstract final class AnswerValidator {
       // another number; « sept chats et deux chiens » still holds « sept ».
       if (counts &&
           _isNumberWord(w) &&
-          !expected.contains(w) &&
+          // « 네 네 » repeats the word; « one hundred and one » adds to it.
+          !((j > 0 && heard[j - 1] == w) || (j + 1 < m && heard[j + 1] == w)) &&
           joinsNumbers(j)) {
         return false;
       }
@@ -853,8 +902,14 @@ abstract final class AnswerValidator {
             final expectedValue = _numberValue(expected.sublist(i, i + ge));
             if (heardValue != null && expectedValue != null) {
               // Numbers match by value, however they are written: « 17 »,
-              // « dix-sept » and « dix sept » are one number.
-              if (heardValue == expectedValue) {
+              // « dix-sept » and « dix sept » are one number. Words count
+              // only in the same language and series: « seven » is not
+              // « sept », « 칠 » is not « 일곱 ».
+              if (heardValue == expectedValue &&
+                  _sameNumberSeries(
+                    heard.sublist(j, j + gh),
+                    expected.sublist(i, i + ge),
+                  )) {
                 reach(i + ge, j + gh, here + ge);
               }
               continue;
@@ -890,6 +945,8 @@ abstract final class AnswerValidator {
               // homophone: « top » is not « to » at any tolerance.
               close = _shortLatin.hasMatch(expectedText)
                   ? heardText == expectedText ||
+                        (_contractions[heardText]?.contains(expectedText) ??
+                            false) ||
                         (n > 1 &&
                             (_homophones[expectedText]?.contains(heardText) ??
                                 false))
@@ -979,41 +1036,14 @@ abstract final class AnswerValidator {
   /// Number words that combine into another number (« dix sept »,
   /// « twenty one », « 열 일곱 »), in every studiable language, after
   /// [_spokenWords] (no accents).
-  static const _numberWords = {
-    // fr
-    'zero', 'un', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', //
-    'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze',
-    'seize', 'vingt', 'vingts', 'trente', 'quarante', 'cinquante',
-    'soixante', 'cent', 'cents', 'mille', 'million', 'millions', 'milliard',
-    'milliards',
-    // en
-    'one', 'two', 'three', 'four', 'five', 'seven', 'eight', 'nine', 'ten',
-    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
-    'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty',
-    'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred', 'thousand',
-    'billion',
-    // es
-    'cero', 'uno', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete',
-    'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince',
-    'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta',
-    'ochenta', 'noventa', 'cien', 'ciento', 'mil', 'millon', 'millones',
-    // it
-    'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove',
-    'dieci', 'undici', 'dodici', 'venti', 'trenta', 'quaranta', 'cinquanta',
-    'sessanta', 'settanta', 'ottanta', 'novanta', 'cento',
-    'milione', 'milioni',
-    // de
-    'null', 'eins', 'zwei', 'drei', 'vier', 'funf', 'sechs', 'sieben', 'acht',
-    'neun', 'zehn', 'elf', 'zwolf', 'zwanzig', 'dreissig', 'dreißig',
-    'vierzig', 'funfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig',
-    'dreizehn', 'vierzehn', 'funfzehn', 'sechzehn', 'siebzehn', 'achtzehn',
-    'neunzehn', 'hundert', 'tausend', 'millionen',
-    // ko, native and Sino-Korean
-    '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '스물',
-    '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔', '한', '두', '세', '네',
-    '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십', '백', '천', '만',
-    '억', '영', '공',
-  };
+  static final Set<String> _numberWords = {
+    for (final words in _numberSeries.values) ...words,
+  }.difference(_numberJoins);
+
+  /// Number words without a value: must stay empty.
+  @visibleForTesting
+  static Iterable<String> get numberWordsWithoutValue =>
+      _numberWords.where((w) => !_numberValues.containsKey(w));
 
   /// Whether [w] is a number word or figure, or a hyphenated word made of
   /// them (« quatre-vingt »).
@@ -1045,6 +1075,7 @@ abstract final class AnswerValidator {
     'seize': 16, 'vingt': 20, 'vingts': 20, 'trente': 30, 'quarante': 40,
     'cinquante': 50, 'soixante': 60, 'cent': 100, 'cents': 100,
     'mille': 1000, 'million': 1000000, 'millions': 1000000,
+    'milliard': 1000000000, 'milliards': 1000000000, 'billion': 1000000000,
     'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'seven': 7,
     'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12,
     'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16,
@@ -1053,23 +1084,31 @@ abstract final class AnswerValidator {
     'eighty': 80, 'ninety': 90, 'hundred': 100, 'thousand': 1000,
     'cero': 0, 'uno': 1, 'una': 1, 'dos': 2, 'tres': 3, 'cuatro': 4,
     'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9, 'diez': 10,
-    'once': 11, 'doce': 12, 'veinte': 20, 'treinta': 30, 'cien': 100,
-    'ciento': 100, 'mil': 1000,
+    'once': 11, 'doce': 12, 'trece': 13, 'catorce': 14, 'quince': 15,
+    'veinte': 20, 'treinta': 30, 'cuarenta': 40, 'cincuenta': 50,
+    'sesenta': 60, 'setenta': 70, 'ochenta': 80, 'noventa': 90, 'cien': 100,
+    'ciento': 100, 'mil': 1000, 'millon': 1000000, 'millones': 1000000,
+    'dieciseis': 16, 'diecisiete': 17, 'dieciocho': 18, 'diecinueve': 19,
     'due': 2, 'tre': 3, 'quattro': 4, 'cinque': 5, 'sei': 6, 'sette': 7,
-    'otto': 8, 'nove': 9, 'dieci': 10, 'venti': 20, 'trenta': 30,
-    'cento': 100,
+    'otto': 8, 'nove': 9, 'dieci': 10, 'undici': 11, 'dodici': 12,
+    'venti': 20, 'trenta': 30, 'quaranta': 40, 'cinquanta': 50,
+    'sessanta': 60, 'settanta': 70, 'ottanta': 80, 'novanta': 90,
+    'cento': 100, 'milione': 1000000, 'milioni': 1000000, 'tredici': 13,
+    'quattordici': 14, 'quindici': 15, 'sedici': 16, 'diciassette': 17,
+    'diciotto': 18, 'diciannove': 19,
     'null': 0, 'eins': 1, 'ein': 1, 'zwei': 2, 'drei': 3, 'vier': 4,
     'funf': 5, 'sechs': 6, 'sieben': 7, 'acht': 8, 'neun': 9, 'zehn': 10,
     'elf': 11, 'zwolf': 12, 'dreizehn': 13, 'vierzehn': 14, 'funfzehn': 15,
     'sechzehn': 16, 'siebzehn': 17, 'achtzehn': 18, 'neunzehn': 19,
     'zwanzig': 20, 'dreissig': 30, 'dreißig': 30, 'vierzig': 40,
     'funfzig': 50, 'sechzig': 60, 'siebzig': 70, 'achtzig': 80,
-    'neunzig': 90, 'hundert': 100, 'tausend': 1000,
+    'neunzig': 90, 'hundert': 100, 'tausend': 1000, 'millionen': 1000000,
     '하나': 1, '둘': 2, '셋': 3, '넷': 4, '다섯': 5, '여섯': 6, '일곱': 7,
-    '여덟': 8, '아홉': 9, '열': 10, '스물': 20, '한': 1, '두': 2, '세': 3,
+    '여덟': 8, '아홉': 9, '열': 10, '스물': 20, '서른': 30, '마흔': 40,
+    '쉰': 50, '예순': 60, '일흔': 70, '여든': 80, '아흔': 90, '한': 1, '두': 2, '세': 3,
     '네': 4, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7,
     '팔': 8, '구': 9, '십': 10, '백': 100, '천': 1000, '만': 10000,
-    '영': 0, '공': 0,
+    '억': 100000000, '영': 0, '공': 0,
   };
 
   /// The value of number words said in a row (« dix sept » 17, « quatre
@@ -1092,14 +1131,114 @@ abstract final class AnswerValidator {
         current = 0;
       } else if (v == 100) {
         current = (current == 0 ? 1 : current) * 100;
-      } else if (v == 20 && current == 4) {
-        current = 80; // quatre-vingt(s)
+      } else if (v == 20 && current % 100 == 4) {
+        current += 76; // quatre-vingt(s)
       } else {
+        // Only a well-formed number adds up: a unit after a ten
+        // (« vingt et un », « dix sept », « 열 일곱 »), a ten or a teen after
+        // « soixante » / « quatre-vingt ». « un deux », « un un » or
+        // « sept dix » are two numbers, not « trois », « deux », « dix-sept ».
+        final last = current % 100;
+        final ok =
+            last == 0 ||
+            (last % 10 == 0 && v < 10) ||
+            ((last == 60 || last == 80) && v < 20);
+        if (!ok) return null;
         current += v;
       }
     }
     return total + current;
   }
+
+  /// Number words by language and series: a figure belongs to all of them.
+  static const _numberSeries = <String, Set<String>>{
+    'fr': {
+      'zero', 'un', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', //
+      'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze',
+      'seize', 'vingt', 'vingts', 'trente', 'quarante', 'cinquante',
+      'soixante', 'cent', 'cents', 'mille', 'million', 'millions',
+      'milliard', 'milliards', 'et',
+    },
+    'en': {
+      'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', //
+      'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen',
+      'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+      'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety',
+      'hundred', 'thousand', 'million', 'billion', 'and',
+    },
+    'es': {
+      'cero', 'uno', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', //
+      'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce',
+      'quince', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta',
+      'setenta', 'ochenta', 'noventa', 'cien', 'ciento', 'mil', 'millon',
+      'millones', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve', 'y',
+    },
+    'it': {
+      'zero', 'uno', 'una', 'due', 'tre', 'quattro', 'cinque', 'sei', //
+      'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'venti',
+      'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta',
+      'novanta', 'cento', 'mille', 'milione', 'milioni', 'tredici',
+      'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto',
+      'diciannove', 'e',
+    },
+    'de': {
+      'null', 'eins', 'ein', 'zwei', 'drei', 'vier', 'funf', 'sechs', //
+      'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwolf', 'dreizehn',
+      'vierzehn', 'funfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn',
+      'zwanzig', 'dreissig', 'dreißig', 'vierzig', 'funfzig', 'sechzig',
+      'siebzig', 'achtzig', 'neunzig', 'hundert', 'tausend', 'million',
+      'millionen', 'und',
+    },
+    // Native Korean numbers (하나, 일곱) are not Sino-Korean ones (일, 칠):
+    // telling them apart is what a card teaches.
+    'ko-native': {
+      '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', //
+      '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔', '한', '두',
+      '세', '네', '백', '천', '만', '억',
+    },
+    'ko-sino': {
+      '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십', '백', '천', //
+      '만', '억', '영', '공',
+    },
+  };
+
+  /// The series every word of [words] belongs to; a figure fits any.
+  static Set<String> _seriesOf(List<String> words) {
+    var series = _numberSeries.keys.toSet();
+    for (final w in words) {
+      for (final part in w.split('-')) {
+        if (part.isEmpty || _figures.hasMatch(part)) continue;
+        final glued = _germanNumber(part) != null;
+        series = series
+            .where((s) => glued ? s == 'de' : _numberSeries[s]!.contains(part))
+            .toSet();
+      }
+    }
+    return series;
+  }
+
+  /// Whether two numbers of equal value are said in one language and
+  /// series (or one is in figures): « 7 » is « sept » and « 일곱 », but
+  /// « seven » is not « sept » and « 칠 » is not « 일곱 ».
+  /// Korean number words that are also everyday words (« 네 » yes, « 일 »
+  /// work, « 사 » buy, « 만 » only): one matches only itself, or a counter
+  /// form heard for its full native number (« 두 » for « 둘 »), never a
+  /// figure: « 4 » is not « 네 ».
+  static bool _sameNumberSeries(List<String> heard, List<String> expected) {
+    final h = heard.join(' ');
+    final e = expected.join(' ');
+    if ([...heard, ...expected].any(_ambiguousNumbers.contains)) {
+      return h == e || _counterForms[h] == e;
+    }
+    return _seriesOf(heard).intersection(_seriesOf(expected)).isNotEmpty;
+  }
+
+  static const _ambiguousNumbers = {
+    '한', '두', '세', '네', '일', '이', '삼', '사', '오', '육', '칠', '팔', //
+    '구', '십', '백', '천', '만', '억', '영', '공', '열',
+  };
+
+  static const _counterForms = {'한': '하나', '두': '둘', '세': '셋', '네': '넷'};
 
   /// Words that join two number words (« vingt et un », « treinta y uno »).
   static const _numberJoins = {'et', 'and', 'y', 'e', 'und'};
@@ -1140,6 +1279,10 @@ abstract final class AnswerValidator {
     'or': {'oar'},
     'et': {'est', 'e'},
     'ou': {'u'},
+    'on': {'ont'},
+    'il': {'ils'},
+    'ce': {'se'},
+    'en': {'an'},
   };
 
   /// The English words a spelled-out contraction may stand for.

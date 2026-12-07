@@ -67,20 +67,27 @@ A spoken answer is graded word by word: every word of the answer (or of one
 side of a `/`, without its annotation), every part of a hyphenated word
 included, must be heard, in order, each close enough on its own (the voice
 tolerance, phonetics; Korean particles and a polite ending such as `사과예요`;
-a word of one or two letters only exact or as its homophone, `to` as
-`too`, never `the` or `top`). Words said together or apart (`aujourd hui`, `안녕히가세요`) match
+a word of one or two letters only exact, or as its homophone inside an
+answer of several words, `to` as `too`, never `the` or `top`). Words said together or apart (`aujourd hui`, `안녕히가세요`) match
 only when they spell the same (`bientôt` is not `à bientôt`, `understands`
 is not `I understand`); a hyphenated word heard is matched part by part
 (`dix-sept` and `dix sept` are neither `dix` nor `sept`). A reversing prefix is refused (`impossible`, `unhappy`,
 `défaire`, `mécontent`, `inintéressant`, `불가능`), and a French `ne` may be
 dropped when another word carries the negation (`c'est pas bon`), never when
-it is the only one (`je peux venir` is not `je ne peux venir`). So `plus`,
+it is the only one (`je peux venir` is not `je ne peux venir`; `sans` does
+not count, it denies a word, not the verb). So `plus`,
 `personne` and `ni` negate in a sentence even without `ne` (`j'en veux
-plus`, `j'ai vu personne`), but not as a comparative or a noun (`plus
-grand`, `personne âgée`, `une seule personne`). Known ambiguity: `c'est plus
-possible` reads as a comparative. Numbers match by value however they are
-written (`7`, `sept`; `17`, `dix-sept`, `dix sept`), two different numbers
-never match (`13` is not `trois`), and a number word next to the expected
+plus`, `je peux plus venir`, `j'ai vu personne`, `personne parle`), but
+not as a comparative or a noun (`plus grand`, `un peu plus de café`,
+`personne âgée`, `une seule personne`). Known ambiguities: `c'est plus
+possible` reads as a comparative, and `j'ai que deux euros` is refused for
+`je n'ai que deux euros` (`ne` is its only negation). Numbers match by value in figures or in
+the same language and series (`7`, `sept`; `17`, `dix-sept`, `dix sept`),
+but `seven` is not `sept` and Sino-Korean `칠` is not native `일곱`. A Korean
+number that is also an everyday word (`네` yes, `일` work) matches only
+itself (`4` is not `네`). Two different numbers never match (`13` is not
+`trois`), only a well-formed number adds up (`un deux` is not `trois`, `sept
+dix` is not `dix-sept`), and a number word next to the expected
 number makes another (`열 일곱`, `treinta y uno`), unless it repeats it
 (`네 네`). English
 contractions read as their full words (`you're` = `you are`; `'s` and `'d`

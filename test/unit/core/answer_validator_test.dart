@@ -347,6 +347,20 @@ void main() {
         ('une seule et unique personne', 'personne', 'fr'),
         ('물을 마십시오', '물', 'ko'),
         ('einundzwanzig', 'einundzwanzig', 'de'),
+        ("it's cold", 'it is cold', 'en'),
+        ("what's your name", 'what is your name', 'en'),
+        ('7', '일곱', 'ko'),
+        ('두 개', '둘', 'ko'),
+        ('17', 'diecisiete', 'es'),
+        ('40', 'cuarenta', 'es'),
+        ('vingt et un', 'vingt et un', 'fr'),
+        ('quatre-vingt-dix-sept', 'quatre vingt dix sept', 'fr'),
+        ('cent deux', '102', 'fr'),
+        ('ont a faim', 'on a faim', 'fr'),
+        ("where's the station", 'where is the station', 'en'),
+        ('180', 'cent quatre-vingts', 'fr'),
+        ('je voudrais un peu plus de café', 'café', 'fr'),
+        ("je n'ai pas faim", "je n'ai pas faim", 'fr'),
         ('two two', 'two', 'en'),
         ('7', 'sept', 'fr'),
         ('7 chats', 'sept chats', 'fr'),
@@ -470,6 +484,26 @@ void main() {
         ('12345', '1234', 'fr'),
         ('zweiundzwanzig', 'einundzwanzig', 'de'),
         ('학교에 안다녀요', '학교에 다녀요', 'ko'),
+        ('un deux', 'trois', 'fr'),
+        ('un un', 'deux', 'fr'),
+        ('one two', 'three', 'en'),
+        ('하나 둘', '셋', 'ko'),
+        ('sept dix', 'dix-sept', 'fr'),
+        ('deux et quatre', 'six', 'fr'),
+        ('칠', '일곱', 'ko'),
+        ('일', '하나', 'ko'),
+        ('seven', 'sept', 'fr'),
+        ('4', '네', 'ko'),
+        ('넷', '네', 'ko'),
+        ('1', '일', 'ko'),
+        ('personne parle', 'parle', 'fr'),
+        ('je peux plus venir', 'je peux venir', 'fr'),
+        ('je peux venir sans toi', 'je ne peux venir sans toi', 'fr'),
+        ('one hundred and one', 'one hundred', 'en'),
+        ('124', 'cent quatre-vingts', 'fr'),
+        ('sept', 'seven', 'en'),
+        ('네 네', '여덟', 'ko'),
+        ('personne parle français', 'parle français', 'fr'),
       ]) {
         expect(said(spoken, [answer], lang), isFalse, reason: spoken);
       }
@@ -589,6 +623,10 @@ void main() {
         AnswerValidator.stripAnnotations('café (au lait'),
         'café (au lait',
       );
+    });
+
+    test('every number word has a value', () {
+      expect(AnswerValidator.numberWordsWithoutValue, isEmpty);
     });
 
     test('a long run of Korean particles is graded at once', () {
