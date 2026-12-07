@@ -331,6 +331,11 @@ void main() {
         ('youre welcome', "you're welcome", 'en'),
         ('im fine', "I'm fine", 'en'),
         ('we were there', 'we were there', 'en'),
+        ('where is the station', "where's the station", 'en'),
+        ('i had already seen him', "I'd already seen him", 'en'),
+        ('she has already eaten', "she's already eaten", 'en'),
+        ('une autre personne attend', 'attend', 'fr'),
+        ('마라탕 먹어요', '마라탕 먹어요', 'ko'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
@@ -400,6 +405,11 @@ void main() {
         ('instants', "à l'instant", 'fr'),
         ('버스 안타요', '버스', 'ko'),
         ('물 안마셔요', '물', 'ko'),
+        ('오늘은 안아파요', '오늘은', 'ko'),
+        ('들어가지 마십시오', '들어가세요', 'ko'),
+        ("j'ai vu personne", "j'ai vu", 'fr'),
+        ('personne est d\'accord', "d'accord", 'fr'),
+        ('ni bonjour ni merci', 'merci', 'fr'),
         ('a car', 'a cat', 'en'),
         ('안녕히 가세요', '안녕히 계세요', 'ko'),
         ('불 마셔요', '물 마셔요', 'ko'),
@@ -454,6 +464,43 @@ void main() {
         ('잘못했어요', '잘못했어요'),
       ]) {
         expect(said(spoken, [answer], 'ko'), isTrue, reason: spoken);
+      }
+    });
+
+    test('the verdict does not hang on the tolerance step', () {
+      final previous = AnswerValidator.drivingThreshold;
+      try {
+        for (final step in [0.55, 0.75, 0.85]) {
+          AnswerValidator.drivingThreshold = step;
+          expect(
+            validate(
+              'too buy',
+              ['to buy'],
+              driving: true,
+              langCode: 'en',
+            ).isCorrect,
+            isTrue,
+            reason: 'too buy at $step',
+          );
+          for (final (spoken, answer, lang) in [
+            ('사과', '사과나무', 'ko'),
+            ('책', '책상', 'ko'),
+            ('dix-sept', 'sept', 'fr'),
+          ]) {
+            expect(
+              validate(
+                spoken,
+                [answer],
+                driving: true,
+                langCode: lang,
+              ).isCorrect,
+              isFalse,
+              reason: '$spoken at $step',
+            );
+          }
+        }
+      } finally {
+        AnswerValidator.drivingThreshold = previous;
       }
     });
 

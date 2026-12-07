@@ -421,7 +421,7 @@ abstract final class AnswerValidator {
   static const _negations = <String, Set<String>>{
     'fr': {
       'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', 'nul', //
-      'nulle', 'sans',
+      'nulle', 'sans', 'ni',
     },
     'en': {
       'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
@@ -512,9 +512,19 @@ abstract final class AnswerValidator {
     'en', 'au', 'aux', 'quelque', 'toute',
   };
 
+  /// Words after which « personne » is a person (« une autre personne »).
+  static const _beforeAPerson = {
+    ..._frenchDeterminers,
+    'autre', 'seule', 'meme', 'bonne', 'grande', 'petite', 'jeune', //
+    'vieille', 'premiere', 'derniere', 'quelle', 'chere',
+  };
+
   /// How many negations each word of [words] holds (a hyphenated word may
-  /// hold one per part: « non-remboursable »). « plus » and « personne »
-  /// negate only after a « ne » and not after a determiner.
+  /// hold one per part: « non-remboursable »). « plus » negates only after a
+  /// « ne » and not after a determiner (« le plus »); « personne » negates
+  /// after a « ne », or in a sentence unless a determiner or an adjective
+  /// makes it a person (spoken French drops the « ne »: « j'ai vu
+  /// personne »); alone, it is the word "person".
   static List<int> _negationCounts(List<String> words, String? langCode) {
     var afterNe = false;
     return [
@@ -529,7 +539,10 @@ abstract final class AnswerValidator {
                     _isNegation(
                       part,
                       langCode,
-                      afterNe && !_frenchDeterminers.contains(previous),
+                      part == 'personne'
+                          ? !_beforeAPerson.contains(previous) &&
+                                (afterNe || words.length > 1)
+                          : afterNe && !_frenchDeterminers.contains(previous),
                     ),
               )
               .length;
@@ -595,10 +608,15 @@ abstract final class AnswerValidator {
           .replaceAll(RegExp(r"\bi'm\b"), 'i am')
           .replaceAll(RegExp(r"'ll\b"), ' will')
           .replaceAll(RegExp(r"'ve\b"), ' have')
-          .replaceAll(RegExp(r"'d\b"), ' would')
+          // « 'd » is "would" or "had", « 's » "is" or "has": the
+          // contraction stays a word of its own that matches either.
+          .replaceAll(RegExp(r"'d\b"), ' ʼd')
           .replaceAllMapped(
-            RegExp(r"\b(it|he|she|that|what|there|here|who)'s\b"),
-            (m) => '${m[1]} is',
+            RegExp(
+              r'\b(it|he|she|that|what|there|here|who|where|how|when|why|'
+              r"everyone|everything|nobody|nothing|this)'s\b",
+            ),
+            (m) => '${m[1]} ʼs',
           );
     }
     final words = <String>[];
@@ -744,7 +762,12 @@ abstract final class AnswerValidator {
               close = _sameWords(heardText, expectedText);
             }
             if (close) {
-              reach(i + ge, j + gh, here + (ge == 1 && gh == 1 ? s : 1) * ge);
+              // A short word let through counts as just close enough, so the
+              // verdict does not hang on how « to » was spelled.
+              final credit = ge == 1 && gh == 1
+                  ? (s < threshold ? threshold : s)
+                  : 1.0;
+              reach(i + ge, j + gh, here + credit * ge);
             }
           }
         }
@@ -807,6 +830,12 @@ abstract final class AnswerValidator {
     '이', '가', '을', '를', '은', '는', '에', '의', '도', '로', '와', '과',
     '랑', '께', '만', '요',
   ];
+
+  /// The English words a spelled-out contraction may stand for.
+  static const _contractions = {
+    'ʼs': {'ʼs', 'is', 'has'},
+    'ʼd': {'ʼd', 'would', 'had'},
+  };
 
   /// A word without its apostrophes and hyphens, which are not sounds.
   static String _bare(String s) => s.replaceAll(RegExp("['-]"), '');
@@ -877,6 +906,13 @@ abstract final class AnswerValidator {
     required bool spoken,
     required bool french,
   }) {
+    // A contraction matches the words it may stand for.
+    final either = _contractions[heard] ?? _contractions[expected];
+    if (either != null &&
+        (either.contains(heard) || heard == expected) &&
+        (either.contains(expected) || heard == expected)) {
+      return 1;
+    }
     // « sil » heard for « s'il »: an apostrophe is not a sound.
     heard = _bare(heard);
     expected = _bare(expected);
@@ -886,6 +922,16 @@ abstract final class AnswerValidator {
         heard.length > expected.length &&
         heard.startsWith(expected) &&
         !_particleTail(heard.substring(expected.length))) {
+      return 0;
+    }
+    // And a Korean word cut before a whole syllable that is not a particle
+    // is another word (« 사과 » is not « 사과나무 »; « 고양 » for « 고양이 »
+    // stays a near miss).
+    if (HangulDecomposer.containsHangul(expected) &&
+        expected.length > heard.length &&
+        heard.isNotEmpty &&
+        expected.startsWith(heard) &&
+        !_particleTail(expected.substring(heard.length))) {
       return 0;
     }
     var score = _scoreAgainst(heard, expected, spoken: spoken, french: french);

@@ -73,7 +73,10 @@ only when they spell the same (`bientôt` is not `à bientôt`, `understands`
 is not `I understand`); a hyphenated word heard is one word, and a number
 word added to a number makes another (`dix-sept` and `dix sept` are neither
 `dix` nor `sept`). A reversing prefix is refused (`impossible`, `unhappy`,
-`défaire`, `mécontent`), and a French `ne` may be dropped. Extra words are
+`défaire`, `mécontent`), and a French `ne` may be dropped (so `personne`
+and `ni` negate in a sentence even without it: `j'ai vu personne`). English
+contractions read as their full words (`you're` = `you are`; `'s` and `'d`
+match either `is`/`has` and `would`/`had`). Extra words are
 fine, except a negation the answer does not have (`pas beau` for `beau`,
 `안 좋아요` for `좋아요`, `sans sucre` for `sucre`), so a negative meaning
 belongs in its own answer, never in an annotation.
