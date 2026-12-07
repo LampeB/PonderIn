@@ -540,7 +540,8 @@ abstract final class AnswerValidator {
   static const _afterNegativePlus = {
     'le', 'la', 'les', 'l', 'du', 'de', 'des', 'd', 'jamais', 'rien', //
     'personne', 'aucun', 'aucune', 'ca', 'cela', 'ici', 'la-bas', 'trop',
-    'beaucoup', 'vraiment', 'tellement', 'maintenant',
+    'beaucoup', 'vraiment', 'tellement', 'maintenant', 'a', 'au', 'aux', //
+    'chez', 'dans', 'avec', 'pour',
   };
 
   /// Negations that deny a word, not the verb (« sans », « without »).
@@ -565,15 +566,15 @@ abstract final class AnswerValidator {
   static const _modalsBeforePlus = {
     'peux', 'peut', 'peuvent', 'pouvons', 'pouvez', 'veux', 'veut', //
     'veulent', 'voulons', 'voulez', 'sais', 'sait', 'savent', 'dois', 'doit',
-    'doivent', 'vais', 'vas', 'va', 'vont', 'faut',
+    'doivent', 'faut',
   };
 
-  /// Verbs after which « personne » at the head of a sentence means
-  /// "nobody" (« personne est venu »).
-  static const _personneVerbs = {
-    'est', 'a', 'sait', 'veut', 'peut', 'vient', 'comprend', 'repond', //
-    'connait', 'aime', 'fait', 'va', 'dit', 'm', 'me', 'te', 'nous', 'vous',
-    'ne', 'n', 'etait', 'avait', 'viendra', 'sera',
+  /// « avoir » and the nouns it denies with « plus » (« j'ai plus faim »),
+  /// while « j'ai plus de temps » has more.
+  static const _avoirForms = {'ai', 'as', 'a', 'avons', 'avez', 'ont'};
+  static const _avoirNouns = {
+    'faim', 'soif', 'peur', 'envie', 'sommeil', 'froid', 'chaud', 'mal', //
+    'besoin', 'raison', 'tort', 'honte',
   };
 
   /// Words after which a leading « personne » is a person (« personne
@@ -621,17 +622,15 @@ abstract final class AnswerValidator {
                       part,
                       langCode,
                       part == 'personne'
+                          // In a sentence, « personne » without a word that
+                          // makes it a person denies (« j'ai vu personne
+                          // hier », « Personne parle »); « une personne »,
+                          // « personne âgée » are people.
                           ? !_beforeAPerson.contains(previous) &&
                                 (afterNe ||
                                     (words.length > 1 &&
-                                        (next.isEmpty ||
-                                            _personneVerbs.contains(next) ||
-                                            // « Personne parle »: first
-                                            // word, before a verb.
-                                            (k == 0 &&
-                                                !_afterAPerson.contains(
-                                                  next,
-                                                )))))
+                                        !(k == 0 &&
+                                            _afterAPerson.contains(next))))
                           // Spoken French drops the « ne » of « ne … plus »
                           // too: at the end (« j'en veux plus ») or before
                           // what it denies (« j'aime plus le café »); before
@@ -645,7 +644,10 @@ abstract final class AnswerValidator {
                                             // « je peux plus venir »
                                             _modalsBeforePlus.contains(
                                               previous,
-                                            )))),
+                                            ) ||
+                                            // « j'ai plus faim »
+                                            (_avoirForms.contains(previous) &&
+                                                _avoirNouns.contains(next))))),
                     ),
               )
               .length;
@@ -673,7 +675,17 @@ abstract final class AnswerValidator {
         .toLowerCase()
         .removeAccents()
         .replaceAll(RegExp('[’‘ʼ＇]'), "'")
-        .replaceAll(_dashes, '-');
+        .replaceAll(_dashes, '-')
+        // A sign and a decimal mark are heard: « -1 » is not « 1 »,
+        // « 1,5 » is not « 15 ».
+        .replaceAllMapped(
+          RegExp(r'(^|[^\p{L}\p{N}])-(?=\d)', unicode: true),
+          (m) => '${m[1]}minus ',
+        )
+        .replaceAllMapped(
+          RegExp(r'(\d)[.,](?=\d)'),
+          (m) => '${m[1]} decimalpoint ',
+        );
     if (langCode == 'fr' || langCode == null) {
       // « n'importe » is not a negation (« n'importe quel chat »).
       // « c' » reads « ce », so « c'est pas bon » holds every word of « ce
@@ -713,6 +725,7 @@ abstract final class AnswerValidator {
             (m) =>
                 '${m[1]} ${const {'re': 'are', 've': 'have', 'll': 'will'}[m[2]]}',
           )
+          .replaceAll(RegExp(r"\blet'?s\b"), 'let us')
           .replaceAll(RegExp(r'\bim\b'), 'i am')
           .replaceAll(RegExp(r'\bive\b'), 'i have')
           .replaceAll(RegExp(r"'re\b"), ' are')
@@ -728,7 +741,7 @@ abstract final class AnswerValidator {
             RegExp(
               r'\b(it|he|she|that|this|what|who|where|when|why|how|there|'
               r'here|everyone|everybody|everything|someone|somebody|'
-              r"something|nobody|nothing|let)'s\b",
+              r"something|nobody|nothing)'s\b",
             ),
             (m) => '${m[1]} ʼs',
           );
@@ -739,8 +752,9 @@ abstract final class AnswerValidator {
     for (var w in t.split(RegExp(r"[^\p{L}\p{N}'-]+", unicode: true))) {
       w = w.replaceAll(RegExp(r"^['-]+|['-]+$"), '');
       if (langCode == 'fr' || langCode == null) {
-        // An isolated elision can itself be a study entry ("l'").
-        final bare = w.replaceFirst(RegExp(r"^(?:l|d|j|m|t|qu)'"), '');
+        // An isolated elision can itself be a study entry ("l'"). Only the
+        // article goes: « d'accord » and « je t'aime » keep theirs.
+        final bare = w.replaceFirst(RegExp(r"^l'"), '');
         if (bare.isNotEmpty) w = bare;
       }
       if (w.isEmpty) continue;
@@ -832,6 +846,13 @@ abstract final class AnswerValidator {
           joinsNumbers(j)) {
         return false;
       }
+      // « moins sept » is not « sept ».
+      if (_minusWords.contains(w) &&
+          !expected.contains(w) &&
+          j + 1 < m &&
+          _isNumberWord(heard[j + 1])) {
+        return false;
+      }
       if (!checkNegations || heardNeg[j] == 0) return true;
       if (!negative) return false;
       if (w == 'ne') return true;
@@ -860,8 +881,11 @@ abstract final class AnswerValidator {
                 _gluedNumber(e.single, h.single))) {
           return false;
         }
-        if (_leadingKoreanNegations(e.single) !=
-                _leadingKoreanNegations(h.single) ||
+        if ((_leadingKoreanNegations(e.single) !=
+                    _leadingKoreanNegations(h.single) &&
+                !(_koreanNegationWords.contains(e.single) &&
+                    _leadingKoreanNegations(h.single) == 1 &&
+                    h.single.startsWith(e.single))) ||
             _negativePrefix(h.single, e.single, langCode, threshold)) {
           return false;
         }
@@ -886,11 +910,18 @@ abstract final class AnswerValidator {
         if (i < n && elides && droppableNe && expected[i] == 'ne') {
           reach(i + 1, j, here + 1);
         }
-        for (var ge = 1; ge <= 4 && i + ge <= n; ge++) {
+        // A number may take more words (« deux cent vingt et un »).
+        final maxGe = i < n && _isNumberWord(expected[i]) ? 6 : 4;
+        for (var ge = 1; ge <= maxGe && i + ge <= n; ge++) {
           for (var gh = 1; gh <= 3 && j + gh <= m; gh++) {
             if (!pairAllowed(i, ge, j, gh)) continue;
-            final heardText = heard.sublist(j, j + gh).join();
             final expectedText = expected.sublist(i, i + ge).join();
+            var heardText = heard.sublist(j, j + gh).join();
+            // An elision the answer does not have is dropped (« d'eau » for
+            // « eau »); one it has must be heard (« d'accord »).
+            if (gh == 1 && !_elision.hasMatch(expectedText)) {
+              heardText = heardText.replaceFirst(_heardElision, '');
+            }
             final s = _wordScore(
               heardText,
               expectedText,
@@ -943,13 +974,31 @@ abstract final class AnswerValidator {
               // « to ») counts: letter pairs say little about two letters.
               // A Latin word of one or two letters is heard exactly or as a
               // homophone: « top » is not « to » at any tolerance.
-              close = _shortLatin.hasMatch(expectedText)
+              final elision = _elision.firstMatch(expectedText)?[1];
+              close = elision != null && !_bare(heardText).startsWith(elision)
+                  // « accord » is not « d'accord », « aime » not « t'aime ».
+                  ? false
+                  // « 학교에 안가요 » holds the card « 안 »: dictation glues
+                  // the negation to its verb.
+                  : _koreanNegationWords.contains(expectedText)
+                  ? heardText == expectedText ||
+                        _leadingKoreanNegations(heardText) > 0
+                  : _shortLatin.hasMatch(expectedText)
                   ? heardText == expectedText ||
                         (_contractions[heardText]?.contains(expectedText) ??
                             false) ||
                         (n > 1 &&
                             (_homophones[expectedText]?.contains(heardText) ??
                                 false))
+                  // « zweihundert » is not « dreihundert »: a compound
+                  // number without a value matches only itself.
+                  : (_compoundNumber(heardText, langCode) ||
+                            _compoundNumber(expectedText, langCode)) &&
+                        (_compoundNumber(heardText, langCode) ||
+                            _isNumberWord(heardText)) &&
+                        (_compoundNumber(expectedText, langCode) ||
+                            _isNumberWord(expectedText))
+                  ? _bare(heardText) == _bare(expectedText)
                   : s >= threshold;
             } else {
               // Words said together or apart (« aujourd hui », « 안녕히가세요 »)
@@ -1114,16 +1163,32 @@ abstract final class AnswerValidator {
   /// The value of number words said in a row (« dix sept » 17, « quatre
   /// vingt dix » 90, « twenty one » 21) or of a figure (« 17 »), or null.
   static int? _numberValue(List<String> words) {
-    final parts = [
+    final all = [
       for (final w in words) ...w.split('-'),
-    ].where((w) => w.isNotEmpty && !_numberJoins.contains(w)).toList();
+    ].where((w) => w.isNotEmpty).toList();
+    // A join stands between two number words: « one and » is not « one »,
+    // « one a half » is not « one and a half ».
+    for (var k = 0; k < all.length; k++) {
+      if (_numberJoins.contains(all[k]) &&
+          (k == 0 ||
+              k == all.length - 1 ||
+              _numberJoins.contains(all[k - 1]) ||
+              _numberJoins.contains(all[k + 1]))) {
+        return null;
+      }
+    }
+    final parts = all.where((w) => !_numberJoins.contains(w)).toList();
     if (parts.isEmpty) return null;
     if (parts.length == 1 && _figures.hasMatch(parts.single)) {
       return int.tryParse(parts.single);
     }
     var total = 0;
     var current = 0;
+    final french = _numberSeries['fr']!;
+    var previous = '';
     for (final w in parts) {
+      final frenchPair = french.contains(w) && french.contains(previous);
+      previous = w;
       final v = _numberValues[w] ?? _germanNumber(w);
       if (v == null) return null;
       if (v >= 1000) {
@@ -1131,7 +1196,7 @@ abstract final class AnswerValidator {
         current = 0;
       } else if (v == 100) {
         current = (current == 0 ? 1 : current) * 100;
-      } else if (v == 20 && current % 100 == 4) {
+      } else if (v == 20 && current % 100 == 4 && frenchPair) {
         current += 76; // quatre-vingt(s)
       } else {
         // Only a well-formed number adds up: a unit after a ten
@@ -1142,7 +1207,8 @@ abstract final class AnswerValidator {
         final ok =
             last == 0 ||
             (last % 10 == 0 && v < 10) ||
-            ((last == 60 || last == 80) && v < 20);
+            // French only: « four twenty » is not « eighty ».
+            ((last == 60 || last == 80) && v < 20 && frenchPair);
         if (!ok) return null;
         current += v;
       }
@@ -1235,12 +1301,29 @@ abstract final class AnswerValidator {
 
   static const _ambiguousNumbers = {
     '한', '두', '세', '네', '일', '이', '삼', '사', '오', '육', '칠', '팔', //
-    '구', '십', '백', '천', '만', '억', '영', '공', '열',
+    '구', '십', '백', '천', '만', '억', '영', '공',
   };
 
   static const _counterForms = {'한': '하나', '두': '둘', '세': '셋', '네': '넷'};
 
   /// Words that join two number words (« vingt et un », « treinta y uno »).
+  /// A number written as one word that has no value here (« dreihundert »,
+  /// « ventuno », « doscientos »): it holds a number word of four letters
+  /// or more.
+  /// Only in a language that glues its numbers (es, it, de).
+  static bool _compoundNumber(String w, String? langCode) =>
+      _gluedNumberLanguages.contains(langCode) &&
+      !_isNumberWord(w) &&
+      _numberSeries[langCode]!.any(
+        (root) =>
+            root.length >= 4 && w.length > root.length && w.contains(root),
+      );
+
+  static const _gluedNumberLanguages = {'es', 'it', 'de'};
+
+  /// Words that make a number negative.
+  static const _minusWords = {'minus', 'moins', 'menos', 'meno'};
+
   static const _numberJoins = {'et', 'and', 'y', 'e', 'und'};
 
   /// Whether a Korean number word heard glued to another one (« 열일곱 »,
@@ -1266,6 +1349,11 @@ abstract final class AnswerValidator {
     '랑', '께', '만', '요',
   ];
 
+  static final _elision = RegExp(r"^(d|m|t|qu|s|n|c|j)'");
+
+  static final _heardElision = RegExp(r"^(?:d|j|m|t|qu)'");
+  static const _koreanNegationWords = {'안', '못'};
+
   static final _shortLatin = RegExp(r'^[a-z]{1,2}$');
 
   /// Short words and the homophones speech may write for them.
@@ -1282,6 +1370,7 @@ abstract final class AnswerValidator {
     'on': {'ont'},
     'il': {'ils'},
     'ce': {'se'},
+    'se': {'ce'},
     'en': {'an'},
   };
 

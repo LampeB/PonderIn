@@ -77,26 +77,34 @@ dropped when another word carries the negation (`c'est pas bon`), never when
 it is the only one (`je peux venir` is not `je ne peux venir`; `sans` does
 not count, it denies a word, not the verb). So `plus`,
 `personne` and `ni` negate in a sentence even without `ne` (`j'en veux
-plus`, `je peux plus venir`, `j'ai vu personne`, `personne parle`), but
-not as a comparative or a noun (`plus grand`, `un peu plus de café`,
-`personne âgée`, `une seule personne`). Known ambiguities: `c'est plus
+plus`, `je peux plus venir`, `j'ai plus faim`, `j'habite plus à Paris`,
+`j'ai vu personne hier`, `personne parle`), but not as a comparative or a
+noun (`plus grand`, `il va plus vite`, `un peu plus de café`, `personne
+âgée`, `une seule personne`). Known ambiguities: `c'est plus
 possible` reads as a comparative, and `j'ai que deux euros` is refused for
-`je n'ai que deux euros` (`ne` is its only negation). Numbers match by value in figures or in
+`je n'ai que deux euros` (`ne` is its only negation). An elision of the answer must be heard
+(`accord` is not `d'accord`, `j'aime` is not `je t'aime`); an added one is
+fine (`d'eau` for `eau`). Numbers match by value in figures or in
 the same language and series (`7`, `sept`; `17`, `dix-sept`, `dix sept`),
 but `seven` is not `sept` and Sino-Korean `칠` is not native `일곱`. A Korean
 number that is also an everyday word (`네` yes, `일` work) matches only
-itself (`4` is not `네`). Two different numbers never match (`13` is not
+itself (`4` is not `네`). A sign or a decimal mark is heard (`-1`, `moins
+sept` and `15` are not `1`, `sept` and `1,5`), and a number glued in one
+word in Spanish, Italian or German (`dreihundert`) matches only itself. Two different numbers never match (`13` is not
 `trois`), only a well-formed number adds up (`un deux` is not `trois`, `sept
-dix` is not `dix-sept`), and a number word next to the expected
+dix` is not `dix-sept`, `four twenty` is not `eighty`: the
+`quatre-vingt` rule is French only), and a number word next to the expected
 number makes another (`열 일곱`, `treinta y uno`), unless it repeats it
 (`네 네`). English
 contractions read as their full words (`you're` = `you are`; `'s` and `'d`
 match either `is`/`has` and `would`/`had`; `'s` only after a pronoun or a
-question word, since `my sister's car` is a possessive). Known ambiguity:
+question word, since `my sister's car` is a possessive; `let's` is `let
+us`). Known ambiguity:
 `the shop is open` matches `the shop's open`, so `my sister is car` also
 passes for `my sister's car`. Extra words are
 fine, except a negation the answer does not have (`pas beau` for `beau`,
-`안 좋아요` for `좋아요`, `sans sucre` for `sucre`), so a negative meaning
+`안 좋아요` for `좋아요`, `sans sucre` for `sucre`); the card `안` is held by a
+glued `학교에 안가요`, so a negative meaning
 belongs in its own answer, never in an annotation.
 
 Any other acceptable answer is declared on the seed word:
