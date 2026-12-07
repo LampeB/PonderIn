@@ -444,11 +444,12 @@ abstract final class AnswerValidator {
   static const _negations = <String, Set<String>>{
     'fr': {
       'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', 'nul', //
-      'nulle', 'sans', 'ni', 'guere',
+      'nulle', 'sans', 'ni', 'guere', 'nan',
     },
     'en': {
       'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor', //
-      'nowhere', 'without', 'hardly', 'barely', 'scarcely', 'seldom', 'non',
+      'nowhere', 'without', 'hardly', 'barely', 'scarcely', 'seldom', 'non', //
+      'nope', 'nah',
     },
     'ko': {'안', '못'},
     'es': {
@@ -497,7 +498,7 @@ abstract final class AnswerValidator {
                 // « 커피 빼고요 »: "without coffee".
                 word.startsWith('빼고') ||
                 // « 그만 공부해요 »: "stop studying".
-                word.startsWith('그만') ||
+                (word.startsWith('그만') && !word.startsWith('그만큼')) ||
                 word.startsWith('아녜') ||
                 word.startsWith('아냐') ||
                 word.startsWith('아닙') ||
@@ -582,7 +583,7 @@ abstract final class AnswerValidator {
   };
 
   /// Korean "do not" after -지 (« 가지 마세요 », « 마십시오 », « 말아요 »).
-  static const _koreanDont = ['마', '말'];
+  static const _koreanDont = ['마세', '마십시', '마요', '마라', '말'];
 
   /// Words after which a « plus » without « ne » denies (« j'aime plus le
   /// café », « plus du tout »).
@@ -707,7 +708,7 @@ abstract final class AnswerValidator {
           // -지 마세요, "don't": 가지 마세요 is not 가세요, while 물을 마십시오
           // ("drink") stays.
           if (previous.endsWith('지') &&
-              _koreanDont.any(words[k].startsWith) &&
+              (words[k] == '마' || _koreanDont.any(words[k].startsWith)) &&
               _languages(langCode).contains('ko')) {
             return 1;
           }
@@ -987,12 +988,17 @@ abstract final class AnswerValidator {
         final named = p >= 0 && _sayWords.contains(heard[p]);
         // After it, only a word that makes it a person (« personne
         // sympa »): any verb makes it "nobody" (« personne travaille »).
+        // Hesitations after it are skipped too (« personne euh », not
+        // « personne euh vient »).
+        var q = k + 1;
+        while (q < m &&
+            (_fillers.contains(heard[q]) || _fillerSound.hasMatch(heard[q]))) {
+          q++;
+        }
         if ((p < 0 || named) &&
-            (k + 1 == m ||
-                heard[k + 1] == 'personne' ||
-                _fillers.contains(heard[k + 1]) ||
-                _fillerSound.hasMatch(heard[k + 1]) ||
-                _personAdjectives.contains(heard[k + 1]))) {
+            (q == m ||
+                heard[q] == 'personne' ||
+                _personAdjectives.contains(heard[q]))) {
           heardNeg[k] = 0;
         }
       }
@@ -1251,7 +1257,11 @@ abstract final class AnswerValidator {
                   (parts.length == ge &&
                       [
                         for (var k = 0; k < ge; k++)
-                          !_negativePrefix(
+                          // « twenty-seventh » is not « twenty-seven ».
+                          !(parts[k] != expected[i + k] &&
+                                  _isNumberWord(expected[i + k]) &&
+                                  _ordinal.hasMatch(parts[k])) &&
+                              !_negativePrefix(
                                 parts[k],
                                 expected[i + k],
                                 langCode,
@@ -1378,6 +1388,7 @@ abstract final class AnswerValidator {
   /// (« 사과예요 », « 물이요 », « 사과입니다 »).
   static const _politeEndings = [
     '이에요', '입니다', '예요', '에요', '이요', '이야', '요', '야', //
+    '이세요', '이십니다', '세요', '십니다',
   ];
 
   /// Whether [tail] is only particles, then maybe a polite ending
@@ -1711,7 +1722,15 @@ abstract final class AnswerValidator {
   }
 
   /// Words that make a number negative.
-  static const _minusWords = {'minus', 'moins', 'menos', 'meno'};
+  static const _minusWords = {
+    'minus',
+    'moins',
+    'menos',
+    'meno',
+    'negative',
+    'negatif',
+    'negativo',
+  };
 
   static const _numberJoins = {'et', 'and', 'y', 'e', 'und'};
 
@@ -1871,7 +1890,7 @@ abstract final class AnswerValidator {
 
   /// ㄹ verbs whose ㄹ-less forms are another verb's (살다 → 사세요, 삽니다
   /// are 사다's too; 갈다 → 가다; 팔다 → 파다).
-  static const _lDropHomonyms = {'살', '갈', '팔'};
+  static const _lDropHomonyms = {'살', '갈', '팔', '끌', '줄', '풀', '쓸', '날'};
 
   /// Verbs whose final ㄷ turns ㄹ before a vowel (듣다, 걷다, 묻다).
   static const _dIrregular = {'듣', '걷', '묻', '싣', '깨닫'};
@@ -1886,7 +1905,8 @@ abstract final class AnswerValidator {
   /// Counters a Korean number takes (« 일곱 개 », « 7시 »).
   static const _counters = [
     '마리', '개', '시', '명', '살', '번', '잔', '병', '권', '장', '분', '층', //
-    '사람', '달', '가지', '대', '주', '컵', '그릇', '송이', '켤레', '벌',
+    '사람', '달', '가지', '대', '주', '컵', '그릇', '송이', '켤레', '벌', //
+    '인분', '접시', '봉지', '조각', '상자',
   ];
 
   /// Whether [w] is a counter, alone or with its particles (« 개 »,
@@ -1908,21 +1928,23 @@ abstract final class AnswerValidator {
         return _particleTail(tail);
       });
 
-  /// Adverbs dictation glues to a verb (« 잘해요 », « 열심히해요 »).
-  /// An ordinal (« seventh », « quatrième », « 다섯째 »): not its number.
-  static final _ordinal = RegExp(r'(?:th|ths|iemes?|째)$');
+  /// An ordinal (« seventh », « quatrième », « 다섯째 », « 4e », « 2nd »):
+  /// not its number.
+  static final _ordinal = RegExp(
+    r'(?:th|ths|iemes?|째)$|^\d+(?:e|es|eme|emes|er|re|ere|th|st|nd|rd)$',
+  );
 
+  /// Adverbs dictation glues to a verb (« 잘해요 », « 열심히해요 »).
   static const _gluedAdverbs = ['잘', '열심히', '많이', '너무', '좀', '같이', '자주'];
 
   /// Unit words a counter-form number takes (« 한 시간 », « 세 개월 »).
-
   static const _unitCounters = ['시간', '개월', '주일', '년'];
 
   /// Korean particles that dictation may glue to the end of a word.
   static const _particles = [
     '에서', '으로', '이랑', '한테', '에게', '까지', '부터', '처럼', '보다', //
     '이', '가', '을', '를', '은', '는', '에', '의', '도', '로', '와', '과',
-    '랑', '께', '만', '요', '하고', '씩', '쯤',
+    '랑', '께', '만', '요', '하고', '씩', '쯤', '뿐',
   ];
 
   static final _elision = RegExp(r"^(d|m|t|qu|s|n|c|j)'");
