@@ -494,6 +494,8 @@ abstract final class AnswerValidator {
                 word.startsWith('아닌') ||
                 // « 커피 말고 물 »: "not coffee, water".
                 word.startsWith('말고') ||
+                // « 커피 빼고요 »: "without coffee".
+                word.startsWith('빼고') ||
                 word.startsWith('아녜') ||
                 word.startsWith('아냐') ||
                 word.startsWith('아닙') ||
@@ -536,7 +538,10 @@ abstract final class AnswerValidator {
 
   /// Verbs glued to a 안 that look like an [_anWords] word: « 안내려요 » is
   /// « 안 내려요 » (not getting off), not 안내 (guide).
-  static const _anNegatedVerbs = ['안내려', '안내리', '안내렸', '안고파', '안고프', '안고팠'];
+  static const _anNegatedVerbs = [
+    '안내려', '안내리', '안내렸', '안고파', '안고프', '안고팠', '안주세', //
+    '안주십', '안주셔',
+  ];
 
   /// Whether the 안 opening [word] belongs to it (안경, 안내, 안아 주세요).
   static bool _anOwnWord(String word) =>
@@ -581,14 +586,21 @@ abstract final class AnswerValidator {
     'ohne',
   };
 
-  /// Words after which « personne » is "nobody" (« personne me répond »).
-  static const _nobodyNext = {
-    'me', 'te', 'se', 'nous', 'vous', 'lui', 'leur', 'y', 'en', 'est', 'a', //
-    'va', 'vient', 'sait', 'veut', 'peut', 'fait', 'dit', 'parle', 'repond',
-    'comprend', 'aime', 'connait', 'etait', 'sera', 'viendra',
+  /// Words said before an answer that add nothing to it (« euh personne »).
+  /// Hesitations however dictation spells them (« hm », « euhm », « mmm »).
+  static final _fillerSound = RegExp(r'^(e+u+h*m*|h+e*u*m+|h*m+h*|b[ae]h+)$');
+
+  /// Words that name the answer said after them (« on dit personne »).
+  static const _sayWords = {'dit', 'dis', 'dirais', 'dirait'};
+
+  /// Words after the card « personne » that keep it a person.
+  static const _personAdjectives = {
+    ..._afterAPerson,
+    'sympa', 'sympathique', 'gentil', 'belle', 'bien', 'formidable', //
+    'genial', 'geniale', 'adorable', 'charmante', 'intelligente', 'drole',
+    'agreable', 'interessante', 'normale', 'speciale', 'ideale', 'parfaite',
   };
 
-  /// Words said before an answer that add nothing to it (« euh personne »).
   static const _fillers = {
     'euh', 'heu', 'hum', 'hmm', 'mmh', 'ben', 'bah', 'bon', 'alors', //
     'donc', 'oui', 'ouais', 'eh', 'ah', 'oh', 'ok', 'voila',
@@ -654,7 +666,8 @@ abstract final class AnswerValidator {
   static const _beforeAPerson = {
     ..._frenchDeterminers,
     'autre', 'seule', 'meme', 'bonne', 'grande', 'petite', 'jeune', //
-    'vieille', 'premiere', 'derniere', 'quelle', 'chere', 'unique',
+    'vieille', 'premiere', 'derniere', 'quelle', 'chere', 'unique', //
+    'belle', 'gentille', 'vraie', 'chouette', 'drole', 'sacree',
   };
 
   /// How many negations each word of [words] holds (a hyphenated word may
@@ -945,13 +958,19 @@ abstract final class AnswerValidator {
         // it (« personne me répond ») makes it "nobody".
         var p = k - 1;
         while (p >= 0 &&
-            (_fillers.contains(heard[p]) || heard[p] == 'personne')) {
+            (_fillers.contains(heard[p]) ||
+                _fillerSound.hasMatch(heard[p]) ||
+                heard[p] == 'personne')) {
           p--;
         }
-        // « ça se dit personne » names the word.
-        final named = p >= 1 && heard[p] == 'dit' && heard[p - 1] == 'se';
+        // « ça se dit personne », « on dit personne » name the word.
+        final named = p >= 0 && _sayWords.contains(heard[p]);
+        // After it, only a word that makes it a person (« personne
+        // sympa »): any verb makes it "nobody" (« personne travaille »).
         if ((p < 0 || named) &&
-            !(k + 1 < m && _nobodyNext.contains(heard[k + 1]))) {
+            (k + 1 == m ||
+                heard[k + 1] == 'personne' ||
+                _personAdjectives.contains(heard[k + 1]))) {
           heardNeg[k] = 0;
         }
       }
@@ -1011,6 +1030,11 @@ abstract final class AnswerValidator {
           _inLanguage(w, langCode) &&
           // « 네 네 » repeats the word; « one hundred and one » adds to it.
           !((j > 0 && heard[j - 1] == w) || (j + 1 < m && heard[j + 1] == w)) &&
+          // « 네, 한 번이요 »: a Korean number with its counter is a count
+          // of its own, not a part of « 네 ».
+          !(expected.any(_ambiguousNumbers.contains) &&
+              j + 1 < m &&
+              _isCounter(heard[j + 1], loose: true)) &&
           joinsNumbers(j)) {
         return false;
       }
@@ -1153,7 +1177,15 @@ abstract final class AnswerValidator {
                   // « 1.5 » does not hold « five ».
                   (j == 0 ||
                       !_decimalWords.contains(heard[j - 1]) ||
-                      expected.contains(heard[j - 1]))) {
+                      expected.contains(heard[j - 1])) &&
+                  // « trois sur quatre » does not hold « quatre ».
+                  !(j > 1 &&
+                      _fractionBars.contains(heard[j - 1]) &&
+                      _isNumberWord(heard[j - 2])) &&
+                  // « 두 시간 반 » is two and a half hours, not « 둘 ».
+                  !(j + gh + 1 < m &&
+                      _isCounter(heard[j + gh], loose: true) &&
+                      heard[j + gh + 1].startsWith('반'))) {
                 reach(i + ge, j + gh, here + ge);
               }
               continue;
@@ -1188,7 +1220,13 @@ abstract final class AnswerValidator {
               // A Latin word of one or two letters is heard exactly or as a
               // homophone: « top » is not « to » at any tolerance.
               final elision = _elision.firstMatch(expectedText)?[1];
-              close = elision != null && !_bare(heardText).startsWith(elision)
+              close =
+                  // « eighth » is not « eight », « quart » not « quatre ».
+                  heardText != expectedText &&
+                      _decimalWords.contains(heardText) &&
+                      _isNumberWord(expectedText)
+                  ? false
+                  : elision != null && !_bare(heardText).startsWith(elision)
                   // « accord » is not « d'accord », « aime » not « t'aime ».
                   ? false
                   // « 학교에 안가요 » holds the card « 안 »: dictation glues
@@ -1231,8 +1269,22 @@ abstract final class AnswerValidator {
                               )) ||
                           // « 배가 너무 고파요 », « 공부를 열심히 해요 »: a word
                           // between them (a negation is counted apart).
+                          // « 공부를 잘해요 »: an adverb glued to the verb.
+                          (gh == 2 &&
+                              _gluedAdverbs.any(
+                                (a) =>
+                                    heard[j + 1].length > a.length &&
+                                    heard[j + 1].startsWith(a) &&
+                                    _koreanVerbForm(
+                                      '${heard[j].replaceFirst(_caseParticle, '')}'
+                                      '${heard[j + 1].substring(a.length)}',
+                                      expectedText,
+                                    ),
+                              )) ||
                           (gh == 3 &&
                               HangulDecomposer.containsHangul(heard[j + 1]) &&
+                              // « 공부를 그만 해요 » stops studying.
+                              heard[j + 1] != '그만' &&
                               _koreanVerbForm(
                                 '${heard[j].replaceFirst(_caseParticle, '')}'
                                 '${heard[j + 2]}',
@@ -1668,7 +1720,7 @@ abstract final class AnswerValidator {
   }
 
   /// The honorific forms of a Korean verb stem (가 → 가세요, 읽 → 읽으세요,
-  /// 살 → 사세요, 듣 → 들으세요, 돕 → 도우세요).
+  /// 듣 → 들으세요, 돕 → 도우세요).
   static Set<String> _honorificForms(String stem) {
     final last = stem.codeUnitAt(stem.length - 1) - 0xAC00;
     if (last < 0 || last > 11171) return const {};
@@ -1682,7 +1734,8 @@ abstract final class AnswerValidator {
     if (jong == 0) {
       bases = [stem];
     } else if (jong == 8) {
-      bases = ['$head${syllable(0)}']; // ㄹ drops: 살 → 사세요
+      // 살 → 사세요 is also 사다 (« 책을 사세요 »): left out.
+      bases = [];
     } else if (_dIrregular.any(stem.endsWith)) {
       bases = ['$head${syllable(8)}으'];
     } else if (jong == 17) {
@@ -1796,13 +1849,16 @@ abstract final class AnswerValidator {
       });
 
   /// Unit words a counter-form number takes (« 한 시간 », « 세 개월 »).
+  /// Adverbs dictation glues to a verb (« 잘해요 », « 열심히해요 »).
+  static const _gluedAdverbs = ['잘', '열심히', '많이', '너무', '좀', '같이', '자주'];
+
   static const _unitCounters = ['시간', '개월', '주일', '년'];
 
   /// Korean particles that dictation may glue to the end of a word.
   static const _particles = [
     '에서', '으로', '이랑', '한테', '에게', '까지', '부터', '처럼', '보다', //
     '이', '가', '을', '를', '은', '는', '에', '의', '도', '로', '와', '과',
-    '랑', '께', '만', '요', '하고',
+    '랑', '께', '만', '요', '하고', '씩', '쯤',
   ];
 
   static final _elision = RegExp(r"^(d|m|t|qu|s|n|c|j)'");
