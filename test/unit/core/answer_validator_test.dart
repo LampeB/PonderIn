@@ -330,6 +330,9 @@ void main() {
         ('il n\'y a personne', 'personne', 'fr'),
         ('안 안가요', '안 가요', 'ko'),
         ('안안가요', '안가요', 'ko'),
+        ('학교에 안가요', '학교에 가요', 'ko'),
+        ('i do not want no tea', 'I do not want tea', 'en'),
+        ('not able', 'notable', 'en'),
       ]) {
         expect(said(spoken, [answer], lang), isFalse, reason: spoken);
       }
@@ -340,13 +343,82 @@ void main() {
         ('une personne', 'personne', 'fr'),
         ('plus grand', 'plus grand', 'fr'),
         ('non remboursable', 'non remboursable', 'fr'),
+        ('No, I have no idea', 'I have no idea', 'en'),
+        ('안경이 좋아요', '좋아요', 'ko'),
+        ('안내해 주셔서 감사합니다', '감사합니다', 'ko'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
     });
 
+    test('a short word cannot hide in a longer one', () {
+      for (final (spoken, answer, lang) in [
+        ('rien', 'de rien', 'fr'),
+        ('vous plaît', "s'il vous plaît", 'fr'),
+        ('pomme terre', 'pomme de terre', 'fr'),
+        ('terre de pomme', 'pomme de terre', 'fr'),
+        ('revoir', 'au revoir', 'fr'),
+        ('bientôt', 'à bientôt', 'fr'),
+        ('help', 'to help', 'en'),
+        ('drink', 'to drink', 'en'),
+        ('nice meet you', 'nice to meet you', 'en'),
+        ('morning', 'good morning', 'en'),
+        ('to hungry', 'to be hungry', 'en'),
+        ('night good', 'good night', 'en'),
+        ('understand', 'I understand', 'en'),
+        ('bonjour', 'ne', 'fr'),
+      ]) {
+        expect(said(spoken, [answer], lang), isFalse, reason: spoken);
+      }
+    });
+
+    test('a prefix that reverses the word is refused', () {
+      for (final (spoken, answer, lang) in [
+        ('impossible', 'possible', 'fr'),
+        ('possible', 'impossible', 'fr'),
+        ('inconnu', 'connu', 'fr'),
+        ('malheureux', 'heureux', 'fr'),
+        ('unhappy', 'happy', 'en'),
+        ('unknown', 'known', 'en'),
+        ('sans sucre', 'sucre', 'fr'),
+        ('without sugar', 'sugar', 'en'),
+      ]) {
+        expect(said(spoken, [answer], lang), isFalse, reason: spoken);
+      }
+    });
+
+    test('Korean: only a particle may follow the word, no hidden negation', () {
+      for (final (spoken, answer) in [
+        ('사과나무', '사과'),
+        ('책상', '책'),
+        ('잘못', '잘'),
+        ('잘못했어요', '잘했어요'),
+        ('가지 마세요', '가세요'),
+        ('가지마세요', '가세요'),
+      ]) {
+        expect(said(spoken, [answer], 'ko'), isFalse, reason: spoken);
+      }
+      for (final (spoken, answer) in [
+        ('사과를', '사과'),
+        ('학교에서', '학교'),
+        ('가지 마세요', '가지 마세요'),
+        ('잘못했어요', '잘못했어요'),
+      ]) {
+        expect(said(spoken, [answer], 'ko'), isTrue, reason: spoken);
+      }
+    });
+
     test('a negation-only miss is not "almost right"', () {
       expect(validate('pas beau', ['beau'], driving: true).score, 0);
+      expect(
+        validate(
+          'not a good idea',
+          ['a good idea', 'a nice idea'],
+          driving: true,
+          langCode: 'en',
+        ).score,
+        0,
+      );
       expect(
         validate("s'il plaît", ["s'il vous plaît"], driving: true).score,
         greaterThan(0.55),
@@ -658,6 +730,7 @@ void main() {
         ('je  suis', 'je suis', 'fr'),
         ('\u110c\u1166\u1100\u1161', '제가', 'ko'),
         ('잘 지내요', '잘 지내요?', 'ko'),
+        ('잘 지내요？', '잘 지내요?', 'ko'),
       ]) {
         expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
       }

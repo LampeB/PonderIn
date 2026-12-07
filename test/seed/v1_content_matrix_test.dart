@@ -181,9 +181,7 @@ void main() {
         for (final w
             in ((entries[id] as Map?)?['words'] as List? ?? const [])
                 .cast<Map<String, dynamic>>()) ...[
-          for (final form in AnswerValidator.typedForms(
-            w['word'] as String,
-          ))
+          for (final form in AnswerValidator.typedForms(w['word'] as String))
             AnswerValidator.typedKey(form),
           if (withAccept)
             for (final a in (w['accept'] as List? ?? const []))

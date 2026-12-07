@@ -65,11 +65,14 @@ when typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
 
 A spoken answer is graded word by word: every word of the answer (or of one
 side of a `/`, without its annotation) must be heard, in order, each close
-enough on its own (the voice tolerance, phonetics, Korean particles); words
-said together or apart (`aujourd hui`, `안녕히가세요`) still match, and a
-French `ne` may be dropped. Extra words are fine, except a negation the answer
-does not have (`pas beau` for `beau`, `안 좋아요` for `좋아요`), so a negative
-meaning belongs in its own answer, never in an annotation.
+enough on its own (the voice tolerance, phonetics, a known Korean particle
+at the end); words said together or apart (`aujourd hui`, `안녕히가세요`)
+match only when they spell the same thing (`rien` is not `de rien`, `drink`
+is not `to drink`), a reversing prefix is refused (`impossible`, `unhappy`),
+and a French `ne` may be dropped. Extra words are fine, except a negation the
+answer does not have (`pas beau` for `beau`, `안 좋아요` for `좋아요`, `sans
+sucre` for `sucre`), so a negative meaning belongs in its own answer, never in
+an annotation.
 
 Any other acceptable answer is declared on the seed word:
 
