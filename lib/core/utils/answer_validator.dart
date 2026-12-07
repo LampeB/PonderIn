@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:string_similarity/string_similarity.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
@@ -230,19 +232,23 @@ abstract final class AnswerValidator {
     final shortest = expected.length > 1 ? expected.length - 1 : 1;
     final longest = expected.length + 1;
     var best = 0.0;
+    final seen = <String>{};
     void score(String run) {
       for (final (a, b) in [(run, target), (run.replaceAll(' ', ''), glued)]) {
+        if (!seen.add('$a\u0000$b')) continue;
         final s = _scoreAgainst(a, b, spoken: spoken, french: french);
         if (s > best) best = s;
       }
     }
 
     if (heard.length < shortest) score(heard.join(' '));
-    for (var length = shortest; length <= longest; length++) {
+    for (var length = shortest; length <= longest && best < 0.98; length++) {
       for (var start = 0; start + length <= heard.length; start++) {
         final run = heard.sublist(start, start + length).join(' ');
         score(run);
-        if (HangulDecomposer.containsHangul(run)) {
+        // Only a run longer than the answer can hold a particle to cut.
+        if (run.replaceAll(' ', '').length > glued.length &&
+            HangulDecomposer.containsHangul(run)) {
           for (var cut = 1; cut <= 2 && cut < run.length; cut++) {
             score(run.substring(0, run.length - cut));
           }
@@ -359,7 +365,12 @@ abstract final class AnswerValidator {
   /// [typedText] that keeps parentheses and slashes, so only the answer
   /// as shown (« café (boisson) ») matches, not its words run together.
   static String _shownText(String text) => typedText(
-    text.replaceAll('(', '¤').replaceAll(')', '¦').replaceAll('/', '¬'),
+    text
+        // The markers themselves, typed, are nothing: « café ¤boisson¦ ».
+        .replaceAll(RegExp('[¤¦¬]'), '')
+        .replaceAll('(', '¤')
+        .replaceAll(')', '¦')
+        .replaceAll('/', '¬'),
   );
 
   /// [typedText] without its spaces, apostrophes and hyphens: two answers
@@ -477,8 +488,8 @@ abstract final class AnswerValidator {
     final directScore = _similarity(a, b);
 
     if (isKorean) {
-      final jamoA = HangulDecomposer.decompose(a);
-      final jamoB = HangulDecomposer.decompose(b);
+      final jamoA = _cached(a, 'j', HangulDecomposer.decompose);
+      final jamoB = _cached(b, 'j', HangulDecomposer.decompose);
       var best = directScore;
       final jamoScore = _similarity(jamoA, jamoB);
       if (jamoScore > best) best = jamoScore;
@@ -498,8 +509,8 @@ abstract final class AnswerValidator {
     // French: also score in sound-space — STT errors are phonetic
     // ("Mauvi" for "mauvais" shares no bigrams but the same sounds).
     // Capped at 0.97 so only orthographic identity reaches the EXACT tier.
-    final phoneticA = FrenchPhonetics.encode(a);
-    final phoneticB = FrenchPhonetics.encode(b);
+    final phoneticA = _cached(a, 'p', FrenchPhonetics.encode);
+    final phoneticB = _cached(b, 'p', FrenchPhonetics.encode);
     // Empty encodings carry no evidence. The generic similarity library
     // treats two empty strings as identical (e.g. est/des both lose endings).
     if (phoneticA.isEmpty || phoneticB.isEmpty) return directScore;
@@ -511,29 +522,50 @@ abstract final class AnswerValidator {
   /// strings) and edit distance (fair on short ones: « pakon » is one
   /// letter from « pabon »).
   static double _similarity(String a, String b) {
-    final pairs = a.similarityTo(b);
     final longest = a.length > b.length ? a.length : b.length;
+    final shortest = a.length < b.length ? a.length : b.length;
+    // Lengths this far apart cannot reach 0.5 on either measure, below every
+    // tolerance (Souple is 0.55): skip the work, on every partial result.
+    if (longest > 2 && shortest < longest / 3) return 0;
+    final pairs = a.similarityTo(b);
     if (longest == 0) return pairs;
     final edits = 1 - _editDistance(a, b) / longest;
     return pairs > edits ? pairs : edits;
   }
 
   static int _editDistance(String a, String b) {
-    var previous = List<int>.generate(b.length + 1, (k) => k);
+    // Two rows of code units: called for every run of every partial result.
+    var previous = Int32List(b.length + 1);
+    var current = Int32List(b.length + 1);
+    for (var j = 0; j <= b.length; j++) {
+      previous[j] = j;
+    }
     for (var i = 1; i <= a.length; i++) {
-      final current = List<int>.filled(b.length + 1, 0)..[0] = i;
+      current[0] = i;
+      final ca = a.codeUnitAt(i - 1);
       for (var j = 1; j <= b.length; j++) {
-        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-        final best = previous[j] + 1 < current[j - 1] + 1
-            ? previous[j] + 1
-            : current[j - 1] + 1;
-        current[j] = best < previous[j - 1] + cost
-            ? best
-            : previous[j - 1] + cost;
+        final substitute =
+            previous[j - 1] + (ca == b.codeUnitAt(j - 1) ? 0 : 1);
+        final delete = previous[j] + 1;
+        final insert = current[j - 1] + 1;
+        var best = substitute < delete ? substitute : delete;
+        if (insert < best) best = insert;
+        current[j] = best;
       }
+      final swap = previous;
       previous = current;
+      current = swap;
     }
     return previous[b.length];
+  }
+
+  /// Jamo and French sound codes of the words being graded: the same runs
+  /// come back on every partial result and every candidate.
+  static final _codes = <String, String>{};
+
+  static String _cached(String text, String kind, String Function(String) f) {
+    if (_codes.length > 4000) _codes.clear();
+    return _codes.putIfAbsent('$kind$text', () => f(text));
   }
 
   static String _normalize(String text, {required bool french}) {

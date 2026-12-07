@@ -136,6 +136,30 @@ void main() {
     });
   });
 
+  test('grading every candidate of a partial result stays fast', () {
+    // stt_race grades each candidate of each partial result on the UI
+    // thread. A generous budget: it catches a slower algorithm, not noise.
+    final candidates = [
+      for (var k = 0; k < 5; k++) '음 저는 오늘 아침에 커피를 마시고 싶어요 정말로 $k',
+    ];
+    AnswerValidator.firstCorrect(
+      candidates: candidates,
+      acceptedAnswers: const ['안녕히 가세요', '안녕히 계세요'],
+      langCode: 'ko',
+      isDrivingMode: true,
+    );
+    final watch = Stopwatch()..start();
+    for (var k = 0; k < 10; k++) {
+      AnswerValidator.firstCorrect(
+        candidates: candidates,
+        acceptedAnswers: const ['안녕히 가세요', '안녕히 계세요'],
+        langCode: 'ko',
+        isDrivingMode: true,
+      );
+    }
+    expect(watch.elapsedMilliseconds / 10, lessThan(100));
+  });
+
   group('spoken V1: reference answers per language', () {
     // The real voice path grades with isDrivingMode: true.
     bool said(String spoken, String answer, String lang) =>
@@ -544,6 +568,8 @@ void main() {
         ('cafe boisson', 'café (boisson)', 'fr'),
         ('watch', 'to see / watch', 'en'),
         ('riz repas', 'riz / repas', 'fr'),
+        ('café ¤boisson¦', 'café (boisson)', 'fr'),
+        ('riz ¬ repas', 'riz / repas', 'fr'),
         ('be hungry', 'to be hungry', 'en'),
         ('to watch', 'watch', 'en'),
         ('the cat', 'cat', 'en'),
