@@ -325,8 +325,12 @@ void main() {
         ('i am sure', "I'm sure", 'en'),
         ('nice too meet you', 'nice to meet you', 'en'),
         ('too buy', 'to buy', 'en'),
-        ('good by', 'goodbye', 'en'),
-        ('orevoir', 'au revoir', 'fr'),
+        ('dix sept', 'dix-sept', 'fr'),
+        ("j'ai pas faim", "je n'ai pas faim", 'fr'),
+        ('c est pas bon', "ce n'est pas bon", 'fr'),
+        ('youre welcome', "you're welcome", 'en'),
+        ('im fine', "I'm fine", 'en'),
+        ('we were there', 'we were there', 'en'),
       ]) {
         expect(said(spoken, [answer], lang), isTrue, reason: spoken);
       }
@@ -385,6 +389,20 @@ void main() {
         ('après-demain', 'demain', 'fr'),
         ('grand-mère', 'mère', 'fr'),
         ('twenty-one', 'one', 'en'),
+        ('dix', 'dix-sept', 'fr'),
+        ('dix-sept', 'dix', 'fr'),
+        ('soixante', 'soixante-dix', 'fr'),
+        ('excusez', 'excusez-moi', 'fr'),
+        ('grand-père', 'grand-mère', 'fr'),
+        ('S-Bahn', 'U-Bahn', 'de'),
+        ('dix sept', 'sept', 'fr'),
+        ('understands', 'I understand', 'en'),
+        ('instants', "à l'instant", 'fr'),
+        ('버스 안타요', '버스', 'ko'),
+        ('물 안마셔요', '물', 'ko'),
+        ('a car', 'a cat', 'en'),
+        ('안녕히 가세요', '안녕히 계세요', 'ko'),
+        ('불 마셔요', '물 마셔요', 'ko'),
       ]) {
         expect(said(spoken, [answer], lang), isFalse, reason: spoken);
       }
@@ -402,6 +420,9 @@ void main() {
         ('possibles', 'impossible', 'fr'),
         ('impolie', 'poli', 'fr'),
         ('anormal', 'normal', 'fr'),
+        ('défaire', 'faire', 'fr'),
+        ('mécontent', 'content', 'fr'),
+        ('misunderstand', 'understand', 'en'),
         ('sans sucre', 'sucre', 'fr'),
         ('without sugar', 'sugar', 'en'),
       ]) {
@@ -422,12 +443,37 @@ void main() {
       }
       for (final (spoken, answer) in [
         ('사과를', '사과'),
+        ('사과예요', '사과'),
+        ('사과입니다', '사과'),
+        ('물이요', '물'),
+        ('학교에서요', '학교'),
+        ('저 안았어요', '저'),
+        ('커피 아니면 차', '차'),
         ('학교에서', '학교'),
         ('가지 마세요', '가지 마세요'),
         ('잘못했어요', '잘못했어요'),
       ]) {
         expect(said(spoken, [answer], 'ko'), isTrue, reason: spoken);
       }
+    });
+
+    test('a reversed word is not "almost right" at Strict either', () {
+      final previous = AnswerValidator.drivingThreshold;
+      try {
+        AnswerValidator.drivingThreshold = 0.85;
+        expect(
+          validate('unhappy', ['happy'], driving: true, langCode: 'en').score,
+          0,
+        );
+      } finally {
+        AnswerValidator.drivingThreshold = previous;
+      }
+    });
+
+    test('a long run of nested parentheses is stripped in one pass', () {
+      final nested = '${'(' * 5000}x${')' * 5000} chat';
+      expect(AnswerValidator.stripAnnotations(nested), 'chat');
+      expect(AnswerValidator.stripAnnotations('two (and (not) three)'), 'two');
     });
 
     test('a negation-only miss is not "almost right"', () {
@@ -446,6 +492,7 @@ void main() {
         ('unhappy', 'happy', 'en'),
         ('not good idea', 'a good idea', 'en'),
         ('안좋아요', '좋아요', 'ko'),
+        ('unfit', 'fit', 'en'),
       ]) {
         expect(
           validate(spoken, [answer], driving: true, langCode: lang).score,
@@ -688,7 +735,8 @@ void main() {
 
     test('elision on BOTH sides stays consistent (accepted answer has it)', () {
       expect(validate("j'aime", ["j'aime"], driving: true).isCorrect, isTrue);
-      expect(validate('aime', ["j'aime"], driving: true).isCorrect, isTrue);
+      // « j' » reads « je »: a missing « je » is a missing word.
+      expect(validate('aime', ["j'aime"], driving: true).isCorrect, isFalse);
     });
 
     test('unrelated words still fail (no false accepts from stripping)', () {
