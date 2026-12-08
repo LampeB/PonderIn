@@ -190,7 +190,7 @@ try {
   git init -q 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
-  function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow) {
+  function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow, [bool]$latin1) {
     # A case with its own base row (it stands in for A-01) commits that base on
     # top, runs, then goes back to the honest base.
     $honestBase = git rev-parse HEAD
@@ -201,7 +201,12 @@ try {
     }
     try {
       (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
-      $output = & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+      $output = if ($latin1) {
+        # A console that does not decode UTF-8 (Git Bash on Windows).
+        & pwsh -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::Latin1; & '$gate' -Catalogue '$repoCatalogue' -TestRoot '$root' -MaxHighUntested $ceiling -BaseRef HEAD; exit `$LASTEXITCODE" 2>&1 | Out-String
+      } else {
+        & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+      }
       return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
     } finally {
       if ($baseRow) { git reset -q --hard $honestBase 2>&1 | Out-Null }
@@ -220,6 +225,8 @@ try {
     @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
     @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true },
     @{ Name = 'coverage drops: verified row now partial'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'coverage drops under a console that does not decode UTF-8'; Latin1 = $true; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'unchanged rows under a console that does not decode UTF-8'; Latin1 = $true; Rows = $accepted; Ceiling = 1; Pass = $true },
     @{ Name = 'coverage drops with rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
     @{ Name = 'coverage drops: verified row removed'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
     @{ Name = 'loss hidden by rétrogradé on a row untested at base'; Expect = 'covered at base, removed'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
@@ -244,7 +251,7 @@ try {
     @{ Name = 'uncovered base row moved to not-yet-delivered with reclassé'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true }
   )
   foreach ($case in $baseCases) {
-    $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base
+    $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base ([bool]$case.Latin1)
     if ($result.Passed -ne $case.Pass) {
       $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
     }

@@ -25,6 +25,10 @@ param(
 # behaviour coverage, also written to the CI job summary.
 
 $ErrorActionPreference = 'Stop'
+# git prints UTF-8: decode its output as such whatever the console's code page
+# (Git Bash on Windows), or the base statuses read as "?".
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 if (-not (Test-Path $Catalogue)) {
   throw "Behaviour catalogue not found: $Catalogue"
 }
