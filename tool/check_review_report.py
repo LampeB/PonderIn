@@ -74,8 +74,11 @@ def split_row(line: str) -> list[str]:
     return [cell.strip().strip('*').strip() for cell in inner.split('|')]
 
 
-def visible_lines(body: str) -> list[str]:
+def visible_lines(body: str, keep_indented: bool = False) -> list[str]:
     """Lines GitHub renders as text: no fenced or indented code, no HTML comment.
+
+    With keep_indented, lines indented by four spaces or a tab are kept: they
+    are code only after a blank line, and HTML in them may still render.
 
     Code blocks are found first, because "<!--" inside code is plain text.
     A blanked line keeps its place so that line numbers stay comparable.
@@ -100,7 +103,7 @@ def visible_lines(body: str) -> list[str]:
                 fence = opening.group(1)
                 lines.append('')
                 continue
-            if line.startswith('    ') or line.startswith('\t'):
+            if not keep_indented and (line.startswith('    ') or line.startswith('\t')):
                 lines.append('')
                 continue
         # An HTML comment that spans lines starts only at the start of a line
@@ -129,37 +132,55 @@ def strip_inline_comments(line: str) -> str:
 
 
 # Any raw HTML can hide or fold what follows it (<details>, <div>, <script>,
-# <pre>, an unknown tag...), so the review table must come before the first
-# HTML tag of the description (docs/pr-validation.md, "Tableau de revue").
-# HTML comments are already removed, and an autolink (<https://...>) is not
-# a tag. A tag name written in inline code is text.
-HTML_TAG = re.compile(r'</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>')
+# <pre>, a tag split over two lines, an unknown tag...), so the review table
+# must come before the first HTML tag of the description, and the check fails
+# closed: anything that may start a tag counts ("<" then a letter, "/", "?"
+# or "!"), even escaped or in an indented line. HTML comments are already
+# removed, an autolink (<https://...>, <a@b.c>) is not a tag, and a tag name
+# written in inline code is text (docs/pr-validation.md, "Tableau de revue").
+HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
+INLINE_CODE = re.compile(r'(`+)[^`]*?\1')
+# A "Relecteur" table header in any form GitHub may show: quoted, in a list,
+# indented, with or without a leading "|".
+ANY_REVIEW_HEADER = re.compile(
+    r'^[\s>]*(?:[-*+]\s+|\d+[.)]\s+)?\|?\s*[*_]*relecteur[*_]*\s*\|', re.IGNORECASE)
 HIDDEN_TABLE_HINT = ('a "Relecteur" table was found after an HTML tag, which can hide it: '
-                     'put the review table before any HTML tag, and write tag names '
-                     '(<details>, <n>...) in backticks in the text before it')
+                     'put the review table before any HTML tag (even escaped), and write '
+                     'tag names (<details>, <n>...) in backticks in the text before it')
+SEVERAL_TABLES_HINT = ('several "Relecteur" tables (quoted, in a list, indented or after '
+                       'HTML count too): keep exactly one, at the top level')
+
+
+def is_review_header(line: str) -> bool:
+    cells = split_row(line)
+    return bool(cells) and cells[0].casefold() == 'relecteur'
 
 
 def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str]]]:
     """Return every top-level Markdown table whose first header cell is "Relecteur".
 
     Top level means every line of the table starts with "|" in column 0 (not
-    indented under a list item, not quoted) and no HTML tag comes before it.
-    When `notes` is given, it receives the reason a "Relecteur" table was
-    not read, or why a table that was read looks longer on GitHub.
+    indented under a list item, not quoted) and nothing that may start an
+    HTML tag comes before it. When `notes` is given, it receives the reasons
+    to refuse the description: a "Relecteur" table that was not read, a second
+    one in any form, or a line glued to the table that GitHub shows as a row.
     """
     tables = []
     lines = visible_lines(body)
+    html_lines = visible_lines(body, keep_indented=True)
+    headers = sum(1 for line in html_lines if ANY_REVIEW_HEADER.match(line))
+    if headers > 1 and notes is not None:
+        notes.append(SEVERAL_TABLES_HINT)
     seen_html = False
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        is_review_header = line.startswith('|') and split_row(line)[:1] == ['Relecteur']
-        if seen_html and is_review_header and notes is not None:
+        if seen_html and line.startswith('|') and is_review_header(line) and notes is not None:
             notes.append(HIDDEN_TABLE_HINT)
         if not seen_html and lines[i].startswith('|') and i + 1 < len(lines):
             header = split_row(line)
             separator = lines[i + 1].strip() if lines[i + 1].startswith('|') else ''
-            if (header and header[0].lower() == 'relecteur'
+            if (is_review_header(line)
                     and re.fullmatch(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?', separator)
                     and len(split_row(separator)) == len(header)):
                 rows = [header]
@@ -168,14 +189,14 @@ def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str
                     rows.append(split_row(lines[i]))
                     i += 1
                 # GitHub keeps reading table rows until a blank line, even
-                # without a leading "|": such a row would be shown, not checked.
-                if i < len(lines) and '|' in lines[i] and notes is not None:
-                    notes.append(f'line "{lines[i].strip()[:60]}" right after the review '
-                                 'table shows as a row on GitHub: start it with "|" or '
-                                 'leave a blank line after the table')
+                # without any "|": such a row would be shown, not checked.
+                if i < len(html_lines) and html_lines[i].strip() and notes is not None:
+                    notes.append(f'line "{html_lines[i].strip()[:60]}" is glued to the review '
+                                 'table and shows as a row on GitHub: leave a blank line '
+                                 'after the table')
                 tables.append(rows)
                 continue
-        if HTML_TAG.search(re.sub(r'(`+)[^`]*?\1', '', line)):
+        if HTML_START.search(INLINE_CODE.sub('', html_lines[i])):
             seen_html = True
         i += 1
     return tables

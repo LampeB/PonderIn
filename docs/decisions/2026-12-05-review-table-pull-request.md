@@ -7,6 +7,10 @@ supersedes: [2026-12-05-review-table-gate.md] # en partie : déclencheur pull_re
 
 # Décision — le check du tableau de revue tourne sur `pull_request`
 
+> **Note du 8 décembre 2026** : `PR / Review report` est désormais un check
+> obligatoire de `main` ; ce qu'il vérifie est fixé par la
+> [décision des deux passes propres](2026-12-08-two-clean-passes.md).
+
 ## Contexte
 
 Le check `PR / Review report` de la

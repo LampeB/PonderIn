@@ -65,7 +65,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_two_tables_fail(self):
         body = table(claude_rows()) + '\n\n' + table(claude_rows())
-        self.assertIn('2 review tables', errors(body)[0])
+        self.assertIn('several "Relecteur" tables', errors(body)[0])
 
     def test_last_pass_on_older_commit_fails(self):
         body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', OLD[:7])])
@@ -316,11 +316,46 @@ class ReviewTableTest(unittest.TestCase):
     def test_hidden_dirty_table_after_a_visible_clean_one_fails(self):
         dirty = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0')))
         body = table(claude_rows()) + '\n\n<details>\n\n' + dirty + '\n\n</details>'
-        self.assertIn('after an HTML tag', errors(body)[0])
+        found = errors(body)
+        self.assertIn('several "Relecteur" tables', found[0])
+        self.assertTrue(any('after an HTML tag' in e for e in found))
 
     def test_row_without_leading_pipe_right_after_the_table_fails(self):
         body = table(claude_rows()) + '\nQualité code (Codex) | 1,0,0 | 1,0,0 | 1,0,0'
         self.assertIn('shows as a row on GitHub', errors(body)[0])
+
+    def test_any_line_glued_to_the_table_fails(self):
+        body = table(claude_rows()) + '\nProduit/contrat (Codex) 1,0,0'
+        self.assertIn('shows as a row on GitHub', errors(body)[0])
+
+    def test_tag_split_over_lines_or_unusual_hides_the_table(self):
+        for prefix in ('<details\n>\n\n', '<details\nclass="r">\n\n', '<div\n',
+                       'Résumé <details\n  >\n\n', '<details title="a<b">\n\n',
+                       'Notes de revue\n    <details>\n\n', 'Notes\n\t<details>\n\n',
+                       '<?php\n\n', '<![CDATA[\n\n', '<!DOCTYPE x>\n\n',
+                       'Texte \\<details>\n\n'):
+            with self.subTest(prefix=prefix):
+                self.assertIn('after an HTML tag', errors(prefix + table(claude_rows()))[0])
+
+    def test_email_autolink_is_not_a_tag(self):
+        body = 'Écrire à <a@example.org>.\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+
+    def test_second_review_table_in_any_form_fails(self):
+        dirty = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0'))).split('\n')
+        forms = {
+            'quoted': '\n'.join('> ' + line for line in dirty),
+            'list': '- Revue :\n\n' + '\n'.join('  ' + line for line in dirty),
+            'no leading pipe': '\n'.join(line.lstrip('|') for line in dirty),
+        }
+        for name, second in forms.items():
+            with self.subTest(form=name):
+                found = errors(table(claude_rows()) + '\n\n' + second)
+                self.assertIn('several "Relecteur" tables', found[0])
+
+    def test_lowercase_header_after_html_gets_the_html_hint(self):
+        body = '<details>\n\n' + table(claude_rows()).replace('| Relecteur', '| relecteur', 1)
+        self.assertIn('after an HTML tag', errors(body)[0])
 
     def test_text_after_a_blank_line_is_not_a_row(self):
         body = table(claude_rows()) + '\n\nNote : a | b.'

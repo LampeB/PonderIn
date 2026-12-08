@@ -233,23 +233,24 @@ puissent tourner : comme sur Claude, la lecture seule tient à la consigne, et
 le script refuse la passe si le dossier relu n'est plus propre ou n'est plus
 sur le commit annoncé. Le code de la PR tourne dans ce bac à sable
 (`flutter test`) et peut écrire dans le SDK Flutter et le cache pub qu'il
-utilise : ce sont donc des copies réservées à la revue
-(`E:\tmp\review\flutter-sdk` et `E:\tmp\review\pub-cache`), jamais le SDK
-et le cache de Thomas, et le script refuse la passe si la copie du SDK n'est
-plus un dépôt git propre sur le même commit. Ce contrôle ne voit pas les
-fichiers ignorés par git (`bin/cache`) ni le cache pub : en cas de doute,
-recréer les deux copies. Le
-modèle est celui de la configuration Codex du PC. Le fichier `AGENTS.md` du
-dossier relu est lu par Codex comme partout : la consigne et le profil de
-`origin/main` priment. Une fois : `git clone` du SDK Flutter de Thomas dans
-`E:\tmp\review\flutter-sdk` (même canal), puis `flutter --version` avec ce SDK
-pour qu'il télécharge ses outils. Pour chaque passe :
+utilise : ce sont donc des copies réservées à la revue, jamais le SDK et le
+cache de Thomas, et **le script les jette et les recrée à chaque passe**
+(`E:\tmp\review\flutter-sdk`, copiée depuis `E:\tmp\review\flutter-sdk-ref`
+que les relecteurs ne voient jamais, et un `E:\tmp\review\pub-cache` vide),
+puis lance lui-même `flutter pub get` dans le dossier relu avant les
+relecteurs : rien de ce qu'une passe a écrit n'est exécuté hors du bac à
+sable. Les commandes git du script sur le dossier relu tournent sans hooks
+ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
+clone principal. Le modèle est celui de la configuration Codex du PC. Le
+fichier `AGENTS.md` du dossier relu est lu par Codex comme partout : la
+consigne et le profil de `origin/main` priment. Une fois : `git clone` du SDK
+Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
+`flutter --version` avec ce SDK pour qu'il télécharge ses outils. Pour chaque
+passe :
 
 1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
-2. `git worktree add --detach E:/tmp/review/wt-<nom> <SHA>`, puis
-   `PUB_CACHE=E:/tmp/review/pub-cache E:/tmp/review/flutter-sdk/bin/flutter pub get`
-   dans ce dossier, toujours : les relecteurs en ont besoin pour
-   `flutter analyze` et `flutter test`, même sans Dart modifié ;
+2. `git worktree add --detach E:/tmp/review/wt-<nom> <SHA>` (le script y
+   lance `flutter pub get` lui-même) ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
    contrôles), en partant de la consigne d'une passe précédente ;
@@ -258,9 +259,10 @@ pour qu'il télécharge ses outils. Pour chaque passe :
    Les quatre profils tournent ensemble, toujours (une dizaine de minutes chacun) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
    refuse de démarrer si un rapport de la passe existe déjà, et sort en erreur
-   si un profil manque, si le dossier relu n'est pas sur `<SHA>`, si Codex
-   échoue, si un rapport n'a pas de ligne `Verdict final : PROPRE` ou
-   `BLOQUÉ`, ou si le dossier relu ou la copie du SDK a changé : **une passe
+   si un profil manque, si le dossier relu n'est pas propre ou pas sur
+   `<SHA>`, si `flutter pub get` échoue, si Codex échoue, si un rapport n'a
+   pas exactement une ligne `Verdict final : PROPRE` ou `Verdict final : BLOQUÉ`,
+   ou si le dossier relu a changé : **une passe
    dont le script ne sort pas à 0 ne compte pas**, elle est relancée en
    entier (étape 6), jamais profil par profil ;
 5. la session Remote Control renvoie le code de sortie du script, le SHA
@@ -349,15 +351,18 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
   (lignes Claude) de la [numérotation](#boucle-de-revue).
 - Placer le tableau au premier niveau de la description, **avant toute
-  balise HTML**, chaque ligne commençant par `|` en première colonne. Un
-  tableau dans un bloc de code ou un commentaire HTML ne compte pas ; un
-  tableau en retrait (sous une puce) ou en citation n'est pas lu. Toute
-  balise HTML avant le tableau (`<details>`, `<div>`, `<script>`, `<pre>`, une
-  balise inconnue comme un `P<n>` écrit sans backticks…) peut le cacher : le
-  check refuse alors la PR, même si un autre tableau est visible ; écrire les
-  noms de balises entre backticks. Une ligne collée au tableau sans `|` au
-  début, que GitHub afficherait comme une ligne du tableau, est refusée :
-  laisser une ligne vide après le tableau. Le check ne vérifie pas qu'un nouveau cycle a
+  balise HTML**, chaque ligne commençant par `|` en première colonne, suivi
+  d'une ligne vide. Un tableau dans un bloc de code ou un commentaire HTML ne
+  compte pas ; un tableau en retrait (sous une puce) ou en citation n'est pas
+  lu. Le check échoue par défaut : tout ce qui peut ouvrir une balise avant
+  le tableau (`<` suivi d'une lettre, de `/`, de `?` ou de `!`, même échappé,
+  coupé sur deux lignes ou dans une ligne en retrait : `<details`, `<pre>`,
+  un `P<n>` écrit sans backticks…) le fait refuser ; seuls les commentaires
+  HTML et les liens automatiques (`<https://…>`) sont permis. Écrire les noms
+  de balises entre backticks. Un second en-tête « Relecteur », sous quelque
+  forme que ce soit (en citation, sous une puce, sans `|` au début, après du
+  HTML), et toute ligne collée au tableau, que GitHub afficherait comme une
+  ligne de plus, sont refusés. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
   le … »).
 

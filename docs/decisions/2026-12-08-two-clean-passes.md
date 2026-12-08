@@ -46,9 +46,9 @@ IA. Il refuse :
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
   ancienne du même cycle : un constat sur le commit final se corrige par un
   nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres ;
-- un tableau qui n'est pas au premier niveau avant toute balise HTML (dans un
-  bloc HTML, en retrait sous une puce ou en citation), ou suivi d'une ligne
-  que GitHub afficherait comme une ligne du tableau.
+- un tableau qui n'est pas au premier niveau, avant tout ce qui peut ouvrir
+  une balise HTML (le check échoue par défaut), suivi d'une ligne vide ; un
+  second en-tête « Relecteur » sous quelque forme que ce soit.
 
 `-` reste permis sur les passes plus anciennes, pour l'historique.
 
@@ -70,11 +70,10 @@ passe sauf les deux dernières, et les huit verdicts des passes intermédiaires
 restent de la responsabilité de la session.
 
 Le lanceur Codex (`tool/codex-review.sh`) sort en erreur si une passe Codex
-est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu ou
-la copie du SDK : une telle passe ne compte pas. Le code de la PR tourne
-avec une copie du SDK Flutter et un cache pub réservés à la revue, jamais
-ceux de Thomas ; le contrôle ne voit pas les fichiers ignorés par git de
-cette copie : en cas de doute, la recréer.
+est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu :
+une telle passe ne compte pas. Le code de la PR tourne avec une copie du SDK
+Flutter et un cache pub réservés à la revue, jetés et recréés à chaque passe
+depuis une copie de référence que les relecteurs ne voient pas.
 
 ## Conséquences
 
