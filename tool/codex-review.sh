@@ -41,7 +41,7 @@
 # Setting (environment, with the default for Thomas's PC):
 #   REVIEW_ROOT   folder of the worktrees, outputs and SDK copies  (E:\tmp\review)
 set -u
-export MSYS_NO_PATHCONV=1   # keeps "origin/main:.codex/..." intact in Git Bash
+unset MSYS_NO_PATHCONV   # git.exe needs Git Bash to convert /e/... paths
 [ "$#" -eq 2 ] || { echo "usage: codex-review.sh <wt-name> <sha>" >&2; exit 1; }
 N="$1"; SHA="$(printf '%s' "$2" | tr 'A-F' 'a-f')"
 [[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "<sha> must be a commit id (7 to 40 hex characters)" >&2; exit 1; }
@@ -58,6 +58,10 @@ PUB_CACHE_DIR="${REVIEW_ROOT}${BS}pub-cache"
 APPDATA_DIR="${REVIEW_ROOT}${BS}flutter-appdata"
 LOCALAPPDATA_DIR="${REVIEW_ROOT}${BS}flutter-localappdata"
 SDK_REF_DIR="$REVIEW_DIR/flutter-sdk-ref"
+# git.exe is a Windows program: give it Windows paths. Git Bash converts
+# /e/... arguments itself, except under MSYS_NO_PATHCONV, which is set only
+# on the `git show origin/main:...` below (else it mangles the "main:" part).
+WT_GIT="$(cygpath -w "$WT_DIR")"
 cd "$REVIEW_DIR/$N-out" || exit 1
 [ -s consigne.txt ] || { echo "consigne.txt missing or empty in $OUT" >&2; exit 1; }
 [ -x "$SDK_REF_DIR/bin/flutter" ] || { echo "no reference SDK in $SDK_REF_DIR (see the header)" >&2; exit 1; }
@@ -65,7 +69,7 @@ git -C "$REPO" fetch -q origin main || exit 1
 
 # Git on a folder the reviewers could write to: no hooks, no fsmonitor, and
 # the worktree's .git must still point to the main clone.
-safe_git() { git -c core.fsmonitor=false -c core.hooksPath=/dev/null -C "$WT_DIR" "$@"; }
+safe_git() { git -c core.fsmonitor=false -c core.hooksPath=NUL -C "$WT_GIT" "$@"; }
 GITDIR_LINE="gitdir: $(git -C "$REPO" rev-parse --absolute-git-dir)/worktrees/$N"
 worktree_state() {
   [ -f "$WT_DIR/.git" ] && [ "$(tr -d '\r' < "$WT_DIR/.git" | tr '\\' '/')" = "$(printf '%s' "$GITDIR_LINE" | tr '\\' '/')" ] \
@@ -84,7 +88,7 @@ for p in $PROFILES; do
   [ ! -e "$p.md" ] || { echo "$p.md already exists: move the previous pass out of $OUT first" >&2; exit 1; }
   mkdir -p "$p"
   # The profile of the base, never the one of the PR.
-  git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
+  MSYS_NO_PATHCONV=1 git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
     || { echo "$p: no profile on origin/main" >&2; exit 1; }
 done
 
