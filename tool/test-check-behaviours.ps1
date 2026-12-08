@@ -68,7 +68,7 @@ $accepted = @(
   "| A-04 | x | M | $verified | ``unit/probe#a torn-off body test title`` |",
   "| A-05 | x | E | $untested | |"
 )
-# Honest proofs on several pyramid levels: the one above the lowest says what only it verifies.
+# Honest proofs on several pyramid levels: the one above the lowest says what it adds, or that it redoes the same check.
 $acceptedLevels = @(
   "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
   "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
@@ -124,8 +124,9 @@ $refused = [ordered]@{
   'reason made of spaces and entities' = "| R-43 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : &#160; &NBSP;) |"
   'reason made of a numeric space entity' = "| R-45 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &#8194;&#8203;) |"
   'reason made of punctuation' = "| R-46 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : - …) |"
-  'reason made of a zero-width space' = "| R-47 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : ​) |"
+  'reason made of a zero-width space' = "| R-47 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : $([char]0x200B)) |"
   'reason made of named space entities' = "| R-48 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &Tab;&NewLine;&NonBreakingSpace;&#x200B;) |"
+  'reason made of a Hangul filler' = "| R-49 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : $([char]0x3164)$([char]0x115F)) |"
   'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : x <BR> y) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
 }
@@ -153,6 +154,7 @@ $expectedMessage = @{
   'reason made of a space entity' = 'malformed note'
   'reason made of spaces and entities' = 'malformed note'
   'upper-case separator inside a reason' = 'malformed note'
+  'reason made of a Hangul filler' = 'malformed note'
   'reason made of named space entities' = 'malformed note'
   'reason made of a numeric space entity' = 'malformed note'
   'reason made of punctuation' = 'malformed note'

@@ -50,7 +50,7 @@ qu'elle ajoute (plan [revalidations](../plans/2026-12-07-revalidations.md)) :
 Une preuve au-dessus de l'étage le plus bas sans l'une de ces notes est
 refusée en CI, comme une note sur l'étage le plus bas, une note mal écrite
 ou qui ne suit pas directement sa preuve, ou une ligne dont toutes les
-preuves ont une note. Une raison contient au moins une lettre ou un chiffre (pas seulement des espaces, des entités comme `&nbsp;` ou de la ponctuation) et ne contient ni parenthèse ni `<br>`. Un doublon, qui ne vérifie
+preuves ont une note. Une raison contient au moins une lettre ou un chiffre hors entités HTML (pas seulement des espaces, des entités comme `&nbsp;`, de la ponctuation ou des caractères invisibles) et ne contient ni parenthèse ni `<br>`. Un doublon, qui ne vérifie
 rien de plus, et un test hors sujet ne sont pas cités. Sur une ligne 🐞, le
 test qui fige le défaut compte : un test qui passe, plus bas ou hors sujet,
 n'est pas cité.
@@ -228,7 +228,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | IO-02 | Import réussi → afficher → « « Nom » importée — N mots ajoutés » | M | ✅ | `flows/import_list_flow#an exported list file is imported` |
 | IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | ✅ | `integration/vocabulary_repository#opens as a list with its words and their pairs` (partie : l'import réel écrit la liste, ses mots et ses paires en base)<br>`widget/screens/list_detail_screen#renders the list name and its word tiles` |
 | IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | ✅ | `flows/export_import_flow#a list exported from its page reaches the share sheet` (partie : le vrai fichier arrive à la feuille de partage)<br>`widget/screens/lists_screen#anchors to the list menu` |
-| IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words` (revalidation : la même paire relue, cette fois après l'aller-retour par les écrans)<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
+| IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words` (partie : la paire gardée par le vrai fichier exporté puis réimporté par les écrans)<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
 | IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words` (partie : les mêmes mots, concept par concept ; plus bas, seuls les nombres de concepts et de variantes sont comparés)<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
 | IO-07 | Exporter puis réimporter → mêmes tags, notes, exemples | M | ✅ | `integration/vocabulary_repository#round-trip preserves a variant’s context tags and example` |
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
@@ -492,7 +492,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | UI-07 | Textes en clair et en sombre → mesurer → contraste suffisant (V1-11) | M | 🐞 (deux textes, dans Listes et Profil, sont juste sous le contraste demandé, en thème clair ; le sombre n’est pas mesuré ; V1-11) | `flows/accessibility_flow#the main tabs still miss screen-reader names` |
 | UI-08 | Bibliothèque → clavier seul → tout est atteignable (V1-11) | M | 🟡 (lignes de mots seulement) | `widget/screens/list_detail_screen#word row edit and delete are usable by keyboard` |
 | UI-09 | Écrans V1 → petit écran et texte ×2 → aucun débordement | M | 🟡 (parcours du jour seulement) | `widget/screens/daily_path_screen#small screen and large text keep the path usable` |
-| UI-10 | Hors session → bouton retour Android → retour logique, pas de sortie surprise | M | 🐞 (le Retour système sur la racine d'un onglet ferme l'app ; le bouton Retour de la bibliothèque revient bien au chemin du jour ; V1-25) | `flows/navigation_flow#system Back on a tab root closes the app` |
+| UI-10 | Hors session → bouton retour Android → retour logique, pas de sortie surprise | M | 🐞 (le Retour système sur la racine d'un onglet ferme l'app ; le bouton Retour de la bibliothèque revient bien au chemin du jour, d'après le test widget « library Back returns to the daily path », qui passe ; V1-25) | `flows/navigation_flow#system Back on a tab root closes the app` |
 | UI-11 | Adresse inconnue → ouvrir → page traduite (V1-06) | F | 🐞 (V1-06) | `flows/navigation_flow#an unknown address shows the not-found page` |
 | UI-12 | Écrans clés → capture → identique à la référence | M | ⏳ (tests de rendu du lot F) |  |
 

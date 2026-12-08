@@ -134,9 +134,10 @@ $minimumFragment = 12
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
 $levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
 # A reason needs a letter or a digit once HTML entities are dropped: spaces,
-# entities such as &nbsp; or punctuation alone are no reason.
+# entities such as &nbsp;, punctuation or the invisible Hangul fillers alone
+# are no reason.
 $htmlEntity = [regex]'&[^;\s]+;'
-$realReason = [regex]'[\p{L}\p{N}]'
+$realReason = [regex]'\p{N}|(?![\u115F\u1160\u3164\uFFA0])\p{L}'
 $levelMarker = [regex]'(?i)\(\s*(revalidation|partie)\w*'
 # Any parenthesis right after a proof must be a well-formed note.
 $levelWord = [regex]'^\s*\('
@@ -243,7 +244,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     foreach ($proof in $proofLevels) {
       if ($null -eq $proof.Level) { continue }
       if (-not $proof.Noted -and $proof.Level -gt $lowest) {
-        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(partie : <ce qu'il prouve de plus>)`" or `"(revalidation : <ce que seul ce niveau vérifie>)`" after it, or remove it")
+        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(partie : <ce qu'il prouve de plus>)`" or `"(revalidation : <la même vérification, refaite dans le contexte de cet étage>)`" after it, or remove it")
       }
       if ($proof.Noted -and $proof.Level -le $lowest) {
         $errors.Add("${id}: ``$($proof.Proof)`` carries a note at or below the lowest proof without a note; the lowest proof counts and takes no note, only a proof higher up takes one")
