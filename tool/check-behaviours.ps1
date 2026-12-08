@@ -25,6 +25,10 @@ param(
 # behaviour coverage, also written to the CI job summary.
 
 $ErrorActionPreference = 'Stop'
+# git prints UTF-8: decode its output as such whatever the console's code page
+# (Git Bash on Windows), or the base statuses read as "?".
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 if (-not (Test-Path $Catalogue)) {
   throw "Behaviour catalogue not found: $Catalogue"
 }
@@ -123,6 +127,24 @@ function Get-TestTitles([string]$source) {
   }
 }
 $minimumFragment = 12
+# Pyramid level of a proof by its top folder under test/ (docs/tests/README.md).
+# The lowest proof of a behaviour takes no note; a proof higher up says right
+# after it what it adds (Thomas's rules, docs/plans/2026-12-07-revalidations.md):
+# "(partie : <raison>)" for another part of the outcome (it counts), or
+# "(revalidation : <raison>)" for the same check redone higher (it does not).
+# A test at the root of test/ counts as unit. Numbers follow LEVELS and
+# FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
+# folder outside the pyramid (test/helpers/), which the report counts as unit.
+$levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
+$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
+# A reason needs a letter or a digit once HTML entities are dropped: spaces,
+# entities such as &nbsp;, punctuation or the invisible Hangul fillers alone
+# are no reason.
+$htmlEntity = [regex]'&[^;\s]+;'
+$realReason = [regex]'\p{N}|(?![\u115F\u1160\u3164\uFFA0])\p{L}'
+$levelMarker = [regex]'(?i)\(\s*(revalidation|partie)\w*'
+# Any parenthesis right after a proof must be a well-formed note.
+$levelWord = [regex]'^\s*\('
 
 $errors = [System.Collections.Generic.List[string]]::new()
 $seen = @{}
@@ -187,6 +209,51 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   }
   if ($status -in $forbidsProof -and $references.Count -gt 0) {
     $errors.Add("${id}: status $status cannot cite a proof")
+  }
+  # Each proof's level and the note that follows it, if any (up to the next proof).
+  $proofLevels = @(for ($r = 0; $r -lt $references.Count; $r++) {
+      $start = $references[$r].Index + $references[$r].Length
+      $end = if ($r + 1 -lt $references.Count) { $references[$r + 1].Index } else { $proofCell.Length }
+      $after = $proofCell.Substring($start, $end - $start)
+      $parts = @($references[$r].Groups[1].Value -split '/')
+      $top = if ($parts.Count -gt 1) { $parts[0] } else { '' }
+      $note = $levelNote.Match($after)
+      if ($note.Success -and -not $realReason.IsMatch($htmlEntity.Replace($note.Groups[2].Value, ''))) { $note = [System.Text.RegularExpressions.Match]::Empty }
+      if ($levelWord.IsMatch($after) -and -not $note.Success) {
+        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a real reason, no parenthesis and no ``<br>`` inside")
+      }
+      # Past the note right after the proof, no other note may sit in this segment.
+      $rest = if ($note.Success) { $after.Substring($note.Length) }
+      elseif ($levelWord.IsMatch($after)) { $after.Substring($levelWord.Match($after).Length) }
+      else { $after }
+      if ($levelMarker.IsMatch($rest)) {
+        $errors.Add("${id}: a note does not follow its proof; write it right after the reference it qualifies")
+      }
+      [pscustomobject]@{
+        Proof = $references[$r].Value.Trim('`'); Level = $levelOf[$top]; Folder = $top
+        Noted = $note.Success
+      }
+    })
+  foreach ($proof in $proofLevels | Where-Object { $null -eq $_.Level }) {
+    $errors.Add("${id}: no pyramid level for the folder '$($proof.Folder)' of ``$($proof.Proof)``")
+  }
+  if ($references.Count -and $levelMarker.IsMatch($proofCell.Substring(0, $references[0].Index))) {
+    $errors.Add("${id}: a note does not follow its proof; write it right after the reference it qualifies")
+  }
+  $plain = @($proofLevels | Where-Object { -not $_.Noted -and $null -ne $_.Level })
+  if (-not $plain.Count -and @($proofLevels | Where-Object Noted).Count) {
+    $errors.Add("${id}: every proof carries a note; the lowest one counts and takes no note")
+  } elseif ($plain.Count) {
+    $lowest = ($plain | Measure-Object -Property Level -Minimum).Minimum
+    foreach ($proof in $proofLevels) {
+      if ($null -eq $proof.Level) { continue }
+      if (-not $proof.Noted -and $proof.Level -gt $lowest) {
+        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(partie : <ce qu'il prouve de plus>)`" or `"(revalidation : <la même vérification, refaite dans le contexte de cet étage>)`" after it, or remove it")
+      }
+      if ($proof.Noted -and $proof.Level -le $lowest) {
+        $errors.Add("${id}: ``$($proof.Proof)`` carries a note at or below the lowest proof without a note; the lowest proof counts and takes no note, only a proof higher up takes one")
+      }
+    }
   }
   foreach ($reference in $references) {
     $file = $reference.Groups[1].Value

@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 6 décembre 2026**
+**Mis à jour : 8 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -239,8 +239,15 @@ livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
 est en anglais (lot « Anglais »), pour des candidatures internationales. Le tableau
 « Coverage by feature and level » montre une barre empilée par fonctionnalité
 (lot « Barre empilée ») : chaque comportement compte une fois, au niveau le
-plus bas qui le teste ; les tests plus haut sont des revalidations, hors
-mesures (règle de Thomas).
+plus bas qui le teste ; un test plus haut qui refait la même vérification
+est une revalidation, hors mesures (règle de Thomas). Depuis le lot R1 du
+[plan des revalidations](docs/plans/2026-12-07-revalidations.md), le
+catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
+« (partie : <raison>) » si elle prouve une autre partie du « alors » (elle
+compte ; le tableau de bord la comptera au lot R2), ou « (revalidation : <raison>) » si elle refait la même vérification,
+et `tool/check-behaviours.ps1` refuse une preuve plus haute sans note
+(101 parties, 0 revalidation ; 11 preuves retirées : 2 doublons, 5 hors sujet
+et 4 tests plus bas qui passaient sous une ligne 🐞).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
@@ -266,15 +273,17 @@ au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventor
 qui détaille l'état des listes B2 et B3.
 
 Depuis le 2 décembre, la mesure principale est le
-[catalogue des comportements V1](docs/tests/behaviours.md) (291 comportements,
-[plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 148 à risque élevé, dont
-121 vérifiés, 6 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
+[catalogue des comportements V1](docs/tests/behaviours.md) (292 comportements,
+[plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 149 à risque élevé, dont
+122 vérifiés, 6 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
 appareil seulement et 4 pas encore livrés. **Couverture par comportement**
-(✅ ou 🐞, hors ⏳) : 259 / 283 = 91,5 % le 6 décembre, objectif 90 % atteint en six PR
+(✅ ou 🐞, hors ⏳) : 260 / 284 = 91,5 % le 8 décembre (259 / 283 le 6 décembre), objectif 90 % atteint en six PR
 par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export ; PR 5 : accueil, progrès et réglages ; PR 6 : grammaire, rappels, données, démarrage, interface ; puis tickets V1-24 et V1-25) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
-comportement se prouve à l'étage le plus bas ; un test plus haut est une
-« revalidation » qui ne compte pas (règle de Thomas du 6 décembre). `tool/check-behaviours.ps1` vérifie
+comportement se prouve à l'étage le plus bas ; un test plus haut qui refait la
+même vérification est une « revalidation » qui ne compte pas, et un test plus
+haut qui prouve une autre partie (l'écran quand la règle est prouvée plus bas)
+compte (règles de Thomas du 6 et du 8 décembre, « Étage » de `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
 risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
 ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la
