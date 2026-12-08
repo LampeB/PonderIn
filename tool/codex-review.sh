@@ -4,7 +4,7 @@
 #
 # Usage, from the main clone, always with the version of origin/main (never
 # the one of the PR under review):
-#   git fetch origin main
+#   git fetch origin +refs/heads/main:refs/remotes/origin/main
 #   MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- <wt-name> <sha>
 # Bootstrap: until this launcher is on main, the PR that brings it runs the
 # version of the commit it reviews
@@ -16,7 +16,8 @@
 #
 # Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
 # commit to review (git -c core.hooksPath=NUL worktree add --detach; one per
-# pass, named wt-pr<number>-c<cycle>-p<pass>), and write the pass instructions to
+# pass, named wt-pr<number>-c<cycle>-p<pass>; the script adds one copy per
+# reviewer, <wt-name>-ct, -pc, -cq and -sd), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\consigne.txt. Once per PC: a reference copy of
 # the Flutter SDK in $REVIEW_ROOT\flutter-sdk-ref (git clone of the usual SDK,
 # then `flutter --version` with it). The reviewers never get that copy.
@@ -29,8 +30,8 @@
 # starts: nothing a pass wrote is ever run outside the sandbox. Recopying
 # the SDK (about 1.5 GB) takes a minute or two per pass; that is the price.
 #
-# Each profile's instructions are read from origin/main (the base, never the
-# PR under review), copied next to its report and put in the prompt. The
+# Each profile's instructions are read from the tip of origin/main (never
+# the PR under review), copied next to its report and put in the prompt. The
 # reviewers run in parallel; each writes <profile>.md in the output folder,
 # and timings.csv records start, end, duration, tokens and verdict.
 #
@@ -62,7 +63,6 @@ REPO="$(git rev-parse --show-toplevel)" || exit 1
 REVIEW_ROOT="${REVIEW_ROOT:-E:\\tmp\\review}"
 REVIEW_DIR="$(cygpath -u "$REVIEW_ROOT")"
 WT="${REVIEW_ROOT}${BS}${N}"
-WT_DIR="$REVIEW_DIR/$N"
 OUT="${REVIEW_ROOT}${BS}${N}-out"
 FLUTTER_SDK="${REVIEW_ROOT}${BS}flutter-sdk"
 PUB_CACHE_DIR="${REVIEW_ROOT}${BS}pub-cache"
@@ -72,7 +72,7 @@ SDK_REF_DIR="$REVIEW_DIR/flutter-sdk-ref"
 # git.exe is a Windows program: give it Windows paths. Git Bash converts
 # /e/... arguments itself, except under MSYS_NO_PATHCONV, which is set only
 # on the `git show origin/main:...` below (else it mangles the "main:" part).
-WT_GIT="$(cygpath -w "$WT_DIR")"
+# safe_git gives git the Windows path of each worktree.
 cd "$REVIEW_DIR/$N-out" || exit 1
 [ -s consigne.txt ] || { echo "consigne.txt missing or empty in $OUT" >&2; exit 1; }
 [ -x "$SDK_REF_DIR/bin/flutter" ] || { echo "no reference SDK in $SDK_REF_DIR (see the header)" >&2; exit 1; }
@@ -81,16 +81,18 @@ cd "$REVIEW_DIR/$N-out" || exit 1
 git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/null || exit 1
 
 # Git on a folder the reviewers could write to: no hooks, no fsmonitor, and
-# the worktree's .git must still point to the main clone.
-safe_git() { git -c core.fsmonitor=false -c core.hooksPath=NUL -C "$WT_GIT" "$@"; }
-GITDIR_LINE="gitdir: $(git -C "$REPO" rev-parse --absolute-git-dir)/worktrees/$N"
+# the worktree's .git must still point to the main clone. Each function takes
+# the worktree's folder name ($N, or the copy of one reviewer).
+GIT_COMMON="$(git -C "$REPO" rev-parse --absolute-git-dir)"
+safe_git() { local w="$1"; shift; git -c core.fsmonitor=false -c core.hooksPath=NUL -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
 worktree_state() {
-  [ -f "$WT_DIR/.git" ] && [ "$(tr -d '\r' < "$WT_DIR/.git" | tr '\\' '/')" = "$(printf '%s' "$GITDIR_LINE" | tr '\\' '/')" ] \
-    || { echo "worktree $WT: .git is not the expected link to $REPO" >&2; return 1; }
-  [ -z "$(safe_git status --porcelain)" ] || { echo "worktree $WT is not clean" >&2; return 1; }
-  safe_git rev-parse HEAD
+  local w="$1"
+  [ -f "$REVIEW_DIR/$w/.git" ] && [ "$(tr -d '\r' < "$REVIEW_DIR/$w/.git" | tr '\\' '/')" = "$(printf 'gitdir: %s/worktrees/%s' "$GIT_COMMON" "$w" | tr '\\' '/')" ] \
+    || { echo "worktree $w: .git is not the expected link to $REPO" >&2; return 1; }
+  [ -z "$(safe_git "$w" status --porcelain)" ] || { echo "worktree $w is not clean" >&2; return 1; }
+  safe_git "$w" rev-parse HEAD
 }
-BEFORE="$(worktree_state)" || exit 1
+BEFORE="$(worktree_state "$N")" || exit 1
 # Codex reads a project configuration of the folder it runs in, agent files
 # included (servers, notify commands it starts itself, outside the sandbox):
 # the commit read must not add, change, remove or rename anything under
@@ -114,14 +116,14 @@ if [ "$rc" -eq 0 ]; then
   fi
   exit 1
 fi
-# Nothing under .codex/ beyond what main tracks: checked before each reviewer
-# starts and at the end, since a reviewer or the code it runs could write one.
+# Nothing under .codex/ beyond what main tracks, in every worktree of the
+# pass: checked before each reviewer starts and at the end.
 codex_dir_clean() {
-  [ -z "$(safe_git status --porcelain --ignored --untracked-files=all -- ':(icase).codex')" ] \
-    || { echo "worktree $WT: a file appeared under .codex/" >&2; return 1; }
+  [ -z "$(safe_git "$1" status --porcelain --ignored --untracked-files=all -- ':(icase).codex')" ] \
+    || { echo "worktree $1: a file appeared under .codex/" >&2; return 1; }
 }
-codex_dir_clean || exit 1
-[ -z "$(safe_git status --porcelain --ignored)" ] \
+codex_dir_clean "$N" || exit 1
+[ -z "$(safe_git "$N" status --porcelain --ignored)" ] \
   || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$(ls -A)" = "consigne.txt" ] \
   || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
@@ -135,14 +137,30 @@ mkdir "$LOCK" 2>/dev/null || { echo "another Codex pass holds $REVIEW_ROOT\.code
 trap 'if [ -z "$(jobs -pr)" ]; then rm -rf "$LOCK"; else echo "reviewers still running: lock $REVIEW_ROOT\.codex-review.lock kept, remove it once they end" >&2; fi' EXIT
 
 PROFILES="pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer"
+# Each reviewer reads its own copy of the commit, $N-<short>: the code of the
+# PR that one reviewer runs can write only there, never in the folder another
+# reviewer's Codex starts in (its .codex/, AGENTS.md...). $N itself runs nothing.
+short() { case "$1" in pr-correctness-tests-reviewer) echo ct ;; pr-product-contract-reviewer) echo pc ;;
+  pr-code-quality-reviewer) echo cq ;; pr-security-delivery-reviewer) echo sd ;; esac; }
+for p in $PROFILES; do
+  [ ! -e "$REVIEW_DIR/$N-$(short "$p")" ] \
+    || { echo "$REVIEW_ROOT${BS}$N-$(short "$p") already exists: create a new worktree and output folder for this pass" >&2; exit 1; }
+done
 for p in $PROFILES; do
   mkdir -p "$p"
-  # The profile of the base, never the one of the PR.
+  # The profile of the tip of origin/main, never the one of the PR.
   MSYS_NO_PATHCONV=1 git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
     || { echo "$p: no profile on origin/main" >&2; exit 1; }
 done
 
 # Fresh Flutter copies for this pass, then the packages of the commit read.
+for p in $PROFILES; do
+  w="$N-$(short "$p")"
+  git -C "$REPO" -c core.hooksPath=NUL worktree add -q --detach "$(cygpath -w "$REVIEW_DIR/$w")" "$SHA" < /dev/null \
+    || { echo "cannot create the worktree $w" >&2; exit 1; }
+  [ "$(worktree_state "$w")" = "$SHA" ] && [ -z "$(safe_git "$w" status --porcelain --ignored)" ] \
+    || { echo "worktree $w is not a fresh copy of $SHA" >&2; exit 1; }
+done
 echo "Refreshing the review SDK and pub cache..."
 for d in flutter-sdk pub-cache flutter-appdata flutter-localappdata; do
   rm -rf "${REVIEW_DIR:?}/$d" || { echo "cannot remove $REVIEW_ROOT\\$d" >&2; exit 1; }
@@ -152,12 +170,15 @@ mkdir -p "$REVIEW_DIR/pub-cache" "$REVIEW_DIR/flutter-appdata" "$REVIEW_DIR/flut
 # Same Flutter settings as the reviewers: review folders, no analytics.
 # No credential prompt or helper, no SSH key, https only: a dependency the PR
 # adds is fetched anonymously.
-( cd "$WT_DIR" && PUB_CACHE="$PUB_CACHE_DIR" APPDATA="$APPDATA_DIR" LOCALAPPDATA="$LOCALAPPDATA_DIR" \
-    FLUTTER_SUPPRESS_ANALYTICS=true GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
-    GIT_ALLOW_PROTOCOL=https GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=none" \
-    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get < /dev/null ) > "pub-get.log" 2>&1 \
-  || { echo "flutter pub get failed (see pub-get.log)" >&2; exit 1; }
-[ "$(worktree_state)" = "$BEFORE" ] || { echo "flutter pub get changed the worktree" >&2; exit 1; }
+for p in $PROFILES; do
+  w="$N-$(short "$p")"
+  ( cd "$REVIEW_DIR/$w" && PUB_CACHE="$PUB_CACHE_DIR" APPDATA="$APPDATA_DIR" LOCALAPPDATA="$LOCALAPPDATA_DIR" \
+      FLUTTER_SUPPRESS_ANALYTICS=true GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
+      GIT_ALLOW_PROTOCOL=https GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=none" \
+      GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get < /dev/null ) > "pub-get-$w.log" 2>&1 \
+    || { echo "flutter pub get failed in $w (see pub-get-$w.log)" >&2; exit 1; }
+  [ "$(worktree_state "$w")" = "$BEFORE" ] || { echo "flutter pub get changed the worktree $w" >&2; exit 1; }
+done
 echo "Codex pass on $BEFORE"
 
 # Lets flutter run in the Codex sandbox (tried on 8 December 2026): write
@@ -182,7 +203,7 @@ run_one() {
   } > "prompt-$p.txt"
   log="log-$p-$(date +%H%M%S).txt"
   t0=$(date +%s); d0=$(date +%H:%M:%S)
-  codex exec -C "$WT" -s workspace-write -c sandbox_workspace_write.network_access=false --add-dir "${OUT}${BS}${p}" "${FLUTTER_DIRS[@]}" -c "$FLUTTER_ENV" --ephemeral --color never -o "$p.md" - < "prompt-$p.txt" > "$log" 2>&1
+  codex exec -C "${REVIEW_ROOT}${BS}$N-$(short "$p")" -s workspace-write -c sandbox_workspace_write.network_access=false --add-dir "${OUT}${BS}${p}" "${FLUTTER_DIRS[@]}" -c "$FLUTTER_ENV" --ephemeral --color never -o "$p.md" - < "prompt-$p.txt" > "$log" 2>&1
   rc=$?
   t1=$(date +%s)
   tok=$(grep -A1 "tokens used" "$log" | tail -1 | tr -d ' ,\r')
@@ -198,16 +219,17 @@ run_one() {
 pids=()
 failed=0
 for p in $PROFILES; do
-  codex_dir_clean || { failed=1; break; }
+  w="$N-$(short "$p")"
+  [ "$(worktree_state "$w")" = "$BEFORE" ] && codex_dir_clean "$w" || { failed=1; break; }
   run_one "$p" & pids+=("$!"); sleep "${CODEX_LAUNCH_GAP:-5}"
 done
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-AFTER="$(worktree_state)" || failed=1
-codex_dir_clean || failed=1
-if [ "$failed" -eq 0 ] && [ "$AFTER" != "$BEFORE" ]; then
-  echo "the worktree moved during the pass ($BEFORE -> $AFTER)" >&2
-  failed=1
-fi
+for w in "$N" $(for p in $PROFILES; do echo "$N-$(short "$p")"; done); do
+  [ -e "$REVIEW_DIR/$w" ] || continue
+  AFTER="$(worktree_state "$w")" || { failed=1; continue; }
+  codex_dir_clean "$w" || failed=1
+  [ "$AFTER" = "$BEFORE" ] || { echo "the worktree $w moved during the pass ($BEFORE -> $AFTER)" >&2; failed=1; }
+done
 cat timings.csv
 [ "$failed" -eq 0 ] || { echo "PASS NOT VALID: at least one Codex reviewer failed" >&2; exit 1; }
 echo "Codex pass OK: 4 reports on $BEFORE in $OUT"

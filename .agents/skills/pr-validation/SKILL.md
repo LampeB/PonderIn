@@ -119,7 +119,7 @@ approval bot and no light path.
 Every PR body carries the review table of
 [docs/pr-validation.md](../../../docs/pr-validation.md#tableau-de-revue): one
 row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
-titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
+titled `P<n> (<commit>)` with the full 40-character commit id, one `X,Y,Z` cell per report (Bloquants, Importants,
 other comments). The eight rows are always there. `-` marks an older pass
 where Codex did not run (before 8 December, or since then an intermediate pass
 where the launcher failed: the PR says why and lists in text the Bloquants and

@@ -27,7 +27,9 @@ echo "pub get"
 '''
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
 CODEX = '''#!/bin/bash
-out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
+out=""; WORKTREE=""
+while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; [ "$1" = "-C" ] && WORKTREE="${2//"$(printf '\\134')"//}"; shift; done
+[ -n "${CALLS:-}" ] && echo "$WORKTREE" >> "$CALLS"
 cat > /dev/null
 [ -n "${FAIL:-}" ] && exit 3
 printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
@@ -74,8 +76,13 @@ class CodexReviewTest(unittest.TestCase):
         (out / 'consigne.txt').write_text('consigne\n')
         self.out = out
         self.env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
-                        REVIEW_ROOT=str(self.root), WORKTREE=str(self.worktree),
+                        REVIEW_ROOT=str(self.root),
                         CODEX_LAUNCH_GAP='0')
+
+    def remove_reviewer_worktrees(self):
+        for short in ('ct', 'pc', 'cq', 'sd'):
+            shutil.rmtree(self.root / f'wt-x-{short}', ignore_errors=True)
+        subprocess.run(['git', '-C', str(self.clone), 'worktree', 'prune'], check=True)
 
     def commit_in_worktree(self, path, text):
         target = self.worktree / path
@@ -155,6 +162,7 @@ class CodexReviewTest(unittest.TestCase):
                 for item in self.out.iterdir():
                     if item.name != 'consigne.txt':
                         shutil.rmtree(item) if item.is_dir() else item.unlink()
+                self.remove_reviewer_worktrees()
                 code, output = self.run_script(REPORT=report)
                 self.assertEqual(code, 1, output)
                 self.assertIn('PASS NOT VALID', output)
@@ -240,6 +248,34 @@ class CodexReviewTest(unittest.TestCase):
         code, output = self.run_script(CODEXCFG='1')
         self.assertEqual(code, 1)
         self.assertIn('a file appeared under .codex/', output)
+
+    def test_each_reviewer_reads_its_own_copy(self):
+        calls = self.tmp / 'calls.txt'
+        code, output = self.run_script(CALLS=str(calls))
+        self.assertEqual(code, 0, output)
+        folders = calls.read_text().split()
+        self.assertEqual(len(set(folders)), 4)
+        self.assertNotIn(str(self.worktree), folders)
+        for folder in folders:
+            self.assertTrue(Path(folder).is_dir(), folder)
+
+    def test_existing_reviewer_copy_is_refused(self):
+        (self.root / 'wt-x-cq').mkdir()
+        code, output = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn('wt-x-cq already exists', output)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['consigne.txt'])
+
+    def test_failed_git_diff_stops_the_pass(self):
+        wrapper = self.tmp / 'gitwrap'
+        wrapper.mkdir()
+        real_git = shutil.which('git')
+        (wrapper / 'git').write_text(
+            f'#!/bin/bash\nfor a in "$@"; do [ "$a" = diff ] && exit 128; done\nexec {real_git} "$@"\n')
+        (wrapper / 'git').chmod(0o755)
+        code, output = self.run_script(PATH=f'{wrapper}:{self.env["PATH"]}')
+        self.assertEqual(code, 1)
+        self.assertIn('cannot compare', output)
 
     def test_one_pass_at_a_time(self):
         (self.root / '.codex-review.lock').mkdir()

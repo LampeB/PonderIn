@@ -253,8 +253,13 @@ profils compris, quelle que soit la casse du nom (`.CODEX/` arrive dans
 « Codex ne peut pas tourner »). Si c'est
 `main` qui a changé `.codex/` depuis le départ de la branche, le script le dit :
 mettre la branche à jour depuis `main`, puis relire la nouvelle tête. Le script
-vérifie aussi, avant chaque relecteur et à la fin, qu'aucun fichier n'est
-apparu sous `.codex/` dans le dossier relu. Si le script s'arrête pendant que
+crée ensuite une copie du commit par relecteur (`wt-<nom>-ct`, `-pc`, `-cq`,
+`-sd`) : chaque relecteur Codex démarre et travaille dans la sienne, si bien
+que le code de la PR lancé par un relecteur (`flutter test`) ne peut pas
+écrire dans le dossier où démarre un autre (sa configuration `.codex/`,
+`AGENTS.md`, `.agents/skills`). Le dossier `wt-<nom>` ne sert qu'aux
+contrôles. Le script vérifie, avant chaque relecteur et à la fin, que chaque
+copie est propre, sur le commit relu, et sans fichier nouveau sous `.codex/`. Si le script s'arrête pendant que
 des relecteurs tournent encore, le verrou reste en place : l'enlever une fois
 ces relecteurs terminés. Les commandes git du script sur le dossier relu tournent sans hooks
 ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
@@ -270,7 +275,8 @@ Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
 `flutter --version` avec ce SDK pour qu'il télécharge ses outils. Pour chaque
 passe :
 
-1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
+1. dans `E:\Projects\PonderIn`,
+   `git fetch origin <branche> +refs/heads/main:refs/remotes/origin/main` ;
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-c<cycle>-p<passe>` :
    `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
@@ -313,7 +319,8 @@ passe :
    jamais réutilisé ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
    de sortie neufs, nommés `wt-pr<numéro>-c<cycle>-p<passe>-r<k>`. Après la fusion, retirer les dossiers de la PR avec
-   `git worktree remove E:/tmp/review/wt-<nom>`.
+   `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`, `-cq`,
+   `-sd`).
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
 qui passent sous PowerShell comme sous Git Bash.
@@ -356,7 +363,7 @@ Décision de Thomas du 5 décembre ([décision](decisions/2026-12-05-review-tabl
 aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 
 ```text
-| Relecteur | P1 (37b8e50) | P2 (d9cc227) | P3 (d9cc227) |
+| Relecteur | P1 (37b8e504c1d0e2f3a4b5c6d7e8f9a0b1c2d3e4f5) | P2 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) | P3 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) |
 |---|---|---|---|
 | Produit/contrat (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
 | Qualité code (Claude) | 0,1,1 | 0,0,0 | 0,0,2 |
@@ -371,8 +378,9 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - **Une ligne par profil et par moteur**, nommée « Profil (Moteur) » :
   `Produit/contrat`, `Qualité code`, `Correction/tests`, `Sécurité/livraison`,
   suivis de `(Claude)` ou `(Codex)`. Les huit lignes sont toujours présentes.
-- **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA (7 caractères
-  au moins) du commit relu. Les passes se suivent ; `P1` à nouveau ouvre un
+- **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA complet (40
+  caractères) du commit relu, comparé exactement à la tête : un préfixe est
+  refusé. Les passes se suivent ; `P1` à nouveau ouvre un
   nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
   dix passes.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires

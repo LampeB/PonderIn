@@ -4,7 +4,7 @@ Every pull request to main opens its description with one table of the
 independent agent review (docs/pr-validation.md, "Tableau de revue"); only
 blank lines and comments alone on their line may come before it:
 
-    | Relecteur | P1 (abc1234) | P2 (def5678) | P3 (def5678) |
+    | Relecteur | P1 (<40-char id>) | P2 (<40-char id>) | P3 (<same id>) |
     |---|---|---|---|
     | Produit/contrat (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
     | Qualité code (Claude) | 0,0,0 | 0,0,0 | 0,0,2 |
@@ -16,7 +16,8 @@ blank lines and comments alone on their line may come before it:
     | Sécurité/livraison (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
 
 One row per reviewer profile and engine (Claude and Codex), one column per
-pass named after the commit it read, and a cell X,Y,Z per report:
+pass named after the full id of the commit it read (40 hex characters,
+compared exactly), and a cell X,Y,Z per report:
 Bloquants, Importants, other comments. The PR can merge only after two clean
 passes in a row on its head (Thomas's rule of 8 December): the last two
 columns are consecutive passes of one cycle, both read the PR head, both hold
@@ -51,7 +52,8 @@ PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
 MAX_PASSES_PER_CYCLE = 10
 
-PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{7,40})`?\s*\)$', re.IGNORECASE)
+# The full commit id, compared exactly: a prefix could name another commit.
+PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{40})`?\s*\)$', re.IGNORECASE)
 CELL = re.compile(r'^([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)$')
 NOT_RUN = {'-', '—', '–'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
@@ -172,7 +174,8 @@ def check(body: str, head_sha: str) -> Report:
     for title in passes:
         match = PASS_HEADER.match(title)
         if not match:
-            err(f'pass column "{title}" must read "P<n> (<commit>)"')
+            err(f'pass column "{title}" must read "P<n> (<commit>)", with the full commit id '
+                '(40 hex characters)')
             continue
         numbers.append((int(match.group(1)), match.group(2).lower()))
     if report.errors:
@@ -198,7 +201,7 @@ def check(body: str, head_sha: str) -> Report:
         previous = number
 
     last_sha = numbers[-1][1]
-    if not head_sha.startswith(last_sha):
+    if head_sha != last_sha:
         err(f'the last pass read {last_sha}, but the PR head is {head_sha[:12]}: '
             'run a new pass on the head commit')
     # Two clean passes in a row on the head: the pass before the last one
@@ -210,7 +213,7 @@ def check(body: str, head_sha: str) -> Report:
         if last != before + 1:
             err(f'the last two passes (P{before}, P{last}) are not two passes in a row '
                 'of one cycle: the PR needs two clean passes in a row on its head')
-        if not head_sha.startswith(before_sha):
+        if head_sha != before_sha:
             err(f'the pass before the last read {before_sha}, but the PR head is '
                 f'{head_sha[:12]}: the PR needs two clean passes in a row on its head')
 
@@ -272,7 +275,7 @@ def check(body: str, head_sha: str) -> Report:
             if last_two:
                 err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
                     'Important(s) on one of the last two passes, which must both be clean')
-            elif index >= cycle_start and head_sha.startswith(numbers[index][1]):
+            elif index >= cycle_start and head_sha == numbers[index][1]:
                 err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
                     'Important(s) on the head commit in this cycle: fix them in a new '
                     'commit (or a human opens a new cycle), do not run the reviewers again')

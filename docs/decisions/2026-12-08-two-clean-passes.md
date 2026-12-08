@@ -60,8 +60,10 @@ Importants des rapports Codex rendus, qui restent acquis.
 Codex se lance depuis le PC de Thomas, par une session Remote Control
 approuvée une fois par Thomas, sans son accord à chaque passe
 ([procédure](../pr-validation.md#codex-depuis-le-pc-de-thomas)). Le script de
-lancement est versionné (`tool/codex-review.sh`) et lit les profils sur le
-commit de base.
+lancement est versionné (`tool/codex-review.sh`) et lit les profils sur la
+pointe de `origin/main` (jamais la branche relue). Chaque relecteur Codex lit
+sa propre copie du commit : le code de la PR qu'un relecteur lance ne peut
+pas écrire dans le dossier où démarre un autre relecteur.
 Une session ne marque pas « Codex non lancé » sans avoir essayé. Si Codex
 ne peut vraiment pas tourner, la PR attend : Thomas décide.
 

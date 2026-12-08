@@ -17,7 +17,7 @@ OLD = 'b' * 40
 
 def table(rows, passes=None):
     """A review table; clean Codex rows are added when the rows name none."""
-    passes = passes or [('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', HEAD[:7])]
+    passes = passes or [('P1', OLD), ('P2', HEAD), ('P3', HEAD)]
     if not any('(Codex)' in label for label, _ in rows):
         rows = list(rows) + codex_rows(['0,0,0'] * len(passes))
     header = '| Relecteur | ' + ' | '.join(f'{p} ({sha})' for p, sha in passes) + ' |'
@@ -57,15 +57,23 @@ class ReviewTableTest(unittest.TestCase):
         self.assertIn('no review table', errors('')[0])
 
     def test_last_pass_on_older_commit_fails(self):
-        body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', OLD[:7])])
+        body = table(claude_rows(), passes=[('P1', OLD), ('P2', HEAD), ('P3', OLD)])
         self.assertTrue(any('run a new pass on the head commit' in e for e in errors(body)))
 
     def test_full_sha_in_header_is_accepted(self):
         body = table(claude_rows(), passes=[('P1', OLD), ('P2', HEAD), ('P3', HEAD)])
         self.assertEqual(errors(body), [])
 
+    def test_short_sha_in_any_header_fails(self):
+        for passes in ([('P1', OLD[:7]), ('P2', HEAD), ('P3', HEAD)],
+                       [('P1', OLD), ('P2', HEAD[:7]), ('P3', HEAD)],
+                       [('P1', OLD), ('P2', HEAD), ('P3', HEAD[:39])]):
+            with self.subTest(passes=passes):
+                self.assertTrue(any('full commit id' in e
+                                    for e in errors(table(claude_rows(), passes=passes))))
+
     def test_backquoted_sha_is_accepted(self):
-        body = table(claude_rows(), passes=[('P1', f'`{OLD[:7]}`'), ('P2', f'`{HEAD[:7]}`'), ('P3', f'`{HEAD[:7]}`')])
+        body = table(claude_rows(), passes=[('P1', f'`{OLD}`'), ('P2', f'`{HEAD}`'), ('P3', f'`{HEAD}`')])
         self.assertEqual(errors(body), [])
 
     def test_blocking_left_on_last_pass_fails(self):
@@ -96,7 +104,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_claude_only_table_fails(self):
         # The table allowed before 8 December: four Claude rows, no Codex row.
-        header = '| Relecteur | P1 (' + OLD[:7] + ') | P2 (' + HEAD[:7] + ') | P3 (' + HEAD[:7] + ') |'
+        header = '| Relecteur | P1 (' + OLD + ') | P2 (' + HEAD + ') | P3 (' + HEAD + ') |'
         lines = [header, '|---|---|---|---|'] + [f'| {label} | {" | ".join(cells)} |' for label, cells in claude_rows()]
         found = errors('\n'.join(lines))
         for label in LABELS:
@@ -134,13 +142,13 @@ class ReviewTableTest(unittest.TestCase):
         self.assertTrue(any('"-" must read X,Y,Z' in e for e in errors(last)))
 
     def test_codex_may_skip_an_early_pass(self):
-        passes = [('P1', OLD[:7]), ('P2', OLD[:7]), ('P3', HEAD[:7]), ('P4', HEAD[:7])]
+        passes = [('P1', OLD), ('P2', OLD), ('P3', HEAD), ('P4', HEAD)]
         claude = [(label, ['0,1,0', '0,0,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
         codex = codex_rows(['1,0,0', '—', '0,0,0', '0,0,0'])
         self.assertEqual(errors(table(claude + codex, passes)), [])
 
     def test_a_pass_runs_all_codex_profiles_or_none(self):
-        passes = [('P1', OLD[:7]), ('P2', OLD[:7]), ('P3', HEAD[:7]), ('P4', HEAD[:7])]
+        passes = [('P1', OLD), ('P2', OLD), ('P3', HEAD), ('P4', HEAD)]
         claude = [(label, ['0,0,0'] * 4) for label, _ in claude_rows()]
         codex = codex_rows(['0,0,0', '-', '0,0,0', '0,0,0'])
         codex[0] = (codex[0][0], ['0,0,0'] * 4)
@@ -157,20 +165,20 @@ class ReviewTableTest(unittest.TestCase):
         self.assertTrue(any('has 1 cells for 3 passes' in e for e in errors(table(rows))))
 
     def test_bad_pass_header_fails(self):
-        body = table(claude_rows(), passes=[('Passe 1', OLD[:7]), ('P2', HEAD[:7]), ('P3', HEAD[:7])])
+        body = table(claude_rows(), passes=[('Passe 1', OLD), ('P2', HEAD), ('P3', HEAD)])
         self.assertTrue(any('must read "P<n> (<commit>)"' in e for e in errors(body)))
 
     def test_pass_numbers_must_follow(self):
-        body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P3', HEAD[:7]), ('P4', HEAD[:7])])
+        body = table(claude_rows(), passes=[('P1', OLD), ('P3', HEAD), ('P4', HEAD)])
         self.assertTrue(any('P3 follows P1' in e for e in errors(body)))
 
     def test_eleven_passes_in_one_cycle_fail(self):
-        passes = [(f'P{n}', OLD[:7]) for n in range(1, 11)] + [('P11', HEAD[:7])]
+        passes = [(f'P{n}', OLD) for n in range(1, 11)] + [('P11', HEAD)]
         rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
         self.assertTrue(any('more than 10 passes' in e for e in errors(table(rows, passes))))
 
     def test_new_cycle_restarts_the_count(self):
-        passes = [(f'P{n}', OLD[:7]) for n in range(1, 11)] + [('P1', HEAD[:7]), ('P2', HEAD[:7])]
+        passes = [(f'P{n}', OLD) for n in range(1, 11)] + [('P1', HEAD), ('P2', HEAD)]
         rows = [(label, ['0,0,0'] * 12) for label, _ in claude_rows()]
         self.assertEqual(errors(table(rows, passes)), [])
 
@@ -214,33 +222,33 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_reviewers_run_again_on_the_head_fails(self):
         # P2 finds an Important on the head; P3 and P4 re-run on the same commit.
-        passes = [('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', HEAD[:7]), ('P4', HEAD[:7])]
+        passes = [('P1', OLD), ('P2', HEAD), ('P3', HEAD), ('P4', HEAD)]
         claude = [(label, ['0,1,0', '0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
         found = errors(table(claude, passes))
         self.assertTrue(any('P2' in e and 'do not run the reviewers again' in e for e in found))
 
     def test_finding_on_the_head_in_an_earlier_cycle_is_allowed(self):
         # A human opened cycle 2 on the same commit after a finding in cycle 1.
-        passes = [('P1', HEAD[:7]), ('P1', HEAD[:7]), ('P2', HEAD[:7])]
+        passes = [('P1', HEAD), ('P1', HEAD), ('P2', HEAD)]
         claude = [(label, ['0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
         self.assertEqual(errors(table(claude, passes)), [])
 
     def test_last_two_passes_from_p10_to_p1_fail(self):
-        passes = [(f'P{n}', OLD[:7]) for n in range(1, 10)] + [('P10', HEAD[:7]), ('P1', HEAD[:7])]
+        passes = [(f'P{n}', OLD) for n in range(1, 10)] + [('P10', HEAD), ('P1', HEAD)]
         rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
         self.assertTrue(any('not two passes in a row' in e for e in errors(table(rows, passes))))
 
     def test_a_single_pass_fails(self):
         rows = [(label, ['0,0,0']) for label, _ in claude_rows()]
-        found = errors(table(rows, passes=[('P1', HEAD[:7])]))
+        found = errors(table(rows, passes=[('P1', HEAD)]))
         self.assertTrue(any('only one pass' in e for e in found))
 
     def test_pass_before_the_last_on_another_commit_fails(self):
-        body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', OLD[:7]), ('P3', HEAD[:7])])
+        body = table(claude_rows(), passes=[('P1', OLD), ('P2', OLD), ('P3', HEAD)])
         self.assertTrue(any('the pass before the last read' in e for e in errors(body)))
 
     def test_last_two_passes_across_two_cycles_fail(self):
-        body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', HEAD[:7]), ('P1', HEAD[:7])])
+        body = table(claude_rows(), passes=[('P1', OLD), ('P2', HEAD), ('P1', HEAD)])
         self.assertTrue(any('not two passes in a row' in e for e in errors(body)))
 
     def test_tag_in_inline_code_after_the_table_is_allowed(self):
@@ -326,7 +334,7 @@ class ReviewTableTest(unittest.TestCase):
                 self.assertIn('must open the description', errors(before)[0])
 
     def test_pass_numbers_and_counts_are_plain_ascii(self):
-        passes = [('P1', HEAD[:7]), ('P01', HEAD[:7]), ('P2', HEAD[:7])]
+        passes = [('P1', HEAD), ('P01', HEAD), ('P2', HEAD)]
         self.assertIn('must read "P<n> (<commit>)"', errors(table(claude_rows(), passes))[0])
         wide = table(claude_rows(last=('\uff10,\uff10,\uff10', '0,0,0', '0,0,0', '0,0,0')))
         self.assertTrue(any('must read X,Y,Z' in e for e in errors(wide)))
@@ -356,7 +364,7 @@ class ReviewTableTest(unittest.TestCase):
         self.assertEqual(errors(body), [])
 
     def test_cycle_overflow_is_reported_once(self):
-        passes = [(f'P{n}', OLD[:7]) for n in range(1, 13)] + [('P13', HEAD[:7])]
+        passes = [(f'P{n}', OLD) for n in range(1, 13)] + [('P13', HEAD)]
         rows = [(label, ['0,0,0'] * 13) for label, _ in claude_rows()]
         found = [e for e in errors(table(rows, passes)) if 'more than 10 passes' in e]
         self.assertEqual(len(found), 1)
