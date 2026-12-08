@@ -141,6 +141,9 @@ HIDDEN_TABLE_HINT = ('a "Relecteur" table was found inside an HTML block '
 def find_tables(body: str, hidden: list[bool] | None = None) -> list[list[list[str]]]:
     """Return every top-level Markdown table whose first header cell is "Relecteur".
 
+    Top level means every line of the table starts with "|" in column 0: a
+    table indented under a list item, or quoted, is not read.
+
     A "Relecteur" header inside an HTML block is skipped; when `hidden` is
     given, True is appended to it for each such header.
     """
@@ -158,15 +161,15 @@ def find_tables(body: str, hidden: list[bool] | None = None) -> list[list[list[s
         depth = sum(open_tags.values())
         if depth and line.startswith('|') and split_row(line)[:1] == ['Relecteur'] and hidden is not None:
             hidden.append(True)
-        if depth == 0 and line.startswith('|') and i + 1 < len(lines):
+        if depth == 0 and lines[i].startswith('|') and i + 1 < len(lines):
             header = split_row(line)
-            separator = lines[i + 1].strip()
+            separator = lines[i + 1].strip() if lines[i + 1].startswith('|') else ''
             if (header and header[0].lower() == 'relecteur'
                     and re.fullmatch(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?', separator)
                     and len(split_row(separator)) == len(header)):
                 rows = [header]
                 i += 2
-                while i < len(lines) and lines[i].strip().startswith('|'):
+                while i < len(lines) and lines[i].startswith('|'):
                     rows.append(split_row(lines[i]))
                     i += 1
                 tables.append(rows)

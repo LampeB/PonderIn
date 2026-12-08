@@ -287,6 +287,17 @@ class ReviewTableTest(unittest.TestCase):
         body = '<details><summary>Tri</summary>\n\n| a | b |\n|---|---|\n\n</details>\n\n' + table(claude_rows())
         self.assertEqual(errors(body), [])
 
+    def test_table_under_a_list_item_is_ignored(self):
+        lines = table(claude_rows()).split('\n')
+        for indent in ('  ', ' '):
+            with self.subTest(indent=repr(indent)):
+                nested = '- Revue :\n\n' + '\n'.join(indent + line for line in lines)
+                self.assertIn('no review table', errors(nested)[0])
+
+    def test_quoted_table_is_ignored(self):
+        quoted = '\n'.join('> ' + line for line in table(claude_rows()).split('\n'))
+        self.assertIn('no review table', errors(quoted)[0])
+
     def test_indented_table_is_code_and_ignored(self):
         indented = '\n'.join('    ' + line for line in table(claude_rows()).split('\n'))
         self.assertIn('no review table', errors(indented)[0])

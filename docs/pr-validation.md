@@ -335,8 +335,8 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - Placer le tableau au premier niveau de la description, chaque ligne
   commençant par `|`, hors liste, citation et bloc HTML (`<details>`,
   `<div>`…). Un tableau dans un bloc de code ou un commentaire HTML ne compte
-  pas ; une ligne qui commence par `- |` ou `> |` n'est pas lue comme un
-  tableau ; dans un bloc
+  pas ; un tableau en retrait (sous une puce) ou en citation n'est pas lu :
+  chaque ligne doit commencer par `|` en première colonne ; dans un bloc
   HTML (`<details>`, `<div>`, `<section>`, `<blockquote>`, `<table>`) il
   n'est pas lu. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
