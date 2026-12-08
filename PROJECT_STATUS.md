@@ -246,7 +246,7 @@ catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
 « (partie : <raison>) » si elle prouve une autre partie du « alors » (elle
 compte), ou « (revalidation : <raison>) » si elle refait la même vérification,
 et `tool/check-behaviours.ps1` refuse une preuve plus haute sans note
-(89 parties, 12 revalidations ; 11 preuves retirées : 4 doublons, 3 hors sujet
+(99 parties, 4 revalidations ; 9 preuves retirées : 2 doublons, 3 hors sujet
 et 4 tests qui passaient sous une ligne 🐞).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
@@ -280,8 +280,10 @@ appareil seulement et 4 pas encore livrés. **Couverture par comportement**
 (✅ ou 🐞, hors ⏳) : 259 / 283 = 91,5 % le 6 décembre, objectif 90 % atteint en six PR
 par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export ; PR 5 : accueil, progrès et réglages ; PR 6 : grammaire, rappels, données, démarrage, interface ; puis tickets V1-24 et V1-25) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
-comportement se prouve à l'étage le plus bas ; un test plus haut est une
-« revalidation » qui ne compte pas (règle de Thomas du 6 décembre). `tool/check-behaviours.ps1` vérifie
+comportement se prouve à l'étage le plus bas ; un test plus haut qui refait la
+même vérification est une « revalidation » qui ne compte pas, et un test plus
+haut qui prouve une autre partie (l'écran quand la règle est prouvée plus bas)
+compte (règles de Thomas du 6 et du 8 décembre, « Étage » de `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
 risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
 ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la

@@ -17,7 +17,9 @@ comportement, pas les lignes.
   (règles détaillées dans l'en-tête de `docs/tests/behaviours.md`).
 - Un comportement se prouve à l'étage le plus bas. Un test plus haut ne sert
   qu'à ce qu'on ne peut pas vérifier plus bas, se dit « revalidation » et ne
-  compte pas (règle de Thomas du 6 décembre).
+  compte pas (règle de Thomas du 6 décembre). Précisé le 8 décembre : un test
+  plus haut qui prouve une autre partie compte ; voir le
+  [plan des revalidations](2026-12-07-revalidations.md).
 
 Point de départ : 152 / 285 = 53 %. 90 % = 257 comportements couverts.
 

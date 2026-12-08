@@ -65,7 +65,8 @@ $acceptedLevels = @(
   "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
   "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |",
   "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
-  "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen shows it) |"
+  "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen shows it) |",
+  "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (partie$([char]0x00A0): the screen) |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -89,7 +90,7 @@ $refused = [ordered]@{
   'library @TestOn' = "| R-19 | x | M | $verified | ``unit/platform_only#a test limited to the browser`` |"
   'parent folder in path' = "| R-20 | x | M | $verified | ``unit/../unit/probe#an honest proof title`` |"
   'backslash in path' = "| R-21 | x | M | $verified | ``unit\probe#an honest proof title`` |"
-  'higher proof without revalidation note' = "| R-22 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` |"
+  'higher proof without a note' = "| R-22 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` |"
   'higher proof first, comma separated' = "| R-23 | x | M | $verified | ``flows/probe_flow#a flow that goes through``, ``unit/probe#an honest proof title`` |"
   'revalidation note without a reason' = "| R-24 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidation :) |"
   'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (revalidation : x) |"
@@ -98,12 +99,14 @@ $refused = [ordered]@{
   'part note without a reason' = "| R-29 | x | M | $verified | ``unit/probe#an honest proof title`` (partie :) |"
   'part on the lowest level' = "| R-30 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (partie : x) |"
   'capitalised note' = "| R-31 | x | M | $verified | ``unit/probe#an honest proof title`` (Revalidation : x) |"
+  'orphan note under the lowest proof' = "| R-34 | x | M | $verified | ``unit/probe#an honest proof title``<br>(revalidation : x) |"
+  'plural note' = "| R-33 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidations : x) |"
   'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation : x) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
 }
 # The rule each level case must trip, so a case cannot pass on another refusal.
 $expectedMessage = @{
-  'higher proof without revalidation note' = 'sits above the behaviour''s lowest level'
+  'higher proof without a note' = 'sits above the behaviour''s lowest level'
   'higher proof first, comma separated' = 'sits above the behaviour''s lowest level'
   'revalidation note without a reason' = 'malformed note'
   'revalidation on the lowest level' = 'carries a note at or below the lowest proof'
@@ -113,10 +116,15 @@ $expectedMessage = @{
   'part on the lowest level' = 'carries a note at or below the lowest proof'
   'capitalised note' = 'malformed note'
   'note after the separator' = 'sits above the behaviour''s lowest level'
+  'plural note' = 'malformed note'
+  'orphan note under the lowest proof' = 'a note does not follow its proof'
   'folder outside the pyramid' = 'no pyramid level for the folder'
 }
 
 $failures = @()
+foreach ($key in $expectedMessage.Keys) {
+  if (-not $refused.Contains($key)) { $failures += "expected message for an unknown case: $key" }
+}
 $result = Invoke-Gate ($accepted + $acceptedLevels)
 if (-not $result.Passed) { $failures += "honest rows were refused:`n$($result.Output)" }
 foreach ($case in $refused.GetEnumerator()) {
