@@ -168,6 +168,8 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
       - name: Test the review table checker
         run: python3 -m unittest discover -s tool -p 'test_check_review_report.py'
+      - name: Test the Codex review launcher with fake tools
+        run: python3 -m unittest discover -s tool -p 'test_codex_review.py'
       - name: Test the local Supabase tool's guards
         run: python3 -m unittest discover -s tool -p 'test_local_supabase.py'
       - name: Test the staging relay and the recette env writer

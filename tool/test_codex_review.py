@@ -2,7 +2,7 @@
 
 The launcher runs on Thomas's Windows PC (Git Bash, Codex); these tests run
 it under bash with fake tools, to check what it refuses and when it exits 0.
-Run by hand, no CI runs it yet: cd tool && python3 -m unittest test_codex_review
+Run: cd tool && python3 -m unittest test_codex_review (also in PR validation).
 It works in a throwaway clone with a local origin, never in the real clone.
 """
 
@@ -19,7 +19,12 @@ SCRIPT = Path(__file__).resolve().parent / 'codex-review.sh'
 REPO = Path(__file__).resolve().parent.parent
 
 CYGPATH = '#!/bin/bash\necho "$2"\n'
-FLUTTER = '#!/bin/bash\necho "pub get"\n'
+# FLUTTER_FAIL makes pub get fail; FLUTTER_DIRTY makes it write a tracked-looking file.
+FLUTTER = '''#!/bin/bash
+[ -n "${FLUTTER_FAIL:-}" ] && exit 1
+[ -n "${FLUTTER_DIRTY:-}" ] && touch pub-wrote-this.txt
+echo "pub get"
+'''
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
 CODEX = '''#!/bin/bash
 out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
@@ -127,6 +132,18 @@ class CodexReviewTest(unittest.TestCase):
         code, output = self.run_script(DIRTY='1')
         self.assertEqual(code, 1)
         self.assertIn('not clean', output)
+
+    def test_pub_get_failure_stops_the_pass(self):
+        code, output = self.run_script(FLUTTER_FAIL='1')
+        self.assertEqual(code, 1)
+        self.assertIn('flutter pub get failed', output)
+        self.assertEqual(list(self.out.glob('*.md')), [])
+
+    def test_pub_get_changing_the_worktree_stops_the_pass(self):
+        code, output = self.run_script(FLUTTER_DIRTY='1')
+        self.assertEqual(code, 1)
+        self.assertIn('not clean', output)
+        self.assertEqual(list(self.out.glob('*.md')), [])
 
     def test_missing_reference_sdk_is_refused(self):
         shutil.rmtree(self.root / 'flutter-sdk-ref')

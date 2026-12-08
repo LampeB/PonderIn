@@ -95,5 +95,5 @@ depuis une copie de référence que les relecteurs ne voient pas.
 
 - [Processus de validation](../pr-validation.md), « Boucle de revue »,
   « Revue Codex et Claude » et « Tableau de revue ».
-- `tool/check_review_report.py` et `tool/test_check_review_report.py`.
+- `tool/check_review_report.py` et `tool/test_check_review_report.py` ; `tool/codex-review.sh` et `tool/test_codex_review.py` (lancé par la validation de PR).
 - PR nº 112 : cycle 2, passes 4 et 5, première PR fusionnée selon cette règle.
