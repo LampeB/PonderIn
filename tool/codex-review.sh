@@ -10,8 +10,9 @@
 # profiles always run together: a Codex pass is never rebuilt profile by
 # profile.
 #
-# Before: create the worktree $REVIEW_ROOT\<wt-name> on the commit to review
-# (git worktree add --detach) and write the pass instructions to
+# Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
+# commit to review (git -c core.hooksPath=NUL worktree add --detach; one per
+# pass, named wt-pr<number>-p<pass>), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\consigne.txt. Once per PC: a reference copy of
 # the Flutter SDK in $REVIEW_ROOT\flutter-sdk-ref (git clone of the usual SDK,
 # then `flutter --version` with it). The reviewers never get that copy.
@@ -99,7 +100,9 @@ for d in flutter-sdk pub-cache flutter-appdata flutter-localappdata; do
 done
 cp -a "$SDK_REF_DIR" "$REVIEW_DIR/flutter-sdk" || exit 1
 mkdir -p "$REVIEW_DIR/pub-cache" "$REVIEW_DIR/flutter-appdata" "$REVIEW_DIR/flutter-localappdata"
-( cd "$WT_DIR" && PUB_CACHE="$PUB_CACHE_DIR" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get ) > "pub-get.log" 2>&1 \
+# Same Flutter settings as the reviewers: review folders, no analytics.
+( cd "$WT_DIR" && PUB_CACHE="$PUB_CACHE_DIR" APPDATA="$APPDATA_DIR" LOCALAPPDATA="$LOCALAPPDATA_DIR" \
+    FLUTTER_SUPPRESS_ANALYTICS=true "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get ) > "pub-get.log" 2>&1 \
   || { echo "flutter pub get failed (see pub-get.log)" >&2; exit 1; }
 [ "$(worktree_state)" = "$BEFORE" ] || { echo "flutter pub get changed the worktree" >&2; exit 1; }
 echo "Codex pass on $BEFORE"

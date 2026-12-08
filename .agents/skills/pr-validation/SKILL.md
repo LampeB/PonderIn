@@ -40,7 +40,8 @@ to a Claude session. A Claude session in the cloud runs the Codex half on Thomas
 Remote Control session on `E:\Projects`, already approved (procedure in
 "Codex depuis le PC de Thomas" of the specification), always with the
 launcher of `origin/main`
-(`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha>`),
+(`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha>`,
+with a new worktree per pass),
 never the one of the PR; it recreates the review copies of the Flutter SDK
 and pub cache at every pass. A Codex pass whose launcher did not exit 0 does not count; run it again
 in full, never profile by profile. Never write
@@ -120,9 +121,10 @@ where Codex did not run, for all four Codex rows of that column at once;
 Claude rows are always filled. The check fails unless the last two columns
 are consecutive passes of one cycle, both name the PR head and hold only
 `0,0,Z`, Codex included (no `-`), and no earlier column of the cycle on the
-head SHA holds a Bloquant or an Important. Keep one table at the top level of the body, before anything that may open
-an HTML tag (the check fails closed; write tag names in backticks), each line
-starting with `|` in column 0, and a blank line after it (not in a code block, comment, list, quote or HTML block). A re-run reads the old
+head SHA holds a Bloquant or an Important. Keep one table at the top of the body (right after the attribution comment),
+before anything that may open an HTML tag, even in backticks (the check fails
+closed), each line starting with `|` in column 0, with a blank line before
+and after it (not in a code block, comment, list, quote or HTML block). A re-run reads the old
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Bloquants and Importants with their fix and the

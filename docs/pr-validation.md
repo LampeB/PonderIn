@@ -249,8 +249,10 @@ Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
 passe :
 
 1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
-2. `git worktree add --detach E:/tmp/review/wt-<nom> <SHA>` (le script y
-   lance `flutter pub get` lui-même) ;
+2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
+   `wt-pr<numéro>-p<passe>` :
+   `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
+   (le script y lance `flutter pub get` lui-même) ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
    contrôles), en partant de la consigne d'une passe précédente ;
@@ -269,10 +271,8 @@ passe :
    qu'il affiche (comparé à l'en-tête de la colonne) et, pour
    chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
    Bloquant et Important. Elle ne modifie ni ne pousse rien ;
-6. avant toute nouvelle passe dans le même dossier de sortie, déplacer tout
-   son contenu sauf `consigne.txt` dans `E:\tmp\review\wt-<nom>-p<k>-out\`
-   (`k` le numéro de la passe terminée), puis mettre à jour le numéro de passe
-   et le commit dans `consigne.txt`. Après la fusion, retirer le dossier avec
+6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
+   de sortie neufs. Après la fusion, retirer les dossiers de la PR avec
    `git worktree remove E:/tmp/review/wt-<nom>`.
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
@@ -350,19 +350,19 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
   (lignes Claude) de la [numérotation](#boucle-de-revue).
-- Placer le tableau au premier niveau de la description, **avant toute
-  balise HTML**, chaque ligne commençant par `|` en première colonne, suivi
-  d'une ligne vide. Un tableau dans un bloc de code ou un commentaire HTML ne
-  compte pas ; un tableau en retrait (sous une puce) ou en citation n'est pas
-  lu. Le check échoue par défaut : tout ce qui peut ouvrir une balise avant
-  le tableau (`<` suivi d'une lettre, de `/`, de `?` ou de `!`, même échappé,
-  coupé sur deux lignes ou dans une ligne en retrait : `<details`, `<pre>`,
-  un `P<n>` écrit sans backticks…) le fait refuser ; seuls les commentaires
-  HTML et les liens automatiques (`<https://…>`) sont permis. Écrire les noms
-  de balises entre backticks. Un second en-tête « Relecteur », sous quelque
-  forme que ce soit (en citation, sous une puce, sans `|` au début, après du
-  HTML), et toute ligne collée au tableau, que GitHub afficherait comme une
-  ligne de plus, sont refusés. Le check ne vérifie pas qu'un nouveau cycle a
+- Placer le tableau **en tête de la description** (juste après le
+  commentaire d'attribution), au premier niveau, précédé et suivi d'une
+  ligne vide, chaque ligne commençant par `|` en première colonne. Un tableau
+  dans un bloc de code ou un commentaire HTML ne compte pas ; un tableau en
+  retrait (sous une puce), en citation ou collé à la ligne d'avant n'est pas
+  lu. Le check échoue par défaut : avant le tableau, tout `<` suivi d'une
+  lettre, de `/`, de `?` ou de `!` le fait refuser, même échappé, entre
+  backticks, coupé sur deux lignes ou dans une ligne en retrait (`<details`,
+  `<pre>`, un `P<n>`…). Seuls un commentaire HTML seul sur sa ligne (ou sur
+  plusieurs lignes) et un lien automatique (`<https://…>`) sont permis. Un
+  second en-tête « Relecteur », sous quelque forme que ce soit (en citation,
+  sous une puce, sans `|` au début, après du HTML), et toute ligne collée au
+  tableau, que GitHub afficherait comme une ligne de plus, sont refusés. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
   le … »).
 

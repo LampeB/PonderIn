@@ -301,9 +301,20 @@ class ReviewTableTest(unittest.TestCase):
         body = 'Colonnes P<n> puis P<n+1>.\n\n' + table(claude_rows())
         self.assertIn('after an HTML tag', errors(body)[0])
 
-    def test_tag_in_inline_code_does_not_hide_the_table(self):
-        body = 'Pas dans un bloc HTML (`<details>`, `<div>`, `P<n>`).\n\n' + table(claude_rows())
+    def test_tag_in_inline_code_before_the_table_fails_closed(self):
+        for prefix in ('Pas dans un bloc HTML (`<details>`, `P<n>`).', 'Texte \\`<details>\\`',
+                       '`<details>``', 'a `x\n` <details> `y`', 'Voir <https://x.org/`> <details> `'):
+            with self.subTest(prefix=prefix):
+                self.assertIn('after an HTML tag', errors(prefix + '\n\n' + table(claude_rows()))[0])
+
+    def test_tag_in_inline_code_after_the_table_is_allowed(self):
+        body = table(claude_rows()) + '\n\nRègle : `<details>`, `P<n>`.'
         self.assertEqual(errors(body), [])
+
+    def test_table_glued_to_a_quote_list_or_paragraph_fails(self):
+        for prefix in ('> Revue', '- Revue', 'Revue :'):
+            with self.subTest(prefix=prefix):
+                self.assertIn('must follow a blank line', errors(prefix + '\n' + table(claude_rows()))[0])
 
     def test_autolink_before_the_table_is_not_a_tag(self):
         body = 'Voir <https://example.org/a>.\n\n' + table(claude_rows())
@@ -411,11 +422,17 @@ class ReviewTableTest(unittest.TestCase):
         rows[1] = ('qualité  CODE (claude)', claude_rows()[1][1])
         self.assertEqual(errors(table(rows)), [])
 
-    def test_inline_comment_marker_does_not_hide_the_table(self):
-        body = 'The check skips `<!--` blocks.\n\n' + table(claude_rows())
-        self.assertEqual(errors(body), [])
-        body = 'Text <!-- hidden --> text.\n\n' + table(claude_rows())
-        self.assertEqual(errors(body), [])
+    def test_comment_alone_on_its_line_is_allowed_before_the_table(self):
+        for comment in ('<!-- claude-projects-attribution: {"github_login":"x"} -->',
+                        '<!--\nnote\n-->'):
+            with self.subTest(comment=comment):
+                self.assertEqual(errors(comment + '\n\n' + table(claude_rows())), [])
+
+    def test_inline_comment_or_marker_before_the_table_fails_closed(self):
+        for prefix in ('The check skips `<!--` blocks.', 'Text <!-- hidden --> text.',
+                       'Texte <!-- a -- <details> -->', 'Texte <!--> <details> -->'):
+            with self.subTest(prefix=prefix):
+                self.assertIn('no review table', errors(prefix + '\n\n' + table(claude_rows()))[0])
 
     def test_short_separator_is_a_table(self):
         lines = table(claude_rows()).split('\n')

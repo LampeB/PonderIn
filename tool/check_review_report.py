@@ -77,8 +77,10 @@ def split_row(line: str) -> list[str]:
 def visible_lines(body: str, keep_indented: bool = False) -> list[str]:
     """Lines GitHub renders as text: no fenced or indented code, no HTML comment.
 
-    With keep_indented, lines indented by four spaces or a tab are kept: they
-    are code only after a blank line, and HTML in them may still render.
+    With keep_indented (used to look for HTML), lines indented by four spaces
+    or a tab are kept, since they are code only after a blank line, and
+    comments closed on the line are kept too: only a line that is one whole
+    comment is blanked, as an inline comment may be invalid and render.
 
     Code blocks are found first, because "<!--" inside code is plain text.
     A blanked line keeps its place so that line numbers stay comparable.
@@ -120,7 +122,10 @@ def visible_lines(body: str, keep_indented: bool = False) -> list[str]:
                 continue
             in_comment = False
             line = line[end + 3:]
-        lines.append(strip_inline_comments(line))
+        if keep_indented:
+            lines.append('' if WHOLE_LINE_COMMENT.fullmatch(line) else line)
+        else:
+            lines.append(strip_inline_comments(line))
     return lines
 
 
@@ -135,18 +140,20 @@ def strip_inline_comments(line: str) -> str:
 # <pre>, a tag split over two lines, an unknown tag...), so the review table
 # must come before the first HTML tag of the description, and the check fails
 # closed: anything that may start a tag counts ("<" then a letter, "/", "?"
-# or "!"), even escaped or in an indented line. HTML comments are already
-# removed, an autolink (<https://...>, <a@b.c>) is not a tag, and a tag name
-# written in inline code is text (docs/pr-validation.md, "Tableau de revue").
+# or "!"), even escaped, in inline code or in an indented line. Only a
+# comment alone on its line (or spanning lines) and an autolink
+# (<https://...>, <a@b.c>) are allowed (docs/pr-validation.md, "Tableau de
+# revue"): put the review table first.
 HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
-INLINE_CODE = re.compile(r'(`+)[^`]*?\1')
+WHOLE_LINE_COMMENT = re.compile(r' {0,3}<!--(?!-?>)(?:(?!--).)*-->\s*')
 # A "Relecteur" table header in any form GitHub may show: quoted, in a list,
 # indented, with or without a leading "|".
 ANY_REVIEW_HEADER = re.compile(
     r'^[\s>]*(?:[-*+]\s+|\d+[.)]\s+)?\|?\s*[*_]*relecteur[*_]*\s*\|', re.IGNORECASE)
 HIDDEN_TABLE_HINT = ('a "Relecteur" table was found after an HTML tag, which can hide it: '
-                     'put the review table before any HTML tag (even escaped), and write '
-                     'tag names (<details>, <n>...) in backticks in the text before it')
+                     'put the review table before any "<" followed by a letter, "/", "?" '
+                     'or "!" (even escaped or in backticks), for example at the top of '
+                     'the description')
 SEVERAL_TABLES_HINT = ('several "Relecteur" tables (quoted, in a list, indented or after '
                        'HTML count too): keep exactly one, at the top level')
 
@@ -156,7 +163,7 @@ def is_review_header(line: str) -> bool:
     return bool(cells) and cells[0].casefold() == 'relecteur'
 
 
-def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str]]]:
+def find_tables(body: str, notes: list[str]) -> list[list[list[str]]]:
     """Return every top-level Markdown table whose first header cell is "Relecteur".
 
     Top level means every line of the table starts with "|" in column 0 (not
@@ -169,13 +176,13 @@ def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str
     lines = visible_lines(body)
     html_lines = visible_lines(body, keep_indented=True)
     headers = sum(1 for line in html_lines if ANY_REVIEW_HEADER.match(line))
-    if headers > 1 and notes is not None:
+    if headers > 1:
         notes.append(SEVERAL_TABLES_HINT)
     seen_html = False
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        if seen_html and line.startswith('|') and is_review_header(line) and notes is not None:
+        if seen_html and line.startswith('|') and is_review_header(line):
             notes.append(HIDDEN_TABLE_HINT)
         if not seen_html and lines[i].startswith('|') and i + 1 < len(lines):
             header = split_row(line)
@@ -183,6 +190,11 @@ def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str
             if (is_review_header(line)
                     and re.fullmatch(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?', separator)
                     and len(split_row(separator)) == len(header)):
+                # Glued to a quote, list item or paragraph, the table is read
+                # by GitHub as the end of that paragraph, not as a table.
+                if i > 0 and html_lines[i - 1].strip():
+                    notes.append('the review table must follow a blank line: glued to '
+                                 'the line before it, GitHub does not show it as a table')
                 rows = [header]
                 i += 2
                 while i < len(lines) and lines[i].startswith('|'):
@@ -190,13 +202,13 @@ def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str
                     i += 1
                 # GitHub keeps reading table rows until a blank line, even
                 # without any "|": such a row would be shown, not checked.
-                if i < len(html_lines) and html_lines[i].strip() and notes is not None:
+                if i < len(html_lines) and html_lines[i].strip():
                     notes.append(f'line "{html_lines[i].strip()[:60]}" is glued to the review '
                                  'table and shows as a row on GitHub: leave a blank line '
                                  'after the table')
                 tables.append(rows)
                 continue
-        if HTML_START.search(INLINE_CODE.sub('', html_lines[i])):
+        if HTML_START.search(html_lines[i]):
             seen_html = True
         i += 1
     return tables
