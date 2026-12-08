@@ -83,7 +83,10 @@ fixes, actual validation and remaining limits in the review ledger.
 
 Correct all Bloquants and Importants together, from either engine, make one new
 commit, then begin a new pass. If all verdicts of the pass are clean, do not change
-code: the pass has converged. Count at most twenty iterations (ten passes) per
+code: run a second full pass (eight new verdicts) on the same SHA. Convergence
+needs two clean passes in a row. A Bloquant or Important on the final commit
+is fixed in a new commit; never run the reviewers again on the same commit
+until two passes come back clean, unless Thomas opens a new cycle. Count at most twenty iterations (ten passes) per
 reviewer in one explicitly numbered cycle. Stop without convergence and ask
 for a human decision before starting another cycle. Keep earlier cycles and
 their findings visible; do not silently renumber them. A final clean result

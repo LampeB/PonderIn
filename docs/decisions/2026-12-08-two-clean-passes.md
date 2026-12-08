@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-08
 owners: [Thomas]
-supersedes: [2026-12-01-review-before-github.md, 2026-12-05-review-table-gate.md] # en partie : fusion sur un seul verdict propre, Claude seul
+supersedes: [2026-11-30-codex-and-claude-review.md, 2026-12-01-review-before-github.md, 2026-12-05-review-table-gate.md] # en partie : une seule passe propre, fusion sur Claude seul, dernière colonne seule
 ---
 
 # Décision — deux passes propres de suite sur 8, vérifiées par le script
@@ -42,12 +42,19 @@ IA. Il refuse :
 - une avant-dernière ou une dernière colonne qui ne porte pas le SHA de la
   tête ;
 - un `-` (Codex non lancé) dans l'une des deux dernières colonnes ;
-- un Bloquant ou un Important dans l'une des deux dernières colonnes.
+- un Bloquant ou un Important dans l'une des deux dernières colonnes ;
+- un Bloquant ou un Important sur le commit de tête dans une passe plus
+  ancienne du même cycle : un constat sur le commit final se corrige par un
+  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres.
+  Seul Thomas peut ouvrir un nouveau cycle sur le même commit.
 
 `-` reste permis sur les passes plus anciennes, pour l'historique.
 
-Codex se lance depuis le PC de Thomas, par une session Remote Control, sans
-son accord à chaque passe ([procédure](../pr-validation.md#codex-depuis-le-pc-de-thomas)).
+Codex se lance depuis le PC de Thomas, par une session Remote Control
+approuvée une fois par Thomas, sans son accord à chaque passe
+([procédure](../pr-validation.md#codex-depuis-le-pc-de-thomas)). Le script de
+lancement est versionné (`tool/codex-review.sh`) et lit les profils sur le
+commit de base.
 Une session ne marque pas « Codex non lancé » sans avoir essayé. Si Codex
 ne peut vraiment pas tourner, la PR attend : Thomas décide.
 

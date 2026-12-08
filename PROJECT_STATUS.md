@@ -408,8 +408,9 @@ l'approbation du bot de l'époque. Son attestation distincte ne prétend pas à 
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Pour les PR suivantes, la convergence suit
 [`docs/pr-validation.md`](docs/pr-validation.md) : les quatre profils propres
-sur le même SHA, sur Codex et Claude ou sur Claude seul quand Codex n'est pas
-lancé ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
+sur le même SHA, sur Codex et Claude, deux passes de suite depuis le
+[8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) ; tout commit remet
+le compte à zéro. Aucun troisième cycle
 n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du

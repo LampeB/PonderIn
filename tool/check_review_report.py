@@ -3,12 +3,16 @@
 Every pull request to main carries one table of the independent agent review
 (docs/pr-validation.md, "Tableau de revue"):
 
-    | Relecteur | P1 (abc1234) | P2 (def5678) |
-    |---|---|---|
-    | Produit/contrat (Claude) | 1,2,0 | 0,0,1 |
-    | Qualité code (Claude) | 0,0,0 | 0,0,0 |
-    | Correction/tests (Claude) | 0,1,0 | 0,0,0 |
-    | Sécurité/livraison (Claude) | 0,0,0 | 0,0,0 |
+    | Relecteur | P1 (abc1234) | P2 (def5678) | P3 (def5678) |
+    |---|---|---|---|
+    | Produit/contrat (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
+    | Qualité code (Claude) | 0,0,0 | 0,0,0 | 0,0,2 |
+    | Correction/tests (Claude) | 0,1,0 | 0,0,0 | 0,0,0 |
+    | Sécurité/livraison (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Produit/contrat (Codex) | 0,1,0 | 0,0,0 | 0,0,0 |
+    | Qualité code (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Correction/tests (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Sécurité/livraison (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
 
 One row per reviewer profile and engine (Claude and Codex), one column per
 pass named after the commit it read, and a cell X,Y,Z per report:
@@ -16,7 +20,10 @@ Bloquants, Importants, other comments. The PR can merge only after two clean
 passes in a row on its head (Thomas's rule of 8 December): the last two
 columns are consecutive passes of one cycle, both read the PR head, both hold
 the eight verdicts (four Claude, four Codex) and neither holds a Bloquant or
-an Important.
+an Important. No pass of the current cycle on the head holds one either: a
+finding on the final commit is fixed by a new commit, or a human opens a new
+cycle; running the reviewers again until two passes come back clean is not
+allowed.
 
 Usage: check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
@@ -121,14 +128,23 @@ def strip_inline_comments(line: str) -> str:
                    for part in parts)
 
 
+# HTML blocks that can hide or fold a table: a review table inside one does
+# not count (docs/pr-validation.md, "Tableau de revue").
+HTML_BLOCK_OPEN = re.compile(r'<(details|div|section|blockquote|table)\b', re.IGNORECASE)
+HTML_BLOCK_CLOSE = re.compile(r'</(details|div|section|blockquote|table)\s*>', re.IGNORECASE)
+
+
 def find_tables(body: str) -> list[list[list[str]]]:
-    """Return every visible Markdown table whose first header cell is "Relecteur"."""
+    """Return every top-level Markdown table whose first header cell is "Relecteur"."""
     tables = []
     lines = visible_lines(body)
+    depth = 0
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        if line.startswith('|') and i + 1 < len(lines):
+        markup = re.sub(r'(`+)[^`]*?\1', '', line)  # a tag in inline code is text
+        depth = max(0, depth + len(HTML_BLOCK_OPEN.findall(markup)) - len(HTML_BLOCK_CLOSE.findall(markup)))
+        if depth == 0 and line.startswith('|') and i + 1 < len(lines):
             header = split_row(line)
             separator = lines[i + 1].strip()
             if (header and header[0].lower() == 'relecteur'
@@ -197,9 +213,11 @@ def check(body: str, head_sha: str) -> Report:
     # opens a new cycle (only the user may open one, docs/pr-validation.md).
     cycle_length = 0
     previous = 0
-    for number, _ in numbers:
+    cycle_start = 0
+    for position, (number, _) in enumerate(numbers):
         if number == 1:
             cycle_length = 1
+            cycle_start = position
         elif number == previous + 1:
             cycle_length += 1
         else:
@@ -279,11 +297,16 @@ def check(body: str, head_sha: str) -> Report:
                 expected = 'X,Y,Z or "-" when Codex did not run' if engine == 'codex' else 'X,Y,Z'
                 err(f'{label}, {title}: "{cell}" must read {expected}')
                 continue
+            blocking, important = int(match.group(1)), int(match.group(2))
+            if not (blocking or important):
+                continue
             if last_two:
-                blocking, important = int(match.group(1)), int(match.group(2))
-                if blocking or important:
-                    err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
-                        'Important(s) on one of the last two passes, which must both be clean')
+                err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
+                    'Important(s) on one of the last two passes, which must both be clean')
+            elif index >= cycle_start and head_sha.startswith(numbers[index][1]):
+                err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
+                    'Important(s) on the head commit in this cycle: fix them in a new '
+                    'commit (or a human opens a new cycle), do not run the reviewers again')
     return report
 
 

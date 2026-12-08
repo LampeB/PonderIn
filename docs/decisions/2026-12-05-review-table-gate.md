@@ -7,6 +7,10 @@ supersedes: [2026-12-01-review-before-github.md] # en partie : compte rendu non 
 
 # Décision — un tableau de revue vérifié par la CI sur chaque PR
 
+> **Remplacée en partie** le 8 décembre 2026 par la
+> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : deux passes
+> propres de suite sur la tête, huit verdicts chacune, vérifiées par le script.
+
 > **Remplacée en partie** le 5 décembre 2026 par la
 > [décision `pull_request`](2026-12-05-review-table-pull-request.md) : le check
 > tourne sur `pull_request`, une PR peut modifier le workflow qui la juge, et

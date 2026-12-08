@@ -100,20 +100,24 @@ commit de PR
   → consolidation de toutes les remontées
   → correction unique de tous les bloquants/importants
   → passe suivante sur le nouveau commit
+  (passe propre : aucun code modifié, seconde passe complète sur le même commit ;
+   convergence après deux passes propres de suite)
 ```
 
 Si les verdicts de la passe ne contiennent aucun bloquant ni important, aucun
-code n'est modifié et la convergence est atteinte. La lecture du second moteur
-tient lieu de seconde lecture indépendante du même commit : elle compense le
-caractère non déterministe de l'analyse par agent, sans relire deux fois avec le
-même moteur.
+code n'est modifié et une **seconde passe complète** (huit nouveaux verdicts)
+relit le même commit. Les deux moteurs et la seconde passe compensent le
+caractère non déterministe de l'analyse par agent.
 
 La convergence est atteinte après **deux passes propres de suite sur le même
 commit final**, chacune avec ses huit verdicts : aucun Bloquant ni Important,
 ni sur Claude ni sur Codex, dans l'une comme dans l'autre (décision de Thomas
 du [8 décembre](decisions/2026-12-08-two-clean-passes.md)). Une première passe
 propre ne suffit pas : la passe suivante relit le même commit sans s'appuyer
-sur ce verdict. Tout nouveau commit remet ce compte à zéro : un correctif
+sur ce verdict. Un Bloquant ou un Important relevé sur le commit final se
+corrige par un nouveau commit ; relancer les relecteurs sur le même commit
+jusqu'à obtenir deux passes propres est interdit, sauf nouveau cycle ouvert
+par Thomas. Tout nouveau commit remet ce compte à zéro : un correctif
 local peut avoir un effet de bord hors de sa zone apparente. Le check
 `PR / Review report` le vérifie dans le [tableau de revue](#tableau-de-revue).
 
@@ -126,7 +130,7 @@ et les rapports Claude portent `2k`. Les numéros ne repartent pas à 1 sur un
 nouveau commit ; ils continuent dans le cycle.
 
 Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**,
-soit **10 passes** (10 commits relus). Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
+soit **10 passes**. Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
 automatique et produit un rapport pour décision humaine. Seule une décision
 utilisateur peut ouvrir un nouveau cycle ; les anciens rapports et compteurs
 restent visibles. Les verdicts propres d'une passe appartiennent au même cycle et
@@ -216,26 +220,37 @@ fusionner sur la partie Claude ([décision](decisions/2026-12-01-review-before-g
 
 Codex est installé sur le PC Windows de Thomas, pas dans les conteneurs du
 cloud. Une session Claude du cloud le lance par une session **Remote Control**
-ouverte sur le dossier `E:\Projects`, déjà approuvé : pas besoin de l'accord de
-Thomas à chaque passe. Pour chaque passe :
+ouverte sur le dossier `E:\Projects`, que Thomas a approuvé une fois pour
+toutes le 8 décembre : pas besoin de son accord à chaque passe. Seules des
+branches du dépôt sont relues, jamais un fork. Le script de lancement,
+[`tool/codex-review.sh`](../tool/codex-review.sh), est versionné : il lit les
+profils `.codex/agents/*.toml` sur `origin/main` (le commit de base, jamais
+celui de la PR). Codex tourne dans un bac à sable `workspace-write`, pour que
+`flutter analyze` et `flutter test` puissent tourner : comme sur Claude, la
+lecture seule tient à la consigne, et la session vérifie que `git status` du
+dossier relu reste vide. Le modèle est celui de la configuration Codex du PC.
+Pour chaque passe :
 
 1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
 2. `git worktree add --detach E:/tmp/review/wt-<nom> <SHA>`, puis
-   `flutter pub get` dans ce dossier ;
+   `flutter pub get` dans ce dossier, toujours : les relecteurs en ont besoin
+   pour `flutter analyze` et `flutter test`, même sans Dart modifié ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
    contrôles), en partant de la consigne d'une passe précédente ;
-4. lancer `bash /e/tmp/review/codex-review.sh wt-<nom>` : les quatre profils
-   tournent (une dizaine de minutes chacun) et écrivent leurs rapports dans
+4. lancer `bash tool/codex-review.sh wt-<nom>` depuis
+   `E:\Projects\PonderIn` (sur `main`) : les quatre profils tournent (une
+   dizaine de minutes chacun) et écrivent leurs rapports dans
    `E:\tmp\review\wt-<nom>-out\<profil>.md` ;
 5. la session Remote Control renvoie, pour chaque profil, le décompte `X,Y,Z`,
    le verdict et le texte de chaque Bloquant et Important. Elle ne modifie ni
-   ne pousse rien.
+   ne pousse rien ;
+6. pour une seconde passe sur le même commit, déplacer d'abord les rapports
+   dans `E:\tmp\review\wt-<nom>-p<k>-out\` ; après la fusion, retirer le
+   dossier avec `git worktree remove E:/tmp/review/wt-<nom>`.
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
-qui passent sous PowerShell comme sous Git Bash. Une seconde passe sur le même
-commit réutilise le même dossier, en gardant les rapports de la passe
-précédente à part.
+qui passent sous PowerShell comme sous Git Bash.
 
 ## Conditions de fusion
 
@@ -308,7 +323,8 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   commençant par `|`, hors liste, citation et bloc HTML (`<details>`,
   `<div>`…). Un tableau dans un bloc de code ou un commentaire HTML ne compte
   pas ; dans une liste ou une citation il n'est pas trouvé ; dans un bloc
-  HTML il peut être lu sans être affiché. Le check ne vérifie pas qu'un nouveau cycle a
+  HTML (`<details>`, `<div>`, `<section>`, `<blockquote>`, `<table>`) il
+  n'est pas lu. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
   le … »).
 

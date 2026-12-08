@@ -105,9 +105,13 @@ class ReviewTableTest(unittest.TestCase):
         codex = [(label.replace('Claude', 'Codex'), cells) for label, cells in claude_rows()]
         self.assertEqual(errors(table(claude_rows() + codex)), [])
 
-    def test_codex_rows_are_required(self):
-        found = errors(table(claude_rows() + [('Produit/contrat (Codex)', ['0,0,0'] * 3)]))
-        self.assertIn('missing row: Sécurité/livraison (Codex)', found)
+    def test_claude_only_table_fails(self):
+        # The table allowed before 8 December: four Claude rows, no Codex row.
+        header = '| Relecteur | P1 (' + OLD[:7] + ') | P2 (' + HEAD[:7] + ') | P3 (' + HEAD[:7] + ') |'
+        lines = [header, '|---|---|---|---|'] + [f'| {label} | {" | ".join(cells)} |' for label, cells in claude_rows()]
+        found = errors('\n'.join(lines))
+        for label in LABELS:
+            self.assertIn(f'missing row: {label} (Codex)', found)
 
     def test_claude_rows_are_always_required(self):
         codex = [(label.replace('Claude', 'Codex'), cells) for label, cells in claude_rows()]
@@ -203,9 +207,39 @@ class ReviewTableTest(unittest.TestCase):
         found = errors(body)
         self.assertTrue(any('Qualité code (Claude), P2' in e and '1 Important(s)' in e for e in found))
 
-    def test_codex_important_on_the_pass_before_the_last_fails(self):
+    def test_codex_blocking_on_the_pass_before_the_last_fails(self):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '1,0,0', '0,0,0'])))
         self.assertTrue(any('(Codex), P2' in e and '1 Bloquant(s)' in e for e in found))
+
+    def test_codex_important_on_the_pass_before_the_last_fails(self):
+        found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,1,0', '0,0,0'])))
+        self.assertTrue(any('(Codex), P2' in e and '1 Important(s)' in e for e in found))
+
+    def test_bold_dash_on_the_last_pass_fails(self):
+        found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,0,0', '**-**'])))
+        self.assertTrue(any('(Codex), P3' in e and 'eight verdicts' in e for e in found))
+
+    def test_claude_dash_on_the_pass_before_the_last_fails(self):
+        found = errors(table(claude_rows(before=('-', '0,0,0', '0,0,0', '0,0,0'))))
+        self.assertTrue(any('Produit/contrat (Claude), P2' in e and 'must read X,Y,Z' in e for e in found))
+
+    def test_reviewers_run_again_on_the_head_fails(self):
+        # P2 finds an Important on the head; P3 and P4 re-run on the same commit.
+        passes = [('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', HEAD[:7]), ('P4', HEAD[:7])]
+        claude = [(label, ['0,1,0', '0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
+        found = errors(table(claude, passes))
+        self.assertTrue(any('P2' in e and 'do not run the reviewers again' in e for e in found))
+
+    def test_finding_on_the_head_in_an_earlier_cycle_is_allowed(self):
+        # A human opened cycle 2 on the same commit after a finding in cycle 1.
+        passes = [('P1', HEAD[:7]), ('P1', HEAD[:7]), ('P2', HEAD[:7])]
+        claude = [(label, ['0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
+        self.assertEqual(errors(table(claude, passes)), [])
+
+    def test_last_two_passes_from_p10_to_p1_fail(self):
+        passes = [(f'P{n}', OLD[:7]) for n in range(1, 10)] + [('P10', HEAD[:7]), ('P1', HEAD[:7])]
+        rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
+        self.assertTrue(any('not two passes in a row' in e for e in errors(table(rows, passes))))
 
     def test_a_single_pass_fails(self):
         rows = [(label, ['0,0,0']) for label, _ in claude_rows()]
@@ -228,6 +262,22 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_table_in_an_html_comment_is_ignored(self):
         self.assertIn('no review table', errors('<!--\n' + table(claude_rows()) + '\n-->')[0])
+
+    def test_table_in_a_details_block_is_ignored(self):
+        body = '<details><summary>Revue</summary>\n\n' + table(claude_rows()) + '\n\n</details>'
+        self.assertIn('no review table', errors(body)[0])
+
+    def test_table_in_a_div_is_ignored(self):
+        body = '<div>\n\n' + table(claude_rows()) + '\n\n</div>'
+        self.assertIn('no review table', errors(body)[0])
+
+    def test_tag_in_inline_code_does_not_hide_the_table(self):
+        body = 'Pas dans un bloc HTML (`<details>`, `<div>`).\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+
+    def test_table_after_a_closed_details_block_counts(self):
+        body = '<details><summary>Tri</summary>\n\n| a | b |\n|---|---|\n\n</details>\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
 
     def test_indented_table_is_code_and_ignored(self):
         indented = '\n'.join('    ' + line for line in table(claude_rows()).split('\n'))
