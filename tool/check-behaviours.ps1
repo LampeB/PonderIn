@@ -132,7 +132,8 @@ $minimumFragment = 12
 # FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
-$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*([^)\s][^)]*)\)'
+$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*([^()\s][^()]*)\)'
+$levelMarker = [regex]'(?i)\(\s*(revalidation|partie)s?\b'
 $levelWord = [regex]'(?i)^\s*\(\s*(revalidation|partie)s?\b'
 
 $errors = [System.Collections.Generic.List[string]]::new()
@@ -208,20 +209,24 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
       $top = if ($parts.Count -gt 1) { $parts[0] } else { '' }
       $note = $levelNote.Match($after)
       if ($levelWord.IsMatch($after) -and -not $note.Success) {
-        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a reason")
+        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a reason and no parenthesis inside")
+      }
+      # Past the note right after the proof, no other note may sit in this segment.
+      $rest = if ($note.Success) { $after.Substring($note.Length) }
+      elseif ($levelWord.IsMatch($after)) { $after.Substring($levelWord.Match($after).Length) }
+      else { $after }
+      if ($levelMarker.IsMatch($rest)) {
+        $errors.Add("${id}: a note does not follow its proof; write it right after the reference it qualifies")
       }
       [pscustomobject]@{
         Proof = $references[$r].Value.Trim('`'); Level = $levelOf[$top]; Folder = $top
-        Noted = $note.Success; Marked = $levelWord.IsMatch($after); NoteText = $note.Value
+        Noted = $note.Success
       }
     })
   foreach ($proof in $proofLevels | Where-Object { $null -eq $_.Level }) {
     $errors.Add("${id}: no pyramid level for the folder '$($proof.Folder)' of ``$($proof.Proof)``")
   }
-  $attached = @($proofLevels | Where-Object Marked).Count
-  $unnoted = $proofCell
-  foreach ($proof in $proofLevels | Where-Object Noted) { $unnoted = $unnoted.Replace($proof.NoteText, '') }
-  if ([regex]::Matches($unnoted, '(?i)\(\s*(revalidation|partie)s?\b').Count -gt ($attached - @($proofLevels | Where-Object Noted).Count)) {
+  if ($references.Count -and $levelMarker.IsMatch($proofCell.Substring(0, $references[0].Index))) {
     $errors.Add("${id}: a note does not follow its proof; write it right after the reference it qualifies")
   }
   $plain = @($proofLevels | Where-Object { -not $_.Noted -and $null -ne $_.Level })

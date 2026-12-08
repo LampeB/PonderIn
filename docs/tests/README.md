@@ -193,9 +193,10 @@ their title follows them:
   the report), named alike in rows and columns; by behaviour, a column per
   platform has its own note (only host tests are cited as proofs). By
   behaviour, every view counts a behaviour only through a test at its lowest
-  pyramid level: a test higher up is a revalidation and counts nowhere (until
-  lot R2 of the [revalidations plan](../plans/2026-12-07-revalidations.md),
-  which counts a test marked "partie" too);
+  pyramid level, and a test higher up counts nowhere for now; from lot R2 of
+  the [revalidations plan](../plans/2026-12-07-revalidations.md), a higher
+  test marked "partie" (another part of the outcome) counts too, and one
+  marked "revalidation" (the same check redone) never does;
 - **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
   (red at least 3, 5 or 7 nights in a row) or the most frequent errors, 3, 5,
@@ -257,12 +258,12 @@ shows:
   then “All levels” as “n / N” and its share, measured “by behaviour”:
   n behaviours of the feature have at least one test, cited by their proofs,
   that ran tonight (passed or failed; a skipped test does not count). A
-  behaviour counts once, in the lowest level that tests it (Thomas's rule: a
-  test higher up only revalidates what a lower one cannot, and a revalidation
-  does not count in the measures; by level or platform, a row counts a
-  behaviour only through a test at its lowest level; lot R2 of the
-  [revalidations plan](../plans/2026-12-07-revalidations.md) will also count
-  a higher test marked "partie"). The counts by level
+  behaviour counts once, in the lowest level that tests it (by level or
+  platform, a row counts a behaviour only through a test at its lowest level).
+  Until lot R2 of the [revalidations plan](../plans/2026-12-07-revalidations.md),
+  the page counts no higher test; from R2, a higher test marked "partie"
+  (another part of the outcome) counts too, and one marked "revalidation"
+  (the same check redone) never does. The counts by level
   are written under each bar, and each segment names its level and count on
   hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
   they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,

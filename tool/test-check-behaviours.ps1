@@ -34,6 +34,15 @@ void main() {
   Set-Content -Encoding utf8 (Join-Path $root 'flows/probe_flow_test.dart')
 "void main() { test('a helper outside the pyramid', () {}); }" |
   Set-Content -Encoding utf8 (Join-Path $root 'helpers/probe_test.dart')
+New-Item -ItemType Directory -Force -Path (Join-Path $root 'widget'), (Join-Path $root 'integration'), (Join-Path $root 'seed'), (Join-Path $root 'golden') | Out-Null
+"void main() { testWidgets('a widget that shows the result', (t) async {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'widget/probe_widget_test.dart')
+"void main() { test('a real query under the screen', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'integration/probe_data_test.dart')
+"void main() { test('a seed file that holds the rule', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'seed/probe_seed_test.dart')
+"void main() { testWidgets('a golden capture of the screen', (t) async {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'golden/probe_golden_test.dart')
 "void main() { test('a test at the root of the test folder', () {}); }" |
   Set-Content -Encoding utf8 (Join-Path $root 'root_probe_test.dart')
 
@@ -66,7 +75,8 @@ $acceptedLevels = @(
   "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |",
   "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
   "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen shows it) |",
-  "| A-12 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen, not a (revalidation : x) |",
+  "| A-12 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` (partie : the real query) |",
+  "| A-13 | x | M | $verified | ``golden/probe_golden#a golden capture of the screen`` (revalidation : the capture)<br>``seed/probe_seed#a seed file that holds the rule`` |",
   "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (partie$([char]0x00A0): the screen) |"
 )
 $refused = [ordered]@{
@@ -101,6 +111,10 @@ $refused = [ordered]@{
   'part on the lowest level' = "| R-30 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (partie : x) |"
   'capitalised note' = "| R-31 | x | M | $verified | ``unit/probe#an honest proof title`` (Revalidation : x) |"
   'orphan note under the lowest proof' = "| R-34 | x | M | $verified | ``unit/probe#an honest proof title``<br>(revalidation : x) |"
+  'data proof above a widget' = "| R-35 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` |"
+  'orphan note after a comma' = "| R-36 | x | M | $verified | ``unit/probe#an honest proof title``, (revalidation : x) |"
+  'orphan note identical to an attached one' = "| R-37 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation : r)<br>``unit/probe#an honest proof title``<br>(revalidation : r) |"
+  'parenthesis inside a reason' = "| R-38 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the rule (V1-09) applied) |"
   'plural note' = "| R-33 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidations : x) |"
   'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation : x) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
@@ -118,6 +132,10 @@ $expectedMessage = @{
   'capitalised note' = 'malformed note'
   'note after the separator' = 'sits above the behaviour''s lowest level'
   'plural note' = 'malformed note'
+  'data proof above a widget' = 'sits above the behaviour''s lowest level'
+  'orphan note after a comma' = 'a note does not follow its proof'
+  'orphan note identical to an attached one' = 'a note does not follow its proof'
+  'parenthesis inside a reason' = 'malformed note'
   'orphan note under the lowest proof' = 'a note does not follow its proof'
   'folder outside the pyramid' = 'no pyramid level for the folder'
 }
