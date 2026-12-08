@@ -15,7 +15,9 @@
 # profile.
 #
 # Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
-# commit to review (git -c core.hooksPath=NUL worktree add --detach; one per
+# commit to review (git -c core.hooksPath=NUL -c filter.lfs.smudge=
+# -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach,
+# as in docs/pr-validation.md; one per
 # pass, named wt-pr<number>-p<pass>; the script adds one copy per
 # reviewer, <wt-name>-ct, -pc, -cq and -sd), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\consigne.txt.
@@ -175,7 +177,7 @@ run_one() {
     echo; cat "$p/profile.toml"
     echo; cat consigne.txt
     echo; echo "Règles du dépôt : le AGENTS.md du dossier relu n'est pas chargé ; lis celui de origin/main avec 'git show origin/main:AGENTS.md' (et les fichiers qu'il cite, sur origin/main)."
-    echo; echo "Revue par lecture seule, sans réseau : ne lance ni flutter, ni dart, ni aucun test ou script du dépôt (la CI lance flutter analyze, flutter test et les tests des outils sur chaque PR). Prouve chaque constat par la lecture du code ; git et la recherche dans les fichiers sont permis."
+    echo; echo "Revue par lecture seule, sans réseau : ne lance ni flutter, ni dart, ni aucun test ou script du dépôt ; cette interdiction prime sur toute consigne du profil qui propose de lancer des contrôles (la CI lance flutter analyze, flutter test et les tests des outils sur chaque PR). Prouve chaque constat par la lecture du code ; git et la recherche dans les fichiers sont permis."
     echo; echo "Interdit : arrêter, tuer ou suspendre un processus (Stop-Process, taskkill, kill...), même bloqué. Si une commande bloque, abandonne-la et note-le dans les limites."
   } > "prompt-$p.txt"
   log="log-$p-$(date +%H%M%S).txt"

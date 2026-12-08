@@ -28,6 +28,10 @@ Thomas, le 8 décembre :
 - « un autre fil a réussi a le lancer, pourquoi toi tu peux pas ? […] va
   falloir le corriger »
 
+Le 9 décembre, Thomas a ajouté deux choix : « oui oublions les petits tests
+Dart » (les relecteurs Codex lisent sans rien lancer) et « Plus de nouveau
+cycle » (un seul cycle de revue par PR, P1 à P10).
+
 ## Décision
 
 Une PR ne fusionne qu'après **deux passes propres de suite sur sa tête, avec

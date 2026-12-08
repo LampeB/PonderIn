@@ -183,9 +183,10 @@ demande explicitement la partie Claude ; elle n'est jamais implicite. Depuis
 le 1er décembre et jusqu'au 8 décembre, une session Claude seule pouvait faire
 fusionner sur la partie Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 a été fusionnée selon sa décision d'exception.
 
-- **Une passe = huit verdicts en parallèle sur le même SHA.** Les quatre profils
-  sur Codex (rapports d'itération `2k-1`), puis les quatre mêmes profils sur
-  Claude (rapports d'itération `2k`), voir « Numérotation » plus haut. Les
+- **Une passe = huit verdicts sur le même SHA, lancés en même temps.** Les
+  quatre profils sur Codex et les quatre mêmes profils sur Claude tournent en
+  parallèle ; seule la numérotation les ordonne (rapports d'itération `2k-1`
+  pour Codex, `2k` pour Claude, voir « Numérotation » plus haut). Les
   instances Claude sont quatre instances vierges, chacune recevant, sans les
   reformuler, les `developer_instructions` du profil lues sur le **commit de
   base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
@@ -314,8 +315,8 @@ passe :
    avec `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`,
    `-cq`, `-sd`), puis `git worktree prune`.
 
-PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
-qui passent sous PowerShell comme sous Git Bash.
+Les relecteurs Codex ne lancent rien sur ce PC : la CI fait les contrôles du
+catalogue et les tests.
 
 ## Conditions de fusion
 

@@ -28,8 +28,8 @@ Every PR under the general protocol is reviewed by both Codex and Claude
 (decision of 30 November 2026, see the "Revue Codex et Claude" section of
 [the specification](../../../docs/pr-validation.md) and its
 [decision](../../../docs/decisions/2026-11-30-codex-and-claude-review.md)). A
-**pass** is eight verdicts on one head SHA, launched
-in parallel: the four profiles on Codex, then the same four on Claude as fresh read-only sub-agents of
+**pass** is eight verdicts on one head SHA, all launched
+at the same time: the four profiles on Codex and, in parallel, the same four on Claude as fresh read-only sub-agents of
 your own session, each given the profile's `developer_instructions` read from
 the base commit without rewording. Do not spawn a separate `claude` process from
 a shell.

@@ -207,7 +207,7 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('files written during the pass', output)
 
     def test_no_flutter_on_the_pc(self):
-        # No SDK, pub cache or pub get: the code of the PR never runs there.
+        # No SDK, pub cache or pub get: nothing is set up to run the PR's code.
         calls = self.tmp / 'calls.txt'
         code, output = self.run_script(CALLS=str(calls))
         self.assertEqual(code, 0, output)
@@ -215,6 +215,7 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.root.iterdir() if 'flutter' in p.name or 'pub' in p.name), [])
         for prompt in self.out.glob('prompt-*.txt'):
             self.assertIn('ne lance ni flutter', prompt.read_text())
+            self.assertIn('prime sur toute consigne du profil', prompt.read_text())
 
     def test_worktree_git_link_rewritten_during_the_pass_fails(self):
         code, output = self.run_script(GITLINK='1')
@@ -386,6 +387,17 @@ class CodexReviewTest(unittest.TestCase):
         code, output = self.run_script('wt-x', head)
         self.assertEqual(code, 0, output)
         self.assertFalse(marker.exists())
+
+    def test_untracked_file_before_the_pass_is_refused(self):
+        (self.worktree / 'stray.txt').write_text('x')
+        code, output = self.run_script()
+        self.assert_refused_without_report(output, code, 'worktree wt-x is not clean')
+
+    def test_untracked_codex_file_before_the_pass_is_refused(self):
+        (self.worktree / '.codex').mkdir(exist_ok=True)
+        (self.worktree / '.codex' / 'config.toml').write_text('notify = ["calc"]\n')
+        code, output = self.run_script()
+        self.assert_refused_without_report(output, code, 'a file appeared under .codex/')
 
     def test_one_pass_at_a_time(self):
         (self.root / '.codex-review.lock').mkdir()
