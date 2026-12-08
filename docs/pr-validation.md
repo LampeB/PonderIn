@@ -290,7 +290,7 @@ passe :
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-c<cycle>-p<passe>` :
    `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (le script y lance `flutter pub get` lui-même). `<SHA>` est l'identifiant
+   (le script crée lui-même les copies par relecteur et y lance `flutter pub get`). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des

@@ -230,8 +230,8 @@ def check(body: str, head_sha: str) -> Report:
     seen: dict[tuple[str, str], list[str]] = {}
     for row in rows:
         if not row or not row[0]:
-            if any(cell for cell in row[1:]):
-                err('a row without a reviewer name holds results: name it')
+            # Even empty, it is one more row of the table on GitHub.
+            err('a row without a reviewer name: the table holds only the eight reviewer rows')
             continue
         profile, engine = classify(row[0])
         if profile is None or engine is None:

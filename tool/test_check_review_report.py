@@ -212,6 +212,12 @@ class ReviewTableTest(unittest.TestCase):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,1,0', '0,0,0'])))
         self.assertTrue(any('(Codex), P2' in e and '1 Important(s)' in e for e in found))
 
+    def test_row_without_reviewer_fails_even_empty(self):
+        for row in ('| | | | |', '|  |  |  |  |', '| | 1,0,0 | | |'):
+            with self.subTest(row=row):
+                body = table(claude_rows()) + '\n' + row + '\n\nSuite.'
+                self.assertTrue(any('without a reviewer name' in e for e in errors(body)))
+
     def test_only_balanced_bold_is_read(self):
         for cell in ('__0,0,0__', '**0,0,0**'):
             with self.subTest(cell=cell):

@@ -23,6 +23,7 @@ CYGPATH = '#!/bin/bash\necho "$2"\n'
 FLUTTER = '''#!/bin/bash
 [ -n "${FLUTTER_FAIL:-}" ] && exit 1
 [ -n "${FLUTTER_DIRTY:-}" ] && touch pub-wrote-this.txt
+[ -n "${FLUTTER_CALLS:-}" ] && echo "$PWD $PUB_CACHE $APPDATA $LOCALAPPDATA $0" >> "$FLUTTER_CALLS"
 echo "pub get"
 '''
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
@@ -253,7 +254,8 @@ class CodexReviewTest(unittest.TestCase):
 
     def test_each_reviewer_reads_its_own_copy(self):
         calls = self.tmp / 'calls.txt'
-        code, output = self.run_script(CALLS=str(calls))
+        flutter_calls = self.tmp / 'flutter-calls.txt'
+        code, output = self.run_script(CALLS=str(calls), FLUTTER_CALLS=str(flutter_calls))
         self.assertEqual(code, 0, output)
         lines = calls.read_text().splitlines()
         folders = [line.split()[0] for line in lines]
@@ -271,6 +273,13 @@ class CodexReviewTest(unittest.TestCase):
         for short in ('ct', 'pc', 'cq', 'sd'):
             self.assertTrue((self.root / f'flutter-sdk-{short}' / 'bin' / 'flutter').exists())
             self.assertTrue((self.root / f'pub-cache-{short}').is_dir())
+        # pub get ran once per reviewer copy, with that reviewer's own folders.
+        pub_gets = flutter_calls.read_text().splitlines()
+        self.assertEqual(len(pub_gets), 4)
+        for line in pub_gets:
+            short = line.split()[0][-2:]
+            for name in ('pub-cache-', 'flutter-appdata-', 'flutter-localappdata-', 'flutter-sdk-'):
+                self.assertIn(name + short, line)
         self.assertNotIn(str(self.worktree), folders)
         for folder in folders:
             self.assertTrue(Path(folder).is_dir(), folder)
