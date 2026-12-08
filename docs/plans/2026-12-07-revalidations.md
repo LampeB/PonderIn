@@ -19,7 +19,7 @@ compte dans aucune mesure.
      des revalidations. Ses cas sont dans `tool/test-check-behaviours.ps1`.
    - Le tri des comportements prouvés à plusieurs étages : chaque preuve plus
      haute est marquée revalidation avec sa raison, ou retirée si elle ne
-     vérifie rien de plus (doublon). Le tableau des décisions est dans la PR.
+     vérifie rien de plus (doublon). Une preuve plus basse qui ne prouve pas le comportement est retirée, et la plus haute compte alors sans note. Le tableau des décisions est dans la PR.
 2. **R2 : tableau de bord.** La page lit ces notes : une revalidation est
    exclue des mesures parce qu'elle est marquée, et apparaît comme
    « revalidation » dans l'onglet Behaviours. Un test de l'étage le plus bas

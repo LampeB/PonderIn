@@ -34,6 +34,8 @@ void main() {
   Set-Content -Encoding utf8 (Join-Path $root 'flows/probe_flow_test.dart')
 "void main() { test('a helper outside the pyramid', () {}); }" |
   Set-Content -Encoding utf8 (Join-Path $root 'helpers/probe_test.dart')
+"void main() { test('a test at the root of the test folder', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'root_probe_test.dart')
 
 $verified = [char]::ConvertFromUtf32(0x2705)
 $defect = [char]::ConvertFromUtf32(0x1F41E)
@@ -61,7 +63,8 @@ $accepted = @(
 $acceptedLevels = @(
   "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
   "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
-  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |"
+  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |",
+  "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -87,11 +90,21 @@ $refused = [ordered]@{
   'backslash in path' = "| R-21 | x | M | $verified | ``unit\probe#an honest proof title`` |"
   'higher proof without revalidation note' = "| R-22 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` |"
   'higher proof first, comma separated' = "| R-23 | x | M | $verified | ``flows/probe_flow#a flow that goes through``, ``unit/probe#an honest proof title`` |"
-  'revalidation note without a reason' = "| R-24 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation :) |"
-  'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidation : x)<br>``flows/probe_flow#a flow that goes through`` (revalidation : y) |"
+  'revalidation note without a reason' = "| R-24 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidation :) |"
+  'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (revalidation : x) |"
   'only revalidations' = "| R-26 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation : y) |"
   'note on the next proof only' = "| R-27 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``unit/probe#an honest proof title`` (revalidation : z) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
+}
+# The rule each level case must trip, so a case cannot pass on another refusal.
+$expectedMessage = @{
+  'higher proof without revalidation note' = 'sits above the behaviour''s lowest level'
+  'higher proof first, comma separated' = 'sits above the behaviour''s lowest level'
+  'revalidation note without a reason' = 'revalidation note without a reason'
+  'revalidation on the lowest level' = 'is a revalidation at the lowest level'
+  'only revalidations' = 'every proof is a revalidation'
+  'note on the next proof only' = 'is a revalidation at the lowest level'
+  'folder outside the pyramid' = 'no pyramid level for the folder'
 }
 
 $failures = @()
@@ -100,6 +113,10 @@ if (-not $result.Passed) { $failures += "honest rows were refused:`n$($result.Ou
 foreach ($case in $refused.GetEnumerator()) {
   $result = Invoke-Gate ($accepted + $case.Value)
   if ($result.Passed) { $failures += "accepted: $($case.Key)" }
+  elseif ($expectedMessage.ContainsKey($case.Key) -and
+    -not $result.Output.Contains($expectedMessage[$case.Key])) {
+    $failures += "refused for another reason: $($case.Key)`n$($result.Output)"
+  }
 }
 
 # Comparison with the base commit (-BaseRef), in a throwaway git repository

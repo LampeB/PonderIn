@@ -244,7 +244,8 @@ mesures (règle de Thomas). Depuis le lot R1 du
 [plan des revalidations](docs/plans/2026-12-07-revalidations.md), le
 catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
 « (revalidation : <raison>) », et `tool/check-behaviours.ps1` refuse une
-preuve plus haute sans cette note (109 marquées, 3 doublons retirés).
+preuve plus haute sans cette note (93 marquées ; 14 preuves retirées : 3 doublons, 2 hors sujet et 9 preuves basses qui ne
+prouvaient pas le comportement).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

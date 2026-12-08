@@ -126,8 +126,9 @@ $minimumFragment = 12
 # Pyramid level of a proof by its top folder under test/ (docs/tests/README.md):
 # a behaviour counts once, at its lowest level; a proof higher up must say what
 # only it verifies, with "(revalidation : <raison>)" right after it (Thomas's
-# rule, docs/plans/2026-12-07-revalidations.md).
-$levelOf = @{ unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
+# rule, docs/plans/2026-12-07-revalidations.md). A test at the root of test/
+# counts as unit. Keep in step with FLUTTER_FOLDERS in tool/test_report.py.
+$levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
 $revalidationNote = [regex]'^\s*\(\s*revalidation\s*:\s*([^)\s][^)]*)\)'
 $revalidationWord = [regex]'^\s*\(\s*revalidation\b'
 
@@ -200,7 +201,8 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
       $start = $references[$r].Index + $references[$r].Length
       $end = if ($r + 1 -lt $references.Count) { $references[$r + 1].Index } else { $proofCell.Length }
       $after = $proofCell.Substring($start, $end - $start) -replace '^\s*<br\s*/?>', ''
-      $top = ($references[$r].Groups[1].Value -split '/')[0]
+      $parts = @($references[$r].Groups[1].Value -split '/')
+      $top = if ($parts.Count -gt 1) { $parts[0] } else { '' }
       if ($revalidationWord.IsMatch($after) -and -not $revalidationNote.IsMatch($after)) {
         $errors.Add("${id}: revalidation note without a reason after ``$($references[$r].Value.Trim('`'))``; write `"(revalidation : <raison>)`"")
       }
