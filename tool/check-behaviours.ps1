@@ -132,7 +132,9 @@ $minimumFragment = 12
 # FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
-$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!<br)[^()\s])(?:(?!<br)[^()])*)\)'
+$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
+# A reason made only of spaces or HTML space entities is no reason.
+$blankReason = [regex]'(?i)^(?:\s|&(?:nbsp|ensp|emsp|thinsp|#0*160|#x0*a0|#0*32|#x0*20);)*$'
 $levelMarker = [regex]'(?i)\(\s*(revalidation|partie)\w*'
 # Any parenthesis right after a proof must be a well-formed note.
 $levelWord = [regex]'^\s*\('
@@ -209,8 +211,9 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
       $parts = @($references[$r].Groups[1].Value -split '/')
       $top = if ($parts.Count -gt 1) { $parts[0] } else { '' }
       $note = $levelNote.Match($after)
+      if ($note.Success -and $blankReason.IsMatch($note.Groups[2].Value)) { $note = [System.Text.RegularExpressions.Match]::Empty }
       if ($levelWord.IsMatch($after) -and -not $note.Success) {
-        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a reason and no parenthesis inside")
+        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a real reason, no parenthesis and no ``<br>`` inside")
       }
       # Past the note right after the proof, no other note may sit in this segment.
       $rest = if ($note.Success) { $after.Substring($note.Length) }

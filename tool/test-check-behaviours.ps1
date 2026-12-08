@@ -120,6 +120,9 @@ $refused = [ordered]@{
   'misspelt note on the lowest proof' = "| R-41 | x | M | $verified | ``unit/probe#an honest proof title`` (partiee : typo) |"
   'plural note' = "| R-33 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidations : x) |"
   'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation : x) |"
+  'reason made of a space entity' = "| R-42 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &nbsp;) |"
+  'reason made of spaces and entities' = "| R-43 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : &#160; &NBSP;) |"
+  'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : x <BR> y) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
 }
 # The rule each level case must trip, so a case cannot pass on another refusal.
@@ -143,6 +146,9 @@ $expectedMessage = @{
   'orphan note identical to an attached one' = 'a note does not follow its proof'
   'parenthesis inside a reason' = 'malformed note'
   'orphan note under the lowest proof' = 'a note does not follow its proof'
+  'reason made of a space entity' = 'malformed note'
+  'reason made of spaces and entities' = 'malformed note'
+  'upper-case separator inside a reason' = 'malformed note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
 }
 
