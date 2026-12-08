@@ -88,6 +88,16 @@ description reste le seul qu'il juge. Il ne connaît pas les dates : il accepte 
 passe sauf les deux dernières, et les huit verdicts des passes intermédiaires
 restent de la responsabilité de la session.
 
+Le check lui-même a deux limites, connues et hors de portée du script. Ses
+étapes viennent de la PR (déclencheur `pull_request`, voir la
+[décision du 5 décembre](2026-12-05-review-table-pull-request.md)) : une PR
+qui modifie `review-report.yml` pourrait le rendre toujours vert, d'où la
+relecture de tout changement sous `.github/workflows/`. Et les sessions
+agissent sur GitHub avec le compte de Thomas : rien de ce qu'une PR montre
+ne prouve qu'il l'a fait lui-même, d'où un seul cycle par PR. Imposer le
+workflow de `main` demande un réglage du dépôt que Thomas pose ; c'est un lot
+à part, qu'il décide.
+
 Le lanceur Codex (`tool/codex-review.sh`) sort en erreur si une passe Codex
 est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu :
 une telle passe ne compte pas. Depuis le 9 décembre (choix de Thomas), les
