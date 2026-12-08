@@ -138,11 +138,11 @@ utilisateur peut ouvrir un nouveau cycle ; les anciens rapports et compteurs
 restent visibles. Les verdicts propres d'une passe appartiennent au même cycle et
 au même SHA. Aucun verdict d'un cycle antérieur ne remplit le nouveau compteur.
 
-Le 28 novembre 2026, après les vingt passes du premier cycle, l'utilisateur
-autorise le **cycle 2, passes 1 à 20**, avec les règles de correction ci-dessous.
-Cela correspond aux relectures cumulées 21 à 40, sans réécrire le premier
-cycle ni autoriser automatiquement un troisième. Voir la
-[décision](decisions/2026-11-28-review-corrections-and-cycles.md).
+Chaque nouveau cycle demande une autorisation explicite de Thomas, pour cette
+PR. Historique : le 28 novembre 2026, après les vingt passes du premier cycle de
+la seule PR nº 2 de rattrapage (ancien plafond), l'utilisateur a autorisé son
+cycle 2. Cette autorisation ne vaut pour aucune autre PR ni aucun autre cycle.
+Voir la [décision](decisions/2026-11-28-review-corrections-and-cycles.md).
 
 ## Traitement des corrections
 

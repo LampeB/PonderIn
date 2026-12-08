@@ -93,9 +93,9 @@ implicitement par ce plan.
 
 Chaque lot met à jour son contrat et PROJECT_STATUS au même commit que le code.
 Les PR suivent le [protocole normal](../pr-validation.md) : quatre relecteurs
-indépendants aux missions ouvertes, quatre verdicts réunis avant corrections,
-deux passes consécutives sans Bloquant ni Important sur la même tête, plafond
-de 20 passes par cycle selon le protocole. L'exception de rattrapage est close.
+indépendants aux missions ouvertes, lancés avec Claude et avec Codex (huit
+verdicts par passe) avant corrections, deux passes consécutives sans Bloquant
+ni Important sur la même tête, plafond de 10 passes par cycle selon le protocole. L'exception de rattrapage est close.
 
 Les preuves identifient SHA, environnement, commande/scénario et résultat.
 Mocks et CI ne prouvent pas les parcours physiques, SMTP ou Store. Préparer les

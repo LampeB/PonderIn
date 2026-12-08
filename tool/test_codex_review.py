@@ -21,6 +21,12 @@ REPO = Path(__file__).resolve().parent.parent
 CYGPATH = '#!/bin/bash\necho "$2"\n'
 # FLUTTER_FAIL makes pub get fail; FLUTTER_DIRTY makes it write a tracked-looking file.
 FLUTTER = '''#!/bin/bash
+# pub get must run with no git credential, no SSH key and https only.
+[ "${GIT_TERMINAL_PROMPT:-}" = 0 ] && [ "${GCM_INTERACTIVE:-}" = never ] \\
+  && [ "${GIT_ALLOW_PROTOCOL:-}" = https ] && [ "${GIT_CONFIG_KEY_0:-}" = credential.helper ] \\
+  && [ -z "${GIT_CONFIG_VALUE_0-x}" ] \\
+  && case "${GIT_SSH_COMMAND:-}" in *BatchMode=yes*IdentitiesOnly=yes*IdentityFile=none*) true ;; *) false ;; esac \\
+  || { echo "pub get with git credentials" >&2; exit 6; }
 [ -n "${FLUTTER_FAIL:-}" ] && exit 1
 [ -n "${FLUTTER_DIRTY:-}" ] && touch pub-wrote-this.txt
 [ -n "${FLUTTER_CALLS:-}" ] && echo "$PWD $PUB_CACHE $APPDATA $LOCALAPPDATA $0" >> "$FLUTTER_CALLS"
@@ -29,8 +35,11 @@ echo "pub get"
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
 CODEX = '''#!/bin/bash
 out=""; WORKTREE=""; ARGS="$*"
-case " $ARGS " in *' project_doc_max_bytes=0 '*) ;; *) echo "AGENTS.md not disabled" >&2; exit 5 ;; esac
-case "$ARGS" in *'.trust_level="untrusted"'*) ;; *) echo "folder not untrusted" >&2; exit 5 ;; esac
+# Every safety setting of the launcher, or the fake refuses to run.
+for want in ' -s workspace-write ' ' sandbox_workspace_write.network_access=false ' \\
+    ' project_doc_max_bytes=0 ' ' skills.include_instructions=false ' '.trust_level="untrusted" '; do
+  case " $ARGS " in *"$want"*) ;; *) echo "codex setting missing:$want" >&2; exit 5 ;; esac
+done
 while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; [ "$1" = "-C" ] && WORKTREE="${2//"$(printf '\\134')"//}"; shift; done
 [ -n "${CALLS:-}" ] && echo "$WORKTREE $ARGS" >> "$CALLS"
 cat > /dev/null
@@ -78,7 +87,11 @@ class CodexReviewTest(unittest.TestCase):
         out.mkdir()
         (out / 'consigne.txt').write_text('consigne\n')
         self.out = out
-        self.env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
+        # The launcher must set the git guards itself: none come from outside.
+        base = {key: value for key, value in os.environ.items()
+                if not key.startswith(('GIT_CONFIG_', 'GCM_')) and key not in (
+                    'GIT_TERMINAL_PROMPT', 'GIT_ALLOW_PROTOCOL', 'GIT_SSH_COMMAND')}
+        self.env = dict(base, PATH=f'{bin_dir}:{os.environ["PATH"]}',
                         REVIEW_ROOT=str(self.root),
                         CODEX_LAUNCH_GAP='0')
 
@@ -97,9 +110,9 @@ class CodexReviewTest(unittest.TestCase):
         run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
         return run('rev-parse', 'HEAD')
 
-    def run_script(self, *args, **env):
+    def run_script(self, *args, script=SCRIPT, **env):
         args = args or ('wt-x', self.head)
-        result = subprocess.run(['bash', str(SCRIPT), *args], cwd=self.clone, capture_output=True,
+        result = subprocess.run(['bash', str(script), *args], cwd=self.clone, capture_output=True,
                                 text=True, env=dict(self.env, **env))
         return result.returncode, result.stdout + result.stderr
 
@@ -108,6 +121,37 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn('Codex pass OK: 4 reports', output)
         self.assertEqual(len(list(self.out.glob('*.md'))), 4)
+
+    def test_safety_settings_are_checked_by_the_fakes(self):
+        # Each setting dropped from a copy of the launcher fails the pass:
+        # the fakes would catch a regression of the sandbox or pub get guards.
+        text = SCRIPT.read_text()
+        cases = (
+            ('-c sandbox_workspace_write.network_access=false ', 'network_access=false'),
+            ('-s workspace-write ', '-s workspace-write'),
+            ('-c skills.include_instructions=false ', 'skills.include_instructions=false'),
+            ('-c project_doc_max_bytes=0 ', 'project_doc_max_bytes=0'),
+            ('GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=none" ',
+             'git credentials'),
+            ('GIT_ALLOW_PROTOCOL=https ', 'git credentials'),
+            ('GIT_TERMINAL_PROMPT=0 ', 'git credentials'),
+            ('GIT_CONFIG_VALUE_0="" ', 'git credentials'),
+        )
+        for index, (setting, message) in enumerate(cases):
+            with self.subTest(setting=setting):
+                self.assertEqual(text.count(setting), 1, setting)
+                copy = self.tmp / f'launcher-{index}.sh'
+                copy.write_text(text.replace(setting, ''))
+                self.remove_reviewer_worktrees()
+                for report in self.out.iterdir():
+                    if report.name != 'consigne.txt':
+                        shutil.rmtree(report) if report.is_dir() else report.unlink()
+                code, output = self.run_script(script=copy)
+                self.assertNotEqual(code, 0, output)
+                self.assertNotIn('Codex pass OK', output)
+                logs = ''.join(f.read_text() for f in self.out.rglob('*.log')) + \
+                    ''.join(f.read_text() for f in self.out.glob('log-*.txt'))
+                self.assertIn(message, output + logs)
 
     def test_profiles_cannot_be_chosen(self):
         code, output = self.run_script('wt-x', self.head, 'pr-code-quality-reviewer')
