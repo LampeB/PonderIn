@@ -1,4 +1,4 @@
-"""Tests of tool/codex-review.sh with stand-ins for cygpath, flutter and codex.
+"""Tests of tool/codex-review.sh with stand-ins for cygpath and codex.
 
 The launcher runs on Thomas's Windows PC (Git Bash, Codex); these tests run
 it under bash with fake tools, to check what it refuses and when it exits 0.
@@ -19,25 +19,11 @@ SCRIPT = Path(__file__).resolve().parent / 'codex-review.sh'
 REPO = Path(__file__).resolve().parent.parent
 
 CYGPATH = '#!/bin/bash\necho "$2"\n'
-# FLUTTER_FAIL makes pub get fail; FLUTTER_DIRTY makes it write a tracked-looking file.
-FLUTTER = '''#!/bin/bash
-# pub get must run with no git credential, no SSH key and https only.
-[ "${GIT_TERMINAL_PROMPT:-}" = 0 ] && [ "${GCM_INTERACTIVE:-}" = never ] \\
-  && [ "${GIT_ALLOW_PROTOCOL:-}" = https ] && [ "${GIT_CONFIG_KEY_0:-}" = credential.helper ] \\
-  && [ -z "${GIT_CONFIG_VALUE_0-x}" ] \\
-  && case "${GIT_SSH_COMMAND:-}" in *BatchMode=yes*IdentitiesOnly=yes*IdentityFile=none*) true ;; *) false ;; esac \\
-  || { echo "pub get with git credentials" >&2; exit 6; }
-[ -n "${FLUTTER_FAIL:-}" ] && exit 1
-[ -n "${FLUTTER_DIRTY:-}" ] && touch pub-wrote-this.txt
-[ -n "${FLUTTER_CALLS:-}" ] && echo "$PWD $PUB_CACHE $APPDATA $LOCALAPPDATA $0" >> "$FLUTTER_CALLS"
-echo "pub get"
-'''
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
 CODEX = '''#!/bin/bash
 out=""; WORKTREE=""; ARGS="$*"
 # Every safety setting of the launcher, or the fake refuses to run.
-for want in ' -s workspace-write ' ' sandbox_workspace_write.network_access=false ' \\
-    ' project_doc_max_bytes=0 ' ' skills.include_instructions=false ' '.trust_level="untrusted" '; do
+for want in ' -s read-only ' ' project_doc_max_bytes=0 ' ' skills.include_instructions=false ' '.trust_level="untrusted" '; do
   case " $ARGS " in *"$want"*) ;; *) echo "codex setting missing:$want" >&2; exit 5 ;; esac
 done
 while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; [ "$1" = "-C" ] && WORKTREE="${2//"$(printf '\\134')"//}"; shift; done
@@ -46,6 +32,7 @@ cat > /dev/null
 [ -n "${FAIL:-}" ] && exit 3
 printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${DIRTY:-}" ] && touch "$WORKTREE/stray.txt"
+[ -n "${IGNORED:-}" ] && mkdir -p "$WORKTREE/build" && touch "$WORKTREE/build/out.txt"
 [ -n "${CODEXCFG:-}" ] && mkdir -p "$WORKTREE/.codex" && echo 'notify = ["calc"]' > "$WORKTREE/.codex/config.toml"
 [ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
 [ -n "${MOVE:-}" ] && git -C "$WORKTREE" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m moved
@@ -60,11 +47,9 @@ class CodexReviewTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.root = self.tmp / 'root'
         bin_dir = self.tmp / 'bin'
-        sdk_bin = self.root / 'flutter-sdk-ref' / 'bin'
-        for folder in (bin_dir, sdk_bin):
-            folder.mkdir(parents=True)
-        for path, text in ((bin_dir / 'cygpath', CYGPATH), (bin_dir / 'codex', CODEX),
-                           (sdk_bin / 'flutter', FLUTTER)):
+        bin_dir.mkdir(parents=True)
+        self.root.mkdir()
+        for path, text in ((bin_dir / 'cygpath', CYGPATH), (bin_dir / 'codex', CODEX)):
             path.write_text(text)
             path.chmod(0o755)
         # A throwaway clone that is its own origin, with the current commit as
@@ -87,11 +72,7 @@ class CodexReviewTest(unittest.TestCase):
         out.mkdir()
         (out / 'consigne.txt').write_text('consigne\n')
         self.out = out
-        # The launcher must set the git guards itself: none come from outside.
-        base = {key: value for key, value in os.environ.items()
-                if not key.startswith(('GIT_CONFIG_', 'GCM_')) and key not in (
-                    'GIT_TERMINAL_PROMPT', 'GIT_ALLOW_PROTOCOL', 'GIT_SSH_COMMAND')}
-        self.env = dict(base, PATH=f'{bin_dir}:{os.environ["PATH"]}',
+        self.env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
                         REVIEW_ROOT=str(self.root),
                         CODEX_LAUNCH_GAP='0')
 
@@ -124,18 +105,13 @@ class CodexReviewTest(unittest.TestCase):
 
     def test_safety_settings_are_checked_by_the_fakes(self):
         # Each setting dropped from a copy of the launcher fails the pass:
-        # the fakes would catch a regression of the sandbox or pub get guards.
+        # the fake would catch a regression of the sandbox or of what Codex loads.
         text = SCRIPT.read_text()
         cases = (
-            ('-c sandbox_workspace_write.network_access=false ', 'network_access=false'),
-            ('-s workspace-write ', '-s workspace-write'),
+            ('-s read-only ', '-s read-only'),
             ('-c skills.include_instructions=false ', 'skills.include_instructions=false'),
             ('-c project_doc_max_bytes=0 ', 'project_doc_max_bytes=0'),
-            ('GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=none" ',
-             'git credentials'),
-            ('GIT_ALLOW_PROTOCOL=https ', 'git credentials'),
-            ('GIT_TERMINAL_PROMPT=0 ', 'git credentials'),
-            ('GIT_CONFIG_VALUE_0="" ', 'git credentials'),
+            ('.trust_level=\\"untrusted\\"', 'trust_level'),
         )
         for index, (setting, message) in enumerate(cases):
             with self.subTest(setting=setting):
@@ -149,8 +125,7 @@ class CodexReviewTest(unittest.TestCase):
                 code, output = self.run_script(script=copy)
                 self.assertNotEqual(code, 0, output)
                 self.assertNotIn('Codex pass OK', output)
-                logs = ''.join(f.read_text() for f in self.out.rglob('*.log')) + \
-                    ''.join(f.read_text() for f in self.out.glob('log-*.txt'))
+                logs = ''.join(f.read_text() for f in self.out.glob('log-*.txt'))
                 self.assertIn(message, output + logs)
 
     def test_profiles_cannot_be_chosen(self):
@@ -223,17 +198,21 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('not clean', output)
 
-    def test_pub_get_failure_stops_the_pass(self):
-        code, output = self.run_script(FLUTTER_FAIL='1')
+    def test_ignored_file_written_during_the_pass_fails(self):
+        # The reviewers write nothing: even a file git ignores fails the pass.
+        code, output = self.run_script(IGNORED='1')
         self.assertEqual(code, 1)
-        self.assertIn('flutter pub get failed', output)
-        self.assertEqual(list(self.out.glob('*.md')), [])
+        self.assertIn('files written during the pass', output)
 
-    def test_pub_get_changing_the_worktree_stops_the_pass(self):
-        code, output = self.run_script(FLUTTER_DIRTY='1')
-        self.assertEqual(code, 1)
-        self.assertIn('not clean', output)
-        self.assertEqual(list(self.out.glob('*.md')), [])
+    def test_no_flutter_on_the_pc(self):
+        # No SDK, pub cache or pub get: the code of the PR never runs there.
+        calls = self.tmp / 'calls.txt'
+        code, output = self.run_script(CALLS=str(calls))
+        self.assertEqual(code, 0, output)
+        self.assertNotIn('--add-dir', calls.read_text())
+        self.assertEqual(sorted(p.name for p in self.root.iterdir() if 'flutter' in p.name or 'pub' in p.name), [])
+        for prompt in self.out.glob('prompt-*.txt'):
+            self.assertIn('ne lance ni flutter', prompt.read_text())
 
     def test_worktree_git_link_rewritten_during_the_pass_fails(self):
         code, output = self.run_script(GITLINK='1')
@@ -298,32 +277,11 @@ class CodexReviewTest(unittest.TestCase):
 
     def test_each_reviewer_reads_its_own_copy(self):
         calls = self.tmp / 'calls.txt'
-        flutter_calls = self.tmp / 'flutter-calls.txt'
-        code, output = self.run_script(CALLS=str(calls), FLUTTER_CALLS=str(flutter_calls))
+        code, output = self.run_script(CALLS=str(calls))
         self.assertEqual(code, 0, output)
         lines = calls.read_text().splitlines()
         folders = [line.split()[0] for line in lines]
         self.assertEqual(len(set(folders)), 4)
-        # Own Flutter folders too: the SDK copy, pub cache and settings of
-        # one reviewer are never given to another.
-        for line in lines:
-            short = line.split()[0][-2:]
-            folders_of_line = [arg for arg in line.split() if 'flutter-' in arg or 'pub-cache' in arg]
-            self.assertTrue(folders_of_line)
-            for arg in folders_of_line:
-                for name in ('flutter-sdk-', 'pub-cache-', 'flutter-appdata-', 'flutter-localappdata-'):
-                    for found in arg.split(name)[1:]:
-                        self.assertEqual(found[:2], short, line)
-        for short in ('ct', 'pc', 'cq', 'sd'):
-            self.assertTrue((self.root / f'flutter-sdk-{short}' / 'bin' / 'flutter').exists())
-            self.assertTrue((self.root / f'pub-cache-{short}').is_dir())
-        # pub get ran once per reviewer copy, with that reviewer's own folders.
-        pub_gets = flutter_calls.read_text().splitlines()
-        self.assertEqual(len(pub_gets), 4)
-        for line in pub_gets:
-            short = line.split()[0][-2:]
-            for name in ('pub-cache-', 'flutter-appdata-', 'flutter-localappdata-', 'flutter-sdk-'):
-                self.assertIn(name + short, line)
         self.assertNotIn(str(self.worktree), folders)
         for folder in folders:
             self.assertTrue(Path(folder).is_dir(), folder)
@@ -366,35 +324,6 @@ class CodexReviewTest(unittest.TestCase):
                                 env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('Codex pass OK: 4 reports', result.stdout)
-
-    def test_missing_reference_sdk_is_refused(self):
-        shutil.rmtree(self.root / 'flutter-sdk-ref')
-        code, output = self.run_script()
-        self.assertEqual(code, 1)
-        self.assertIn('no reference SDK', output)
-
-    def test_review_sdk_is_recopied_each_pass(self):
-        # Folders a previous pass (or the code it ran) left: an old shared SDK,
-        # a planted flutter in one reviewer's SDK, files in caches and settings.
-        planted = [self.root / 'flutter-sdk' / 'planted.txt', self.root / 'pub-cache-pc' / 'planted.txt',
-                   self.root / 'flutter-appdata-sd' / 'planted.txt']
-        for path in planted:
-            path.parent.mkdir(parents=True)
-            path.write_text('x')
-        marker = self.tmp / 'old-flutter-ran'
-        old = self.root / 'flutter-sdk-ct' / 'bin' / 'flutter'
-        old.parent.mkdir(parents=True)
-        old.write_text(f'#!/bin/bash\ntouch {marker}\n')
-        old.chmod(0o755)
-        code, output = self.run_script()
-        self.assertEqual(code, 0, output)
-        self.assertFalse(marker.exists())
-        for path in planted:
-            self.assertFalse(path.exists(), path)
-        for short in ('ct', 'pc', 'cq', 'sd'):
-            sdk = self.root / f'flutter-sdk-{short}'
-            self.assertEqual((sdk / 'bin' / 'flutter').read_text(), FLUTTER)
-            self.assertFalse((sdk / 'flutter-sdk-ref').exists())
 
 if __name__ == '__main__':
     unittest.main()

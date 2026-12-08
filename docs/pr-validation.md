@@ -229,24 +229,15 @@ branches du dépôt sont relues, jamais un fork. Le script de lancement,
 profils `.codex/agents/*.toml` sur la pointe de `origin/main` (jamais la
 branche relue ; une branche à jour a les mêmes profils que sa base, le script
 le vérifie) et les met dans l'invite. Le script lui-même est toujours
-pris sur `origin/main`, jamais dans la branche relue. Codex tourne dans un bac
-à sable `workspace-write`, pour que `flutter analyze` et `flutter test`
-puissent tourner : comme sur Claude, la lecture seule tient à la consigne, et
-le script refuse la passe si le dossier relu n'est plus propre ou n'est plus
-sur le commit annoncé. Le code de la PR tourne dans ce bac à sable
-(`flutter test`) et peut écrire dans le SDK Flutter et le cache pub qu'il
-utilise : ce sont donc des copies réservées à la revue, jamais le SDK et le
-cache de Thomas, et **le script les jette et les recrée à chaque passe**
-: chaque relecteur a les siennes (`E:\tmp\review\flutter-sdk-<court>`,
-copiée depuis `E:\tmp\review\flutter-sdk-ref` que les relecteurs ne voient
-jamais, `pub-cache-<court>`, vide pour le premier puis copié pour les
-suivants, et ses dossiers de réglages), puis le script lance lui-même
-`flutter pub get` dans la copie du commit de chaque relecteur avant de les
-démarrer : rien de ce qu'une passe a écrit n'est exécuté hors du bac à
-sable, et aucun relecteur ne lance ce qu'un autre a écrit. Ce `flutter pub get` tourne hors du bac à sable, sur le `pubspec`
-de la PR : il ne passe aucun identifiant git (pas d'invite, d'aide aux
-identifiants ni de clé SSH, https seulement), mais télécharge ce que la PR
-demande ; seules des branches du dépôt sont relues. Codex lit aussi une
+pris sur `origin/main`, jamais dans la branche relue. **Codex relit sans
+rien lancer** (décision de Thomas du 9 décembre) : bac à sable en lecture
+seule (`-s read-only`, sans écriture ni réseau ; Codex écrit lui-même le
+rapport avec `-o`), et l'invite interdit de lancer `flutter`, `dart` ou un
+test ou script du dépôt. La CI lance `flutter analyze`, `flutter test` et
+les tests des outils sur chaque PR, et la fusion exige qu'elle soit verte.
+Le code de la PR ne s'exécute donc jamais sur le PC : pas de SDK Flutter,
+de cache pub ni de `pub get` à préparer, et chaque constat se prouve par la
+lecture du code. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
 relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
@@ -256,22 +247,18 @@ profils compris, quelle que soit la casse du nom (`.CODEX/` arrive dans
 `main` qui a changé `.codex/` depuis le départ de la branche, le script le dit :
 mettre la branche à jour depuis `main`, puis relire la nouvelle tête. Le script
 crée ensuite une copie du commit par relecteur (`wt-<nom>-ct`, `-pc`, `-cq`,
-`-sd`) : chaque relecteur Codex démarre et travaille dans la sienne, si bien
-que le code de la PR lancé par un relecteur (`flutter test`) ne peut pas
-écrire dans le dossier où démarre un autre (sa configuration `.codex/`,
-`AGENTS.md`, `.agents/skills`). Le dossier `wt-<nom>` ne sert qu'aux
-contrôles. Le script vérifie, avant chaque relecteur et à la fin, que chaque
-copie est propre, sur le commit relu, et sans fichier nouveau sous `.codex/`. Si le script s'arrête pendant que
+`-sd`) : chaque relecteur Codex démarre dans la sienne. Le dossier `wt-<nom>`
+ne sert qu'aux contrôles. Le script vérifie, avant chaque relecteur et à la
+fin, que chaque copie est propre, sur le commit relu, sans fichier nouveau
+sous `.codex/` et, à la fin, sans aucun fichier écrit, même ignoré par git. Si le script s'arrête pendant que
 des relecteurs tournent encore, le verrou reste en place : l'enlever une fois
 ces relecteurs terminés. Les commandes git du script sur le dossier relu tournent sans hooks
 ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
 clone principal. Une seule passe Codex tourne à la fois sur le PC (verrou
-`E:\tmp\review\.codex-review.lock`, partagé par tous les fils) : les dossiers de
-revue portent les mêmes noms à chaque passe, et chaque passe jette ceux de la
-précédente. Le bac à sable protège l'écriture, pas la
-lecture des fichiers de Thomas ni ses processus ; le script y coupe le
-réseau. Le modèle et l'effort sont ceux de la configuration Codex du PC, pas
-ceux écrits dans les profils. Le
+`E:\tmp\review\.codex-review.lock`, partagé par tous les fils). Le bac à
+sable protège l'écriture et coupe le réseau, pas la lecture des fichiers de
+Thomas ni ses processus. Le modèle et l'effort sont ceux de la configuration
+Codex du PC, pas ceux écrits dans les profils. Le
 script demande à Codex de traiter le dossier relu comme non fiable
 (`projects.<dossier>.trust_level`), de ne pas lire son `AGENTS.md`
 (`project_doc_max_bytes=0`) ni son catalogue de skills
@@ -279,10 +266,8 @@ script demande à Codex de traiter le dossier relu comme non fiable
 `origin/main`, que le relecteur lit avec `git show`. Un essai témoin (un
 `AGENTS.md` et un `SKILL.md` marqués dans un dossier jetable) vérifie ces
 réglages sur le PC quand la version de Codex change ; pour `.codex/`, la
-garantie reste le refus du script. Les copies Flutter par relecteur pèsent
-environ 6 Go et prennent quelques minutes par passe. Une fois : `git clone` du SDK
-Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
-`flutter --version` avec ce SDK pour qu'il télécharge ses outils. Pour chaque
+garantie reste le refus du script. Une passe prend environ 8 à 10 minutes,
+le temps de lecture des relecteurs. Pour chaque
 passe :
 
 1. dans `E:\Projects\PonderIn`,
@@ -290,13 +275,11 @@ passe :
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-c<cycle>-p<passe>` :
    `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (le script crée lui-même les copies par relecteur et y lance `flutter pub get`). `<SHA>` est l'identifiant
+   (le script crée lui-même les copies par relecteur). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
-   contrôles), en partant de la consigne d'une passe précédente ; écrire
-   `python` (pas `python3`, refusé dans le bac à sable Windows) pour les
-   tests Python ;
+   contrôles de la CI), en partant de la consigne d'une passe précédente ;
 4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`.
    Seule exception, l'amorçage : la PR qui apporte le lanceur, tant qu'il
@@ -306,12 +289,12 @@ passe :
    Les quatre profils tournent ensemble, toujours (une dizaine de minutes chacun) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
    refuse de démarrer si le dossier relu n'est pas neuf (fichiers ignorés
-   par git, laissés par une exécution du code de la PR) ou si le dossier de
+   par git compris) ou si le dossier de
    sortie contient autre chose que `consigne.txt`, et sort en erreur
    si un profil manque, si le dossier relu n'est pas propre ou pas sur
-   `<SHA>`, si `flutter pub get` échoue, si Codex échoue, si un rapport n'a
+   `<SHA>`, si Codex échoue, si un rapport n'a
    pas exactement une ligne `Verdict final : PROPRE` ou `Verdict final : BLOQUÉ`,
-   ou si le dossier relu a changé : **une passe
+   ou si un dossier relu a changé : **une passe
    dont le script ne sort pas à 0 ne compte pas** comme passe propre, et se
    relance en entier (étape 6), jamais profil par profil. Mais **un Bloquant
    ou un Important d'un rapport rendu reste acquis**, même si le script a
@@ -322,11 +305,8 @@ passe :
    qu'il affiche (comparé à l'en-tête de la colonne) et, pour
    chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
    Bloquant et Important. Elle ne modifie ni ne pousse rien ;
-   Les relecteurs n'arrêtent aucun processus et ne lancent pas
-   `tool/test_codex_review.py` (la CI le fait) : le bac à sable protège les
-   fichiers, pas les processus de Thomas. Les fichiers ignorés par git que
-   `flutter test` écrit dans le dossier relu sont attendus ; ce dossier n'est
-   jamais réutilisé ;
+   Les relecteurs n'arrêtent aucun processus et ne lancent rien du dépôt :
+   le bac à sable protège les fichiers, pas les processus de Thomas ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
    de sortie neufs, nommés `wt-pr<numéro>-c<cycle>-p<passe>-r<k>`. Après la fusion ou la fermeture de la PR, retirer ses dossiers
    avec `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`,

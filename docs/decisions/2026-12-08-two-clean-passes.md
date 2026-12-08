@@ -88,9 +88,10 @@ restent de la responsabilité de la session.
 
 Le lanceur Codex (`tool/codex-review.sh`) sort en erreur si une passe Codex
 est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu :
-une telle passe ne compte pas. Le code de la PR tourne, pour chaque relecteur, avec
-sa copie du SDK Flutter et son cache pub réservés à la revue, jetés et recréés à chaque passe
-depuis une copie de référence que les relecteurs ne voient pas.
+une telle passe ne compte pas. Depuis le 9 décembre (choix de Thomas), les
+relecteurs Codex lisent sans rien lancer, dans un bac à sable en lecture
+seule et sans réseau : le code de la PR ne tourne jamais sur le PC, et la CI
+lance les tests.
 
 ## Conséquences
 
