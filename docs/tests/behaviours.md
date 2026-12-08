@@ -52,7 +52,8 @@ refusée en CI, comme une note sur l'étage le plus bas, une note mal écrite
 ou qui ne suit pas directement sa preuve, ou une ligne dont toutes les
 preuves ont une note. Une raison ne contient pas de parenthèse. Un doublon, qui ne vérifie
 rien de plus, et un test hors sujet ne sont pas cités. Sur une ligne 🐞, le
-test qui fige le défaut compte : un test plus bas qui passe n'est pas cité.
+test qui fige le défaut compte : un test qui passe, plus bas ou hors sujet,
+n'est pas cité.
 
 ## Le contrôle en CI
 
@@ -272,7 +273,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | QUIZ-10 | Fin de session → bilan → « N / M corrects » juste | E | ✅ | `widget/screens/quiz_screen#the summary score counts the cards shown` |
 | QUIZ-11 | Bilan → Recommencer → nouvelle session sur la même sélection | M | ✅ | `widget/screens/quiz_screen#summary actions can restart` |
 | QUIZ-12 | Bilan → Accueil → retour à l'accueil | M | ✅ | `widget/screens/quiz_screen#done goes home` |
-| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | ✅ | `widget/screens/quiz_screen#a finished session is recorded with its mode and direction`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#a session with mistakes shows its score` (revalidation : le score d'une vraie session avec des erreurs) |
+| QUIZ-13 | Fin de session → historique → une ligne avec liste, mode, sens, score | E | ✅ | `widget/screens/quiz_screen#a finished session is recorded with its mode and direction`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#a session with mistakes shows its score` (partie : la liste et le score d'une vraie session avec des erreurs, écrits puis affichés dans l'historique) |
 | QUIZ-14 | Première session du jour → fin → la journée compte pour la série | E | ✅ (série calculée sur l’appareil, hors ligne aussi, [ADR du 4 décembre](../decisions/2026-12-04-offline-streak.md)) | `flows/streak_flow#offline, a first session starts a 1-day streak`<br>`flows/streak_flow#a streak confirmed yesterday grows by one with a session` |
 | QUIZ-15 | Journée étudiée → fin → le rappel de série du soir est annulé | M | ✅ | `widget/screens/quiz_screen#offline quiz completion keeps the streak warning off` |
 | QUIZ-16 | Chargement des cartes en échec → ouvrir → message traduit et retour possible | M | ✅ | `widget/screens/quiz_screen#a failed card read is localized` |

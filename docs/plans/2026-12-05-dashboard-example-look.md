@@ -53,4 +53,5 @@ vert, etc., avec une légende), puis « n / N ». Un comportement compte une
 seule fois, au niveau le plus bas qui le teste : un test plus haut ne fait que
 revalider ce qu'on ne peut pas valider plus bas, et une revalidation ne compte
 pas dans les mesures (règle de Thomas). Le marquage de ces revalidations
-dans le catalogue suit le [plan des revalidations](2026-12-07-revalidations.md). **Livré.**
+dans le catalogue suit le [plan des revalidations](2026-12-07-revalidations.md).
+Précisé le 8 décembre : un test plus haut qui prouve une autre partie compte. **Livré.**

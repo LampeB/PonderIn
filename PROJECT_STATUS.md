@@ -246,8 +246,8 @@ catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
 « (partie : <raison>) » si elle prouve une autre partie du « alors » (elle
 compte ; le tableau de bord la comptera au lot R2), ou « (revalidation : <raison>) » si elle refait la même vérification,
 et `tool/check-behaviours.ps1` refuse une preuve plus haute sans note
-(99 parties, 3 revalidations ; 10 preuves retirées : 1 doublon, 4 hors sujet
-et 5 tests qui passaient sous une ligne 🐞).
+(100 parties, 2 revalidations ; 10 preuves retirées : 1 doublon, 5 hors sujet
+et 4 tests qui passaient sous une ligne 🐞).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

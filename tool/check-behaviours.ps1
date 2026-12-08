@@ -132,7 +132,7 @@ $minimumFragment = 12
 # FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
-$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*([^()\s][^()]*)\)'
+$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!<br)[^()\s])(?:(?!<br)[^()])*)\)'
 $levelMarker = [regex]'(?i)\(\s*(revalidation|partie)s?\b'
 $levelWord = [regex]'(?i)^\s*\(\s*(revalidation|partie)s?\b'
 

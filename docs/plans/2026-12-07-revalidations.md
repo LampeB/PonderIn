@@ -34,6 +34,7 @@ vérification est une revalidation.
 2. **R2 : tableau de bord.** La page lit ces notes : une revalidation est
    exclue des mesures parce qu'elle est marquée, et apparaît comme
    « revalidation » dans l'onglet Behaviours ; une partie compte, et apparaît
-   comme « partie ». Un test de l'étage le plus bas
+   comme « partie ». Les textes de la page qui disent encore qu'un test plus
+   haut ne compte jamais (`tool/test_dashboard.py`) sont repris dans ce lot. Un test de l'étage le plus bas
    sauté un soir laisse le comportement à 0 ce soir-là (il ne passe pas à
    l'étage du dessus).
