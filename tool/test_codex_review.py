@@ -32,6 +32,8 @@ cat > /dev/null
 [ -n "${FAIL:-}" ] && exit 3
 printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${DIRTY:-}" ] && touch "$WORKTREE/stray.txt"
+[ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
+[ -n "${MOVE:-}" ] && git -C "$WORKTREE" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m moved
 exit 0
 '''
 
@@ -71,6 +73,16 @@ class CodexReviewTest(unittest.TestCase):
         self.env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
                         REVIEW_ROOT=str(self.root), WORKTREE=str(self.worktree),
                         CODEX_LAUNCH_GAP='0')
+
+    def commit_in_worktree(self, path, text):
+        target = self.worktree / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+        run = lambda *a: subprocess.run(['git', '-C', str(self.worktree), *a],  # noqa: E731
+                                        capture_output=True, text=True, check=True).stdout.strip()
+        run('add', '-f', path)
+        run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
+        return run('rev-parse', 'HEAD')
 
     def run_script(self, *args, **env):
         args = args or ('wt-x', self.head[:7])
@@ -144,6 +156,42 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('not clean', output)
         self.assertEqual(list(self.out.glob('*.md')), [])
+
+    def test_worktree_git_link_rewritten_during_the_pass_fails(self):
+        code, output = self.run_script(GITLINK='1')
+        self.assertEqual(code, 1)
+        self.assertIn('not the expected link', output)
+
+    def test_worktree_git_link_wrong_before_the_pass_is_refused(self):
+        (self.worktree / '.git').write_text('gitdir: /elsewhere\n')
+        code, output = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn('not the expected link', output)
+        self.assertEqual(list(self.out.glob('*.md')), [])
+
+    def test_head_moved_during_the_pass_fails(self):
+        code, output = self.run_script(MOVE='1')
+        self.assertEqual(code, 1)
+        self.assertIn('moved during the pass', output)
+
+    def test_codex_project_configuration_in_the_pr_is_refused(self):
+        sha = self.commit_in_worktree('.codex/config.toml', 'notify = ["calc"]\n')
+        code, output = self.run_script('wt-x', sha[:7])
+        self.assertEqual(code, 1)
+        self.assertIn('changes .codex/', output)
+        self.assertEqual(list(self.out.glob('*.md')), [])
+
+    def test_changed_profile_in_the_pr_is_not_a_configuration(self):
+        sha = self.commit_in_worktree('.codex/agents/pr-code-quality-reviewer.toml', 'x = 1\n')
+        code, output = self.run_script('wt-x', sha[:7])
+        self.assertEqual(code, 0, output)
+
+    def test_script_read_on_standard_input_runs_to_the_end(self):
+        result = subprocess.run(['bash', '-s', '--', 'wt-x', self.head[:7]], cwd=self.clone,
+                                input=SCRIPT.read_text(), capture_output=True, text=True,
+                                env=self.env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Codex pass OK: 4 reports', result.stdout)
 
     def test_missing_reference_sdk_is_refused(self):
         shutil.rmtree(self.root / 'flutter-sdk-ref')

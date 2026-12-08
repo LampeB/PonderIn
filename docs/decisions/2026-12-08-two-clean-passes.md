@@ -45,7 +45,9 @@ IA. Il refuse :
 - un Bloquant ou un Important dans l'une des deux dernières colonnes ;
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
   ancienne du même cycle : un constat sur le commit final se corrige par un
-  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres ;
+  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres.
+  Cela vaut aussi pour les rapports d'une exécution Codex en échec : un
+  Bloquant ou un Important rendu reste acquis ;
 - un tableau qui n'ouvre pas la description (seuls des lignes vides et des
   commentaires seuls sur leur ligne peuvent le précéder : le script
   n'interprète pas le Markdown, il échoue par défaut), qui contient du HTML
@@ -96,4 +98,4 @@ depuis une copie de référence que les relecteurs ne voient pas.
 - [Processus de validation](../pr-validation.md), « Boucle de revue »,
   « Revue Codex et Claude » et « Tableau de revue ».
 - `tool/check_review_report.py` et `tool/test_check_review_report.py` ; `tool/codex-review.sh` et `tool/test_codex_review.py` (lancé par la validation de PR).
-- PR nº 112 : cycle 2, passes 4 et 5, première PR fusionnée selon cette règle.
+- PR nº 112 : cycle 2, passes 4 et 5, première PR fusionnée après deux passes propres de suite sur 8 (avant la règle de placement du tableau, que sa description ne respecte pas).

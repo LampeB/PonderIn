@@ -25,7 +25,8 @@
 # away the working copies ($REVIEW_ROOT\flutter-sdk, \pub-cache and the
 # Flutter settings folders), copies the SDK again from the reference, and
 # runs `flutter pub get` in the worktree with them, before any reviewer
-# starts: nothing a pass wrote is ever run outside the sandbox.
+# starts: nothing a pass wrote is ever run outside the sandbox. Recopying
+# the SDK (about 1.5 GB) takes a minute or two per pass; that is the price.
 #
 # Each profile's instructions are read from origin/main (the base, never the
 # PR under review), copied next to its report and put in the prompt. The
@@ -36,7 +37,10 @@
 # or untracked file, so nothing a previous run of the PR code left there)
 # and the output folder holds only consigne.txt, and exits non-zero if a profile is
 # missing, if the worktree is not on <sha> or not clean, if codex fails, if a
-# report has no single final verdict line, or if the worktree changed. A pass
+# report has no single final verdict line, or if the worktree changed (HEAD,
+# .git link, tracked or untracked files). Files ignored by git (.dart_tool,
+# build) are written by flutter test during the pass, as expected: they are
+# not compared, and the worktree is thrown away after the pass. A pass
 # whose script did not exit 0 does not count.
 #
 # Sandbox: workspace-write, so that flutter analyze and flutter test can run;
@@ -70,7 +74,7 @@ WT_GIT="$(cygpath -w "$WT_DIR")"
 cd "$REVIEW_DIR/$N-out" || exit 1
 [ -s consigne.txt ] || { echo "consigne.txt missing or empty in $OUT" >&2; exit 1; }
 [ -x "$SDK_REF_DIR/bin/flutter" ] || { echo "no reference SDK in $SDK_REF_DIR (see the header)" >&2; exit 1; }
-git -C "$REPO" fetch -q origin main || exit 1
+git -C "$REPO" fetch -q origin main < /dev/null || exit 1
 
 # Git on a folder the reviewers could write to: no hooks, no fsmonitor, and
 # the worktree's .git must still point to the main clone.
@@ -83,10 +87,18 @@ worktree_state() {
   safe_git rev-parse HEAD
 }
 BEFORE="$(worktree_state)" || exit 1
+# Codex reads a project configuration of the folder it runs in (servers,
+# notify commands it starts itself, outside the sandbox): the commit read must
+# not add or change anything under .codex/ other than the profiles, which are
+# taken from origin/main anyway.
+if ! git -C "$REPO" diff --quiet origin/main "$BEFORE" -- .codex ':(exclude).codex/agents/*.toml' < /dev/null; then
+  echo "the commit read changes .codex/ outside the profiles: Codex would load it; a human reviews this PR's Codex setup" >&2
+  exit 1
+fi
 [ -z "$(safe_git status --porcelain --ignored)" ] \
-  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-p<pass>)" >&2; exit 1; }
+  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$(ls -A)" = "consigne.txt" ] \
-  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-p<pass>)" >&2; exit 1; }
+  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 case "$BEFORE" in
   "$SHA"*) ;;
   *) echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1 ;;
@@ -108,10 +120,12 @@ done
 cp -a "$SDK_REF_DIR" "$REVIEW_DIR/flutter-sdk" || exit 1
 mkdir -p "$REVIEW_DIR/pub-cache" "$REVIEW_DIR/flutter-appdata" "$REVIEW_DIR/flutter-localappdata"
 # Same Flutter settings as the reviewers: review folders, no analytics.
-# No credential prompt or helper: a dependency the PR adds is fetched anonymously.
+# No credential prompt or helper, no SSH key, https only: a dependency the PR
+# adds is fetched anonymously.
 ( cd "$WT_DIR" && PUB_CACHE="$PUB_CACHE_DIR" APPDATA="$APPDATA_DIR" LOCALAPPDATA="$LOCALAPPDATA_DIR" \
     FLUTTER_SUPPRESS_ANALYTICS=true GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
-    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get ) > "pub-get.log" 2>&1 \
+    GIT_ALLOW_PROTOCOL=https GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=none" \
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get < /dev/null ) > "pub-get.log" 2>&1 \
   || { echo "flutter pub get failed (see pub-get.log)" >&2; exit 1; }
 [ "$(worktree_state)" = "$BEFORE" ] || { echo "flutter pub get changed the worktree" >&2; exit 1; }
 echo "Codex pass on $BEFORE"
@@ -134,6 +148,7 @@ run_one() {
     echo; echo "Ton dossier de sortie (tests jetables uniquement ici) : ${OUT}${BS}${p}${BS}"
     echo; cat consigne.txt
     echo; echo "Flutter : le réseau est coupé et les paquets sont déjà installés ; lance toujours 'flutter test --no-pub ...' et 'flutter analyze --no-pub'."
+    echo; echo "Interdit : arrêter, tuer ou suspendre un processus (Stop-Process, taskkill, kill...), même bloqué ; lancer tool/test_codex_review.py (la CI le lance). Si une commande bloque, abandonne-la et note-le dans les limites."
   } > "prompt-$p.txt"
   log="log-$p-$(date +%H%M%S).txt"
   t0=$(date +%s); d0=$(date +%H:%M:%S)

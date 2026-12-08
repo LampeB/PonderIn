@@ -45,7 +45,8 @@ with a new worktree per pass; only the PR that brings the launcher, before it
 is on main, runs the version of the commit it reviews),
 never the one of the PR; it recreates the review copies of the Flutter SDK
 and pub cache at every pass. A Codex pass whose launcher did not exit 0 does not count; run it again
-in full, never profile by profile. Never write
+in full, never profile by profile, in new folders (`-r<k>`). A Bloquant or an
+Important in a report it did write still stands: fix it in a new commit. Never write
 "Codex non lancé" without trying; if Codex really cannot run, the PR does not
 merge and Thomas decides
 ([decision of 8 December](../../../docs/decisions/2026-12-08-two-clean-passes.md)).
@@ -123,7 +124,8 @@ Claude rows are always filled. The check fails unless the last two columns
 are consecutive passes of one cycle, both name the PR head and hold only
 `0,0,Z`, Codex included (no `-`), and no earlier column of the cycle on the
 head SHA holds a Bloquant or an Important. The table opens the body: only blank lines and
-comments alone on their line (the attribution) may come before it, each of its
+comments alone on their line (the `<!-- -->` attribution; the
+"_Requested by_" line goes after the table) may come before it, each of its
 lines starts with `|` in column 0, it holds no HTML and a blank line follows
 it; no other line of the body may hold "Relecteur" and `|`. A re-run reads the old
 description: edit the description to re-check a fixed table.

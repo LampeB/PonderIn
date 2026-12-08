@@ -240,9 +240,13 @@ que les relecteurs ne voient jamais, et un `E:\tmp\review\pub-cache` vide),
 puis lance lui-même `flutter pub get` dans le dossier relu avant les
 relecteurs : rien de ce qu'une passe a écrit n'est exécuté hors du bac à
 sable. Ce `flutter pub get` tourne hors du bac à sable, sur le `pubspec`
-de la PR : il ne passe aucun identifiant git (pas d'invite ni d'aide aux
-identifiants), mais télécharge ce que la PR demande ; seules des branches du
-dépôt sont relues. Les commandes git du script sur le dossier relu tournent sans hooks
+de la PR : il ne passe aucun identifiant git (pas d'invite, d'aide aux
+identifiants ni de clé SSH, https seulement), mais télécharge ce que la PR
+demande ; seules des branches du dépôt sont relues. Codex lit aussi une
+configuration de projet dans le dossier relu (serveurs, commandes qu'il
+lance lui-même hors du bac à sable) : le script refuse la passe si le commit
+relu ajoute ou change quoi que ce soit sous `.codex/` hors des profils, et un
+humain relit alors ce changement. Les commandes git du script sur le dossier relu tournent sans hooks
 ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
 clone principal. Le modèle est celui de la configuration Codex du PC. Le
 fichier `AGENTS.md` du dossier relu est lu par Codex comme partout : la
@@ -274,14 +278,23 @@ passe :
    `<SHA>`, si `flutter pub get` échoue, si Codex échoue, si un rapport n'a
    pas exactement une ligne `Verdict final : PROPRE` ou `Verdict final : BLOQUÉ`,
    ou si le dossier relu a changé : **une passe
-   dont le script ne sort pas à 0 ne compte pas**, elle est relancée en
-   entier (étape 6), jamais profil par profil ;
+   dont le script ne sort pas à 0 ne compte pas** comme passe propre, et se
+   relance en entier (étape 6), jamais profil par profil. Mais **un Bloquant
+   ou un Important d'un rapport rendu reste acquis**, même si le script a
+   échoué : il se corrige par un nouveau commit, comme dans une passe
+   comptée. On ne relance sur le même commit qu'une exécution qui n'a rendu
+   aucun Bloquant ni Important ;
 5. la session Remote Control renvoie le code de sortie du script, le SHA
    qu'il affiche (comparé à l'en-tête de la colonne) et, pour
    chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
    Bloquant et Important. Elle ne modifie ni ne pousse rien ;
+   Les relecteurs n'arrêtent aucun processus et ne lancent pas
+   `tool/test_codex_review.py` (la CI le fait) : le bac à sable protège les
+   fichiers, pas les processus de Thomas. Les fichiers ignorés par git que
+   `flutter test` écrit dans le dossier relu sont attendus ; ce dossier n'est
+   jamais réutilisé ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
-   de sortie neufs. Après la fusion, retirer les dossiers de la PR avec
+   de sortie neufs, nommés `wt-pr<numéro>-p<passe>-r<k>`. Après la fusion, retirer les dossiers de la PR avec
    `git worktree remove E:/tmp/review/wt-<nom>`.
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
@@ -360,8 +373,9 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
   (lignes Claude) de la [numérotation](#boucle-de-revue).
 - **Le tableau ouvre la description.** Avant lui, seules des lignes vides
-  et des commentaires HTML seuls sur leur ligne (`<!-- … -->`, comme celui
-  d'attribution) sont permis ; chaque ligne du tableau commence par `|` en
+  (espaces et tabulations seulement) et des commentaires HTML seuls sur leur
+  ligne (`<!-- … -->`, comme celui d'attribution) sont permis ; la ligne
+  « _Requested by …_ » et tout autre texte viennent après le tableau ; chaque ligne du tableau commence par `|` en
   première colonne, sans HTML ni commentaire, et une ligne vide le suit. Le
   script ne cherche pas à interpréter le Markdown ou le HTML : tout ce qui
   précède le tableau et pourrait le cacher (titre, texte, bloc de code,

@@ -80,7 +80,7 @@ def split_row(line: str) -> list[str]:
 # or HTML construct that could hide or fold the table (code fences, <details>,
 # lists, quotes, multi-line comments...) is thereby refused without parsing
 # it: the check fails closed (docs/pr-validation.md, "Tableau de revue").
-WHOLE_LINE_COMMENT = re.compile(r'<!--(?!-?>)(?:(?!--).)*-->[ \t]*')
+WHOLE_LINE_COMMENT = re.compile(r' {0,3}<!--(?!-?>)(?:(?!--).)*-->[ \t]*')
 HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
 SEPARATOR = re.compile(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?')
 NOT_FIRST_HINT = ('the review table must open the description: only blank lines and '
@@ -90,6 +90,11 @@ NOT_FIRST_HINT = ('the review table must open the description: only blank lines 
 SEVERAL_TABLES_HINT = ('another line holds "Relecteur" and "|" (a second table, an example '
                        'in code, a quote...): keep exactly one review table, and no other '
                        'line naming "Relecteur" next to a "|"')
+
+
+def is_blank(line: str) -> bool:
+    """Blank as CommonMark says: spaces and tabs only (not a no-break space)."""
+    return line.strip(' \t') == ''
 
 
 def is_review_header(line: str) -> bool:
@@ -109,10 +114,10 @@ def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
     """
     lines = unicodedata.normalize('NFC', body).replace('\r\n', '\n').replace('\r', '\n').split('\n')
     i = 0
-    while i < len(lines) and (not lines[i].strip() or WHOLE_LINE_COMMENT.fullmatch(lines[i])):
+    while i < len(lines) and (is_blank(lines[i]) or WHOLE_LINE_COMMENT.fullmatch(lines[i])):
         i += 1
     if (i + 1 >= len(lines) or not lines[i].startswith('|') or not is_review_header(lines[i])
-            or not lines[i + 1].startswith('|') or not SEPARATOR.fullmatch(lines[i + 1].strip())
+            or not lines[i + 1].startswith('|') or not SEPARATOR.fullmatch(lines[i + 1].strip(' \t'))
             or len(split_row(lines[i + 1])) != len(split_row(lines[i]))):
         errors.append(f'no review table: {NOT_FIRST_HINT}')
         return None
@@ -123,7 +128,7 @@ def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
     if any(HTML_START.search(lines[k]) or '<!--' in lines[k] for k in range(start, i)):
         errors.append('the review table holds HTML or a comment: write it in plain Markdown')
     # GitHub keeps reading table rows until a blank line, even without "|".
-    if i < len(lines) and lines[i].strip():
+    if i < len(lines) and not is_blank(lines[i]):
         errors.append(f'line "{lines[i].strip()[:60]}" is glued to the review table and '
                       'shows as a row on GitHub: leave a blank line after the table')
     if any('|' in line and 'relecteur' in line.casefold()

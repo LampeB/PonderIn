@@ -266,6 +266,7 @@ class ReviewTableTest(unittest.TestCase):
             'tag split over lines': '<details\n>\n\n',
             'multi-line comment': '<!--\nnote\n-->\n\n',
             'comment glued to the header': '<!-- x -->',
+            'comment indented as code': '    <!-- x -->\n\n',
             'comment closing glued': '<!--\nx\n-->',
             'invalid comment': '<!-- a -- b -->\n\n',
             'fence': '```\n<details>\n```\n\n',
@@ -292,7 +293,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_blank_lines_and_line_comments_may_precede_the_table(self):
         body = ('\n<!-- claude-projects-attribution: {"github_login":"x"} -->\n'
-                '<!-- autre -->\n\n' + table(claude_rows()))
+                '   <!-- autre, en retrait de trois espaces -->\n\n' + table(claude_rows()))
         self.assertEqual(errors(body), [])
 
     def test_anything_after_the_table_is_allowed(self):
@@ -315,6 +316,14 @@ class ReviewTableTest(unittest.TestCase):
             with self.subTest(second=name):
                 found = errors(table(claude_rows()) + '\n\n' + second)
                 self.assertTrue(any('another line holds "Relecteur"' in e for e in found), found)
+
+    def test_unicode_space_is_not_a_blank_line(self):
+        for space in ('\u00a0', '\u3000', '\x0b', '\x0c'):
+            with self.subTest(space=repr(space)):
+                after = table(claude_rows()) + '\n' + space + '\nQualité code (Codex) | 1,0,0'
+                self.assertTrue(any('glued to the review table' in e for e in errors(after)))
+                before = space + '\n' + table(claude_rows())
+                self.assertIn('must open the description', errors(before)[0])
 
     def test_any_line_glued_to_the_table_fails(self):
         body = table(claude_rows()) + '\nProduit/contrat (Codex) 1,0,0'
