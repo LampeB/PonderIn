@@ -291,6 +291,12 @@ class ReviewTableTest(unittest.TestCase):
                         + table(claude_rows()) + '\n\n</details>')
                 self.assertIn('after an HTML tag', errors(body)[0])
 
+    def test_closing_tag_in_an_attribute_or_before_the_opening_hides_the_table(self):
+        for opening in ('<details title="</details>">', '</details><details>'):
+            with self.subTest(opening=opening):
+                body = opening + '\n\n' + table(claude_rows()) + '\n\n</details>'
+                self.assertIn('after an HTML tag', errors(body)[0])
+
     def test_tag_in_prose_hides_the_table(self):
         body = 'Colonnes P<n> puis P<n+1>.\n\n' + table(claude_rows())
         self.assertIn('after an HTML tag', errors(body)[0])

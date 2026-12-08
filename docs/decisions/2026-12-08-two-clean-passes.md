@@ -83,6 +83,12 @@ cette copie : en cas de doute, la recréer.
 - La règle s'applique dès la fusion de cette décision : le script vient de
   `main`, donc toute PR ouverte est jugée avec lui.
 - La session ne peut plus fusionner sur les quatre verdicts Claude seuls.
+- Amorçage : avant la fusion de cette décision, `main` n'a ni le lanceur
+  Codex ni le nouveau script. Pour la PR qui les apporte (et elle seule), le
+  lanceur est pris au commit relu (`git show <SHA>:tool/codex-review.sh`), et
+  le tableau est vérifié aussi avec le script de la PR ; la sortie de ce
+  contrôle est écrite dans la description de la PR, en plus du check
+  `PR / Review report` qui tourne encore avec le script de `main`.
 
 ## Références
 
