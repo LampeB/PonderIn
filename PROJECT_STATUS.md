@@ -457,9 +457,11 @@ résultats sont conservés dans les registres du
   [décision](docs/decisions/2026-12-01-review-before-github.md).
 - Depuis le 5 décembre, chaque PR porte un tableau de revue (une ligne par
   relecteur, une colonne par passe, des cellules `X,Y,Z` de Bloquants,
-  Importants et commentaires) vérifié par le check `PR / Review report`. Thomas
-  doit l'ajouter aux checks obligatoires de `main` une fois le workflow
-  fusionné ; voir la [décision](docs/decisions/2026-12-05-review-table-gate.md).
+  Importants et commentaires) vérifié par le check `PR / Review report`, obligatoire sur `main` ; voir la
+  [décision](docs/decisions/2026-12-05-review-table-gate.md). Depuis le
+  8 décembre, ce check exige deux passes propres de suite sur la tête, avec
+  huit verdicts chacune (quatre Claude, quatre Codex) ; voir la
+  [décision](docs/decisions/2026-12-08-two-clean-passes.md).
   GitHub bloquant `pull_request_target` sur les dépôts publics, le check tourne
   sur `pull_request` avec le script de `main`
   ([décision](docs/decisions/2026-12-05-review-table-pull-request.md)).
@@ -486,8 +488,9 @@ résultats sont conservés dans les registres du
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
-  itérations `2k-1` et `2k`, soit 10 passes par cycle). Une session Claude
-  seule écrit « Codex non lancé » dans la PR ; voir
+  itérations `2k-1` et `2k`, soit 10 passes par cycle). Depuis le 8 décembre,
+  une session Claude du cloud lance Codex sur le PC de Thomas et n'écrit plus
+  « Codex non lancé » ; voir
   [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,

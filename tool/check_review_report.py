@@ -10,10 +10,13 @@ Every pull request to main carries one table of the independent agent review
     | Correction/tests (Claude) | 0,1,0 | 0,0,0 |
     | Sécurité/livraison (Claude) | 0,0,0 | 0,0,0 |
 
-One row per reviewer profile and engine, one column per pass named after the
-commit it read, and a cell X,Y,Z per report: Bloquants, Importants, other
-comments. The PR can merge only when the last column reads the PR head and
-holds no Bloquant and no Important.
+One row per reviewer profile and engine (Claude and Codex), one column per
+pass named after the commit it read, and a cell X,Y,Z per report:
+Bloquants, Importants, other comments. The PR can merge only after two clean
+passes in a row on its head (Thomas's rule of 8 December): the last two
+columns are consecutive passes of one cycle, both read the PR head, both hold
+the eight verdicts (four Claude, four Codex) and neither holds a Bloquant or
+an Important.
 
 Usage: check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
@@ -211,6 +214,18 @@ def check(body: str, head_sha: str) -> Report:
     if not head_sha.startswith(last_sha):
         err(f'the last pass read {last_sha}, but the PR head is {head_sha[:12]}: '
             'run a new pass on the head commit')
+    # Two clean passes in a row on the head: the pass before the last one
+    # belongs to the same cycle and read the head too.
+    if len(numbers) < 2:
+        err('only one pass: the PR needs two clean passes in a row on its head')
+    else:
+        (before, before_sha), (last, _) = numbers[-2], numbers[-1]
+        if last != before + 1:
+            err(f'the last two passes (P{before}, P{last}) are not two passes in a row '
+                'of one cycle: the PR needs two clean passes in a row on its head')
+        if not head_sha.startswith(before_sha):
+            err(f'the pass before the last read {before_sha}, but the PR head is '
+                f'{head_sha[:12]}: the PR needs two clean passes in a row on its head')
 
     seen: dict[tuple[str, str], list[str]] = {}
     for row in rows:
@@ -232,17 +247,17 @@ def check(body: str, head_sha: str) -> Report:
             continue
         seen[(profile, engine)] = cells
 
-    engines = {engine for _, engine in seen} | {'claude'}
-    for engine in sorted(engines):
+    # Claude and Codex both review (Thomas, 8 December: "8 sur 8").
+    for engine in ENGINES:
         for profile in PROFILES:
             if (profile, engine) not in seen:
                 err(f'missing row: {PROFILE_LABELS[profile]} ({engine.capitalize()})')
     if report.errors:
         return report
 
-    # "-": Codex not run on that pass ("Codex non lancé"). A pass is atomic:
-    # the four Codex rows of a column are all filled or all "-". The four
-    # Claude rows are always filled.
+    # "-": Codex not run on that pass ("Codex non lancé"), allowed only before
+    # the last two passes. A pass is atomic: the four Codex rows of a column
+    # are all filled or all "-". The four Claude rows are always filled.
     for index, title in enumerate(passes):
         codex = [seen[(profile, 'codex')][index] in NOT_RUN
                  for profile in PROFILES if (profile, 'codex') in seen]
@@ -253,19 +268,22 @@ def check(body: str, head_sha: str) -> Report:
         label = f'{PROFILE_LABELS[profile]} ({engine.capitalize()})'
         for index, cell in enumerate(cells):
             title = passes[index]
-            last = index == len(cells) - 1
+            last_two = index >= len(cells) - 2
             if cell in NOT_RUN and engine == 'codex':
+                if last_two:
+                    err(f'{label}, {title}: Codex did not run; the last two passes '
+                        'need the eight verdicts (four Claude, four Codex)')
                 continue
             match = CELL.match(cell)
             if not match:
                 expected = 'X,Y,Z or "-" when Codex did not run' if engine == 'codex' else 'X,Y,Z'
                 err(f'{label}, {title}: "{cell}" must read {expected}')
                 continue
-            if last:
+            if last_two:
                 blocking, important = int(match.group(1)), int(match.group(2))
                 if blocking or important:
                     err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
-                        'Important(s) left on the last pass')
+                        'Important(s) on one of the last two passes, which must both be clean')
     return report
 
 
@@ -288,8 +306,8 @@ def main(argv: list[str] | None = None) -> int:
         body = os.environ.get(args.body_env, '')
     report = check(body, args.head_sha)
     if report.ok:
-        print('Review table OK: the last pass reads the PR head with no '
-              'Bloquant and no Important.')
+        print('Review table OK: two passes in a row on the PR head, eight '
+              'verdicts each, with no Bloquant and no Important.')
         return 0
     for error in report.errors:
         print(f'::error title=Review table::{escape_command_data(error)}')

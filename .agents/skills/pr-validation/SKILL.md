@@ -28,7 +28,7 @@ Every PR under the general protocol is reviewed by both Codex and Claude
 (decision of 30 November 2026, see the "Revue Codex et Claude" section of
 [the specification](../../../docs/pr-validation.md) and its
 [decision](../../../docs/decisions/2026-11-30-codex-and-claude-review.md)). A
-**pass** is eight verdicts on one head SHA (four when Codex is not run), launched
+**pass** is eight verdicts on one head SHA, launched
 in parallel: the four profiles on Codex, then the same four on Claude as fresh read-only sub-agents of
 your own session, each given the profile's `developer_instructions` read from
 the base commit without rewording. Do not spawn a separate `claude` process from
@@ -36,18 +36,18 @@ a shell.
 
 Requirement on the orchestrator: the Claude half needs a session that can spawn
 Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude half
-to a Claude session. A Claude-only session cannot launch Codex: it writes
-"Codex non lancé" in the PR, and the PR may merge on four clean Claude
-verdicts. Thomas runs the Codex half if he wants it: if he announces it before
-merge, do not enable auto-merge until its verdicts are in; Codex findings that
-arrive after merge become a focused correction PR.
+to a Claude session. A Claude session in the cloud runs the Codex half on Thomas's PC through a
+Remote Control session on `E:\Projects`, already approved (procedure in
+"Codex depuis le PC de Thomas" of the specification). Never write
+"Codex non lancé" without trying; if Codex really cannot run, the PR does not
+merge and Thomas decides
+([decision of 8 December](../../../docs/decisions/2026-12-08-two-clean-passes.md)).
 Never fabricate a report or count one engine twice.
 
 Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
 the Claude reports, identical for the four profiles, and numbers continue across
-commits within the cycle (at most 20 iterations, so 10 passes). A Claude-only
-pass still consumes both numbers: `2k-1` stays empty ("Codex non lancé") and
-the Claude reports use `2k`. Record the
+commits within the cycle (at most 20 iterations, so 10 passes). An older pass
+without Codex (before 8 December) still consumed both numbers. Record the
 engine of each verdict in the PR report. GitHub only checks the review table,
 not that the reviews ran, so do not skip any half you can run.
 
@@ -87,9 +87,9 @@ code: the pass has converged. Count at most twenty iterations (ten passes) per
 reviewer in one explicitly numbered cycle. Stop without convergence and ask
 for a human decision before starting another cycle. Keep earlier cycles and
 their findings visible; do not silently renumber them. A final clean result
-requires, in the same cycle and on the same SHA, a clean Codex verdict and a
-clean Claude verdict from each of the four profiles, or a clean Claude verdict
-from each when Codex was not run. The user authorized cycle 2
+requires two clean passes in a row, in the same cycle and on the same head SHA,
+each with the eight verdicts (four Claude, four Codex): one clean pass is not
+enough, and the second pass reads the same commit afresh. The user authorized cycle 2
 on 28 November 2026.
 
 ## Review before GitHub, then merge on CI
@@ -99,19 +99,19 @@ Since 1 December 2026 (see
 the review loop runs in the session that prepares the PR, before merge.
 GitHub enforces CI: the required checks, an up-to-date branch, signed commits
 and resolved conversations. Since 5 December the `PR / Review report` check
-reads the review table; it blocks a merge only once Thomas adds it to the
-required checks of `main`. Until then, confirm it is green yourself before
-enabling auto-merge. There is no convergence status to publish, no
+reads the review table and is a required check of `main`; confirm it is
+green yourself before enabling auto-merge. There is no convergence status to publish, no
 approval bot and no light path.
 
 Every PR body carries the review table of
 [docs/pr-validation.md](../../../docs/pr-validation.md#tableau-de-revue): one
 row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
 titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
-other comments). `-` marks a pass where Codex did not run, on any pass, for all
-four Codex rows of that column at once; Claude rows are always filled. The
-check fails unless the last column names the PR head and holds only `0,0,Z`
-(or `-` for Codex). Keep the table at the top level of the body (not in a
+other comments). The eight rows are always there. `-` marks an older pass
+where Codex did not run, for all four Codex rows of that column at once;
+Claude rows are always filled. The check fails unless the last two columns
+are consecutive passes of one cycle, both name the PR head and hold only
+`0,0,Z`, Codex included (no `-`). Keep the table at the top level of the body (not in a
 code block, comment, list, quote or HTML block). A re-run reads the old
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the

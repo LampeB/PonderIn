@@ -1,0 +1,67 @@
+---
+status: accepted
+date: 2026-12-08
+owners: [Thomas]
+supersedes: [2026-12-01-review-before-github.md, 2026-12-05-review-table-gate.md] # en partie : fusion sur un seul verdict propre, Claude seul
+---
+
+# Décision — deux passes propres de suite sur 8, vérifiées par le script
+
+## Contexte
+
+Le 8 décembre, la PR nº 112 a failli fusionner sur une seule passe propre
+(P8) venue juste après une passe qui ne l'était pas (P7). Le check
+`PR / Review report` ne regardait que la dernière colonne du tableau de revue,
+et la règle « deux passes propres de suite » ne reposait que sur la session.
+Le même jour, la revue Codex était marquée « non lancée » alors qu'elle peut
+tourner depuis le PC de Thomas.
+
+Thomas, le 8 décembre :
+
+- « P8 est propre mais pas P7, donc on a pas les 2 passes consécutives de
+  review propre, ca ne devrait pas passer. »
+- « c'est une validation qui ne demande pas d'IA normalement, tu devrais
+  pouvoir avoir une règle fixe en dur, qui analyse ça via un script »
+- « Cette règle est un des éléments les plus important pour notre process de
+  review qui skippe la review humaine, si on a pas ça on perd en fiabilité »
+- « Ca devrait être 8 sur 8, 4 claude et 4 codex »
+- « un autre fil a réussi a le lancer, pourquoi toi tu peux pas ? […] va
+  falloir le corriger »
+
+## Décision
+
+Une PR ne fusionne qu'après **deux passes propres de suite sur sa tête, avec
+huit verdicts chacune** (quatre Claude, quatre Codex). Le script
+`tool/check_review_report.py`, lancé par `PR / Review report`, le vérifie sans
+IA. Il refuse :
+
+- un tableau sans les quatre lignes Codex ;
+- un tableau qui n'a qu'une passe ;
+- deux dernières colonnes qui ne sont pas deux passes de suite d'un même cycle
+  (`P<n>` puis `P<n+1>`) ;
+- une avant-dernière ou une dernière colonne qui ne porte pas le SHA de la
+  tête ;
+- un `-` (Codex non lancé) dans l'une des deux dernières colonnes ;
+- un Bloquant ou un Important dans l'une des deux dernières colonnes.
+
+`-` reste permis sur les passes plus anciennes, pour l'historique.
+
+Codex se lance depuis le PC de Thomas, par une session Remote Control, sans
+son accord à chaque passe ([procédure](../pr-validation.md#codex-depuis-le-pc-de-thomas)).
+Une session ne marque pas « Codex non lancé » sans avoir essayé. Si Codex
+ne peut vraiment pas tourner, la PR attend : Thomas décide.
+
+## Conséquences
+
+- Une PR propre au premier coup demande quand même deux passes sur le même
+  commit. Une correction entre les deux remet le compte à zéro.
+- La règle s'applique dès la fusion de cette décision : le script vient de
+  `main`, donc toute PR ouverte est jugée avec lui.
+- La session ne peut plus fusionner sur les quatre verdicts Claude seuls.
+
+## Références
+
+- [Processus de validation](../pr-validation.md), « Boucle de revue »,
+  « Revue Codex et Claude » et « Tableau de revue ».
+- `tool/check_review_report.py` et `tool/test_check_review_report.py`.
+- PR nº 112 : cycle 2, passes 4 et 5, première PR fusionnée selon cette règle.
