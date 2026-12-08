@@ -65,7 +65,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_two_tables_fail(self):
         body = table(claude_rows()) + '\n\n' + table(claude_rows())
-        self.assertIn('several "Relecteur" tables', errors(body)[0])
+        self.assertIn('several lines hold "Relecteur"', errors(body)[0])
 
     def test_last_pass_on_older_commit_fails(self):
         body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', OLD[:7])])
@@ -328,7 +328,7 @@ class ReviewTableTest(unittest.TestCase):
         dirty = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0')))
         body = table(claude_rows()) + '\n\n<details>\n\n' + dirty + '\n\n</details>'
         found = errors(body)
-        self.assertIn('several "Relecteur" tables', found[0])
+        self.assertIn('several lines hold "Relecteur"', found[0])
         self.assertTrue(any('after an HTML tag' in e for e in found))
 
     def test_row_without_leading_pipe_right_after_the_table_fails(self):
@@ -362,7 +362,26 @@ class ReviewTableTest(unittest.TestCase):
         for name, second in forms.items():
             with self.subTest(form=name):
                 found = errors(table(claude_rows()) + '\n\n' + second)
-                self.assertIn('several "Relecteur" tables', found[0])
+                self.assertIn('several lines hold "Relecteur"', found[0])
+
+    def test_second_header_in_inline_html_fails(self):
+        for header in ('<strong>Relecteur</strong>', '<b>Relecteur</b>', 'R<!-- -->electeur relecteur'):
+            with self.subTest(header=header):
+                second = '| ' + header + ' | P1 (abc1234) |\n|---|---|\n| Qualité code (Codex) | 1,0,0 |'
+                found = errors(table(claude_rows()) + '\n\n' + second)
+                self.assertTrue(any('several lines hold' in e for e in found), found)
+
+    def test_comment_glued_before_the_header_is_not_a_table(self):
+        lines = table(claude_rows()).split('\n')
+        body = '<!-- ne compte pas -->' + lines[0] + '\n' + '\n'.join(lines[1:])
+        self.assertIn('no review table', errors(body)[0])
+
+    def test_html_or_comment_inside_the_table_fails(self):
+        lines = table(claude_rows()).split('\n')
+        for extra in ('<!-- x -->', '<br>'):
+            with self.subTest(extra=extra):
+                changed = lines[:3] + [lines[3] + ' ' + extra] + lines[4:]
+                self.assertIn('holds HTML or a comment', errors('\n'.join(changed))[0])
 
     def test_lowercase_header_after_html_gets_the_html_hint(self):
         body = '<details>\n\n' + table(claude_rows()).replace('| Relecteur', '| relecteur', 1)

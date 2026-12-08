@@ -146,16 +146,13 @@ def strip_inline_comments(line: str) -> str:
 # revue"): put the review table first.
 HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
 WHOLE_LINE_COMMENT = re.compile(r' {0,3}<!--(?!-?>)(?:(?!--).)*-->\s*')
-# A "Relecteur" table header in any form GitHub may show: quoted, in a list,
-# indented, with or without a leading "|".
-ANY_REVIEW_HEADER = re.compile(
-    r'^[\s>]*(?:[-*+]\s+|\d+[.)]\s+)?\|?\s*[*_]*relecteur[*_]*\s*\|', re.IGNORECASE)
 HIDDEN_TABLE_HINT = ('a "Relecteur" table was found after an HTML tag, which can hide it: '
                      'put the review table before any "<" followed by a letter, "/", "?" '
                      'or "!" (even escaped or in backticks), for example at the top of '
                      'the description')
-SEVERAL_TABLES_HINT = ('several "Relecteur" tables (quoted, in a list, indented or after '
-                       'HTML count too): keep exactly one, at the top level')
+SEVERAL_TABLES_HINT = ('several lines hold "Relecteur" and "|" (a second table, quoted, in '
+                       'a list, indented, with HTML or after HTML): keep exactly one review '
+                       'table, at the top level')
 
 
 def is_review_header(line: str) -> bool:
@@ -166,25 +163,27 @@ def is_review_header(line: str) -> bool:
 def find_tables(body: str, notes: list[str]) -> list[list[list[str]]]:
     """Return every top-level Markdown table whose first header cell is "Relecteur".
 
+    The source lines are read as written, inline comments and code included.
     Top level means every line of the table starts with "|" in column 0 (not
-    indented under a list item, not quoted) and nothing that may start an
-    HTML tag comes before it. When `notes` is given, it receives the reasons
-    to refuse the description: a "Relecteur" table that was not read, a second
-    one in any form, or a line glued to the table that GitHub shows as a row.
+    indented under a list item, not quoted, nothing glued before the "|"),
+    with a blank line before and after it, and nothing that may start an HTML
+    tag comes before it or inside it. `notes` receives the reasons to refuse
+    the description: a table that was not read, a second "Relecteur" line in
+    any form, HTML in the table, or a line glued to it.
     """
     tables = []
-    lines = visible_lines(body)
-    html_lines = visible_lines(body, keep_indented=True)
-    headers = sum(1 for line in html_lines if ANY_REVIEW_HEADER.match(line))
-    if headers > 1:
+    lines = visible_lines(body, keep_indented=True)
+    # Fail closed on a second table: any other line naming "Relecteur" next
+    # to a "|", whatever its markup (quote, list, <strong>, no leading "|").
+    if sum(1 for line in lines if '|' in line and 'relecteur' in line.casefold()) > 1:
         notes.append(SEVERAL_TABLES_HINT)
     seen_html = False
     i = 0
     while i < len(lines):
-        line = lines[i].strip()
+        line = lines[i]
         if seen_html and line.startswith('|') and is_review_header(line):
             notes.append(HIDDEN_TABLE_HINT)
-        if not seen_html and lines[i].startswith('|') and i + 1 < len(lines):
+        if not seen_html and line.startswith('|') and i + 1 < len(lines):
             header = split_row(line)
             separator = lines[i + 1].strip() if lines[i + 1].startswith('|') else ''
             if (is_review_header(line)
@@ -192,23 +191,27 @@ def find_tables(body: str, notes: list[str]) -> list[list[list[str]]]:
                     and len(split_row(separator)) == len(header)):
                 # Glued to a quote, list item or paragraph, the table is read
                 # by GitHub as the end of that paragraph, not as a table.
-                if i > 0 and html_lines[i - 1].strip():
+                if i > 0 and lines[i - 1].strip():
                     notes.append('the review table must follow a blank line: glued to '
                                  'the line before it, GitHub does not show it as a table')
                 rows = [header]
+                start = i
                 i += 2
                 while i < len(lines) and lines[i].startswith('|'):
                     rows.append(split_row(lines[i]))
                     i += 1
+                if any(HTML_START.search(lines[k]) for k in range(start, i)):
+                    notes.append('the review table holds HTML or a comment: write it in '
+                                 'plain Markdown')
                 # GitHub keeps reading table rows until a blank line, even
                 # without any "|": such a row would be shown, not checked.
-                if i < len(html_lines) and html_lines[i].strip():
-                    notes.append(f'line "{html_lines[i].strip()[:60]}" is glued to the review '
+                if i < len(lines) and lines[i].strip():
+                    notes.append(f'line "{lines[i].strip()[:60]}" is glued to the review '
                                  'table and shows as a row on GitHub: leave a blank line '
                                  'after the table')
                 tables.append(rows)
                 continue
-        if HTML_START.search(html_lines[i]):
+        if HTML_START.search(line):
             seen_html = True
         i += 1
     return tables

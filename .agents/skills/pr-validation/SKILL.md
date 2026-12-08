@@ -41,7 +41,8 @@ Remote Control session on `E:\Projects`, already approved (procedure in
 "Codex depuis le PC de Thomas" of the specification), always with the
 launcher of `origin/main`
 (`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha>`,
-with a new worktree per pass),
+with a new worktree per pass; only the PR that brings the launcher, before it
+is on main, runs the version of the commit it reviews),
 never the one of the PR; it recreates the review copies of the Flutter SDK
 and pub cache at every pass. A Codex pass whose launcher did not exit 0 does not count; run it again
 in full, never profile by profile. Never write

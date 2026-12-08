@@ -258,6 +258,10 @@ passe :
    contrôles), en partant de la consigne d'une passe précédente ;
 4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`.
+   Seule exception, l'amorçage : la PR qui apporte le lanceur, tant qu'il
+   n'est pas sur `main`, prend celui du commit relu
+   (`git show <SHA>:tool/codex-review.sh`), comme le dit la
+   [décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md).
    Les quatre profils tournent ensemble, toujours (une dizaine de minutes chacun) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
    refuse de démarrer si un rapport de la passe existe déjà, et sort en erreur

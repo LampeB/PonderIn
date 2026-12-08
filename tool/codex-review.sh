@@ -6,6 +6,9 @@
 # the one of the PR under review):
 #   git fetch origin main
 #   MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- <wt-name> <sha>
+# Bootstrap: until this launcher is on main, the PR that brings it runs the
+# version of the commit it reviews (git show <sha>:tool/codex-review.sh),
+# as written in docs/decisions/2026-12-08-two-clean-passes.md.
 # <sha> is the commit the pass reads (7 characters at least); the four
 # profiles always run together: a Codex pass is never rebuilt profile by
 # profile.
@@ -117,7 +120,7 @@ FLUTTER_ENV="shell_environment_policy.set={GIT_CONFIG_COUNT=\"1\",GIT_CONFIG_KEY
 
 # One line "Verdict final : PROPRE" or "Verdict final : BLOQUÉ" (bold allowed),
 # and no other verdict line in the report.
-VERDICT_LINE='^[*_ ]*Verdict final[*_ ]*:[*_ ]*(PROPRE|BLOQUÉ|BLOQUE)[*_ ]*$'
+VERDICT_LINE='^[*_ ]*Verdict final[*_ ]*:[*_ ]*(PROPRE|BLOQUÉ)[*_ ]*$'
 run_one() {
   p="$1"
   { echo "Ton profil, copié depuis origin/main (il prime sur la version du dossier relu) :"
@@ -133,7 +136,7 @@ run_one() {
   t1=$(date +%s)
   tok=$(grep -A1 "tokens used" "$log" | tail -1 | tr -d ' ,\r')
   verdicts=$(tr -d '\r' < "$p.md" 2>/dev/null | grep -E "$VERDICT_LINE")
-  v=$(printf '%s\n' "$verdicts" | grep -oE "PROPRE|BLOQUÉ|BLOQUE" | tail -1)
+  v=$(printf '%s\n' "$verdicts" | grep -oE "PROPRE|BLOQUÉ" | tail -1)
   echo "$p,$d0,$(date +%H:%M:%S),$((t1-t0)),$tok,$v" >> timings.csv
   [ "$rc" -eq 0 ] || { echo "$p: codex exited with $rc (see $log)" >&2; return 1; }
   [ -n "$verdicts" ] && [ "$(printf '%s\n' "$verdicts" | wc -l)" -eq 1 ] \
@@ -141,7 +144,7 @@ run_one() {
 }
 
 pids=()
-for p in $PROFILES; do run_one "$p" & pids+=("$!"); sleep 5; done
+for p in $PROFILES; do run_one "$p" & pids+=("$!"); sleep "${CODEX_LAUNCH_GAP:-5}"; done
 failed=0
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 AFTER="$(worktree_state)" || failed=1
