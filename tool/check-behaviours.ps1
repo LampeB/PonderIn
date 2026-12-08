@@ -225,7 +225,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
         $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(revalidation : <ce que seul ce niveau vérifie>)`" after it, or remove it")
       }
       if ($proof.Revalidation -and $proof.Level -le $lowest) {
-        $errors.Add("${id}: ``$($proof.Proof)`` is a revalidation at the lowest level; only a proof higher up revalidates")
+        $errors.Add("${id}: ``$($proof.Proof)`` is a revalidation at or below the lowest proof without a note; the lowest proof counts and takes no note, only a proof higher up revalidates")
       }
     }
   }

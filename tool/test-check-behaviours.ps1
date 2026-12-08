@@ -101,9 +101,9 @@ $expectedMessage = @{
   'higher proof without revalidation note' = 'sits above the behaviour''s lowest level'
   'higher proof first, comma separated' = 'sits above the behaviour''s lowest level'
   'revalidation note without a reason' = 'revalidation note without a reason'
-  'revalidation on the lowest level' = 'is a revalidation at the lowest level'
+  'revalidation on the lowest level' = 'is a revalidation at or below the lowest proof without a note'
   'only revalidations' = 'every proof is a revalidation'
-  'note on the next proof only' = 'is a revalidation at the lowest level'
+  'note on the next proof only' = 'is a revalidation at or below the lowest proof without a note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
 }
 
