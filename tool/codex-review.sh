@@ -16,7 +16,7 @@
 #
 # Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
 # commit to review (git -c core.hooksPath=NUL worktree add --detach; one per
-# pass, named wt-pr<number>-c<cycle>-p<pass>; the script adds one copy per
+# pass, named wt-pr<number>-p<pass>; the script adds one copy per
 # reviewer, <wt-name>-ct, -pc, -cq and -sd), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\consigne.txt.
 #
@@ -115,9 +115,9 @@ codex_dir_clean() {
 }
 codex_dir_clean "$N" || exit 1
 no_changes "$N" --ignored \
-  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
+  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$(ls -A)" = "consigne.txt" ] \
-  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
+  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$BEFORE" = "$SHA" ] || { echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1; }
 
 # One pass at a time on this PC: the review folders have the same names in

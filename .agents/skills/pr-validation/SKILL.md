@@ -56,7 +56,8 @@ Never fabricate a report or count one engine twice.
 
 Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
 the Claude reports, identical for the four profiles, and numbers continue across
-commits within the cycle (at most 20 iterations, so 10 passes). An older pass
+commits within the PR (at most 20 iterations, so 10 passes, P1 to P10: one
+cycle per PR). An older pass
 without Codex (before 8 December, or since then an intermediate pass where the
 Codex launcher failed) still consumed both numbers. Record the
 engine of each verdict in the PR report. GitHub only checks the review table,
@@ -97,17 +98,16 @@ commit, then begin a new pass. If all verdicts of the pass are clean, do not cha
 code: run a second full pass (eight new verdicts) on the same SHA. Convergence
 needs two clean passes in a row. A Bloquant or Important on the final commit
 is fixed in a new commit; never run the reviewers again on the same commit
-until two passes come back clean, unless Thomas opens a new cycle. Count at most twenty iterations (ten passes) per
-reviewer in one explicitly numbered cycle. Stop without convergence and ask
-for a human decision before starting another cycle. Keep earlier cycles and
-their findings visible; do not silently renumber them. A final clean result
-requires two clean passes in a row, in the same cycle and on the same head SHA,
+until two passes come back clean. Count at most twenty iterations (ten
+passes) per reviewer in the PR; there is one cycle per PR and the check
+refuses a second P1 (Thomas, 9 December 2026: sessions act on GitHub with his
+account, so nothing in a PR could prove he opened a cycle). After ten passes
+without convergence, stop, close the PR without merging, report, and Thomas
+decides. Keep every pass and its findings visible; never renumber them. A
+final clean result requires two clean passes in a row on the same head SHA,
 each with the eight verdicts (four Claude, four Codex): one clean pass is not
-enough, and the second pass reads the same commit afresh. Each new cycle needs
-Thomas's explicit authorization for that PR: he adds the label
-`review-cycle-<k>` to the PR himself, and `PR / Review report` refuses a cycle
-without it (a thread never adds that label). (History: on 28 November 2026 the
-user authorized cycle 2 for the catch-up PR 2 only; it authorizes nothing else.)
+enough, and the second pass reads the same commit afresh. (History: on
+28 November 2026 the user authorized a cycle 2 for the catch-up PR 2 only.)
 
 ## Review before GitHub, then merge on CI
 
@@ -130,8 +130,8 @@ where the launcher failed: the PR says why and lists in text the Bloquants and
 Importants of the Codex reports rendered, which stay acquired), for all four
 Codex rows of that column at once;
 Claude rows are always filled. The check fails unless the last two columns
-are consecutive passes of one cycle, both name the PR head and hold only
-`0,0,Z`, Codex included (no `-`), and no earlier column of the cycle on the
+are consecutive passes, both name the PR head and hold only
+`0,0,Z`, Codex included (no `-`), and no earlier column on the
 head SHA holds a Bloquant or an Important. The table opens the body: only blank lines and
 comments alone on their line (the `<!-- -->` attribution; the
 "_Requested by_" line goes after the table) may come before it, each of its

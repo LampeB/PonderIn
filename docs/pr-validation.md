@@ -116,12 +116,11 @@ du [8 décembre](decisions/2026-12-08-two-clean-passes.md)). Une première passe
 propre ne suffit pas : la passe suivante relit le même commit sans s'appuyer
 sur ce verdict. Un Bloquant ou un Important relevé sur le commit final se
 corrige par un nouveau commit ; relancer les relecteurs sur le même commit
-jusqu'à obtenir deux passes propres est interdit, sauf nouveau cycle ouvert
-par Thomas. Tout nouveau commit remet ce compte à zéro : un correctif
+jusqu'à obtenir deux passes propres est interdit. Tout nouveau commit remet ce compte à zéro : un correctif
 local peut avoir un effet de bord hors de sa zone apparente. Le check
 `PR / Review report` le vérifie dans le [tableau de revue](#tableau-de-revue).
 
-**Numérotation.** Une passe consomme deux itérations du cycle, dans cet ordre :
+**Numérotation.** Une passe consomme deux itérations de la PR, dans cet ordre :
 la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
 rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
 comporte un constat consomme ses deux itérations. Une passe sans Codex (avant
@@ -129,21 +128,18 @@ le 8 décembre, ou depuis, une passe intermédiaire où le lanceur Codex a écho
 voir « Tableau de revue ») consomme aussi les deux : l'itération `2k-1` reste vide
 (« Codex non lancé », `-` dans le tableau) et les rapports Claude portent `2k`.
 Une telle passe ne peut plus être l'une des deux dernières avant fusion. Les numéros ne repartent pas à 1 sur un
-nouveau commit ; ils continuent dans le cycle.
+nouveau commit ; ils continuent dans la PR.
 
-Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**,
-soit **10 passes**. Si cette limite est atteinte sans convergence, la boucle s'arrête sans fusion
-automatique et produit un rapport pour décision humaine. Seule une décision
-utilisateur peut ouvrir un nouveau cycle ; les anciens rapports et compteurs
-restent visibles. Les verdicts propres d'une passe appartiennent au même cycle et
-au même SHA. Aucun verdict d'un cycle antérieur ne remplit le nouveau compteur.
-
-Chaque nouveau cycle demande une autorisation explicite de Thomas, pour cette
-PR : il pose lui-même l'étiquette `review-cycle-<k>` (`review-cycle-2` pour le
-cycle 2, etc.) sur la PR, et le check `PR / Review report` refuse un cycle sans
-elle (voir « Tableau de revue »). Historique : le 28 novembre 2026, après les vingt passes du premier cycle de
-la seule PR nº 2 de rattrapage (ancien plafond), l'utilisateur a autorisé son
-cycle 2. Cette autorisation ne vaut pour aucune autre PR ni aucun autre cycle.
+**Un seul cycle par PR** (décision de Thomas du 9 décembre) : chaque relecteur
+a au plus **20 itérations**, soit **10 passes**, numérotées `P1` à `P10`. Si
+cette limite est atteinte sans deux passes propres de suite, la boucle
+s'arrête : la PR est fermée sans fusion, avec un rapport, et Thomas décide de
+la suite (par exemple une nouvelle PR, qui repart à `P1`). Aucune PR ne repart
+à `P1` : les sessions agissent sur GitHub avec le compte de Thomas, donc rien
+dans une PR ne pourrait prouver qu'il a autorisé un nouveau cycle. Le check
+`PR / Review report` refuse un second `P1`. Historique : le 28 novembre 2026,
+après les vingt passes du premier cycle de la seule PR nº 2 de rattrapage
+(ancien plafond), l'utilisateur avait autorisé son cycle 2.
 Voir la [décision](decisions/2026-11-28-review-corrections-and-cycles.md).
 
 ## Traitement des corrections
@@ -275,7 +271,7 @@ passe :
 1. dans `E:\Projects\PonderIn`,
    `git fetch origin <branche> +refs/heads/main:refs/remotes/origin/main` ;
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
-   `wt-pr<numéro>-c<cycle>-p<passe>` :
+   `wt-pr<numéro>-p<passe>` :
    `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
    (le script crée lui-même les copies par relecteur). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
@@ -310,7 +306,7 @@ passe :
    Les relecteurs n'arrêtent aucun processus et ne lancent rien du dépôt :
    le bac à sable protège les fichiers, pas les processus de Thomas ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
-   de sortie neufs, nommés `wt-pr<numéro>-c<cycle>-p<passe>-r<k>`. Après la fusion ou la fermeture de la PR, retirer ses dossiers
+   de sortie neufs, nommés `wt-pr<numéro>-p<passe>-r<k>`. Après la fusion ou la fermeture de la PR, retirer ses dossiers
    avec `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`,
    `-cq`, `-sd`), puis `git worktree prune`.
 
@@ -372,11 +368,8 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   suivis de `(Claude)` ou `(Codex)`. Les huit lignes sont toujours présentes.
 - **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA complet (40
   caractères) du commit relu, comparé exactement à la tête : un préfixe est
-  refusé. Les passes se suivent ; `P1` à nouveau ouvre un
-  nouveau cycle, qu'ouvre seulement Thomas : le cycle k (k ≥ 2) exige
-  l'étiquette `review-cycle-k` sur la PR, posée par le propriétaire du dépôt
-  (Thomas) et pas retirée depuis ; le check la cherche dans les événements de
-  la PR. Un cycle compte au plus dix passes.
+  refusé. Les passes se suivent à partir de `P1`, dix au plus ; un second
+  `P1` (nouveau cycle) est refusé.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
   non bloquants (Suggestions), en clair ou en gras équilibré (`**0,0,0**` ou
   `__0,0,0__`) ; tout autre marquage est refusé. `-` marque une passe où Codex n'a pas
@@ -388,9 +381,9 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   passe sauf les deux dernières, et les huit verdicts des passes
   intermédiaires restent de la responsabilité de la session. Les quatre lignes Claude sont toujours renseignées.
 - **Fusion possible** seulement si les deux dernières colonnes sont deux passes
-  de suite d'un même cycle (`P<n>` puis `P<n+1>`), portent toutes deux le SHA
+  de suite (`P<n>` puis `P<n+1>`), portent toutes deux le SHA
   de la tête de la PR et ne contiennent que des cellules `0,0,Z`, Codex compris
-  (pas de `-`), et si aucune passe antérieure du cycle sur ce même SHA ne
+  (pas de `-`), et si aucune passe antérieure sur ce même SHA ne
   porte de Bloquant ou d'Important : un constat sur la tête se corrige par un
   nouveau commit, pas en relançant les relecteurs
   ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
@@ -413,9 +406,7 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 
 Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
 script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
-vérifie à chaque ouverture, push, modification de la description et pose ou
-retrait d'étiquette. Il lit les événements d'étiquettes de la PR avec le jeton
-du workflow, en lecture seule. « Re-run »
+vérifie à chaque ouverture, push et modification de la description. « Re-run »
 relit l'ancienne description : après avoir corrigé le tableau, modifier la
 description suffit à relancer le check, sauf si la PR est en conflit avec
 `main` : GitHub ne le lance alors pas. Il tourne sur `pull_request` ; le script

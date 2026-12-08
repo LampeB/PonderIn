@@ -35,7 +35,7 @@ can lag `main` by a day.
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | merge rule: 4 independent AI reviewer profiles, read-only, on Claude and Codex (8 verdicts per pass), two clean passes in a row on the head commit, no finding on the head in an earlier pass of the cycle; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
+| PR review | merge rule: 4 independent AI reviewer profiles, read-only, on Claude and Codex (8 verdicts per pass), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
 
@@ -153,8 +153,8 @@ How the loop works:
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
    commit**, eight verdicts each. A finding on the head is fixed in a new
-   commit, not by running the reviewers again. A cycle is capped at 10
-   passes; past that, a human decides.
+   commit, not by running the reviewers again. A PR has one cycle, capped at
+   10 passes; past that, the PR is closed and a human decides.
 
 The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude

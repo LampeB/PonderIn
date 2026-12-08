@@ -489,7 +489,8 @@ résultats sont conservés dans les registres du
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
-  itérations `2k-1` et `2k`, soit 10 passes par cycle). Depuis le 8 décembre,
+  itérations `2k-1` et `2k`, soit 10 passes au plus, un seul cycle par PR
+  depuis le 9 décembre). Depuis le 8 décembre,
   une session Claude du cloud lance Codex sur le PC de Thomas, et une PR ne
   fusionne qu'après deux passes propres de suite sur sa tête, huit verdicts
   chacune ; voir

@@ -37,14 +37,17 @@ IA. Il refuse :
 
 - un tableau sans les quatre lignes Codex ;
 - un tableau qui n'a qu'une passe ;
-- deux dernières colonnes qui ne sont pas deux passes de suite d'un même cycle
-  (`P<n>` puis `P<n+1>`) ;
+- des passes qui ne se suivent pas à partir de `P1`, plus de dix passes, ou un
+  second `P1` : une PR n'a qu'un cycle (choix de Thomas du 9 décembre ; les
+  sessions agissent sur GitHub avec son compte, donc rien dans la PR ne
+  prouverait qu'il a ouvert un cycle). Après dix passes sans deux propres de
+  suite, la PR est fermée et Thomas décide ;
 - une avant-dernière ou une dernière colonne qui ne porte pas le SHA de la
   tête ;
 - un `-` (Codex non lancé) dans l'une des deux dernières colonnes ;
 - un Bloquant ou un Important dans l'une des deux dernières colonnes ;
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
-  ancienne du même cycle : un constat sur le commit final se corrige par un
+  ancienne : un constat sur le commit final se corrige par un
   nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres ;
 - un tableau qui n'ouvre pas la description (seuls des lignes vides et des
   commentaires seuls sur leur ligne peuvent le précéder : le script
@@ -74,12 +77,8 @@ Importants restent acquis (ils se corrigent par un nouveau commit, et la PR
 les cite en texte), mais seule la session peut le respecter.
 
 Le script lit le tableau ; il ne vérifie pas que les comptes et les SHA
-écrits sont vrais. Seul Thomas peut ouvrir un nouveau cycle, y compris sur le
-même commit : le cycle k (le k-ième `P1` du tableau, k ≥ 2) exige l'étiquette
-`review-cycle-k` sur la PR, posée par le propriétaire du dépôt et pas retirée
-depuis. Le check le vérifie dans les événements de la PR (API GitHub, jeton en
-lecture seule), sinon il refuse le tableau : l'auteur de la PR ne peut pas
-effacer un constat sur la tête en recommençant lui-même à `P1`. Il ne vérifie pas non plus qu'un nouveau commit corrige
+écrits sont vrais : une description réécrite sans ses anciennes colonnes
+échappe au script, comme des comptes faux. Il ne vérifie pas non plus qu'un nouveau commit corrige
 les constats : un commit vide ou une simple mise à jour depuis `main` ne remet
 pas le compte à zéro, et la PR donne pour chaque Bloquant et Important le
 commit qui le corrige. Enfin, il refuse une autre ligne contenant
