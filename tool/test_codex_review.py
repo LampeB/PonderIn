@@ -88,7 +88,7 @@ class CodexReviewTest(unittest.TestCase):
         return run('rev-parse', 'HEAD')
 
     def run_script(self, *args, **env):
-        args = args or ('wt-x', self.head[:7])
+        args = args or ('wt-x', self.head)
         result = subprocess.run(['bash', str(SCRIPT), *args], cwd=self.clone, capture_output=True,
                                 text=True, env=dict(self.env, **env))
         return result.returncode, result.stdout + result.stderr
@@ -100,14 +100,34 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(len(list(self.out.glob('*.md'))), 4)
 
     def test_profiles_cannot_be_chosen(self):
-        code, output = self.run_script('wt-x', self.head[:7], 'pr-code-quality-reviewer')
+        code, output = self.run_script('wt-x', self.head, 'pr-code-quality-reviewer')
         self.assertEqual(code, 1)
         self.assertIn('usage', output)
 
     def test_another_commit_is_refused(self):
-        code, output = self.run_script('wt-x', '0000000')
+        code, output = self.run_script('wt-x', '0' * 40)
         self.assertEqual(code, 1)
-        self.assertIn('not on 0000000', output)
+        self.assertIn('not on ' + '0' * 40, output)
+
+    def test_short_commit_id_is_refused(self):
+        for sha in (self.head[:7], self.head[:39]):
+            with self.subTest(sha=sha):
+                code, output = self.run_script('wt-x', sha)
+                self.assertEqual(code, 1)
+                self.assertIn('full commit id', output)
+
+    def test_origin_main_is_fetched_without_the_default_refspec(self):
+        # main moves .codex/ and the clone has no fetch refspec: the explicit
+        # destination still updates origin/main, so the change is seen.
+        sha = self.commit_in_worktree('.codex/agents/new.toml', 'x = 1\n')
+        git = lambda *a: subprocess.run(['git', '-C', str(self.clone), *a], check=True)  # noqa: E731
+        git('update-ref', 'refs/heads/main', sha)
+        git('config', '--unset-all', 'remote.origin.fetch')
+        subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach', self.head],
+                       check=True)
+        code, output = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn('main changed .codex/', output)
 
     def test_output_folder_must_hold_only_the_instructions(self):
         (self.out / 'pr-code-quality-reviewer.md').write_text('old')
@@ -179,7 +199,7 @@ class CodexReviewTest(unittest.TestCase):
 
     def test_codex_project_configuration_in_the_pr_is_refused(self):
         sha = self.commit_in_worktree('.codex/config.toml', 'notify = ["calc"]\n')
-        code, output = self.run_script('wt-x', sha[:7])
+        code, output = self.run_script('wt-x', sha)
         self.assertEqual(code, 1)
         self.assertIn('changes .codex/', output)
         self.assertEqual(list(self.out.glob('*.md')), [])
@@ -187,12 +207,13 @@ class CodexReviewTest(unittest.TestCase):
     def test_any_change_under_codex_is_refused(self):
         # Each path is the only change under .codex/: every subtest starts from main.
         for path in ('.codex/agents/pr-code-quality-reviewer.toml', '.codex/agents/new.toml',
-                     '.codex/agents/sub/x.toml', '.CODEX/config.toml', '.Codex/agents/x.toml'):
+                     '.codex/agents/sub/x.toml', '.CODEX/config.toml', '.Codex/agents/x.toml',
+                     '.CODEX'):
             with self.subTest(path=path):
                 subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach',
                                 self.head], check=True)
                 sha = self.commit_in_worktree(path, 'sandbox_mode = "danger-full-access"\n')
-                code, output = self.run_script('wt-x', sha[:7])
+                code, output = self.run_script('wt-x', sha)
                 self.assertEqual(code, 1)
                 self.assertIn('changes .codex/', output)
 
@@ -201,7 +222,7 @@ class CodexReviewTest(unittest.TestCase):
                                         capture_output=True, text=True, check=True).stdout.strip()
         run('rm', '-q', '.codex/agents/pr-code-quality-reviewer.toml')
         run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
-        code, output = self.run_script('wt-x', run('rev-parse', 'HEAD')[:7])
+        code, output = self.run_script('wt-x', run('rev-parse', 'HEAD'))
         self.assertEqual(code, 1)
         self.assertIn('changes .codex/', output)
 
@@ -235,7 +256,7 @@ class CodexReviewTest(unittest.TestCase):
         self.assertFalse((self.root / '.codex-review.lock').exists())
 
     def test_script_read_on_standard_input_runs_to_the_end(self):
-        result = subprocess.run(['bash', '-s', '--', 'wt-x', self.head[:7]], cwd=self.clone,
+        result = subprocess.run(['bash', '-s', '--', 'wt-x', self.head], cwd=self.clone,
                                 input=SCRIPT.read_text(), capture_output=True, text=True,
                                 env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

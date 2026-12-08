@@ -7,15 +7,16 @@
 #   git fetch origin main
 #   MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- <wt-name> <sha>
 # Bootstrap: until this launcher is on main, the PR that brings it runs the
-# version of the commit it reviews (git show <sha>:tool/codex-review.sh),
+# version of the commit it reviews
+# (MSYS_NO_PATHCONV=1 git show <sha>:tool/codex-review.sh | bash -s -- ...),
 # as written in docs/decisions/2026-12-08-two-clean-passes.md.
-# <sha> is the commit the pass reads (7 characters at least); the four
+# <sha> is the full id of the commit the pass reads (40 characters); the four
 # profiles always run together: a Codex pass is never rebuilt profile by
 # profile.
 #
 # Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
 # commit to review (git -c core.hooksPath=NUL worktree add --detach; one per
-# pass, named wt-pr<number>-p<pass>), and write the pass instructions to
+# pass, named wt-pr<number>-c<cycle>-p<pass>), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\consigne.txt. Once per PC: a reference copy of
 # the Flutter SDK in $REVIEW_ROOT\flutter-sdk-ref (git clone of the usual SDK,
 # then `flutter --version` with it). The reviewers never get that copy.
@@ -53,7 +54,8 @@ set -u
 unset MSYS_NO_PATHCONV   # git.exe needs Git Bash to convert /e/... paths
 [ "$#" -eq 2 ] || { echo "usage: codex-review.sh <wt-name> <sha>" >&2; exit 1; }
 N="$1"; SHA="$(printf '%s' "$2" | tr 'A-F' 'a-f')"
-[[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "<sha> must be a commit id (7 to 40 hex characters)" >&2; exit 1; }
+# The full id, never a prefix: a short one could name another commit.
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "<sha> must be the full commit id (40 hex characters)" >&2; exit 1; }
 [[ "$N" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "<wt-name> must be a plain folder name" >&2; exit 1; }
 BS='\'
 REPO="$(git rev-parse --show-toplevel)" || exit 1
@@ -74,7 +76,9 @@ WT_GIT="$(cygpath -w "$WT_DIR")"
 cd "$REVIEW_DIR/$N-out" || exit 1
 [ -s consigne.txt ] || { echo "consigne.txt missing or empty in $OUT" >&2; exit 1; }
 [ -x "$SDK_REF_DIR/bin/flutter" ] || { echo "no reference SDK in $SDK_REF_DIR (see the header)" >&2; exit 1; }
-git -C "$REPO" fetch -q origin main < /dev/null || exit 1
+# Explicit destination: origin/main is updated even if the clone's fetch
+# refspec does not cover main.
+git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/null || exit 1
 
 # Git on a folder the reviewers could write to: no hooks, no fsmonitor, and
 # the worktree's .git must still point to the main clone.
@@ -91,15 +95,20 @@ BEFORE="$(worktree_state)" || exit 1
 # included (servers, notify commands it starts itself, outside the sandbox):
 # the commit read must not add, change, remove or rename anything under
 # .codex/, profiles included, whatever the case of the name (NTFS ignores it:
-# .CODEX/config.toml lands in .codex/). Such a PR has its Codex setup
-# reviewed by a human.
-codex_paths() {  # paths of the diff whose first folder is .codex, any case
-  git -C "$REPO" -c core.quotepath=false diff --name-only --no-renames -z "$@" < /dev/null \
-    | tr '\0' '\n' | grep -i '^\.codex/'
+# .CODEX/config.toml lands in .codex/). Such a PR waits for Thomas's
+# decision.
+codex_paths() {  # 0: the diff touches .codex or .codex/..., any case; 1: no; 2: git failed
+  local names
+  names="$(git -C "$REPO" -c core.quotepath=false diff --name-only --no-renames -z "$@" < /dev/null | tr '\0' '\n'; exit "${PIPESTATUS[0]}")" || return 2
+  printf '%s\n' "$names" | grep -qiE '^\.codex(/|$)'
 }
-if codex_paths origin/main "$BEFORE" > /dev/null; then
-  if codex_paths "origin/main...$BEFORE" > /dev/null; then
-    echo "the commit read changes .codex/: Codex would load it; a human reviews this PR's Codex setup" >&2
+codex_paths origin/main "$BEFORE"; rc=$?
+[ "$rc" -ne 2 ] || { echo "cannot compare $BEFORE with origin/main" >&2; exit 1; }
+if [ "$rc" -eq 0 ]; then
+  codex_paths "origin/main...$BEFORE"; rc=$?
+  [ "$rc" -ne 2 ] || { echo "cannot compare $BEFORE with origin/main" >&2; exit 1; }
+  if [ "$rc" -eq 0 ]; then
+    echo "the commit read changes .codex/: Codex would load it; this PR waits for Thomas's decision" >&2
   else
     echo "main changed .codex/ since this branch started: update the branch from main, then review its new head" >&2
   fi
@@ -113,13 +122,10 @@ codex_dir_clean() {
 }
 codex_dir_clean || exit 1
 [ -z "$(safe_git status --porcelain --ignored)" ] \
-  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
+  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$(ls -A)" = "consigne.txt" ] \
-  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
-case "$BEFORE" in
-  "$SHA"*) ;;
-  *) echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1 ;;
-esac
+  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
+[ "$BEFORE" = "$SHA" ] || { echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1; }
 
 # One pass at a time on this PC: the review SDK and caches are shared.
 # Taken before anything is written in the output folder. If the script stops

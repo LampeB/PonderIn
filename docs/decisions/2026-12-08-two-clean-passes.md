@@ -93,7 +93,8 @@ depuis une copie de référence que les relecteurs ne voient pas.
 - La session ne peut plus fusionner sur les quatre verdicts Claude seuls.
 - Amorçage : avant la fusion de cette décision, `main` n'a ni le lanceur
   Codex ni le nouveau script. Pour la PR qui les apporte (et elle seule), le
-  lanceur est pris au commit relu (`git show <SHA>:tool/codex-review.sh`), et
+  lanceur est pris au commit relu
+  (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh`), et
   le tableau est vérifié aussi avec le script de la PR ; la sortie de ce
   contrôle est écrite dans la description de la PR, en plus du check
   `PR / Review report` qui tourne encore avec le script de `main`.

@@ -226,8 +226,9 @@ ouverte sur le dossier `E:\Projects`, que Thomas a approuvé une fois pour
 toutes le 8 décembre : pas besoin de son accord à chaque passe. Seules des
 branches du dépôt sont relues, jamais un fork. Le script de lancement,
 [`tool/codex-review.sh`](../tool/codex-review.sh), est versionné : il lit les
-profils `.codex/agents/*.toml` sur `origin/main` (le commit de base, jamais
-celui de la PR) et les met dans l'invite. Le script lui-même est toujours
+profils `.codex/agents/*.toml` sur la pointe de `origin/main` (jamais la
+branche relue ; une branche à jour a les mêmes profils que sa base, le script
+le vérifie) et les met dans l'invite. Le script lui-même est toujours
 pris sur `origin/main`, jamais dans la branche relue. Codex tourne dans un bac
 à sable `workspace-write`, pour que `flutter analyze` et `flutter test`
 puissent tourner : comme sur Claude, la lecture seule tient à la consigne, et
@@ -248,7 +249,8 @@ configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
 relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
 profils compris, quelle que soit la casse du nom (`.CODEX/` arrive dans
-`.codex/` sous Windows), et un humain relit alors ce changement. Si c'est
+`.codex/` sous Windows) : une telle PR attend, et Thomas décide (règle
+« Codex ne peut pas tourner »). Si c'est
 `main` qui a changé `.codex/` depuis le départ de la branche, le script le dit :
 mettre la branche à jour depuis `main`, puis relire la nouvelle tête. Le script
 vérifie aussi, avant chaque relecteur et à la fin, qu'aucun fichier n'est
@@ -270,17 +272,20 @@ passe :
 
 1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
-   `wt-pr<numéro>-p<passe>` :
+   `wt-pr<numéro>-c<cycle>-p<passe>` :
    `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (le script y lance `flutter pub get` lui-même) ;
+   (le script y lance `flutter pub get` lui-même). `<SHA>` est l'identifiant
+   complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
-   contrôles), en partant de la consigne d'une passe précédente ;
+   contrôles), en partant de la consigne d'une passe précédente ; écrire
+   `python` (pas `python3`, refusé dans le bac à sable Windows) pour les
+   tests Python ;
 4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`.
    Seule exception, l'amorçage : la PR qui apporte le lanceur, tant qu'il
    n'est pas sur `main`, prend celui du commit relu
-   (`git show <SHA>:tool/codex-review.sh`), comme le dit la
+   (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`), comme le dit la
    [décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md).
    Les quatre profils tournent ensemble, toujours (une dizaine de minutes chacun) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
@@ -307,7 +312,7 @@ passe :
    `flutter test` écrit dans le dossier relu sont attendus ; ce dossier n'est
    jamais réutilisé ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
-   de sortie neufs, nommés `wt-pr<numéro>-p<passe>-r<k>`. Après la fusion, retirer les dossiers de la PR avec
+   de sortie neufs, nommés `wt-pr<numéro>-c<cycle>-p<passe>-r<k>`. Après la fusion, retirer les dossiers de la PR avec
    `git worktree remove E:/tmp/review/wt-<nom>`.
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
