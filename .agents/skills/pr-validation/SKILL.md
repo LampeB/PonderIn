@@ -39,9 +39,11 @@ Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude hal
 to a Claude session. A Claude session in the cloud runs the Codex half on Thomas's PC through a
 Remote Control session on `E:\Projects`, already approved (procedure in
 "Codex depuis le PC de Thomas" of the specification), always with the
-launcher of `origin/main` (`git show origin/main:tool/codex-review.sh | bash -s -- wt-<name>`),
-never the one of the PR. A Codex pass whose launcher did not exit 0 does not
-count. Never write
+launcher of `origin/main`
+(`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha>`),
+never the one of the PR, and with the review copies of the Flutter SDK and pub
+cache. A Codex pass whose launcher did not exit 0 does not count; run it again
+in full, never profile by profile. Never write
 "Codex non lancé" without trying; if Codex really cannot run, the PR does not
 merge and Thomas decides
 ([decision of 8 December](../../../docs/decisions/2026-12-08-two-clean-passes.md)).
@@ -118,8 +120,9 @@ where Codex did not run, for all four Codex rows of that column at once;
 Claude rows are always filled. The check fails unless the last two columns
 are consecutive passes of one cycle, both name the PR head and hold only
 `0,0,Z`, Codex included (no `-`), and no earlier column of the cycle on the
-head SHA holds a Bloquant or an Important. Keep the table at the top level of the body (not in a
-code block, comment, list, quote or HTML block). A re-run reads the old
+head SHA holds a Bloquant or an Important. Keep the table at the top level of the body, before any HTML tag
+(write tag names in backticks), each line starting with `|` in column 0, and
+a blank line after it (not in a code block, comment, list, quote or HTML block). A re-run reads the old
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Bloquants and Importants with their fix and the

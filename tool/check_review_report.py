@@ -128,40 +128,35 @@ def strip_inline_comments(line: str) -> str:
                    for part in parts)
 
 
-# HTML blocks that can hide or fold a table: a review table inside one does
-# not count (docs/pr-validation.md, "Tableau de revue").
-HTML_BLOCK_TAGS = ('details', 'div', 'section', 'blockquote', 'table')
-HTML_BLOCK_OPEN = re.compile(r'<(details|div|section|blockquote|table)\b', re.IGNORECASE)
-HTML_BLOCK_CLOSE = re.compile(r'</(details|div|section|blockquote|table)\s*>', re.IGNORECASE)
-HIDDEN_TABLE_HINT = ('a "Relecteur" table was found inside an HTML block '
-                     '(<details>, <div>, <section>, <blockquote> or <table>): move it to '
-                     'the top level, and write tag names in backticks in the text before it')
+# Any raw HTML can hide or fold what follows it (<details>, <div>, <script>,
+# <pre>, an unknown tag...), so the review table must come before the first
+# HTML tag of the description (docs/pr-validation.md, "Tableau de revue").
+# HTML comments are already removed, and an autolink (<https://...>) is not
+# a tag. A tag name written in inline code is text.
+HTML_TAG = re.compile(r'</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>')
+HIDDEN_TABLE_HINT = ('a "Relecteur" table was found after an HTML tag, which can hide it: '
+                     'put the review table before any HTML tag, and write tag names '
+                     '(<details>, <n>...) in backticks in the text before it')
 
 
-def find_tables(body: str, hidden: list[bool] | None = None) -> list[list[list[str]]]:
+def find_tables(body: str, notes: list[str] | None = None) -> list[list[list[str]]]:
     """Return every top-level Markdown table whose first header cell is "Relecteur".
 
-    Top level means every line of the table starts with "|" in column 0: a
-    table indented under a list item, or quoted, is not read.
-
-    A "Relecteur" header inside an HTML block is skipped; when `hidden` is
-    given, True is appended to it for each such header.
+    Top level means every line of the table starts with "|" in column 0 (not
+    indented under a list item, not quoted) and no HTML tag comes before it.
+    When `notes` is given, it receives the reason a "Relecteur" table was
+    not read, or why a table that was read looks longer on GitHub.
     """
     tables = []
     lines = visible_lines(body)
-    open_tags = {tag: 0 for tag in HTML_BLOCK_TAGS}
+    seen_html = False
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        markup = re.sub(r'(`+)[^`]*?\1', '', line)  # a tag in inline code is text
-        for tag in HTML_BLOCK_OPEN.findall(markup):
-            open_tags[tag.lower()] += 1
-        for tag in HTML_BLOCK_CLOSE.findall(markup):
-            open_tags[tag.lower()] = max(0, open_tags[tag.lower()] - 1)
-        depth = sum(open_tags.values())
-        if depth and line.startswith('|') and split_row(line)[:1] == ['Relecteur'] and hidden is not None:
-            hidden.append(True)
-        if depth == 0 and lines[i].startswith('|') and i + 1 < len(lines):
+        is_review_header = line.startswith('|') and split_row(line)[:1] == ['Relecteur']
+        if seen_html and is_review_header and notes is not None:
+            notes.append(HIDDEN_TABLE_HINT)
+        if not seen_html and lines[i].startswith('|') and i + 1 < len(lines):
             header = split_row(line)
             separator = lines[i + 1].strip() if lines[i + 1].startswith('|') else ''
             if (header and header[0].lower() == 'relecteur'
@@ -172,8 +167,16 @@ def find_tables(body: str, hidden: list[bool] | None = None) -> list[list[list[s
                 while i < len(lines) and lines[i].startswith('|'):
                     rows.append(split_row(lines[i]))
                     i += 1
+                # GitHub keeps reading table rows until a blank line, even
+                # without a leading "|": such a row would be shown, not checked.
+                if i < len(lines) and '|' in lines[i] and notes is not None:
+                    notes.append(f'line "{lines[i].strip()[:60]}" right after the review '
+                                 'table shows as a row on GitHub: start it with "|" or '
+                                 'leave a blank line after the table')
                 tables.append(rows)
                 continue
+        if HTML_TAG.search(re.sub(r'(`+)[^`]*?\1', '', line)):
+            seen_html = True
         i += 1
     return tables
 
@@ -199,16 +202,22 @@ def check(body: str, head_sha: str) -> Report:
         err(f'head SHA is not a full commit id: {head_sha!r}')
         return report
 
-    hidden: list[bool] = []
-    tables = find_tables(body or '', hidden)
+    notes: list[str] = []
+    tables = find_tables(body or '', notes)
     if not tables:
-        if hidden:
+        if HIDDEN_TABLE_HINT in notes:
             err(f'no review table: {HIDDEN_TABLE_HINT}')
         else:
             err('no review table: add a table whose first column is "Relecteur", '
                 'at the top level of the description with every line starting '
-                'with "|" (not in a list, quote, code block or HTML block; see '
-                'docs/pr-validation.md, "Tableau de revue")')
+                'with "|", before any HTML tag (not in a list, quote or code block; '
+                'see docs/pr-validation.md, "Tableau de revue")')
+        return report
+    # A second "Relecteur" table, even hidden, or a row GitHub shows but the
+    # script cannot read: refuse rather than guess which one Thomas sees.
+    for note in dict.fromkeys(notes):
+        err(note)
+    if report.errors:
         return report
     if len(tables) > 1:
         err(f'{len(tables)} review tables found: keep exactly one')

@@ -230,27 +230,41 @@ celui de la PR) et les met dans l'invite. Le script lui-même est toujours
 pris sur `origin/main`, jamais dans la branche relue. Codex tourne dans un bac
 à sable `workspace-write`, pour que `flutter analyze` et `flutter test`
 puissent tourner : comme sur Claude, la lecture seule tient à la consigne, et
-le script refuse la passe si `git status` du dossier relu n'est plus vide. Le
+le script refuse la passe si le dossier relu n'est plus propre ou n'est plus
+sur le commit annoncé. Le code de la PR tourne dans ce bac à sable
+(`flutter test`) et peut écrire dans le SDK Flutter et le cache pub qu'il
+utilise : ce sont donc des copies réservées à la revue
+(`E:\tmp\review\flutter-sdk` et `E:\tmp\review\pub-cache`), jamais le SDK
+et le cache de Thomas, et le script refuse la passe si la copie du SDK n'est
+plus un dépôt git propre sur le même commit. Ce contrôle ne voit pas les
+fichiers ignorés par git (`bin/cache`) ni le cache pub : en cas de doute,
+recréer les deux copies. Le
 modèle est celui de la configuration Codex du PC. Le fichier `AGENTS.md` du
 dossier relu est lu par Codex comme partout : la consigne et le profil de
-`origin/main` priment. Pour chaque passe :
+`origin/main` priment. Une fois : `git clone` du SDK Flutter de Thomas dans
+`E:\tmp\review\flutter-sdk` (même canal), puis `flutter --version` avec ce SDK
+pour qu'il télécharge ses outils. Pour chaque passe :
 
 1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
 2. `git worktree add --detach E:/tmp/review/wt-<nom> <SHA>`, puis
-   `flutter pub get` dans ce dossier, toujours : les relecteurs en ont besoin
-   pour `flutter analyze` et `flutter test`, même sans Dart modifié ;
+   `PUB_CACHE=E:/tmp/review/pub-cache E:/tmp/review/flutter-sdk/bin/flutter pub get`
+   dans ce dossier, toujours : les relecteurs en ont besoin pour
+   `flutter analyze` et `flutter test`, même sans Dart modifié ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
    contrôles), en partant de la consigne d'une passe précédente ;
 4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
-   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom>`.
-   Les quatre profils tournent (une dizaine de minutes chacun) et écrivent
+   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`.
+   Les quatre profils tournent ensemble, toujours (une dizaine de minutes chacun) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
    refuse de démarrer si un rapport de la passe existe déjà, et sort en erreur
-   si un profil manque, si Codex échoue, si un rapport n'a pas de verdict
-   final ou si le dossier relu a changé : **une passe dont le script ne sort
-   pas à 0 ne compte pas**, elle est relancée ;
-5. la session Remote Control renvoie le code de sortie du script et, pour
+   si un profil manque, si le dossier relu n'est pas sur `<SHA>`, si Codex
+   échoue, si un rapport n'a pas de ligne `Verdict final : PROPRE` ou
+   `BLOQUÉ`, ou si le dossier relu ou la copie du SDK a changé : **une passe
+   dont le script ne sort pas à 0 ne compte pas**, elle est relancée en
+   entier (étape 6), jamais profil par profil ;
+5. la session Remote Control renvoie le code de sortie du script, le SHA
+   qu'il affiche (comparé à l'en-tête de la colonne) et, pour
    chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
    Bloquant et Important. Elle ne modifie ni ne pousse rien ;
 6. avant toute nouvelle passe dans le même dossier de sortie, déplacer tout
@@ -322,7 +336,9 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
   non bloquants (Suggestions). `-` marque une passe ancienne où Codex n'a pas
   été lancé : les quatre lignes Codex d'une colonne sont toutes renseignées ou
-  toutes à `-`. Les quatre lignes Claude sont toujours renseignées.
+  toutes à `-`. Le script ne connaît pas les dates : il accepte `-` sur toute
+  passe sauf les deux dernières, et les huit verdicts des passes
+  intermédiaires restent de la responsabilité de la session. Les quatre lignes Claude sont toujours renseignées.
 - **Fusion possible** seulement si les deux dernières colonnes sont deux passes
   de suite d'un même cycle (`P<n>` puis `P<n+1>`), portent toutes deux le SHA
   de la tête de la PR et ne contiennent que des cellules `0,0,Z`, Codex compris
@@ -332,13 +348,16 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
   (lignes Claude) de la [numérotation](#boucle-de-revue).
-- Placer le tableau au premier niveau de la description, chaque ligne
-  commençant par `|`, hors liste, citation et bloc HTML (`<details>`,
-  `<div>`…). Un tableau dans un bloc de code ou un commentaire HTML ne compte
-  pas ; un tableau en retrait (sous une puce) ou en citation n'est pas lu :
-  chaque ligne doit commencer par `|` en première colonne ; dans un bloc
-  HTML (`<details>`, `<div>`, `<section>`, `<blockquote>`, `<table>`) il
-  n'est pas lu. Le check ne vérifie pas qu'un nouveau cycle a
+- Placer le tableau au premier niveau de la description, **avant toute
+  balise HTML**, chaque ligne commençant par `|` en première colonne. Un
+  tableau dans un bloc de code ou un commentaire HTML ne compte pas ; un
+  tableau en retrait (sous une puce) ou en citation n'est pas lu. Toute
+  balise HTML avant le tableau (`<details>`, `<div>`, `<script>`, `<pre>`, une
+  balise inconnue comme un `P<n>` écrit sans backticks…) peut le cacher : le
+  check refuse alors la PR, même si un autre tableau est visible ; écrire les
+  noms de balises entre backticks. Une ligne collée au tableau sans `|` au
+  début, que GitHub afficherait comme une ligne du tableau, est refusée :
+  laisser une ligne vide après le tableau. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
   le … »).
 

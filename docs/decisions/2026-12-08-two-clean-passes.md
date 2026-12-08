@@ -45,7 +45,10 @@ IA. Il refuse :
 - un Bloquant ou un Important dans l'une des deux dernières colonnes ;
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
   ancienne du même cycle : un constat sur le commit final se corrige par un
-  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres.
+  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres ;
+- un tableau qui n'est pas au premier niveau avant toute balise HTML (dans un
+  bloc HTML, en retrait sous une puce ou en citation), ou suivi d'une ligne
+  que GitHub afficherait comme une ligne du tableau.
 
 `-` reste permis sur les passes plus anciennes, pour l'historique.
 
@@ -62,8 +65,16 @@ ne peut vraiment pas tourner, la PR attend : Thomas décide.
 Le script lit le tableau ; il ne vérifie pas que les comptes et les SHA
 écrits sont vrais, ni qu'un nouveau cycle (`P1` à nouveau) a été autorisé.
 Seul Thomas peut ouvrir un nouveau cycle, y compris sur le même commit, et la
-PR le dit en clair. Le lanceur Codex (`tool/codex-review.sh`) sort en erreur
-si une passe Codex est incomplète : une telle passe ne compte pas.
+PR le dit en clair. Il ne connaît pas les dates : il accepte `-` sur toute
+passe sauf les deux dernières, et les huit verdicts des passes intermédiaires
+restent de la responsabilité de la session.
+
+Le lanceur Codex (`tool/codex-review.sh`) sort en erreur si une passe Codex
+est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu ou
+la copie du SDK : une telle passe ne compte pas. Le code de la PR tourne
+avec une copie du SDK Flutter et un cache pub réservés à la revue, jamais
+ceux de Thomas ; le contrôle ne voit pas les fichiers ignorés par git de
+cette copie : en cas de doute, la recréer.
 
 ## Conséquences
 

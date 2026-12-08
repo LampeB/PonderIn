@@ -5,12 +5,15 @@
 # Usage, from the main clone, always with the version of origin/main (never
 # the one of the PR under review):
 #   git fetch origin main
-#   MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- <wt-name> [profile...]
-# (no profile: the four).
+#   MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- <wt-name> <sha>
+# <sha> is the commit the pass reads (7 characters at least); the four
+# profiles always run together: a Codex pass is never rebuilt profile by
+# profile.
 #
 # Before: create the worktree $REVIEW_ROOT\<wt-name> on the commit to review
-# (git worktree add --detach), run `flutter pub get` in it once (outside the
-# sandbox), and write the pass instructions to $REVIEW_ROOT\<wt-name>-out\consigne.txt.
+# (git worktree add --detach), run `flutter pub get` in it once with the
+# review SDK and pub cache below (outside the sandbox), and write the pass
+# instructions to $REVIEW_ROOT\<wt-name>-out\consigne.txt.
 #
 # Each profile's instructions are read from origin/main (the base, never the
 # PR under review), copied next to its report and put in the prompt. The
@@ -19,32 +22,54 @@
 #
 # The script stops before running if a report of the pass is already there
 # (move the previous pass away first), and exits non-zero if a profile is
-# missing, if codex fails, if a report has no final verdict, or if the
-# worktree changed. A pass whose script did not exit 0 does not count.
+# missing, if the worktree is not on <sha>, if codex fails, if a report has
+# no final verdict, or if the worktree or the review SDK changed. A pass whose
+# script did not exit 0 does not count.
 #
 # Sandbox: workspace-write, so that flutter analyze and flutter test can run;
 # the reviewers are read-only by instruction, as on Claude. The model is the
-# PC's Codex default (~/.codex/config.toml).
+# PC's Codex default (~/.codex/config.toml). The reviewers can write to the
+# Flutter SDK and the pub cache they use, and code of the PR runs there
+# (flutter test): both are copies kept for the review, never the SDK and the
+# cache Thomas uses, and the SDK copy must stay a clean git checkout.
 #
 # Settings (environment, with defaults for Thomas's PC):
 #   REVIEW_ROOT   folder of the worktrees and outputs  (E:\tmp\review)
-#   FLUTTER_SDK   Flutter SDK                          (%USERPROFILE%\flutter)
-#   PUB_CACHE_DIR pub cache                            (%LOCALAPPDATA%\Pub\Cache)
+#   FLUTTER_SDK   review copy of the Flutter SDK       ($REVIEW_ROOT\flutter-sdk)
+#   PUB_CACHE_DIR review pub cache                     ($REVIEW_ROOT\pub-cache)
 set -u
 export MSYS_NO_PATHCONV=1   # keeps "origin/main:.codex/..." intact in Git Bash
-N="${1:?usage: codex-review.sh <wt-name> [profile...]}"; shift
+[ "$#" -eq 2 ] || { echo "usage: codex-review.sh <wt-name> <sha>" >&2; exit 1; }
+N="$1"; SHA="$(printf '%s' "$2" | tr 'A-F' 'a-f')"
+[[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "<sha> must be a commit id (7 to 40 hex characters)" >&2; exit 1; }
 BS='\'
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 REVIEW_ROOT="${REVIEW_ROOT:-E:\\tmp\\review}"
-FLUTTER_SDK="${FLUTTER_SDK:-${USERPROFILE}\\flutter}"
-PUB_CACHE_DIR="${PUB_CACHE_DIR:-${LOCALAPPDATA}\\Pub\\Cache}"
+FLUTTER_SDK="${FLUTTER_SDK:-${REVIEW_ROOT}\\flutter-sdk}"
+PUB_CACHE_DIR="${PUB_CACHE_DIR:-${REVIEW_ROOT}\\pub-cache}"
 REVIEW_DIR="$(cygpath -u "$REVIEW_ROOT")"
+SDK_DIR="$(cygpath -u "$FLUTTER_SDK")"
 WT="${REVIEW_ROOT}${BS}${N}"
 OUT="${REVIEW_ROOT}${BS}${N}-out"
 cd "$REVIEW_DIR/$N-out" || exit 1
 [ -s consigne.txt ] || { echo "consigne.txt missing or empty in $OUT" >&2; exit 1; }
 git -C "$REPO" fetch -q origin main || exit 1
-[ -z "$(git -C "$REVIEW_DIR/$N" status --porcelain)" ] || { echo "worktree $WT is not clean" >&2; exit 1; }
+# State that must not change during the pass: the commit read, a clean
+# worktree, and the review SDK checkout.
+state() {
+  local head sdk
+  head="$(git -C "$REVIEW_DIR/$N" rev-parse HEAD)" || return 1
+  sdk="$(git -C "$SDK_DIR" rev-parse HEAD)" || return 1
+  [ -z "$(git -C "$REVIEW_DIR/$N" status --porcelain)" ] || { echo "worktree $WT is not clean" >&2; return 1; }
+  [ -z "$(git -C "$SDK_DIR" status --porcelain)" ] || { echo "review SDK $FLUTTER_SDK is not a clean checkout" >&2; return 1; }
+  echo "$head $sdk"
+}
+BEFORE="$(state)" || exit 1
+case "${BEFORE%% *}" in
+  "$SHA"*) ;;
+  *) echo "worktree $WT is on ${BEFORE%% *}, not on $SHA" >&2; exit 1 ;;
+esac
+echo "Codex pass on ${BEFORE%% *}"
 
 # Lets flutter run in the Codex sandbox (tried on 8 December 2026): write
 # access to the SDK and the pub cache, git trusts the SDK repository, APPDATA
@@ -56,7 +81,7 @@ FLUTTER_DIRS=(--add-dir "$FLUTTER_SDK" --add-dir "$PUB_CACHE_DIR" --add-dir "$AP
 fwd() { printf '%s' "$1" | tr '\\' '/'; }
 FLUTTER_ENV="shell_environment_policy.set={GIT_CONFIG_COUNT=\"1\",GIT_CONFIG_KEY_0=\"safe.directory\",GIT_CONFIG_VALUE_0=\"$(fwd "$FLUTTER_SDK")\",APPDATA=\"$(fwd "$APPDATA_DIR")\",LOCALAPPDATA=\"$(fwd "$LOCALAPPDATA_DIR")\",PUB_CACHE=\"$(fwd "$PUB_CACHE_DIR")\",FLUTTER_SUPPRESS_ANALYTICS=\"true\"}"
 
-PROFILES="${*:-pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer}"
+PROFILES="pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer"
 for p in $PROFILES; do
   [ ! -e "$p.md" ] || { echo "$p.md already exists: move the previous pass out of $OUT first" >&2; exit 1; }
   mkdir -p "$p"
@@ -80,21 +105,22 @@ run_one() {
   rc=$?
   t1=$(date +%s)
   tok=$(grep -A1 "tokens used" "$log" | tail -1 | tr -d ' ,\r')
-  v=$(grep -oE "PROPRE|BLOQU[ÉE]" "$p.md" 2>/dev/null | tail -1)
+  v=$(grep -oE "PROPRE|BLOQUÉ|BLOQUE" "$p.md" 2>/dev/null | tail -1)
   echo "$p,$d0,$(date +%H:%M:%S),$((t1-t0)),$tok,$v" >> timings.csv
   [ "$rc" -eq 0 ] || { echo "$p: codex exited with $rc (see $log)" >&2; return 1; }
-  grep -q "Verdict final" "$p.md" 2>/dev/null || { echo "$p: no final verdict in $p.md" >&2; return 1; }
+  grep -qE '^[*_ ]*Verdict final[*_ ]*:[*_ ]*(PROPRE|BLOQUÉ|BLOQUE)' "$p.md" 2>/dev/null \
+    || { echo "$p: no line 'Verdict final : PROPRE|BLOQUÉ' in $p.md" >&2; return 1; }
 }
 
 pids=()
 for p in $PROFILES; do run_one "$p" & pids+=("$!"); sleep 5; done
 failed=0
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-if [ -n "$(git -C "$REVIEW_DIR/$N" status --porcelain)" ]; then
-  echo "the worktree changed during the pass: the pass does not count" >&2
-  git -C "$REVIEW_DIR/$N" status --short >&2
+AFTER="$(state)" || failed=1
+if [ "$failed" -eq 0 ] && [ "$AFTER" != "$BEFORE" ]; then
+  echo "the worktree or the review SDK moved during the pass ($BEFORE -> $AFTER)" >&2
   failed=1
 fi
 cat timings.csv
 [ "$failed" -eq 0 ] || { echo "PASS NOT VALID: at least one Codex reviewer failed" >&2; exit 1; }
-echo "Codex pass OK: $(echo $PROFILES | wc -w) reports in $OUT"
+echo "Codex pass OK: 4 reports on ${BEFORE%% *} in $OUT"

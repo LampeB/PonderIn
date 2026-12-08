@@ -267,24 +267,57 @@ class ReviewTableTest(unittest.TestCase):
         body = '<details><summary>Revue</summary>\n\n' + table(claude_rows()) + '\n\n</details>'
         self.assertIn('no review table', errors(body)[0])
 
-    def test_table_in_any_listed_html_block_is_ignored(self):
-        for tag in ('div', 'section', 'blockquote', 'table'):
-            with self.subTest(tag=tag):
-                body = f'<{tag}>\n\n' + table(claude_rows()) + f'\n\n</{tag}>'
+    def test_table_after_any_html_tag_is_ignored(self):
+        for opening, closing in (('<div>', '</div>'), ('<section>', '</section>'),
+                                 ('<blockquote>', '</blockquote>'), ('<table>', '</table>'),
+                                 ('<script>', '</script>'), ('<style>', '</style>'),
+                                 ('<pre>', '</pre>'), ('<textarea>', '</textarea>'),
+                                 ('<noscript>', '</noscript>'), ('<svg>', '</svg>'),
+                                 ('Texte <x-y data-a="1">', '</x-y>')):
+            with self.subTest(tag=opening):
+                body = f'{opening}\n\n' + table(claude_rows()) + f'\n\n{closing}'
                 message = errors(body)[0]
                 self.assertIn('no review table', message)
-                self.assertIn('inside an HTML block', message)
+                self.assertIn('after an HTML tag', message)
 
     def test_closing_another_tag_does_not_end_the_block(self):
         body = '<details><summary>x</summary>\n\n</div>\n\n' + table(claude_rows()) + '\n\n</details>'
-        self.assertIn('inside an HTML block', errors(body)[0])
+        self.assertIn('after an HTML tag', errors(body)[0])
+
+    def test_escaped_or_linked_closing_tag_does_not_end_the_block(self):
+        for closing in ('Texte \\</details>', '[x](</details>)'):
+            with self.subTest(closing=closing):
+                body = ('<details><summary>Revue</summary>\n\n' + closing + '\n\n'
+                        + table(claude_rows()) + '\n\n</details>')
+                self.assertIn('after an HTML tag', errors(body)[0])
+
+    def test_tag_in_prose_hides_the_table(self):
+        body = 'Colonnes P<n> puis P<n+1>.\n\n' + table(claude_rows())
+        self.assertIn('after an HTML tag', errors(body)[0])
 
     def test_tag_in_inline_code_does_not_hide_the_table(self):
-        body = 'Pas dans un bloc HTML (`<details>`, `<div>`).\n\n' + table(claude_rows())
+        body = 'Pas dans un bloc HTML (`<details>`, `<div>`, `P<n>`).\n\n' + table(claude_rows())
         self.assertEqual(errors(body), [])
 
-    def test_table_after_a_closed_details_block_counts(self):
-        body = '<details><summary>Tri</summary>\n\n| a | b |\n|---|---|\n\n</details>\n\n' + table(claude_rows())
+    def test_autolink_before_the_table_is_not_a_tag(self):
+        body = 'Voir <https://example.org/a>.\n\n' + table(claude_rows())
+        self.assertEqual(errors(body), [])
+
+    def test_html_after_the_table_is_allowed(self):
+        body = table(claude_rows()) + '\n\n<details><summary>Notes</summary>\n\nx\n\n</details>'
+        self.assertEqual(errors(body), [])
+
+    def test_hidden_dirty_table_after_a_visible_clean_one_fails(self):
+        dirty = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0')))
+        body = table(claude_rows()) + '\n\n<details>\n\n' + dirty + '\n\n</details>'
+        self.assertIn('after an HTML tag', errors(body)[0])
+
+    def test_row_without_leading_pipe_right_after_the_table_fails(self):
+        body = table(claude_rows()) + '\nQualité code (Codex) | 1,0,0 | 1,0,0 | 1,0,0'
+        self.assertIn('shows as a row on GitHub', errors(body)[0])
+
+    def test_text_after_a_blank_line_is_not_a_row(self):
+        body = table(claude_rows()) + '\n\nNote : a | b.'
         self.assertEqual(errors(body), [])
 
     def test_table_under_a_list_item_is_ignored(self):
