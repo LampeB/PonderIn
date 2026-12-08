@@ -20,7 +20,7 @@ vérification est une revalidation.
    - Dans `docs/tests/behaviours.md`, une preuve au-dessus de l'étage le plus
      bas porte juste après sa référence « (partie : ce qu'elle prouve de
      plus) » si elle prouve une autre partie du « alors », ou « (revalidation :
-     ce que seul cet étage vérifie) » si elle refait la même vérification.
+     la même vérification, refaite dans le contexte de cet étage) » si elle refait la même vérification.
    - `tool/check-behaviours.ps1` refuse une preuve plus haute sans note, une
      note vide, mal écrite, posée sur l'étage le plus bas ou qui ne suit pas
      directement sa preuve, une preuve hors des dossiers de la pyramide, et une ligne dont

@@ -122,6 +122,9 @@ $refused = [ordered]@{
   'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation : x) |"
   'reason made of a space entity' = "| R-42 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &nbsp;) |"
   'reason made of spaces and entities' = "| R-43 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : &#160; &NBSP;) |"
+  'reason made of a numeric space entity' = "| R-45 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &#8194;&#8203;) |"
+  'reason made of punctuation' = "| R-46 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : - …) |"
+  'reason made of a zero-width space' = "| R-47 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : ​) |"
   'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : x <BR> y) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
 }
@@ -149,6 +152,9 @@ $expectedMessage = @{
   'reason made of a space entity' = 'malformed note'
   'reason made of spaces and entities' = 'malformed note'
   'upper-case separator inside a reason' = 'malformed note'
+  'reason made of a numeric space entity' = 'malformed note'
+  'reason made of punctuation' = 'malformed note'
+  'reason made of a zero-width space' = 'malformed note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
 }
 
