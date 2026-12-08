@@ -32,8 +32,9 @@
 # reviewers run in parallel; each writes <profile>.md in the output folder,
 # and timings.csv records start, end, duration, tokens and verdict.
 #
-# The script stops before running if a report of the pass is already there
-# (move the previous pass away first), and exits non-zero if a profile is
+# The script stops before running unless the worktree is fresh (no ignored
+# or untracked file, so nothing a previous run of the PR code left there)
+# and the output folder holds only consigne.txt, and exits non-zero if a profile is
 # missing, if the worktree is not on <sha> or not clean, if codex fails, if a
 # report has no single final verdict line, or if the worktree changed. A pass
 # whose script did not exit 0 does not count.
@@ -82,6 +83,10 @@ worktree_state() {
   safe_git rev-parse HEAD
 }
 BEFORE="$(worktree_state)" || exit 1
+[ -z "$(safe_git status --porcelain --ignored)" ] \
+  || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-p<pass>)" >&2; exit 1; }
+[ "$(ls -A)" = "consigne.txt" ] \
+  || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-p<pass>)" >&2; exit 1; }
 case "$BEFORE" in
   "$SHA"*) ;;
   *) echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1 ;;
@@ -89,7 +94,6 @@ esac
 
 PROFILES="pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer"
 for p in $PROFILES; do
-  [ ! -e "$p.md" ] || { echo "$p.md already exists: move the previous pass out of $OUT first" >&2; exit 1; }
   mkdir -p "$p"
   # The profile of the base, never the one of the PR.
   MSYS_NO_PATHCONV=1 git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
@@ -104,8 +108,10 @@ done
 cp -a "$SDK_REF_DIR" "$REVIEW_DIR/flutter-sdk" || exit 1
 mkdir -p "$REVIEW_DIR/pub-cache" "$REVIEW_DIR/flutter-appdata" "$REVIEW_DIR/flutter-localappdata"
 # Same Flutter settings as the reviewers: review folders, no analytics.
+# No credential prompt or helper: a dependency the PR adds is fetched anonymously.
 ( cd "$WT_DIR" && PUB_CACHE="$PUB_CACHE_DIR" APPDATA="$APPDATA_DIR" LOCALAPPDATA="$LOCALAPPDATA_DIR" \
-    FLUTTER_SUPPRESS_ANALYTICS=true "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get ) > "pub-get.log" 2>&1 \
+    FLUTTER_SUPPRESS_ANALYTICS=true GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get ) > "pub-get.log" 2>&1 \
   || { echo "flutter pub get failed (see pub-get.log)" >&2; exit 1; }
 [ "$(worktree_state)" = "$BEFORE" ] || { echo "flutter pub get changed the worktree" >&2; exit 1; }
 echo "Codex pass on $BEFORE"
@@ -116,7 +122,7 @@ echo "Codex pass on $BEFORE"
 FLUTTER_DIRS=(--add-dir "$FLUTTER_SDK" --add-dir "$PUB_CACHE_DIR" --add-dir "$APPDATA_DIR" --add-dir "$LOCALAPPDATA_DIR")
 fwd() { printf '%s' "$1" | tr '\\' '/'; }
 FLUTTER_ENV="shell_environment_policy.set={GIT_CONFIG_COUNT=\"1\",GIT_CONFIG_KEY_0=\"safe.directory\",GIT_CONFIG_VALUE_0=\"$(fwd "$FLUTTER_SDK")\",APPDATA=\"$(fwd "$APPDATA_DIR")\",LOCALAPPDATA=\"$(fwd "$LOCALAPPDATA_DIR")\",PUB_CACHE=\"$(fwd "$PUB_CACHE_DIR")\",FLUTTER_SUPPRESS_ANALYTICS=\"true\"}"
-[ -f timings.csv ] || echo "relecteur,debut,fin,duree_s,tokens,verdict" > timings.csv
+echo "relecteur,debut,fin,duree_s,tokens,verdict" > timings.csv
 
 # One line "Verdict final : PROPRE" or "Verdict final : BLOQUÉ" (bold allowed),
 # and no other verdict line in the report.
@@ -135,11 +141,12 @@ run_one() {
   rc=$?
   t1=$(date +%s)
   tok=$(grep -A1 "tokens used" "$log" | tail -1 | tr -d ' ,\r')
-  verdicts=$(tr -d '\r' < "$p.md" 2>/dev/null | grep -E "$VERDICT_LINE")
+  verdicts=$(tr -d '\r' < "$p.md" 2>/dev/null | grep -iE '^[*_ ]*Verdict final')
   v=$(printf '%s\n' "$verdicts" | grep -oE "PROPRE|BLOQUÉ" | tail -1)
   echo "$p,$d0,$(date +%H:%M:%S),$((t1-t0)),$tok,$v" >> timings.csv
   [ "$rc" -eq 0 ] || { echo "$p: codex exited with $rc (see $log)" >&2; return 1; }
   [ -n "$verdicts" ] && [ "$(printf '%s\n' "$verdicts" | wc -l)" -eq 1 ] \
+    && printf '%s\n' "$verdicts" | grep -qE "$VERDICT_LINE" \
     || { echo "$p: $p.md needs exactly one line 'Verdict final : PROPRE' or 'Verdict final : BLOQUÉ'" >&2; return 1; }
 }
 

@@ -46,11 +46,11 @@ IA. Il refuse :
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
   ancienne du même cycle : un constat sur le commit final se corrige par un
   nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres ;
-- un tableau qui n'est pas au premier niveau, entre deux lignes vides, avant
-  tout ce qui peut ouvrir une balise HTML, même entre backticks (le check
-  échoue par défaut : seuls les commentaires seuls sur leur ligne et les
-  liens automatiques sont permis avant lui) ; un second en-tête « Relecteur »
-  sous quelque forme que ce soit.
+- un tableau qui n'ouvre pas la description (seuls des lignes vides et des
+  commentaires seuls sur leur ligne peuvent le précéder : le script
+  n'interprète pas le Markdown, il échoue par défaut), qui contient du HTML
+  ou qui est collé à la ligne suivante ; une autre ligne contenant
+  « Relecteur » et `|`, où qu'elle soit.
 
 `-` reste permis sur les passes plus anciennes, pour l'historique.
 

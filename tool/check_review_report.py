@@ -1,7 +1,8 @@
 """Check the review-loop report table in a pull request description.
 
-Every pull request to main carries one table of the independent agent review
-(docs/pr-validation.md, "Tableau de revue"):
+Every pull request to main opens its description with one table of the
+independent agent review (docs/pr-validation.md, "Tableau de revue"); only
+blank lines and comments alone on their line may come before it:
 
     | Relecteur | P1 (abc1234) | P2 (def5678) | P3 (def5678) |
     |---|---|---|---|
@@ -74,85 +75,21 @@ def split_row(line: str) -> list[str]:
     return [cell.strip().strip('*').strip() for cell in inner.split('|')]
 
 
-def visible_lines(body: str, keep_indented: bool = False) -> list[str]:
-    """Lines GitHub renders as text: no fenced or indented code, no HTML comment.
-
-    With keep_indented (used to look for HTML), lines indented by four spaces
-    or a tab are kept, since they are code only after a blank line, and
-    comments closed on the line are kept too: only a line that is one whole
-    comment is blanked, as an inline comment may be invalid and render.
-
-    Code blocks are found first, because "<!--" inside code is plain text.
-    A blanked line keeps its place so that line numbers stay comparable.
-    """
-    body = unicodedata.normalize('NFC', body).replace('\r\n', '\n')
-    lines = []
-    fence = None
-    in_comment = False
-    for line in body.split('\n'):
-        stripped = line.lstrip()
-        indent = len(line) - len(stripped)
-        if fence:
-            closing = re.fullmatch(r'(`{3,}|~{3,})\s*', stripped)
-            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence) and indent < 4:
-                fence = None
-            lines.append('')
-            continue
-        if not in_comment:
-            opening = re.match(r'(`{3,}|~{3,})(.*)$', stripped)
-            # A backtick fence's info string holds no backtick (CommonMark).
-            if opening and indent < 4 and not (opening.group(1)[0] == '`' and '`' in opening.group(2)):
-                fence = opening.group(1)
-                lines.append('')
-                continue
-            if not keep_indented and (line.startswith('    ') or line.startswith('\t')):
-                lines.append('')
-                continue
-        # An HTML comment that spans lines starts only at the start of a line
-        # (GitHub's HTML block); elsewhere only a comment closed on the same
-        # line is hidden. Inline code spans are kept as they are.
-        if not in_comment and re.match(r' {0,3}<!--', line) and '-->' not in line:
-            in_comment = True
-            lines.append('')
-            continue
-        if in_comment:
-            end = line.find('-->')
-            if end < 0:
-                lines.append('')
-                continue
-            in_comment = False
-            line = line[end + 3:]
-        if keep_indented:
-            lines.append('' if WHOLE_LINE_COMMENT.fullmatch(line) else line)
-        else:
-            lines.append(strip_inline_comments(line))
-    return lines
-
-
-def strip_inline_comments(line: str) -> str:
-    """Remove <!-- ... --> closed on this line, outside inline code spans."""
-    parts = re.split(r'(`+[^`]*?`+)', line)
-    return ''.join(part if part.startswith('`') else re.sub(r'<!--.*?-->', '', part)
-                   for part in parts)
-
-
-# Any raw HTML can hide or fold what follows it (<details>, <div>, <script>,
-# <pre>, a tag split over two lines, an unknown tag...), so the review table
-# must come before the first HTML tag of the description, and the check fails
-# closed: anything that may start a tag counts ("<" then a letter, "/", "?"
-# or "!"), even escaped, in inline code or in an indented line. Only a
-# comment alone on its line (or spanning lines) and an autolink
-# (<https://...>, <a@b.c>) are allowed (docs/pr-validation.md, "Tableau de
-# revue"): put the review table first.
+# The review table opens the description: before it, only blank lines and
+# comments alone on their line (the attribution) are allowed. Every Markdown
+# or HTML construct that could hide or fold the table (code fences, <details>,
+# lists, quotes, multi-line comments...) is thereby refused without parsing
+# it: the check fails closed (docs/pr-validation.md, "Tableau de revue").
+WHOLE_LINE_COMMENT = re.compile(r'<!--(?!-?>)(?:(?!--).)*-->[ \t]*')
 HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
-WHOLE_LINE_COMMENT = re.compile(r' {0,3}<!--(?!-?>)(?:(?!--).)*-->\s*')
-HIDDEN_TABLE_HINT = ('a "Relecteur" table was found after an HTML tag, which can hide it: '
-                     'put the review table before any "<" followed by a letter, "/", "?" '
-                     'or "!" (even escaped or in backticks), for example at the top of '
-                     'the description')
-SEVERAL_TABLES_HINT = ('several lines hold "Relecteur" and "|" (a second table, quoted, in '
-                       'a list, indented, with HTML or after HTML): keep exactly one review '
-                       'table, at the top level')
+SEPARATOR = re.compile(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?')
+NOT_FIRST_HINT = ('the review table must open the description: only blank lines and '
+                  'comments alone on their line (<!-- ... -->) may come before it, with '
+                  'every line of the table starting with "|" (see docs/pr-validation.md, '
+                  '"Tableau de revue")')
+SEVERAL_TABLES_HINT = ('another line holds "Relecteur" and "|" (a second table, an example '
+                       'in code, a quote...): keep exactly one review table, and no other '
+                       'line naming "Relecteur" next to a "|"')
 
 
 def is_review_header(line: str) -> bool:
@@ -160,61 +97,39 @@ def is_review_header(line: str) -> bool:
     return bool(cells) and cells[0].casefold() == 'relecteur'
 
 
-def find_tables(body: str, notes: list[str]) -> list[list[list[str]]]:
-    """Return every top-level Markdown table whose first header cell is "Relecteur".
+def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
+    """Return the review table that opens the description, rows of cells.
 
-    The source lines are read as written, inline comments and code included.
-    Top level means every line of the table starts with "|" in column 0 (not
-    indented under a list item, not quoted, nothing glued before the "|"),
-    with a blank line before and after it, and nothing that may start an HTML
-    tag comes before it or inside it. `notes` receives the reasons to refuse
-    the description: a table that was not read, a second "Relecteur" line in
-    any form, HTML in the table, or a line glued to it.
+    The source is read as written: no Markdown is interpreted. The table is
+    the first line that is neither blank nor a comment alone on its line; it
+    starts with "| Relecteur", every line starts with "|" in column 0, it
+    holds no HTML or comment, and a blank line (or the end) follows it.
+    Any other line holding "Relecteur" and "|" refuses the description.
+    Reasons to refuse are appended to `errors`; None means no table was read.
     """
-    tables = []
-    lines = visible_lines(body, keep_indented=True)
-    # Fail closed on a second table: any other line naming "Relecteur" next
-    # to a "|", whatever its markup (quote, list, <strong>, no leading "|").
-    if sum(1 for line in lines if '|' in line and 'relecteur' in line.casefold()) > 1:
-        notes.append(SEVERAL_TABLES_HINT)
-    seen_html = False
+    lines = unicodedata.normalize('NFC', body).replace('\r\n', '\n').replace('\r', '\n').split('\n')
     i = 0
-    while i < len(lines):
-        line = lines[i]
-        if seen_html and line.startswith('|') and is_review_header(line):
-            notes.append(HIDDEN_TABLE_HINT)
-        if not seen_html and line.startswith('|') and i + 1 < len(lines):
-            header = split_row(line)
-            separator = lines[i + 1].strip() if lines[i + 1].startswith('|') else ''
-            if (is_review_header(line)
-                    and re.fullmatch(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?', separator)
-                    and len(split_row(separator)) == len(header)):
-                # Glued to a quote, list item or paragraph, the table is read
-                # by GitHub as the end of that paragraph, not as a table.
-                if i > 0 and lines[i - 1].strip():
-                    notes.append('the review table must follow a blank line: glued to '
-                                 'the line before it, GitHub does not show it as a table')
-                rows = [header]
-                start = i
-                i += 2
-                while i < len(lines) and lines[i].startswith('|'):
-                    rows.append(split_row(lines[i]))
-                    i += 1
-                if any(HTML_START.search(lines[k]) for k in range(start, i)):
-                    notes.append('the review table holds HTML or a comment: write it in '
-                                 'plain Markdown')
-                # GitHub keeps reading table rows until a blank line, even
-                # without any "|": such a row would be shown, not checked.
-                if i < len(lines) and lines[i].strip():
-                    notes.append(f'line "{lines[i].strip()[:60]}" is glued to the review '
-                                 'table and shows as a row on GitHub: leave a blank line '
-                                 'after the table')
-                tables.append(rows)
-                continue
-        if HTML_START.search(line):
-            seen_html = True
+    while i < len(lines) and (not lines[i].strip() or WHOLE_LINE_COMMENT.fullmatch(lines[i])):
         i += 1
-    return tables
+    if (i + 1 >= len(lines) or not lines[i].startswith('|') or not is_review_header(lines[i])
+            or not lines[i + 1].startswith('|') or not SEPARATOR.fullmatch(lines[i + 1].strip())
+            or len(split_row(lines[i + 1])) != len(split_row(lines[i]))):
+        errors.append(f'no review table: {NOT_FIRST_HINT}')
+        return None
+    start = i
+    i += 2
+    while i < len(lines) and lines[i].startswith('|'):
+        i += 1
+    if any(HTML_START.search(lines[k]) or '<!--' in lines[k] for k in range(start, i)):
+        errors.append('the review table holds HTML or a comment: write it in plain Markdown')
+    # GitHub keeps reading table rows until a blank line, even without "|".
+    if i < len(lines) and lines[i].strip():
+        errors.append(f'line "{lines[i].strip()[:60]}" is glued to the review table and '
+                      'shows as a row on GitHub: leave a blank line after the table')
+    if any('|' in line and 'relecteur' in line.casefold()
+           for k, line in enumerate(lines) if k != start):
+        errors.append(SEVERAL_TABLES_HINT)
+    return [split_row(lines[start])] + [split_row(lines[k]) for k in range(start + 2, i)]
 
 
 def normalise_name(name: str) -> str:
@@ -238,28 +153,11 @@ def check(body: str, head_sha: str) -> Report:
         err(f'head SHA is not a full commit id: {head_sha!r}')
         return report
 
-    notes: list[str] = []
-    tables = find_tables(body or '', notes)
-    if not tables:
-        if HIDDEN_TABLE_HINT in notes:
-            err(f'no review table: {HIDDEN_TABLE_HINT}')
-        else:
-            err('no review table: add a table whose first column is "Relecteur", '
-                'at the top level of the description with every line starting '
-                'with "|", before any HTML tag (not in a list, quote or code block; '
-                'see docs/pr-validation.md, "Tableau de revue")')
-        return report
-    # A second "Relecteur" table, even hidden, or a row GitHub shows but the
-    # script cannot read: refuse rather than guess which one Thomas sees.
-    for note in dict.fromkeys(notes):
-        err(note)
+    found = find_table(body or '', report.errors)
     if report.errors:
         return report
-    if len(tables) > 1:
-        err(f'{len(tables)} review tables found: keep exactly one')
-        return report
 
-    header, *rows = tables[0]
+    header, *rows = found
     passes = header[1:]
     if not passes:
         err('the review table has no pass column')

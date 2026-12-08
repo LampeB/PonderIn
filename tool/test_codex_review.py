@@ -2,7 +2,8 @@
 
 The launcher runs on Thomas's Windows PC (Git Bash, Codex); these tests run
 it under bash with fake tools, to check what it refuses and when it exits 0.
-Run: cd tool && python3 -m unittest test_codex_review
+Run by hand, no CI runs it yet: cd tool && python3 -m unittest test_codex_review
+It works in a throwaway clone with a local origin, never in the real clone.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ exit 0
 class CodexReviewTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.root = self.tmp / 'root'
         bin_dir = self.tmp / 'bin'
         sdk_bin = self.root / 'flutter-sdk-ref' / 'bin'
@@ -43,11 +45,20 @@ class CodexReviewTest(unittest.TestCase):
                            (sdk_bin / 'flutter', FLUTTER)):
             path.write_text(text)
             path.chmod(0o755)
-        self.head = subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'],
-                                   capture_output=True, text=True, check=True).stdout.strip()
+        # A throwaway clone that is its own origin, with the current commit as
+        # main: the real clone is never touched and no network is used.
+        clone = self.tmp / 'clone'
+        git = lambda *args, cwd=None: subprocess.run(  # noqa: E731
+            ['git', *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+        self.head = git('-C', str(REPO), 'rev-parse', 'HEAD')
+        git('clone', '-q', '--no-checkout', '--no-hardlinks', str(REPO), str(clone))
+        git('-C', str(clone), 'branch', '-f', 'main', self.head)
+        git('-C', str(clone), 'remote', 'set-url', 'origin', str(clone))
+        git('-C', str(clone), 'fetch', '-q', 'origin', 'main')
+        self.clone = clone
         self.worktree = self.root / 'wt-x'
-        subprocess.run(['git', '-C', str(REPO), 'worktree', 'add', '-q', '--detach',
-                        str(self.worktree), self.head], check=True)
+        git('-C', str(clone), '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '-q',
+            '--detach', str(self.worktree), self.head)
         out = self.root / 'wt-x-out'
         out.mkdir()
         (out / 'consigne.txt').write_text('consigne\n')
@@ -56,14 +67,9 @@ class CodexReviewTest(unittest.TestCase):
                         REVIEW_ROOT=str(self.root), WORKTREE=str(self.worktree),
                         CODEX_LAUNCH_GAP='0')
 
-    def tearDown(self):
-        subprocess.run(['git', '-C', str(REPO), 'worktree', 'remove', '--force',
-                        str(self.worktree)], capture_output=True)
-        shutil.rmtree(self.tmp, ignore_errors=True)
-
     def run_script(self, *args, **env):
         args = args or ('wt-x', self.head[:7])
-        result = subprocess.run(['bash', str(SCRIPT), *args], cwd=REPO, capture_output=True,
+        result = subprocess.run(['bash', str(SCRIPT), *args], cwd=self.clone, capture_output=True,
                                 text=True, env=dict(self.env, **env))
         return result.returncode, result.stdout + result.stderr
 
@@ -83,11 +89,18 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('not on 0000000', output)
 
-    def test_existing_report_is_not_overwritten(self):
+    def test_output_folder_must_hold_only_the_instructions(self):
         (self.out / 'pr-code-quality-reviewer.md').write_text('old')
         code, output = self.run_script()
         self.assertEqual(code, 1)
-        self.assertIn('already exists', output)
+        self.assertIn('must hold only consigne.txt', output)
+
+    def test_worktree_with_ignored_files_is_refused(self):
+        (self.worktree / '.dart_tool').mkdir()
+        (self.worktree / '.dart_tool' / 'left.txt').write_text('x')
+        code, output = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn('not fresh', output)
 
     def test_codex_failure_fails_the_pass(self):
         code, output = self.run_script(FAIL='1')
@@ -96,10 +109,12 @@ class CodexReviewTest(unittest.TestCase):
 
     def test_verdict_must_be_one_exact_line(self):
         for report in ('Verdict final : BLOQUE', 'Verdict final : BLOQUÉ | PROPRE',
-                       'Verdict final : BLOQUÉ\nVerdict final : PROPRE', 'Pas de verdict'):
+                       'Verdict final : BLOQUÉ\nVerdict final : PROPRE',
+                       'Verdict final : PROPRE\nVerdict final : BLOQUE', 'Pas de verdict'):
             with self.subTest(report=report):
-                for md in self.out.glob('*.md'):
-                    md.unlink()
+                for item in self.out.iterdir():
+                    if item.name != 'consigne.txt':
+                        shutil.rmtree(item) if item.is_dir() else item.unlink()
                 code, output = self.run_script(REPORT=report)
                 self.assertEqual(code, 1, output)
                 self.assertIn('PASS NOT VALID', output)

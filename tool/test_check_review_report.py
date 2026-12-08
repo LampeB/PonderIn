@@ -47,7 +47,7 @@ def errors(body, head=HEAD):
 
 class ReviewTableTest(unittest.TestCase):
     def test_clean_last_pass_on_head_passes(self):
-        body = '## Revue\n\n' + table(claude_rows()) + '\n\nSuite du texte.'
+        body = '<!-- attribution -->\n\n' + table(claude_rows()) + '\n\n## Revue\n\nSuite du texte.'
         self.assertEqual(errors(body), [])
 
     def test_missing_table_fails(self):
@@ -55,17 +55,6 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_empty_body_fails(self):
         self.assertIn('no review table', errors('')[0])
-
-    def test_table_without_outer_pipes_is_not_found_and_says_why(self):
-        rows = table(claude_rows()).splitlines()
-        bare = '\n'.join(line.strip('|').strip() for line in rows)
-        message = errors(bare)[0]
-        self.assertIn('no review table', message)
-        self.assertIn('starting with "|"', message)
-
-    def test_two_tables_fail(self):
-        body = table(claude_rows()) + '\n\n' + table(claude_rows())
-        self.assertIn('several lines hold "Relecteur"', errors(body)[0])
 
     def test_last_pass_on_older_commit_fails(self):
         body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', HEAD[:7]), ('P3', OLD[:7])])
@@ -254,127 +243,82 @@ class ReviewTableTest(unittest.TestCase):
         body = table(claude_rows(), passes=[('P1', OLD[:7]), ('P2', HEAD[:7]), ('P1', HEAD[:7])])
         self.assertTrue(any('not two passes in a row' in e for e in errors(body)))
 
-    def test_example_in_a_code_fence_is_ignored(self):
-        example = '```text\n' + table(claude_rows(last=('9,9,9',) * 4)) + '\n```'
-        self.assertEqual(errors(example + '\n\n' + table(claude_rows())), [])
-        tilde = '~~~\n' + table(claude_rows()) + '\n~~~'
-        self.assertIn('no review table', errors(tilde)[0])
-
-    def test_table_in_an_html_comment_is_ignored(self):
-        self.assertIn('no review table', errors('<!--\n' + table(claude_rows()) + '\n-->')[0])
-
-    def test_table_in_a_details_block_is_ignored(self):
-        body = '<details><summary>Revue</summary>\n\n' + table(claude_rows()) + '\n\n</details>'
-        self.assertIn('no review table', errors(body)[0])
-
-    def test_table_after_any_html_tag_is_ignored(self):
-        for opening, closing in (('<div>', '</div>'), ('<section>', '</section>'),
-                                 ('<blockquote>', '</blockquote>'), ('<table>', '</table>'),
-                                 ('<script>', '</script>'), ('<style>', '</style>'),
-                                 ('<pre>', '</pre>'), ('<textarea>', '</textarea>'),
-                                 ('<noscript>', '</noscript>'), ('<svg>', '</svg>'),
-                                 ('Texte <x-y data-a="1">', '</x-y>')):
-            with self.subTest(tag=opening):
-                body = f'{opening}\n\n' + table(claude_rows()) + f'\n\n{closing}'
-                message = errors(body)[0]
-                self.assertIn('no review table', message)
-                self.assertIn('after an HTML tag', message)
-
-    def test_closing_another_tag_does_not_end_the_block(self):
-        body = '<details><summary>x</summary>\n\n</div>\n\n' + table(claude_rows()) + '\n\n</details>'
-        self.assertIn('after an HTML tag', errors(body)[0])
-
-    def test_escaped_or_linked_closing_tag_does_not_end_the_block(self):
-        for closing in ('Texte \\</details>', '[x](</details>)'):
-            with self.subTest(closing=closing):
-                body = ('<details><summary>Revue</summary>\n\n' + closing + '\n\n'
-                        + table(claude_rows()) + '\n\n</details>')
-                self.assertIn('after an HTML tag', errors(body)[0])
-
-    def test_closing_tag_in_an_attribute_or_before_the_opening_hides_the_table(self):
-        for opening in ('<details title="</details>">', '</details><details>'):
-            with self.subTest(opening=opening):
-                body = opening + '\n\n' + table(claude_rows()) + '\n\n</details>'
-                self.assertIn('after an HTML tag', errors(body)[0])
-
-    def test_tag_in_prose_hides_the_table(self):
-        body = 'Colonnes P<n> puis P<n+1>.\n\n' + table(claude_rows())
-        self.assertIn('after an HTML tag', errors(body)[0])
-
-    def test_tag_in_inline_code_before_the_table_fails_closed(self):
-        for prefix in ('Pas dans un bloc HTML (`<details>`, `P<n>`).', 'Texte \\`<details>\\`',
-                       '`<details>``', 'a `x\n` <details> `y`', 'Voir <https://x.org/`> <details> `'):
-            with self.subTest(prefix=prefix):
-                self.assertIn('after an HTML tag', errors(prefix + '\n\n' + table(claude_rows()))[0])
-
     def test_tag_in_inline_code_after_the_table_is_allowed(self):
         body = table(claude_rows()) + '\n\nRègle : `<details>`, `P<n>`.'
-        self.assertEqual(errors(body), [])
-
-    def test_table_glued_to_a_quote_list_or_paragraph_fails(self):
-        for prefix in ('> Revue', '- Revue', 'Revue :'):
-            with self.subTest(prefix=prefix):
-                self.assertIn('must follow a blank line', errors(prefix + '\n' + table(claude_rows()))[0])
-
-    def test_autolink_before_the_table_is_not_a_tag(self):
-        body = 'Voir <https://example.org/a>.\n\n' + table(claude_rows())
         self.assertEqual(errors(body), [])
 
     def test_html_after_the_table_is_allowed(self):
         body = table(claude_rows()) + '\n\n<details><summary>Notes</summary>\n\nx\n\n</details>'
         self.assertEqual(errors(body), [])
 
-    def test_hidden_dirty_table_after_a_visible_clean_one_fails(self):
-        dirty = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0')))
-        body = table(claude_rows()) + '\n\n<details>\n\n' + dirty + '\n\n</details>'
-        found = errors(body)
-        self.assertIn('several lines hold "Relecteur"', found[0])
-        self.assertTrue(any('after an HTML tag' in e for e in found))
-
     def test_row_without_leading_pipe_right_after_the_table_fails(self):
         body = table(claude_rows()) + '\nQualité code (Codex) | 1,0,0 | 1,0,0 | 1,0,0'
         self.assertIn('shows as a row on GitHub', errors(body)[0])
 
-    def test_any_line_glued_to_the_table_fails(self):
-        body = table(claude_rows()) + '\nProduit/contrat (Codex) 1,0,0'
-        self.assertIn('shows as a row on GitHub', errors(body)[0])
+    # Placement: the table opens the description (fails closed).
 
-    def test_tag_split_over_lines_or_unusual_hides_the_table(self):
-        for prefix in ('<details\n>\n\n', '<details\nclass="r">\n\n', '<div\n',
-                       'Résumé <details\n  >\n\n', '<details title="a<b">\n\n',
-                       'Notes de revue\n    <details>\n\n', 'Notes\n\t<details>\n\n',
-                       '<?php\n\n', '<![CDATA[\n\n', '<!DOCTYPE x>\n\n',
-                       'Texte \\<details>\n\n'):
-            with self.subTest(prefix=prefix):
-                self.assertIn('after an HTML tag', errors(prefix + table(claude_rows()))[0])
+    def test_table_must_open_the_description(self):
+        lines = table(claude_rows()).split('\n')
+        prefixes = {
+            'heading': '## Revue\n\n',
+            'text': 'Texte.\n\n',
+            'details': '<details><summary>Revue</summary>\n\n',
+            'tag split over lines': '<details\n>\n\n',
+            'multi-line comment': '<!--\nnote\n-->\n\n',
+            'comment glued to the header': '<!-- x -->',
+            'comment closing glued': '<!--\nx\n-->',
+            'invalid comment': '<!-- a -- b -->\n\n',
+            'fence': '```\n<details>\n```\n\n',
+            'tab fence': '\t```\n<details>\n\n\t```\n\n',
+            'list fence': '- item\n  ```\n<details>\n\n- item2\n  ```\n\n',
+            'inline code': 'Voir `<details>`.\n\n',
+            'escaped': 'Texte \\<details>\n\n',
+            'pi': '<?php\n\n',
+            'cdata': '<![CDATA[\n\n',
+        }
+        for name, prefix in prefixes.items():
+            with self.subTest(prefix=name):
+                self.assertIn('must open the description', errors(prefix + '\n'.join(lines))[0])
+        bodies = {
+            'no outer pipes': '\n'.join(line.strip('|') for line in lines),
+            'quoted': '\n'.join('> ' + line for line in lines),
+            'list': '- ' + '\n  '.join(lines),
+            'indented': '\n'.join('    ' + line for line in lines),
+            'in a comment': '<!--\n' + '\n'.join(lines) + '\n-->',
+        }
+        for name, body in bodies.items():
+            with self.subTest(body=name):
+                self.assertIn('no review table', errors(body)[0])
 
-    def test_email_autolink_is_not_a_tag(self):
-        body = 'Écrire à <a@example.org>.\n\n' + table(claude_rows())
+    def test_blank_lines_and_line_comments_may_precede_the_table(self):
+        body = ('\n<!-- claude-projects-attribution: {"github_login":"x"} -->\n'
+                '<!-- autre -->\n\n' + table(claude_rows()))
         self.assertEqual(errors(body), [])
 
-    def test_second_review_table_in_any_form_fails(self):
+    def test_anything_after_the_table_is_allowed(self):
+        after = ('\n\n<details><summary>Notes</summary>\n\n`<x>` P<n> <!-- c -->\n\n'
+                 '```\ncode\n```\n</details>')
+        self.assertEqual(errors(table(claude_rows()) + after), [])
+
+    def test_second_relecteur_line_anywhere_fails(self):
         dirty = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0'))).split('\n')
-        forms = {
+        seconds = {
+            'second table': '\n'.join(dirty),
             'quoted': '\n'.join('> ' + line for line in dirty),
             'list': '- Revue :\n\n' + '\n'.join('  ' + line for line in dirty),
             'no leading pipe': '\n'.join(line.lstrip('|') for line in dirty),
+            'inline html': '| <strong>Relecteur</strong> | P1 (abc1234) |\n|---|---|',
+            'in code': '```\n' + '\n'.join(dirty) + '\n```',
+            'after a fence': '<div>\n```\n</div>\n\n' + '\n'.join(dirty),
         }
-        for name, second in forms.items():
-            with self.subTest(form=name):
+        for name, second in seconds.items():
+            with self.subTest(second=name):
                 found = errors(table(claude_rows()) + '\n\n' + second)
-                self.assertIn('several lines hold "Relecteur"', found[0])
+                self.assertTrue(any('another line holds "Relecteur"' in e for e in found), found)
 
-    def test_second_header_in_inline_html_fails(self):
-        for header in ('<strong>Relecteur</strong>', '<b>Relecteur</b>', 'R<!-- -->electeur relecteur'):
-            with self.subTest(header=header):
-                second = '| ' + header + ' | P1 (abc1234) |\n|---|---|\n| Qualité code (Codex) | 1,0,0 |'
-                found = errors(table(claude_rows()) + '\n\n' + second)
-                self.assertTrue(any('several lines hold' in e for e in found), found)
-
-    def test_comment_glued_before_the_header_is_not_a_table(self):
-        lines = table(claude_rows()).split('\n')
-        body = '<!-- ne compte pas -->' + lines[0] + '\n' + '\n'.join(lines[1:])
-        self.assertIn('no review table', errors(body)[0])
+    def test_any_line_glued_to_the_table_fails(self):
+        body = table(claude_rows()) + '\nProduit/contrat (Codex) 1,0,0'
+        self.assertIn('shows as a row on GitHub', errors(body)[0])
 
     def test_html_or_comment_inside_the_table_fails(self):
         lines = table(claude_rows()).split('\n')
@@ -383,28 +327,9 @@ class ReviewTableTest(unittest.TestCase):
                 changed = lines[:3] + [lines[3] + ' ' + extra] + lines[4:]
                 self.assertIn('holds HTML or a comment', errors('\n'.join(changed))[0])
 
-    def test_lowercase_header_after_html_gets_the_html_hint(self):
-        body = '<details>\n\n' + table(claude_rows()).replace('| Relecteur', '| relecteur', 1)
-        self.assertIn('after an HTML tag', errors(body)[0])
-
     def test_text_after_a_blank_line_is_not_a_row(self):
         body = table(claude_rows()) + '\n\nNote : a | b.'
         self.assertEqual(errors(body), [])
-
-    def test_table_under_a_list_item_is_ignored(self):
-        lines = table(claude_rows()).split('\n')
-        for indent in ('  ', ' '):
-            with self.subTest(indent=repr(indent)):
-                nested = '- Revue :\n\n' + '\n'.join(indent + line for line in lines)
-                self.assertIn('no review table', errors(nested)[0])
-
-    def test_quoted_table_is_ignored(self):
-        quoted = '\n'.join('> ' + line for line in table(claude_rows()).split('\n'))
-        self.assertIn('no review table', errors(quoted)[0])
-
-    def test_indented_table_is_code_and_ignored(self):
-        indented = '\n'.join('    ' + line for line in table(claude_rows()).split('\n'))
-        self.assertIn('no review table', errors(indented)[0])
 
     def test_row_without_name_but_results_fails(self):
         rows = claude_rows() + [('', ['0,0,0', '0,0,0', '5,5,5'])]
@@ -421,14 +346,6 @@ class ReviewTableTest(unittest.TestCase):
         found = [e for e in errors(table(rows, passes)) if 'more than 10 passes' in e]
         self.assertEqual(len(found), 1)
 
-    def test_comment_marker_inside_code_does_not_hide_the_table(self):
-        body = '```\n<!-- not a comment\n```\n\n' + table(claude_rows())
-        self.assertEqual(errors(body), [])
-
-    def test_fence_with_a_word_does_not_close_the_block(self):
-        body = '```\n```python\n' + table(claude_rows()) + '\n```'
-        self.assertIn('no review table', errors(body)[0])
-
     def test_separator_must_match_the_header(self):
         lines = table(claude_rows()).split('\n')
         lines[1] = '|---|---|'
@@ -441,26 +358,10 @@ class ReviewTableTest(unittest.TestCase):
         rows[1] = ('qualité  CODE (claude)', claude_rows()[1][1])
         self.assertEqual(errors(table(rows)), [])
 
-    def test_comment_alone_on_its_line_is_allowed_before_the_table(self):
-        for comment in ('<!-- claude-projects-attribution: {"github_login":"x"} -->',
-                        '<!--\nnote\n-->'):
-            with self.subTest(comment=comment):
-                self.assertEqual(errors(comment + '\n\n' + table(claude_rows())), [])
-
-    def test_inline_comment_or_marker_before_the_table_fails_closed(self):
-        for prefix in ('The check skips `<!--` blocks.', 'Text <!-- hidden --> text.',
-                       'Texte <!-- a -- <details> -->', 'Texte <!--> <details> -->'):
-            with self.subTest(prefix=prefix):
-                self.assertIn('no review table', errors(prefix + '\n\n' + table(claude_rows()))[0])
-
     def test_short_separator_is_a_table(self):
         lines = table(claude_rows()).split('\n')
         lines[1] = '|-|-|-|-|'
         self.assertEqual(errors('\n'.join(lines)), [])
-
-    def test_backticks_with_a_backtick_after_are_not_a_fence(self):
-        body = '```x``` is inline code\n\n' + table(claude_rows())
-        self.assertEqual(errors(body), [])
 
     def test_short_profile_names_are_refused(self):
         rows = claude_rows()

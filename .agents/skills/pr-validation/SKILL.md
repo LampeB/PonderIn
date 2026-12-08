@@ -122,10 +122,10 @@ where Codex did not run, for all four Codex rows of that column at once;
 Claude rows are always filled. The check fails unless the last two columns
 are consecutive passes of one cycle, both name the PR head and hold only
 `0,0,Z`, Codex included (no `-`), and no earlier column of the cycle on the
-head SHA holds a Bloquant or an Important. Keep one table at the top of the body (right after the attribution comment),
-before anything that may open an HTML tag, even in backticks (the check fails
-closed), each line starting with `|` in column 0, with a blank line before
-and after it (not in a code block, comment, list, quote or HTML block). A re-run reads the old
+head SHA holds a Bloquant or an Important. The table opens the body: only blank lines and
+comments alone on their line (the attribution) may come before it, each of its
+lines starts with `|` in column 0, it holds no HTML and a blank line follows
+it; no other line of the body may hold "Relecteur" and `|`. A re-run reads the old
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Bloquants and Importants with their fix and the
