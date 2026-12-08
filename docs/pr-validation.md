@@ -125,8 +125,9 @@ local peut avoir un effet de bord hors de sa zone apparente. Le check
 la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
 rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
 comporte un constat consomme ses deux itérations. Une passe ancienne sans Codex
-(avant le 8 décembre) consomme aussi les deux : l'itération `2k-1` reste vide (« Codex non lancé »)
-et les rapports Claude portent `2k`. Les numéros ne repartent pas à 1 sur un
+(avant le 8 décembre) consomme aussi les deux : l'itération `2k-1` reste vide
+(« Codex non lancé », `-` dans le tableau) et les rapports Claude portent `2k`.
+Une telle passe ne peut plus être l'une des deux dernières avant fusion. Les numéros ne repartent pas à 1 sur un
 nouveau commit ; ils continuent dans le cycle.
 
 Chaque relecteur a au plus **20 itérations par cycle explicitement numéroté**,
@@ -171,7 +172,7 @@ leur traitement, les fichiers/commit corrigés, les commandes réellement
 exécutées, leurs résultats et les limites restantes. Les agents ne déclarent
 pas un constat résolu sur la seule description de leur modification. Après
 réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
-fait un commit commun et relance une passe complète (sur chaque moteur lancé,
+fait un commit commun et relance une passe complète (sur les deux moteurs, huit verdicts,
 relecteurs vierges) sur le nouveau commit.
 
 ## Revue Codex et Claude
@@ -225,11 +226,14 @@ toutes le 8 décembre : pas besoin de son accord à chaque passe. Seules des
 branches du dépôt sont relues, jamais un fork. Le script de lancement,
 [`tool/codex-review.sh`](../tool/codex-review.sh), est versionné : il lit les
 profils `.codex/agents/*.toml` sur `origin/main` (le commit de base, jamais
-celui de la PR). Codex tourne dans un bac à sable `workspace-write`, pour que
-`flutter analyze` et `flutter test` puissent tourner : comme sur Claude, la
-lecture seule tient à la consigne, et la session vérifie que `git status` du
-dossier relu reste vide. Le modèle est celui de la configuration Codex du PC.
-Pour chaque passe :
+celui de la PR) et les met dans l'invite. Le script lui-même est toujours
+pris sur `origin/main`, jamais dans la branche relue. Codex tourne dans un bac
+à sable `workspace-write`, pour que `flutter analyze` et `flutter test`
+puissent tourner : comme sur Claude, la lecture seule tient à la consigne, et
+le script refuse la passe si `git status` du dossier relu n'est plus vide. Le
+modèle est celui de la configuration Codex du PC. Le fichier `AGENTS.md` du
+dossier relu est lu par Codex comme partout : la consigne et le profil de
+`origin/main` priment. Pour chaque passe :
 
 1. dans `E:\Projects\PonderIn`, `git fetch origin <branche> main` ;
 2. `git worktree add --detach E:/tmp/review/wt-<nom> <SHA>`, puis
@@ -238,16 +242,22 @@ Pour chaque passe :
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
    contrôles), en partant de la consigne d'une passe précédente ;
-4. lancer `bash tool/codex-review.sh wt-<nom>` depuis
-   `E:\Projects\PonderIn` (sur `main`) : les quatre profils tournent (une
-   dizaine de minutes chacun) et écrivent leurs rapports dans
-   `E:\tmp\review\wt-<nom>-out\<profil>.md` ;
-5. la session Remote Control renvoie, pour chaque profil, le décompte `X,Y,Z`,
-   le verdict et le texte de chaque Bloquant et Important. Elle ne modifie ni
-   ne pousse rien ;
-6. pour une seconde passe sur le même commit, déplacer d'abord les rapports
-   dans `E:\tmp\review\wt-<nom>-p<k>-out\` ; après la fusion, retirer le
-   dossier avec `git worktree remove E:/tmp/review/wt-<nom>`.
+4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
+   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom>`.
+   Les quatre profils tournent (une dizaine de minutes chacun) et écrivent
+   leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
+   refuse de démarrer si un rapport de la passe existe déjà, et sort en erreur
+   si un profil manque, si Codex échoue, si un rapport n'a pas de verdict
+   final ou si le dossier relu a changé : **une passe dont le script ne sort
+   pas à 0 ne compte pas**, elle est relancée ;
+5. la session Remote Control renvoie le code de sortie du script et, pour
+   chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
+   Bloquant et Important. Elle ne modifie ni ne pousse rien ;
+6. avant toute nouvelle passe dans le même dossier de sortie, déplacer tout
+   son contenu sauf `consigne.txt` dans `E:\tmp\review\wt-<nom>-p<k>-out\`
+   (`k` le numéro de la passe terminée), puis mettre à jour le numéro de passe
+   et le commit dans `consigne.txt`. Après la fusion, retirer le dossier avec
+   `git worktree remove E:/tmp/review/wt-<nom>`.
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
 qui passent sous PowerShell comme sous Git Bash.
@@ -316,13 +326,17 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - **Fusion possible** seulement si les deux dernières colonnes sont deux passes
   de suite d'un même cycle (`P<n>` puis `P<n+1>`), portent toutes deux le SHA
   de la tête de la PR et ne contiennent que des cellules `0,0,Z`, Codex compris
-  (pas de `-`) ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
+  (pas de `-`), et si aucune passe antérieure du cycle sur ce même SHA ne
+  porte de Bloquant ou d'Important : un constat sur la tête se corrige par un
+  nouveau commit, pas en relançant les relecteurs
+  ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
 - La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
   (lignes Claude) de la [numérotation](#boucle-de-revue).
 - Placer le tableau au premier niveau de la description, chaque ligne
   commençant par `|`, hors liste, citation et bloc HTML (`<details>`,
   `<div>`…). Un tableau dans un bloc de code ou un commentaire HTML ne compte
-  pas ; dans une liste ou une citation il n'est pas trouvé ; dans un bloc
+  pas ; une ligne qui commence par `- |` ou `> |` n'est pas lue comme un
+  tableau ; dans un bloc
   HTML (`<details>`, `<div>`, `<section>`, `<blockquote>`, `<table>`) il
   n'est pas lu. Le check ne vérifie pas qu'un nouveau cycle a
   été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas

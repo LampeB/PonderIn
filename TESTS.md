@@ -35,7 +35,7 @@ can lag `main` by a day.
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | merge rule: 4 independent AI reviewer profiles, read-only, on Claude and Codex (8 verdicts per pass), two clean passes in a row on the head commit |
+| PR review | merge rule: 4 independent AI reviewer profiles, read-only, on Claude and Codex (8 verdicts per pass), two clean passes in a row on the head commit, no finding on the head in an earlier pass of the cycle; Codex launcher fails on an incomplete pass |
 
 ## 1. Two test pyramids
 

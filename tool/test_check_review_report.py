@@ -267,9 +267,17 @@ class ReviewTableTest(unittest.TestCase):
         body = '<details><summary>Revue</summary>\n\n' + table(claude_rows()) + '\n\n</details>'
         self.assertIn('no review table', errors(body)[0])
 
-    def test_table_in_a_div_is_ignored(self):
-        body = '<div>\n\n' + table(claude_rows()) + '\n\n</div>'
-        self.assertIn('no review table', errors(body)[0])
+    def test_table_in_any_listed_html_block_is_ignored(self):
+        for tag in ('div', 'section', 'blockquote', 'table'):
+            with self.subTest(tag=tag):
+                body = f'<{tag}>\n\n' + table(claude_rows()) + f'\n\n</{tag}>'
+                message = errors(body)[0]
+                self.assertIn('no review table', message)
+                self.assertIn('inside an HTML block', message)
+
+    def test_closing_another_tag_does_not_end_the_block(self):
+        body = '<details><summary>x</summary>\n\n</div>\n\n' + table(claude_rows()) + '\n\n</details>'
+        self.assertIn('inside an HTML block', errors(body)[0])
 
     def test_tag_in_inline_code_does_not_hide_the_table(self):
         body = 'Pas dans un bloc HTML (`<details>`, `<div>`).\n\n' + table(claude_rows())

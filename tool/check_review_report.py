@@ -130,20 +130,34 @@ def strip_inline_comments(line: str) -> str:
 
 # HTML blocks that can hide or fold a table: a review table inside one does
 # not count (docs/pr-validation.md, "Tableau de revue").
+HTML_BLOCK_TAGS = ('details', 'div', 'section', 'blockquote', 'table')
 HTML_BLOCK_OPEN = re.compile(r'<(details|div|section|blockquote|table)\b', re.IGNORECASE)
 HTML_BLOCK_CLOSE = re.compile(r'</(details|div|section|blockquote|table)\s*>', re.IGNORECASE)
+HIDDEN_TABLE_HINT = ('a "Relecteur" table was found inside an HTML block '
+                     '(<details>, <div>, <section>, <blockquote> or <table>): move it to '
+                     'the top level, and write tag names in backticks in the text before it')
 
 
-def find_tables(body: str) -> list[list[list[str]]]:
-    """Return every top-level Markdown table whose first header cell is "Relecteur"."""
+def find_tables(body: str, hidden: list[bool] | None = None) -> list[list[list[str]]]:
+    """Return every top-level Markdown table whose first header cell is "Relecteur".
+
+    A "Relecteur" header inside an HTML block is skipped; when `hidden` is
+    given, True is appended to it for each such header.
+    """
     tables = []
     lines = visible_lines(body)
-    depth = 0
+    open_tags = {tag: 0 for tag in HTML_BLOCK_TAGS}
     i = 0
     while i < len(lines):
         line = lines[i].strip()
         markup = re.sub(r'(`+)[^`]*?\1', '', line)  # a tag in inline code is text
-        depth = max(0, depth + len(HTML_BLOCK_OPEN.findall(markup)) - len(HTML_BLOCK_CLOSE.findall(markup)))
+        for tag in HTML_BLOCK_OPEN.findall(markup):
+            open_tags[tag.lower()] += 1
+        for tag in HTML_BLOCK_CLOSE.findall(markup):
+            open_tags[tag.lower()] = max(0, open_tags[tag.lower()] - 1)
+        depth = sum(open_tags.values())
+        if depth and line.startswith('|') and split_row(line)[:1] == ['Relecteur'] and hidden is not None:
+            hidden.append(True)
         if depth == 0 and line.startswith('|') and i + 1 < len(lines):
             header = split_row(line)
             separator = lines[i + 1].strip()
@@ -182,12 +196,16 @@ def check(body: str, head_sha: str) -> Report:
         err(f'head SHA is not a full commit id: {head_sha!r}')
         return report
 
-    tables = find_tables(body or '')
+    hidden: list[bool] = []
+    tables = find_tables(body or '', hidden)
     if not tables:
-        err('no review table: add a table whose first column is "Relecteur", '
-            'at the top level of the description with every line starting '
-            'with "|" (not in a list, quote or code block; see '
-            'docs/pr-validation.md, "Tableau de revue")')
+        if hidden:
+            err(f'no review table: {HIDDEN_TABLE_HINT}')
+        else:
+            err('no review table: add a table whose first column is "Relecteur", '
+                'at the top level of the description with every line starting '
+                'with "|" (not in a list, quote, code block or HTML block; see '
+                'docs/pr-validation.md, "Tableau de revue")')
         return report
     if len(tables) > 1:
         err(f'{len(tables)} review tables found: keep exactly one')

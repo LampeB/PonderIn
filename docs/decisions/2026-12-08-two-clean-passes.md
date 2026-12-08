@@ -46,7 +46,6 @@ IA. Il refuse :
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
   ancienne du même cycle : un constat sur le commit final se corrige par un
   nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres.
-  Seul Thomas peut ouvrir un nouveau cycle sur le même commit.
 
 `-` reste permis sur les passes plus anciennes, pour l'historique.
 
@@ -57,6 +56,14 @@ lancement est versionné (`tool/codex-review.sh`) et lit les profils sur le
 commit de base.
 Une session ne marque pas « Codex non lancé » sans avoir essayé. Si Codex
 ne peut vraiment pas tourner, la PR attend : Thomas décide.
+
+### Limites du script
+
+Le script lit le tableau ; il ne vérifie pas que les comptes et les SHA
+écrits sont vrais, ni qu'un nouveau cycle (`P1` à nouveau) a été autorisé.
+Seul Thomas peut ouvrir un nouveau cycle, y compris sur le même commit, et la
+PR le dit en clair. Le lanceur Codex (`tool/codex-review.sh`) sort en erreur
+si une passe Codex est incomplète : une telle passe ne compte pas.
 
 ## Conséquences
 
