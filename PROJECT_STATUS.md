@@ -240,7 +240,11 @@ est en anglais (lot « Anglais »), pour des candidatures internationales. Le ta
 « Coverage by feature and level » montre une barre empilée par fonctionnalité
 (lot « Barre empilée ») : chaque comportement compte une fois, au niveau le
 plus bas qui le teste ; les tests plus haut sont des revalidations, hors
-mesures (règle de Thomas).
+mesures (règle de Thomas). Depuis le lot R1 du
+[plan des revalidations](docs/plans/2026-12-07-revalidations.md), le
+catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
+« (revalidation : <raison>) », et `tool/check-behaviours.ps1` refuse une
+preuve plus haute sans cette note (109 marquées, 3 doublons retirés).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

@@ -123,6 +123,13 @@ function Get-TestTitles([string]$source) {
   }
 }
 $minimumFragment = 12
+# Pyramid level of a proof by its top folder under test/ (docs/tests/README.md):
+# a behaviour counts once, at its lowest level; a proof higher up must say what
+# only it verifies, with "(revalidation : <raison>)" right after it (Thomas's
+# rule, docs/plans/2026-12-07-revalidations.md).
+$levelOf = @{ unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
+$revalidationNote = [regex]'^\s*\(\s*revalidation\s*:\s*([^)\s][^)]*)\)'
+$revalidationWord = [regex]'^\s*\(\s*revalidation\b'
 
 $errors = [System.Collections.Generic.List[string]]::new()
 $seen = @{}
@@ -187,6 +194,38 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   }
   if ($status -in $forbidsProof -and $references.Count -gt 0) {
     $errors.Add("${id}: status $status cannot cite a proof")
+  }
+  # Each proof's level and whether a revalidation note follows it (up to the next proof).
+  $proofLevels = @(for ($r = 0; $r -lt $references.Count; $r++) {
+      $start = $references[$r].Index + $references[$r].Length
+      $end = if ($r + 1 -lt $references.Count) { $references[$r + 1].Index } else { $proofCell.Length }
+      $after = $proofCell.Substring($start, $end - $start) -replace '^\s*<br\s*/?>', ''
+      $top = ($references[$r].Groups[1].Value -split '/')[0]
+      if ($revalidationWord.IsMatch($after) -and -not $revalidationNote.IsMatch($after)) {
+        $errors.Add("${id}: revalidation note without a reason after ``$($references[$r].Value.Trim('`'))``; write `"(revalidation : <raison>)`"")
+      }
+      [pscustomobject]@{
+        Proof = $references[$r].Value.Trim('`'); Level = $levelOf[$top]; Folder = $top
+        Revalidation = $revalidationNote.IsMatch($after)
+      }
+    })
+  foreach ($proof in $proofLevels | Where-Object { $null -eq $_.Level }) {
+    $errors.Add("${id}: no pyramid level for the folder '$($proof.Folder)' of ``$($proof.Proof)``")
+  }
+  $plain = @($proofLevels | Where-Object { -not $_.Revalidation -and $null -ne $_.Level })
+  if (-not $plain.Count -and @($proofLevels | Where-Object Revalidation).Count) {
+    $errors.Add("${id}: every proof is a revalidation; the lowest one counts and takes no note")
+  } elseif ($plain.Count) {
+    $lowest = ($plain | Measure-Object -Property Level -Minimum).Minimum
+    foreach ($proof in $proofLevels) {
+      if ($null -eq $proof.Level) { continue }
+      if (-not $proof.Revalidation -and $proof.Level -gt $lowest) {
+        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(revalidation : <ce que seul ce niveau vérifie>)`" after it, or remove it")
+      }
+      if ($proof.Revalidation -and $proof.Level -le $lowest) {
+        $errors.Add("${id}: ``$($proof.Proof)`` is a revalidation at the lowest level; only a proof higher up revalidates")
+      }
+    }
   }
   foreach ($reference in $references) {
     $file = $reference.Groups[1].Value

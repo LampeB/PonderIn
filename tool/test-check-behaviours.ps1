@@ -5,7 +5,7 @@
 $ErrorActionPreference = 'Stop'
 $gate = Join-Path $PSScriptRoot 'check-behaviours.ps1'
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "behaviour-gate-$PID"
-New-Item -ItemType Directory -Force -Path (Join-Path $root 'unit') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $root 'unit'), (Join-Path $root 'flows'), (Join-Path $root 'helpers') | Out-Null
 
 @'
 void main() {
@@ -30,6 +30,11 @@ void main() {
 "@TestOn('browser')`nlibrary;`nvoid main() { test('a test limited to the browser', () {}); }" |
   Set-Content -Encoding utf8 (Join-Path $root 'unit/platform_only_test.dart')
 
+"void main() { testWidgets('a flow that goes through the screens', (t) async {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'flows/probe_flow_test.dart')
+"void main() { test('a helper outside the pyramid', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'helpers/probe_test.dart')
+
 $verified = [char]::ConvertFromUtf32(0x2705)
 $defect = [char]::ConvertFromUtf32(0x1F41E)
 $untested = [char]::ConvertFromUtf32(0x274C)
@@ -51,6 +56,12 @@ $accepted = @(
   "| A-03 | x | M | $verified | ``unit/probe#a title that is split across two lines`` |",
   "| A-04 | x | M | $verified | ``unit/probe#a torn-off body test title`` |",
   "| A-05 | x | E | $untested | |"
+)
+# Honest proofs on several pyramid levels: the one above the lowest says what only it verifies.
+$acceptedLevels = @(
+  "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
+  "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
+  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -74,10 +85,17 @@ $refused = [ordered]@{
   'library @TestOn' = "| R-19 | x | M | $verified | ``unit/platform_only#a test limited to the browser`` |"
   'parent folder in path' = "| R-20 | x | M | $verified | ``unit/../unit/probe#an honest proof title`` |"
   'backslash in path' = "| R-21 | x | M | $verified | ``unit\probe#an honest proof title`` |"
+  'higher proof without revalidation note' = "| R-22 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` |"
+  'higher proof first, comma separated' = "| R-23 | x | M | $verified | ``flows/probe_flow#a flow that goes through``, ``unit/probe#an honest proof title`` |"
+  'revalidation note without a reason' = "| R-24 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation :) |"
+  'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidation : x)<br>``flows/probe_flow#a flow that goes through`` (revalidation : y) |"
+  'only revalidations' = "| R-26 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation : y) |"
+  'note on the next proof only' = "| R-27 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``unit/probe#an honest proof title`` (revalidation : z) |"
+  'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
 }
 
 $failures = @()
-$result = Invoke-Gate $accepted
+$result = Invoke-Gate ($accepted + $acceptedLevels)
 if (-not $result.Passed) { $failures += "honest rows were refused:`n$($result.Output)" }
 foreach ($case in $refused.GetEnumerator()) {
   $result = Invoke-Gate ($accepted + $case.Value)
