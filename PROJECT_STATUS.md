@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 6 décembre 2026**
+**Mis à jour : 8 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -239,13 +239,15 @@ livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
 est en anglais (lot « Anglais »), pour des candidatures internationales. Le tableau
 « Coverage by feature and level » montre une barre empilée par fonctionnalité
 (lot « Barre empilée ») : chaque comportement compte une fois, au niveau le
-plus bas qui le teste ; les tests plus haut sont des revalidations, hors
-mesures (règle de Thomas). Depuis le lot R1 du
+plus bas qui le teste ; un test plus haut qui refait la même vérification
+est une revalidation, hors mesures (règle de Thomas). Depuis le lot R1 du
 [plan des revalidations](docs/plans/2026-12-07-revalidations.md), le
 catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
-« (revalidation : <raison>) », et `tool/check-behaviours.ps1` refuse une
-preuve plus haute sans cette note (94 marquées ; 17 preuves retirées : 4 doublons, 2 hors sujet et 11 preuves basses qui ne
-vérifiaient pas le « alors » ou le défaut 🐞).
+« (partie : <raison>) » si elle prouve une autre partie du « alors » (elle
+compte), ou « (revalidation : <raison>) » si elle refait la même vérification,
+et `tool/check-behaviours.ps1` refuse une preuve plus haute sans note
+(89 parties, 12 revalidations ; 11 preuves retirées : 4 doublons, 3 hors sujet
+et 4 tests qui passaient sous une ligne 🐞).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
 backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec

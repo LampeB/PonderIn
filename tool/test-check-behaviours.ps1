@@ -64,7 +64,8 @@ $acceptedLevels = @(
   "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
   "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
   "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |",
-  "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |"
+  "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
+  "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen shows it) |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -94,16 +95,24 @@ $refused = [ordered]@{
   'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (revalidation : x) |"
   'only revalidations' = "| R-26 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation : y) |"
   'note on the next proof only' = "| R-27 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``unit/probe#an honest proof title`` (revalidation : z) |"
+  'part note without a reason' = "| R-29 | x | M | $verified | ``unit/probe#an honest proof title`` (partie :) |"
+  'part on the lowest level' = "| R-30 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (partie : x) |"
+  'capitalised note' = "| R-31 | x | M | $verified | ``unit/probe#an honest proof title`` (Revalidation : x) |"
+  'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation : x) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
 }
 # The rule each level case must trip, so a case cannot pass on another refusal.
 $expectedMessage = @{
   'higher proof without revalidation note' = 'sits above the behaviour''s lowest level'
   'higher proof first, comma separated' = 'sits above the behaviour''s lowest level'
-  'revalidation note without a reason' = 'revalidation note without a reason'
-  'revalidation on the lowest level' = 'is a revalidation at or below the lowest proof without a note'
-  'only revalidations' = 'every proof is a revalidation'
-  'note on the next proof only' = 'is a revalidation at or below the lowest proof without a note'
+  'revalidation note without a reason' = 'malformed note'
+  'revalidation on the lowest level' = 'carries a note at or below the lowest proof'
+  'only revalidations' = 'every proof carries a note'
+  'note on the next proof only' = 'carries a note at or below the lowest proof'
+  'part note without a reason' = 'malformed note'
+  'part on the lowest level' = 'carries a note at or below the lowest proof'
+  'capitalised note' = 'malformed note'
+  'note after the separator' = 'sits above the behaviour''s lowest level'
   'folder outside the pyramid' = 'no pyramid level for the folder'
 }
 

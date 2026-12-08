@@ -125,12 +125,13 @@ function Get-TestTitles([string]$source) {
 $minimumFragment = 12
 # Pyramid level of a proof by its top folder under test/ (docs/tests/README.md):
 # a behaviour counts once, at its lowest level; a proof higher up must say what
-# only it verifies, with "(revalidation : <raison>)" right after it (Thomas's
-# rule, docs/plans/2026-12-07-revalidations.md). A test at the root of test/
+# what it adds right after it (Thomas's rules, docs/plans/2026-12-07-revalidations.md):
+# "(partie : <raison>)" when it proves another part of the outcome (it counts),
+# "(revalidation : <raison>)" when it redoes the same check (it does not count). A test at the root of test/
 # counts as unit. Keep in step with FLUTTER_FOLDERS in tool/test_report.py.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
-$revalidationNote = [regex]'^\s*\(\s*revalidation\s*:\s*([^)\s][^)]*)\)'
-$revalidationWord = [regex]'^\s*\(\s*revalidation\b'
+$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*([^)\s][^)]*)\)'
+$levelWord = [regex]'(?i)^\s*\(\s*(revalidation|partie)s?\b'
 
 $errors = [System.Collections.Generic.List[string]]::new()
 $seen = @{}
@@ -196,36 +197,37 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   if ($status -in $forbidsProof -and $references.Count -gt 0) {
     $errors.Add("${id}: status $status cannot cite a proof")
   }
-  # Each proof's level and whether a revalidation note follows it (up to the next proof).
+  # Each proof's level and the note that follows it, if any (up to the next proof).
   $proofLevels = @(for ($r = 0; $r -lt $references.Count; $r++) {
       $start = $references[$r].Index + $references[$r].Length
       $end = if ($r + 1 -lt $references.Count) { $references[$r + 1].Index } else { $proofCell.Length }
-      $after = $proofCell.Substring($start, $end - $start) -replace '^\s*<br\s*/?>', ''
+      $after = $proofCell.Substring($start, $end - $start)
       $parts = @($references[$r].Groups[1].Value -split '/')
       $top = if ($parts.Count -gt 1) { $parts[0] } else { '' }
-      if ($revalidationWord.IsMatch($after) -and -not $revalidationNote.IsMatch($after)) {
-        $errors.Add("${id}: revalidation note without a reason after ``$($references[$r].Value.Trim('`'))``; write `"(revalidation : <raison>)`"")
+      $note = $levelNote.Match($after)
+      if ($levelWord.IsMatch($after) -and -not $note.Success) {
+        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a reason")
       }
       [pscustomobject]@{
         Proof = $references[$r].Value.Trim('`'); Level = $levelOf[$top]; Folder = $top
-        Revalidation = $revalidationNote.IsMatch($after)
+        Noted = $note.Success
       }
     })
   foreach ($proof in $proofLevels | Where-Object { $null -eq $_.Level }) {
     $errors.Add("${id}: no pyramid level for the folder '$($proof.Folder)' of ``$($proof.Proof)``")
   }
-  $plain = @($proofLevels | Where-Object { -not $_.Revalidation -and $null -ne $_.Level })
-  if (-not $plain.Count -and @($proofLevels | Where-Object Revalidation).Count) {
-    $errors.Add("${id}: every proof is a revalidation; the lowest one counts and takes no note")
+  $plain = @($proofLevels | Where-Object { -not $_.Noted -and $null -ne $_.Level })
+  if (-not $plain.Count -and @($proofLevels | Where-Object Noted).Count) {
+    $errors.Add("${id}: every proof carries a note; the lowest one counts and takes no note")
   } elseif ($plain.Count) {
     $lowest = ($plain | Measure-Object -Property Level -Minimum).Minimum
     foreach ($proof in $proofLevels) {
       if ($null -eq $proof.Level) { continue }
-      if (-not $proof.Revalidation -and $proof.Level -gt $lowest) {
-        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(revalidation : <ce que seul ce niveau vérifie>)`" after it, or remove it")
+      if (-not $proof.Noted -and $proof.Level -gt $lowest) {
+        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(partie : <ce qu'il prouve de plus>)`" or `"(revalidation : <ce que seul ce niveau vérifie>)`" after it, or remove it")
       }
-      if ($proof.Revalidation -and $proof.Level -le $lowest) {
-        $errors.Add("${id}: ``$($proof.Proof)`` is a revalidation at or below the lowest proof without a note; the lowest proof counts and takes no note, only a proof higher up revalidates")
+      if ($proof.Noted -and $proof.Level -le $lowest) {
+        $errors.Add("${id}: ``$($proof.Proof)`` carries a note at or below the lowest proof without a note; the lowest proof counts and takes no note, only a proof higher up takes one")
       }
     }
   }
