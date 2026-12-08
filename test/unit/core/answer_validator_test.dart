@@ -571,6 +571,7 @@ void main() {
         ('riz repas', 'riz / repas', 'fr'),
         ('café ¤boisson¦', 'café (boisson)', 'fr'),
         ('riz ¬ repas', 'riz / repas', 'fr'),
+        ('café [boisson]', 'café (boisson)', 'fr'),
         ('be hungry', 'to be hungry', 'en'),
         ('to watch', 'watch', 'en'),
         ('the cat', 'cat', 'en'),
