@@ -11,7 +11,7 @@ void main() {
 
   group('isUnsureMiss (HF-11)', () {
     test('a wrong answer close to the right one is not sure', () {
-      expect(unsure(['고향이']), isTrue); // scores 0.67
+      expect(unsure(['고야']), isTrue); // scores 0.67
     });
 
     test('a clearly different word is a sure miss', () {
@@ -20,7 +20,7 @@ void main() {
     });
 
     test('any close alternative makes the miss unsure', () {
-      expect(unsure(['강아지', '고향이']), isTrue);
+      expect(unsure(['강아지', '고야']), isTrue);
     });
 
     test('nothing heard is not a miss to repeat', () {
@@ -29,7 +29,7 @@ void main() {
     });
 
     test('grammar is graded on the exact form, never close', () {
-      expect(unsure(['고향이'], grammar: true), isFalse);
+      expect(unsure(['고야'], grammar: true), isFalse);
     });
   });
 }

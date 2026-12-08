@@ -51,19 +51,37 @@ Enforced by `test/seed/seed_catalog_validity_test.dart` (CI):
 
 ### Declared answer variants (`accept`, V1-09)
 
-A typed answer is right only when it equals the expected answer or a declared
-variant after the documented normalisations: Unicode form, case, accents,
-ligatures and punctuation are ignored; apostrophes, hyphens and `=` count as
-separators, and a separator of the answer may be left out (`안녕히가세요`,
-`peut etre`, `aujourdhui`) but never added (`잘 못했어요` is not `잘못했어요`).
-Each side of `riz / repas`, the text without its annotation (`café`) and an
-attached optional ending (`enchanté(e)`) are accepted forms of the word. The
-concept's registry `category` decides two more: a `nom` or `lieu` (or a
-learner's own word) may take a leading article (`le chat`, `l'eau`, `leau`,
-`the cat`, never `le faire`), and an English `verbe` may drop or add `to`
-(`buy`, `to watch` for `to see / watch`).
-There is no similarity, phonetics, word splitting or particle stripping when
-typing, so `pas beau` is never `beau` and `사과를` is never `사과`.
+A typed answer is right only when it is written as the dictionary writes
+the expected answer or a declared variant (Thomas, 7 December 2026). Unicode
+form, case, accents, ligatures, punctuation and extra spaces are ignored;
+apostrophes, hyphens and spaces are part of the word (`aujourdhui`,
+`peut etre` and `안녕히가세요` are wrong for `aujourd'hui`, `peut-être` and
+`안녕히 가세요`). The `/` that separates two forms and the
+parentheses around an annotation are not punctuation: `encantadoa`,
+`riz repas` and `café [boisson]` are wrong. Nothing may be added or left out: no article (`le chat` is
+not `chat`), no `to` (`buy` is not `to buy`). The text without its
+annotation (`café`), an attached optional ending (`enchanté(e)`), each side
+of `riz / repas`, and the answer exactly as the card shows it (`café
+(boisson)`, `riz / repas`) are accepted forms of the word. A
+gender ending glued to a slash is a whole word (`encantado/a` is `encantado`
+or `encantada`, never `a`), and the `to` of an English verb holds for every
+side (`to see / watch` is `to see` or `to watch`, never `watch`). There is no similarity,
+phonetics, word splitting or particle stripping when typing, so `pas beau` is
+never `beau` and `사과를` is never `사과`.
+
+A spoken answer gets one similarity score (V1, Thomas, 7 December 2026,
+evening). Speech is graded on what dictation wrote, and dictation is
+approximate: `pas con` is most likely `pas bon` misheard, so it passes. The
+transcript and each accepted form are put in lower case without accents or
+punctuation (a French elision such as `l'` or `d'` goes too), and a figure from 0 to 10 reads as the language's word (`7` is
+`sept`, `일곱`). The run of heard words that best matches the answer is scored
+(letter pairs or edit distance, French sounds, Korean letters, a Korean
+particle left out), so words around it (`euh`, `s'il vous plaît`, `커피
+주세요`) do not count. The answer passes at the voice tolerance chosen in the
+settings (Souple, Normale, Stricte). There is no rule on meaning, by choice:
+a wrong answer that sounds like or holds the right one passes (`pas beau` for
+`beau`, `dix sept` for `sept`, `homme` for `pomme`). Rules on negations and
+numbers are an idea for later.
 
 Any other acceptable answer is declared on the seed word:
 

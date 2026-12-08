@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:string_similarity/string_similarity.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
@@ -60,11 +62,67 @@ abstract final class AnswerValidator {
   /// "café (boisson)" → "café". Spoken/typed answers never contain the
   /// parenthetical, so scoring against the raw string only rejected
   /// correct answers over and over (field log 2026-07-09: "café" vs
-  /// "café (boisson)" failed dozens of times in one session).
-  static String stripAnnotations(String s) => s
-      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  /// "café (boisson)" failed dozens of times in one session). Nested
+  /// parentheses go too: « two (and not (three)) » → « two ».
+  static String stripAnnotations(String s) {
+    // One linear pass with a stack: a long run of nested parentheses (an
+    // imported list) must not slow the quiz down, and an unclosed « ( »
+    // stays text (« café (au lait »).
+    final chars = s.split('');
+    final drop = List<bool>.filled(chars.length, false);
+    final open = <int>[];
+    for (var k = 0; k < chars.length; k++) {
+      if (chars[k] == '(') {
+        open.add(k);
+      } else if (chars[k] == ')' && open.isNotEmpty) {
+        final start = open.removeLast();
+        if (open.isEmpty) {
+          for (var d = start; d <= k; d++) {
+            drop[d] = true;
+          }
+        }
+      }
+    }
+    final out = StringBuffer();
+    for (var k = 0; k < chars.length; k++) {
+      if (!drop[k]) {
+        out.write(chars[k]);
+      } else if (k == 0 || !drop[k - 1]) {
+        out.write(' ');
+      }
+    }
+    return out.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  /// The forms of an accepted answer that speech is graded against: the
+  /// annotation goes first, so a "/" inside it (« I agree (contrast: I
+  /// disagree / I do not agree) ») is not a variant separator, then each side
+  /// of a slash (« riz / repas ») is a variant of its own.
+  static List<String> spokenVariants(String answer) => [
+    for (final part in _slashSides(stripAnnotations(answer)))
+      if (part.trim().isNotEmpty) part.trim(),
+  ];
+
+  /// Each side of a « / »: a gender ending is a whole word
+  /// (« encantado/a » is « encantado » or « encantada », never « a »), and
+  /// the « to » of an English verb holds for every side (« to see / watch »
+  /// is « to see » or « to watch », never « watch »).
+  static List<String> _slashSides(String text) {
+    final sides = text
+        .replaceAllMapped(
+          RegExp(r'(\p{L}+)(os|o)/(as|a)(?!\p{L})', unicode: true),
+          (m) => '${m[1]}${m[2]} / ${m[1]}${m[3]}',
+        )
+        .split('/')
+        .map((side) => side.trim())
+        .toList();
+    if (sides.length > 1 && sides.first.startsWith('to ')) {
+      return [
+        for (final side in sides) side.startsWith('to ') ? side : 'to $side',
+      ];
+    }
+    return sides;
+  }
 
   static ValidationResult validate({
     required String userAnswer,
@@ -73,7 +131,6 @@ abstract final class AnswerValidator {
     bool isDrivingMode = false,
     bool preserveGrammar = false,
     bool typed = false,
-    String? category,
   }) {
     if (preserveGrammar) {
       return _validateGrammar(
@@ -82,23 +139,24 @@ abstract final class AnswerValidator {
         spoken: isDrivingMode,
       );
     }
-    if (typed) {
-      return _validateTyped(userAnswer, acceptedAnswers, langCode, category);
-    }
-    // Expand the accepted answers before scoring; matching ANY form counts:
-    //  - annotation-stripped: "café (boisson)" → "café"
-    //  - slash-alternatives:  "riz / repas"    → "riz", "repas"
-    acceptedAnswers = <String>{
-      ...acceptedAnswers,
-      for (final a in acceptedAnswers) stripAnnotations(a),
-      for (final a in acceptedAnswers)
-        ...a.split('/').map((p) => stripAnnotations(p)),
-    }.where((a) => a.trim().isNotEmpty).toList();
-    sttLog(
-      '[VAL] validate: transcript="$userAnswer"  accepted=$acceptedAnswers  isDrivingMode=$isDrivingMode',
-    );
+    if (typed) return _validateTyped(userAnswer, acceptedAnswers);
 
-    if (userAnswer.trim().isEmpty) {
+    // Spoken answers, V1 (Thomas, 7 December 2026, evening): one similarity
+    // score, nothing else. Speech is graded on what dictation wrote, and
+    // dictation is approximate: « pas con » is most likely « pas bon » misheard.
+    // The best-matching run of words is scored, so words around the answer
+    // (« euh », « s'il vous plaît ») do not count. No rule on meaning: a
+    // wrong answer that sounds like the right one may pass (« bon » for
+    // « pas bon »); docs/seed-content-authoring.md lists it as a known limit.
+    final variants = <String>{
+      for (final a in acceptedAnswers) ...spokenVariants(a),
+    }.toList();
+    sttLog(
+      '[VAL] validate: transcript="$userAnswer"  accepted=$variants  isDrivingMode=$isDrivingMode',
+    );
+    final french = langCode == 'fr';
+    final heard = _spokenWords(userAnswer, langCode);
+    if (heard.isEmpty) {
       sttLog('[VAL] → empty transcript → incorrect');
       return const ValidationResult(
         isCorrect: false,
@@ -106,112 +164,26 @@ abstract final class AnswerValidator {
         type: ValidationResultType.incorrect,
       );
     }
-
     final threshold = isDrivingMode
         ? drivingThreshold
         : AppConstants.fuzzyThresholdTyping;
 
-    final french = langCode == 'fr';
-    final normalizedUser = _normalize(userAnswer, french: french);
-    sttLog('[VAL] normalized: "$normalizedUser"  threshold=$threshold');
-
-    // A negation reverses the meaning: "pas beau" spoken for « beau », or
-    // 안 좋아요 for 좋아요, must not pass on similarity or on the per-word
-    // pass, unless the expected answer is itself negative.
-    if (_addsNegation(normalizedUser, acceptedAnswers, french: french)) {
-      sttLog('[VAL] → negation not in any accepted answer → incorrect');
-      return const ValidationResult(
-        isCorrect: false,
-        score: 0,
-        type: ValidationResultType.incorrect,
-      );
-    }
-
     double bestScore = 0;
     String? bestMatch;
-
-    for (final answer in acceptedAnswers) {
-      final score = _scoreAgainst(
-        normalizedUser,
-        _normalize(answer, french: french),
+    for (final variant in variants) {
+      final expected = _spokenWords(variant, langCode);
+      if (expected.isEmpty) continue;
+      final score = _bestRunScore(
+        heard,
+        expected,
         spoken: isDrivingMode,
         french: french,
       );
-      sttLog('[VAL]   vs "$answer" → score=${score.toStringAsFixed(3)}');
+      sttLog('[VAL]   vs "$variant" → score=${score.toStringAsFixed(3)}');
       if (score > bestScore) {
         bestScore = score;
-        bestMatch = answer;
+        bestMatch = variant;
       }
-    }
-    sttLog(
-      '[VAL] After main loop: bestScore=${bestScore.toStringAsFixed(3)}  bestMatch="$bestMatch"',
-    );
-
-    if (bestScore < threshold && normalizedUser.contains(' ')) {
-      for (final word in normalizedUser.split(RegExp(r'\s+'))) {
-        if (word.isEmpty) continue;
-        for (final answer in acceptedAnswers) {
-          final score = _scoreAgainst(
-            word,
-            _normalize(answer, french: french),
-            spoken: isDrivingMode,
-            french: french,
-          );
-          if (score > bestScore) {
-            bestScore = score;
-            bestMatch = answer;
-          }
-        }
-      }
-    }
-
-    // Korean STT commonly appends a grammatical particle to the spoken word
-    // (e.g. user says "사과" → STT gives "사과를").  Two extra passes:
-    //  1. Prefix check: if the expected answer (≥ 2 chars) is a prefix of
-    //     the transcript, treat it as exact — the extra chars are a particle.
-    //  2. Trailing-strip: try removing 1–2 trailing characters and re-score,
-    //     which catches single-character particles that skew the similarity.
-    if (bestScore < threshold &&
-        HangulDecomposer.containsHangul(normalizedUser)) {
-      sttLog('[VAL] Below threshold — running Korean particle-strip pass');
-      outer:
-      for (final answer in acceptedAnswers) {
-        final normAnswer = _normalize(answer, french: french);
-        if (normAnswer.length >= 2 && normalizedUser.startsWith(normAnswer)) {
-          sttLog(
-            '[VAL]   prefix match: "$normalizedUser" starts with "$normAnswer" → score=1.0',
-          );
-          bestScore = 1.0;
-          bestMatch = answer;
-          break outer;
-        }
-        for (
-          int strip = 1;
-          strip <= 2 && strip < normalizedUser.length;
-          strip++
-        ) {
-          final stripped = normalizedUser.substring(
-            0,
-            normalizedUser.length - strip,
-          );
-          final score = _scoreAgainst(
-            stripped,
-            normAnswer,
-            spoken: isDrivingMode,
-            french: french,
-          );
-          sttLog(
-            '[VAL]   strip=$strip → "$stripped" vs "$normAnswer" = ${score.toStringAsFixed(3)}',
-          );
-          if (score > bestScore) {
-            bestScore = score;
-            bestMatch = answer;
-          }
-        }
-      }
-      sttLog(
-        '[VAL] After particle-strip pass: bestScore=${bestScore.toStringAsFixed(3)}  bestMatch="$bestMatch"',
-      );
     }
 
     if (bestScore >= 0.98) {
@@ -245,38 +217,122 @@ abstract final class AnswerValidator {
     );
   }
 
+  /// The best score of [expected] against any run of [heard] words about as
+  /// long as it (one word less to one word more), read with and without its
+  /// spaces (« aujourd hui », « 안녕히가세요 »). A Korean run may also lose
+  /// one or two trailing syllables, a particle (« 사과를 » for « 사과 »).
+  static double _bestRunScore(
+    List<String> heard,
+    List<String> expected, {
+    required bool spoken,
+    required bool french,
+  }) {
+    final target = expected.join(' ');
+    final glued = expected.join();
+    final shortest = expected.length > 1 ? expected.length - 1 : 1;
+    final longest = expected.length + 1;
+    var best = 0.0;
+    final seen = <String>{};
+    void score(String run) {
+      for (final (a, b) in [(run, target), (run.replaceAll(' ', ''), glued)]) {
+        if (!seen.add('$a\u0000$b')) continue;
+        final s = _scoreAgainst(a, b, spoken: spoken, french: french);
+        if (s > best) best = s;
+      }
+    }
+
+    if (heard.length < shortest) score(heard.join(' '));
+    for (var length = shortest; length <= longest && best < 0.98; length++) {
+      for (var start = 0; start + length <= heard.length; start++) {
+        final run = heard.sublist(start, start + length).join(' ');
+        score(run);
+        // Only a run longer than the answer can hold a particle to cut.
+        if (run.replaceAll(' ', '').length > glued.length &&
+            HangulDecomposer.containsHangul(run)) {
+          for (var cut = 1; cut <= 2 && cut < run.length; cut++) {
+            score(run.substring(0, run.length - cut));
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  /// The words a spoken answer is graded on: [_normalize]d, split on
+  /// anything but letters and digits, and a figure from 0 to 10 read as the
+  /// language's word (« 7 » is « sept », « 7개 » is « 일곱 개 »).
+  static List<String> _spokenWords(String text, String? langCode) {
+    final numbers = _numberWords[langCode];
+    var t = _normalize(text, french: langCode == 'fr');
+    if (numbers != null) {
+      t = t.replaceAllMapped(
+        RegExp(r'(?<!\d)(10|\d)(?!\d)'),
+        (m) => ' ${numbers[int.parse(m[1]!)]} ',
+      );
+    }
+    return t
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+        .where((w) => w.isNotEmpty)
+        .toList();
+  }
+
+  /// The words for 0 to 10, as [_normalize] writes them (no accents). The
+  /// catalogue's number cards are 1 to 10; Korean cards use native numbers.
+  static const _numberWords = {
+    'fr': [
+      'zero', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', //
+      'huit', 'neuf', 'dix',
+    ],
+    'en': [
+      'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', //
+      'eight', 'nine', 'ten',
+    ],
+    'es': [
+      'cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', //
+      'ocho', 'nueve', 'diez',
+    ],
+    'it': [
+      'zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', //
+      'otto', 'nove', 'dieci',
+    ],
+    'de': [
+      'null', 'eins', 'zwei', 'drei', 'vier', 'funf', 'sechs', 'sieben', //
+      'acht', 'neun', 'zehn',
+    ],
+    'ko': ['영', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'],
+  };
+
   /// Typed vocabulary answers (V1-09). A typed answer is right only when it
-  /// is the expected answer or a declared variant once the documented
-  /// normalisations are applied ([typedText]): Unicode form, case, accents,
-  /// ligatures and punctuation are ignored; apostrophes, hyphens and "=" count
-  /// as separators, and a separator of the answer may be left out
-  /// ("안녕히가세요", "peut etre", "aujourdhui") but never added
-  /// ("잘 못했어요" is not "잘못했어요"). A noun may take a leading article
-  /// ("le chat", "l'eau", "leau", "the cat") and an English verb may drop or
-  /// add its infinitive marker ("buy", "to watch"). [category] is the
-  /// concept's category ('nom', 'verbe'…); null (a learner's own word) allows
-  /// articles but not the infinitive marker. No similarity, phonetics, word
-  /// splitting or particle stripping: those accepted "pas beau" for "beau",
-  /// "impossible" for "possible" and "사과나무" for "사과". Speech keeps its
-  /// own tolerances.
+  /// is written as the dictionary writes the answer (Thomas, 7 December
+  /// 2026), once [typedText] is applied: Unicode form, case, accents,
+  /// ligatures, punctuation and extra spaces are ignored. Apostrophes,
+  /// hyphens and spaces are part of the word: « aujourdhui », « peut etre »
+  /// and « 안녕히가세요 » are not « aujourd'hui », « peut-être » and « 안녕히
+  /// 가세요 ». Nothing may be added or left out: no article (« le chat » is
+  /// not « chat »), no « to » (« buy » is not « to buy », « to to buy » is
+  /// nothing). No similarity, phonetics, word splitting or particle
+  /// stripping: those accepted "pas beau" for "beau", "impossible" for
+  /// "possible" and "사과나무" for "사과". Speech keeps its own tolerances.
   static ValidationResult _validateTyped(
     String userAnswer,
     List<String> acceptedAnswers,
-    String? langCode,
-    String? category,
   ) {
-    final inputs = typedInputs(userAnswer, langCode, category);
-    if (inputs.isNotEmpty) {
+    final input = typedText(userAnswer);
+    if (input.isNotEmpty) {
       for (final answer in acceptedAnswers) {
-        for (final form in typedForms(answer, langCode, category)) {
-          if (inputs.any((input) => _dropsOnlySeparators(input, form))) {
-            return ValidationResult(
-              isCorrect: true,
-              score: 1,
-              type: ValidationResultType.exact,
-              matchedWord: answer,
-            );
-          }
+        if (typedForms(answer).contains(input) ||
+            // The answer as the card shows it, annotation and « / »
+            // included, or the same without its annotation (`and / with`
+            // for `and / with (spoken)`): a learner who copies the
+            // correction is right.
+            _shownText(userAnswer) == _shownText(answer) ||
+            _shownText(userAnswer) == _shownText(stripAnnotations(answer))) {
+          return ValidationResult(
+            isCorrect: true,
+            score: 1,
+            type: ValidationResultType.exact,
+            matchedWord: answer,
+          );
         }
       }
     }
@@ -288,149 +344,74 @@ abstract final class AnswerValidator {
   }
 
   /// Normalised typed text: accents removed (Hangul recomposes), lower case,
-  /// ligatures expanded, punctuation dropped, and every separator (space,
-  /// apostrophe, hyphen, "=") turned into a single space.
+  /// œ and æ expanded, punctuation dropped, every apostrophe written ' and
+  /// every hyphen written -, without spaces around them, and spaces
+  /// collapsed.
   static String typedText(String text) => unorm
       .nfc(unorm.nfd(text).replaceAll(RegExp('[̀-ͯ]'), ''))
       .toLowerCase()
       .replaceAll('œ', 'oe')
       .replaceAll('æ', 'ae')
-      .replaceAll(_typedSeparators, ' ')
+      .replaceAll(RegExp('[’‘ʼ`´＇]'), "'")
+      .replaceAll(_dashes, '-')
+      // « encantado/a »: a slash between two letters is part of the word
+      // (« encantadoa » is nothing).
+      .replaceAllMapped(
+        RegExp(r'(\p{L})/(\p{L})', unicode: true),
+        (m) => '${m[1]}⁄${m[2]}',
+      )
       .replaceAll(_typedPunctuation, '')
+      .replaceAllMapped(RegExp(r"\s*(['-])\s*"), (m) => m[1]!)
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
-  /// [typedText] without its separators: two answers with the same key can
-  /// be typed the same way. The content gate uses it to detect collisions.
-  static String typedKey(String text) => typedText(text).replaceAll(' ', '');
+  /// [typedText] that keeps parentheses and slashes, so only the answer
+  /// as shown (« café (boisson) ») matches, not its words run together.
+  static String _shownText(String text) => typedText(
+    text
+        // The markers themselves, typed, are nothing: « café ¤boisson¦ ».
+        .replaceAll(RegExp('[¤¦¬]'), '')
+        .replaceAll('(', '¤')
+        .replaceAll(')', '¦')
+        .replaceAll('/', '¬'),
+  );
 
-  static final _typedSeparators = RegExp("[\\s'’‘ʼ`´=\\-‐‑–—]");
-  static final _typedPunctuation = RegExp('[.,;:!?¿¡…"«»“”()\\[\\]]');
+  /// [typedText] without its spaces, apostrophes and hyphens: two answers
+  /// with the same key are typed almost the same way. The content gate uses
+  /// it to keep declared variants apart.
+  static String typedKey(String text) =>
+      typedText(text).replaceAll(RegExp("[ '-]"), '');
 
-  /// True when [input] is [answer] with some of its separators left out.
-  static bool _dropsOnlySeparators(String input, String answer) {
-    var i = 0;
-    var j = 0;
-    while (i < answer.length && j < input.length) {
-      if (answer[i] == input[j]) {
-        i++;
-        j++;
-      } else if (answer[i] == ' ') {
-        i++;
-      } else {
-        return false;
-      }
-    }
-    return j == input.length && answer.substring(i).trim().isEmpty;
-  }
+  /// Hyphens and dashes, the figure dash and the minus sign included.
+  static final _dashes = RegExp('[‐‑‒–—−－]');
 
-  static bool _takesArticle(String? category) =>
-      category == null || category == 'nom' || category == 'lieu';
+  /// Every punctuation mark but the apostrophe and the hyphen, full-width
+  /// ones included (« 잘 지내요？ »). Symbols stay: « a=b » is not « ab ».
+  static final _typedPunctuation = RegExp(
+    r"[^\p{L}\p{N}\p{M}\p{S}\s'-]",
+    unicode: true,
+  );
 
-  static bool _isEnglishVerb(String? langCode, String? category) =>
-      langCode == 'en' && category == 'verbe';
-
-  /// The normalised forms a typed answer is compared in: as typed, without a
-  /// leading article (nouns), and without "to" (English verbs).
-  static Set<String> typedInputs(
-    String text,
-    String? langCode,
-    String? category,
-  ) {
-    final typed = typedText(text);
-    return {
-      typed,
-      if (_takesArticle(category))
-        for (final bare in _withoutArticle(text, langCode, glued: true))
-          typedText(bare),
-      if (_isEnglishVerb(langCode, category) && typed.startsWith('to '))
-        typed.substring(3),
-    }..remove('');
-  }
-
-  /// Every normalised form an accepted answer may be typed in: the whole
-  /// string, its annotation-free form ("café (boisson)" → "café"), each side
-  /// of a slash ("riz / repas"), both readings of an attached optional ending
-  /// ("enchanté(e)" → "enchanté", "enchantée"), each without a leading
-  /// article for nouns ("l'eau" → "eau"), and for English verbs without
-  /// "to" ("to buy" → "buy").
-  static Set<String> typedForms(
-    String answer,
-    String? langCode, [
-    String? category,
-  ]) {
-    final forms = <String>{};
+  /// Every normalised form an accepted answer may be typed in: its
+  /// annotation-free form ("café (boisson)" → "café"), both readings of an
+  /// attached optional ending ("enchanté(e)" → "enchanté", "enchantée"), and
+  /// each side of a slash ("riz / repas", never both at once), split once the
+  /// annotation is gone.
+  static Set<String> typedForms(String answer) {
     final optional = RegExp(r'(\p{L})\((\p{L}+)\)', unicode: true);
-    void add(String form) {
-      for (final f in [
-        form,
-        stripAnnotations(form.replaceAllMapped(optional, (m) => m[1]!)),
-        stripAnnotations(
-          form.replaceAllMapped(optional, (m) => '${m[1]}${m[2]}'),
-        ),
-        stripAnnotations(form),
-      ]) {
-        final typed = typedText(f);
-        if (typed.isEmpty) continue;
-        forms.add(typed);
-        if (_takesArticle(category)) {
-          forms.addAll(_withoutArticle(f, langCode).map(typedText));
-        }
-        if (_isEnglishVerb(langCode, category) && typed.startsWith('to ')) {
-          forms.add(typed.substring(3));
-        }
+    final forms = <String>{};
+    for (final reading in [
+      answer.replaceAllMapped(optional, (m) => m[1]!),
+      answer.replaceAllMapped(optional, (m) => '${m[1]}${m[2]}'),
+    ]) {
+      final bare = stripAnnotations(reading);
+      forms.addAll(_slashSides(bare).map(typedText));
+      // « encantado/a » typed as the dictionary writes it.
+      if (RegExp(r'\p{L}/\p{L}', unicode: true).hasMatch(bare)) {
+        forms.add(typedText(bare));
       }
     }
-
-    add(answer);
-    if (answer.contains('/')) answer.split('/').forEach(add);
     return forms..remove('');
-  }
-
-  static const _articles = {
-    'fr': [
-      "de l'",
-      'de l ',
-      'de la ',
-      "l'",
-      'l ',
-      'les ',
-      'le ',
-      'la ',
-      'une ',
-      'un ',
-      'des ',
-      'du ',
-    ],
-    'en': ['the ', 'an ', 'a '],
-  };
-
-  /// [text] without one leading article, read before accents are removed so
-  /// "là-bas" keeps its "là". With [glued] (the learner's input), a French
-  /// "l" glued to a word starting with a vowel or h ("leau") counts as an
-  /// article whose apostrophe was forgotten.
-  static Iterable<String> _withoutArticle(
-    String text,
-    String? langCode, {
-    bool glued = false,
-  }) sync* {
-    final lower = unorm
-        .nfc(text)
-        .toLowerCase()
-        .replaceAll(RegExp('[’‘ʼ`´]'), "'")
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    for (final article in _articles[langCode] ?? const <String>[]) {
-      if (lower.startsWith(article) && lower.length > article.length) {
-        yield lower.substring(article.length);
-        return;
-      }
-    }
-    if (glued &&
-        langCode == 'fr' &&
-        RegExp('^l[aeiouyhéèêàâîôû]').hasMatch(lower)) {
-      yield lower.substring(1);
-    }
   }
 
   /// Grammar drills test the form itself, including articles, elisions,
@@ -507,19 +488,20 @@ abstract final class AnswerValidator {
         HangulDecomposer.containsHangul(a) ||
         HangulDecomposer.containsHangul(b);
 
-    final directScore = a.similarityTo(b);
+    final directScore = _similarity(a, b);
 
     if (isKorean) {
-      final jamoA = HangulDecomposer.decompose(a);
-      final jamoB = HangulDecomposer.decompose(b);
+      final jamoA = _cached(a, 'j', HangulDecomposer.decompose);
+      final jamoB = _cached(b, 'j', HangulDecomposer.decompose);
       var best = directScore;
-      final jamoScore = jamoA.similarityTo(jamoB);
+      final jamoScore = _similarity(jamoA, jamoB);
       if (jamoScore > best) best = jamoScore;
       if (spoken) {
         // Capped below 1.0 so phonetic equivalence can't claim EXACT.
-        final laxScore = _laxKorean(
-          jamoA,
-        ).similarityTo(_laxKorean(jamoB)).clamp(0.0, 0.95);
+        final laxScore = _similarity(
+          _laxKorean(jamoA),
+          _laxKorean(jamoB),
+        ).clamp(0.0, 0.95);
         if (laxScore > best) best = laxScore;
       }
       return best;
@@ -530,42 +512,63 @@ abstract final class AnswerValidator {
     // French: also score in sound-space — STT errors are phonetic
     // ("Mauvi" for "mauvais" shares no bigrams but the same sounds).
     // Capped at 0.97 so only orthographic identity reaches the EXACT tier.
-    final phoneticA = FrenchPhonetics.encode(a);
-    final phoneticB = FrenchPhonetics.encode(b);
+    final phoneticA = _cached(a, 'p', FrenchPhonetics.encode);
+    final phoneticB = _cached(b, 'p', FrenchPhonetics.encode);
     // Empty encodings carry no evidence. The generic similarity library
     // treats two empty strings as identical (e.g. est/des both lose endings).
     if (phoneticA.isEmpty || phoneticB.isEmpty) return directScore;
-    final phoneticScore = phoneticA.similarityTo(phoneticB).clamp(0.0, 0.97);
+    final phoneticScore = _similarity(phoneticA, phoneticB).clamp(0.0, 0.97);
     return directScore > phoneticScore ? directScore : phoneticScore;
   }
 
-  /// Negation words of the V1 languages, after [_normalize]: French (the
-  /// elided « n' » is stripped, « ne » and « pas » remain), English and
-  /// Korean (안/못 before the verb, 아니 as the word for no).
-  static const _negations = {
-    'ne', 'pas', 'non', 'jamais', 'aucun', 'aucune', 'rien', //
-    'not', 'no', 'never', 'dont', "don't", 'doesnt', "doesn't", "isn't",
-    'isnt', "can't", 'cant', 'cannot', //
-    '안', '못', '아니', '아니요', '아뇨',
-  };
+  /// The higher of two similarities: shared letter pairs (good on long
+  /// strings) and edit distance (fair on short ones: « pakon » is one
+  /// letter from « pabon »).
+  static double _similarity(String a, String b) {
+    final longest = a.length > b.length ? a.length : b.length;
+    final shortest = a.length < b.length ? a.length : b.length;
+    // Lengths this far apart cannot reach 0.5 on either measure, below every
+    // tolerance (Souple is 0.55): skip the work, on every partial result.
+    if (longest > 2 && shortest < longest / 3) return 0;
+    final pairs = a.similarityTo(b);
+    if (longest == 0) return pairs;
+    final edits = 1 - _editDistance(a, b) / longest;
+    return pairs > edits ? pairs : edits;
+  }
 
-  static Set<String> _words(String normalized) => normalized
-      .split(RegExp(r'[\s.,;:!?]+'))
-      .where((w) => w.isNotEmpty)
-      .toSet();
+  static int _editDistance(String a, String b) {
+    // Two rows of code units: called for every run of every partial result.
+    var previous = Int32List(b.length + 1);
+    var current = Int32List(b.length + 1);
+    for (var j = 0; j <= b.length; j++) {
+      previous[j] = j;
+    }
+    for (var i = 1; i <= a.length; i++) {
+      current[0] = i;
+      final ca = a.codeUnitAt(i - 1);
+      for (var j = 1; j <= b.length; j++) {
+        final substitute =
+            previous[j - 1] + (ca == b.codeUnitAt(j - 1) ? 0 : 1);
+        final delete = previous[j] + 1;
+        final insert = current[j - 1] + 1;
+        var best = substitute < delete ? substitute : delete;
+        if (insert < best) best = insert;
+        current[j] = best;
+      }
+      final swap = previous;
+      previous = current;
+      current = swap;
+    }
+    return previous[b.length];
+  }
 
-  /// Whether the transcript carries a negation word that none of the
-  /// accepted answers has.
-  static bool _addsNegation(
-    String normalizedUser,
-    List<String> acceptedAnswers, {
-    required bool french,
-  }) {
-    final spoken = _words(normalizedUser).intersection(_negations);
-    if (spoken.isEmpty) return false;
-    return !acceptedAnswers.any(
-      (a) => _words(_normalize(a, french: french)).any(_negations.contains),
-    );
+  /// Jamo and French sound codes of the words being graded: the same runs
+  /// come back on every partial result and every candidate.
+  static final _codes = <String, String>{};
+
+  static String _cached(String text, String kind, String Function(String) f) {
+    if (_codes.length > 4000) _codes.clear();
+    return _codes.putIfAbsent('$kind$text', () => f(text));
   }
 
   static String _normalize(String text, {required bool french}) {

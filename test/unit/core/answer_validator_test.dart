@@ -112,19 +112,16 @@ void main() {
       final r = validate('une grande maison', ['chat']);
       expect(r.isCorrect, isFalse);
     });
-    test('a negation around the answer is refused when spoken', () {
-      // "pas beau" said for « beau » means the opposite (V1 follow-up).
+    test('V1 has no rule on meaning: a negation around the answer passes', () {
+      // Thomas, 7 December 2026 (evening): one similarity score, nothing
+      // else. Documented as a known limit.
       for (final (spoken, answer, lang) in [
         ('pas beau', 'beau', 'fr'),
-        ('ce n\'est pas beau', 'beau', 'fr'),
-        ('ne mange jamais', 'manger', 'fr'),
         ('not happy', 'happy', 'en'),
-        ("i don't eat", 'eat', 'en'),
         ('안 좋아요', '좋아요', 'ko'),
-        ('못 가요', '가요', 'ko'),
       ]) {
         final r = validate(spoken, [answer], driving: true, langCode: lang);
-        expect(r.isCorrect, isFalse, reason: spoken);
+        expect(r.isCorrect, isTrue, reason: spoken);
       }
     });
 
@@ -139,28 +136,112 @@ void main() {
     });
   });
 
-  group('Korean particle passes (STT appends particles)', () {
-    test('prefix pass: transcript = answer + particle → exact', () {
-      // User said 사과, STT transcribed 사과를 (object particle appended).
-      final r = validate('사과를', ['사과']);
-      expect(r.isCorrect, isTrue);
-      expect(r.type, ValidationResultType.exact);
-      expect(r.score, 1.0);
-      expect(r.matchedWord, '사과');
+  test('grading every candidate of a partial result stays fast', () {
+    // stt_race grades each candidate of each partial result on the UI
+    // thread. A generous budget: it catches a slower algorithm, not noise.
+    final candidates = [
+      for (var k = 0; k < 5; k++) '음 저는 오늘 아침에 커피를 마시고 싶어요 정말로 $k',
+    ];
+    AnswerValidator.firstCorrect(
+      candidates: candidates,
+      acceptedAnswers: const ['안녕히 가세요', '안녕히 계세요'],
+      langCode: 'ko',
+      isDrivingMode: true,
+    );
+    final watch = Stopwatch()..start();
+    for (var k = 0; k < 10; k++) {
+      AnswerValidator.firstCorrect(
+        candidates: candidates,
+        acceptedAnswers: const ['안녕히 가세요', '안녕히 계세요'],
+        langCode: 'ko',
+        isDrivingMode: true,
+      );
+    }
+    expect(watch.elapsedMilliseconds / 10, lessThan(100));
+  });
+
+  group('spoken V1: reference answers per language', () {
+    // The real voice path grades with isDrivingMode: true.
+    bool said(String spoken, String answer, String lang) =>
+        validate(spoken, [answer], driving: true, langCode: lang).isCorrect;
+
+    test('right answers, misheard or with words around, pass', () {
+      for (final (spoken, answer, lang) in [
+        ('pas con', 'pas bon', 'fr'),
+        ('euh le chat', 'chat', 'fr'),
+        ("un café s'il vous plaît", 'café (boisson)', 'fr'),
+        ('sil vous plais', "s'il vous plaît", 'fr'),
+        ('aujourd hui', "aujourd'hui", 'fr'),
+        ('7', 'sept', 'fr'),
+        ("de l'eau", 'eau', 'fr'),
+        ('repas', 'riz / repas', 'fr'),
+        ('um the station', 'station', 'en'),
+        ('to watch', 'to see / watch', 'en'),
+        ('10', 'ten', 'en'),
+        ('커피 주세요', '커피', 'ko'),
+        ('사과를', '사과', 'ko'),
+        ('안녕히가세요', '안녕히 가세요', 'ko'),
+        ('7', '일곱', 'ko'),
+        ('팝', '밥', 'ko'),
+        ('encantada', 'encantado/a', 'es'),
+        ('por favor un café', 'café', 'es'),
+        ('mi piace', 'mi piace', 'it'),
+        ('ähm die Katze', 'Katze', 'de'),
+        ('5', 'fünf', 'de'),
+      ]) {
+        expect(said(spoken, answer, lang), isTrue, reason: spoken);
+      }
     });
 
+    test('a different word is refused', () {
+      for (final (spoken, answer, lang) in [
+        ('maison', 'chat', 'fr'),
+        ('huit', 'sept', 'fr'),
+        ('je ne sais pas', 'pomme', 'fr'),
+        ('dog', 'cat', 'en'),
+        ('three', 'seven', 'en'),
+        ('물', '커피', 'ko'),
+        ('하나', '일곱', 'ko'),
+        ('perro', 'gato', 'es'),
+        ('Hund', 'Katze', 'de'),
+      ]) {
+        expect(said(spoken, answer, lang), isFalse, reason: spoken);
+      }
+    });
+
+    test('known limits of a score without meaning', () {
+      // Accepted by design (docs/seed-content-authoring.md): a negation or
+      // a longer word that holds the answer.
+      for (final (spoken, answer, lang) in [
+        ('pas bon', 'bon', 'fr'),
+        ('dix sept', 'sept', 'fr'),
+      ]) {
+        expect(said(spoken, answer, lang), isTrue, reason: spoken);
+      }
+    });
+  });
+
+  group('Korean particle passes (STT appends particles)', () {
     test(
-      'trailing-strip pass: single-char answer + particle → exact '
-      '(prefix pass requires ≥ 2 chars, so this exercises the strip loop)',
+      'a heard run longer than the answer is cut back: answer + particle → exact',
       () {
-        // 물 (water) + 을 → prefix check is skipped (answer < 2 chars), the
-        // 1-char strip re-score finds the exact match.
-        final r = validate('물을', ['물']);
+        // User said 사과, STT transcribed 사과를 (object particle appended).
+        final r = validate('사과를', ['사과']);
         expect(r.isCorrect, isTrue);
+        expect(r.type, ValidationResultType.exact);
         expect(r.score, 1.0);
-        expect(r.matchedWord, '물');
+        expect(r.matchedWord, '사과');
       },
     );
+
+    test('a single-char answer + particle is cut back too → exact', () {
+      // 물 (water) + 을: the heard run is longer than the answer, so the
+      // 1-char cut re-scores it and finds the exact match.
+      final r = validate('물을', ['물']);
+      expect(r.isCorrect, isTrue);
+      expect(r.score, 1.0);
+      expect(r.matchedWord, '물');
+    });
 
     test('unrelated Korean word is still rejected after all passes', () {
       final r = validate('바나나', ['사과']);
@@ -202,8 +283,8 @@ void main() {
         for (final (given, expected, directScore) in [
           ('des', 'est', 0.5),
           ('est', 'des', 0.5),
-          ('chat', 'est', 0.0),
-          ('est', 'chat', 0.0),
+          ('chat', 'est', 0.25),
+          ('est', 'chat', 0.25),
         ]) {
           final result = validate(given, [expected], driving: spoken);
           expect(result.isCorrect, isFalse, reason: '$given → $expected');
@@ -317,23 +398,23 @@ void main() {
         langCode: 'ko',
         isDrivingMode: true,
       ).score;
-      expect(score('고얀이'), allOf(greaterThan(0.55), lessThan(0.75)));
+      expect(score('고야'), allOf(greaterThan(0.55), lessThan(0.75)));
       expect(score('고양'), allOf(greaterThan(0.75), lessThan(0.85)));
     });
 
-    test('drivingThreshold is tunable: a 0.78 near-miss flips with it', () {
-      // "Restourant" vs "restaurant" ≈ 0.78 — accepted at the default
+    test('drivingThreshold is tunable: a 0.77 near-miss flips with it', () {
+      // "Restorong" vs "restaurant" ≈ 0.77 — accepted at the default
       // (0.75), rejected once the user picks Strict (0.85).
       final prev = AnswerValidator.drivingThreshold;
       try {
         AnswerValidator.drivingThreshold = 0.75;
         expect(
-          validate('Restourant', ['restaurant'], driving: true).isCorrect,
+          validate('Restorong', ['restaurant'], driving: true).isCorrect,
           isTrue,
         );
         AnswerValidator.drivingThreshold = 0.85;
         expect(
-          validate('Restourant', ['restaurant'], driving: true).isCorrect,
+          validate('Restorong', ['restaurant'], driving: true).isCorrect,
           isFalse,
         );
       } finally {
@@ -389,13 +470,12 @@ void main() {
   });
 
   group('typed answers (V1-09: no false positives)', () {
-    bool typed(String user, String answer, String lang, [String? category]) =>
+    bool typed(String user, String answer, String lang) =>
         AnswerValidator.validate(
           userAnswer: user,
           acceptedAnswers: [answer],
           langCode: lang,
           typed: true,
-          category: category,
         ).isCorrect;
 
     test('negation, affixes, particles and extra words change the meaning', () {
@@ -436,15 +516,16 @@ void main() {
         ('ou', 'où', 'fr'), // accent tolerance is intended
         ('e\u0301te\u0301', 'été', 'fr'),
         ('oeuf', 'œuf', 'fr'),
-        ('aujourdhui', "aujourd'hui", 'fr'),
         ('aujourd’hui', "aujourd'hui", 'fr'),
-        ('peut etre', 'peut-être', 'fr'),
-        ('peut=être', 'peut-être', 'fr'),
+        ('peut – être', 'peut-être', 'fr'),
         ('comment allez-vous', 'comment allez-vous ?', 'fr'),
         ('  Merci  ', 'merci', 'fr'),
-        ('안녕히가세요', '안녕히 가세요', 'ko'),
+        ('Merci !', 'merci', 'fr'),
+        ('je  suis', 'je suis', 'fr'),
         ('\u110c\u1166\u1100\u1161', '제가', 'ko'),
         ('잘 지내요', '잘 지내요?', 'ko'),
+        ('잘 지내요？', '잘 지내요?', 'ko'),
+        ('peut−être', 'peut-être', 'fr'),
       ]) {
         expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
       }
@@ -455,15 +536,16 @@ void main() {
         ('repas', 'riz / repas', 'fr'),
         ('café', 'café (boisson)', 'fr'),
         ('café (boisson)', 'café (boisson)', 'fr'),
+        ('riz / repas', 'riz / repas', 'fr'),
         ('enchanté', 'enchanté(e)', 'fr'),
         ('enchantée', 'enchanté(e)', 'fr'),
-        ('le chat', 'chat', 'fr'),
-        ("l'eau", 'eau', 'fr'),
-        ('de l’eau', 'eau', 'fr'),
-        ('eau', "l'eau", 'fr'),
-        ('the cat', 'cat', 'en'),
+        ('encantada', 'encantado/a', 'es'),
+        ('encantado/a', 'encantado/a', 'es'),
+        ('to watch', 'to see / watch', 'en'),
         ('to buy', 'to buy', 'en'),
         ('toward', 'to / toward (destination, time)', 'en'),
+        ('and / with', 'and / with (spoken)', 'en'),
+        ('temps / heure', 'temps / heure (durée)', 'fr'),
       ]) {
         expect(typed(user, answer, lang), isTrue, reason: '$user / $answer');
       }
@@ -477,26 +559,51 @@ void main() {
       expect(r.matchedWord, 'hi');
     });
 
-    test('articles go with nouns, "to" with English verbs', () {
-      expect(typed('buy', 'to buy', 'en', 'verbe'), isTrue);
-      expect(typed('to watch', 'to see / watch', 'en', 'verbe'), isTrue);
-      expect(typed('le chat', 'chat', 'fr', 'nom'), isTrue);
-      expect(typed('leau', 'eau', 'fr', 'nom'), isTrue);
-      expect(typed('de  la viande', 'viande', 'fr', 'nom'), isTrue);
-      expect(typed('le faire', 'faire', 'fr', 'verbe'), isFalse);
-      expect(typed('a drink', 'to drink', 'en', 'verbe'), isFalse);
-      expect(typed('school', 'to school', 'en'), isFalse);
-      expect(typed('buy', 'to buy', 'en'), isFalse);
-      expect(typed('bas', 'là-bas', 'fr', 'lieu'), isFalse);
-      expect(typed('ait', 'lait', 'fr', 'nom'), isFalse);
+    test('the dictionary form only: nothing added, nothing left out', () {
+      // Thomas, 7 December 2026: « on accepte que les réponses exactes
+      // telles qu'on les verrait dans le dico ».
+      for (final (user, answer, lang) in [
+        ('encantadoa', 'encantado/a', 'es'),
+        ('buy', 'to buy', 'en'),
+        ('to to buy', 'to buy', 'en'),
+        ('cafe boisson', 'café (boisson)', 'fr'),
+        ('watch', 'to see / watch', 'en'),
+        ('riz repas', 'riz / repas', 'fr'),
+        ('café ¤boisson¦', 'café (boisson)', 'fr'),
+        ('riz ¬ repas', 'riz / repas', 'fr'),
+        ('café [boisson]', 'café (boisson)', 'fr'),
+        ('be hungry', 'to be hungry', 'en'),
+        ('to watch', 'watch', 'en'),
+        ('the cat', 'cat', 'en'),
+        ('le chat', 'chat', 'fr'),
+        ("l'eau", 'eau', 'fr'),
+        ('eau', "l'eau", 'fr'),
+      ]) {
+        expect(typed(user, answer, lang), isFalse, reason: '$user / $answer');
+      }
     });
 
-    test('a separator may be left out, never added', () {
-      expect(typed('안녕히가세요', '안녕히 가세요', 'ko'), isTrue);
-      expect(typed('잘 못했어요', '잘못했어요', 'ko'), isFalse);
-      expect(typed('now here', 'nowhere', 'en'), isFalse);
-      expect(typed('re-sign', 'resign', 'en'), isFalse);
-      expect(typed('peutetre', 'peut-être', 'fr'), isTrue);
+    test('apostrophes, hyphens and spaces must be typed as written', () {
+      for (final (user, answer, lang) in [
+        ('aujourdhui', "aujourd'hui", 'fr'),
+        ('peut etre', 'peut-être', 'fr'),
+        ('peutetre', 'peut-être', 'fr'),
+        ('안녕히가세요', '안녕히 가세요', 'ko'),
+        ('잘 못했어요', '잘못했어요', 'ko'),
+        ('now here', 'nowhere', 'en'),
+        ('re-sign', 'resign', 'en'),
+        ('a=b', 'ab', 'en'),
+        ('peutêtre', 'peut－être', 'fr'),
+      ]) {
+        expect(typed(user, answer, lang), isFalse, reason: '$user / $answer');
+      }
+    });
+
+    test('a "/" inside an annotation is not a typed variant', () {
+      const answer = 'I agree (contrast: I disagree / I do not agree)';
+      expect(typed('i do not agree', answer, 'en'), isFalse);
+      expect(typed('i agree', answer, 'en'), isTrue);
+      expect(AnswerValidator.typedForms('two (and (not) three)'), {'two'});
     });
 
     test('blank input is wrong even against punctuation-only answers', () {

@@ -40,6 +40,12 @@ Thomas y a répondu le 4 décembre 2026 :
    standard : forme Unicode (NFC) et variantes d'apostrophe (’ et '). Dans
    une réponse, un « = » ou un « ' » oublié est toléré. Le reste de la
    ponctuation est à confirmer avec Thomas dans la PR de correction.
+   **Remplacé le 7 décembre 2026** (décision de Thomas : « on accepte que
+   les réponses exactes telles qu'on les verrait dans le dico ») : à
+   l'écrit, apostrophes, tirets et espaces sont exigés comme dans la forme
+   du dictionnaire, et « = » n'est plus un séparateur ; la forme Unicode,
+   les variantes d'apostrophe et de tiret, la casse, les accents et la
+   ponctuation restent normalisés.
 2. **Mot modifié.** Modifier un mot modifie sa progression, et la
    progression de l'ancienne forme est retirée pour ne pas polluer les
    données. Deux lectures restent à départager avec Thomas avant la
@@ -62,8 +68,9 @@ repart de zéro. La correction de WORD-08 suit cette lecture.
 
 ## Conséquences
 
-- V1-09 doit garder la tolérance du « = » et du « ' » oubliés, et la
-  normalisation Unicode et des apostrophes, parmi les tolérances documentées.
+- V1-09 garde la normalisation Unicode et des apostrophes parmi les
+  tolérances documentées ; la tolérance du « = » et du « ' » oubliés est
+  retirée le 7 décembre 2026 (voir le point 1).
 - WORD-04 (défaut connu) et SRS-02 (partiel) se corrigent dans des PR qui
   touchent `lib/`, présentées à Thomas avant ; leurs tests passent alors à
   la règle cible. WORD-08 reçoit son test avec la correction.

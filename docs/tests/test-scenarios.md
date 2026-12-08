@@ -62,12 +62,12 @@ are the highest-value additions.
 | 1.2.2 | Exact match (case-insensitive) → `exact`, score ≈ 1.0 | U | ✅ |
 | 1.2.3 | French accents normalised (é vs e) still matches | U | ✅ |
 | 1.2.4 | Multiple accepted answers — matches any one | U | ✅ |
-| 1.2.5 | Typing threshold stricter than driving/voice threshold (same near-miss: typo in typing, acceptable in voice) | U | ✅ |
+| 1.2.5 | Typing is exact (dictionary form, 7 December 2026: no similarity, no article or « to » added, apostrophes and hyphens required); voice keeps its threshold | U | ✅ |
 | 1.2.6 | Korean exact Hangul match → correct | U | ✅ |
 | 1.2.7 | Korean single-jamo typo (간 vs 칸) scored via jamo path, classified `typo` not `incorrect` | U | 🆕 |
 | 1.2.8 | Korean trailing particle stripped (답을 → 답) still matches | U | 🆕 |
 | 1.2.9 | Expected word is a **prefix** of a longer STT transcript → accepted | U | 🆕 |
-| 1.2.10 | Extra STT words → word-by-word fallback finds the match | U | 🆕 |
+| 1.2.10 | Extra STT words → the best-matching run of heard words is scored (V1, 7 December 2026: one similarity score, no rule on meaning) | U | ✅ |
 | 1.2.11 | Result `type` boundaries: exact ≥0.98, typo band, acceptable band, incorrect below threshold | U | 🆕 |
 
 ### 1.3 Hangul decomposer — `core/utils/hangul_decomposer.dart`

@@ -44,7 +44,10 @@
         {
           "word": "piacere (mi piace)",
           "is_primary": true,
-          "position": 0
+          "position": 0,
+          "accept": [
+            "mi piace"
+          ]
         }
       ],
       "example": "Mi piace il caffè."

@@ -47,7 +47,6 @@ class QuizCard {
     required this.questionWord,
     required this.answerWords,
     this.declaredAnswers = const [],
-    this.answerCategory,
     this.questionAudioPath,
     this.answerAudioPath,
     this.grammarAudioPrompt,
@@ -80,11 +79,6 @@ class QuizCard {
   /// Declared answer variants of a starter word (V1-09): accepted when typed
   /// or spoken, never shown as the answer.
   final List<String> declaredAnswers;
-
-  /// The concept's category ('nom', 'verbe'…), which decides whether a typed
-  /// answer may take an article or drop the English "to". Null for a
-  /// learner's own word.
-  final String? answerCategory;
 
   /// Every answer the validator accepts: [answerWords] then [declaredAnswers].
   List<String> get acceptedAnswers => [...answerWords, ...declaredAnswers];
@@ -586,7 +580,6 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
               if (variant.id != primary.id) variant.word,
           ],
           declaredAnswers: declaredForms,
-          answerCategory: conceptById[question.conceptId]?.category,
           answerAudioPath: primary.audioPath,
         ),
       );
@@ -863,7 +856,6 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       langCode: card.progress.direction.answerLang,
       preserveGrammar: _lastArgs?.source == QuizSource.grammar,
       typed: true,
-      category: card.answerCategory,
     ).isCorrect;
     final rating = correct ? FsrsRating.good : FsrsRating.again;
     _recordReviewEvent(card, correct: correct, rating: rating);
@@ -1225,7 +1217,6 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
             questionWord: card.questionWord,
             answerWords: card.answerWords,
             declaredAnswers: card.declaredAnswers,
-            answerCategory: card.answerCategory,
             questionAudioPath: card.questionAudioPath,
             answerAudioPath: card.answerAudioPath,
             grammarAudioPrompt: card.grammarAudioPrompt,
