@@ -74,9 +74,12 @@ Importants restent acquis (ils se corrigent par un nouveau commit, et la PR
 les cite en texte), mais seule la session peut le respecter.
 
 Le script lit le tableau ; il ne vérifie pas que les comptes et les SHA
-écrits sont vrais, ni qu'un nouveau cycle (`P1` à nouveau) a été autorisé.
-Seul Thomas peut ouvrir un nouveau cycle, y compris sur le même commit, et la
-PR le dit en clair. Il ne vérifie pas non plus qu'un nouveau commit corrige
+écrits sont vrais. Seul Thomas peut ouvrir un nouveau cycle, y compris sur le
+même commit : le cycle k (le k-ième `P1` du tableau, k ≥ 2) exige l'étiquette
+`review-cycle-k` sur la PR, posée par le propriétaire du dépôt et pas retirée
+depuis. Le check le vérifie dans les événements de la PR (API GitHub, jeton en
+lecture seule), sinon il refuse le tableau : l'auteur de la PR ne peut pas
+effacer un constat sur la tête en recommençant lui-même à `P1`. Il ne vérifie pas non plus qu'un nouveau commit corrige
 les constats : un commit vide ou une simple mise à jour depuis `main` ne remet
 pas le compte à zéro, et la PR donne pour chaque Bloquant et Important le
 commit qui le corrige. Enfin, il refuse une autre ligne contenant

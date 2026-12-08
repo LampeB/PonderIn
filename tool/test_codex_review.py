@@ -32,6 +32,7 @@ cat > /dev/null
 [ -n "${FAIL:-}" ] && exit 3
 printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${DIRTY:-}" ] && touch "$WORKTREE/stray.txt"
+[ -n "${BREAKSTATUS:-}" ] && touch "$BREAKSTATUS"
 [ -n "${IGNORED:-}" ] && mkdir -p "$WORKTREE/build" && touch "$WORKTREE/build/out.txt"
 [ -n "${CODEXCFG:-}" ] && mkdir -p "$WORKTREE/.codex" && echo 'notify = ["calc"]' > "$WORKTREE/.codex/config.toml"
 [ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
@@ -303,6 +304,32 @@ class CodexReviewTest(unittest.TestCase):
         code, output = self.run_script(PATH=f'{wrapper}:{self.env["PATH"]}')
         self.assertEqual(code, 1)
         self.assertIn('cannot compare', output)
+
+    def git_status_fails_once(self, marker):
+        # git status fails, with no output, once the marker file exists.
+        wrapper = self.tmp / 'statuswrap'
+        wrapper.mkdir(exist_ok=True)
+        real_git = shutil.which('git')
+        (wrapper / 'git').write_text(
+            f'#!/bin/bash\nfor a in "$@"; do [ "$a" = status ] && [ -e {marker} ] && exit 128; done\n'
+            f'exec {real_git} "$@"\n')
+        (wrapper / 'git').chmod(0o755)
+        return f'{wrapper}:{self.env["PATH"]}'
+
+    def test_failed_git_status_before_the_pass_is_refused(self):
+        marker = self.tmp / 'break'
+        marker.write_text('')
+        code, output = self.run_script(PATH=self.git_status_fails_once(marker))
+        self.assertEqual(code, 1)
+        self.assertIn('git status failed', output)
+        self.assertEqual(list(self.out.glob('*.md')), [])
+
+    def test_failed_git_status_after_the_reviewers_fails_the_pass(self):
+        marker = self.tmp / 'break'
+        code, output = self.run_script(PATH=self.git_status_fails_once(marker), BREAKSTATUS=str(marker))
+        self.assertEqual(code, 1)
+        self.assertIn('git status failed', output)
+        self.assertNotIn('Codex pass OK', output)
 
     def test_one_pass_at_a_time(self):
         (self.root / '.codex-review.lock').mkdir()

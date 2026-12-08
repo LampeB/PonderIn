@@ -7,15 +7,18 @@ run-name: 'Review table of PR #${{ github.event.pull_request.number }} at ${{ gi
 # (decision 2026-12-05-review-table-pull-request). The job checks out the
 # current tip of the base branch, so the script and its tests come from main;
 # it holds no secret and only reads the PR description and head SHA from the
-# event. The steps of this file come from the PR, so a PR can edit them: every
+# event, and the PR's label events (who added review-cycle-k: only the
+# repository owner opens a review cycle) with a read-only token. The steps of this file come from the PR, so a PR can edit them: every
 # change under .github/workflows/ is reviewed.
 on:
   pull_request:
     branches: [main]
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 concurrency:
   group: review-report-${{ github.event.pull_request.number }}
@@ -37,8 +40,30 @@ jobs:
       - name: Test the review table checker
         run: python3 -m unittest discover -s tool -p 'test_check_review_report.py'
 
+      # Issue events of the PR, oldest first, every page: who added or
+      # removed each review-cycle-k label.
+      - name: Read the label events of the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          events="$RUNNER_TEMP/events.json"
+          echo '[]' > "$events"
+          page=1
+          while :; do
+            gh api "repos/$REPO/issues/$PR_NUMBER/events?per_page=100&page=$page" > "$RUNNER_TEMP/page.json"
+            [ "$(jq 'length' "$RUNNER_TEMP/page.json")" -gt 0 ] || break
+            jq -s 'add' "$events" "$RUNNER_TEMP/page.json" > "$RUNNER_TEMP/all.json"
+            mv "$RUNNER_TEMP/all.json" "$events"
+            page=$((page + 1))
+          done
+
       - name: Check the review table of the PR
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 tool/check_review_report.py --head-sha "$HEAD_SHA" --body-env PR_BODY
+          OWNER: ${{ github.repository_owner }}
+        run: >-
+          python3 tool/check_review_report.py --head-sha "$HEAD_SHA" --body-env PR_BODY
+          --cycle-events-file "$RUNNER_TEMP/events.json" --owner "$OWNER"

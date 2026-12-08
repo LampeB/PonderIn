@@ -139,7 +139,9 @@ restent visibles. Les verdicts propres d'une passe appartiennent au même cycle 
 au même SHA. Aucun verdict d'un cycle antérieur ne remplit le nouveau compteur.
 
 Chaque nouveau cycle demande une autorisation explicite de Thomas, pour cette
-PR. Historique : le 28 novembre 2026, après les vingt passes du premier cycle de
+PR : il pose lui-même l'étiquette `review-cycle-<k>` (`review-cycle-2` pour le
+cycle 2, etc.) sur la PR, et le check `PR / Review report` refuse un cycle sans
+elle (voir « Tableau de revue »). Historique : le 28 novembre 2026, après les vingt passes du premier cycle de
 la seule PR nº 2 de rattrapage (ancien plafond), l'utilisateur a autorisé son
 cycle 2. Cette autorisation ne vaut pour aucune autre PR ni aucun autre cycle.
 Voir la [décision](decisions/2026-11-28-review-corrections-and-cycles.md).
@@ -371,8 +373,10 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 - **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA complet (40
   caractères) du commit relu, comparé exactement à la tête : un préfixe est
   refusé. Les passes se suivent ; `P1` à nouveau ouvre un
-  nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
-  dix passes.
+  nouveau cycle, qu'ouvre seulement Thomas : le cycle k (k ≥ 2) exige
+  l'étiquette `review-cycle-k` sur la PR, posée par le propriétaire du dépôt
+  (Thomas) et pas retirée depuis ; le check la cherche dans les événements de
+  la PR. Un cycle compte au plus dix passes.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
   non bloquants (Suggestions), en clair ou en gras équilibré (`**0,0,0**` ou
   `__0,0,0__`) ; tout autre marquage est refusé. `-` marque une passe où Codex n'a pas
@@ -394,21 +398,24 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   (lignes Claude) de la [numérotation](#boucle-de-revue).
 - **Le tableau ouvre la description.** Avant lui, seules des lignes vides
   (espaces et tabulations seulement) et des commentaires HTML seuls sur leur
-  ligne (`<!-- … -->`, comme celui d'attribution) sont permis ; la ligne
+  ligne (`<!-- … -->`, comme celui d'attribution, en retrait de 0 à 3 espaces
+  au plus : GitHub les lit encore comme un commentaire, alors qu'à 4 espaces
+  ils deviennent un bloc de code, refusé) sont permis ; la ligne
   « _Requested by …_ » et tout autre texte viennent après le tableau ; chaque ligne du tableau commence par `|` en
-  première colonne, sans HTML ni commentaire, et une ligne vide le suit. Le
+  première colonne, sans HTML ni commentaire, et une ligne vide ou la fin de
+  la description le suit. Le
   script ne cherche pas à interpréter le Markdown ou le HTML : tout ce qui
   précède le tableau et pourrait le cacher (titre, texte, bloc de code,
   liste, citation, `<details>`, commentaire sur plusieurs lignes…) le fait
   refuser. Après lui, tout est permis, sauf une autre ligne qui contient
   « Relecteur » et `|` (un second tableau, même en citation, en code ou en
-  HTML) : elle fait refuser la description. Le check ne vérifie pas qu'un nouveau cycle a
-  été autorisé : la PR doit le dire en clair (« Cycle 2 autorisé par Thomas
-  le … »).
+  HTML) : elle fait refuser la description.
 
 Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
 script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
-vérifie à chaque ouverture, push et modification de la description. « Re-run »
+vérifie à chaque ouverture, push, modification de la description et pose ou
+retrait d'étiquette. Il lit les événements d'étiquettes de la PR avec le jeton
+du workflow, en lecture seule. « Re-run »
 relit l'ancienne description : après avoir corrigé le tableau, modifier la
 description suffit à relancer le check, sauf si la PR est en conflit avec
 `main` : GitHub ne le lance alors pas. Il tourne sur `pull_request` ; le script

@@ -104,7 +104,9 @@ their findings visible; do not silently renumber them. A final clean result
 requires two clean passes in a row, in the same cycle and on the same head SHA,
 each with the eight verdicts (four Claude, four Codex): one clean pass is not
 enough, and the second pass reads the same commit afresh. Each new cycle needs
-Thomas's explicit authorization for that PR. (History: on 28 November 2026 the
+Thomas's explicit authorization for that PR: he adds the label
+`review-cycle-<k>` to the PR himself, and `PR / Review report` refuses a cycle
+without it (a thread never adds that label). (History: on 28 November 2026 the
 user authorized cycle 2 for the catch-up PR 2 only; it authorizes nothing else.)
 
 ## Review before GitHub, then merge on CI

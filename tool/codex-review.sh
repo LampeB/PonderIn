@@ -69,11 +69,18 @@ git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/
 # the worktree's folder name ($N, or the copy of one reviewer).
 GIT_COMMON="$(git -C "$REPO" rev-parse --absolute-git-dir)"
 safe_git() { local w="$1"; shift; git -c core.fsmonitor=false -c core.hooksPath=NUL -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
+# no_changes w [status args]: 0 if git status succeeds and lists nothing;
+# a git failure counts as a change (fail closed).
+no_changes() {
+  local w="$1" out; shift
+  out="$(safe_git "$w" status --porcelain "$@")" || { echo "worktree $w: git status failed" >&2; return 1; }
+  [ -z "$out" ]
+}
 worktree_state() {
   local w="$1"
   [ -f "$REVIEW_DIR/$w/.git" ] && [ "$(tr -d '\r' < "$REVIEW_DIR/$w/.git" | tr '\\' '/')" = "$(printf 'gitdir: %s/worktrees/%s' "$GIT_COMMON" "$w" | tr '\\' '/')" ] \
     || { echo "worktree $w: .git is not the expected link to $REPO" >&2; return 1; }
-  [ -z "$(safe_git "$w" status --porcelain)" ] || { echo "worktree $w is not clean" >&2; return 1; }
+  no_changes "$w" || { echo "worktree $w is not clean" >&2; return 1; }
   safe_git "$w" rev-parse HEAD
 }
 BEFORE="$(worktree_state "$N")" || exit 1
@@ -103,11 +110,11 @@ fi
 # Nothing under .codex/ beyond what main tracks, in every worktree of the
 # pass: checked before each reviewer starts and at the end.
 codex_dir_clean() {
-  [ -z "$(safe_git "$1" status --porcelain --ignored --untracked-files=all -- ':(icase).codex')" ] \
+  no_changes "$1" --ignored --untracked-files=all -- ':(icase).codex' \
     || { echo "worktree $1: a file appeared under .codex/" >&2; return 1; }
 }
 codex_dir_clean "$N" || exit 1
-[ -z "$(safe_git "$N" status --porcelain --ignored)" ] \
+no_changes "$N" --ignored \
   || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$(ls -A)" = "consigne.txt" ] \
   || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
@@ -142,7 +149,7 @@ for p in $PROFILES; do
   w="$N-$(short "$p")"
   git -C "$REPO" -c core.hooksPath=NUL worktree add -q --detach "$(cygpath -w "$REVIEW_DIR/$w")" "$SHA" < /dev/null \
     || { echo "cannot create the worktree $w" >&2; exit 1; }
-  [ "$(worktree_state "$w")" = "$SHA" ] && [ -z "$(safe_git "$w" status --porcelain --ignored)" ] \
+  [ "$(worktree_state "$w")" = "$SHA" ] && no_changes "$w" --ignored \
     || { echo "worktree $w is not a fresh copy of $SHA" >&2; exit 1; }
 done
 echo "Codex pass on $BEFORE"
@@ -195,7 +202,7 @@ for w in "$N" $(for p in $PROFILES; do echo "$N-$(short "$p")"; done); do
   [ -e "$REVIEW_DIR/$w" ] || { echo "worktree $w disappeared during the pass" >&2; failed=1; continue; }
   AFTER="$(worktree_state "$w")" || { failed=1; continue; }
   codex_dir_clean "$w" || failed=1
-  [ -z "$(safe_git "$w" status --porcelain --ignored)" ] || { echo "worktree $w: files written during the pass" >&2; failed=1; }
+  no_changes "$w" --ignored || { echo "worktree $w: files written during the pass" >&2; failed=1; }
   [ "$AFTER" = "$BEFORE" ] || { echo "the worktree $w moved during the pass ($BEFORE -> $AFTER)" >&2; failed=1; }
 done
 cat timings.csv

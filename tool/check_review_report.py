@@ -25,15 +25,19 @@ the eight verdicts (four Claude, four Codex) and neither holds a Bloquant or
 an Important. No pass of the current cycle on the head holds one either: a
 finding on the final commit is fixed by a new commit, or a human opens a new
 cycle; running the reviewers again until two passes come back clean is not
-allowed.
+allowed. Only Thomas opens a cycle: cycle k (k >= 2, the k-th P1 of the
+table) needs the label review-cycle-k on the PR, added by the repository
+owner (--cycle-events-file: the PR's issue events from the GitHub API).
 
 Usage: check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
+       [--cycle-events-file <path> --owner <login>]
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -162,7 +166,29 @@ def classify(label: str) -> tuple[str | None, str | None]:
     return profile, engine if engine in ENGINES else None
 
 
-def check(body: str, head_sha: str) -> Report:
+CYCLE_LABEL = re.compile(r'^review-cycle-([1-9][0-9]*)$')
+
+
+def authorized_cycles(events: list, owner: str) -> set[int]:
+    """Cycles whose label review-cycle-k the owner added and nobody removed since.
+
+    events: the PR's issue events, oldest first (GET /repos/{o}/{r}/issues/{n}/events).
+    """
+    last: dict[int, bool] = {}
+    for event in events:
+        if not isinstance(event, dict) or event.get('event') not in ('labeled', 'unlabeled'):
+            continue
+        match = CYCLE_LABEL.match(str((event.get('label') or {}).get('name', '')))
+        if not match:
+            continue
+        actor = str((event.get('actor') or {}).get('login', ''))
+        cycle = int(match.group(1))
+        # Removed by anyone, the authorization ends; only the owner grants it.
+        last[cycle] = event['event'] == 'labeled' and actor.casefold() == owner.casefold() != ''
+    return {cycle for cycle, granted in last.items() if granted}
+
+
+def check(body: str, head_sha: str, cycles_allowed: set[int] | frozenset = frozenset()) -> Report:
     report = Report()
     err = report.errors.append
     head_sha = head_sha.strip().lower()
@@ -192,14 +218,20 @@ def check(body: str, head_sha: str) -> Report:
         return report
 
     # A cycle is a run of consecutive pass numbers starting at 1; P1 again
-    # opens a new cycle (only the user may open one, docs/pr-validation.md).
+    # opens a new cycle, which only Thomas may open (docs/pr-validation.md):
+    # cycle k >= 2 needs his label review-cycle-k on the PR.
     cycle_length = 0
     previous = 0
     cycle_start = 0
+    cycle = 0
     for position, (number, _) in enumerate(numbers):
         if number == 1:
             cycle_length = 1
             cycle_start = position
+            cycle += 1
+            if cycle >= 2 and cycle not in cycles_allowed:
+                err(f'cycle {cycle} (column {passes[position]}) was not opened by Thomas: '
+                    f'only he opens a cycle, with the label review-cycle-{cycle} on the PR')
         elif number == previous + 1:
             cycle_length += 1
         else:
@@ -303,13 +335,23 @@ def main(argv: list[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--body-file')
     source.add_argument('--body-env')
+    parser.add_argument('--cycle-events-file', help='JSON list of the PR issue events')
+    parser.add_argument('--owner', default='', help='login allowed to open a cycle')
     args = parser.parse_args(argv)
+    cycles_allowed: set[int] = set()
+    if args.cycle_events_file:
+        with open(args.cycle_events_file, encoding='utf-8') as handle:
+            events = json.load(handle)
+        if not isinstance(events, list):
+            print('::error title=Review table::the cycle events file is not a JSON list')
+            return 1
+        cycles_allowed = authorized_cycles(events, args.owner)
     if args.body_file:
         with open(args.body_file, encoding='utf-8') as handle:
             body = handle.read()
     else:
         body = os.environ.get(args.body_env, '')
-    report = check(body, args.head_sha)
+    report = check(body, args.head_sha, cycles_allowed)
     if report.ok:
         print('Review table OK: two passes in a row on the PR head, eight '
               'verdicts each, with no Bloquant and no Important.')

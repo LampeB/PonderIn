@@ -41,8 +41,12 @@ def codex_rows(cells):
     return [(f'{label} (Codex)', list(cells)) for label in LABELS]
 
 
-def errors(body, head=HEAD):
-    return gate.check(body, head).errors
+def errors(body, head=HEAD, cycles=frozenset()):
+    return gate.check(body, head, cycles).errors
+
+
+def label_event(kind, cycle, login='LampeB'):
+    return {'event': kind, 'label': {'name': f'review-cycle-{cycle}'}, 'actor': {'login': login}}
 
 
 class ReviewTableTest(unittest.TestCase):
@@ -180,7 +184,7 @@ class ReviewTableTest(unittest.TestCase):
     def test_new_cycle_restarts_the_count(self):
         passes = [(f'P{n}', OLD) for n in range(1, 11)] + [('P1', HEAD), ('P2', HEAD)]
         rows = [(label, ['0,0,0'] * 12) for label, _ in claude_rows()]
-        self.assertEqual(errors(table(rows, passes)), [])
+        self.assertEqual(errors(table(rows, passes), cycles={2}), [])
 
     def test_bold_cells_and_crlf_are_read(self):
         body = table(claude_rows(last=('**0,0,0**', '0,0,0', '0,0,0', '0,0,0'))).replace('\n', '\r\n')
@@ -245,7 +249,41 @@ class ReviewTableTest(unittest.TestCase):
         # A human opened cycle 2 on the same commit after a finding in cycle 1.
         passes = [('P1', HEAD), ('P1', HEAD), ('P2', HEAD)]
         claude = [(label, ['0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
-        self.assertEqual(errors(table(claude, passes)), [])
+        self.assertEqual(errors(table(claude, passes), cycles={2}), [])
+
+    def test_cycle_not_opened_by_thomas_fails(self):
+        # The PR author cannot wipe a finding on the head by restarting at P1.
+        passes = [('P1', HEAD), ('P1', HEAD), ('P2', HEAD)]
+        claude = [(label, ['0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
+        for allowed in (frozenset(), {3}):
+            with self.subTest(allowed=allowed):
+                found = errors(table(claude, passes), cycles=allowed)
+                self.assertTrue(any('cycle 2' in e and 'review-cycle-2' in e for e in found), found)
+
+    def test_each_new_cycle_needs_its_own_label(self):
+        passes = [('P1', OLD), ('P1', OLD), ('P1', HEAD), ('P2', HEAD)]
+        rows = [(label, ['0,0,0'] * 4) for label, _ in claude_rows()]
+        self.assertTrue(any('cycle 3' in e for e in errors(table(rows, passes), cycles={2})))
+        self.assertEqual(errors(table(rows, passes), cycles={2, 3}), [])
+
+    def test_only_the_owner_label_opens_a_cycle(self):
+        owner = 'LampeB'
+        cases = {
+            'owner added it': ([label_event('labeled', 2)], {2}),
+            'login case ignored': ([label_event('labeled', 2, 'lampeb')], {2}),
+            'someone else added it': ([label_event('labeled', 2, 'claude[bot]')], set()),
+            'removed since': ([label_event('labeled', 2), label_event('unlabeled', 2, 'x')], set()),
+            'added again': ([label_event('labeled', 2), label_event('unlabeled', 2),
+                             label_event('labeled', 2)], {2}),
+            'other label': ([{'event': 'labeled', 'label': {'name': 'review-cycle-2b'},
+                              'actor': {'login': owner}}], set()),
+            'no actor': ([{'event': 'labeled', 'label': {'name': 'review-cycle-2'}, 'actor': None}], set()),
+            'odd entries': (['x', {'event': 'commented'}], set()),
+        }
+        for name, (events, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(gate.authorized_cycles(events, owner), expected)
+        self.assertEqual(gate.authorized_cycles([label_event('labeled', 2, '')], ''), set())
 
     def test_last_two_passes_from_p10_to_p1_fail(self):
         passes = [(f'P{n}', OLD) for n in range(1, 10)] + [('P10', HEAD), ('P1', HEAD)]
@@ -429,6 +467,25 @@ class CommandLineTest(unittest.TestCase):
         code, output = self.run_main('no table')
         self.assertEqual(code, 1)
         self.assertTrue(output.startswith('::error title=Review table::'))
+
+    def test_cycle_events_file(self):
+        import json
+        import tempfile
+        passes = [('P1', HEAD), ('P1', HEAD), ('P2', HEAD)]
+        body = table([(label, ['0,0,0'] * 3) for label, _ in claude_rows()], passes)
+        os.environ['REVIEW_TEST_BODY'] = body
+        self.addCleanup(os.environ.pop, 'REVIEW_TEST_BODY', None)
+        for events, owner, expected in (([label_event('labeled', 2)], 'LampeB', 0),
+                                        ([label_event('labeled', 2, 'someone')], 'LampeB', 1),
+                                        ({'not': 'a list'}, 'LampeB', 1)):
+            with self.subTest(events=events), tempfile.NamedTemporaryFile(
+                    'w', suffix='.json', delete=False, encoding='utf-8') as handle:
+                json.dump(events, handle)
+            self.addCleanup(os.unlink, handle.name)
+            with redirect_stdout(io.StringIO()):
+                code = gate.main(['--head-sha', HEAD, '--body-env', 'REVIEW_TEST_BODY',
+                                  '--cycle-events-file', handle.name, '--owner', owner])
+            self.assertEqual(code, expected)
 
     def test_body_file(self):
         import tempfile
