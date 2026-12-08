@@ -48,8 +48,9 @@ seule. Seules les étapes du fichier de workflow viennent de la PR.
 - Un « Re-run » extrait la tête de `main` du moment, qui peut différer de celle
   de la première exécution.
 - Aucun réglage Actions n'est nécessaire.
-- Le reste de la décision du tableau de revue est inchangé : le check reste
-  indicatif tant que Thomas ne l'a pas ajouté aux checks obligatoires de `main`.
+- Le reste de la décision du tableau de revue est inchangé. À cette date, le
+  check était indicatif ; il est obligatoire sur `main` depuis le 8 décembre
+  (voir la note en tête).
 
 ## Références
 

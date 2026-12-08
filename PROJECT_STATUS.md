@@ -410,8 +410,8 @@ Pour les PR suivantes, la convergence suit
 [`docs/pr-validation.md`](docs/pr-validation.md) : les quatre profils propres
 sur le même SHA, sur Codex et Claude, deux passes de suite depuis le
 [8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) ; tout commit remet
-le compte à zéro. Aucun troisième cycle
-n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
+le compte à zéro. Une PR n'a qu'un seul cycle (P1 à P10, choix du
+9 décembre). Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
 [cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), selon

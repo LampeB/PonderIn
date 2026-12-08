@@ -53,6 +53,10 @@ class ReviewTableTest(unittest.TestCase):
     def test_missing_table_fails(self):
         self.assertIn('no review table', errors('## Résumé\n\nRien.')[0])
 
+    def test_table_without_pass_column_fails(self):
+        body = '| Relecteur |\n|---|\n| Produit/contrat (Claude) |'
+        self.assertEqual(errors(body), ['the review table has no pass column'])
+
     def test_empty_body_fails(self):
         self.assertIn('no review table', errors('')[0])
 

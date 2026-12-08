@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-08
 owners: [Thomas]
-supersedes: [2026-11-30-codex-and-claude-review.md, 2026-12-01-review-before-github.md, 2026-12-05-review-table-gate.md] # en partie : une seule passe propre, fusion sur Claude seul, dernière colonne seule
+supersedes: [2026-11-28-review-corrections-and-cycles.md, 2026-11-30-codex-and-claude-review.md, 2026-12-01-review-before-github.md, 2026-12-05-review-table-gate.md] # en partie : une seule passe propre, fusion sur Claude seul, dernière colonne seule, un seul cycle par PR (aucun nouveau cycle)
 ---
 
 # Décision — deux passes propres de suite sur 8, vérifiées par le script
@@ -65,8 +65,9 @@ approuvée une fois par Thomas, sans son accord à chaque passe
 ([procédure](../pr-validation.md#codex-depuis-le-pc-de-thomas)). Le script de
 lancement est versionné (`tool/codex-review.sh`) et lit les profils sur la
 pointe de `origin/main` (jamais la branche relue). Chaque relecteur Codex lit
-sa propre copie du commit : le code de la PR qu'un relecteur lance ne peut
-pas écrire dans le dossier où démarre un autre relecteur.
+sa propre copie du commit, contrôlée séparément avant et après la passe :
+si le bac à sable faiblit, un relecteur ne peut pas changer le dossier
+d'un autre sans que la passe échoue.
 Une session ne marque pas « Codex non lancé » sans avoir essayé. Si Codex
 ne peut vraiment pas tourner, la PR attend : Thomas décide.
 
@@ -102,8 +103,9 @@ Le lanceur Codex (`tool/codex-review.sh`) sort en erreur si une passe Codex
 est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu :
 une telle passe ne compte pas. Depuis le 9 décembre (choix de Thomas), les
 relecteurs Codex lisent sans rien lancer, dans un bac à sable en lecture
-seule et sans réseau : le code de la PR ne tourne jamais sur le PC, et la CI
-lance les tests.
+seule et sans réseau, et la CI lance les tests. L'invite leur interdit de
+lancer le code de la PR ; le bac à sable borne l'effet d'un manquement
+(pas d'écriture, pas de réseau) sans l'empêcher.
 
 ## Conséquences
 

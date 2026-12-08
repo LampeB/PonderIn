@@ -145,7 +145,7 @@ Voir la [décision](decisions/2026-11-28-review-corrections-and-cycles.md).
 ## Traitement des corrections
 
 L'orchestrateur attribue un identifiant stable à chaque constat consolidé
-(par exemple `C2-P1-01`), conserve les références des doublons et leur sévérité
+(par exemple `P1-01`), conserve les références des doublons et leur sévérité
 maximale, puis répartit les fichiers entre agents de correction. Le profil
 [pr_finding_corrector](../.codex/agents/pr-finding-corrector.toml) et le skill
 de validation encadrent ce travail. Aucun correcteur ne remplace une revue
@@ -233,9 +233,12 @@ seule (`-s read-only`, sans écriture ni réseau ; Codex écrit lui-même le
 rapport avec `-o`), et l'invite interdit de lancer `flutter`, `dart` ou un
 test ou script du dépôt. La CI lance `flutter analyze`, `flutter test` et
 les tests des outils sur chaque PR, et la fusion exige qu'elle soit verte.
-Le code de la PR ne s'exécute donc jamais sur le PC : pas de SDK Flutter,
-de cache pub ni de `pub get` à préparer, et chaque constat se prouve par la
-lecture du code. Codex lit aussi une
+Seule l'invite interdit de lancer le code de la PR : le bac à sable (lecture
+seule, sans réseau) borne l'effet d'un manquement sans l'empêcher. Il n'y a
+ni SDK Flutter, ni cache pub, ni `pub get` à préparer, et chaque constat se
+prouve par la lecture du code. Le script crée les copies sans hook et vide
+tout filtre git configuré sur le PC (git-lfs) : un `.gitattributes` de la PR
+ne lance rien au checkout. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
 relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
@@ -272,8 +275,9 @@ passe :
    `git fetch origin <branche> +refs/heads/main:refs/remotes/origin/main` ;
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-p<passe>` :
-   `git -c core.hooksPath=NUL worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (le script crée lui-même les copies par relecteur). `<SHA>` est l'identifiant
+   `git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
+   (git-lfs est le seul filtre git configuré sur le PC ; le script crée
+   lui-même les copies par relecteur, en vidant tout filtre configuré). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des

@@ -101,7 +101,7 @@ Chaque lot met à jour son contrat et PROJECT_STATUS au même commit que le code
 Les PR suivent le [protocole normal](../pr-validation.md) : quatre relecteurs
 indépendants aux missions ouvertes, lancés avec Claude et avec Codex (huit
 verdicts par passe) avant corrections, deux passes consécutives sans Bloquant
-ni Important sur la même tête, plafond de 10 passes par cycle selon le protocole. L'exception de rattrapage est close.
+ni Important sur la même tête, 10 passes au plus par PR selon le protocole. L'exception de rattrapage est close.
 
 Les preuves identifient SHA, environnement, commande/scénario et résultat.
 Mocks et CI ne prouvent pas les parcours physiques, SMTP ou Store. Préparer les
@@ -448,7 +448,7 @@ Rassembler un candidat V2 vérifié et une documentation qui distingue clairemen
 - [ ] CI et quatre revues ciblées convergées sur la tête finale, artefact/notices et procédure de retour arrière liés.
 - [ ] Une éventuelle diffusion demande ses vérifications de licence/confidentialité et autorisation propre ; aucune publication automatique.
 
-**Validation :** Checklist liée aux PR/SHA, artefact, décisions et preuves ; appliquer le protocole normal à 10 passes maximum par cycle.
+**Validation :** Checklist liée aux PR/SHA, artefact, décisions et preuves ; appliquer le protocole normal à 10 passes au plus par PR.
 
 ## Sources actives
 

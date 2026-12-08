@@ -68,7 +68,16 @@ git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/
 # the worktree's .git must still point to the main clone. Each function takes
 # the worktree's folder name ($N, or the copy of one reviewer).
 GIT_COMMON="$(git -C "$REPO" rev-parse --absolute-git-dir)"
-safe_git() { local w="$1"; shift; git -c core.fsmonitor=false -c core.hooksPath=NUL -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
+# A .gitattributes of the PR can name a filter driver configured on the PC
+# (git-lfs in Git for Windows): every configured driver is emptied, so no
+# smudge, clean or process command runs when git checks out or compares the
+# copies. An empty command is no filter for git.
+FILTER_OFF=()
+while IFS= read -r key; do
+  driver="${key#filter.}"; driver="${driver%.*}"
+  FILTER_OFF+=(-c "filter.$driver.smudge=" -c "filter.$driver.clean=" -c "filter.$driver.process=" -c "filter.$driver.required=false")
+done < <(git -C "$REPO" config --name-only --get-regexp '^filter\.' < /dev/null)
+safe_git() { local w="$1"; shift; git -c core.fsmonitor=false -c core.hooksPath=NUL "${FILTER_OFF[@]}" -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
 # no_changes w [status args]: 0 if git status succeeds and lists nothing;
 # a git failure counts as a change (fail closed).
 no_changes() {
@@ -147,7 +156,7 @@ done
 # One fresh copy of the commit per reviewer.
 for p in $PROFILES; do
   w="$N-$(short "$p")"
-  git -C "$REPO" -c core.hooksPath=NUL worktree add -q --detach "$(cygpath -w "$REVIEW_DIR/$w")" "$SHA" < /dev/null \
+  git -C "$REPO" -c core.hooksPath=NUL "${FILTER_OFF[@]}" worktree add -q --detach "$(cygpath -w "$REVIEW_DIR/$w")" "$SHA" < /dev/null \
     || { echo "cannot create the worktree $w" >&2; exit 1; }
   [ "$(worktree_state "$w")" = "$SHA" ] && no_changes "$w" --ignored \
     || { echo "worktree $w is not a fresh copy of $SHA" >&2; exit 1; }

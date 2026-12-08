@@ -36,6 +36,7 @@ printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${IGNORED:-}" ] && mkdir -p "$WORKTREE/build" && touch "$WORKTREE/build/out.txt"
 [ -n "${CODEXCFG:-}" ] && mkdir -p "$WORKTREE/.codex" && echo 'notify = ["calc"]' > "$WORKTREE/.codex/config.toml"
 [ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
+[ -n "${REMOVE:-}" ] && rm -rf "$WORKTREE"
 [ -n "${MOVE:-}" ] && git -C "$WORKTREE" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m moved
 exit 0
 '''
@@ -330,6 +331,61 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('git status failed', output)
         self.assertNotIn('Codex pass OK', output)
+
+    def assert_refused_without_report(self, output, code, message):
+        self.assertEqual(code, 1, output)
+        self.assertIn(message, output)
+        self.assertNotIn('Codex pass OK', output)
+        self.assertEqual(list(self.out.glob('*.md')), [])
+
+    def test_missing_or_empty_instructions_are_refused(self):
+        for text in (None, ''):
+            with self.subTest(text=text):
+                consigne = self.out / 'consigne.txt'
+                if text is None:
+                    consigne.unlink(missing_ok=True)
+                else:
+                    consigne.write_text(text)
+                code, output = self.run_script()
+                self.assert_refused_without_report(output, code, 'consigne.txt missing or empty')
+
+    def test_folder_name_must_be_plain(self):
+        for name in ('wt"x', 'wt x', '../wt-x', 'wt/x'):
+            with self.subTest(name=name):
+                code, output = self.run_script(name, self.head)
+                self.assert_refused_without_report(output, code, 'plain folder name')
+
+    def test_profile_missing_on_main_is_refused(self):
+        # main and the commit read both lack one profile: .codex/ is the same
+        # on both, so only the profile check can catch it.
+        run = lambda *a: subprocess.run(['git', '-C', str(self.worktree), *a],  # noqa: E731
+                                        capture_output=True, text=True, check=True).stdout.strip()
+        run('rm', '-q', '.codex/agents/pr-code-quality-reviewer.toml')
+        run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
+        head = run('rev-parse', 'HEAD')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', head], check=True)
+        code, output = self.run_script('wt-x', head)
+        self.assert_refused_without_report(output, code, 'pr-code-quality-reviewer: no profile on origin/main')
+
+    def test_reviewed_folder_removed_during_the_pass_fails(self):
+        code, output = self.run_script(REMOVE='1')
+        self.assertEqual(code, 1, output)
+        self.assertIn('disappeared during the pass', output)
+        self.assertIn('PASS NOT VALID', output)
+
+    def test_git_filters_do_not_run_on_the_copies(self):
+        # The commit read names a filter driver configured on the PC (git-lfs
+        # on Thomas's PC): neither the copies' checkout nor git status runs it.
+        marker = self.tmp / 'FILTER-RAN'
+        head = self.commit_in_worktree('.gitattributes', '* filter=evil\n')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', head], check=True)
+        for kind in ('smudge', 'clean', 'process'):
+            subprocess.run(['git', '-C', str(self.clone), 'config', f'filter.evil.{kind}',
+                            f'touch {marker}; cat'], check=True)
+        subprocess.run(['git', '-C', str(self.clone), 'config', 'filter.evil.required', 'true'], check=True)
+        code, output = self.run_script('wt-x', head)
+        self.assertEqual(code, 0, output)
+        self.assertFalse(marker.exists())
 
     def test_one_pass_at_a_time(self):
         (self.root / '.codex-review.lock').mkdir()

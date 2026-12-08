@@ -9,6 +9,11 @@ supersedes:
 
 # Décision — relectures ouvertes, corrections renforcées et nouveau cycle
 
+> **Remplacée en partie** le 9 décembre 2026 par la
+> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : une PR
+> n'a qu'un seul cycle (P1 à P10). Aucun nouveau cycle ne peut être ouvert,
+> même avec une décision de Thomas ; après 10 passes, la PR est fermée.
+
 > **Remplacée en partie** le 1er décembre 2026 par la
 > [revue avant GitHub](2026-12-01-review-before-github.md) : aucune approbation n'est plus
 > exigée pour fusionner.
