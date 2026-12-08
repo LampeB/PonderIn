@@ -133,8 +133,9 @@ $minimumFragment = 12
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
 $levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!<br)[^()\s])(?:(?!<br)[^()])*)\)'
-$levelMarker = [regex]'(?i)\(\s*(revalidation|partie)s?\b'
-$levelWord = [regex]'(?i)^\s*\(\s*(revalidation|partie)s?\b'
+$levelMarker = [regex]'(?i)\(\s*(revalidation|partie)\w*'
+# Any parenthesis right after a proof must be a well-formed note.
+$levelWord = [regex]'^\s*\('
 
 $errors = [System.Collections.Generic.List[string]]::new()
 $seen = @{}
