@@ -22,7 +22,8 @@ vérification est une revalidation.
      plus) » si elle prouve une autre partie du « alors », ou « (revalidation :
      ce que seul cet étage vérifie) » si elle refait la même vérification.
    - `tool/check-behaviours.ps1` refuse une preuve plus haute sans note, une
-     note vide, mal écrite ou posée sur l'étage le plus bas, et une ligne dont
+     note vide, mal écrite, posée sur l'étage le plus bas ou qui ne suit pas
+     directement sa preuve, une preuve hors des dossiers de la pyramide, et une ligne dont
      toutes les preuves ont une note. Ses cas sont dans
      `tool/test-check-behaviours.ps1`.
    - Le tri des comportements prouvés à plusieurs étages : chaque preuve plus

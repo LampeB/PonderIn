@@ -244,9 +244,9 @@ est une revalidation, hors mesures (règle de Thomas). Depuis le lot R1 du
 [plan des revalidations](docs/plans/2026-12-07-revalidations.md), le
 catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
 « (partie : <raison>) » si elle prouve une autre partie du « alors » (elle
-compte), ou « (revalidation : <raison>) » si elle refait la même vérification,
+compte ; le tableau de bord la comptera au lot R2), ou « (revalidation : <raison>) » si elle refait la même vérification,
 et `tool/check-behaviours.ps1` refuse une preuve plus haute sans note
-(99 parties, 4 revalidations ; 9 preuves retirées : 2 doublons, 3 hors sujet
+(100 parties, 3 revalidations ; 9 preuves retirées : 2 doublons, 3 hors sujet
 et 4 tests qui passaient sous une ligne 🐞).
 
 Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le

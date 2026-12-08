@@ -49,7 +49,8 @@ qu'elle ajoute (plan [revalidations](../plans/2026-12-07-revalidations.md)) :
 
 Une preuve au-dessus de l'étage le plus bas sans l'une de ces notes est
 refusée en CI, comme une note sur l'étage le plus bas, une note mal écrite
-ou une ligne dont toutes les preuves ont une note. Un doublon, qui ne vérifie
+ou qui ne suit pas directement sa preuve, ou une ligne dont toutes les
+preuves ont une note. Un doublon, qui ne vérifie
 rien de plus, et un test hors sujet ne sont pas cités. Sur une ligne 🐞, le
 test qui fige le défaut compte : un test plus bas qui passe n'est pas cité.
 
@@ -61,7 +62,7 @@ test qui fige le défaut compte : un test plus bas qui passe n'est pas cité.
 - une ligne ✅, 🟡 ou 🐞 n'a aucune preuve, ou une ligne ❌ ou ⏳ en a une ;
 - une ligne 🟡, 📵 ou ⏳ n'a pas de note entre parenthèses (ce qui manque, ou où ce sera prouvé) ;
 - une ligne de tableau ne commence pas par `|` en première colonne (indentée, citée avec `>`, ou sans barre initiale), n'a pas d'identifiant valide, a un identifiant en double ou un statut inconnu ;
-- une preuve au-dessus de l'étage le plus bas du comportement n'a pas de note « (partie : <raison>) » ou « (revalidation : <raison>) », une note est vide, mal écrite ou posée sur l'étage le plus bas, ou toutes les preuves d'une ligne ont une note, ou une preuve est hors des dossiers de la pyramide (racine de `test/`, unit, seed, widget, integration, flows, golden ; par exemple `helpers/`) (voir « Étage ») ;
+- une preuve au-dessus de l'étage le plus bas du comportement n'a pas de note « (partie : <raison>) » ou « (revalidation : <raison>) », une note est vide, mal écrite, posée sur l'étage le plus bas ou ne suit pas directement sa preuve (après un `<br>` ou une virgule), ou toutes les preuves d'une ligne ont une note, ou une preuve est hors des dossiers de la pyramide (racine de `test/`, unit, seed, widget, integration, flows, golden ; par exemple `helpers/`) (voir « Étage ») ;
 - le nombre de comportements **E** ❌ dépasse le plafond du script.
 
 Il calcule aussi la **couverture des comportements**, la mesure principale :
@@ -227,7 +228,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | IO-03 | Import réussi → ouvrir la liste → les mots et leurs paires sont là | E | ✅ | `integration/vocabulary_repository#opens as a list with its words and their pairs` (partie : l'import réel écrit la liste, ses mots et ses paires en base)<br>`widget/screens/list_detail_screen#renders the list name and its word tiles` |
 | IO-04 | Une liste → Exporter (liste ou menu) → un fichier est proposé au partage | E | ✅ | `flows/export_import_flow#a list exported from its page reaches the share sheet` (partie : le vrai fichier arrive à la feuille de partage)<br>`widget/screens/lists_screen#anchors to the list menu` |
 | IO-05 | Exporter puis réimporter → même paire de langues | E | ✅ | `flows/export_import_flow#imports back with the same pair and words` (revalidation : l'aller-retour complet par les écrans)<br>`integration/vocabulary_repository#round-trip preserves the list language pair` |
-| IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words` (revalidation : l'aller-retour complet par les écrans)<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
+| IO-06 | Exporter puis réimporter → mêmes mots et variantes | E | ✅ | `flows/export_import_flow#imports back with the same pair and words` (partie : les mêmes mots, concept par concept, relus après l'aller-retour par un vrai fichier)<br>`integration/vocabulary_repository#round-trip: export then re-import preserves concepts and variants` |
 | IO-07 | Exporter puis réimporter → mêmes tags, notes, exemples | M | ✅ | `integration/vocabulary_repository#round-trip preserves a variant’s context tags and example` |
 | IO-08 | Fichier abîmé → Importer → message traduit, rien créé | E | 🐞 (message anglais brut, V1-10) | `flows/import_list_flow#damaged one is refused` |
 | IO-09 | Fichier vide → Importer → message traduit, rien créé | E | 🐞 (refusé sans rien créer, mais l’écran affiche l’anglais brut « Invalid JSON file » ; V1-10) | `flows/export_import_flow#an empty file and another app` |
@@ -285,7 +286,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | CARD-01 | Carte face cachée → toucher → la réponse s'affiche | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
 | CARD-02 | Carte face cachée → essayer de se noter → impossible | M | ✅ | `widget/screens/quiz_screen#flashcard: a hidden card cannot be graded` |
 | CARD-03 | Carte retournée → « Je savais » → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#flashcard: Je savais is stored as good, not easy`<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
-| CARD-04 | Carte retournée → « Pas encore » → note « à revoir » enregistrée | E | ✅ | `integration/progress_repository#new card + Again` (partie : la note « à revoir » enregistrée en base)<br>`integration/progress_repository#a padded card rated again then good` (partie : la note « à revoir » relue en base)<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
+| CARD-04 | Carte retournée → « Pas encore » → note « à revoir » enregistrée | E | ✅ | `integration/progress_repository#new card + Again` (partie : la note « à revoir » relue en base)<br>`integration/progress_repository#a padded card rated again then good` (partie : la note suivante part de la révision « à revoir » enregistrée)<br>`widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-05 | Note donnée → planification → date conforme à FSRS | E | ✅ (date relue en base pour chaque note, par le cas d’usage que les cartes appellent) | `integration/progress_repository# grade stores the date FSRS schedules` (partie : la date relue en base)<br>`unit/quiz/fsrs_algorithm#again → learning, 1-day interval`<br>`unit/quiz/fsrs_algorithm#good → still learning at 1 day`<br>`unit/quiz/fsrs_algorithm#easy → graduates straight to review` |
 | CARD-06 | Note donnée → afficher → la carte suivante | M | ✅ | `widget/screens/quiz_screen#flashcard grades are available as focusable buttons` |
 | CARD-07 | Carte retournée → glisser à droite → comme « Je savais » | M | ✅ | `widget/screens/quiz_screen#flashcard: flip reveals the answer` |
@@ -340,7 +341,7 @@ Qu'une ligne couverte cesse de l'être, il le voit (voir plus haut).
 | HF-03 | Mot lu → fin de lecture → signal sonore puis écoute | E | ✅ | `widget/screens/quiz_screen#hands-free vocabulary awaits native configuration and both prompts`<br>`widget/screens/quiz_screen#recognizer preflight precedes first and retry opening cues`<br>`widget/screens/quiz_screen#native opening cue requires completion across failures` |
 | HF-04 | Bonne réponse dite → verdict → « Juste ! » affiché, la réponse n’est pas relue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` (partie : « Juste ! » à l'écran, sans relecture) |
 | HF-05 | Bonne réponse → verdict → note « bon » enregistrée | E | ✅ | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`widget/screens/quiz_screen#a right spoken answer shows JUSTE and is not read back` |
-| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ (le test Data prouve la session de grammaire, que le test Widget ne couvre pas) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` (partie : le même passage automatique dans une session de grammaire)<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
+| HF-06 | Bonne réponse → verdict → carte suivante automatique | E | ✅ (le test Data prouve la session de grammaire, que le test Widget ne couvre pas) | `integration/grammar_session#a hands-free correct answer advances only after its audio window` (partie : le passage automatique d'une session de grammaire)<br>`widget/screens/quiz_screen#a whole hands-free session runs to its summary without a` |
 | HF-07 | Mauvaise réponse → verdict → bonne réponse lue | E | ✅ | `unit/quiz/audio_policy#hands-free speaks only when the answer was wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` (partie : la bonne réponse lue pendant une session) |
 | HF-08 | Mauvaise réponse → verdict → note « à revoir » enregistrée | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#a real wrong answer grades wrong`<br>`widget/screens/quiz_screen#a wrong spoken answer reads the right one aloud and is` (partie : la note enregistrée par l'écran) |
 | HF-09 | Rien entendu → fin d'écoute → nouvel essai, « essai n/N » | E | ✅ | `unit/quiz_orchestration/voice_turn_machine#silence retries with the prompt`<br>`widget/screens/quiz_screen#silence retries with essai n/3, skips ungraded, then pauses` (partie : « essai n/3 » à l'écran) |

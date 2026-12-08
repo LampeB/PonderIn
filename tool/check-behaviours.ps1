@@ -212,14 +212,16 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
       }
       [pscustomobject]@{
         Proof = $references[$r].Value.Trim('`'); Level = $levelOf[$top]; Folder = $top
-        Noted = $note.Success; Marked = $levelWord.IsMatch($after)
+        Noted = $note.Success; Marked = $levelWord.IsMatch($after); NoteText = $note.Value
       }
     })
   foreach ($proof in $proofLevels | Where-Object { $null -eq $_.Level }) {
     $errors.Add("${id}: no pyramid level for the folder '$($proof.Folder)' of ``$($proof.Proof)``")
   }
   $attached = @($proofLevels | Where-Object Marked).Count
-  if ([regex]::Matches($proofCell, '(?i)\(\s*(revalidation|partie)s?\b').Count -gt $attached) {
+  $unnoted = $proofCell
+  foreach ($proof in $proofLevels | Where-Object Noted) { $unnoted = $unnoted.Replace($proof.NoteText, '') }
+  if ([regex]::Matches($unnoted, '(?i)\(\s*(revalidation|partie)s?\b').Count -gt ($attached - @($proofLevels | Where-Object Noted).Count)) {
     $errors.Add("${id}: a note does not follow its proof; write it right after the reference it qualifies")
   }
   $plain = @($proofLevels | Where-Object { -not $_.Noted -and $null -ne $_.Level })
