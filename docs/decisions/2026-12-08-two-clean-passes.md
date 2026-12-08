@@ -52,7 +52,10 @@ IA. Il refuse :
   ou qui est collé à la ligne suivante ; une autre ligne contenant
   « Relecteur » et `|`, où qu'elle soit.
 
-`-` reste permis sur les passes plus anciennes, pour l'historique.
+`-` reste permis sur les passes plus anciennes : avant le 8 décembre, ou
+depuis, une passe intermédiaire où le lanceur Codex a échoué ou n'a pas pu
+démarrer. La PR en donne alors la raison, et cite en texte les Bloquants et
+Importants des rapports Codex rendus, qui restent acquis.
 
 Codex se lance depuis le PC de Thomas, par une session Remote Control
 approuvée une fois par Thomas, sans son accord à chaque passe

@@ -56,7 +56,8 @@ Never fabricate a report or count one engine twice.
 Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
 the Claude reports, identical for the four profiles, and numbers continue across
 commits within the cycle (at most 20 iterations, so 10 passes). An older pass
-without Codex (before 8 December) still consumed both numbers. Record the
+without Codex (before 8 December, or since then an intermediate pass where the
+Codex launcher failed) still consumed both numbers. Record the
 engine of each verdict in the PR report. GitHub only checks the review table,
 not that the reviews ran, so do not skip any half you can run.
 
@@ -120,7 +121,10 @@ Every PR body carries the review table of
 row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
 titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
 other comments). The eight rows are always there. `-` marks an older pass
-where Codex did not run, for all four Codex rows of that column at once;
+where Codex did not run (before 8 December, or since then an intermediate pass
+where the launcher failed: the PR says why and lists in text the Bloquants and
+Importants of the Codex reports rendered, which stay acquired), for all four
+Codex rows of that column at once;
 Claude rows are always filled. The check fails unless the last two columns
 are consecutive passes of one cycle, both name the PR head and hold only
 `0,0,Z`, Codex included (no `-`), and no earlier column of the cycle on the

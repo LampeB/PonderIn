@@ -124,8 +124,9 @@ local peut avoir un effet de bord hors de sa zone apparente. Le check
 **Numérotation.** Une passe consomme deux itérations du cycle, dans cet ordre :
 la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
 rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
-comporte un constat consomme ses deux itérations. Une passe ancienne sans Codex
-(avant le 8 décembre) consomme aussi les deux : l'itération `2k-1` reste vide
+comporte un constat consomme ses deux itérations. Une passe sans Codex (avant
+le 8 décembre, ou depuis, une passe intermédiaire où le lanceur Codex a échoué :
+voir « Tableau de revue ») consomme aussi les deux : l'itération `2k-1` reste vide
 (« Codex non lancé », `-` dans le tableau) et les rapports Claude portent `2k`.
 Une telle passe ne peut plus être l'une des deux dernières avant fusion. Les numéros ne repartent pas à 1 sur un
 nouveau commit ; ils continuent dans le cycle.
@@ -245,8 +246,15 @@ identifiants ni de clé SSH, https seulement), mais télécharge ce que la PR
 demande ; seules des branches du dépôt sont relues. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
-relu ajoute ou change quoi que ce soit sous `.codex/`, profils compris, et un
-humain relit alors ce changement. Les commandes git du script sur le dossier relu tournent sans hooks
+relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
+profils compris, quelle que soit la casse du nom (`.CODEX/` arrive dans
+`.codex/` sous Windows), et un humain relit alors ce changement. Si c'est
+`main` qui a changé `.codex/` depuis le départ de la branche, le script le dit :
+mettre la branche à jour depuis `main`, puis relire la nouvelle tête. Le script
+vérifie aussi, avant chaque relecteur et à la fin, qu'aucun fichier n'est
+apparu sous `.codex/` dans le dossier relu. Si le script s'arrête pendant que
+des relecteurs tournent encore, le verrou reste en place : l'enlever une fois
+ces relecteurs terminés. Les commandes git du script sur le dossier relu tournent sans hooks
 ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
 clone principal. Une seule passe Codex tourne à la fois sur le PC (verrou
 `E:\tmp\review\.codex-review.lock`, partagé par tous les fils) : les copies

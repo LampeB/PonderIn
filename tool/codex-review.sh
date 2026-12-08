@@ -89,12 +89,29 @@ worktree_state() {
 BEFORE="$(worktree_state)" || exit 1
 # Codex reads a project configuration of the folder it runs in, agent files
 # included (servers, notify commands it starts itself, outside the sandbox):
-# the commit read must not add or change anything under .codex/, profiles
-# included. Such a PR has its Codex setup reviewed by a human.
-if ! git -C "$REPO" diff --quiet origin/main "$BEFORE" -- .codex < /dev/null; then
-  echo "the commit read changes .codex/: Codex would load it; a human reviews this PR's Codex setup" >&2
+# the commit read must not add, change, remove or rename anything under
+# .codex/, profiles included, whatever the case of the name (NTFS ignores it:
+# .CODEX/config.toml lands in .codex/). Such a PR has its Codex setup
+# reviewed by a human.
+codex_paths() {  # paths of the diff whose first folder is .codex, any case
+  git -C "$REPO" -c core.quotepath=false diff --name-only --no-renames -z "$@" < /dev/null \
+    | tr '\0' '\n' | grep -i '^\.codex/'
+}
+if codex_paths origin/main "$BEFORE" > /dev/null; then
+  if codex_paths "origin/main...$BEFORE" > /dev/null; then
+    echo "the commit read changes .codex/: Codex would load it; a human reviews this PR's Codex setup" >&2
+  else
+    echo "main changed .codex/ since this branch started: update the branch from main, then review its new head" >&2
+  fi
   exit 1
 fi
+# Nothing under .codex/ beyond what main tracks: checked before each reviewer
+# starts and at the end, since a reviewer or the code it runs could write one.
+codex_dir_clean() {
+  [ -z "$(safe_git status --porcelain --ignored --untracked-files=all -- ':(icase).codex')" ] \
+    || { echo "worktree $WT: a file appeared under .codex/" >&2; return 1; }
+}
+codex_dir_clean || exit 1
 [ -z "$(safe_git status --porcelain --ignored)" ] \
   || { echo "worktree $WT is not fresh (ignored files): create a new worktree and output folder for this pass (wt-pr<n>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$(ls -A)" = "consigne.txt" ] \
@@ -104,6 +121,13 @@ case "$BEFORE" in
   *) echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1 ;;
 esac
 
+# One pass at a time on this PC: the review SDK and caches are shared.
+# Taken before anything is written in the output folder. If the script stops
+# while reviewers still run, the lock stays: they still use the copies.
+LOCK="$REVIEW_DIR/.codex-review.lock"
+mkdir "$LOCK" 2>/dev/null || { echo "another Codex pass holds $REVIEW_ROOT\.codex-review.lock: wait for it (remove the folder only if no pass runs)" >&2; exit 1; }
+trap 'if [ -z "$(jobs -pr)" ]; then rm -rf "$LOCK"; else echo "reviewers still running: lock $REVIEW_ROOT\.codex-review.lock kept, remove it once they end" >&2; fi' EXIT
+
 PROFILES="pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer"
 for p in $PROFILES; do
   mkdir -p "$p"
@@ -111,11 +135,6 @@ for p in $PROFILES; do
   MSYS_NO_PATHCONV=1 git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
     || { echo "$p: no profile on origin/main" >&2; exit 1; }
 done
-
-# One pass at a time on this PC: the review SDK and caches are shared.
-LOCK="$REVIEW_DIR/.codex-review.lock"
-mkdir "$LOCK" 2>/dev/null || { echo "another Codex pass holds $REVIEW_ROOT\.codex-review.lock: wait for it (remove the folder only if no pass runs)" >&2; exit 1; }
-trap 'rm -rf "$LOCK"' EXIT
 
 # Fresh Flutter copies for this pass, then the packages of the commit read.
 echo "Refreshing the review SDK and pub cache..."
@@ -171,10 +190,14 @@ run_one() {
 }
 
 pids=()
-for p in $PROFILES; do run_one "$p" & pids+=("$!"); sleep "${CODEX_LAUNCH_GAP:-5}"; done
 failed=0
+for p in $PROFILES; do
+  codex_dir_clean || { failed=1; break; }
+  run_one "$p" & pids+=("$!"); sleep "${CODEX_LAUNCH_GAP:-5}"
+done
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 AFTER="$(worktree_state)" || failed=1
+codex_dir_clean || failed=1
 if [ "$failed" -eq 0 ] && [ "$AFTER" != "$BEFORE" ]; then
   echo "the worktree moved during the pass ($BEFORE -> $AFTER)" >&2
   failed=1

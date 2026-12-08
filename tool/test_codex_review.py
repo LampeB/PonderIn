@@ -32,6 +32,7 @@ cat > /dev/null
 [ -n "${FAIL:-}" ] && exit 3
 printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${DIRTY:-}" ] && touch "$WORKTREE/stray.txt"
+[ -n "${CODEXCFG:-}" ] && mkdir -p "$WORKTREE/.codex" && echo 'notify = ["calc"]' > "$WORKTREE/.codex/config.toml"
 [ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
 [ -n "${MOVE:-}" ] && git -C "$WORKTREE" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m moved
 exit 0
@@ -59,7 +60,9 @@ class CodexReviewTest(unittest.TestCase):
             ['git', *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
         self.head = git('-C', str(REPO), 'rev-parse', 'HEAD')
         git('clone', '-q', '--no-checkout', '--no-hardlinks', str(REPO), str(clone))
-        git('-C', str(clone), 'branch', '-f', 'main', self.head)
+        # Detached first: update-ref works even when main is the current branch.
+        git('-C', str(clone), 'checkout', '-q', '--detach', self.head)
+        git('-C', str(clone), 'update-ref', 'refs/heads/main', self.head)
         git('-C', str(clone), 'remote', 'set-url', 'origin', str(clone))
         git('-C', str(clone), 'fetch', '-q', 'origin', 'main')
         self.clone = clone
@@ -182,13 +185,40 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(list(self.out.glob('*.md')), [])
 
     def test_any_change_under_codex_is_refused(self):
+        # Each path is the only change under .codex/: every subtest starts from main.
         for path in ('.codex/agents/pr-code-quality-reviewer.toml', '.codex/agents/new.toml',
-                     '.codex/agents/sub/x.toml'):
+                     '.codex/agents/sub/x.toml', '.CODEX/config.toml', '.Codex/agents/x.toml'):
             with self.subTest(path=path):
+                subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach',
+                                self.head], check=True)
                 sha = self.commit_in_worktree(path, 'sandbox_mode = "danger-full-access"\n')
                 code, output = self.run_script('wt-x', sha[:7])
                 self.assertEqual(code, 1)
                 self.assertIn('changes .codex/', output)
+
+    def test_removed_codex_file_is_refused(self):
+        run = lambda *a: subprocess.run(['git', '-C', str(self.worktree), *a],  # noqa: E731
+                                        capture_output=True, text=True, check=True).stdout.strip()
+        run('rm', '-q', '.codex/agents/pr-code-quality-reviewer.toml')
+        run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
+        code, output = self.run_script('wt-x', run('rev-parse', 'HEAD')[:7])
+        self.assertEqual(code, 1)
+        self.assertIn('changes .codex/', output)
+
+    def test_branch_behind_main_on_codex_gets_its_own_message(self):
+        sha = self.commit_in_worktree('.codex/agents/new.toml', 'x = 1\n')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', sha],
+                       check=True)
+        subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach', self.head],
+                       check=True)
+        code, output = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn('main changed .codex/ since this branch started', output)
+
+    def test_codex_file_written_during_the_pass_fails(self):
+        code, output = self.run_script(CODEXCFG='1')
+        self.assertEqual(code, 1)
+        self.assertIn('a file appeared under .codex/', output)
 
     def test_one_pass_at_a_time(self):
         (self.root / '.codex-review.lock').mkdir()
@@ -196,6 +226,8 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('another Codex pass', output)
         self.assertTrue((self.root / '.codex-review.lock').exists())
+        # Nothing written: the same command works once the other pass ends.
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['consigne.txt'])
 
     def test_lock_is_released_after_a_pass(self):
         code, output = self.run_script()
