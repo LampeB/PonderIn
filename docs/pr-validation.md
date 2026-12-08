@@ -245,10 +245,15 @@ identifiants ni de clé SSH, https seulement), mais télécharge ce que la PR
 demande ; seules des branches du dépôt sont relues. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
-relu ajoute ou change quoi que ce soit sous `.codex/` hors des profils, et un
+relu ajoute ou change quoi que ce soit sous `.codex/`, profils compris, et un
 humain relit alors ce changement. Les commandes git du script sur le dossier relu tournent sans hooks
 ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
-clone principal. Le modèle est celui de la configuration Codex du PC. Le
+clone principal. Une seule passe Codex tourne à la fois sur le PC (verrou
+`E:\tmp\review\.codex-review.lock`, partagé par tous les fils) : les copies
+du SDK et du cache sont communes. Le bac à sable protège l'écriture, pas la
+lecture des fichiers de Thomas ni ses processus ; le script y coupe le
+réseau. Le modèle et l'effort sont ceux de la configuration Codex du PC, pas
+ceux écrits dans les profils. Le
 fichier `AGENTS.md` du dossier relu est lu par Codex comme partout : la
 consigne et le profil de `origin/main` priment. Une fois : `git clone` du SDK
 Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
@@ -358,8 +363,11 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
   dix passes.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
-  non bloquants (Suggestions). `-` marque une passe ancienne où Codex n'a pas
-  été lancé : les quatre lignes Codex d'une colonne sont toutes renseignées ou
+  non bloquants (Suggestions). `-` marque une passe où Codex n'a pas
+  tourné : avant le 8 décembre, ou depuis, une passe intermédiaire où le
+  lanceur a échoué ou n'a pas pu démarrer (la PR dit pourquoi, et donne en
+  texte les Bloquants et Importants des rapports rendus, qui restent
+  acquis) : les quatre lignes Codex d'une colonne sont toutes renseignées ou
   toutes à `-`. Le script ne connaît pas les dates : il accepte `-` sur toute
   passe sauf les deux dernières, et les huit verdicts des passes
   intermédiaires restent de la responsabilité de la session. Les quatre lignes Claude sont toujours renseignées.

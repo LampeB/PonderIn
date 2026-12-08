@@ -181,10 +181,26 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('changes .codex/', output)
         self.assertEqual(list(self.out.glob('*.md')), [])
 
-    def test_changed_profile_in_the_pr_is_not_a_configuration(self):
-        sha = self.commit_in_worktree('.codex/agents/pr-code-quality-reviewer.toml', 'x = 1\n')
-        code, output = self.run_script('wt-x', sha[:7])
+    def test_any_change_under_codex_is_refused(self):
+        for path in ('.codex/agents/pr-code-quality-reviewer.toml', '.codex/agents/new.toml',
+                     '.codex/agents/sub/x.toml'):
+            with self.subTest(path=path):
+                sha = self.commit_in_worktree(path, 'sandbox_mode = "danger-full-access"\n')
+                code, output = self.run_script('wt-x', sha[:7])
+                self.assertEqual(code, 1)
+                self.assertIn('changes .codex/', output)
+
+    def test_one_pass_at_a_time(self):
+        (self.root / '.codex-review.lock').mkdir()
+        code, output = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn('another Codex pass', output)
+        self.assertTrue((self.root / '.codex-review.lock').exists())
+
+    def test_lock_is_released_after_a_pass(self):
+        code, output = self.run_script()
         self.assertEqual(code, 0, output)
+        self.assertFalse((self.root / '.codex-review.lock').exists())
 
     def test_script_read_on_standard_input_runs_to_the_end(self):
         result = subprocess.run(['bash', '-s', '--', 'wt-x', self.head[:7]], cwd=self.clone,

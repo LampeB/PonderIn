@@ -490,9 +490,11 @@ résultats sont conservés dans les registres du
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
   itérations `2k-1` et `2k`, soit 10 passes par cycle). Depuis le 8 décembre,
-  une session Claude du cloud lance Codex sur le PC de Thomas et n'écrit plus
-  « Codex non lancé » ; voir
-  [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
+  une session Claude du cloud lance Codex sur le PC de Thomas, et une PR ne
+  fusionne qu'après deux passes propres de suite sur sa tête, huit verdicts
+  chacune ; voir
+  [la décision du 30 novembre](docs/decisions/2026-11-30-codex-and-claude-review.md),
+  [celle du 8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) et
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
   [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,

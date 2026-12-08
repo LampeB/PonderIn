@@ -87,12 +87,12 @@ worktree_state() {
   safe_git rev-parse HEAD
 }
 BEFORE="$(worktree_state)" || exit 1
-# Codex reads a project configuration of the folder it runs in (servers,
-# notify commands it starts itself, outside the sandbox): the commit read must
-# not add or change anything under .codex/ other than the profiles, which are
-# taken from origin/main anyway.
-if ! git -C "$REPO" diff --quiet origin/main "$BEFORE" -- .codex ':(exclude).codex/agents/*.toml' < /dev/null; then
-  echo "the commit read changes .codex/ outside the profiles: Codex would load it; a human reviews this PR's Codex setup" >&2
+# Codex reads a project configuration of the folder it runs in, agent files
+# included (servers, notify commands it starts itself, outside the sandbox):
+# the commit read must not add or change anything under .codex/, profiles
+# included. Such a PR has its Codex setup reviewed by a human.
+if ! git -C "$REPO" diff --quiet origin/main "$BEFORE" -- .codex < /dev/null; then
+  echo "the commit read changes .codex/: Codex would load it; a human reviews this PR's Codex setup" >&2
   exit 1
 fi
 [ -z "$(safe_git status --porcelain --ignored)" ] \
@@ -111,6 +111,11 @@ for p in $PROFILES; do
   MSYS_NO_PATHCONV=1 git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
     || { echo "$p: no profile on origin/main" >&2; exit 1; }
 done
+
+# One pass at a time on this PC: the review SDK and caches are shared.
+LOCK="$REVIEW_DIR/.codex-review.lock"
+mkdir "$LOCK" 2>/dev/null || { echo "another Codex pass holds $REVIEW_ROOT\.codex-review.lock: wait for it (remove the folder only if no pass runs)" >&2; exit 1; }
+trap 'rm -rf "$LOCK"' EXIT
 
 # Fresh Flutter copies for this pass, then the packages of the commit read.
 echo "Refreshing the review SDK and pub cache..."
@@ -152,7 +157,7 @@ run_one() {
   } > "prompt-$p.txt"
   log="log-$p-$(date +%H%M%S).txt"
   t0=$(date +%s); d0=$(date +%H:%M:%S)
-  codex exec -C "$WT" -s workspace-write --add-dir "${OUT}${BS}${p}" "${FLUTTER_DIRS[@]}" -c "$FLUTTER_ENV" --ephemeral --color never -o "$p.md" - < "prompt-$p.txt" > "$log" 2>&1
+  codex exec -C "$WT" -s workspace-write -c sandbox_workspace_write.network_access=false --add-dir "${OUT}${BS}${p}" "${FLUTTER_DIRS[@]}" -c "$FLUTTER_ENV" --ephemeral --color never -o "$p.md" - < "prompt-$p.txt" > "$log" 2>&1
   rc=$?
   t1=$(date +%s)
   tok=$(grep -A1 "tokens used" "$log" | tail -1 | tr -d ' ,\r')

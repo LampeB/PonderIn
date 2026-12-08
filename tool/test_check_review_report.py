@@ -325,6 +325,12 @@ class ReviewTableTest(unittest.TestCase):
                 before = space + '\n' + table(claude_rows())
                 self.assertIn('must open the description', errors(before)[0])
 
+    def test_pass_numbers_and_counts_are_plain_ascii(self):
+        passes = [('P1', HEAD[:7]), ('P01', HEAD[:7]), ('P2', HEAD[:7])]
+        self.assertIn('must read "P<n> (<commit>)"', errors(table(claude_rows(), passes))[0])
+        wide = table(claude_rows(last=('\uff10,\uff10,\uff10', '0,0,0', '0,0,0', '0,0,0')))
+        self.assertTrue(any('must read X,Y,Z' in e for e in errors(wide)))
+
     def test_any_line_glued_to_the_table_fails(self):
         body = table(claude_rows()) + '\nProduit/contrat (Codex) 1,0,0'
         self.assertIn('shows as a row on GitHub', errors(body)[0])

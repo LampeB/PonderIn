@@ -45,9 +45,7 @@ IA. Il refuse :
 - un Bloquant ou un Important dans l'une des deux dernières colonnes ;
 - un Bloquant ou un Important sur le commit de tête dans une passe plus
   ancienne du même cycle : un constat sur le commit final se corrige par un
-  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres.
-  Cela vaut aussi pour les rapports d'une exécution Codex en échec : un
-  Bloquant ou un Important rendu reste acquis ;
+  nouveau commit, pas en relançant les relecteurs jusqu'à deux passes propres ;
 - un tableau qui n'ouvre pas la description (seuls des lignes vides et des
   commentaires seuls sur leur ligne peuvent le précéder : le script
   n'interprète pas le Markdown, il échoue par défaut), qui contient du HTML
@@ -65,6 +63,10 @@ Une session ne marque pas « Codex non lancé » sans avoir essayé. Si Codex
 ne peut vraiment pas tourner, la PR attend : Thomas décide.
 
 ### Limites du script
+
+Une exécution Codex en échec n'a pas de colonne propre : ses Bloquants et
+Importants restent acquis (ils se corrigent par un nouveau commit, et la PR
+les cite en texte), mais seule la session peut le respecter.
 
 Le script lit le tableau ; il ne vérifie pas que les comptes et les SHA
 écrits sont vrais, ni qu'un nouveau cycle (`P1` à nouveau) a été autorisé.

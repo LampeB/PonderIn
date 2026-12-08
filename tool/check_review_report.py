@@ -51,8 +51,8 @@ PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
 MAX_PASSES_PER_CYCLE = 10
 
-PASS_HEADER = re.compile(r'^P(\d+)\s*\(\s*`?([0-9a-f]{7,40})`?\s*\)$', re.IGNORECASE)
-CELL = re.compile(r'^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)$')
+PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{7,40})`?\s*\)$', re.IGNORECASE)
+CELL = re.compile(r'^([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)$')
 NOT_RUN = {'-', '—', '–'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
 
