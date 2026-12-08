@@ -64,10 +64,10 @@ REVIEW_ROOT="${REVIEW_ROOT:-E:\\tmp\\review}"
 REVIEW_DIR="$(cygpath -u "$REVIEW_ROOT")"
 WT="${REVIEW_ROOT}${BS}${N}"
 OUT="${REVIEW_ROOT}${BS}${N}-out"
-FLUTTER_SDK="${REVIEW_ROOT}${BS}flutter-sdk"
-PUB_CACHE_DIR="${REVIEW_ROOT}${BS}pub-cache"
-APPDATA_DIR="${REVIEW_ROOT}${BS}flutter-appdata"
-LOCALAPPDATA_DIR="${REVIEW_ROOT}${BS}flutter-localappdata"
+# Flutter folders of one reviewer (its short name): SDK copy, pub cache and
+# settings. Each reviewer has its own, so the code of the PR one reviewer
+# runs cannot change what another one runs.
+FLUTTER_FOLDERS="flutter-sdk pub-cache flutter-appdata flutter-localappdata"
 SDK_REF_DIR="$REVIEW_DIR/flutter-sdk-ref"
 # git.exe is a Windows program: give it Windows paths. Git Bash converts
 # /e/... arguments itself, except under MSYS_NO_PATHCONV, which is set only
@@ -161,32 +161,47 @@ for p in $PROFILES; do
   [ "$(worktree_state "$w")" = "$SHA" ] && [ -z "$(safe_git "$w" status --porcelain --ignored)" ] \
     || { echo "worktree $w is not a fresh copy of $SHA" >&2; exit 1; }
 done
-echo "Refreshing the review SDK and pub cache..."
-for d in flutter-sdk pub-cache flutter-appdata flutter-localappdata; do
-  rm -rf "${REVIEW_DIR:?}/$d" || { echo "cannot remove $REVIEW_ROOT\\$d" >&2; exit 1; }
+echo "Refreshing the review SDKs and pub caches..."
+for d in $FLUTTER_FOLDERS; do
+  rm -rf "${REVIEW_DIR:?}/$d" || { echo "cannot remove $REVIEW_ROOT${BS}$d" >&2; exit 1; }  # shared copies of older passes
+  for p in $PROFILES; do
+    rm -rf "${REVIEW_DIR:?}/$d-$(short "$p")" || { echo "cannot remove $REVIEW_ROOT${BS}$d-$(short "$p")" >&2; exit 1; }
+  done
 done
-cp -a "$SDK_REF_DIR" "$REVIEW_DIR/flutter-sdk" || exit 1
-mkdir -p "$REVIEW_DIR/pub-cache" "$REVIEW_DIR/flutter-appdata" "$REVIEW_DIR/flutter-localappdata"
 # Same Flutter settings as the reviewers: review folders, no analytics.
 # No credential prompt or helper, no SSH key, https only: a dependency the PR
-# adds is fetched anonymously.
+# adds is fetched anonymously. The first reviewer's cache is copied to the
+# next ones, so packages are downloaded once.
+prev=""
 for p in $PROFILES; do
-  w="$N-$(short "$p")"
-  ( cd "$REVIEW_DIR/$w" && PUB_CACHE="$PUB_CACHE_DIR" APPDATA="$APPDATA_DIR" LOCALAPPDATA="$LOCALAPPDATA_DIR" \
+  s="$(short "$p")"; w="$N-$s"
+  cp -a "$SDK_REF_DIR" "$REVIEW_DIR/flutter-sdk-$s" || exit 1
+  if [ -n "$prev" ]; then cp -a "$REVIEW_DIR/pub-cache-$prev" "$REVIEW_DIR/pub-cache-$s" || exit 1
+  else mkdir -p "$REVIEW_DIR/pub-cache-$s"; fi
+  mkdir -p "$REVIEW_DIR/flutter-appdata-$s" "$REVIEW_DIR/flutter-localappdata-$s"
+  ( cd "$REVIEW_DIR/$w" && PUB_CACHE="${REVIEW_ROOT}${BS}pub-cache-$s" APPDATA="${REVIEW_ROOT}${BS}flutter-appdata-$s" \
+      LOCALAPPDATA="${REVIEW_ROOT}${BS}flutter-localappdata-$s" \
       FLUTTER_SUPPRESS_ANALYTICS=true GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
       GIT_ALLOW_PROTOCOL=https GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=none" \
-      GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk/bin/flutter" pub get < /dev/null ) > "pub-get-$w.log" 2>&1 \
+      GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0="" "$REVIEW_DIR/flutter-sdk-$s/bin/flutter" pub get < /dev/null ) > "pub-get-$w.log" 2>&1 \
     || { echo "flutter pub get failed in $w (see pub-get-$w.log)" >&2; exit 1; }
   [ "$(worktree_state "$w")" = "$BEFORE" ] || { echo "flutter pub get changed the worktree $w" >&2; exit 1; }
+  prev="$s"
 done
 echo "Codex pass on $BEFORE"
 
 # Lets flutter run in the Codex sandbox (tried on 8 December 2026): write
 # access to the SDK and the pub cache copies, git trusts the SDK repository,
 # APPDATA and LOCALAPPDATA moved to allowed folders, no network pub get.
-FLUTTER_DIRS=(--add-dir "$FLUTTER_SDK" --add-dir "$PUB_CACHE_DIR" --add-dir "$APPDATA_DIR" --add-dir "$LOCALAPPDATA_DIR")
 fwd() { printf '%s' "$1" | tr '\\' '/'; }
-FLUTTER_ENV="shell_environment_policy.set={GIT_CONFIG_COUNT=\"1\",GIT_CONFIG_KEY_0=\"safe.directory\",GIT_CONFIG_VALUE_0=\"$(fwd "$FLUTTER_SDK")\",APPDATA=\"$(fwd "$APPDATA_DIR")\",LOCALAPPDATA=\"$(fwd "$LOCALAPPDATA_DIR")\",PUB_CACHE=\"$(fwd "$PUB_CACHE_DIR")\",FLUTTER_SUPPRESS_ANALYTICS=\"true\"}"
+flutter_dirs() {  # --add-dir of one reviewer's Flutter folders
+  local d; for d in $FLUTTER_FOLDERS; do printf '%s\n' --add-dir "${REVIEW_ROOT}${BS}$d-$1"; done
+}
+flutter_env() {
+  local r="${REVIEW_ROOT}${BS}"
+  printf 'shell_environment_policy.set={GIT_CONFIG_COUNT="1",GIT_CONFIG_KEY_0="safe.directory",GIT_CONFIG_VALUE_0="%s",APPDATA="%s",LOCALAPPDATA="%s",PUB_CACHE="%s",FLUTTER_SUPPRESS_ANALYTICS="true"}' \
+    "$(fwd "${r}flutter-sdk-$1")" "$(fwd "${r}flutter-appdata-$1")" "$(fwd "${r}flutter-localappdata-$1")" "$(fwd "${r}pub-cache-$1")"
+}
 echo "relecteur,debut,fin,duree_s,tokens,verdict" > timings.csv
 
 # One line "Verdict final : PROPRE" or "Verdict final : BLOQUÉ" (bold allowed),
@@ -198,12 +213,18 @@ run_one() {
     echo; cat "$p/profile.toml"
     echo; echo "Ton dossier de sortie (tests jetables uniquement ici) : ${OUT}${BS}${p}${BS}"
     echo; cat consigne.txt
+    echo; echo "Règles du dépôt : le AGENTS.md du dossier relu n'est pas chargé ; lis celui de origin/main avec 'git show origin/main:AGENTS.md' (et les fichiers qu'il cite, sur origin/main)."
     echo; echo "Flutter : le réseau est coupé et les paquets sont déjà installés ; lance toujours 'flutter test --no-pub ...' et 'flutter analyze --no-pub'."
     echo; echo "Interdit : arrêter, tuer ou suspendre un processus (Stop-Process, taskkill, kill...), même bloqué ; lancer tool/test_codex_review.py (la CI le lance). Si une commande bloque, abandonne-la et note-le dans les limites."
   } > "prompt-$p.txt"
   log="log-$p-$(date +%H%M%S).txt"
   t0=$(date +%s); d0=$(date +%H:%M:%S)
-  codex exec -C "${REVIEW_ROOT}${BS}$N-$(short "$p")" -s workspace-write -c sandbox_workspace_write.network_access=false --add-dir "${OUT}${BS}${p}" "${FLUTTER_DIRS[@]}" -c "$FLUTTER_ENV" --ephemeral --color never -o "$p.md" - < "prompt-$p.txt" > "$log" 2>&1
+  local s dirs; s="$(short "$p")"; mapfile -t dirs < <(flutter_dirs "$s")
+  # The folder read is untrusted: no project .codex/ layer, no AGENTS.md and
+  # no skill catalogue from it; the prompt points to AGENTS.md of origin/main.
+  codex exec -C "${REVIEW_ROOT}${BS}$N-$s" -s workspace-write -c sandbox_workspace_write.network_access=false \
+    -c "projects.\"$(fwd "${REVIEW_ROOT}${BS}$N-$s")\".trust_level=\"untrusted\"" -c project_doc_max_bytes=0 -c skills.include_instructions=false \
+    --add-dir "${OUT}${BS}${p}" "${dirs[@]}" -c "$(flutter_env "$s")" --ephemeral --color never -o "$p.md" - < "prompt-$p.txt" > "$log" 2>&1
   rc=$?
   t1=$(date +%s)
   tok=$(grep -A1 "tokens used" "$log" | tail -1 | tr -d ' ,\r')
@@ -225,7 +246,7 @@ for p in $PROFILES; do
 done
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 for w in "$N" $(for p in $PROFILES; do echo "$N-$(short "$p")"; done); do
-  [ -e "$REVIEW_DIR/$w" ] || continue
+  [ -e "$REVIEW_DIR/$w" ] || { echo "worktree $w disappeared during the pass" >&2; failed=1; continue; }
   AFTER="$(worktree_state "$w")" || { failed=1; continue; }
   codex_dir_clean "$w" || failed=1
   [ "$AFTER" = "$BEFORE" ] || { echo "the worktree $w moved during the pass ($BEFORE -> $AFTER)" >&2; failed=1; }

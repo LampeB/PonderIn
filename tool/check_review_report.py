@@ -74,7 +74,17 @@ def split_row(line: str) -> list[str]:
         inner = inner[1:]
     if inner.endswith('|'):
         inner = inner[:-1]
-    return [cell.strip().strip('*').strip() for cell in inner.split('|')]
+    return [unbold(cell.strip()) for cell in inner.split('|')]
+
+
+# Only plain text or one balanced bold, **x** or __x__: anything else (*x,
+# x*, ***x***) stays as written and fails the cell or label check.
+BOLD = re.compile(r'(\*\*|__)(?![*_\s])(.*?)(?<![*_\s])\1')
+
+
+def unbold(cell: str) -> str:
+    match = BOLD.fullmatch(cell)
+    return match.group(2) if match else cell
 
 
 # The review table opens the description: before it, only blank lines and

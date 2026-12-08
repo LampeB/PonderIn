@@ -212,6 +212,14 @@ class ReviewTableTest(unittest.TestCase):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,1,0', '0,0,0'])))
         self.assertTrue(any('(Codex), P2' in e and '1 Important(s)' in e for e in found))
 
+    def test_only_balanced_bold_is_read(self):
+        for cell in ('__0,0,0__', '**0,0,0**'):
+            with self.subTest(cell=cell):
+                self.assertEqual(errors(table(claude_rows(last=(cell, '0,0,0', '0,0,0', '0,0,0')))), [])
+        for cell in ('*0,0,0', '0,0,0*', '***0,0,0***', '**0,0,0', '**0,0,0__', '*0,0,0*'):
+            with self.subTest(cell=cell):
+                self.assertTrue(errors(table(claude_rows(last=(cell, '0,0,0', '0,0,0', '0,0,0')))))
+
     def test_bold_dash_on_the_last_pass_fails(self):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,0,0', '**-**'])))
         self.assertTrue(any('(Codex), P3' in e and 'eight verdicts' in e for e in found))

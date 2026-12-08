@@ -76,7 +76,10 @@ les cite en texte), mais seule la session peut le respecter.
 Le script lit le tableau ; il ne vérifie pas que les comptes et les SHA
 écrits sont vrais, ni qu'un nouveau cycle (`P1` à nouveau) a été autorisé.
 Seul Thomas peut ouvrir un nouveau cycle, y compris sur le même commit, et la
-PR le dit en clair. Il ne connaît pas les dates : il accepte `-` sur toute
+PR le dit en clair. Il ne vérifie pas non plus qu'un nouveau commit corrige
+les constats : un commit vide ou une simple mise à jour depuis `main` ne remet
+pas le compte à zéro, et la PR donne pour chaque Bloquant et Important le
+commit qui le corrige. Il ne connaît pas les dates : il accepte `-` sur toute
 passe sauf les deux dernières, et les huit verdicts des passes intermédiaires
 restent de la responsabilité de la session.
 

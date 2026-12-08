@@ -269,8 +269,13 @@ du SDK et du cache sont communes. Le bac à sable protège l'écriture, pas la
 lecture des fichiers de Thomas ni ses processus ; le script y coupe le
 réseau. Le modèle et l'effort sont ceux de la configuration Codex du PC, pas
 ceux écrits dans les profils. Le
-fichier `AGENTS.md` du dossier relu est lu par Codex comme partout : la
-consigne et le profil de `origin/main` priment. Une fois : `git clone` du SDK
+dossier relu est marqué non fiable pour Codex (aucune couche `.codex/` de
+projet), et ni son `AGENTS.md` ni ses skills ne sont chargés : l'invite
+renvoie à `AGENTS.md` de `origin/main`, que le relecteur lit avec `git show`.
+Chaque relecteur a aussi sa propre copie du SDK, son cache pub et ses
+dossiers de réglages Flutter (`flutter-sdk-ct`, `pub-cache-ct`...), recréés à
+chaque passe : le code de la PR lancé par l'un ne change pas ce que lance un
+autre (environ 6 Go et quelques minutes de copie par passe). Une fois : `git clone` du SDK
 Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
 `flutter --version` avec ce SDK pour qu'il télécharge ses outils. Pour chaque
 passe :
@@ -318,9 +323,9 @@ passe :
    `flutter test` écrit dans le dossier relu sont attendus ; ce dossier n'est
    jamais réutilisé ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
-   de sortie neufs, nommés `wt-pr<numéro>-c<cycle>-p<passe>-r<k>`. Après la fusion, retirer les dossiers de la PR avec
-   `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`, `-cq`,
-   `-sd`).
+   de sortie neufs, nommés `wt-pr<numéro>-c<cycle>-p<passe>-r<k>`. Après la fusion ou la fermeture de la PR, retirer ses dossiers
+   avec `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`,
+   `-cq`, `-sd`), puis `git worktree prune`.
 
 PowerShell 7 (`pwsh`) est installé sur ce PC pour les contrôles du catalogue,
 qui passent sous PowerShell comme sous Git Bash.
@@ -384,7 +389,8 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   nouveau cycle, qu'autorise seulement l'utilisateur. Un cycle compte au plus
   dix passes.
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
-  non bloquants (Suggestions). `-` marque une passe où Codex n'a pas
+  non bloquants (Suggestions), en clair ou en gras équilibré (`**0,0,0**` ou
+  `__0,0,0__`) ; tout autre marquage est refusé. `-` marque une passe où Codex n'a pas
   tourné : avant le 8 décembre, ou depuis, une passe intermédiaire où le
   lanceur a échoué ou n'a pas pu démarrer (la PR dit pourquoi, et donne en
   texte les Bloquants et Importants des rapports rendus, qui restent

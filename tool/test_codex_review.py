@@ -27,9 +27,11 @@ echo "pub get"
 '''
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
 CODEX = '''#!/bin/bash
-out=""; WORKTREE=""
+out=""; WORKTREE=""; ARGS="$*"
+case " $ARGS " in *' project_doc_max_bytes=0 '*) ;; *) echo "AGENTS.md not disabled" >&2; exit 5 ;; esac
+case "$ARGS" in *'.trust_level="untrusted"'*) ;; *) echo "folder not untrusted" >&2; exit 5 ;; esac
 while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; [ "$1" = "-C" ] && WORKTREE="${2//"$(printf '\\134')"//}"; shift; done
-[ -n "${CALLS:-}" ] && echo "$WORKTREE" >> "$CALLS"
+[ -n "${CALLS:-}" ] && echo "$WORKTREE $ARGS" >> "$CALLS"
 cat > /dev/null
 [ -n "${FAIL:-}" ] && exit 3
 printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
@@ -253,8 +255,17 @@ class CodexReviewTest(unittest.TestCase):
         calls = self.tmp / 'calls.txt'
         code, output = self.run_script(CALLS=str(calls))
         self.assertEqual(code, 0, output)
-        folders = calls.read_text().split()
+        lines = calls.read_text().splitlines()
+        folders = [line.split()[0] for line in lines]
         self.assertEqual(len(set(folders)), 4)
+        # Own Flutter folders too: the SDK copy, pub cache and settings of
+        # one reviewer are never given to another.
+        sdks = {arg for line in lines for arg in line.split()
+                if 'flutter-sdk-' in arg and not arg.startswith('shell_')}
+        self.assertEqual(len(sdks), 4, sdks)
+        for short in ('ct', 'pc', 'cq', 'sd'):
+            self.assertTrue((self.root / f'flutter-sdk-{short}' / 'bin' / 'flutter').exists())
+            self.assertTrue((self.root / f'pub-cache-{short}').is_dir())
         self.assertNotIn(str(self.worktree), folders)
         for folder in folders:
             self.assertTrue(Path(folder).is_dir(), folder)
