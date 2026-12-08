@@ -43,8 +43,8 @@ launcher of `origin/main`
 (`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha>`,
 with a new worktree per pass; only the PR that brings the launcher, before it
 is on main, runs the version of the commit it reviews),
-never the one of the PR; it recreates the review copies of the Flutter SDK
-and pub cache at every pass. A Codex pass whose launcher did not exit 0 does not count; run it again
+never the one of the PR; each reviewer gets its own copy of the commit, of the Flutter SDK
+and of the pub cache, recreated at every pass. A Codex pass whose launcher did not exit 0 does not count; run it again
 in full, never profile by profile, in new folders (`-r<k>`); one Codex pass at
 a time on the PC (the launcher holds a lock). A Bloquant or an
 Important in a report it did write still stands: fix it in a new commit. Never write

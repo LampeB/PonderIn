@@ -23,12 +23,14 @@
 # then `flutter --version` with it). The reviewers never get that copy.
 #
 # Code of the PR runs during the pass (flutter test) and can write to the
-# Flutter SDK and the pub cache it uses. So at every pass the script throws
-# away the working copies ($REVIEW_ROOT\flutter-sdk, \pub-cache and the
-# Flutter settings folders), copies the SDK again from the reference, and
-# runs `flutter pub get` in the worktree with them, before any reviewer
-# starts: nothing a pass wrote is ever run outside the sandbox. Recopying
-# the SDK (about 1.5 GB) takes a minute or two per pass; that is the price.
+# Flutter SDK and the pub cache it uses. So each reviewer has its own Flutter
+# folders ($REVIEW_ROOT\flutter-sdk-<short>, \pub-cache-<short> and the
+# settings folders), and at every pass the script throws them away, copies
+# each SDK again from the reference (the first pub cache starts empty, the
+# next ones are copies of it) and runs `flutter pub get` in each reviewer's
+# worktree, before any reviewer starts: nothing a pass wrote is ever run
+# outside the sandbox, and one reviewer never runs what another one wrote.
+# Four SDK copies (about 6 GB) take a few minutes per pass; that is the price.
 #
 # Each profile's instructions are read from the tip of origin/main (never
 # the PR under review), copied next to its report and put in the prompt. The
@@ -129,7 +131,8 @@ codex_dir_clean "$N" || exit 1
   || { echo "$OUT must hold only consigne.txt: create a new worktree and output folder for this pass (wt-pr<n>-c<cycle>-p<pass>, or -r<k> for a rerun)" >&2; exit 1; }
 [ "$BEFORE" = "$SHA" ] || { echo "worktree $WT is on $BEFORE, not on $SHA" >&2; exit 1; }
 
-# One pass at a time on this PC: the review SDK and caches are shared.
+# One pass at a time on this PC: the review folders have the same names in
+# every pass and every thread, and each pass throws away those of the last.
 # Taken before anything is written in the output folder. If the script stops
 # while reviewers still run, the lock stays: they still use the copies.
 LOCK="$REVIEW_DIR/.codex-review.lock"

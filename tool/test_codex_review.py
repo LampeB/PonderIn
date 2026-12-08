@@ -260,9 +260,14 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(len(set(folders)), 4)
         # Own Flutter folders too: the SDK copy, pub cache and settings of
         # one reviewer are never given to another.
-        sdks = {arg for line in lines for arg in line.split()
-                if 'flutter-sdk-' in arg and not arg.startswith('shell_')}
-        self.assertEqual(len(sdks), 4, sdks)
+        for line in lines:
+            short = line.split()[0][-2:]
+            folders_of_line = [arg for arg in line.split() if 'flutter-' in arg or 'pub-cache' in arg]
+            self.assertTrue(folders_of_line)
+            for arg in folders_of_line:
+                for name in ('flutter-sdk-', 'pub-cache-', 'flutter-appdata-', 'flutter-localappdata-'):
+                    for found in arg.split(name)[1:]:
+                        self.assertEqual(found[:2], short, line)
         for short in ('ct', 'pc', 'cq', 'sd'):
             self.assertTrue((self.root / f'flutter-sdk-{short}' / 'bin' / 'flutter').exists())
             self.assertTrue((self.root / f'pub-cache-{short}').is_dir())
@@ -316,13 +321,27 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('no reference SDK', output)
 
     def test_review_sdk_is_recopied_each_pass(self):
-        stale = self.root / 'flutter-sdk' / 'planted.txt'
-        stale.parent.mkdir(parents=True)
-        stale.write_text('x')
+        # Folders a previous pass (or the code it ran) left: an old shared SDK,
+        # a planted flutter in one reviewer's SDK, files in caches and settings.
+        planted = [self.root / 'flutter-sdk' / 'planted.txt', self.root / 'pub-cache-pc' / 'planted.txt',
+                   self.root / 'flutter-appdata-sd' / 'planted.txt']
+        for path in planted:
+            path.parent.mkdir(parents=True)
+            path.write_text('x')
+        marker = self.tmp / 'old-flutter-ran'
+        old = self.root / 'flutter-sdk-ct' / 'bin' / 'flutter'
+        old.parent.mkdir(parents=True)
+        old.write_text(f'#!/bin/bash\ntouch {marker}\n')
+        old.chmod(0o755)
         code, output = self.run_script()
         self.assertEqual(code, 0, output)
-        self.assertFalse(stale.exists())
-
+        self.assertFalse(marker.exists())
+        for path in planted:
+            self.assertFalse(path.exists(), path)
+        for short in ('ct', 'pc', 'cq', 'sd'):
+            sdk = self.root / f'flutter-sdk-{short}'
+            self.assertEqual((sdk / 'bin' / 'flutter').read_text(), FLUTTER)
+            self.assertFalse((sdk / 'flutter-sdk-ref').exists())
 
 if __name__ == '__main__':
     unittest.main()

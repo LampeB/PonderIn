@@ -79,14 +79,17 @@ Seul Thomas peut ouvrir un nouveau cycle, y compris sur le même commit, et la
 PR le dit en clair. Il ne vérifie pas non plus qu'un nouveau commit corrige
 les constats : un commit vide ou une simple mise à jour depuis `main` ne remet
 pas le compte à zéro, et la PR donne pour chaque Bloquant et Important le
-commit qui le corrige. Il ne connaît pas les dates : il accepte `-` sur toute
+commit qui le corrige. Enfin, il refuse une autre ligne contenant
+« Relecteur » et `|` telle qu'elle est écrite : un mot masqué par une entité
+HTML ou un caractère invisible lui échappe. Le tableau qui ouvre la
+description reste le seul qu'il juge. Il ne connaît pas les dates : il accepte `-` sur toute
 passe sauf les deux dernières, et les huit verdicts des passes intermédiaires
 restent de la responsabilité de la session.
 
 Le lanceur Codex (`tool/codex-review.sh`) sort en erreur si une passe Codex
 est incomplète, n'a pas lu le commit annoncé ou a changé le dossier relu :
-une telle passe ne compte pas. Le code de la PR tourne avec une copie du SDK
-Flutter et un cache pub réservés à la revue, jetés et recréés à chaque passe
+une telle passe ne compte pas. Le code de la PR tourne, pour chaque relecteur, avec
+sa copie du SDK Flutter et son cache pub réservés à la revue, jetés et recréés à chaque passe
 depuis une copie de référence que les relecteurs ne voient pas.
 
 ## Conséquences

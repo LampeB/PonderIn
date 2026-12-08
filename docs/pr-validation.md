@@ -237,11 +237,13 @@ sur le commit annoncé. Le code de la PR tourne dans ce bac à sable
 (`flutter test`) et peut écrire dans le SDK Flutter et le cache pub qu'il
 utilise : ce sont donc des copies réservées à la revue, jamais le SDK et le
 cache de Thomas, et **le script les jette et les recrée à chaque passe**
-(`E:\tmp\review\flutter-sdk`, copiée depuis `E:\tmp\review\flutter-sdk-ref`
-que les relecteurs ne voient jamais, et un `E:\tmp\review\pub-cache` vide),
-puis lance lui-même `flutter pub get` dans le dossier relu avant les
-relecteurs : rien de ce qu'une passe a écrit n'est exécuté hors du bac à
-sable. Ce `flutter pub get` tourne hors du bac à sable, sur le `pubspec`
+: chaque relecteur a les siennes (`E:\tmp\review\flutter-sdk-<court>`,
+copiée depuis `E:\tmp\review\flutter-sdk-ref` que les relecteurs ne voient
+jamais, `pub-cache-<court>`, vide pour le premier puis copié pour les
+suivants, et ses dossiers de réglages), puis le script lance lui-même
+`flutter pub get` dans la copie du commit de chaque relecteur avant de les
+démarrer : rien de ce qu'une passe a écrit n'est exécuté hors du bac à
+sable, et aucun relecteur ne lance ce qu'un autre a écrit. Ce `flutter pub get` tourne hors du bac à sable, sur le `pubspec`
 de la PR : il ne passe aucun identifiant git (pas d'invite, d'aide aux
 identifiants ni de clé SSH, https seulement), mais télécharge ce que la PR
 demande ; seules des branches du dépôt sont relues. Codex lit aussi une
@@ -264,18 +266,21 @@ des relecteurs tournent encore, le verrou reste en place : l'enlever une fois
 ces relecteurs terminés. Les commandes git du script sur le dossier relu tournent sans hooks
 ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
 clone principal. Une seule passe Codex tourne à la fois sur le PC (verrou
-`E:\tmp\review\.codex-review.lock`, partagé par tous les fils) : les copies
-du SDK et du cache sont communes. Le bac à sable protège l'écriture, pas la
+`E:\tmp\review\.codex-review.lock`, partagé par tous les fils) : les dossiers de
+revue portent les mêmes noms à chaque passe, et chaque passe jette ceux de la
+précédente. Le bac à sable protège l'écriture, pas la
 lecture des fichiers de Thomas ni ses processus ; le script y coupe le
 réseau. Le modèle et l'effort sont ceux de la configuration Codex du PC, pas
 ceux écrits dans les profils. Le
-dossier relu est marqué non fiable pour Codex (aucune couche `.codex/` de
-projet), et ni son `AGENTS.md` ni ses skills ne sont chargés : l'invite
-renvoie à `AGENTS.md` de `origin/main`, que le relecteur lit avec `git show`.
-Chaque relecteur a aussi sa propre copie du SDK, son cache pub et ses
-dossiers de réglages Flutter (`flutter-sdk-ct`, `pub-cache-ct`...), recréés à
-chaque passe : le code de la PR lancé par l'un ne change pas ce que lance un
-autre (environ 6 Go et quelques minutes de copie par passe). Une fois : `git clone` du SDK
+script demande à Codex de traiter le dossier relu comme non fiable
+(`projects.<dossier>.trust_level`), de ne pas lire son `AGENTS.md`
+(`project_doc_max_bytes=0`) ni son catalogue de skills
+(`skills.include_instructions=false`) : l'invite renvoie à `AGENTS.md` de
+`origin/main`, que le relecteur lit avec `git show`. Un essai témoin (un
+`AGENTS.md` et un `SKILL.md` marqués dans un dossier jetable) vérifie ces
+réglages sur le PC quand la version de Codex change ; pour `.codex/`, la
+garantie reste le refus du script. Les copies Flutter par relecteur pèsent
+environ 6 Go et prennent quelques minutes par passe. Une fois : `git clone` du SDK
 Flutter de Thomas dans `E:\tmp\review\flutter-sdk-ref` (même canal), puis
 `flutter --version` avec ce SDK pour qu'il télécharge ses outils. Pour chaque
 passe :
