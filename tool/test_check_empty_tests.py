@@ -127,6 +127,37 @@ class CheckEmptyTestsTest(unittest.TestCase):
             }
         """), ['test without any check'])
 
+    def test_a_body_given_by_name_is_checked_as_a_call(self):
+        self.assertEqual(self.problems("""
+            void onlyRunsCode() { seed(); }
+            void checks() { expect(load(), 1); }
+            void main() {
+              test('seed', onlyRunsCode);
+              test('checked', checks);
+              test('tear-off', Helpers.checks);
+              test('unknown', notDeclaredAnywhere);
+            }
+        """), ['test without any check'] * 2)
+
+    def test_a_check_in_a_local_function_counts_only_when_called(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('inert', () { void later() { expect(1, 2); } });
+              test('inert closure', () { final later = () { expect(1, 2); }; });
+              test('inert arrow', () { final later = () => expect(1, 2); });
+              test('called', () { void now() { expect(load(), 2); } now(); });
+              test('called closure', () { final now = () => expect(load(), 2); now(); });
+            }
+        """), ['test without any check'] * 3)
+
+    def test_a_matcher_alone_is_not_a_check(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('matcher only', () { throwsA(isA<StateError>()); });
+              test('matcher in expect', () => expect(run, throwsA(isA<StateError>())));
+            }
+        """), ['test without any check'])
+
     def test_named_arguments_before_the_body_are_skipped(self):
         self.assertEqual(self.problems("""
             void main() {

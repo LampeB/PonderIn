@@ -7,7 +7,7 @@ of `test`, `testWidgets`, `patrolTest` or `isolatedPatrolTest` (the E2E
 wrapper of patrol_test/helpers/test_helpers.dart). Its body must:
 
 - contain a check: a call of `expect`, `expectLater`, `verify…`, `fail`,
-  `throwsA`, `expectAsync…`, a Patrol wait (`waitUntilVisible`,
+  `expectAsync…`, a Patrol wait (`waitUntilVisible`,
   `waitUntilExists`), or of a function declared in the scanned files whose
   own body contains a check, directly or through another such function
   (helpers like `expectVerdict` or the Patrol steps `app.then.…`);
@@ -21,6 +21,11 @@ The helper rule matches functions by name only, whatever their class or
 file: a test that calls a name some other function uses for a check passes.
 This errs toward no false alarm; the census of 9 December 2026 found the
 cases it misses (a test that only checks a fake object) need a human read.
+
+A check inside a function or closure variable that the test declares counts
+only if the test calls it. A body given by name (`test('x', helper)`) is
+checked as a call of `helper`. A matcher alone (`throwsA(…)` outside
+`expect`) is not a check.
 
 A test inside a wrapper whose body is a parameter (`test(name, body)`, or a
 closure that calls a parameter of the wrapper) is not checked here: the wrapper's
@@ -42,7 +47,7 @@ TEST_FUNCTIONS = ('test', 'testWidgets', 'patrolTest', 'isolatedPatrolTest')
 # Calls that are themselves a check.
 CHECK_CALL = re.compile(
     r'(?<![\w$])(expect|expectLater|expectAsync\d*|expectAsyncUntil\d*'
-    r'|verify\w*|fail|throwsA|waitUntilVisible|waitUntilExists)\s*(?:<[^()]*>)?\s*\(')
+    r'|verify\w*|fail|waitUntilVisible|waitUntilExists)\s*(?:<[^()]*>)?\s*\(')
 # Keywords followed by `(` that are not function declarations.
 KEYWORDS = {'if', 'for', 'while', 'switch', 'catch', 'return', 'assert',
             'await', 'super', 'this', 'new', 'on', 'yield'}
@@ -165,14 +170,19 @@ DECLARATION = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
 BODY_START = re.compile(r'\s*(?:async\s*\*?|sync\s*\*)?\s*(\{|=>)')
 
 
-def declared_functions(text):
-    """Map of function or method name to the bodies declared with it."""
-    functions = {}
-    for match in DECLARATION.finditer(text):
-        name = match.group(1)
+# `name = (params) {` or `=>`: a closure kept in a variable.
+CLOSURE_VARIABLE = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?=\()')
+
+
+def function_spans(text):
+    """(name, start, body start, end) of each named function, method or
+    closure variable declared in `text`."""
+    candidates = [(m.group(1), m.start(), m.end() - 1) for m in DECLARATION.finditer(text)]
+    candidates += [(m.group(1), m.start(), m.end()) for m in CLOSURE_VARIABLE.finditer(text)]
+    for name, start, open_paren in sorted(candidates, key=lambda c: c[1]):
         if name in KEYWORDS:
             continue
-        close = matching(text, match.end() - 1)
+        close = matching(text, open_paren)
         if close < 0:
             continue
         body = BODY_START.match(text, close + 1)
@@ -184,8 +194,28 @@ def declared_functions(text):
             end = text.find(';', body.end())
         if end < 0:
             continue
-        functions.setdefault(name, []).append(text[body.end():end])
+        yield name, start, body.end(), end
+
+
+def declared_functions(text):
+    """Map of function or method name to the bodies declared with it."""
+    functions = {}
+    for name, _, body_start, end in function_spans(text):
+        functions.setdefault(name, []).append(text[body_start:end])
     return functions
+
+
+def without_declarations(body):
+    """`body` without the functions it declares: a check inside one counts
+    only where the function is called (that call names a checking function)."""
+    kept, position = [], 0
+    for _, start, _, end in function_spans(body):
+        if start < position:
+            continue  # nested in a declaration already removed
+        kept.append(body[position:start])
+        position = end + 1
+    kept.append(body[position:])
+    return ''.join(kept)
 
 
 def checking_functions(functions):
@@ -247,13 +277,14 @@ def test_calls(text):
 
 
 def test_body(arguments):
-    """The closure passed as the test body, or None when the body is a
-    variable (a wrapper's parameter)."""
+    """The test body: a closure, or a call of the function it names
+    (`test('x', helper)` runs `helper()`). '' when there is none."""
     for arg in split_arguments(arguments)[1:]:
-        if re.match(r'[A-Za-z_$][\w$]*\s*:', arg):
+        if re.match(r'[A-Za-z_$][\w$]*\s*:(?!:)', arg):
             continue  # named argument (skip:, timeout:, scenarioId:…)
-        return arg if re.match(r'(?:async\s*)?\(', arg) or arg.startswith('(') else None
-    return None
+        named = re.fullmatch(r'(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)', arg)
+        return f'{named.group(1)}()' if named else arg
+    return ''
 
 
 def enclosing_parameters(text, offset):
@@ -295,11 +326,12 @@ def check(paths):
     for path, text in files.items():
         for offset, _, arguments in test_calls(text):
             body = test_body(arguments)
-            if body is None or calls_any(body, enclosing_parameters(text, offset)):
+            if calls_any(body, enclosing_parameters(text, offset)):
                 continue
             line = text.count('\n', 0, offset) + 1
             where = f'{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}:{line}'
-            if not (CHECK_CALL.search(body) or calls_any(body, checking)):
+            runs = without_declarations(body)
+            if not (CHECK_CALL.search(runs) or calls_any(runs, checking)):
                 problems.append(f'{where}: test without any check')
             for expression in always_true_checks(body):
                 problems.append(f'{where}: check always true: {expression}')

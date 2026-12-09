@@ -22,8 +22,10 @@ sur `test/` et `patrol_test/`. Il échoue si un test (`test`, `testWidgets`,
 `patrolTest`, `isolatedPatrolTest`) :
 
 - n'appelle aucune vérification (`expect`, `expectLater`, `verify…`, `fail`,
-  `throwsA`, attente Patrol, ou une fonction d'aide dont le corps en contient
-  une), ce qui couvre les tests vides ;
+  attente Patrol, ou une fonction d'aide dont le corps en contient une), ce
+  qui couvre les tests vides. Un matcher seul (`throwsA` hors d'`expect`) ne
+  compte pas, ni une fonction locale que le test n'appelle pas ; un corps
+  donné par son nom (`test('x', aide)`) est lu comme un appel de `aide` ;
 - contient une vérification toujours vraie : `expect(true, …)`,
   `expect(false, …)`, `expect(null, …)`, ou `expect(x, x)` quand `x` ne
   contient aucun appel.

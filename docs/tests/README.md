@@ -352,8 +352,9 @@ checks the [behaviour catalogue](behaviours.md) against the base commit: every
 cited test title exists, statuses agree with their proofs, and the number of
 High-risk behaviours without a test never grows (`test.yml` runs it without a
 base). `tool/check_empty_tests.py` then fails on a Dart test that cannot fail
-(rule in [writing tests §1.4](writing-tests.md#14-rules)). CI also builds the debug APK and an iOS simulator build, and runs the
-Patrol suites below on an emulator.
+(rule in [writing tests §1.4](writing-tests.md#14-rules)). CI also builds
+the debug APK and an iOS simulator build, and runs the Patrol suites below on
+an emulator.
 
 ## E2E tests — Patrol (real device)
 
