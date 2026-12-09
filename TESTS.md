@@ -3,8 +3,9 @@
 > **En bref (FR) :** Ponderin est une app Flutter construite avec des agents IA,
 > sous un filet de tests strict. Deux pyramides de tests (app et backend), un
 > catalogue de comportements contrôlé en CI, un plancher de couverture à 90 %,
-> une règle de fusion fondée sur la relecture par quatre profils d'agents
-> indépendants (appliquée de façon inégale, voir §4) et un tableau de bord des
+> une règle de fusion fondée sur la relecture par 1 à 4 profils d'agents
+> indépendants selon les fichiers modifiés (contrôlée en CI depuis le
+> 5 décembre, voir §4) et un tableau de bord des
 > tests prévu chaque nuit. Ce fichier résume la démarche ; le détail
 > technique est dans [`docs/tests/`](docs/tests/README.md).
 
@@ -24,14 +25,14 @@ consistently that was done) and where the results are published.
 
 ## At a glance
 
-Test counts from the first dashboard run, 5 December 2026 (commit `a823375`),
-catalogue figures from
-`main` on the same day. The dashboard shows the last published night, so it
-can lag `main` by a day.
+Test counts from the CI run of 9 December 2026 on `main` (commit `f1a182b`;
+the next commit, `358a718`, changes no test), catalogue figures from `main`
+on 5 December. The dashboard shows the last published night, so it can lag
+`main` by a day.
 
 | | |
 |---|---|
-| Flutter and Deno tests per run | ~1,900: 806 unit, 477 widget, 438 data, 52 flow (Flutter, host), 108 server (Deno) |
+| Flutter and Deno tests per run | 2,065: 836 unit, 580 widget, 480 data, 61 flow (Flutter, host), 108 server (Deno); 12 Flutter tests skipped |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
@@ -129,7 +130,7 @@ resolved conversations, no force-push.
   `PR / Review report` ([`review-report.yml`](.github/workflows/review-report.yml)),
   described in §4, with its current status.
 
-## 4. AI review loop: four independent agents
+## 4. AI review loop: up to four independent agents
 
 CI checks what is deterministic. Reviewer agents look for judgement errors
 that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
@@ -181,12 +182,12 @@ profiles by changed files since 9 December,
 calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
 so workflow changes are reviewed. It is a required check of `main`
 (seen on 8 December). It checks the
-report, not that the agents ran. Until this check, the loop was only a
-rule kept by the session preparing the PR: more than a third of the last 40
-PRs merged up to 5 December have no recorded pass in their body, feature PRs
-included, and some updates from `main` came after the last pass. Several
-content PRs recorded only the per-unit content cross-review instead of the
-four-profile loop. The profiles live in
+report, not that the agents ran. Every PR merged from
+[#96](https://github.com/LampeB/PonderIn/pull/96) to
+[#119](https://github.com/LampeB/PonderIn/pull/119) (9 December) carries its
+review table. Before this check, the loop was only a rule kept by the session
+preparing the PR, and more than a third of the 40 PRs merged up to
+5 December had no recorded pass in their body. The profiles live in
 [`.codex/agents/`](.codex/agents/), and every process change is a dated
 decision in [`docs/decisions/`](docs/decisions/README.md).
 
