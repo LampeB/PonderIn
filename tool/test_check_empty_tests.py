@@ -195,7 +195,30 @@ class CheckEmptyTestsTest(unittest.TestCase):
               test('local', () { void one(int x) { expect(load(x), 1); } [1].forEach(one); });
               test('tear-down', () { addTearDown(Checks.checkCase); });
               test('no check passed', () { cases.forEach(seed); });
+              test('named', () => run(onDone: checkCase));
+              test('generic', () { cases.forEach(checkCase<String>); });
             }
+        """), ['test without any check'])
+
+    def test_a_variable_named_like_a_checking_function_is_not_a_check(self):
+        self.assertEqual(self.problems("""
+            void future() { expect(load(), 1); }
+            void main() {
+              test('waits', () async {
+                final future = director.quiet();
+                await future;
+                print(future.hashCode);
+              });
+            }
+        """), ['test without any check'])
+
+    def test_a_wrapper_parameter_used_as_data_does_not_hide_the_test(self):
+        self.assertEqual(self.problems("""
+            void runCase(Input input) { test('x', () { process(input); }); }
+            void forward(void Function() body) {
+              test('y', () { run(onDone: body); });
+            }
+            void main() {}
         """), ['test without any check'])
 
     def test_a_matcher_alone_is_not_a_check(self):

@@ -166,7 +166,8 @@ measured per folder of code. Test helpers in `_shared/` are named
   `waitUntilVisible` / `waitUntilExists`, or a helper or step whose body
   does. A matcher such as `throwsA` counts only inside `expect`, and a local
   function counts only if the test or helper calls it or passes it by name
-  (`cases.forEach(checkCase)`). An empty test fails.
+  (`cases.forEach(checkCase)`, `run(onDone: checkCase)`). An empty test
+  fails.
   No file of these folders holds a check that is always true, even in a
   helper or in code that never runs: no `expect(true, …)`,
   `expect(false, …)`, `expect(null, …)`, nor `expect(x, x)` when `x` calls

@@ -29,11 +29,13 @@ cases it misses (a test that only checks a fake object) need a human read.
 A check inside a function or closure variable that a test or a helper
 declares counts only if that test or helper calls it. A body given by name (`test('x', helper)`) is
 checked as a call of `helper`, and so is a function passed by name to
-another call (`cases.forEach(checkCase)`). A matcher alone (`throwsA(…)` outside
+another call (`cases.forEach(checkCase)`, `run(onDone: checkCase)`,
+`forEach(checkCase<String>)`): any use of a checking function's name counts. A matcher alone (`throwsA(…)` outside
 `expect`) is not a check.
 
-A test inside a wrapper whose body is a parameter (`test(name, body)`, or a
-closure that calls a parameter of the wrapper; `{` or `=>` wrapper) is not
+A test inside a wrapper whose body is a function parameter
+(`test(name, body)`, or a closure that uses a parameter of the wrapper typed
+`Function`, a function type, or untyped; `{` or `=>` wrapper) is not
 checked here: the wrapper's
 callers are. There is no allow list; a test that cannot pass this check
 should get a real check or be removed.
@@ -260,13 +262,17 @@ def checking_functions(functions):
 CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
 
 
-# A function passed by name as an argument (`list.forEach(checkCase)`,
-# `addTearDown(cleanup)`): it is run by the function it is passed to.
-PASSED = re.compile(r'[(,]\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?=[,)])')
+IDENTIFIER = re.compile(r'(?<![\w$])[A-Za-z_$][\w$]*(?![\w$])')
+# A function passed by name as an argument, named or not, with or without
+# type arguments: `forEach(aide)`, `run(onDone: aide)`, `map(aide<String>)`.
+PASSED = re.compile(
+    r'(?:[(,]|[\w$]\s*:)\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)'
+    r'\s*(?:<[^()]*>)?\s*(?=[,)])')
 
 
 def calls_any(body, names):
-    """True when `body` calls one of `names`, or passes one by name."""
+    """True when `body` calls one of `names` (`aide()`) or passes one by
+    name to another call, which runs it."""
     return any(m.group(1) in names
                for pattern in (CALL, PASSED) for m in pattern.finditer(body))
 
@@ -328,11 +334,22 @@ def test_body(arguments):
 
 
 def enclosing_parameters(spans, offset):
-    """Parameter names of the functions declared around `offset`."""
+    """Names of the parameters that may hold a function (typed `Function`,
+    a function type, or untyped) of the functions declared around `offset`."""
     names = set()
     for _, _, params, body_start, end in spans:
-        if body_start <= offset < end:
-            names.update(re.findall(r'([A-Za-z_$][\w$]*)\s*(?=[,)}\]=]|$)', params))
+        if not body_start <= offset < end:
+            continue
+        for param in split_arguments(params.replace('{', ',').replace('}', ',')
+                                     .replace('[', ',').replace(']', ',')):
+            declaration = re.sub(r'=.*', '', param, flags=re.S).strip()
+            words = IDENTIFIER.findall(declaration)
+            if not words:
+                continue
+            kind = declaration[:declaration.rfind(words[-1])]
+            kind = re.sub(r'\b(?:required|final|covariant|this\s*\.)\s*', '', kind).strip()
+            if not kind or 'Function' in kind:
+                names.add(words[-1])
     return names
 
 

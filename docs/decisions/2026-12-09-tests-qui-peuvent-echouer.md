@@ -27,7 +27,8 @@ sur `test/` et `patrol_test/`. Il échoue dans deux cas :
   qui couvre les tests vides. Un matcher seul (`throwsA` hors d'`expect`) ne
   compte pas, ni une fonction locale que le test ou la fonction d'aide
   n'appelle pas ; un corps donné par son nom (`test('x', aide)`), ou une
-  fonction passée par son nom (`cas.forEach(aide)`), est lu comme un appel
+  fonction passée par son nom (`cas.forEach(aide)`, `run(onDone: aide)`,
+  `map(aide<String>)`), est lu comme un appel
   de `aide` ;
 - un fichier de ces dossiers, test ou fonction d'aide, même dans du code
   jamais lancé, contient une vérification toujours vraie : `expect(true, …)`,
