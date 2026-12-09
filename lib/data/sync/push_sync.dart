@@ -1,4 +1,4 @@
-import 'dart:async' show FutureOr, unawaited;
+import 'dart:async' show Completer, FutureOr, unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:developer' show log;
 import 'package:drift/drift.dart' show DataClass;
@@ -49,6 +49,7 @@ class PushSync {
   final String? _userId;
 
   Future<int>? _activeDrain;
+  Completer<void>? _paused;
   bool _drainAgain = false;
   bool _pushRequested = false;
   final _listDrains = <String, Future<_PushRun>>{};
@@ -69,6 +70,9 @@ class PushSync {
   /// calls share the current drain and request another pass before completion.
   Future<int> pushAll() {
     if (_userId == '') return Future.value(0);
+    if (_paused case final paused?) {
+      return paused.future.then((_) => pushAll());
+    }
     if (_activeDrain != null) {
       _pushRequested = true;
       return _activeDrain!;
@@ -76,6 +80,26 @@ class PushSync {
     return _activeDrain = _pushUntilIdle().whenComplete(
       () => _activeDrain = null,
     );
+  }
+
+  /// Test tools (docs/test-tools.md, progress reset): runs [body] while no
+  /// drain pushes. Waits for the drain in flight first, so no row read before
+  /// [body] reaches the server after it; a drain requested meanwhile starts
+  /// once [body] ends. List flushes ([pushList]) never send progress and are
+  /// not paused.
+  Future<T> whilePaused<T>(Future<T> Function() body) async {
+    if (_paused != null) throw StateError('Outbound sync is already paused.');
+    final paused = _paused = Completer<void>();
+    try {
+      for (var drain = _activeDrain; drain != null; drain = _activeDrain) {
+        // Its own caller reports a failure; here it only has to be over.
+        await drain.then((_) {}, onError: (Object _) {});
+      }
+      return await body();
+    } finally {
+      _paused = null;
+      paused.complete();
+    }
   }
 
   Future<int> _pushUntilIdle() async {

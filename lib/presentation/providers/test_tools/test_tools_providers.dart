@@ -21,7 +21,9 @@ final resetProgressProvider = Provider<ResetProgress>((ref) {
   final userId = ref.watch(currentUserProvider)?.id;
   final remote = TestToolsRemote(ref.watch(supabaseClientProvider));
   final progress = ref.watch(progressDaoProvider);
+  final push = ref.watch(pushSyncProvider);
   return ResetProgress(
+    pauseSync: push.whilePaused,
     deleteRemote: () async {
       if (userId == null) throw StateError('No signed-in account.');
       await remote.deleteAllProgress(userId);

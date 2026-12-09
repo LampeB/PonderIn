@@ -11,6 +11,9 @@ class TestToolsRemote {
 
   /// Deletes every server progress row of [userId]. Sync never propagates a
   /// deletion, so without this the next pull would bring the progress back.
-  Future<void> deleteAllProgress(String userId) =>
-      _client.from('variant_progress').delete().eq('user_id', userId);
+  Future<void> deleteAllProgress(String userId) => _client
+      .from('variant_progress')
+      .delete()
+      .eq('user_id', userId)
+      .timeout(const Duration(seconds: 15));
 }

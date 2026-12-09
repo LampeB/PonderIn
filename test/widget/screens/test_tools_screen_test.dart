@@ -234,7 +234,7 @@ void main() {
         deleteRemote: () async => steps.add('remote'),
         deleteLocal: () async {
           steps.add('local');
-          return steps.length == 2 ? 40 : 2;
+          return 42;
         },
       ),
     );
@@ -242,7 +242,7 @@ void main() {
     await tapReset(tester);
     await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
     await tester.pumpAndSettle();
-    expect(steps, ['remote', 'local', 'remote', 'local']);
+    expect(steps, ['remote', 'local']);
     expect(
       find.text('Progression remise à zéro (42 cartes effacées)'),
       findsOneWidget,
