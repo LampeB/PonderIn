@@ -14,10 +14,15 @@ the behaviour to implement.
   [`../knowledge-base/00-Accueil.md`](../knowledge-base/00-Accueil.md) if it
   changes the general direction.
 - Do not rewrite an accepted decision: replace it with a new ADR that says
-  explicitly what is replaced. Translating a decision without changing its
-  meaning is not a rewrite (all decisions were translated from French to
-  English on 9 December 2026).
+  explicitly what is replaced.
 
 ## Template
 
 Copy [TEMPLATE.md](TEMPLATE.md) for any new decision.
+
+## Language
+
+The records were written in French and translated into English on
+9 December 2026 (PR 121). The French originals, including the exact wording
+of the quotes marked "translated from French", are in the git history of each
+file.
