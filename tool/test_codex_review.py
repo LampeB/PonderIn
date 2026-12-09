@@ -131,10 +131,23 @@ class CodexReviewTest(unittest.TestCase):
                 logs = ''.join(f.read_text() for f in self.out.glob('log-*.txt'))
                 self.assertIn(message, output + logs)
 
-    def test_profiles_cannot_be_chosen(self):
-        code, output = self.run_script('wt-x', self.head, 'pr-code-quality-reviewer')
-        self.assertEqual(code, 1)
-        self.assertIn('usage', output)
+    def test_unknown_or_repeated_profiles_are_refused(self):
+        for chosen in ('pr-code-quality-reviewer', 'pc,xx', 'pc,pc', 'pc,', ''):
+            with self.subTest(chosen=chosen):
+                code, output = self.run_script('wt-x', self.head, chosen)
+                self.assertEqual(code, 1)
+                self.assertIn('usage', output)
+                self.assertFalse((self.out / 'timings.csv').exists())
+
+    def test_only_the_chosen_profiles_run(self):
+        # Thomas, 9 December 2026: the reviewers follow what the PR changes.
+        code, output = self.run_script('wt-x', self.head, 'ct,pc')
+        self.assertEqual(code, 0, output)
+        self.assertIn('Codex pass OK: 2 reports', output)
+        self.assertEqual(sorted(f.name for f in self.out.glob('*.md')),
+                         ['pr-correctness-tests-reviewer.md', 'pr-product-contract-reviewer.md'])
+        self.assertFalse((self.root / 'wt-x-cq').exists())
+        self.assertFalse((self.root / 'wt-x-sd').exists())
 
     def test_another_commit_is_refused(self):
         code, output = self.run_script('wt-x', '0' * 40)

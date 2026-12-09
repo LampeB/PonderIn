@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: review-report-${{ github.event.pull_request.number }}
@@ -37,8 +38,30 @@ jobs:
       - name: Test the review table checker
         run: python3 -m unittest discover -s tool -p 'test_check_review_report.py'
 
+      # The reviewers a PR needs follow the files it changes (decision
+      # 2026-12-09-review-by-changed-files). Renamed files count under both
+      # names. If the list is incomplete (GitHub lists 3000 files at most),
+      # it is left empty and the script asks for all four profiles.
+      - name: List the files the PR changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          api="repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100"
+          gh api --paginate "$api" --jq '.[].filename' > "$RUNNER_TEMP/files.txt"
+          gh api --paginate "$api" --jq '.[] | .previous_filename // empty' > "$RUNNER_TEMP/previous.txt"
+          if [ "$(wc -l < "$RUNNER_TEMP/files.txt")" -eq "$CHANGED" ]; then
+            cat "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/previous.txt" > "$RUNNER_TEMP/changed-files.txt"
+          else
+            echo "::warning title=Review table::incomplete list of changed files: all four profiles are required"
+            : > "$RUNNER_TEMP/changed-files.txt"
+          fi
+
       - name: Check the review table of the PR
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEW_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
         run: python3 tool/check_review_report.py --head-sha "$HEAD_SHA" --body-env PR_BODY

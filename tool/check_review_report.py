@@ -21,14 +21,26 @@ compared exactly), and a cell X,Y,Z per report:
 Bloquants, Importants, other comments. The PR can merge only after two clean
 passes in a row on its head (Thomas's rule of 8 December): the last two
 columns are consecutive passes of one cycle, both read the PR head, both hold
-the eight verdicts (four Claude, four Codex) and neither holds a Bloquant or
-an Important. No earlier pass on the head holds one either: a finding on
+the verdicts of every required profile, on Claude and on Codex, and neither
+holds a Bloquant or an Important. The required profiles follow the files the
+PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
+to review), see required_profiles(); without the list of files, all four. No earlier pass on the head holds one either: a finding on
 the final commit is fixed by a new commit; running the reviewers again until
 two passes come back clean is not allowed. A PR has one cycle, P1 to P10 at
 most: a second P1 is refused (Thomas, 9 December 2026). After ten passes
 without two clean ones in a row, the PR is closed and Thomas decides.
 
-Usage: check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
+Usage:
+  check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
+                         [--changed-files <path>]
+  check_review_report.py --required-for <path>
+--changed-files (or the REVIEW_CHANGED_FILES environment variable) names a
+file listing the paths the PR changes, one per line, renamed files under
+both names; missing or empty, all four profiles are required.
+--required-for prints the required rows for such a list and exits 0; with
+--short, the comma-separated short names the Codex launcher takes (pc,cq,ct,sd).
+A cell "n/a" marks a profile not yet required at that pass (a later commit
+added a file that needs it); it is refused in the last two passes.
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
 """
 
@@ -53,10 +65,55 @@ PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
 MAX_PASSES = 10
 
+# Which profiles a changed path needs (Thomas, 9 December 2026: the reviewers
+# follow what the PR does). First matching rule wins; any other path is app
+# code or data and needs all four, so an unknown path fails closed.
+PROCESS_PREFIXES = ('.github/', 'tool/', '.codex/', '.agents/', '.claude/')
+TEST_PREFIXES = ('test/', 'patrol_test/', 'test_data/', 'integration_test/')
+DOC_PREFIXES = ('docs/',)
+PROCESS_PROFILES = frozenset({'quality', 'correctness', 'security'})
+TEST_PROFILES = frozenset({'quality', 'correctness'})
+DOC_PROFILES = frozenset({'product'})
+ALL_PROFILES = frozenset(PROFILES)
+
+
+def profiles_for_path(path: str) -> frozenset[str]:
+    path = path.strip().replace('\\', '/').lstrip('/')
+    folded = path.casefold()
+    if folded.startswith(PROCESS_PREFIXES):
+        return PROCESS_PROFILES
+    if folded.startswith(TEST_PREFIXES):
+        return TEST_PROFILES
+    if folded.startswith(DOC_PREFIXES) or folded.endswith('.md'):
+        return DOC_PROFILES
+    return ALL_PROFILES
+
+
+def required_profiles(paths: list[str] | None) -> frozenset[str]:
+    """The profiles a PR needs, on both engines; no list means all four."""
+    paths = [p for p in (paths or []) if p.strip()]
+    if not paths:
+        return ALL_PROFILES
+    return frozenset().union(*(profiles_for_path(p) for p in paths))
+
+
+def read_paths(source: str | None) -> list[str] | None:
+    if not source:
+        return None
+    try:
+        with open(source, encoding='utf-8') as handle:
+            return handle.read().splitlines()
+    except FileNotFoundError:
+        return None  # no list: all four profiles (fail closed)
+
 # The full commit id, compared exactly: a prefix could name another commit.
 PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{40})`?\s*\)$', re.IGNORECASE)
 CELL = re.compile(r'^([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)$')
 NOT_RUN = {'-', '—', '–'}
+# A profile not yet required at that pass (a later commit added a file that
+# needs it): allowed in any row, before the last two passes only.
+NOT_REQUIRED = {'n/a'}
+SHORT_NAMES = {'product': 'pc', 'quality': 'cq', 'correctness': 'ct', 'security': 'sd'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
 
 
@@ -163,7 +220,7 @@ def classify(label: str) -> tuple[str | None, str | None]:
     return profile, engine if engine in ENGINES else None
 
 
-def check(body: str, head_sha: str) -> Report:
+def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> Report:
     report = Report()
     err = report.errors.append
     head_sha = head_sha.strip().lower()
@@ -228,7 +285,7 @@ def check(body: str, head_sha: str) -> Report:
     for row in rows:
         if not row or not row[0]:
             # Even empty, it is one more row of the table on GitHub.
-            err('a row without a reviewer name: the table holds only the eight reviewer rows')
+            err('a row without a reviewer name: the table holds only reviewer rows')
             continue
         profile, engine = classify(row[0])
         if profile is None or engine is None:
@@ -244,10 +301,12 @@ def check(body: str, head_sha: str) -> Report:
             continue
         seen[(profile, engine)] = cells
 
-    # Claude and Codex both review (Thomas, 8 December: "8 sur 8").
+    # Claude and Codex both review (Thomas, 8 December), every profile the
+    # changed files require (Thomas, 9 December). Other rows are optional,
+    # and checked the same way when present.
     for engine in ENGINES:
         for profile in PROFILES:
-            if (profile, engine) not in seen:
+            if profile in required and (profile, engine) not in seen:
                 err(f'missing row: {PROFILE_LABELS[profile]} ({engine.capitalize()})')
     if report.errors:
         return report
@@ -257,7 +316,8 @@ def check(body: str, head_sha: str) -> Report:
     # are all filled or all "-". The four Claude rows are always filled.
     for index, title in enumerate(passes):
         codex = [seen[(profile, 'codex')][index] in NOT_RUN
-                 for profile in PROFILES if (profile, 'codex') in seen]
+                 for profile in PROFILES if (profile, 'codex') in seen
+                 and seen[(profile, 'codex')][index].casefold() not in NOT_REQUIRED]
         if codex and any(codex) and not all(codex):
             err(f'{title}: the Codex rows must all be filled or all be "-"')
 
@@ -266,10 +326,15 @@ def check(body: str, head_sha: str) -> Report:
         for index, cell in enumerate(cells):
             title = passes[index]
             last_two = index >= len(cells) - 2
+            if cell.casefold() in NOT_REQUIRED:
+                if last_two:
+                    err(f'{label}, {title}: "n/a" (profile not yet required) is allowed only '
+                        'before the last two passes, which need every reviewer of the table')
+                continue
             if cell in NOT_RUN and engine == 'codex':
                 if last_two:
                     err(f'{label}, {title}: Codex did not run; the last two passes '
-                        'need the eight verdicts (four Claude, four Codex)')
+                        'need every reviewer of the table on Claude and on Codex')
                 continue
             match = CELL.match(cell)
             if not match:
@@ -296,20 +361,39 @@ def escape_command_data(text: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--head-sha', required=True)
-    source = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument('--head-sha')
+    source = parser.add_mutually_exclusive_group()
     source.add_argument('--body-file')
     source.add_argument('--body-env')
+    parser.add_argument('--changed-files', default=os.environ.get('REVIEW_CHANGED_FILES') or None)
+    parser.add_argument('--required-for', metavar='PATH')
+    parser.add_argument('--short', action='store_true',
+                        help='with --required-for: print the short names for tool/codex-review.sh')
     args = parser.parse_args(argv)
+    if args.required_for:
+        needed = required_profiles(read_paths(args.required_for))
+        if args.short:
+            print(','.join(SHORT_NAMES[p] for p in PROFILES if p in needed))
+            return 0
+        for engine in ENGINES:
+            for profile in PROFILES:
+                if profile in needed:
+                    print(f'{PROFILE_LABELS[profile]} ({engine.capitalize()})')
+        return 0
+    if not args.head_sha or not (args.body_file or args.body_env):
+        parser.error('--head-sha and one of --body-file or --body-env are required')
+    required = required_profiles(read_paths(args.changed_files))
     if args.body_file:
         with open(args.body_file, encoding='utf-8') as handle:
             body = handle.read()
     else:
         body = os.environ.get(args.body_env, '')
-    report = check(body, args.head_sha)
+    report = check(body, args.head_sha, required)
     if report.ok:
-        print('Review table OK: two passes in a row on the PR head, eight '
-              'verdicts each, with no Bloquant and no Important.')
+        rows = ', '.join(PROFILE_LABELS[p] for p in PROFILES if p in required)
+        print(f'Review table OK: two passes in a row on the PR head, with every '
+              f'required reviewer on Claude and Codex ({rows}), and no Bloquant '
+              'and no Important.')
         return 0
     for error in report.errors:
         print(f'::error title=Review table::{escape_command_data(error)}')

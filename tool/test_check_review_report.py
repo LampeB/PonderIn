@@ -202,11 +202,11 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_codex_must_run_on_the_last_pass(self):
         found = errors(table(claude_rows() + codex_rows(['0,1,0', '0,0,0', '-'])))
-        self.assertTrue(any('(Codex), P3' in e and 'eight verdicts' in e for e in found))
+        self.assertTrue(any('(Codex), P3' in e and 'on Claude and on Codex' in e for e in found))
 
     def test_codex_must_run_on_the_pass_before_the_last(self):
         found = errors(table(claude_rows() + codex_rows(['0,1,0', '-', '0,0,0'])))
-        self.assertTrue(any('(Codex), P2' in e and 'eight verdicts' in e for e in found))
+        self.assertTrue(any('(Codex), P2' in e and 'on Claude and on Codex' in e for e in found))
 
     def test_codex_counts_on_the_last_pass_must_be_clean(self):
         codex = codex_rows(['0,0,0', '0,0,0', '0,1,0'])
@@ -242,7 +242,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_bold_dash_on_the_last_pass_fails(self):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,0,0', '**-**'])))
-        self.assertTrue(any('(Codex), P3' in e and 'eight verdicts' in e for e in found))
+        self.assertTrue(any('(Codex), P3' in e and 'on Claude and on Codex' in e for e in found))
 
     def test_claude_dash_on_the_pass_before_the_last_fails(self):
         found = errors(table(claude_rows(before=('-', '0,0,0', '0,0,0', '0,0,0'))))
@@ -454,6 +454,128 @@ class CommandLineTest(unittest.TestCase):
         _, output = self.run_main(table(rows))
         self.assertNotIn('%0A::warning', output)
         self.assertIn('%250A', output)
+
+
+def only(rows, labels):
+    """Keep the rows of the given profiles, on both engines."""
+    return [(label, cells) for label, cells in rows if label.split(' (')[0] in labels]
+
+
+def files(*paths):
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8') as handle:
+        handle.write('\n'.join(paths) + '\n')
+    return handle.name
+
+
+class RequiredProfilesTest(unittest.TestCase):
+    """Thomas, 9 December 2026: the reviewers follow what the PR changes."""
+
+    def test_rules_by_path(self):
+        cases = {
+            'docs/pr-validation.md': {'product'},
+            'README.md': {'product'},
+            'TESTS.md': {'product'},
+            'tool/check_review_report.py': {'quality', 'correctness', 'security'},
+            '.github/workflows/test.yml': {'quality', 'correctness', 'security'},
+            '.agents/skills/pr-validation/SKILL.md': {'quality', 'correctness', 'security'},
+            '.codex/agents/x.toml': {'quality', 'correctness', 'security'},
+            'test/widget/a_test.dart': {'quality', 'correctness'},
+            'patrol_test/a_test.dart': {'quality', 'correctness'},
+            'lib/main.dart': set(gate.PROFILES),
+            'pubspec.yaml': set(gate.PROFILES),
+            'supabase/migrations/1.sql': set(gate.PROFILES),
+            'assets/seed/x.json': set(gate.PROFILES),
+        }
+        for path, expected in cases.items():
+            with self.subTest(path=path):
+                self.assertEqual(set(gate.profiles_for_path(path)), expected)
+
+    def test_union_of_the_files(self):
+        self.assertEqual(set(gate.required_profiles(['docs/a.md', 'test/a_test.dart'])),
+                         {'product', 'quality', 'correctness'})
+
+    def test_no_list_or_empty_list_needs_all_four(self):
+        self.assertEqual(gate.required_profiles(None), gate.ALL_PROFILES)
+        self.assertEqual(gate.required_profiles(['', '  ']), gate.ALL_PROFILES)
+
+    def test_docs_only_pr_needs_only_the_product_rows(self):
+        body = table(only(claude_rows(), ['Produit/contrat'])
+                     + only(codex_rows(['0,0,0'] * 3), ['Produit/contrat']))
+        self.assertEqual(gate.check(body, HEAD, frozenset({'product'})).errors, [])
+        # Without the list of files, all eight rows stay required.
+        self.assertTrue(any('missing row' in e for e in errors(body)))
+
+    def test_required_row_missing_fails(self):
+        body = table(only(claude_rows(), ['Produit/contrat'])
+                     + only(codex_rows(['0,0,0'] * 3), ['Produit/contrat']))
+        found = gate.check(body, HEAD, frozenset({'product', 'correctness'})).errors
+        self.assertIn('missing row: Correction/tests (Claude)', found)
+        self.assertIn('missing row: Correction/tests (Codex)', found)
+
+    def test_extra_rows_are_still_checked(self):
+        rows = claude_rows(last=('0,1,0', '0,0,0', '0,0,0', '0,0,0'))
+        body = table(rows)
+        self.assertTrue(gate.check(body, HEAD, frozenset({'security'})).errors)
+
+    def test_changed_files_option_and_environment(self):
+        body = table(only(claude_rows(), ['Produit/contrat'])
+                     + only(codex_rows(['0,0,0'] * 3), ['Produit/contrat']))
+        listing = files('docs/a.md', 'README.md')
+        self.addCleanup(os.unlink, listing)
+        os.environ['X_BODY'] = body
+        self.addCleanup(os.environ.pop, 'X_BODY', None)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = gate.main(['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn('Produit/contrat', out.getvalue())
+        # The workflow passes the list through REVIEW_CHANGED_FILES.
+        os.environ['REVIEW_CHANGED_FILES'] = listing
+        self.addCleanup(os.environ.pop, 'REVIEW_CHANGED_FILES', None)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(gate.main(['--head-sha', HEAD, '--body-env', 'X_BODY']), 0)
+
+    def test_required_for_prints_the_rows(self):
+        listing = files('test/a_test.dart')
+        self.addCleanup(os.unlink, listing)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(gate.main(['--required-for', listing]), 0)
+        self.assertEqual(out.getvalue().splitlines(), [
+            'Qualité code (Claude)', 'Correction/tests (Claude)',
+            'Qualité code (Codex)', 'Correction/tests (Codex)'])
+
+    def test_required_for_short_names_for_the_codex_launcher(self):
+        listing = files('docs/a.md', 'tool/x.py')
+        self.addCleanup(os.unlink, listing)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
+        self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+        docs = files('docs/a.md')
+        self.addCleanup(os.unlink, docs)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            gate.main(['--required-for', docs, '--short'])
+        self.assertEqual(out.getvalue().strip(), 'pc')
+
+    def test_missing_list_file_needs_all_four(self):
+        self.assertIsNone(gate.read_paths('/nonexistent/changed-files.txt'))
+
+    def test_profile_added_by_a_later_commit_is_not_applicable_before(self):
+        # P1 read docs only; a later commit touched tool/, adding three profiles.
+        rows = [(f'{label} (Claude)', ['0,0,0' if label == 'Produit/contrat' else 'n/a', '0,0,1', '0,0,0'])
+                for label in LABELS]
+        rows += [(f'{label} (Codex)', ['0,0,0' if label == 'Produit/contrat' else 'N/A', '0,0,0', '0,0,0'])
+                 for label in LABELS]
+        self.assertEqual(gate.check(table(rows), HEAD).errors, [])
+
+    def test_not_applicable_is_refused_in_the_last_two_passes(self):
+        rows = [(f'{label} (Claude)', ['0,0,0', 'n/a' if label == 'Qualité code' else '0,0,0', '0,0,0'])
+                for label in LABELS]
+        found = gate.check(table(rows), HEAD).errors
+        self.assertTrue(any('Qualité code (Claude), P2' in e and 'n/a' in e for e in found), found)
 
 
 if __name__ == '__main__':
