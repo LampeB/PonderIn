@@ -1,0 +1,48 @@
+---
+status: accepted
+date: 2026-12-09
+owners: [Thomas]
+supersedes: []
+---
+
+# Décision — un contrôle CI refuse les tests Dart qui ne peuvent pas échouer
+
+## Contexte
+
+Le recensement du 9 décembre 2026 a trouvé 8 tests Flutter sur 1 593 qui ne
+prouvaient rien ou presque, dont un `expect(true, true)` et deux tests sans
+aucune vérification. La [PR 118](https://github.com/LampeB/PonderIn/pull/118)
+les a retirés ou renforcés. Rien n'empêchait d'en réintroduire. Thomas a
+choisi, le 9 décembre, une règle CI dans une PR séparée.
+
+## Décision
+
+`tool/check_empty_tests.py` tourne à chaque PR (job `PR / Flutter quality`)
+sur `test/` et `patrol_test/`. Il échoue si un test (`test`, `testWidgets`,
+`patrolTest`, `isolatedPatrolTest`) :
+
+- n'appelle aucune vérification (`expect`, `expectLater`, `verify…`, `fail`,
+  `throwsA`, attente Patrol, ou une fonction d'aide dont le corps en contient
+  une), ce qui couvre les tests vides ;
+- contient une vérification toujours vraie : `expect(true, …)`,
+  `expect(false, …)`, `expect(null, …)`, ou `expect(x, x)` quand `x` ne
+  contient aucun appel.
+
+Aucune liste d'exceptions. Un test qui ne passe pas reçoit une vraie
+vérification ou disparaît.
+
+## Conséquences
+
+- Sur `main` au 9 décembre (après la PR 118), aucun test n'est signalé. Sur
+  le commit d'avant (`183d3e1`), le contrôle trouve les trois cas sans
+  vérification ou toujours vrais du recensement.
+- Limites assumées, pour éviter les fausses alertes : une fonction d'aide est
+  reconnue par son nom seul ; un test qui ne vérifie qu'un faux objet, ou une
+  valeur sans intérêt (`isNotNull` sur un champ jamais nul), n'est pas
+  repéré et reste à la relecture.
+- Les tests Deno, SQL et Python ne sont pas concernés (0 cas au recensement).
+
+## Références
+
+- Règle : [écrire les tests §1.4](../tests/writing-tests.md#14-rules).
+- Script et tests : `tool/check_empty_tests.py`, `tool/test_check_empty_tests.py`.

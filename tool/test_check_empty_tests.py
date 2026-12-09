@@ -1,0 +1,175 @@
+"""Tests of tool/check_empty_tests.py, on small Dart files written for each
+case, and on the repository itself."""
+import importlib.util
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parent / 'check_empty_tests.py'
+spec = importlib.util.spec_from_file_location('check_empty_tests', TOOL)
+checker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checker)
+
+
+class CheckEmptyTestsTest(unittest.TestCase):
+    def problems(self, *sources):
+        with tempfile.TemporaryDirectory() as folder:
+            for index, source in enumerate(sources):
+                Path(folder, f'case{index}_test.dart').write_text(
+                    textwrap.dedent(source), encoding='utf-8')
+            return [p.split(': ', 1)[1] for p in checker.check([Path(folder)])]
+
+    def test_an_empty_test_fails(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('nothing', () {});
+              test('nothing async', () async {});
+            }
+        """), ['test without any check'] * 2)
+
+    def test_a_test_that_only_runs_code_fails(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              testWidgets('renders', (tester) async {
+                await tester.pumpWidget(const App());
+              });
+            }
+        """), ['test without any check'])
+
+    def test_direct_checks_pass(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('a', () => expect(add(1, 2), 3));
+              test('b', () async { await expectLater(stream, emits(1)); });
+              test('c', () { verify(() => repo.save()).called(1); });
+              test('d', () { verifyNever(() => repo.save()); });
+              test('e', () { if (bad) fail('bad'); });
+              test('f', () { expect(() => run(), throwsA(isA<StateError>())); });
+              patrolTest('g', ($) async { await $(#ok).waitUntilVisible(); });
+            }
+        """), [])
+
+    def test_always_true_checks_fail(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('a', () => expect(true, true));
+              test('b', () { expect(false, isFalse); });
+              test('c', () { expect(null, isNull); });
+              test('d', () { final x = load(); expect(x, x); });
+              test('e', () { expect(user.name, user.name); });
+            }
+        """), [
+            'check always true: expect(true, true)',
+            'check always true: expect(false, isFalse)',
+            'check always true: expect(null, isNull)',
+            'check always true: expect(x, x)',
+            'check always true: expect(user.name, user.name)',
+        ])
+
+    def test_comparing_two_runs_of_a_call_passes(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('stable', () => expect(build('a'), build('a')));
+            }
+        """), [])
+
+    def test_an_always_true_check_beside_a_real_one_still_fails(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('mixed', () { expect(add(1, 1), 2); expect(true, isTrue); });
+            }
+        """), ['check always true: expect(true, isTrue)'])
+
+    def test_checks_in_strings_and_comments_do_not_count(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('expect(1, 1)', () {
+                // expect(a, b);
+                /* expect(a, /* nested */ b); */
+                final s = 'expect(a, b) ${"verify(x)"}';
+                final t = r'fail(x)';
+                final u = '''
+                expect(a, b)
+                ''';
+              });
+            }
+        """), ['test without any check'])
+
+    def test_a_helper_that_checks_counts_even_through_other_helpers(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('direct', () => expectVerdict(1));
+              test('through two', () async { await app.then.scoreIs(3); });
+              test('helper without check', () => setUpData());
+            }
+        """, """
+            void expectVerdict(int v) { expect(verdict(), v); }
+            class Then {
+              Future<void> scoreIs(int s) async => _score(s);
+              Future<void> _score(int s) async { await expectLater(score, completion(s)); }
+            }
+            void setUpData() { db.insert(1); }
+        """), ['test without any check'])
+
+    def test_a_wrapper_whose_body_is_a_parameter_is_not_a_test(self):
+        self.assertEqual(self.problems("""
+            void rule(String name, void Function() body) {
+              test(name, body);
+              test('$name again', () => body());
+            }
+            void isolated(String d, Future<void> Function(T) body) {
+              patrolTest(d, ($) async { prepare(); await body($); });
+            }
+            void main() {
+              rule('a', () => expect(1, 1 + 0));
+              isolatedPatrolTest('b', scenarioId: 'x', ($) async {});
+            }
+        """), ['test without any check'])
+
+    def test_named_arguments_before_the_body_are_skipped(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              isolatedPatrolTest(
+                'flow',
+                scenarioId: 'a.b',
+                timeout: const Timeout(Duration(minutes: 3)),
+                ($) async { await $(#x).waitUntilExists(); },
+              );
+              test('skipped', skip: true, () {});
+            }
+        """), ['test without any check'])
+
+    def test_a_method_named_test_is_not_a_test(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('regex', () => expect(RegExp('a').hasMatch('a'), isTrue));
+              final ok = pattern.test('x');
+            }
+        """), [])
+
+    def test_line_numbers_point_at_the_test(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 'a_test.dart').write_text(
+                "void main() {\n  final s = '''\n\n''';\n  test('x', () {});\n}\n",
+                encoding='utf-8')
+            [problem] = checker.check([Path(folder)])
+            self.assertTrue(problem.endswith('a_test.dart:5: test without any check'), problem)
+
+    def test_main_exits_1_on_a_problem_and_0_otherwise(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bad = Path(folder, 'bad_test.dart')
+            bad.write_text("void main() { test('x', () {}); }", encoding='utf-8')
+            good = Path(folder, 'good_test.dart')
+            good.write_text("void main() { test('x', () => expect(f(), 1)); }",
+                            encoding='utf-8')
+            self.assertEqual(checker.main([str(bad)]), 1)
+            self.assertEqual(checker.main([str(good)]), 0)
+
+    def test_the_repository_has_no_test_that_cannot_fail(self):
+        roots = [checker.ROOT / d for d in checker.DEFAULT_DIRS]
+        self.assertEqual(checker.check(roots), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -43,6 +43,13 @@ jobs:
           pwsh -NoProfile -File tool/test-check-behaviours.ps1
           pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef '${{ github.event.pull_request.base.sha }}'
 
+      # A Dart test must be able to fail: no test without a check, no
+      # expect(true, …) nor expect(x, x) (docs/tests/writing-tests.md §1.4).
+      - name: Refuse Dart tests that cannot fail
+        run: |
+          python3 -m unittest discover -s tool -p 'test_check_empty_tests.py'
+          python3 tool/check_empty_tests.py
+
       - name: Enforce Whisper license boundary
         run: pwsh -NoProfile -File tool/check-whisper-license.ps1
 

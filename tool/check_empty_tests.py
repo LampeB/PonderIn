@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Fail on Dart tests that cannot fail: no check at all, or a check that is
+always true.
+
+Scope: every `*.dart` file under `test/` and `patrol_test/`. A test is a call
+of `test`, `testWidgets`, `patrolTest` or `isolatedPatrolTest` (the E2E
+wrapper of patrol_test/helpers/test_helpers.dart). Its body must:
+
+- contain a check: a call of `expect`, `expectLater`, `verify…`, `fail`,
+  `throwsA`, `expectAsync…`, a Patrol wait (`waitUntilVisible`,
+  `waitUntilExists`), or of a function declared in the scanned files whose
+  own body contains a check, directly or through another such function
+  (helpers like `expectVerdict` or the Patrol steps `app.then.…`);
+- contain no check that is always true: `expect(true, …)`,
+  `expect(false, …)`, `expect(null, …)`, and `expect(x, x)` when `x` has no
+  call (`expect(f(), f())` compares two runs of `f`: a real check).
+
+An empty test (`() {}`) has no check, so it fails too.
+
+The helper rule matches functions by name only, whatever their class or
+file: a test that calls a name some other function uses for a check passes.
+This errs toward no false alarm; the census of 9 December 2026 found the
+cases it misses (a test that only checks a fake object) need a human read.
+
+A test inside a wrapper whose body is a parameter (`test(name, body)`, or a
+closure that calls a parameter of the wrapper) is not checked here: the wrapper's
+callers are. There is no allow list; a test that cannot pass this check
+should get a real check or be removed.
+
+Usage: python3 tool/check_empty_tests.py [paths...]
+Exit 1 and one line per test found; exit 0 otherwise. Tests:
+tool/test_check_empty_tests.py.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DIRS = ('test', 'patrol_test')
+
+TEST_FUNCTIONS = ('test', 'testWidgets', 'patrolTest', 'isolatedPatrolTest')
+# Calls that are themselves a check.
+CHECK_CALL = re.compile(
+    r'(?<![\w$])(expect|expectLater|expectAsync\d*|expectAsyncUntil\d*'
+    r'|verify\w*|fail|throwsA|waitUntilVisible|waitUntilExists)\s*(?:<[^()]*>)?\s*\(')
+# Keywords followed by `(` that are not function declarations.
+KEYWORDS = {'if', 'for', 'while', 'switch', 'catch', 'return', 'assert',
+            'await', 'super', 'this', 'new', 'on', 'yield'}
+ALWAYS_TRUE_LITERAL = {'true', 'false', 'null'}
+
+
+def clean(source):
+    """Return the source with comments blanked and each string literal
+    replaced by an opaque token (`__S<n>__`, the same n for the same text).
+    Newlines are kept, so offsets map to the same line numbers."""
+    out = []
+    strings = {}
+    i, n = 0, len(source)
+
+    def string_token(text):
+        key = strings.setdefault(text, len(strings))
+        return f'__S{key}__'
+
+    def skip_string(start):
+        """Index just past the string literal starting at `start`."""
+        j = start
+        raw = source[j] == 'r'
+        if raw:
+            j += 1
+        quote = source[j:j + 3] if source[j:j + 3] in ("'''", '"""') else source[j]
+        j += len(quote)
+        while j < n:
+            if source.startswith(quote, j):
+                return j + len(quote)
+            c = source[j]
+            if c == '\\' and not raw:
+                j += 2
+                continue
+            if c == '$' and not raw and j + 1 < n and source[j + 1] == '{':
+                j = skip_interpolation(j + 2)
+                continue
+            if c == '\n' and len(quote) == 1:
+                return j  # unterminated single-line string: stop at the line end
+            j += 1
+        return n
+
+    def skip_interpolation(j):
+        depth = 1
+        while j < n and depth:
+            c = source[j]
+            if c in '\'"' or (c == 'r' and j + 1 < n and source[j + 1] in '\'"'
+                              and not (source[j - 1].isalnum() or source[j - 1] in '_$')):
+                j = skip_string(j)
+                continue
+            if c == '{':
+                depth += 1
+            elif c == '}':
+                depth -= 1
+            j += 1
+        return j
+
+    while i < n:
+        c = source[i]
+        if source.startswith('//', i):
+            end = source.find('\n', i)
+            end = n if end < 0 else end
+            out.append(' ' * (end - i))
+            i = end
+        elif source.startswith('/*', i):
+            depth, j = 1, i + 2
+            while j < n and depth:  # Dart block comments nest
+                if source.startswith('/*', j):
+                    depth, j = depth + 1, j + 2
+                elif source.startswith('*/', j):
+                    depth, j = depth - 1, j + 2
+                else:
+                    j += 1
+            out.append(re.sub(r'[^\n]', ' ', source[i:j]))
+            i = j
+        elif c in '\'"' or (c == 'r' and i + 1 < n and source[i + 1] in '\'"'
+                            and not (i and (source[i - 1].isalnum() or source[i - 1] in '_$'))):
+            j = skip_string(i)
+            text = source[i:j]
+            out.append(string_token(text) + '\n' * text.count('\n'))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return ''.join(out)
+
+
+def matching(text, open_index):
+    """Index of the bracket closing the one at `open_index`, or -1."""
+    pairs = {'(': ')', '[': ']', '{': '}'}
+    stack = []
+    for j in range(open_index, len(text)):
+        c = text[j]
+        if c in pairs:
+            stack.append(pairs[c])
+        elif c in ')]}':
+            if not stack or stack.pop() != c:
+                return -1
+            if not stack:
+                return j
+    return -1
+
+
+def split_arguments(text):
+    """Top-level arguments of an argument list (without its parentheses)."""
+    args, depth, start = [], 0, 0
+    for j, c in enumerate(text):
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        elif c == ',' and depth == 0:
+            args.append(text[start:j])
+            start = j + 1
+    if text[start:].strip():
+        args.append(text[start:])
+    return [a.strip() for a in args]
+
+
+DECLARATION = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
+BODY_START = re.compile(r'\s*(?:async\s*\*?|sync\s*\*)?\s*(\{|=>)')
+
+
+def declared_functions(text):
+    """Map of function or method name to the bodies declared with it."""
+    functions = {}
+    for match in DECLARATION.finditer(text):
+        name = match.group(1)
+        if name in KEYWORDS:
+            continue
+        close = matching(text, match.end() - 1)
+        if close < 0:
+            continue
+        body = BODY_START.match(text, close + 1)
+        if not body:
+            continue
+        if body.group(1) == '{':
+            end = matching(text, body.end() - 1)
+        else:
+            end = text.find(';', body.end())
+        if end < 0:
+            continue
+        functions.setdefault(name, []).append(text[body.end():end])
+    return functions
+
+
+def checking_functions(functions):
+    """Names whose body has a check, directly or through another of them."""
+    checking = {name for name, bodies in functions.items()
+                if any(CHECK_CALL.search(b) for b in bodies)}
+    changed = True
+    while changed:
+        changed = False
+        for name, bodies in functions.items():
+            if name in checking:
+                continue
+            if any(calls_any(b, checking) for b in bodies):
+                checking.add(name)
+                changed = True
+    return checking
+
+
+CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
+GETTER_USE = re.compile(r'\.\s*([A-Za-z_$][\w$]*)')
+
+
+def calls_any(body, names):
+    return any(m.group(1) in names for m in CALL.finditer(body))
+
+
+def always_true_checks(body):
+    """Text of each `expect(...)` in `body` that cannot fail."""
+    found = []
+    for match in re.finditer(r'(?<![\w$])expect\s*\(', body):
+        close = matching(body, match.end() - 1)
+        if close < 0:
+            continue
+        args = split_arguments(body[match.end():close])
+        if len(args) < 2:
+            continue
+        actual, matcher = args[0], args[1]
+        if actual in ALWAYS_TRUE_LITERAL:
+            found.append(f'expect({actual}, {matcher})')
+        elif ' '.join(actual.split()) == ' '.join(matcher.split()) and '(' not in actual:
+            found.append(f'expect({actual}, {matcher})')
+    return found
+
+
+def test_calls(text):
+    """(offset, name, arguments text) of each test declaration call."""
+    pattern = re.compile(
+        r'(?<![\w$.])(' + '|'.join(TEST_FUNCTIONS) + r')\s*(?:<[^()]*>)?\s*\(')
+    for match in pattern.finditer(text):
+        close = matching(text, match.end() - 1)
+        if close < 0:
+            continue
+        before = text[:match.start()].rstrip()
+        # `void test(...) {` is a declaration of a wrapper, not a test.
+        if re.search(r'[\w>?]$', before) and not before.endswith(('return', 'await')):
+            if BODY_START.match(text, close + 1):
+                continue
+        yield match.start(), match.group(1), text[match.end():close]
+
+
+def test_body(arguments):
+    """The closure passed as the test body, or None when the body is a
+    variable (a wrapper's parameter)."""
+    for arg in split_arguments(arguments)[1:]:
+        if re.match(r'[A-Za-z_$][\w$]*\s*:', arg):
+            continue  # named argument (skip:, timeout:, scenarioId:…)
+        return arg if re.match(r'(?:async\s*)?\(', arg) or arg.startswith('(') else None
+    return None
+
+
+def enclosing_parameters(text, offset):
+    """Parameter names of the functions declared around `offset`."""
+    names = set()
+    for match in DECLARATION.finditer(text, 0, offset):
+        if match.group(1) in KEYWORDS:
+            continue
+        close = matching(text, match.end() - 1)
+        if close < 0 or close > offset:
+            continue
+        body = BODY_START.match(text, close + 1)
+        if not body or body.group(1) != '{':
+            continue
+        end = matching(text, body.end() - 1)
+        if end > offset:
+            params = text[match.end():close]
+            names.update(re.findall(r'([A-Za-z_$][\w$]*)\s*(?=[,)}\]=]|$)', params))
+    return names
+
+
+def dart_files(paths):
+    for path in paths:
+        path = Path(path)
+        if path.is_file():
+            yield path
+        else:
+            yield from sorted(path.rglob('*.dart'))
+
+
+def check(paths):
+    files = {path: clean(path.read_text(encoding='utf-8')) for path in dart_files(paths)}
+    functions = {}
+    for text in files.values():
+        for name, bodies in declared_functions(text).items():
+            functions.setdefault(name, []).extend(bodies)
+    checking = checking_functions(functions)
+    problems = []
+    for path, text in files.items():
+        for offset, _, arguments in test_calls(text):
+            body = test_body(arguments)
+            if body is None or calls_any(body, enclosing_parameters(text, offset)):
+                continue
+            line = text.count('\n', 0, offset) + 1
+            where = f'{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}:{line}'
+            if not (CHECK_CALL.search(body) or calls_any(body, checking)):
+                problems.append(f'{where}: test without any check')
+            for expression in always_true_checks(body):
+                problems.append(f'{where}: check always true: {expression}')
+    return problems
+
+
+def main(argv):
+    paths = argv or [ROOT / d for d in DEFAULT_DIRS]
+    problems = check(paths)
+    for problem in problems:
+        print(problem)
+    if problems:
+        print(f'{len(problems)} test(s) that cannot fail. Add a real check or '
+              'remove the test (docs/tests/writing-tests.md).', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

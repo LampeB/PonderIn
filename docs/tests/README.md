@@ -327,6 +327,8 @@ flutter pub get
 pwsh -NoProfile -File tool/check-pr-policy.ps1 -BaseRef <base commit sha>
 pwsh -NoProfile -File tool/test-check-behaviours.ps1
 pwsh -NoProfile -File tool/check-behaviours.ps1 -BaseRef <base commit sha>
+python3 -m unittest discover -s tool -p 'test_check_empty_tests.py'
+python3 tool/check_empty_tests.py
 pwsh -NoProfile -File tool/check-whisper-license.ps1
 flutter analyze
 flutter test --coverage
@@ -349,7 +351,8 @@ for information only. Right after the policy check, `tool/check-behaviours.ps1`
 checks the [behaviour catalogue](behaviours.md) against the base commit: every
 cited test title exists, statuses agree with their proofs, and the number of
 High-risk behaviours without a test never grows (`test.yml` runs it without a
-base). CI also builds the debug APK and an iOS simulator build, and runs the
+base). `tool/check_empty_tests.py` then fails on a Dart test that cannot fail
+(rule in [writing tests §1.4](writing-tests.md#14-rules)). CI also builds the debug APK and an iOS simulator build, and runs the
 Patrol suites below on an emulator.
 
 ## E2E tests — Patrol (real device)

@@ -108,6 +108,10 @@ resolved conversations, no force-push.
 - Flutter analysis, format and the host suite with its **90 % coverage floor**
   ([`tool/check-coverage.ps1`](tool/check-coverage.ps1)).
 - The behaviour catalogue check above.
+- Every Dart test can fail: no test without a check, no `expect(true, …)`
+  or `expect(x, x)`
+  ([`tool/check_empty_tests.py`](tool/check_empty_tests.py), since
+  9 December 2026, no allow list).
 - Content gates: the seed validity test checks every curriculum file against
   its format contract, and each grammar rule's test vectors run against its
   language module ([content authoring](docs/seed-content-authoring.md)).

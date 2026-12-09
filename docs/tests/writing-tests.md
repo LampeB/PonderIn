@@ -161,6 +161,16 @@ measured per folder of code. Test helpers in `_shared/` are named
   Drift table classes (`lib/data/datasources/local/tables/`, read only by the
   generator and never run) by `tool/check-coverage.ps1`. Files that no test
   imports are absent from the report and do not count yet.
+- **Every test can fail.** A test under `test/` or `patrol_test/` calls a
+  check (`expect`, `expectLater`, `verify…`, `fail`, `throwsA`, a Patrol
+  `waitUntilVisible` / `waitUntilExists`, or a helper or step whose body
+  does), and no check is always true: no `expect(true, …)`, `expect(false, …)`,
+  `expect(null, …)`, nor `expect(x, x)` when `x` has no call
+  (`expect(f(), f())` compares two runs and is allowed). An empty test fails.
+  `tool/check_empty_tests.py` enforces it on every PR, with no allow list;
+  its limits (helpers matched by name only, a test that only checks a fake
+  object) are in the script's header
+  ([decision of 9 December 2026](../decisions/2026-12-09-tests-qui-peuvent-echouer.md)).
 - **A list item leaves only on purpose.** Removing a journey, screen, table,
   function or method from a list must be said in the PR.
 
