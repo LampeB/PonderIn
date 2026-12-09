@@ -139,7 +139,7 @@ class TestReport(unittest.TestCase):
         self.assertEqual([test_report.flutter_level(f) for f in (
             'test/unit/x_test.dart', 'test/seed/x_test.dart', 'test/widget/x_test.dart',
             'test/golden/x_test.dart', 'test/integration/x_test.dart', 'test/flows/x_test.dart',
-            'test/widget_test.dart')], ['unit', 'unit', 'widget', 'golden', 'data', 'flow', 'unit'])
+            'test/root_example_test.dart')], ['unit', 'unit', 'widget', 'golden', 'data', 'flow', 'unit'])
 
     def test_deno_junit_folds_steps_into_their_test(self):
         xml = self.file('deno.xml', DENO_JUNIT)
