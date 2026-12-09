@@ -200,6 +200,37 @@ class CheckEmptyTestsTest(unittest.TestCase):
             }
         """), ['test without any check'])
 
+    def test_every_way_to_declare_a_function_parameter_makes_a_wrapper(self):
+        self.assertEqual(self.problems("""
+            typedef Body = void Function();
+            typedef void OldBody(int x);
+            void a(String name, void body()) { test(name, body); }
+            void b(Future<void> body()) => test('b', () => body());
+            void c(Body body) { test('c', body); }
+            void d(OldBody body) => test('d', () { body(1); });
+            void e({required void Function() body}) { test('e', body); }
+            void main() { a('x', () => expect(load(), 1)); }
+        """), [])
+
+    def test_a_generic_closure_variable_counts_only_when_called(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('a', () { final later = <T>(T v) => expect(v, load()); });
+              test('b', () { final later = <T>(T v) { expect(v, load()); }; });
+              test('c', () { final now = <T>(T v) => expect(v, load()); now(1); });
+            }
+        """), ['test without any check'] * 2)
+
+    def test_code_in_a_string_interpolation_is_read(self):
+        self.assertEqual(self.problems("""
+            void checkValue() { expect(load(), 1); }
+            void main() {
+              test('a', () { print('${checkValue()}'); });
+              test('b', () { expect('${next()}', '${next()}'); });
+              test('c', () { expect('$x', '$x'); });
+            }
+        """), ["check always true: expect('$x', '$x')"])
+
     def test_a_variable_named_like_a_checking_function_is_not_a_check(self):
         self.assertEqual(self.problems("""
             void future() { expect(load(), 1); }

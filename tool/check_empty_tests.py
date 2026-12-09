@@ -34,9 +34,9 @@ another call (`cases.forEach(checkCase)`, `run(onDone: checkCase)`,
 `expect`) is not a check.
 
 A test inside a wrapper whose body is a function parameter
-(`test(name, body)`, or a closure that uses a parameter of the wrapper typed
-`Function`, a function type, or untyped; `{` or `=>` wrapper) is not
-checked here: the wrapper's
+(`test(name, body)`, or a closure that uses a parameter of the wrapper that can hold a function:
+untyped, typed `Function` or a function type, a `typedef` of one, or
+written `void body()`; `{` or `=>` wrapper) is not checked here: the wrapper's
 callers are. There is no allow list; a test that cannot pass this check
 should get a real check or be removed.
 
@@ -62,20 +62,23 @@ KEYWORDS = {'if', 'for', 'while', 'switch', 'catch', 'return', 'assert',
 ALWAYS_TRUE_LITERAL = {'true', 'false', 'null'}
 
 
-def clean(source):
+def clean(source, strings=None):
     """Return the source with comments blanked and each string literal
-    replaced by an opaque token (`__S<n>__`, the same n for the same text).
-    Newlines are kept, so offsets map to the same line numbers."""
+    replaced by an opaque token (`__S<n>__`, the same n for the same text),
+    followed by the code of its `${…}` interpolations (`__S1__+(f())`), so a
+    call there still counts. Newlines are kept, so offsets map to the same
+    line numbers."""
     out = []
-    strings = {}
+    strings = {} if strings is None else strings
     i, n = 0, len(source)
 
     def string_token(text):
         key = strings.setdefault(text, len(strings))
         return f'__S{key}__'
 
-    def skip_string(start):
-        """Index just past the string literal starting at `start`."""
+    def skip_string(start, interpolations=None):
+        """Index just past the string literal starting at `start`; the code
+        of its interpolations goes to `interpolations`."""
         j = start
         raw = source[j] == 'r'
         if raw:
@@ -90,7 +93,10 @@ def clean(source):
                 j += 2
                 continue
             if c == '$' and not raw and j + 1 < n and source[j + 1] == '{':
-                j = skip_interpolation(j + 2)
+                end = skip_interpolation(j + 2)
+                if interpolations is not None:
+                    interpolations.append(source[j + 2:end - 1])
+                j = end
                 continue
             if c == '\n' and len(quote) == 1:
                 return j  # unterminated single-line string: stop at the line end
@@ -132,9 +138,12 @@ def clean(source):
             i = j
         elif c in '\'"' or (c == 'r' and i + 1 < n and source[i + 1] in '\'"'
                             and not (i and (source[i - 1].isalnum() or source[i - 1] in '_$'))):
-            j = skip_string(i)
+            interpolations = []
+            j = skip_string(i, interpolations)
             text = source[i:j]
-            out.append(string_token(text) + '\n' * text.count('\n'))
+            code = ''.join('+(' + ' '.join(clean(e, strings).split()) + ')'
+                           for e in interpolations)
+            out.append(string_token(text) + code + '\n' * text.count('\n'))
             i = j
         else:
             out.append(c)
@@ -179,7 +188,7 @@ BODY_START = re.compile(r'\s*(?:async\s*\*?|sync\s*\*)?\s*(\{|=>)')
 
 
 # `name = (params) {` or `=>`: a closure kept in a variable.
-CLOSURE_VARIABLE = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?=\()')
+CLOSURE_VARIABLE = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?:<[^()]*>\s*)?(?=\()')
 
 
 def expression_end(text, start):
@@ -333,9 +342,16 @@ def test_body(arguments):
     return ''
 
 
-def enclosing_parameters(spans, offset):
-    """Names of the parameters that may hold a function (typed `Function`,
-    a function type, or untyped) of the functions declared around `offset`."""
+def function_typedefs(text):
+    """Names of the function types declared with `typedef` in `text`."""
+    return set(re.findall(r'\btypedef\s+([A-Za-z_$][\w$]*)\s*(?:<[^=;]*>)?\s*=[^;]*\bFunction\b', text)
+               + re.findall(r'\btypedef\s+[^=;]*?([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(', text))
+
+
+def enclosing_parameters(spans, offset, function_types):
+    """Names of the parameters that may hold a function, of the functions
+    declared around `offset`: untyped, typed `Function`, a function type or
+    a typedef of one (`function_types`), or written `void body()`."""
     names = set()
     for _, _, params, body_start, end in spans:
         if not body_start <= offset < end:
@@ -343,12 +359,17 @@ def enclosing_parameters(spans, offset):
         for param in split_arguments(params.replace('{', ',').replace('}', ',')
                                      .replace('[', ',').replace(']', ',')):
             declaration = re.sub(r'=.*', '', param, flags=re.S).strip()
+            formal = re.search(r'([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\([^()]*\)\s*\??$', declaration)
+            if formal and formal.group(1) != 'Function':
+                names.add(formal.group(1))  # `void body()`: a function
+                continue
             words = IDENTIFIER.findall(declaration)
             if not words:
                 continue
             kind = declaration[:declaration.rfind(words[-1])]
             kind = re.sub(r'\b(?:required|final|covariant|this\s*\.)\s*', '', kind).strip()
-            if not kind or 'Function' in kind:
+            if (not kind or 'Function' in kind
+                    or not function_types.isdisjoint(IDENTIFIER.findall(kind))):
                 names.add(words[-1])
     return names
 
@@ -363,12 +384,29 @@ def dart_files(paths):
 
 
 def check(paths):
-    files = {path: clean(path.read_text(encoding='utf-8')) for path in dart_files(paths)}
+    strings = {}
+    files = {path: clean(path.read_text(encoding='utf-8'), strings)
+             for path in dart_files(paths)}
+    literal = {f'__S{key}__': text for text, key in strings.items()}
+
+    def source_text(expression):
+        """`expression` with its string tokens turned back into source."""
+        out, position = [], 0
+        for token in re.finditer(r'__S\d+__', expression):
+            out.append(expression[position:token.start()] + literal[token.group()])
+            position = token.end()
+            while expression.startswith('+(', position):  # interpolation code
+                position = matching(expression, position + 1) + 1
+        return ''.join(out) + expression[position:]
+
     functions = {}
     for text in files.values():
         for name, bodies in declared_functions(text).items():
             functions.setdefault(name, []).extend(bodies)
     checking = checking_functions(functions)
+    function_types = set()
+    for text in files.values():
+        function_types |= function_typedefs(text)
     problems = []
     for path, text in files.items():
         name = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
@@ -376,13 +414,13 @@ def check(paths):
         spans = list(function_spans(text))
         for offset, _, arguments in test_calls(text):
             body = test_body(arguments)
-            if calls_any(body, enclosing_parameters(spans, offset)):
+            if calls_any(body, enclosing_parameters(spans, offset, function_types)):
                 continue
             runs = without_declarations(body)
             if not (CHECK_CALL.search(runs) or calls_any(runs, checking)):
                 found.append((offset, 'test without any check'))
         # Anywhere in the file, in a test or in a helper: never always true.
-        found += [(offset, f'check always true: {expression}')
+        found += [(offset, f'check always true: {source_text(expression)}')
                   for offset, expression in always_true_checks(text)]
         problems += [f'{name}:{text.count(chr(10), 0, offset) + 1}: {message}'
                      for offset, message in sorted(found)]
