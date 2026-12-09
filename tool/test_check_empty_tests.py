@@ -150,6 +150,42 @@ class CheckEmptyTestsTest(unittest.TestCase):
             }
         """), ['test without any check'] * 3)
 
+    def test_brackets_do_not_hide_an_always_true_check(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('a', () { const x = 1; expect((x), (x)); });
+              test('b', () { expect((true), isTrue); });
+              test('c', () { expect((load()), (load())); });
+            }
+        """), ['check always true: expect((x), (x))',
+               'check always true: expect((true), isTrue)'])
+
+    def test_helpers_are_read_like_tests(self):
+        self.assertEqual(self.problems("""
+            void inert() { void never() { expect(load(), 1); } }
+            void alwaysTrue() => expect(true, isTrue);
+            void main() {
+              test('inert helper', inert);
+              test('always true helper', alwaysTrue);
+            }
+        """), ['check always true: expect(true, isTrue)',
+               'test without any check'])
+
+    def test_an_always_true_check_fails_even_where_it_never_runs(self):
+        self.assertEqual(self.problems("""
+            void main() {
+              test('x', () { expect(load(), 1); void never() { expect(true, isTrue); } });
+            }
+        """), ['check always true: expect(true, isTrue)'])
+
+    def test_an_arrow_wrapper_is_not_a_test(self):
+        self.assertEqual(self.problems("""
+            void rule(String name, void Function() body) => test(name, body);
+            void pair(void Function() body) =>
+                group('g', () { setUp(init); test('a', () { body(); }); });
+            void main() { rule('x', () => expect(load(), 1)); }
+        """), [])
+
     def test_a_matcher_alone_is_not_a_check(self):
         self.assertEqual(self.problems("""
             void main() {

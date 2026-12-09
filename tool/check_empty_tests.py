@@ -4,31 +4,35 @@ always true.
 
 Scope: every `*.dart` file under `test/` and `patrol_test/`. A test is a call
 of `test`, `testWidgets`, `patrolTest` or `isolatedPatrolTest` (the E2E
-wrapper of patrol_test/helpers/test_helpers.dart). Its body must:
+wrapper of patrol_test/helpers/test_helpers.dart). Its body must contain a
+check: a call of `expect`, `expectLater`, `verify…`, `fail`, `expectAsync…`,
+a Patrol wait (`waitUntilVisible`, `waitUntilExists`), or of a function
+declared in the scanned files whose own body contains a check, directly or
+through another such function (helpers like `expectVerdict` or the Patrol
+steps `app.then.…`).
 
-- contain a check: a call of `expect`, `expectLater`, `verify…`, `fail`,
-  `expectAsync…`, a Patrol wait (`waitUntilVisible`,
-  `waitUntilExists`), or of a function declared in the scanned files whose
-  own body contains a check, directly or through another such function
-  (helpers like `expectVerdict` or the Patrol steps `app.then.…`);
-- contain no check that is always true: `expect(true, …)`,
-  `expect(false, …)`, `expect(null, …)`, and `expect(x, x)` when `x` has no
-  call (`expect(f(), f())` compares two runs of `f`: a real check).
+No file of these folders, in a test or a helper, may hold a check that is
+always true: `expect(true, …)`, `expect(false, …)`, `expect(null, …)`, and
+`expect(x, x)` when `x` calls nothing (`expect(f(), f())` compares two runs
+of `f`: a real check). Brackets around a value do not change it.
 
 An empty test (`() {}`) has no check, so it fails too.
 
 The helper rule matches functions by name only, whatever their class or
 file: a test that calls a name some other function uses for a check passes.
-This errs toward no false alarm; the census of 9 December 2026 found the
+A check inside an anonymous closure passed to another function
+(`tester.runAsync(() async { expect(…); })`) counts, whether or not that
+function runs it. This errs toward no false alarm; the census of 9 December 2026 found the
 cases it misses (a test that only checks a fake object) need a human read.
 
-A check inside a function or closure variable that the test declares counts
-only if the test calls it. A body given by name (`test('x', helper)`) is
+A check inside a function or closure variable that a test or a helper
+declares counts only if that test or helper calls it. A body given by name (`test('x', helper)`) is
 checked as a call of `helper`. A matcher alone (`throwsA(…)` outside
 `expect`) is not a check.
 
 A test inside a wrapper whose body is a parameter (`test(name, body)`, or a
-closure that calls a parameter of the wrapper) is not checked here: the wrapper's
+closure that calls a parameter of the wrapper; `{` or `=>` wrapper) is not
+checked here: the wrapper's
 callers are. There is no allow list; a test that cannot pass this check
 should get a real check or be removed.
 
@@ -174,9 +178,26 @@ BODY_START = re.compile(r'\s*(?:async\s*\*?|sync\s*\*)?\s*(\{|=>)')
 CLOSURE_VARIABLE = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?=\()')
 
 
+def expression_end(text, start):
+    """Index of the `;` (or closing bracket) that ends the expression
+    starting at `start`, such as the body of an `=>` function."""
+    depth = 0
+    for j in range(start, len(text)):
+        c = text[j]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            if depth == 0:
+                return j
+            depth -= 1
+        elif c in ';,' and depth == 0:
+            return j
+    return -1
+
+
 def function_spans(text):
-    """(name, start, body start, end) of each named function, method or
-    closure variable declared in `text`."""
+    """(name, start, parameters, body start, end) of each named function,
+    method or closure variable declared in `text`."""
     candidates = [(m.group(1), m.start(), m.end() - 1) for m in DECLARATION.finditer(text)]
     candidates += [(m.group(1), m.start(), m.end()) for m in CLOSURE_VARIABLE.finditer(text)]
     for name, start, open_paren in sorted(candidates, key=lambda c: c[1]):
@@ -191,17 +212,17 @@ def function_spans(text):
         if body.group(1) == '{':
             end = matching(text, body.end() - 1)
         else:
-            end = text.find(';', body.end())
+            end = expression_end(text, body.end())
         if end < 0:
             continue
-        yield name, start, body.end(), end
+        yield name, start, text[open_paren + 1:close], body.end(), end
 
 
 def declared_functions(text):
     """Map of function or method name to the bodies declared with it."""
     functions = {}
-    for name, _, body_start, end in function_spans(text):
-        functions.setdefault(name, []).append(text[body_start:end])
+    for name, _, _, body_start, end in function_spans(text):
+        functions.setdefault(name, []).append(without_declarations(text[body_start:end]))
     return functions
 
 
@@ -209,7 +230,7 @@ def without_declarations(body):
     """`body` without the functions it declares: a check inside one counts
     only where the function is called (that call names a checking function)."""
     kept, position = [], 0
-    for _, start, _, end in function_spans(body):
+    for _, start, _, _, end in function_spans(body):
         if start < position:
             continue  # nested in a declaration already removed
         kept.append(body[position:start])
@@ -235,15 +256,22 @@ def checking_functions(functions):
 
 
 CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
-GETTER_USE = re.compile(r'\.\s*([A-Za-z_$][\w$]*)')
 
 
 def calls_any(body, names):
     return any(m.group(1) in names for m in CALL.finditer(body))
 
 
+def unwrap(expression):
+    """`expression` without blanks and the brackets around it: `( x )` is `x`."""
+    expression = ' '.join(expression.split())
+    while expression.startswith('(') and matching(expression, 0) == len(expression) - 1:
+        expression = expression[1:-1].strip()
+    return expression
+
+
 def always_true_checks(body):
-    """Text of each `expect(...)` in `body` that cannot fail."""
+    """(offset, text) of each `expect(...)` in `body` that cannot fail."""
     found = []
     for match in re.finditer(r'(?<![\w$])expect\s*\(', body):
         close = matching(body, match.end() - 1)
@@ -252,11 +280,9 @@ def always_true_checks(body):
         args = split_arguments(body[match.end():close])
         if len(args) < 2:
             continue
-        actual, matcher = args[0], args[1]
-        if actual in ALWAYS_TRUE_LITERAL:
-            found.append(f'expect({actual}, {matcher})')
-        elif ' '.join(actual.split()) == ' '.join(matcher.split()) and '(' not in actual:
-            found.append(f'expect({actual}, {matcher})')
+        actual, matcher = unwrap(args[0]), unwrap(args[1])
+        if actual in ALWAYS_TRUE_LITERAL or (actual == matcher and not CALL.search(actual)):
+            found.append((match.start(), f'expect({args[0]}, {args[1]})'))
     return found
 
 
@@ -287,21 +313,11 @@ def test_body(arguments):
     return ''
 
 
-def enclosing_parameters(text, offset):
+def enclosing_parameters(spans, offset):
     """Parameter names of the functions declared around `offset`."""
     names = set()
-    for match in DECLARATION.finditer(text, 0, offset):
-        if match.group(1) in KEYWORDS:
-            continue
-        close = matching(text, match.end() - 1)
-        if close < 0 or close > offset:
-            continue
-        body = BODY_START.match(text, close + 1)
-        if not body or body.group(1) != '{':
-            continue
-        end = matching(text, body.end() - 1)
-        if end > offset:
-            params = text[match.end():close]
+    for _, _, params, body_start, end in spans:
+        if body_start <= offset < end:
             names.update(re.findall(r'([A-Za-z_$][\w$]*)\s*(?=[,)}\]=]|$)', params))
     return names
 
@@ -324,17 +340,21 @@ def check(paths):
     checking = checking_functions(functions)
     problems = []
     for path, text in files.items():
+        name = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        found = []
+        spans = list(function_spans(text))
         for offset, _, arguments in test_calls(text):
             body = test_body(arguments)
-            if calls_any(body, enclosing_parameters(text, offset)):
+            if calls_any(body, enclosing_parameters(spans, offset)):
                 continue
-            line = text.count('\n', 0, offset) + 1
-            where = f'{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}:{line}'
             runs = without_declarations(body)
             if not (CHECK_CALL.search(runs) or calls_any(runs, checking)):
-                problems.append(f'{where}: test without any check')
-            for expression in always_true_checks(body):
-                problems.append(f'{where}: check always true: {expression}')
+                found.append((offset, 'test without any check'))
+        # Anywhere in the file, in a test or in a helper: never always true.
+        found += [(offset, f'check always true: {expression}')
+                  for offset, expression in always_true_checks(text)]
+        problems += [f'{name}:{text.count(chr(10), 0, offset) + 1}: {message}'
+                     for offset, message in sorted(found)]
     return problems
 
 

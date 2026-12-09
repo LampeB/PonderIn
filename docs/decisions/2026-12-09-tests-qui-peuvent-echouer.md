@@ -18,17 +18,19 @@ choisi, le 9 décembre, une règle CI dans une PR séparée.
 ## Décision
 
 `tool/check_empty_tests.py` tourne à chaque PR (job `PR / Flutter quality`)
-sur `test/` et `patrol_test/`. Il échoue si un test (`test`, `testWidgets`,
-`patrolTest`, `isolatedPatrolTest`) :
+sur `test/` et `patrol_test/`. Il échoue dans deux cas :
 
-- n'appelle aucune vérification (`expect`, `expectLater`, `verify…`, `fail`,
+- un test (`test`, `testWidgets`, `patrolTest`, `isolatedPatrolTest`)
+  n'appelle aucune vérification (`expect`, `expectLater`, `verify…`, `fail`,
   attente Patrol, ou une fonction d'aide dont le corps en contient une), ce
   qui couvre les tests vides. Un matcher seul (`throwsA` hors d'`expect`) ne
-  compte pas, ni une fonction locale que le test n'appelle pas ; un corps
-  donné par son nom (`test('x', aide)`) est lu comme un appel de `aide` ;
-- contient une vérification toujours vraie : `expect(true, …)`,
-  `expect(false, …)`, `expect(null, …)`, ou `expect(x, x)` quand `x` ne
-  contient aucun appel.
+  compte pas, ni une fonction locale que le test ou la fonction d'aide
+  n'appelle pas ; un corps donné par son nom (`test('x', aide)`) est lu
+  comme un appel de `aide` ;
+- un fichier de ces dossiers, test ou fonction d'aide, même dans du code
+  jamais lancé, contient une vérification toujours vraie : `expect(true, …)`,
+  `expect(false, …)`, `expect(null, …)`, ou `expect(x, x)` quand `x`
+  n'appelle rien (les parenthèses autour d'une valeur n'y changent rien).
 
 Aucune liste d'exceptions. Un test qui ne passe pas reçoit une vraie
 vérification ou disparaît.
@@ -41,7 +43,8 @@ vérification ou disparaît.
 - Limites assumées, pour éviter les fausses alertes : une fonction d'aide est
   reconnue par son nom seul ; un test qui ne vérifie qu'un faux objet, ou une
   valeur sans intérêt (`isNotNull` sur un champ jamais nul), n'est pas
-  repéré et reste à la relecture.
+  repéré et reste à la relecture ; une vérification dans une closure
+  anonyme passée à une autre fonction compte, que celle-ci la lance ou non.
 - Les tests Deno, SQL et Python ne sont pas concernés (0 cas au recensement).
 
 ## Références

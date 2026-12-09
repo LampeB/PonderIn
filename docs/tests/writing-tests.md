@@ -162,12 +162,14 @@ measured per folder of code. Test helpers in `_shared/` are named
   generator and never run) by `tool/check-coverage.ps1`. Files that no test
   imports are absent from the report and do not count yet.
 - **Every test can fail.** A test under `test/` or `patrol_test/` calls a
-  check (`expect`, `expectLater`, `verify…`, `fail`, a Patrol
+  check: `expect`, `expectLater`, `verify…`, `fail`, a Patrol
   `waitUntilVisible` / `waitUntilExists`, or a helper or step whose body
-  does; a matcher such as `throwsA` counts only inside `expect`, and a local
-  function counts only if the test calls it), and no check is always true: no `expect(true, …)`, `expect(false, …)`,
-  `expect(null, …)`, nor `expect(x, x)` when `x` has no call
-  (`expect(f(), f())` compares two runs and is allowed). An empty test fails.
+  does. A matcher such as `throwsA` counts only inside `expect`, and a local
+  function counts only if the test or helper calls it. An empty test fails.
+  No file of these folders holds a check that is always true, even in a
+  helper or in code that never runs: no `expect(true, …)`,
+  `expect(false, …)`, `expect(null, …)`, nor `expect(x, x)` when `x` calls
+  nothing (`expect(f(), f())` compares two runs and is allowed).
   `tool/check_empty_tests.py` enforces it on every PR, with no allow list;
   its limits (helpers matched by name only, a test that only checks a fake
   object) are in the script's header
