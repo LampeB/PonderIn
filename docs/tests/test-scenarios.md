@@ -129,7 +129,7 @@ free/student/premium, `displayLabel`, `fromString`. ✅
 ## 2. Data & persistence — integration tests (`test/integration/`)
 
 Real in-memory drift DB + a `_FakeRemote` returning `Success`. Prove
-save-then-read-back, streams, soft-delete, no-cascade. Timestamp assertions need
+save-then-read-back, streams, soft-delete, cascade rules. Timestamp assertions need
 a **>1s** wait (second-precision column).
 
 ### 2.1 Vocabulary list repository — `vocabulary_repository_test.dart`, `vocabulary_list_test.dart`
@@ -140,7 +140,7 @@ a **>1s** wait (second-precision column).
 | 2.1.2 | Update name bumps `updatedAt`; reorders `watchMyLists` (DESC by updatedAt) | D | ✅ |
 | 2.1.3 | Delete is **soft** (`isDeleted=true` in raw row); disappears from stream | D | ✅ |
 | 2.1.4 | `wordCount` reflects concepts added/removed | D | ✅ |
-| 2.1.5 | Deleting a list does **not** cascade-delete its concepts (rows remain) | D | ✅ |
+| 2.1.5 | Deleting a list soft-deletes its concepts too (mastery-loss decision 2026-07-04) | D | ✅ |
 
 ### 2.2 Concept + variant repository — `concept_variant_test.dart`
 

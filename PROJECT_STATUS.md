@@ -287,7 +287,10 @@ haut qui prouve une autre partie (l'écran quand la règle est prouvée plus bas
 compte (règles de Thomas du 6 et du 8 décembre, « Étage » de `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` vérifie
 chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
 risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
-ligne justifiée « ajouté : » ou « rétrogradé : ». Un mot modifié garde la
+ligne justifiée « ajouté : » ou « rétrogradé : ». Depuis le 9 décembre,
+`tool/check_empty_tests.py` refuse en CI un test Dart sans vérification ou
+avec une vérification toujours vraie
+([décision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). Un mot modifié garde la
 progression de son ancienne forme, contre la règle de Thomas (défaut
 enregistré, WORD-08, correction au lot V1-08). Les écrans hors V1 (connexion au premier
 lancement, compte, abonnement, IA, lien de partage) restent visibles, et
