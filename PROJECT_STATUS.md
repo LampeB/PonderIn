@@ -21,11 +21,11 @@ Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
 l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
 validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et trois
 fiches de suite. Les correctifs livrés sont notés ci-dessous. Le
-[pilotage PLAN-V1](https://app.notion.com/p/4277700fd0fb819db4f6de8254163f7a?pvs=204)
+pilotage PLAN-V1 (privé)
 relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
 V1-09 (faux positifs des réponses écrites) est livré le 4 décembre : saisie stricte et variantes déclarées. Le 7 décembre, Thomas resserre l'écrit (seule la forme du dictionnaire : apostrophes, tirets et espaces exigés, ni article ni « to » ajouté) et simplifie la voix : un seul score de ressemblance, sans règle de sens (V1, voir `docs/seed-content-authoring.md`).
 V1-12 (retour de l'écran Progrès) est livré le 6 décembre ; V1-13 (agrégats de progression) l'est en partie : les anciens bilans gardent leur compte (décision de Thomas) ; restent « Maîtrisés » qui reprend le dernier bilan, le format des nombres et la mesure sur un gros volume.
-Le suivi des tickets reste dans [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9),
+Le suivi des tickets reste dans un tableau Notion privé,
 la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
 
 Les plans détaillés [V2 comptes/IA](docs/plans/2026-11-29-accounts-ai-v2.md)

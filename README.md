@@ -18,16 +18,17 @@ recognition and text-to-speech) and a grammar engine per language.
 Ponderin is a side project built with AI agents (Claude Code, Codex). The
 human role is to own the plan, the decisions and the quality bar:
 
-- **two test pyramids**, app and backend: ~1,900 Flutter and Deno tests per
-  run (5 December 2026), plus the SQL and local Supabase layers;
+- **two test pyramids**, app and backend: 2,065 Flutter and Deno tests per
+  run (9 December 2026), plus the SQL and local Supabase layers;
 - a **90 % coverage floor** enforced in CI, and a **catalogue of V1
   behaviours** checked on every PR, where no high-risk behaviour is currently
   marked untested (CI ceiling at 0);
-- a **merge rule of four independent AI reviewer profiles** (product, code
-  quality, correctness, security) on Claude and Codex, two clean passes in a
+- a **merge rule of up to four independent AI reviewer profiles** (product,
+  code quality, correctness, security), chosen by the files the PR changes,
+  on Claude and Codex, two clean passes in a
   row on the same commit, recorded
   in a review table that a CI check reads since 5 December (its status and
-  how consistently the rule was applied are in [`TESTS.md`](TESTS.md#4-ai-review-loop-four-independent-agents));
+  how consistently the rule was applied are in [`TESTS.md`](TESTS.md#4-ai-review-loop-up-to-four-independent-agents));
 - a **test dashboard** scheduled every night (first publication on
   5 December 2026).
 
@@ -148,8 +149,8 @@ committing; never chain test, build and commit blindly.
   content pipeline (orderable units U1-U9, format contracts). Content
   is generated via the `seed-content` skill / `seed-content-author`
   agent (`.agents/skills/seed-content`), one unit per run, gate green.
-- Task tracking lives in a private Notion board
-  ([VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9), owner only).
+- Task tracking lives in a private board outside the repository (owner
+  only).
   Documentation stays in the repository-root Obsidian vault (Markdown + Git);
   GitHub hosts code, pull requests and CI. Do not duplicate this backlog as
   GitHub issues.
