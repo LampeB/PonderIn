@@ -40,9 +40,10 @@ PR" in the specification): before P1, list the changed files
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed
 files) and run `python3 tool/check_review_report.py --required-for <list>`;
 it prints the rows the check will require. Launch exactly those profiles on
-both engines, and pass their short names (`pc`, `cq`, `ct`, `sd`) as the third
-argument of the Codex launcher. Re-check after each commit: a new kind of file
-can add a profile.
+both engines, and pass the output of the same command with `--short`
+(`pc,cq,ct,sd`) as the third argument of the Codex launcher. Re-check after
+each commit: a new kind of file can add a profile; its cells in earlier
+passes read `n/a`.
 
 **Short reports** (decision of 9 December): ask every reviewer for the verdict
 format of the specification, kept short: Bloquants and Importants in full, one

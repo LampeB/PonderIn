@@ -56,8 +56,12 @@ Codex. Sans liste de fichiers, ou si GitHub ne la donne pas en entier, les
 quatre sont exigés. Avant la passe 1, la session écrit la liste
 (`git diff --name-only origin/main...HEAD`, plus les anciens noms des
 fichiers renommés) et lance les profils qu'affiche
-`python3 tool/check_review_report.py --required-for <liste>`. Si un commit
-ajoute un fichier qui exige un profil de plus, la passe suivante l'inclut.
+`python3 tool/check_review_report.py --required-for <liste>` (lignes du
+tableau) ; `--required-for <liste> --short` donne les mêmes profils en noms
+courts (`pc,cq,ct,sd`), à passer tels quels au lanceur Codex. Si un commit
+ajoute un fichier qui exige un profil de plus, la passe suivante l'inclut, et
+les cellules de ce profil dans les passes antérieures portent `n/a` (profil pas
+encore exigé), sur les deux moteurs.
 
 Les missions restent ouvertes : chaque profil peut suivre une piste inattendue
 et signaler tout défaut concret relevant de sa spécialité. Les points
@@ -452,6 +456,10 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   caractères) du commit relu, comparé exactement à la tête : un préfixe est
   refusé. Les passes se suivent à partir de `P1`, dix au plus ; un second
   `P1` (nouveau cycle) est refusé.
+- **`n/a`** marque un profil pas encore exigé à cette passe (un commit
+  suivant a ajouté un fichier qui l'exige), sur n'importe quelle ligne, jamais
+  dans les deux dernières passes ; il ne compte pas dans la règle « lignes
+  Codex toutes renseignées ou toutes à `-` ».
 - **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
   non bloquants (Suggestions), en clair ou en gras équilibré (`**0,0,0**` ou
   `__0,0,0__`) ; tout autre marquage est refusé. `-` marque une passe où Codex n'a pas

@@ -546,6 +546,37 @@ class RequiredProfilesTest(unittest.TestCase):
             'Qualité code (Claude)', 'Correction/tests (Claude)',
             'Qualité code (Codex)', 'Correction/tests (Codex)'])
 
+    def test_required_for_short_names_for_the_codex_launcher(self):
+        listing = files('docs/a.md', 'tool/x.py')
+        self.addCleanup(os.unlink, listing)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
+        self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+        docs = files('docs/a.md')
+        self.addCleanup(os.unlink, docs)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            gate.main(['--required-for', docs, '--short'])
+        self.assertEqual(out.getvalue().strip(), 'pc')
+
+    def test_missing_list_file_needs_all_four(self):
+        self.assertIsNone(gate.read_paths('/nonexistent/changed-files.txt'))
+
+    def test_profile_added_by_a_later_commit_is_not_applicable_before(self):
+        # P1 read docs only; a later commit touched tool/, adding three profiles.
+        rows = [(f'{label} (Claude)', ['0,0,0' if label == 'Produit/contrat' else 'n/a', '0,0,1', '0,0,0'])
+                for label in LABELS]
+        rows += [(f'{label} (Codex)', ['0,0,0' if label == 'Produit/contrat' else 'N/A', '0,0,0', '0,0,0'])
+                 for label in LABELS]
+        self.assertEqual(gate.check(table(rows), HEAD).errors, [])
+
+    def test_not_applicable_is_refused_in_the_last_two_passes(self):
+        rows = [(f'{label} (Claude)', ['0,0,0', 'n/a' if label == 'Qualité code' else '0,0,0', '0,0,0'])
+                for label in LABELS]
+        found = gate.check(table(rows), HEAD).errors
+        self.assertTrue(any('Qualité code (Claude), P2' in e and 'n/a' in e for e in found), found)
+
 
 if __name__ == '__main__':
     unittest.main()

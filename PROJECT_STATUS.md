@@ -494,15 +494,17 @@ résultats sont conservés dans les registres du
   sur l'accueil (`streak_flow_test`), pas encore sur le profil ni les
   statistiques (STRK-06 du [catalogue des comportements](docs/tests/behaviours.md)).
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
-  et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
-  parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
+  et par Claude. Une passe = les profils exigés par les fichiers de la PR
+  (depuis le 9 décembre, les quatre pour le code de l'app) sur Codex et sur
+  Claude, en parallèle sur le même SHA (huit verdicts au plus, consolidés avant tout correctif ;
   itérations `2k-1` et `2k`, soit 10 passes au plus, un seul cycle par PR
   depuis le 9 décembre). Depuis le 8 décembre,
   une session Claude du cloud lance Codex sur le PC de Thomas, et une PR ne
-  fusionne qu'après deux passes propres de suite sur sa tête, huit verdicts
-  chacune ; voir
+  fusionne qu'après deux passes propres de suite sur sa tête, avec les
+  verdicts de tous les profils exigés ; voir
   [la décision du 30 novembre](docs/decisions/2026-11-30-codex-and-claude-review.md),
-  [celle du 8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) et
+  [celle du 8 décembre](docs/decisions/2026-12-08-two-clean-passes.md),
+  [celle du 9 décembre](docs/decisions/2026-12-09-review-by-changed-files.md) et
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
   [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,

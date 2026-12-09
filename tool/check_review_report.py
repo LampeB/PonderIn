@@ -37,7 +37,10 @@ Usage:
 --changed-files (or the REVIEW_CHANGED_FILES environment variable) names a
 file listing the paths the PR changes, one per line, renamed files under
 both names; missing or empty, all four profiles are required.
---required-for prints the required rows for such a list and exits 0.
+--required-for prints the required rows for such a list and exits 0; with
+--short, the comma-separated short names the Codex launcher takes (pc,cq,ct,sd).
+A cell "n/a" marks a profile not yet required at that pass (a later commit
+added a file that needs it); it is refused in the last two passes.
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
 """
 
@@ -97,13 +100,20 @@ def required_profiles(paths: list[str] | None) -> frozenset[str]:
 def read_paths(source: str | None) -> list[str] | None:
     if not source:
         return None
-    with open(source, encoding='utf-8') as handle:
-        return handle.read().splitlines()
+    try:
+        with open(source, encoding='utf-8') as handle:
+            return handle.read().splitlines()
+    except FileNotFoundError:
+        return None  # no list: all four profiles (fail closed)
 
 # The full commit id, compared exactly: a prefix could name another commit.
 PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{40})`?\s*\)$', re.IGNORECASE)
 CELL = re.compile(r'^([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)$')
 NOT_RUN = {'-', '—', '–'}
+# A profile not yet required at that pass (a later commit added a file that
+# needs it): allowed in any row, before the last two passes only.
+NOT_REQUIRED = {'n/a'}
+SHORT_NAMES = {'product': 'pc', 'quality': 'cq', 'correctness': 'ct', 'security': 'sd'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
 
 
@@ -306,7 +316,8 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
     # are all filled or all "-". The four Claude rows are always filled.
     for index, title in enumerate(passes):
         codex = [seen[(profile, 'codex')][index] in NOT_RUN
-                 for profile in PROFILES if (profile, 'codex') in seen]
+                 for profile in PROFILES if (profile, 'codex') in seen
+                 and seen[(profile, 'codex')][index].casefold() not in NOT_REQUIRED]
         if codex and any(codex) and not all(codex):
             err(f'{title}: the Codex rows must all be filled or all be "-"')
 
@@ -315,6 +326,11 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
         for index, cell in enumerate(cells):
             title = passes[index]
             last_two = index >= len(cells) - 2
+            if cell.casefold() in NOT_REQUIRED:
+                if last_two:
+                    err(f'{label}, {title}: "n/a" (profile not yet required) is allowed only '
+                        'before the last two passes, which need every reviewer of the table')
+                continue
             if cell in NOT_RUN and engine == 'codex':
                 if last_two:
                     err(f'{label}, {title}: Codex did not run; the last two passes '
@@ -351,9 +367,14 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument('--body-env')
     parser.add_argument('--changed-files', default=os.environ.get('REVIEW_CHANGED_FILES') or None)
     parser.add_argument('--required-for', metavar='PATH')
+    parser.add_argument('--short', action='store_true',
+                        help='with --required-for: print the short names for tool/codex-review.sh')
     args = parser.parse_args(argv)
     if args.required_for:
         needed = required_profiles(read_paths(args.required_for))
+        if args.short:
+            print(','.join(SHORT_NAMES[p] for p in PROFILES if p in needed))
+            return 0
         for engine in ENGINES:
             for profile in PROFILES:
                 if profile in needed:

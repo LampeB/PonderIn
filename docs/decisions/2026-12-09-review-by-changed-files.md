@@ -37,7 +37,9 @@ si y a pas besoin de review de code alors pas de reviewer code ».
    sont exigés. La règle des deux passes propres de suite sur la tête, le
    plafond de dix passes et le cycle unique ne changent pas. La session lance
    les profils qu'affiche `python3 tool/check_review_report.py --required-for
-   <liste>` ; le lanceur Codex prend les mêmes en troisième argument.
+   <liste>` ; avec `--short`, la même commande donne le troisième argument du
+   lanceur Codex (`pc,cq,ct,sd`). Un profil ajouté par un commit suivant
+   porte `n/a` dans les passes antérieures, jamais dans les deux dernières.
 2. **Rapports courts.** Chaque relecteur rend seulement le format de verdict,
    resserré : Bloquants et Importants en entier, une ligne par Suggestion, une
    ligne pour les zones examinées et une pour les limites, sans résumé du

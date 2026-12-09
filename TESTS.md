@@ -155,7 +155,8 @@ How the loop works:
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
-   commit**, eight verdicts each. A finding on the head is fixed in a new
+   commit**, each with the verdicts of every profile the changed files
+   require, on Claude and Codex (at most eight). A finding on the head is fixed in a new
    commit, not by running the reviewers again. A PR has one cycle, capped at
    10 passes; past that, the PR is closed and a human decides.
 
@@ -168,8 +169,11 @@ Codex), one column per pass, and `X,Y,Z` counts (Blocking, Important,
 Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless, since 8 December, the last two columns are consecutive passes on the
-PR head with the eight verdicts and no Blocking or Important finding
-([decision](docs/decisions/2026-12-08-two-clean-passes.md)). It runs `main`'s script, but a PR can edit the workflow file that
+PR head with the verdicts of every required profile on both engines and no
+Blocking or Important finding
+([decision](docs/decisions/2026-12-08-two-clean-passes.md); required
+profiles by changed files since 9 December,
+[decision](docs/decisions/2026-12-09-review-by-changed-files.md)). It runs `main`'s script, but a PR can edit the workflow file that
 calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
 so workflow changes are reviewed. It is a required check of `main`
 (seen on 8 December). It checks the
