@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and four independent read-only reviews run before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and four independent read-only review profiles run on Claude and on Codex (eight verdicts per pass) before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
@@ -28,26 +28,38 @@ Every PR under the general protocol is reviewed by both Codex and Claude
 (decision of 30 November 2026, see the "Revue Codex et Claude" section of
 [the specification](../../../docs/pr-validation.md) and its
 [decision](../../../docs/decisions/2026-11-30-codex-and-claude-review.md)). A
-**pass** is eight verdicts on one head SHA (four when Codex is not run), launched
-in parallel: the four profiles on Codex, then the same four on Claude as fresh read-only sub-agents of
+**pass** is eight verdicts on one head SHA, all launched
+together: the four profiles on Codex (the launcher starts them 5 seconds apart) and, in parallel, the same four on Claude as fresh read-only sub-agents of
 your own session, each given the profile's `developer_instructions` read from
 the base commit without rewording. Do not spawn a separate `claude` process from
 a shell.
 
 Requirement on the orchestrator: the Claude half needs a session that can spawn
 Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude half
-to a Claude session. A Claude-only session cannot launch Codex: it writes
-"Codex non lancé" in the PR, and the PR may merge on four clean Claude
-verdicts. Thomas runs the Codex half if he wants it: if he announces it before
-merge, do not enable auto-merge until its verdicts are in; Codex findings that
-arrive after merge become a focused correction PR.
+to a Claude session. A Claude session in the cloud runs the Codex half on Thomas's PC through a
+Remote Control session on `E:\Projects`, already approved (procedure in
+"Codex depuis le PC de Thomas" of the specification), always with the
+launcher of `origin/main`
+(`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha>`,
+with a new worktree per pass; only the PR that brings the launcher, before it
+is on main, runs the version of the commit it reviews),
+never the one of the PR; each reviewer gets its own copy of the commit and
+reads it in a read-only sandbox with no network, running nothing from the
+repository (no Flutter: CI runs the tests). A Codex pass whose launcher did not exit 0 does not count; run it again
+in full, never profile by profile, in new folders (`-r<k>`); one Codex pass at
+a time on the PC (the launcher holds a lock). A Bloquant or an
+Important in a report it did write still stands: fix it in a new commit. Never write
+"Codex non lancé" without trying; if Codex really cannot run, the PR does not
+merge and Thomas decides
+([decision of 8 December](../../../docs/decisions/2026-12-08-two-clean-passes.md)).
 Never fabricate a report or count one engine twice.
 
 Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
 the Claude reports, identical for the four profiles, and numbers continue across
-commits within the cycle (at most 20 iterations, so 10 passes). A Claude-only
-pass still consumes both numbers: `2k-1` stays empty ("Codex non lancé") and
-the Claude reports use `2k`. Record the
+commits within the PR (at most 20 iterations, so 10 passes, P1 to P10: one
+cycle per PR). An older pass
+without Codex (before 8 December, or since then an intermediate pass where the
+Codex launcher failed) still consumed both numbers. Record the
 engine of each verdict in the PR report. GitHub only checks the review table,
 not that the reviews ran, so do not skip any half you can run.
 
@@ -83,14 +95,19 @@ fixes, actual validation and remaining limits in the review ledger.
 
 Correct all Bloquants and Importants together, from either engine, make one new
 commit, then begin a new pass. If all verdicts of the pass are clean, do not change
-code: the pass has converged. Count at most twenty iterations (ten passes) per
-reviewer in one explicitly numbered cycle. Stop without convergence and ask
-for a human decision before starting another cycle. Keep earlier cycles and
-their findings visible; do not silently renumber them. A final clean result
-requires, in the same cycle and on the same SHA, a clean Codex verdict and a
-clean Claude verdict from each of the four profiles, or a clean Claude verdict
-from each when Codex was not run. The user authorized cycle 2
-on 28 November 2026.
+code: run a second full pass (eight new verdicts) on the same SHA. Convergence
+needs two clean passes in a row. A Bloquant or Important on the final commit
+is fixed in a new commit; never run the reviewers again on the same commit
+until two passes come back clean. Count at most twenty iterations (ten
+passes) per reviewer in the PR; there is one cycle per PR and the check
+refuses a second P1 (Thomas, 9 December 2026: sessions act on GitHub with his
+account, so nothing in a PR could prove he opened a cycle). After ten passes
+without convergence, stop, close the PR without merging, report, and Thomas
+decides. Keep every pass and its findings visible; never renumber them. A
+final clean result requires two clean passes in a row on the same head SHA,
+each with the eight verdicts (four Claude, four Codex): one clean pass is not
+enough, and the second pass reads the same commit afresh. (History: on
+28 November 2026 the user authorized a cycle 2 for the catch-up PR 2 only.)
 
 ## Review before GitHub, then merge on CI
 
@@ -99,20 +116,27 @@ Since 1 December 2026 (see
 the review loop runs in the session that prepares the PR, before merge.
 GitHub enforces CI: the required checks, an up-to-date branch, signed commits
 and resolved conversations. Since 5 December the `PR / Review report` check
-reads the review table; it blocks a merge only once Thomas adds it to the
-required checks of `main`. Until then, confirm it is green yourself before
-enabling auto-merge. There is no convergence status to publish, no
+reads the review table and is a required check of `main`; confirm it is
+green yourself before enabling auto-merge. There is no convergence status to publish, no
 approval bot and no light path.
 
 Every PR body carries the review table of
 [docs/pr-validation.md](../../../docs/pr-validation.md#tableau-de-revue): one
 row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
-titled `P<n> (<commit>)`, one `X,Y,Z` cell per report (Bloquants, Importants,
-other comments). `-` marks a pass where Codex did not run, on any pass, for all
-four Codex rows of that column at once; Claude rows are always filled. The
-check fails unless the last column names the PR head and holds only `0,0,Z`
-(or `-` for Codex). Keep the table at the top level of the body (not in a
-code block, comment, list, quote or HTML block). A re-run reads the old
+titled `P<n> (<commit>)` with the full 40-character commit id, one `X,Y,Z` cell per report (Bloquants, Importants,
+other comments). The eight rows are always there. `-` marks an older pass
+where Codex did not run (before 8 December, or since then an intermediate pass
+where the launcher failed: the PR says why and lists in text the Bloquants and
+Importants of the Codex reports rendered, which stay acquired), for all four
+Codex rows of that column at once;
+Claude rows are always filled. The check fails unless the last two columns
+are consecutive passes, both name the PR head and hold only
+`0,0,Z`, Codex included (no `-`), and no earlier column on the
+head SHA holds a Bloquant or an Important. The table opens the body: only blank lines and
+comments alone on their line (the `<!-- -->` attribution; the
+"_Requested by_" line goes after the table) may come before it, each of its
+lines starts with `|` in column 0, it holds no HTML and a blank line follows
+it; no other line of the body may hold "Relecteur" and `|`. A re-run reads the old
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Bloquants and Importants with their fix and the

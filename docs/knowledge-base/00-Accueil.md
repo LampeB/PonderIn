@@ -38,6 +38,7 @@ Obsidian.
 - [Revue par agents avant GitHub, CI seule sur main](../decisions/2026-12-01-review-before-github.md)
 - [Tableau de revue vérifié par la CI sur chaque PR](../decisions/2026-12-05-review-table-gate.md)
 - [Check du tableau de revue sur `pull_request`](../decisions/2026-12-05-review-table-pull-request.md)
+- [Deux passes propres de suite sur 8, vérifiées par le script](../decisions/2026-12-08-two-clean-passes.md)
 - [Périmètre de contenu V1 : six directions, exercices fixes, Niveau 0](../decisions/2026-11-29-v1-content-scope.md)
 - [Mode quiz mains libres réintégré en V1](../decisions/2026-11-30-v1-hands-free-quiz.md)
 

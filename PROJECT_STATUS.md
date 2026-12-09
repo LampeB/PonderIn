@@ -1,6 +1,6 @@
 # Ponderin — état actuel
 
-**Mis à jour : 8 décembre 2026**
+**Mis à jour : 9 décembre 2026**
 
 ## Direction de livraison retenue
 
@@ -408,9 +408,10 @@ l'approbation du bot de l'époque. Son attestation distincte ne prétend pas à 
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Pour les PR suivantes, la convergence suit
 [`docs/pr-validation.md`](docs/pr-validation.md) : les quatre profils propres
-sur le même SHA, sur Codex et Claude ou sur Claude seul quand Codex n'est pas
-lancé ; tout commit remet les quatre compteurs à zéro. Aucun troisième cycle
-n'est autorisé automatiquement. Les rapports, doublons, commandes et anciens
+sur le même SHA, sur Codex et Claude, deux passes de suite depuis le
+[8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) ; tout commit remet
+le compte à zéro. Une PR n'a qu'un seul cycle (P1 à P10, choix du
+9 décembre). Les rapports, doublons, commandes et anciens
 résultats sont conservés dans les registres du
 [premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
 [cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), selon
@@ -457,9 +458,11 @@ résultats sont conservés dans les registres du
   [décision](docs/decisions/2026-12-01-review-before-github.md).
 - Depuis le 5 décembre, chaque PR porte un tableau de revue (une ligne par
   relecteur, une colonne par passe, des cellules `X,Y,Z` de Bloquants,
-  Importants et commentaires) vérifié par le check `PR / Review report`. Thomas
-  doit l'ajouter aux checks obligatoires de `main` une fois le workflow
-  fusionné ; voir la [décision](docs/decisions/2026-12-05-review-table-gate.md).
+  Importants et commentaires) vérifié par le check `PR / Review report`, obligatoire sur `main` ; voir la
+  [décision](docs/decisions/2026-12-05-review-table-gate.md). Depuis le
+  8 décembre, ce check exige deux passes propres de suite sur la tête, avec
+  huit verdicts chacune (quatre Claude, quatre Codex) ; voir la
+  [décision](docs/decisions/2026-12-08-two-clean-passes.md).
   GitHub bloquant `pull_request_target` sur les dépôts publics, le check tourne
   sur `pull_request` avec le script de `main`
   ([décision](docs/decisions/2026-12-05-review-table-pull-request.md)).
@@ -486,9 +489,13 @@ résultats sont conservés dans les registres du
 - Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
   et par Claude. Une passe = les quatre profils sur Codex et sur Claude, en
   parallèle sur le même SHA (huit verdicts, consolidés avant tout correctif ;
-  itérations `2k-1` et `2k`, soit 10 passes par cycle). Une session Claude
-  seule écrit « Codex non lancé » dans la PR ; voir
-  [la décision](docs/decisions/2026-11-30-codex-and-claude-review.md) et
+  itérations `2k-1` et `2k`, soit 10 passes au plus, un seul cycle par PR
+  depuis le 9 décembre). Depuis le 8 décembre,
+  une session Claude du cloud lance Codex sur le PC de Thomas, et une PR ne
+  fusionne qu'après deux passes propres de suite sur sa tête, huit verdicts
+  chacune ; voir
+  [la décision du 30 novembre](docs/decisions/2026-11-30-codex-and-claude-review.md),
+  [celle du 8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) et
   [`docs/pr-validation.md`](docs/pr-validation.md).
 - Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
   [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,

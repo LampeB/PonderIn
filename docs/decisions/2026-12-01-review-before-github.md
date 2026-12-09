@@ -13,6 +13,10 @@ supersedes:
 
 # Décision — revue par agents avant GitHub, CI seule sur `main`
 
+> **Remplacée en partie** le 8 décembre 2026 par la
+> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : deux passes
+> propres de suite sur la tête, huit verdicts chacune, vérifiées par le script.
+
 ## Contexte
 
 Depuis le 30 novembre, `main` exigeait, en plus des huit checks CI, le statut

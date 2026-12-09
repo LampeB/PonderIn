@@ -1,19 +1,32 @@
 """Check the review-loop report table in a pull request description.
 
-Every pull request to main carries one table of the independent agent review
-(docs/pr-validation.md, "Tableau de revue"):
+Every pull request to main opens its description with one table of the
+independent agent review (docs/pr-validation.md, "Tableau de revue"); only
+blank lines and comments alone on their line may come before it:
 
-    | Relecteur | P1 (abc1234) | P2 (def5678) |
-    |---|---|---|
-    | Produit/contrat (Claude) | 1,2,0 | 0,0,1 |
-    | Qualité code (Claude) | 0,0,0 | 0,0,0 |
-    | Correction/tests (Claude) | 0,1,0 | 0,0,0 |
-    | Sécurité/livraison (Claude) | 0,0,0 | 0,0,0 |
+    | Relecteur | P1 (<40-char id>) | P2 (<40-char id>) | P3 (<same id>) |
+    |---|---|---|---|
+    | Produit/contrat (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
+    | Qualité code (Claude) | 0,0,0 | 0,0,0 | 0,0,2 |
+    | Correction/tests (Claude) | 0,1,0 | 0,0,0 | 0,0,0 |
+    | Sécurité/livraison (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Produit/contrat (Codex) | 0,1,0 | 0,0,0 | 0,0,0 |
+    | Qualité code (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Correction/tests (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Sécurité/livraison (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
 
-One row per reviewer profile and engine, one column per pass named after the
-commit it read, and a cell X,Y,Z per report: Bloquants, Importants, other
-comments. The PR can merge only when the last column reads the PR head and
-holds no Bloquant and no Important.
+One row per reviewer profile and engine (Claude and Codex), one column per
+pass named after the full id of the commit it read (40 hex characters,
+compared exactly), and a cell X,Y,Z per report:
+Bloquants, Importants, other comments. The PR can merge only after two clean
+passes in a row on its head (Thomas's rule of 8 December): the last two
+columns are consecutive passes of one cycle, both read the PR head, both hold
+the eight verdicts (four Claude, four Codex) and neither holds a Bloquant or
+an Important. No earlier pass on the head holds one either: a finding on
+the final commit is fixed by a new commit; running the reviewers again until
+two passes come back clean is not allowed. A PR has one cycle, P1 to P10 at
+most: a second P1 is refused (Thomas, 9 December 2026). After ten passes
+without two clean ones in a row, the PR is closed and Thomas decides.
 
 Usage: check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
@@ -38,10 +51,11 @@ PROFILES = {
 }
 PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
-MAX_PASSES_PER_CYCLE = 10
+MAX_PASSES = 10
 
-PASS_HEADER = re.compile(r'^P(\d+)\s*\(\s*`?([0-9a-f]{7,40})`?\s*\)$', re.IGNORECASE)
-CELL = re.compile(r'^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)$')
+# The full commit id, compared exactly: a prefix could name another commit.
+PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{40})`?\s*\)$', re.IGNORECASE)
+CELL = re.compile(r'^([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)$')
 NOT_RUN = {'-', '—', '–'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
 
@@ -61,85 +75,79 @@ def split_row(line: str) -> list[str]:
         inner = inner[1:]
     if inner.endswith('|'):
         inner = inner[:-1]
-    return [cell.strip().strip('*').strip() for cell in inner.split('|')]
+    return [unbold(cell.strip()) for cell in inner.split('|')]
 
 
-def visible_lines(body: str) -> list[str]:
-    """Lines GitHub renders as text: no fenced or indented code, no HTML comment.
+# Only plain text or one balanced bold, **x** or __x__: anything else (*x,
+# x*, ***x***) stays as written and fails the cell or label check.
+BOLD = re.compile(r'(\*\*|__)(?![*_\s])(.*?)(?<![*_\s])\1')
 
-    Code blocks are found first, because "<!--" inside code is plain text.
-    A blanked line keeps its place so that line numbers stay comparable.
+
+def unbold(cell: str) -> str:
+    match = BOLD.fullmatch(cell)
+    return match.group(2) if match else cell
+
+
+# The review table opens the description: before it, only blank lines and
+# comments alone on their line (the attribution) are allowed. Every Markdown
+# or HTML construct that could hide or fold the table (code fences, <details>,
+# lists, quotes, multi-line comments...) is thereby refused without parsing
+# it: the check fails closed (docs/pr-validation.md, "Tableau de revue").
+WHOLE_LINE_COMMENT = re.compile(r' {0,3}<!--(?!-?>)(?:(?!--).)*-->[ \t]*')
+HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
+SEPARATOR = re.compile(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?')
+NOT_FIRST_HINT = ('the review table must open the description: only blank lines and '
+                  'comments alone on their line (<!-- ... -->) may come before it, with '
+                  'every line of the table starting with "|" (see docs/pr-validation.md, '
+                  '"Tableau de revue")')
+SEVERAL_TABLES_HINT = ('another line holds "Relecteur" and "|" (a second table, an example '
+                       'in code, a quote...): keep exactly one review table, and no other '
+                       'line naming "Relecteur" next to a "|"')
+
+
+def is_blank(line: str) -> bool:
+    """Blank as CommonMark says: spaces and tabs only (not a no-break space)."""
+    return line.strip(' \t') == ''
+
+
+def is_review_header(line: str) -> bool:
+    cells = split_row(line)
+    return bool(cells) and cells[0].casefold() == 'relecteur'
+
+
+def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
+    """Return the review table that opens the description, rows of cells.
+
+    The source is read as written: no Markdown is interpreted. The table is
+    the first line that is neither blank nor a comment alone on its line; it
+    starts with "| Relecteur", every line starts with "|" in column 0, it
+    holds no HTML or comment, and a blank line (or the end) follows it.
+    Any other line holding "Relecteur" and "|" refuses the description.
+    Reasons to refuse are appended to `errors`; None means no table was read.
     """
-    body = unicodedata.normalize('NFC', body).replace('\r\n', '\n')
-    lines = []
-    fence = None
-    in_comment = False
-    for line in body.split('\n'):
-        stripped = line.lstrip()
-        indent = len(line) - len(stripped)
-        if fence:
-            closing = re.fullmatch(r'(`{3,}|~{3,})\s*', stripped)
-            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence) and indent < 4:
-                fence = None
-            lines.append('')
-            continue
-        if not in_comment:
-            opening = re.match(r'(`{3,}|~{3,})(.*)$', stripped)
-            # A backtick fence's info string holds no backtick (CommonMark).
-            if opening and indent < 4 and not (opening.group(1)[0] == '`' and '`' in opening.group(2)):
-                fence = opening.group(1)
-                lines.append('')
-                continue
-            if line.startswith('    ') or line.startswith('\t'):
-                lines.append('')
-                continue
-        # An HTML comment that spans lines starts only at the start of a line
-        # (GitHub's HTML block); elsewhere only a comment closed on the same
-        # line is hidden. Inline code spans are kept as they are.
-        if not in_comment and re.match(r' {0,3}<!--', line) and '-->' not in line:
-            in_comment = True
-            lines.append('')
-            continue
-        if in_comment:
-            end = line.find('-->')
-            if end < 0:
-                lines.append('')
-                continue
-            in_comment = False
-            line = line[end + 3:]
-        lines.append(strip_inline_comments(line))
-    return lines
-
-
-def strip_inline_comments(line: str) -> str:
-    """Remove <!-- ... --> closed on this line, outside inline code spans."""
-    parts = re.split(r'(`+[^`]*?`+)', line)
-    return ''.join(part if part.startswith('`') else re.sub(r'<!--.*?-->', '', part)
-                   for part in parts)
-
-
-def find_tables(body: str) -> list[list[list[str]]]:
-    """Return every visible Markdown table whose first header cell is "Relecteur"."""
-    tables = []
-    lines = visible_lines(body)
+    lines = unicodedata.normalize('NFC', body).replace('\r\n', '\n').replace('\r', '\n').split('\n')
     i = 0
-    while i < len(lines):
-        line = lines[i].strip()
-        if line.startswith('|') and i + 1 < len(lines):
-            header = split_row(line)
-            separator = lines[i + 1].strip()
-            if (header and header[0].lower() == 'relecteur'
-                    and re.fullmatch(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?', separator)
-                    and len(split_row(separator)) == len(header)):
-                rows = [header]
-                i += 2
-                while i < len(lines) and lines[i].strip().startswith('|'):
-                    rows.append(split_row(lines[i]))
-                    i += 1
-                tables.append(rows)
-                continue
+    while i < len(lines) and (is_blank(lines[i]) or WHOLE_LINE_COMMENT.fullmatch(lines[i])):
         i += 1
-    return tables
+    if (i + 1 >= len(lines) or not lines[i].startswith('|') or not is_review_header(lines[i])
+            or not lines[i + 1].startswith('|') or not SEPARATOR.fullmatch(lines[i + 1].strip(' \t'))
+            or len(split_row(lines[i + 1])) != len(split_row(lines[i]))):
+        errors.append(f'no review table: {NOT_FIRST_HINT}')
+        return None
+    start = i
+    i += 2
+    while i < len(lines) and lines[i].startswith('|'):
+        i += 1
+    if any(HTML_START.search(lines[k]) or '<!--' in lines[k] for k in range(start, i)):
+        errors.append('the review table holds HTML or a comment: write it in plain Markdown')
+    # GitHub keeps reading table rows until a blank line, even without "|".
+    if i < len(lines) and not is_blank(lines[i]):
+        errors.append(f'line "{lines[i].strip()[:60]}" is glued to the review table and '
+                      'shows as a row on GitHub: leave a blank line after the table')
+    if any('|' in line and 'relecteur' in line.casefold()
+           for k, line in enumerate(lines) if k != start):
+        errors.append(SEVERAL_TABLES_HINT)
+    return [split_row(lines[start])] + [split_row(lines[k]) for k in range(start + 2, i)]
 
 
 def normalise_name(name: str) -> str:
@@ -163,18 +171,11 @@ def check(body: str, head_sha: str) -> Report:
         err(f'head SHA is not a full commit id: {head_sha!r}')
         return report
 
-    tables = find_tables(body or '')
-    if not tables:
-        err('no review table: add a table whose first column is "Relecteur", '
-            'at the top level of the description with every line starting '
-            'with "|" (not in a list, quote or code block; see '
-            'docs/pr-validation.md, "Tableau de revue")')
-        return report
-    if len(tables) > 1:
-        err(f'{len(tables)} review tables found: keep exactly one')
+    found = find_table(body or '', report.errors)
+    if report.errors:
         return report
 
-    header, *rows = tables[0]
+    header, *rows = found
     passes = header[1:]
     if not passes:
         err('the review table has no pass column')
@@ -184,39 +185,50 @@ def check(body: str, head_sha: str) -> Report:
     for title in passes:
         match = PASS_HEADER.match(title)
         if not match:
-            err(f'pass column "{title}" must read "P<n> (<commit>)"')
+            err(f'pass column "{title}" must read "P<n> (<commit>)", with the full commit id '
+                '(40 hex characters)')
             continue
         numbers.append((int(match.group(1)), match.group(2).lower()))
     if report.errors:
         return report
 
-    # A cycle is a run of consecutive pass numbers starting at 1; P1 again
-    # opens a new cycle (only the user may open one, docs/pr-validation.md).
-    cycle_length = 0
-    previous = 0
-    for number, _ in numbers:
-        if number == 1:
-            cycle_length = 1
-        elif number == previous + 1:
-            cycle_length += 1
-        else:
-            err(f'pass P{number} follows P{previous}: number passes 1, 2, 3, ... '
-                'and restart at P1 only for a new cycle')
-        if cycle_length == MAX_PASSES_PER_CYCLE + 1:
-            err(f'more than {MAX_PASSES_PER_CYCLE} passes in one cycle: '
-                'the loop stops and a human decides')
-        previous = number
+    # One cycle per PR: P1, P2, ... P10 at most, in order. A second P1 would
+    # restart the count, so it is refused: sessions act on GitHub with
+    # Thomas's account, so nothing in the PR can prove he opened a cycle.
+    for position, (number, _) in enumerate(numbers):
+        if number != position + 1:
+            if number == 1:
+                err(f'a second P1 (column {position + 1}): a PR has one review cycle; after '
+                    f'{MAX_PASSES} passes without two clean ones in a row, close the '
+                    'PR and Thomas decides')
+            else:
+                err(f'pass P{number} in column {position + 1}: number the passes P1, P2, P3, ...')
+            break
+    if len(numbers) > MAX_PASSES:
+        err(f'more than {MAX_PASSES} passes: the loop stops, close the PR and '
+            'Thomas decides')
+    if report.errors:
+        return report
 
     last_sha = numbers[-1][1]
-    if not head_sha.startswith(last_sha):
+    if head_sha != last_sha:
         err(f'the last pass read {last_sha}, but the PR head is {head_sha[:12]}: '
             'run a new pass on the head commit')
+    # Two clean passes in a row on the head: the pass before the last one
+    # read the head too.
+    if len(numbers) < 2:
+        err('only one pass: the PR needs two clean passes in a row on its head')
+    else:
+        before_sha = numbers[-2][1]
+        if head_sha != before_sha:
+            err(f'the pass before the last read {before_sha}, but the PR head is '
+                f'{head_sha[:12]}: the PR needs two clean passes in a row on its head')
 
     seen: dict[tuple[str, str], list[str]] = {}
     for row in rows:
         if not row or not row[0]:
-            if any(cell for cell in row[1:]):
-                err('a row without a reviewer name holds results: name it')
+            # Even empty, it is one more row of the table on GitHub.
+            err('a row without a reviewer name: the table holds only the eight reviewer rows')
             continue
         profile, engine = classify(row[0])
         if profile is None or engine is None:
@@ -232,17 +244,17 @@ def check(body: str, head_sha: str) -> Report:
             continue
         seen[(profile, engine)] = cells
 
-    engines = {engine for _, engine in seen} | {'claude'}
-    for engine in sorted(engines):
+    # Claude and Codex both review (Thomas, 8 December: "8 sur 8").
+    for engine in ENGINES:
         for profile in PROFILES:
             if (profile, engine) not in seen:
                 err(f'missing row: {PROFILE_LABELS[profile]} ({engine.capitalize()})')
     if report.errors:
         return report
 
-    # "-": Codex not run on that pass ("Codex non lancé"). A pass is atomic:
-    # the four Codex rows of a column are all filled or all "-". The four
-    # Claude rows are always filled.
+    # "-": Codex not run on that pass ("Codex non lancé"), allowed only before
+    # the last two passes. A pass is atomic: the four Codex rows of a column
+    # are all filled or all "-". The four Claude rows are always filled.
     for index, title in enumerate(passes):
         codex = [seen[(profile, 'codex')][index] in NOT_RUN
                  for profile in PROFILES if (profile, 'codex') in seen]
@@ -253,19 +265,27 @@ def check(body: str, head_sha: str) -> Report:
         label = f'{PROFILE_LABELS[profile]} ({engine.capitalize()})'
         for index, cell in enumerate(cells):
             title = passes[index]
-            last = index == len(cells) - 1
+            last_two = index >= len(cells) - 2
             if cell in NOT_RUN and engine == 'codex':
+                if last_two:
+                    err(f'{label}, {title}: Codex did not run; the last two passes '
+                        'need the eight verdicts (four Claude, four Codex)')
                 continue
             match = CELL.match(cell)
             if not match:
                 expected = 'X,Y,Z or "-" when Codex did not run' if engine == 'codex' else 'X,Y,Z'
                 err(f'{label}, {title}: "{cell}" must read {expected}')
                 continue
-            if last:
-                blocking, important = int(match.group(1)), int(match.group(2))
-                if blocking or important:
-                    err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
-                        'Important(s) left on the last pass')
+            blocking, important = int(match.group(1)), int(match.group(2))
+            if not (blocking or important):
+                continue
+            if last_two:
+                err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
+                    'Important(s) on one of the last two passes, which must both be clean')
+            elif head_sha == numbers[index][1]:
+                err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
+                    'Important(s) on the head commit in an earlier pass: fix them in a new '
+                    'commit, do not run the reviewers again')
     return report
 
 
@@ -288,8 +308,8 @@ def main(argv: list[str] | None = None) -> int:
         body = os.environ.get(args.body_env, '')
     report = check(body, args.head_sha)
     if report.ok:
-        print('Review table OK: the last pass reads the PR head with no '
-              'Bloquant and no Important.')
+        print('Review table OK: two passes in a row on the PR head, eight '
+              'verdicts each, with no Bloquant and no Important.')
         return 0
     for error in report.errors:
         print(f'::error title=Review table::{escape_command_data(error)}')

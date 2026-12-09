@@ -7,6 +7,10 @@ supersedes: [2026-12-05-review-table-gate.md] # en partie : déclencheur pull_re
 
 # Décision — le check du tableau de revue tourne sur `pull_request`
 
+> **Note du 8 décembre 2026** : `PR / Review report` est désormais un check
+> obligatoire de `main` ; ce qu'il vérifie est fixé par la
+> [décision des deux passes propres](2026-12-08-two-clean-passes.md).
+
 ## Contexte
 
 Le check `PR / Review report` de la
@@ -44,8 +48,9 @@ seule. Seules les étapes du fichier de workflow viennent de la PR.
 - Un « Re-run » extrait la tête de `main` du moment, qui peut différer de celle
   de la première exécution.
 - Aucun réglage Actions n'est nécessaire.
-- Le reste de la décision du tableau de revue est inchangé : le check reste
-  indicatif tant que Thomas ne l'a pas ajouté aux checks obligatoires de `main`.
+- Le reste de la décision du tableau de revue est inchangé. À cette date, le
+  check était indicatif ; il est obligatoire sur `main` depuis le 8 décembre
+  (voir la note en tête).
 
 ## Références
 

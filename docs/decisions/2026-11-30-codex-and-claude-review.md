@@ -8,6 +8,10 @@ supersedes: []
 
 # Décision — chaque PR est relue par Codex et par Claude
 
+> **Remplacée en partie** le 8 décembre 2026 par la
+> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : deux passes
+> propres de suite sur la tête, huit verdicts chacune, vérifiées par le script.
+
 > **Remplacée en partie** le 1er décembre 2026 par la
 > [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `pending` et le bot
 > d'approbation sont retirés, et une PR peut fusionner sur une relecture Claude

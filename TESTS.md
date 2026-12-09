@@ -35,7 +35,7 @@ can lag `main` by a day.
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | merge rule: 4 independent AI reviewer profiles, read-only, each clean on the same commit (on both engines when Codex runs) |
+| PR review | merge rule: 4 independent AI reviewer profiles, read-only, on Claude and Codex (8 verdicts per pass), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
 
@@ -137,36 +137,40 @@ that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
 | Correctness and tests | regressions, edge cases, persistence bugs, missing or fragile tests |
 | Security and delivery | secrets, permissions, risky CI workflows or dependencies |
 
-Each profile runs on Claude and, when it is launched, on Codex too (eight
-reports per pass); a Claude-only pass says "Codex not launched" in the PR.
+Each profile runs on Claude and on Codex (eight reports per pass). Since
+8 December, Codex runs on Thomas's PC through a Remote Control session
+([decision](docs/decisions/2026-12-08-two-clean-passes.md)).
 
 How the loop works:
 
 1. Each reviewer starts **without the author's context**, reads the diff
-   against `main` and is instructed not to change the branch (read-only by
-   instruction; a sub-agent type without write tools is used when one exists).
+   against `main` and is instructed not to change the branch (Claude:
+   read-only by instruction, with a sub-agent type without write tools when
+   one exists; Codex: read-only sandbox without network).
 2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
    each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
    findings stop the merge.
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
-5. The PR is ready only when **each profile is clean on the same commit**,
-   on both engines when Codex runs. A
-   cycle is capped at 10 passes; past that, a human decides.
+5. The PR is ready only after **two clean passes in a row on its head
+   commit**, eight verdicts each. A finding on the head is fixed in a new
+   commit, not by running the reviewers again. A PR has one cycle, capped at
+   10 passes; past that, the PR is closed and a human decides.
 
 The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
 only). From the merge of the gate on 5 December
 ([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
-carry a review table: one row per reviewer profile and engine (Claude, and
-Codex when launched), one column per pass, and `X,Y,Z` counts (Blocking,
-Important, Suggestion). The `PR / Review report` check
+carry a review table: one row per reviewer profile and engine (Claude and
+Codex), one column per pass, and `X,Y,Z` counts (Blocking, Important,
+Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
-unless the last column is on the PR head and shows no Blocking or Important
-finding. It runs `main`'s script, but a PR can edit the workflow file that
+unless, since 8 December, the last two columns are consecutive passes on the
+PR head with the eight verdicts and no Blocking or Important finding
+([decision](docs/decisions/2026-12-08-two-clean-passes.md)). It runs `main`'s script, but a PR can edit the workflow file that
 calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
-so workflow changes are reviewed. On 5 December it is advisory: it
-blocks a merge only once it is a required check of `main`. It checks the
+so workflow changes are reviewed. It is a required check of `main`
+(seen on 8 December). It checks the
 report, not that the agents ran. Until this check, the loop was only a
 rule kept by the session preparing the PR: more than a third of the last 40
 PRs merged up to 5 December have no recorded pass in their body, feature PRs
