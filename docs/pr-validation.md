@@ -1,114 +1,126 @@
-# Validation des pull requests
+# Pull request validation
 
-Cette spécification définit le sas obligatoire avant une fusion dans `main`.
-Les contrôles mécaniques (CI) restent la source de vérité pour ce qui est
-déterministe ; les relecteurs agents recherchent les défauts de jugement que
-ces contrôles ne peuvent pas exprimer.
+This specification defines the mandatory gate before any merge into `main`.
+Mechanical checks (CI) remain the source of truth for everything
+deterministic; agent reviewers look for the judgement defects that those
+checks cannot express.
 
-**Exception décidée le 28 novembre :** la seule PR nº 2 de rattrapage suit
-la [décision d'intégration](decisions/2026-11-28-main-integration-exception.md).
-Son cycle 2 est clos après dix passes sans convergence. Les constats importants
-connus ont été corrigés et elle a été fusionnée avec la CI, les conversations
-résolues et l'approbation du bot de l'époque, retiré depuis. Les PR suivantes
-suivent les règles générales ci-dessous.
+**Literal French tokens.** A few words in this document are read by scripts
+or by the reviewer profiles in `.codex/agents/`, so they stay in French until
+those tools are translated: the review table header `Relecteur`, the profile
+row names (`Produit/contrat`, `Qualité code`, `Correction/tests`,
+`Sécurité/livraison`), the finding types (`Bloquant` = blocking, `Important`,
+`Suggestion`) and the report verdict line (`Verdict final : PROPRE` = clean,
+`Verdict final : BLOQUÉ` = blocked).
 
-**Revue avant GitHub, décidée le 1er décembre :** la boucle des relecteurs
-se fait dans la session qui prépare la PR, avant GitHub ; GitHub ne vérifie
-que la CI. Le statut de convergence, le bot d'approbation et le chemin léger
-sont retirés. Voir [Conditions de fusion](#conditions-de-fusion) et la
-[décision](decisions/2026-12-01-review-before-github.md).
+**Exception decided on 28 November:** the single catch-up PR no. 2 follows the
+[integration decision](decisions/2026-11-28-main-integration-exception.md).
+Its cycle 2 was closed after ten passes without convergence. The known
+important findings were fixed and it was merged with CI green, conversations
+resolved and the approval of the bot of the time, since removed. Later PRs
+follow the general rules below.
 
-## Les quatre relecteurs
+**Review before GitHub, decided on 1 December:** the reviewer loop runs in
+the session that prepares the PR, before GitHub; GitHub only checks CI. The
+convergence status, the approval bot and the light path are removed. See
+[Merge conditions](#merge-conditions) and the
+[decision](decisions/2026-12-01-review-before-github.md).
 
-Chaque relecteur est lancé sur le diff entre la branche de la PR et `main`.
-Il est en lecture seule, repart sans le contexte de l'auteur et rend un rapport
-structuré. Il ne modifie jamais la branche.
+## The four reviewers
 
-| Relecteur | Mission | Cherche en particulier |
+Each reviewer runs on the diff between the PR branch and `main`. It is
+read-only, starts without the author's context and returns a structured
+report. It never modifies the branch.
+
+| Reviewer | Mission | Looks in particular for |
 | --- | --- | --- |
-| Produit, contrat et expérience | Vérifier que le changement respecte les décisions, spécifications et état du projet applicables, et qu'il reste cohérent pour l'apprenant. | Contrat produit ou technique contredit, documentation manquante ou devenue factuellement fausse, décision non autorisée, localisation, accessibilité, petits écrans, thèmes, parcours visible et cohérence pédagogique des seeds. |
-| Qualité du code, architecture et performance | Relire le code lui-même comme un mainteneur senior, indépendamment des tests. | Duplication d'une capacité existante, mauvaise frontière de couches, API ou abstraction inutile, cycle de vie Flutter incorrect, rebuilds ou I/O évitables, synchronisation coûteuse, dette de lisibilité ou de maintenabilité. |
-| Correction et tests | Relire le comportement Flutter/Dart et les tests comme un propriétaire du code. | Régression, cas limite, effet de bord, erreur de persistance/synchronisation, test manquant ou fragile. |
-| Sécurité et livraison | Examiner les frontières externes et le chemin de livraison. | Secret, permissions ou workflow CI dangereux, dépendance à risque, artefact généré versionné, régression de configuration ou de build. |
+| Product, contract and experience | Check that the change respects the applicable decisions, specifications and project status, and that it stays coherent for the learner. | Product or technical contract contradicted, missing documentation or documentation that became factually wrong, unauthorised decision, localisation, accessibility, small screens, themes, visible journey and pedagogical coherence of the seeds. |
+| Code quality, architecture and performance | Read the code itself like a senior maintainer, independently of the tests. | Duplication of an existing capability, wrong layer boundary, needless API or abstraction, incorrect Flutter lifecycle, avoidable rebuilds or I/O, costly synchronisation, readability or maintainability debt. |
+| Correctness and tests | Read the Flutter/Dart behaviour and the tests like an owner of the code. | Regression, edge case, side effect, persistence/synchronisation error, missing or fragile test. |
+| Security and delivery | Examine the external boundaries and the delivery path. | Secret, dangerous permissions or CI workflow, risky dependency, versioned generated artefact, configuration or build regression. |
 
-Un relecteur dont la spécialité n'est pas touchée le signale explicitement ;
-il vérifie tout de même que le diff ne franchit pas une frontière relevant de
-sa mission.
+A reviewer whose speciality is not touched says so explicitly; it still checks
+that the diff does not cross a boundary that falls within its mission.
 
-### Relecteurs exigés selon la PR
+### Required reviewers for a PR
 
-Décision de Thomas du 9 décembre
-([décision](decisions/2026-12-09-review-by-changed-files.md)) : les relecteurs
-suivent ce que fait la PR ; pas de relecteur de code s'il n'y a pas de code à
-relire. Le script du check `PR / Review report` déduit les profils exigés des
-fichiers changés (noms avant et après un renommage), première règle qui
-s'applique :
+Thomas's decision of 9 December
+([decision](decisions/2026-12-09-review-by-changed-files.md)): the reviewers
+follow what the PR does; no code reviewer when there is no code to review.
+The script of the `PR / Review report` check derives the required profiles
+from the changed files (names before and after a rename), first matching
+rule:
 
-| Fichiers changés | Profils exigés |
+| Changed files | Required profiles |
 | --- | --- |
-| `.github/`, `tool/`, `.codex/`, `.agents/`, `.claude/` | Qualité code, Correction/tests, Sécurité/livraison |
-| `test/`, `patrol_test/`, `test_data/`, `integration_test/` | Qualité code, Correction/tests |
-| `docs/` et tout autre fichier `.md` | Produit/contrat |
-| tout autre fichier (code de l'app, données, configuration) | les quatre |
+| `.github/`, `tool/`, `.codex/`, `.agents/`, `.claude/` | Code quality, Correctness/tests, Security/delivery |
+| `test/`, `patrol_test/`, `test_data/`, `integration_test/` | Code quality, Correctness/tests |
+| `docs/` and any other `.md` file | Product/contract |
+| any other file (app code, data, configuration) | all four |
 
-La PR exige l'union des profils de ses fichiers, chacun sur Claude **et** sur
-Codex. Sans liste de fichiers, ou si GitHub ne la donne pas en entier, les
-quatre sont exigés. Avant la passe 1, la session écrit la liste
-(`git diff --name-only origin/main...HEAD`, plus les anciens noms des
-fichiers renommés) et lance les profils qu'affiche
-`python3 tool/check_review_report.py --required-for <liste>` (lignes du
-tableau) ; `--required-for <liste> --short` donne les mêmes profils en noms
-courts (`pc,cq,ct,sd`), à passer tels quels au lanceur Codex. Si un commit
-ajoute un fichier qui exige un profil de plus, la passe suivante l'inclut, et
-les cellules de ce profil dans les passes antérieures portent `n/a` (profil pas
-encore exigé), sur les deux moteurs.
+The PR requires the union of the profiles of its files, each on Claude **and**
+on Codex. Without a file list, or if GitHub does not give it in full, all four
+are required. Before pass 1, the session writes the list
+(`git diff --name-only origin/main...HEAD`, plus the old names of renamed
+files) and runs the profiles printed by
+`python3 tool/check_review_report.py --required-for <list>` (table rows);
+`--required-for <list> --short` gives the same profiles as short names
+(`pc,cq,ct,sd`), to pass as they are to the Codex launcher. If a commit adds a
+file that requires one more profile, the next pass includes it, and the cells
+of that profile in earlier passes hold `n/a` (profile not yet required), on
+both engines.
 
-Les missions restent ouvertes : chaque profil peut suivre une piste inattendue
-et signaler tout défaut concret relevant de sa spécialité. Les points
-d'attention issus des analyses sont indicatifs et non exhaustifs. Ils peuvent
-évoluer entre deux itérations, sans changer les critères de preuve ou de
-sévérité pour obtenir un verdict propre. Les consignes restent identiques
-pendant la collecte des verdicts d'une itération.
+The missions stay open: each profile may follow an unexpected lead and report
+any concrete defect within its speciality. The points of attention that come
+from analyses are indicative, not exhaustive. They may change between two
+iterations, without changing the criteria of proof or severity needed for a
+clean verdict. The instructions stay identical while the verdicts of one
+iteration are being collected.
 
-## Format de verdict
+## Verdict format
 
-Chaque observation porte obligatoirement **un type unique** : `Bloquant`,
-`Important` ou `Suggestion`. Aucun autre libellé (`mineur`, `nit`, `à voir`,
-etc.) ne remplace ces types. Elle donne aussi la preuve (fichier et ligne ou
-scénario reproductible), le risque et la correction attendue.
+Each finding carries **exactly one type**: `Bloquant` (blocking),
+`Important` or `Suggestion`. No other label (`minor`, `nit`, `to check`,
+etc.) replaces these types. It also gives the evidence (file and line, or a
+reproducible scenario), the risk and the expected fix.
 
-- **Bloquant** : défaut à corriger avant fusion.
-- **Important** : défaut ou absence de validation à corriger avant fusion.
-- **Suggestion** : amélioration non bloquante, conservée pour décision humaine.
-- **Aucun constat** : aucun bloquant ni important trouvé.
+- **Bloquant**: a defect to fix before merging.
+- **Important**: a defect or a missing validation to fix before merging.
+- **Suggestion**: a non-blocking improvement, kept for a human decision.
+- **No finding**: no Bloquant and no Important found.
 
-**Comment classer** (demande de Thomas du 9 décembre, après le relevé des 87
-Bloquants et Importants Codex des PR 111 à 114, dont 56 ne méritaient pas de
-bloquer) :
+**How to classify** (Thomas's request of 9 December, after the count of the 87
+Codex Bloquants and Importants of PRs 111 to 114, 56 of which did not deserve
+to block):
 
-- Les PR de ce dépôt sont écrites de bonne foi par les sessions de Thomas : ne
-  suppose pas un auteur de PR qui cherche à tromper un contrôle. Un code ou un
-  contenu tiers (dépendance, service, donnée reçue) reste à traiter comme non
-  fiable.
-- **Bloquant** : le changement ne fait pas ce qui a été demandé, casse un
-  usage normal de l'app ou d'un outil, perd ou abîme des données, ou expose un
-  secret ou une donnée réelle.
-- **Important** : un bug réel dans un usage normal, avec un scénario concret
-  (qui fait quoi, et ce qui se passe mal) ; une régression ; une doc active,
-  modifiée par la PR, qui ferait faire une mauvaise action.
-- **Suggestion**, jamais bloquante : un scénario qui suppose de tromper
-  volontairement un contrôle (HTML caché, caractères invisibles, réglages ou
-  attributs git, course entre processus, workflow réécrit) ; un test manquant
-  pour une branche qui marche ; une formulation imprécise sans mauvaise action
-  à la clé ; un document que la PR ne modifie pas ; un durcissement
-  (permissions minimales, outils de confiance du poste comme git-lfs).
-- Avant d'écrire Bloquant ou Important, donner le scénario concret et vérifier
-  le fait dans le code. Sans scénario réaliste ou sans vérification, c'est une
-  Suggestion.
-- Ne pas signaler ce qui figure dans les limites écrites de la PR ou d'une
-  décision, ni l'inverse d'une correction demandée par une passe précédente.
+- The PRs of this repository are written in good faith by Thomas's sessions:
+  do not assume a PR author who tries to fool a check. Third-party code or
+  content (dependency, service, received data) is still to be treated as
+  untrusted.
+- **Bloquant**: the change does not do what was asked, breaks a normal use of
+  the app or of a tool, loses or damages data, or exposes a secret or real
+  data.
+- **Important**: a real bug in normal use, with a concrete scenario (who does
+  what, and what goes wrong); a regression; an active doc, changed by the PR,
+  that would lead someone to do the wrong thing.
+- **Suggestion**, never blocking: a scenario that assumes someone deliberately
+  fools a check (hidden HTML, invisible characters, git settings or
+  attributes, a race between processes, a rewritten workflow); a missing test
+  for a branch that works; imprecise wording that leads to no wrong action; a
+  document the PR does not change; a hardening (least permissions, trusted
+  tools of the machine such as git-lfs).
+- Before writing Bloquant or Important, give the concrete scenario and check
+  the fact in the code. Without a realistic scenario or without checking, it
+  is a Suggestion.
+- Do not report what is listed in the written limits of the PR or of a
+  decision, nor the reverse of a fix requested by an earlier pass.
 
-Chaque rapport utilise ce format, même lorsqu'il n'a aucun constat :
+Every report uses this format, even when it has no finding. The labels stay in
+French because the reviewer profiles and `tool/codex-review.sh` read them
+(`Relecteur` = reviewer, `Commit analysé` = commit read, `Type`,
+`Emplacement` = location, `Preuve et risque` = evidence and risk,
+`Correction attendue` = expected fix, `Zones examinées` = areas examined,
+`Limites` = limits):
 
 ```text
 Relecteur : <profil>
@@ -125,314 +137,312 @@ Limites : <hypothèses ou validations non vérifiées>
 Verdict final : BLOQUÉ | PROPRE
 ```
 
-`BLOQUÉ` est obligatoire dès qu'au moins un **Bloquant** ou **Important** est
-présent. `PROPRE` signifie strictement qu'il n'y a ni Bloquant ni Important ;
-il peut contenir des Suggestions. L'orchestrateur conserve les types à
-l'identique lors de la consolidation et ne peut pas rétrograder un Bloquant ou
-un Important sans décision humaine documentée.
+`BLOQUÉ` is mandatory as soon as at least one **Bloquant** or **Important** is
+present. `PROPRE` strictly means there is no Bloquant and no Important; it may
+contain Suggestions. The orchestrator keeps the types unchanged when
+consolidating and cannot downgrade a Bloquant or an Important without a
+documented human decision.
 
-**Rapport court** (décision du 9 décembre) : un rapport tient en une
-quarantaine de lignes. Les Bloquants et Importants gardent le format complet ;
-chaque Suggestion tient sur une ligne (emplacement et phrase) ; « Zones
-examinées » et « Limites » tiennent sur une ligne chacune ; pas de résumé du
-diff ni de rappel de la consigne. C'est le texte que le sous-agent Claude
-renvoie à la session, et la consigne de chaque passe Codex le demande.
+**Short report** (decision of 9 December): a report fits in about forty
+lines. Bloquants and Importants keep the full format; each Suggestion fits on
+one line (location and one sentence); "Zones examinées" and "Limites" fit on
+one line each; no summary of the diff and no restatement of the instructions.
+This is the text the Claude sub-agent returns to the session, and the
+instructions of every Codex pass ask for it.
 
-Les observations de style sans conséquence ne sont pas rapportées : le
-formatage et les règles mécaniques appartiennent à la CI.
+Style remarks without consequence are not reported: formatting and mechanical
+rules belong to CI.
 
-Le relecteur de qualité du code ne remplace pas le linter : le linter impose
-formatage, analyse statique et règles mesurables ; ce relecteur juge la qualité
-que ces outils ne peuvent pas inférer du diff.
+The code quality reviewer does not replace the linter: the linter enforces
+formatting, static analysis and measurable rules; this reviewer judges the
+quality those tools cannot infer from the diff.
 
-## Boucle de revue
+## Review loop
 
-Une **passe** est atomique : les relecteurs exigés par la PR (voir
-[Relecteurs exigés selon la PR](#relecteurs-exigés-selon-la-pr)) examinent
-**le même commit** sur les deux moteurs, en parallèle (voir « Revue Codex et
-Claude » plus bas) : un verdict par profil exigé et par moteur, soit **huit
-verdicts** au plus. Aucun correctif n'est fait avant que tous les
-verdicts de la passe soient réunis. L'orchestrateur déduplique les
-observations, puis l'auteur traite tous les bloquants et importants de la passe,
-quel que soit le moteur qui les a relevés, en une seule modification. La PR
-passe ensuite à la passe suivante sur son nouveau commit.
+A **pass** is atomic: the reviewers the PR requires (see
+[Required reviewers for a PR](#required-reviewers-for-a-pr)) examine **the
+same commit** on both engines, in parallel (see "Codex and Claude review"
+below): one verdict per required profile and per engine, so **eight
+verdicts** at most. No fix is made before all the verdicts of the pass are
+in. The orchestrator deduplicates the findings, then the author addresses all
+the Bloquants and Importants of the pass, whichever engine raised them, in a
+single change. The PR then moves to the next pass on its new commit.
 
 ```text
-commit de PR
-  → verdicts indépendants (profils exigés × Codex et Claude, huit au plus)
-  → consolidation de toutes les remontées
-  → correction unique de tous les bloquants/importants
-  → passe suivante sur le nouveau commit
-  (passe propre : aucun code modifié, seconde passe complète sur le même commit ;
-   convergence après deux passes propres de suite)
+PR commit
+  → independent verdicts (required profiles × Codex and Claude, eight at most)
+  → consolidation of everything reported
+  → one single fix of all Bloquants/Importants
+  → next pass on the new commit
+  (clean pass: no code changed, a second full pass on the same commit;
+   convergence after two clean passes in a row)
 ```
 
-Si les verdicts de la passe ne contiennent aucun bloquant ni important, aucun
-code n'est modifié et une **seconde passe complète** (de nouveaux verdicts, mêmes profils)
-relit le même commit. Les deux moteurs et la seconde passe compensent le
-caractère non déterministe de l'analyse par agent.
+If the verdicts of the pass contain no Bloquant and no Important, no code is
+changed and a **second full pass** (new verdicts, same profiles) reads the
+same commit again. The two engines and the second pass make up for the
+non-deterministic nature of agent analysis.
 
-La convergence est atteinte après **deux passes propres de suite sur le même
-commit final**, chacune avec les verdicts de tous les profils exigés : aucun Bloquant ni Important,
-ni sur Claude ni sur Codex, dans l'une comme dans l'autre (décision de Thomas
-du [8 décembre](decisions/2026-12-08-two-clean-passes.md)). Une première passe
-propre ne suffit pas : la passe suivante relit le même commit sans s'appuyer
-sur ce verdict. Un Bloquant ou un Important relevé sur le commit final se
-corrige par un nouveau commit ; relancer les relecteurs sur le même commit
-jusqu'à obtenir deux passes propres est interdit. Tout nouveau commit remet ce compte à zéro : un correctif
-local peut avoir un effet de bord hors de sa zone apparente. Le check
-`PR / Review report` le vérifie dans le [tableau de revue](#tableau-de-revue).
+Convergence is reached after **two clean passes in a row on the same final
+commit**, each with the verdicts of every required profile: no Bloquant and no
+Important, neither on Claude nor on Codex, in either of them (Thomas's
+decision of [8 December](decisions/2026-12-08-two-clean-passes.md)). A first
+clean pass is not enough: the next pass reads the same commit without relying
+on that verdict. A Bloquant or an Important found on the final commit is fixed
+by a new commit; running the reviewers again on the same commit until two
+passes come back clean is forbidden. Any new commit resets this count: a local
+fix can have a side effect outside its apparent area. The `PR / Review report`
+check verifies it in the [review table](#review-table).
 
-**Numérotation.** Une passe consomme deux itérations de la PR, dans cet ordre :
-la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
-rapports Claude, avec les mêmes numéros pour tous les profils de la passe. Une passe qui
-comporte un constat consomme ses deux itérations. Une passe sans Codex (avant
-le 8 décembre, ou depuis, une passe intermédiaire où le lanceur Codex a échoué :
-voir « Tableau de revue ») consomme aussi les deux : l'itération `2k-1` reste vide
-(« Codex non lancé », `-` dans le tableau) et les rapports Claude portent `2k`.
-Une telle passe ne peut plus être l'une des deux dernières avant fusion. Les numéros ne repartent pas à 1 sur un
-nouveau commit ; ils continuent dans la PR.
+**Numbering.** A pass uses two iterations of the PR, in this order: pass `k`
+(k ≥ 1) gives iteration `2k-1` to the Codex reports and `2k` to the Claude
+reports, with the same numbers for every profile of the pass. A pass with a
+finding uses both its iterations. A pass without Codex (before 8 December, or
+since then, an intermediate pass where the Codex launcher failed: see "Review
+table") also uses both: iteration `2k-1` stays empty ("Codex not run", `-` in
+the table) and the Claude reports carry `2k`. Such a pass can no longer be one
+of the last two before merging. Numbers do not restart at 1 on a new commit;
+they continue within the PR.
 
-**Un seul cycle par PR** (décision de Thomas du 9 décembre) : chaque relecteur
-a au plus **20 itérations**, soit **10 passes**, numérotées `P1` à `P10`. Si
-cette limite est atteinte sans deux passes propres de suite, la boucle
-s'arrête : la PR est fermée sans fusion, avec un rapport, et Thomas décide de
-la suite (par exemple une nouvelle PR, qui repart à `P1`). Aucune PR ne repart
-à `P1` : les sessions agissent sur GitHub avec le compte de Thomas, donc rien
-dans une PR ne pourrait prouver qu'il a autorisé un nouveau cycle. Le check
-`PR / Review report` refuse un second `P1`. Historique : le 28 novembre 2026,
-après les vingt passes du premier cycle de la seule PR nº 2 de rattrapage
-(ancien plafond), l'utilisateur avait autorisé son cycle 2.
-Voir la [décision](decisions/2026-11-28-review-corrections-and-cycles.md).
+**One cycle per PR** (Thomas's decision of 9 December): each reviewer has at
+most **20 iterations**, that is **10 passes**, numbered `P1` to `P10`. If that
+limit is reached without two clean passes in a row, the loop stops: the PR is
+closed without merging, with a report, and Thomas decides what comes next (for
+example a new PR, which starts again at `P1`). No PR starts again at `P1`: the
+sessions act on GitHub with Thomas's account, so nothing in a PR could prove
+that he authorised a new cycle. The `PR / Review report` check refuses a
+second `P1`. History: on 28 November 2026, after the twenty passes of the
+first cycle of the single catch-up PR no. 2 (old ceiling), the user had
+authorised its cycle 2. See the
+[decision](decisions/2026-11-28-review-corrections-and-cycles.md).
 
-## Traitement des corrections
+## Handling fixes
 
-L'orchestrateur attribue un identifiant stable à chaque constat consolidé
-(par exemple `P1-01`), conserve les références des doublons et leur sévérité
-maximale, puis répartit les fichiers entre agents de correction. Le profil
-[pr_finding_corrector](../.codex/agents/pr-finding-corrector.toml) et le skill
-de validation encadrent ce travail. Aucun correcteur ne remplace une revue
-indépendante.
+The orchestrator gives each consolidated finding a stable id (for example
+`P1-01`), keeps the references of duplicates and their highest severity, then
+splits the files between fixing agents. The
+[pr_finding_corrector](../.codex/agents/pr-finding-corrector.toml) profile and
+the validation skill frame this work. No fixer replaces an independent review.
 
-Le correcteur doit identifier la cause et l'invariant attendu, chercher les
-capacités existantes, puis examiner les cas voisins et les consommateurs
-partagés concernés par la même cause. Cette investigation reste proportionnée
-au risque : elle n'autorise ni nouveau choix produit ni réécriture étrangère
-au lot. Une correction de traduction partagée doit vérifier les autres
-langues utilisatrices ; un défaut de notation orale conduit à examiner les
-règles présentant la même ambiguïté, plutôt qu'un seul exemple.
+The fixer must identify the cause and the expected invariant, look for
+existing capabilities, then examine the neighbouring cases and the shared
+consumers affected by the same cause. This investigation stays proportionate
+to the risk: it allows neither a new product choice nor a rewrite unrelated
+to the batch. A fix to a shared translation must check the other languages
+that use it; a defect in an oral notation leads to examining the rules that
+have the same ambiguity, rather than a single example.
 
-La validation démontre le cas remonté et les effets pertinents du changement,
-avec des scénarios voisins ou négatifs lorsque le risque les justifie. Les
-tests doivent atteindre les vrais chemins, données et sémantiques concernés :
-identifiants réellement en conflit, catalogue effectivement généré, route
-active, ou distinction entre ACK natif et fin de lecture. Le nombre de tests
-ou la couverture globale seuls ne prouvent pas la correction.
+The validation demonstrates the reported case and the relevant effects of the
+change, with neighbouring or negative scenarios when the risk justifies them.
+Tests must reach the real paths, data and semantics involved: ids actually in
+conflict, catalogue actually generated, active route, or the difference
+between a native ACK and the end of playback. The number of tests or global
+coverage alone do not prove the fix.
 
-Le registre conserve les identifiants, la cause, les cas voisins examinés et
-leur traitement, les fichiers/commit corrigés, les commandes réellement
-exécutées, leurs résultats et les limites restantes. Les agents ne déclarent
-pas un constat résolu sur la seule description de leur modification. Après
-réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
-fait un commit commun et relance une passe complète (sur les deux moteurs, profils exigés,
-relecteurs vierges) sur le nouveau commit.
+The register keeps the ids, the cause, the neighbouring cases examined and how
+they were handled, the files/commit fixed, the commands actually run, their
+results and the remaining limits. Agents do not declare a finding resolved on
+the mere description of their change. Once the fixers' returns and the
+necessary checks are in, the orchestrator makes one shared commit and starts a
+full pass again (on both engines, required profiles, fresh reviewers) on the
+new commit.
 
-## Revue Codex et Claude
+## Codex and Claude review
 
-Décision de Thomas du 30 novembre 2026 (voir la
-[décision](decisions/2026-11-30-codex-and-claude-review.md)) : **chaque PR du
-protocole général est relue par Codex et par Claude**, et l'orchestrateur
-demande explicitement la partie Claude ; elle n'est jamais implicite. Depuis
-le 1er décembre et jusqu'au 8 décembre, une session Claude seule pouvait faire
-fusionner sur la partie Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 a été fusionnée selon sa décision d'exception.
+Thomas's decision of 30 November 2026 (see the
+[decision](decisions/2026-11-30-codex-and-claude-review.md)): **every PR of
+the general protocol is reviewed by Codex and by Claude**, and the
+orchestrator explicitly requests the Claude part; it is never implicit. From
+1 December until 8 December, a Claude-only session could have a PR merged on
+the Claude part ([decision](decisions/2026-12-01-review-before-github.md)).
+PR no. 2 was merged under its exception decision.
 
-- **Une passe = les verdicts des profils exigés sur le même SHA, lancés
-  ensemble.** Les profils exigés sur Codex et les mêmes profils sur Claude tournent en
-  parallèle (le lanceur espace les départs Codex de 5 secondes) ; seule la
-  numérotation les ordonne (rapports d'itération `2k-1` pour Codex, `2k`
-  pour Claude, voir « Numérotation » plus haut). Les
-  instances Claude sont des instances vierges, une par profil exigé, lancées
-  sur le modèle **Sonnet** (décision du 9 décembre ; la session qui écrit le
-  code garde son modèle), chacune recevant, sans les
-  reformuler, les `developer_instructions` du profil lues sur le **commit de
-  base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
-  et les instances de la passe sont distinctes.
-- **Prérequis de l'orchestrateur.** La partie Claude exige une session capable de
-  lancer des sous-agents Claude (une session Claude Code). Une session Codex
-  n'en lance pas : elle confie la partie Claude à une session Claude. Une
-  session Claude dans le cloud lance la partie Codex sur le PC de Thomas
-  (voir [Codex depuis le PC de Thomas](#codex-depuis-le-pc-de-thomas)). Elle
-  n'écrit jamais « Codex non lancé » sans avoir essayé ; si Codex ne peut
-  vraiment pas tourner, la PR ne fusionne pas et Thomas décide
-  ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
-  Aucune session ne fabrique un rapport ni ne compte deux fois le même moteur.
-- **Dans la session.** Les instances Claude tournent avec les outils de la
-  session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
-  shell : son authentification peut différer de celle de la session. La lecture
-  seule des instances Claude repose sur la consigne donnée à l'instance ;
-  utiliser, quand il existe, un type de sous-agent sans outils d'écriture.
-  Codex, lui, relit dans un bac à sable en lecture seule et sans réseau.
-- **Consolider avant de corriger.** Attendre tous les verdicts de la passe, dédupliquer, puis
-  faire un seul lot de corrections : les deux moteurs relèvent souvent des
-  constats complémentaires.
-- **Verdict.** Mêmes types que partout : `Bloquant`, `Important`, `Suggestion`.
-  Un Bloquant ou un Important, d'un moteur ou de l'autre, empêche la fusion ;
-  les Suggestions sont consignées. Un nouveau commit annule les rapports :
-  tout repart sur le nouveau SHA.
-- **Où consigner le moteur.** Dans le [tableau de revue](#tableau-de-revue)
-  de la PR : la ligne donne le profil et le moteur, la colonne `P<k>` le commit
-  relu et l'itération (`2k-1` pour Codex, `2k` pour Claude).
+- **A pass = the verdicts of the required profiles on the same SHA, started
+  together.** The required profiles on Codex and the same profiles on Claude
+  run in parallel (the launcher spaces Codex starts by 5 seconds); only the
+  numbering orders them (iteration `2k-1` reports for Codex, `2k` for Claude,
+  see "Numbering" above). The Claude instances are fresh instances, one per
+  required profile, started on the **Sonnet** model (decision of 9 December;
+  the session that writes the code keeps its own model), each receiving,
+  without rewording, the profile's `developer_instructions` read on the
+  **base commit** (never the PR's). No code changes between the two engines,
+  and the instances of the pass are distinct.
+- **Orchestrator prerequisite.** The Claude part needs a session able to start
+  Claude sub-agents (a Claude Code session). A Codex session cannot: it hands
+  the Claude part to a Claude session. A Claude session in the cloud runs the
+  Codex part on Thomas's PC (see
+  [Codex from Thomas's PC](#codex-from-thomass-pc)). It never writes "Codex
+  not run" without having tried; if Codex really cannot run, the PR does not
+  merge and Thomas decides
+  ([decision of 8 December](decisions/2026-12-08-two-clean-passes.md)). No
+  session fabricates a report or counts the same engine twice.
+- **Within the session.** The Claude instances run with the session's tools
+  (sub-agents). Do not start a separate `claude` process from a shell: its
+  authentication may differ from the session's. The read-only nature of the
+  Claude instances rests on the instructions given to the instance; use, when
+  one exists, a sub-agent type without write tools. Codex, for its part,
+  reviews in a read-only sandbox without network.
+- **Consolidate before fixing.** Wait for all the verdicts of the pass,
+  deduplicate, then make one single batch of fixes: the two engines often
+  raise complementary findings.
+- **Verdict.** The same types as everywhere: `Bloquant`, `Important`,
+  `Suggestion`. A Bloquant or an Important, from either engine, prevents the
+  merge; Suggestions are recorded. A new commit voids the reports: everything
+  starts again on the new SHA.
+- **Where to record the engine.** In the PR's [review table](#review-table):
+  the row gives the profile and the engine, the `P<k>` column the commit read
+  and the iteration (`2k-1` for Codex, `2k` for Claude).
 
-### Codex depuis le PC de Thomas
+<a id="codex-depuis-le-pc-de-thomas"></a>
 
-Codex est installé sur le PC Windows de Thomas, pas dans les conteneurs du
-cloud. Une session Claude du cloud le lance par une session **Remote Control**
-ouverte sur le dossier `E:\Projects`, que Thomas a approuvé une fois pour
-toutes le 8 décembre : pas besoin de son accord à chaque passe. Seules des
-branches du dépôt sont relues, jamais un fork. Le script de lancement,
-[`tool/codex-review.sh`](../tool/codex-review.sh), est versionné : il lit les
-profils `.codex/agents/*.toml` sur la pointe de `origin/main` (jamais la
-branche relue ; une branche à jour a les mêmes profils que sa base, le script
-le vérifie) et les met dans l'invite. Le script lui-même est toujours
-pris sur `origin/main`, jamais dans la branche relue. **Codex relit sans
-rien lancer** (décision de Thomas du 9 décembre) : bac à sable en lecture
-seule (`-s read-only`, sans écriture ni réseau ; Codex écrit lui-même le
-rapport avec `-o`), et l'invite interdit de lancer `flutter`, `dart` ou un
-test ou script du dépôt. La CI lance `flutter analyze`, `flutter test` et
-les tests des outils sur chaque PR, et la fusion exige qu'elle soit verte.
-Seule l'invite interdit de lancer le code de la PR : le bac à sable (lecture
-seule, sans réseau) borne l'effet d'un manquement sans l'empêcher. Il n'y a
-ni SDK Flutter, ni cache pub, ni `pub get` à préparer, et chaque constat se
-prouve par la lecture du code. Le script coupe hooks et fsmonitor et vide
-tout filtre git configuré sur le PC (git-lfs), pour ses commandes et pour le
-git des relecteurs (`GIT_CONFIG_PARAMETERS`, que Codex passe à leurs
-commandes ; l'essai témoin le vérifie). Avec git 2.40 ou plus, les attributs
-viennent en plus de la pointe de `origin/main` (`GIT_ATTR_SOURCE`). Limite
-écrite : un pilote de diff configuré sur le PC (astextplain de Git for
-Windows) peut tourner sur un fichier de la PR quand un relecteur lit un diff ;
-c'est un outil de Git, que la PR ne choisit pas, borné par le bac à sable. Codex lit aussi une
-configuration de projet dans le dossier relu (serveurs, commandes qu'il
-lance lui-même hors du bac à sable) : le script refuse la passe si le commit
-relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
-profils compris, quelle que soit la casse du nom (`.CODEX/` arrive dans
-`.codex/` sous Windows) : une telle PR attend, et Thomas décide (règle
-« Codex ne peut pas tourner »). Si c'est
-`main` qui a changé `.codex/` depuis le départ de la branche, le script le dit :
-mettre la branche à jour depuis `main`, puis relire la nouvelle tête. Le script
-crée ensuite une copie du commit par relecteur (`wt-<nom>-ct`, `-pc`, `-cq`,
-`-sd`) : chaque relecteur Codex démarre dans la sienne. Le dossier `wt-<nom>`
-ne sert qu'aux contrôles. Le script vérifie, avant chaque relecteur et à la
-fin, que chaque copie est propre, sur le commit relu, sans fichier nouveau
-sous `.codex/` et, à la fin, sans aucun fichier écrit, même ignoré par git. Si le script s'arrête pendant que
-des relecteurs tournent encore, le verrou reste en place : l'enlever une fois
-ces relecteurs terminés. Les commandes git du script sur le dossier relu tournent sans hooks
-ni fsmonitor, et le script vérifie que son `.git` pointe toujours vers le
-clone principal. Une seule passe Codex tourne à la fois sur le PC (verrou
-`E:\tmp\review\.codex-review.lock`, partagé par tous les fils). Le bac à
-sable protège l'écriture et coupe le réseau, pas la lecture des fichiers de
-Thomas ni ses processus. Le modèle et l'effort sont ceux de la configuration
-Codex du PC, pas ceux écrits dans les profils. Le
-script demande à Codex de traiter le dossier relu comme non fiable
-(`projects.<dossier>.trust_level`), de ne pas lire son `AGENTS.md`
-(`project_doc_max_bytes=0`) ni son catalogue de skills
-(`skills.include_instructions=false`) : l'invite renvoie à `AGENTS.md` de
-`origin/main`, que le relecteur lit avec `git show`. Un essai témoin, dans
-un dossier jetable, vérifie ces réglages sur le PC quand la version de Codex
-change : un `AGENTS.md` et un `SKILL.md` marqués ne sont pas lus, et une
-commande du relecteur voit `GIT_CONFIG_PARAMETERS`,
-ne peut pas écrire hors du dossier et n'a pas de réseau. Pour `.codex/`, la
-garantie reste le refus du script. Une passe prend environ 5 à 7 minutes,
-le temps de lecture des relecteurs. Pour chaque
-passe :
+### Codex from Thomas's PC
 
-1. dans `E:\Projects\PonderIn`,
-   `git fetch origin <branche> +refs/heads/main:refs/remotes/origin/main` ;
-2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
-   `wt-pr<numéro>-p<passe>` :
-   `git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (vider aussi chaque autre filtre que liste
-   `git config --get-regexp '^filter\.'`, aujourd'hui git-lfs seul. Le
-   script crée lui-même les copies par relecteur de la même façon). `<SHA>` est l'identifiant
-   complet du commit (40 caractères) : le script refuse un préfixe ;
-3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
-   (contexte du lot, commit relu, numéro de passe, résultats attendus des
-   contrôles de la CI), en partant de la consigne d'une passe précédente ;
-4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
-   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA> [profils]`,
-   où `[profils]` donne les profils exigés en noms courts séparés par des
-   virgules (`pc` Produit/contrat, `cq` Qualité code, `ct` Correction/tests,
-   `sd` Sécurité/livraison) ; sans lui, les quatre.
-   Seule exception, l'amorçage : la PR qui apporte le lanceur, tant qu'il
-   n'est pas sur `main`, prend celui du commit relu
-   (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`), comme le dit la
-   [décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md).
-   Les profils de la passe tournent ensemble, toujours (5 à 7 minutes en tout) et écrivent
-   leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
-   refuse de démarrer si le dossier relu n'est pas neuf (fichiers ignorés
-   par git compris) ou si le dossier de
-   sortie contient autre chose que `consigne.txt`, et sort en erreur
-   si un profil manque, si le dossier relu n'est pas propre ou pas sur
-   `<SHA>`, si Codex échoue, si un rapport n'a
-   pas exactement une ligne `Verdict final : PROPRE` ou `Verdict final : BLOQUÉ`,
-   ou si un dossier relu a changé : **une passe
-   dont le script ne sort pas à 0 ne compte pas** comme passe propre, et se
-   relance en entier (étape 6), jamais profil par profil. Mais **un Bloquant
-   ou un Important d'un rapport rendu reste acquis**, même si le script a
-   échoué : il se corrige par un nouveau commit, comme dans une passe
-   comptée. On ne relance sur le même commit qu'une exécution qui n'a rendu
-   aucun Bloquant ni Important ;
-5. la session Remote Control renvoie le code de sortie du script, le SHA
-   qu'il affiche (comparé à l'en-tête de la colonne) et, pour
-   chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
-   Bloquant et Important, rien d'autre (pas les Suggestions ni le reste des
-   rapports, qui restent sur le PC). Elle ne modifie ni ne pousse rien ;
-   Les relecteurs n'arrêtent aucun processus et ne lancent rien du dépôt :
-   le bac à sable protège les fichiers, pas les processus de Thomas ;
-6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
-   de sortie neufs, nommés `wt-pr<numéro>-p<passe>-r<k>`. Après la fusion ou la fermeture de la PR, retirer ses dossiers
-   avec `git worktree remove E:/tmp/review/wt-<nom>` (et `-ct`, `-pc`,
-   `-cq`, `-sd`), puis `git worktree prune`.
+Codex is installed on Thomas's Windows PC, not in the cloud containers. A
+cloud Claude session runs it through a **Remote Control** session opened on
+the `E:\Projects` folder, which Thomas approved once and for all on
+8 December: no need for his consent at each pass. Only branches of the
+repository are reviewed, never a fork. The launch script,
+[`tool/codex-review.sh`](../tool/codex-review.sh), is versioned: it reads the
+`.codex/agents/*.toml` profiles at the tip of `origin/main` (never the branch
+under review; an up-to-date branch has the same profiles as its base, the
+script checks it) and puts them in the prompt. The script itself is always
+taken from `origin/main`, never from the branch under review. **Codex reviews
+without running anything** (Thomas's decision of 9 December): read-only
+sandbox (`-s read-only`, no writes and no network; Codex itself writes the
+report with `-o`), and the prompt forbids running `flutter`, `dart` or any
+test or script of the repository. CI runs `flutter analyze`, `flutter test`
+and the tool tests on every PR, and the merge requires it to be green. Only
+the prompt forbids running the PR's code: the sandbox (read-only, no network)
+bounds the effect of a breach without preventing it. There is no Flutter SDK,
+no pub cache and no `pub get` to prepare, and each finding is proven by
+reading the code. The script turns off hooks and fsmonitor and empties every
+git filter configured on the PC (git-lfs), for its own commands and for the
+reviewers' git (`GIT_CONFIG_PARAMETERS`, which Codex passes to their commands;
+the control run checks it). With git 2.40 or later, attributes also come from
+the tip of `origin/main` (`GIT_ATTR_SOURCE`). Written limit: a diff driver
+configured on the PC (Git for Windows' astextplain) may run on a PR file when
+a reviewer reads a diff; it is a Git tool the PR does not choose, bounded by
+the sandbox. Codex also reads a project configuration in the reviewed folder
+(servers, commands it runs itself outside the sandbox): the script refuses the
+pass if the reviewed commit adds, changes, deletes or renames anything under
+`.codex/`, profiles included, whatever the case of the name (`.CODEX/` lands
+in `.codex/` on Windows): such a PR waits, and Thomas decides (rule "Codex
+cannot run"). If it is `main` that changed `.codex/` since the branch started,
+the script says so: update the branch from `main`, then review the new head.
+The script then creates one copy of the commit per reviewer (`wt-<name>-ct`,
+`-pc`, `-cq`, `-sd`): each Codex reviewer starts in its own. The `wt-<name>`
+folder is only used for the checks. Before each reviewer and at the end, the
+script checks that each copy is clean, on the reviewed commit, with no new
+file under `.codex/` and, at the end, with no file written at all, even one
+ignored by git. If the script stops while reviewers are still running, the
+lock stays in place: remove it once those reviewers are done. The script's
+git commands on the reviewed folder run without hooks or fsmonitor, and the
+script checks that its `.git` still points to the main clone. Only one Codex
+pass runs at a time on the PC (lock `E:\tmp\review\.codex-review.lock`, shared
+by all threads). The sandbox protects writes and cuts the network; it does not
+protect the reading of Thomas's files or his processes. The model and effort
+are those of the PC's Codex configuration, not those written in the profiles.
+The script asks Codex to treat the reviewed folder as untrusted
+(`projects.<folder>.trust_level`), not to read its `AGENTS.md`
+(`project_doc_max_bytes=0`) nor its skill catalogue
+(`skills.include_instructions=false`): the prompt points to the `AGENTS.md` of
+`origin/main`, which the reviewer reads with `git show`. A control run, in a
+throwaway folder, checks these settings on the PC whenever the Codex version
+changes: a marked `AGENTS.md` and `SKILL.md` are not read, and a reviewer
+command sees `GIT_CONFIG_PARAMETERS`, cannot write outside the folder and has
+no network. For `.codex/`, the guarantee remains the script's refusal. A pass
+takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
 
-Les relecteurs Codex ne lancent rien sur ce PC : la CI fait les contrôles du
-catalogue et les tests.
+1. in `E:\Projects\PonderIn`,
+   `git fetch origin <branch> +refs/heads/main:refs/remotes/origin/main`;
+2. create a new folder for this pass, `wt-<name>` being
+   `wt-pr<number>-p<pass>`:
+   `git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<name> <SHA>`
+   (also empty every other filter listed by
+   `git config --get-regexp '^filter\.'`, git-lfs alone today. The script
+   creates the per-reviewer copies the same way). `<SHA>` is the full commit
+   id (40 characters): the script refuses a prefix;
+3. write the pass instructions in `E:\tmp\review\wt-<name>-out\consigne.txt`
+   (context of the batch, reviewed commit, pass number, expected results of
+   the CI checks), starting from the instructions of an earlier pass;
+4. from `E:\Projects\PonderIn`, run the `origin/main` version:
+   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <SHA> [profiles]`,
+   where `[profiles]` gives the required profiles as comma-separated short
+   names (`pc` Produit/contrat, `cq` Qualité code, `ct` Correction/tests,
+   `sd` Sécurité/livraison); without it, all four.
+   Single exception, bootstrapping: the PR that brings the launcher, while it
+   is not on `main`, takes the one of the reviewed commit
+   (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<name> <SHA>`),
+   as the [decision of 8 December](decisions/2026-12-08-two-clean-passes.md)
+   says. The profiles of the pass always run together (5 to 7 minutes in all)
+   and write their reports in `E:\tmp\review\wt-<name>-out\<profile>.md`. The
+   script refuses to start if the reviewed folder is not new (files ignored by
+   git included) or if the output folder contains anything other than
+   `consigne.txt`, and exits with an error if a profile is missing, if the
+   reviewed folder is not clean or not on `<SHA>`, if Codex fails, if a report
+   does not have exactly one line `Verdict final : PROPRE` or
+   `Verdict final : BLOQUÉ`, or if a reviewed folder changed: **a pass whose
+   script does not exit with 0 does not count** as a clean pass, and is run
+   again in full (step 6), never profile by profile. But **a Bloquant or an
+   Important from a returned report stands**, even if the script failed: it
+   is fixed by a new commit, as in a counted pass. Only a run that returned no
+   Bloquant and no Important is run again on the same commit;
+5. the Remote Control session returns the script's exit code, the SHA it
+   prints (compared to the column header) and, for each profile, the `X,Y,Z`
+   count, the verdict and the text of each Bloquant and Important, nothing
+   else (not the Suggestions nor the rest of the reports, which stay on the
+   PC). It neither changes nor pushes anything. The reviewers stop no process
+   and run nothing from the repository: the sandbox protects files, not
+   Thomas's processes;
+6. a pass run again (script failed) starts from a new folder and a new output
+   folder, named `wt-pr<number>-p<pass>-r<k>`. After the PR is merged or
+   closed, remove its folders with `git worktree remove E:/tmp/review/wt-<name>`
+   (and `-ct`, `-pc`, `-cq`, `-sd`), then `git worktree prune`.
 
-## Conditions de fusion
+The Codex reviewers run nothing on this PC: CI runs the catalogue checks and
+the tests.
 
-La convergence des agents ne remplace jamais les garde-fous mécaniques. La
-fusion exige, sur le commit final :
+<a id="conditions-de-fusion"></a>
 
-1. deux passes propres de suite sur ce commit, chacune avec les verdicts de
-   tous les profils exigés, sur Claude et Codex, écrites dans le tableau de
-   revue de la PR ;
-2. toutes les validations CI obligatoires vertes, sur une branche à jour ;
-3. les conversations de PR résolues.
+## Merge conditions
 
-La protection de `main` exige les checks CI, une branche à jour, des commits
-signés et des conversations résolues ; elle interdit le force-push et la
-suppression. Aucune approbation n'est requise. Depuis le
-[5 décembre](decisions/2026-12-05-review-table-gate.md), le check
-`PR / Review report` lit le [tableau de revue](#tableau-de-revue) de la PR. Il fait
-partie des checks obligatoires de `main` (constaté le 8 décembre), et la
-session vérifie aussi qu'il est vert avant d'activer l'auto-merge. La session qui prépare la PR
-n'ouvre la PR pour fusion (ou n'active l'auto-merge) qu'une fois la boucle
-convergée sur le commit final. Tout nouveau commit relance la boucle : la
-session désactive l'auto-merge avant de pousser un commit, mise à jour depuis
-`main` comprise, et ne le réactive qu'après convergence sur la nouvelle tête.
+Agent convergence never replaces the mechanical safeguards. The merge
+requires, on the final commit:
 
-### Compte rendu dans la PR
+1. two clean passes in a row on that commit, each with the verdicts of every
+   required profile, on Claude and Codex, written in the PR's review table;
+2. all mandatory CI validations green, on an up-to-date branch;
+3. the PR conversations resolved.
 
-Le corps de la PR contient, en clair :
+The protection of `main` requires the CI checks, an up-to-date branch, signed
+commits and resolved conversations; it forbids force-pushes and deletion. No
+approval is required. Since
+[5 December](decisions/2026-12-05-review-table-gate.md), the
+`PR / Review report` check reads the PR's [review table](#review-table). It is
+one of the mandatory checks of `main` (observed on 8 December), and the
+session also checks that it is green before enabling auto-merge. The session
+that prepares the PR only opens the PR for merging (or enables auto-merge)
+once the loop has converged on the final commit. Any new commit restarts the
+loop: the session disables auto-merge before pushing a commit, an update from
+`main` included, and only enables it again after convergence on the new head.
 
-- le commit relu (SHA complet) et sa base ;
-- le [tableau de revue](#tableau-de-revue), qui donne pour chaque profil et
-  chaque moteur le décompte de chaque passe ;
-- les constats Bloquants et Importants des passes précédentes et leur
-  correction, puis les Suggestions conservées pour décision humaine.
+### Report in the PR
 
-### Tableau de revue
+The PR body contains, in plain text:
 
-Décision de Thomas du 5 décembre ([décision](decisions/2026-12-05-review-table-gate.md)) :
-aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
+- the reviewed commit (full SHA) and its base;
+- the [review table](#review-table), which gives for each profile and each
+  engine the count of each pass;
+- the Bloquant and Important findings of earlier passes and their fix, then
+  the Suggestions kept for a human decision.
+
+<a id="tableau-de-revue"></a>
+
+### Review table
+
+Thomas's decision of 5 December
+([decision](decisions/2026-12-05-review-table-gate.md)): no PR goes out
+without this table filled in and allowing the merge.
 
 ```text
 | Relecteur | P1 (37b8e504c1d0e2f3a4b5c6d7e8f9a0b1c2d3e4f5) | P2 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) | P3 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) |
@@ -447,209 +457,202 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 | Sécurité/livraison (Codex) | - | 0,0,0 | 0,0,0 |
 ```
 
-- **Une ligne par profil et par moteur**, nommée « Profil (Moteur) » :
+- **One row per profile and per engine**, named "Profile (Engine)":
   `Produit/contrat`, `Qualité code`, `Correction/tests`, `Sécurité/livraison`,
-  suivis de `(Claude)` ou `(Codex)`. Les lignes des profils exigés par la PR
-  sont toujours présentes, sur les deux moteurs ; une ligne d'un profil non
-  exigé est permise et vérifiée comme les autres.
-- **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA complet (40
-  caractères) du commit relu, comparé exactement à la tête : un préfixe est
-  refusé. Les passes se suivent à partir de `P1`, dix au plus ; un second
-  `P1` (nouveau cycle) est refusé.
-- **`n/a`** marque un profil pas encore exigé à cette passe (un commit
-  suivant a ajouté un fichier qui l'exige), sur n'importe quelle ligne, jamais
-  dans les deux dernières passes ; il ne compte pas dans la règle « lignes
-  Codex toutes renseignées ou toutes à `-` ».
-- **Une cellule `X,Y,Z` par rapport** : X Bloquants, Y Importants, Z commentaires
-  non bloquants (Suggestions), en clair ou en gras équilibré (`**0,0,0**` ou
-  `__0,0,0__`) ; tout autre marquage est refusé. `-` marque une passe où Codex n'a pas
-  tourné : avant le 8 décembre, ou depuis, une passe intermédiaire où le
-  lanceur a échoué ou n'a pas pu démarrer (la PR dit pourquoi, et donne en
-  texte les Bloquants et Importants des rapports rendus, qui restent
-  acquis) : les lignes Codex d'une colonne sont toutes renseignées ou
-  toutes à `-`. Le script ne connaît pas les dates : il accepte `-` sur toute
-  passe sauf les deux dernières, et les verdicts des passes
-  intermédiaires restent de la responsabilité de la session. Les lignes Claude sont toujours renseignées.
-- **Fusion possible** seulement si les deux dernières colonnes sont deux passes
-  de suite (`P<n>` puis `P<n+1>`), portent toutes deux le SHA
-  de la tête de la PR et ne contiennent que des cellules `0,0,Z`, Codex compris
-  (pas de `-`), et si aucune passe antérieure sur ce même SHA ne
-  porte de Bloquant ou d'Important : un constat sur la tête se corrige par un
-  nouveau commit, pas en relançant les relecteurs
-  ([décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md)).
-- La colonne `P<k>` regroupe les itérations `2k-1` (lignes Codex) et `2k`
-  (lignes Claude) de la [numérotation](#boucle-de-revue).
-- **Le tableau ouvre la description.** Avant lui, seules des lignes vides
-  (espaces et tabulations seulement) et des commentaires HTML seuls sur leur
-  ligne (`<!-- … -->`, comme celui d'attribution, en retrait de 0 à 3 espaces
-  au plus : GitHub les lit encore comme un commentaire, alors qu'à 4 espaces
-  ils deviennent un bloc de code, refusé) sont permis ; la ligne
-  « _Requested by …_ » et tout autre texte viennent après le tableau ; chaque ligne du tableau commence par `|` en
-  première colonne, sans HTML ni commentaire, et une ligne vide ou la fin de
-  la description le suit. Le
-  script ne cherche pas à interpréter le Markdown ou le HTML : tout ce qui
-  précède le tableau et pourrait le cacher (titre, texte, bloc de code,
-  liste, citation, `<details>`, commentaire sur plusieurs lignes…) le fait
-  refuser. Après lui, tout est permis, sauf une autre ligne qui contient
-  « Relecteur » et `|` (un second tableau, même en citation, en code ou en
-  HTML) : elle fait refuser la description.
+  followed by `(Claude)` or `(Codex)`. The rows of the profiles the PR
+  requires are always present, on both engines; a row for a profile that is
+  not required is allowed and checked like the others.
+- **One column per pass**, titled `P<n> (<commit>)` with the full SHA (40
+  characters) of the reviewed commit, compared exactly to the head: a prefix
+  is refused. Passes follow each other from `P1`, ten at most; a second `P1`
+  (new cycle) is refused.
+- **`n/a`** marks a profile not yet required at that pass (a later commit
+  added a file that requires it), on any row, never in the last two passes;
+  it does not count in the rule "Codex rows all filled in or all `-`".
+- **One `X,Y,Z` cell per report**: X Bloquants, Y Importants, Z non-blocking
+  comments (Suggestions), plain or in balanced bold (`**0,0,0**` or
+  `__0,0,0__`); any other markup is refused. `-` marks a pass where Codex did
+  not run: before 8 December, or since then, an intermediate pass where the
+  launcher failed or could not start (the PR says why, and gives as text the
+  Bloquants and Importants of the returned reports, which stand): the Codex
+  rows of a column are all filled in or all `-`. The script does not know
+  dates: it accepts `-` on any pass except the last two, and the verdicts of
+  intermediate passes remain the session's responsibility. The Claude rows are
+  always filled in.
+- **Merge allowed** only if the last two columns are two passes in a row
+  (`P<n>` then `P<n+1>`), both carry the SHA of the PR head and contain only
+  `0,0,Z` cells, Codex included (no `-`), and if no earlier pass on that same
+  SHA carries a Bloquant or an Important: a finding on the head is fixed by a
+  new commit, not by running the reviewers again
+  ([decision of 8 December](decisions/2026-12-08-two-clean-passes.md)).
+- The `P<k>` column groups iterations `2k-1` (Codex rows) and `2k` (Claude
+  rows) of the [numbering](#review-loop).
+- **The table opens the description.** Before it, only blank lines (spaces
+  and tabs only) and HTML comments alone on their line (`<!-- … -->`, like the
+  attribution one, indented by 0 to 3 spaces at most: GitHub still reads them
+  as a comment, whereas at 4 spaces they become a code block, which is
+  refused) are allowed; the "_Requested by …_" line and any other text come
+  after the table; every line of the table starts with `|` in the first
+  column, without HTML or comments, and a blank line or the end of the
+  description follows it. The script does not try to interpret Markdown or
+  HTML: anything before the table that could hide it (heading, text, code
+  block, list, quote, `<details>`, multi-line comment…) gets it refused.
+  After it, everything is allowed, except another line that contains
+  "Relecteur" and `|` (a second table, even in a quote, in code or in HTML):
+  it gets the description refused.
 
-Le check `PR / Review report` ([`review-report.yml`](../.github/workflows/review-report.yml),
-script [`tool/check_review_report.py`](../tool/check_review_report.py)) le
-vérifie à chaque ouverture, push et modification de la description. « Re-run »
-relit l'ancienne description : après avoir corrigé le tableau, modifier la
-description suffit à relancer le check, sauf si la PR est en conflit avec
-`main` : GitHub ne le lance alors pas. Il tourne sur `pull_request` ; le script
-et ses tests viennent de la tête de `main`, mais les étapes du workflow
-viennent de la PR ([décision](decisions/2026-12-05-review-table-pull-request.md)).
-Une PR peut donc modifier ce workflow ou ajouter un job du même nom, d'où la
-relecture de tout changement sous `.github/workflows/`. Il vérifie que le compte rendu existe, est à
-jour et autorise la fusion ; il ne prouve pas que les agents ont tourné. Il
-ne remplace ni la CI, ni les conversations résolues.
+The `PR / Review report` check
+([`review-report.yml`](../.github/workflows/review-report.yml), script
+[`tool/check_review_report.py`](../tool/check_review_report.py)) verifies it
+on every opening, push and edit of the description. "Re-run" reads the old
+description again: after fixing the table, editing the description is enough
+to run the check again, unless the PR conflicts with `main`: GitHub then does
+not start it. It runs on `pull_request`; the script and its tests come from
+the head of `main`, but the workflow steps come from the PR
+([decision](decisions/2026-12-05-review-table-pull-request.md)). A PR can
+therefore change this workflow or add a job with the same name, hence the
+review of any change under `.github/workflows/`. It checks that the report
+exists, is up to date and allows the merge; it does not prove that the agents
+ran. It replaces neither CI nor resolved conversations.
 
-## Garde-fous exécutables
+## Executable safeguards
 
-Le hook local appelle `tool/check-pr-policy.ps1 -Staged`. Pour vérifier une
-branche avant publication, utiliser :
+The local hook calls `tool/check-pr-policy.ps1 -Staged`. To check a branch
+before publishing, use:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tool/check-pr-policy.ps1 -BaseRef origin/main
 ```
 
-La CI `Pull request validation` est exécutée sur chaque PR vers `main`. Elle
-exige :
+The `Pull request validation` CI runs on every PR to `main`. It requires:
 
-- le formatage des seuls fichiers Dart internes modifiés, afin de durcir le
-  dépôt progressivement sans reformater du code hors sujet ;
-- la politique documentaire et l'interdiction des artefacts générés ou de la
-  configuration privée, y compris les chemins accentués et les chemins avec
-  retour à la ligne. Le fichier de déploiement local `supabase/.env.deploy`
-  est interdit dans l'index et dans les diffs de PR. La CI vérifie aussi que
-  Git lance le hook après son installation sous Ubuntu ;
-- `flutter analyze`, les tests hôte et le seuil de couverture ;
-- les diagnostics STT testés en debug avec et sans opt-in et une sonde Dart
-  compilée en mode produit avec l'opt-in actif pour vérifier le refus ;
-- l'écran des outils de test absent d'une build produit : une sonde Dart
-  compilée en mode produit sans drapeau, avec `TEST_TOOLS` et un autre
-  serveur, puis avec le relais staging ([outils de test](test-tools.md)) ;
-- une revue des dépendances, un scan de secrets et `actionlint` ;
-- un audit `zizmor` de tous les workflows, avec actions épinglées par SHA ;
-- une compilation Android intégrant le moteur natif Whisper épinglé et la
-  résolution du manifeste Profile, dont le libellé est défini par défaut ;
-  le contrôle des manifests fusionnés Debug/Profile confirme que seul
-  `app_links` traite les URI personnalisées, avec le schéma existant préservé ;
-- cinq scénarios JVM du vrai pont TTS Android, avec SDK/canal contrôlés :
-  refus d'arrêt, absence de confirmation, relance, événements périmés,
-  initialisation et propriétaire/moteur. Le lanceur
-  [test-device-speech.ps1](../tool/test-device-speech.ps1) réutilise le
-  compilateur de la distribution Gradle épinglée après le build Android ;
-- une compilation debug pour le simulateur iOS sur macOS, sans signature, sans
-  secrets de projet et sans publication de binaire ;
-  l'Info.plist compilé confirme la même propriété exclusive des liens ;
-- un contrôle de la frontière de licence Whisper et des tests des fonctions
-  cloud/quota sur une base PostgreSQL jetable ;
-- quand la PR touche `supabase/`, `lib/data/` ou l'outillage de la pile, la
-  couche B4 : la vraie pile Supabase locale (CLI 3.2.0 épinglée par SHA-256)
-  avec toutes les migrations et fonctions Edge, et ses parcours de compte,
-  buckets, fonctions et règles REST, listes des buckets et des fonctions
-  vérifiées à l'exécution (voir [docs/tests/README.md](tests/README.md)).
-Le contrôle sur base PostgreSQL jetable applique aussi les migrations de production de sécurité.
-Il vérifie que `vocab-audio` reste fermé aux clients entre 007 et 012, puis
-exerce les lectures publiques, la confidentialité et l'immuabilité des clips
-malgré une règle Storage permissive préexistante. Les tests des outils admin
-vérifient le refus de HTTP et des redirections avec des clés factices. Le
-prévol Patrol et le reset exigent le contrat `study-catalog-v5`, disponible
-après 029 : jours d'étude et identité catalogue des purges de 022/023,
-protections Storage effectives, preuve d'upload et gardes d'upgrade 012/015
-sont requis ensemble, avec consentement vrai pour les amis et RLS/politiques
-effectives de l'historique privé.
-Les suites SQL vérifient les vrais refus de reset avec données conservées
-à 009 et de 012 à 022, l'acceptation historique v1 après 023, puis le contrat v2
-après 025 sur les chemins neuf et historiques 012/015/017
-et le refus quand un garde d'isolation, de suppression, de référence privée ou
-d'écriture est désactivé. Après 027, le prévol et le reset restent refusés si
-le nom de politique SELECT Storage est conservé mais sa commande, ses rôles ou son
-prédicat changent. La sonde historique reproduit
-le faux positif v2 avant cette réparation. Les reçus seed sont privés ; les
-tests vérifient objets historiques non prouvés, version physique modifiée et
-reprise après upload sans ACK, sans fournisseur réel. Les tests d'isolation
-reproduisent aussi un v3 qui accepte `consent_verified IS NOT NULL` alors que
-les lectures exposent une liste et une variante non consenties. Après 028,
-les politiques SELECT/ALL du contenu sont vérifiées exactement et une
-permissive supplémentaire fait refuser le prévol/reset avec données conservées.
-Les triggers requis sont contrôlés aussi sur WHEN, UPDATE OF et arguments.
-Le provisionnement audio prouve la version courante même sous service_role,
-avec caches privés utilisables, versions archivées et erreurs avant paiement.
-Les tests d'isolation E2E couvrent les écritures de relations et de progression
-par le rôle authentifié. Les réservations 026 vérifient aussi les ACL,
-namespaces, expiration, jetons périmés et une contention
-réelle à deux connexions pour le catalogue audio. La
-[sonde de bail seed](../supabase/tests/seed_audio_lease_concurrency.py), exécutée
-dans `PR / Provider boundaries` après les migrations 026 à 028, maintient la
-première transaction ouverte et observe la seconde dans `pg_blocking_pids` avant d'autoriser le
-commit. La seconde doit alors recevoir une réservation vide. La sonde refuse
-une base dont le nom ne finit pas par `_test`.
-Deux connexions PostgreSQL vérifient qu'une
-demande d'amitié concurrente attend la fin du reset, puis est refusée.
-Une autre course réelle fait attendre le jour 25 derrière le jour 26 sous
-verrou de profil, puis vérifie la même série et le même record que dans
-l'ordre inverse. Les répétitions d'un jour n'augmentent pas les compteurs.
-Elles vérifient aussi les droits effectifs de `review_events` dès 012, les
-purges physiques et leurs rejeux concurrents, ainsi qu'une mise à niveau
-depuis l'ancienne migration 017 contenant déjà un journal et des données.
-Les relations d'amitié n'autorisent les listes réservées aux amis qu'après
-un consentement authentifié du destinataire ; les anciens liens non prouvés
-restent affichés mais exigent une nouvelle demande acceptée pour cet accès.
+- formatting of the modified internal Dart files only, so as to harden the
+  repository gradually without reformatting unrelated code;
+- the documentation policy and the ban on generated artefacts or private
+  configuration, including accented paths and paths with line breaks. The
+  local deployment file `supabase/.env.deploy` is forbidden in the index and
+  in PR diffs. CI also checks that Git runs the hook after it is installed on
+  Ubuntu;
+- `flutter analyze`, the host tests and the coverage threshold;
+- STT diagnostics tested in debug with and without opt-in, and a Dart probe
+  compiled in product mode with the opt-in active to check the refusal;
+- the test tools screen absent from a product build: a Dart probe compiled in
+  product mode without a flag, with `TEST_TOOLS` and another server, then with
+  the staging relay ([test tools](test-tools.md));
+- a dependency review, a secret scan and `actionlint`;
+- a `zizmor` audit of all workflows, with actions pinned by SHA;
+- an Android build embedding the pinned native Whisper engine and the
+  resolution of the Profile manifest, whose label is defined by default; the
+  check of the merged Debug/Profile manifests confirms that only `app_links`
+  handles custom URIs, with the existing scheme preserved;
+- five JVM scenarios of the real Android TTS bridge, with controlled
+  SDK/channel: stop refusal, missing confirmation, restart, stale events,
+  initialisation and owner/engine. The
+  [test-device-speech.ps1](../tool/test-device-speech.ps1) launcher reuses
+  the compiler of the pinned Gradle distribution after the Android build;
+- a debug build for the iOS simulator on macOS, unsigned, without project
+  secrets and without publishing a binary; the compiled Info.plist confirms
+  the same exclusive ownership of links;
+- a check of the Whisper licence boundary and tests of the cloud/quota
+  functions on a throwaway PostgreSQL database;
+- when the PR touches `supabase/`, `lib/data/` or the stack tooling, layer B4:
+  the real local Supabase stack (CLI 3.2.0 pinned by SHA-256) with all the
+  migrations and Edge functions, and its account, bucket, function and REST
+  rule journeys, with the lists of buckets and functions checked at run time
+  (see [docs/tests/README.md](tests/README.md)).
 
-Le garde de chemins vérifie chaque commit introduit depuis la base de la PR,
-en plus du diff final. Une capture ajoutée puis retirée reste interdite dans
-l'historique, y compris dans une fusion. Le contrôle de l'index avant commit
-reste actif ; les anciens objets GitHub purgés et explicitement acceptés par
-l'utilisateur ne font pas partie des nouveaux commits à contrôler.
+The throwaway PostgreSQL check also applies the production security
+migrations. It checks that `vocab-audio` stays closed to clients between 007
+and 012, then exercises public reads, privacy and immutability of the clips
+despite a pre-existing permissive Storage rule. The admin tool tests check
+the refusal of HTTP and of redirects with fake keys. The Patrol preflight and
+the reset require the `study-catalog-v5` contract, available after 029: study
+days and catalogue identity of the purges of 022/023, effective Storage
+protections, upload proof and upgrade guards 012/015 are required together,
+with true consent for friends and effective RLS/policies of the private
+history. The SQL suites check the real reset refusals with data kept at 009
+and from 012 to 022, the historical v1 acceptance after 023, then the v2
+contract after 025 on the new and historical paths 012/015/017, and the
+refusal when an isolation, deletion, private reference or write guard is
+disabled. After 027, the preflight and the reset are still refused if the
+name of the Storage SELECT policy is kept but its command, roles or predicate
+change. The historical probe reproduces the v2 false positive before that
+repair. Seed receipts are private; the tests check unproven historical
+objects, a changed physical version and a restart after an upload without
+ACK, without a real provider. The isolation tests also reproduce a v3 that
+accepts `consent_verified IS NOT NULL` while reads expose a list and a
+variant without consent. After 028, the SELECT/ALL policies of the content are
+checked exactly, and an extra permissive one gets the preflight/reset with
+data kept refused. The required triggers are also checked on WHEN, UPDATE OF
+and arguments. Audio provisioning proves the current version even under
+service_role, with usable private caches, archived versions and errors before
+payment. The E2E isolation tests cover writes of relations and of progress by
+the authenticated role. The 026 reservations also check ACLs, namespaces,
+expiry, stale tokens and real contention with two connections for the audio
+catalogue. The
+[seed lease probe](../supabase/tests/seed_audio_lease_concurrency.py), run in
+`PR / Provider boundaries` after migrations 026 to 028, keeps the first
+transaction open and observes the second one in `pg_blocking_pids` before
+allowing the commit. The second one must then receive an empty reservation.
+The probe refuses a database whose name does not end with `_test`. Two
+PostgreSQL connections check that a concurrent friend request waits for the
+end of the reset, then is refused. Another real race makes day 25 wait behind
+day 26 under a profile lock, then checks the same streak and the same record
+as in the reverse order. Repeats within a day do not increase the counters.
+They also check the effective rights on `review_events` from 012, the physical
+purges and their concurrent replays, as well as an upgrade from the old
+migration 017 that already holds a log and data. Friend relations only allow
+friends-only lists after an authenticated consent of the recipient; old
+unproven links stay displayed but require a new accepted request for that
+access.
 
-La version Flutter de ce check est figée à **3.44.9**, celle qui correspond à
-la version validée du projet. Toute montée de SDK est une modification séparée
-qui doit rendre la suite verte avant de devenir la nouvelle référence CI.
+The path guard checks every commit introduced since the PR base, in addition
+to the final diff. A capture added then removed stays forbidden in the
+history, including in a merge. The index check before commit stays active;
+the old GitHub objects purged and explicitly accepted by the user are not
+part of the new commits to check.
 
-Le projet iOS utilise CocoaPods seul tant que des plugins nécessaires ne
-gèrent pas Swift Package Manager. Le `ios/Podfile` est versionné et les
-configurations Debug, Profile et Release de Runner chargent chacune les
-réglages CocoaPods correspondants. Le build Flutter installe les pods avant
-de lancer Xcode.
+The Flutter version of this check is pinned to **3.44.9**, the one that
+matches the project's validated version. Any SDK upgrade is a separate change
+that must get the suite green before becoming the new CI reference.
 
-Le check du simulateur utilise le runner `macos-15-intel`. Runner et ses pods
-excluent ARM64 pour le seul SDK `iphonesimulator`, car la caméra dépend de
-GoogleMLKit BarcodeScanning 6.0. Sur un checkout neuf, Flutter 3.44.9 génère
-ses réglages avant l'installation des pods et ne peut pas encore détecter
-cette contrainte. Le SDK iPhone conserve sa configuration d'architecture.
-[Podspec GoogleMLKit 6.0.0](https://github.com/CocoaPods/Specs/blob/master/Specs/b/e/b/GoogleMLKit/6.0.0/GoogleMLKit.podspec.json).
+The iOS project uses CocoaPods alone as long as some required plugins do not
+support Swift Package Manager. The `ios/Podfile` is versioned and the Debug,
+Profile and Release configurations of Runner each load the matching CocoaPods
+settings. The Flutter build installs the pods before starting Xcode.
 
-La revue de dépendances exige que le **Dependency Graph** soit activé dans les
-réglages GitHub du dépôt. Tant que cette activation distante n'est pas faite,
-le check échoue volontairement plutôt que de donner une validation trompeuse.
-L'activation du graphe et des alertes Dependabot a été effectuée le 26 novembre
-2026 via l'API GitHub ; la comparaison de dépendances est alors devenue
-accessible. Le résultat du check reste à revérifier sur chaque commit final.
+The simulator check uses the `macos-15-intel` runner. Runner and its pods
+exclude ARM64 for the `iphonesimulator` SDK only, because the camera depends
+on GoogleMLKit BarcodeScanning 6.0. On a fresh checkout, Flutter 3.44.9
+generates its settings before the pods are installed and cannot detect this
+constraint yet. The iPhone SDK keeps its architecture configuration.
+[GoogleMLKit 6.0.0 podspec](https://github.com/CocoaPods/Specs/blob/master/Specs/b/e/b/GoogleMLKit/6.0.0/GoogleMLKit.podspec.json).
 
-Les profils des quatre relecteurs sont versionnés dans `.codex/agents/` et le
-skill d'orchestration dans `.agents/skills/pr-validation/`. Ils n'accordent
-jamais eux-mêmes une fusion : les checks obligatoires de GitHub restent le
-seul verrou mécanique.
+The dependency review requires the **Dependency Graph** to be enabled in the
+repository's GitHub settings. As long as that remote activation is not done,
+the check fails on purpose rather than give a misleading validation. The
+graph and Dependabot alerts were enabled on 26 November 2026 through the
+GitHub API; the dependency comparison then became available. The check result
+is still to be re-checked on each final commit.
 
-Copilot n'est pas une dépendance du sas. Son éventuelle activation future
-nécessitera une licence éligible et les réglages décrits dans la
-[configuration officielle](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/configure-code-review).
+The profiles of the four reviewers are versioned in `.codex/agents/` and the
+orchestration skill in `.agents/skills/pr-validation/`. They never grant a
+merge themselves: the mandatory GitHub checks remain the only mechanical lock.
 
-## Références
+Copilot is not a dependency of the gate. Enabling it in the future would need
+an eligible licence and the settings described in the
+[official configuration](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/configure-code-review).
 
-- [État actuel](../PROJECT_STATUS.md)
-- [Tests et stratégie](../TESTS.md)
-- [Documentation et commits](runbooks/documentation-et-commits.md)
-- [Décision de convergence](decisions/2026-11-22-pr-validation-convergence.md)
-- [Revue avant GitHub](decisions/2026-12-01-review-before-github.md)
-- [Tableau de revue vérifié par la CI](decisions/2026-12-05-review-table-gate.md)
-- [Check du tableau de revue sur `pull_request`](decisions/2026-12-05-review-table-pull-request.md)
-- [Deux passes propres de suite sur 8, vérifiées par le script](decisions/2026-12-08-two-clean-passes.md)
-- [Revue allégée : relecteurs selon les fichiers de la PR, rapports courts, Claude sur Sonnet](decisions/2026-12-09-review-by-changed-files.md)
-- [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
-- [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)
+## References
+
+- [Current status](../PROJECT_STATUS.md)
+- [Tests and strategy](../TESTS.md)
+- [Documentation and commits](runbooks/documentation-et-commits.md)
+- [Convergence decision](decisions/2026-11-22-pr-validation-convergence.md)
+- [Review before GitHub](decisions/2026-12-01-review-before-github.md)
+- [Review table checked by CI](decisions/2026-12-05-review-table-gate.md)
+- [Review table check on `pull_request`](decisions/2026-12-05-review-table-pull-request.md)
+- [Two clean passes in a row out of 8, checked by the script](decisions/2026-12-08-two-clean-passes.md)
+- [Lighter review: reviewers by the PR's files, short reports, Claude on Sonnet](decisions/2026-12-09-review-by-changed-files.md)
+- [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
+- [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)

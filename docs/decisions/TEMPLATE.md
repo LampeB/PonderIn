@@ -5,22 +5,22 @@ owners: []
 supersedes: []
 ---
 
-# Décision — titre court
+# Decision — short title
 
-## Contexte
+## Context
 
-Quel problème concret doit être résolu ? Quels documents, contraintes et
-alternatives ont été examinés ?
+What concrete problem must be solved? Which documents, constraints and
+alternatives were examined?
 
-## Décision
+## Decision
 
-La décision retenue, sans ambiguïté.
+The decision taken, without ambiguity.
 
-## Conséquences
+## Consequences
 
-Ce que cette décision rend possible, ce qu'elle exclut, les migrations ou tests
-nécessaires.
+What this decision makes possible, what it rules out, the migrations or tests
+needed.
 
-## Références
+## References
 
-Liens vers la spécification canonique, le code, les tickets ou les tests.
+Links to the canonical specification, the code, the tickets or the tests.

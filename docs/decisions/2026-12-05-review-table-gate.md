@@ -2,74 +2,72 @@
 status: accepted
 date: 2026-12-05
 owners: [Thomas]
-supersedes: [2026-12-01-review-before-github.md] # en partie : compte rendu non vérifié par machine, liste des checks requis
+supersedes: [2026-12-01-review-before-github.md] # partly: report not checked by a machine, list of required checks
 ---
 
-# Décision — un tableau de revue vérifié par la CI sur chaque PR
+# Decision — a review table checked by CI on every PR
 
-> **Remplacée en partie** le 8 décembre 2026 par la
-> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : deux passes
-> propres de suite sur la tête, huit verdicts chacune, vérifiées par le script.
-> `PR / Review report` est désormais un check obligatoire de `main`.
-> Depuis le 9 décembre, une PR n'a qu'un seul cycle : un second `P1` (retour
-> à `P1`) est refusé par le check.
+> **Partly superseded** on 8 December 2026 by the
+> [two clean passes decision](2026-12-08-two-clean-passes.md): two clean
+> passes in a row on the head, eight verdicts each, checked by the script.
+> `PR / Review report` is now a mandatory check of `main`. Since 9 December, a
+> PR has only one cycle: a second `P1` (back to `P1`) is refused by the check.
 
-> **Remplacée en partie** le 5 décembre 2026 par la
-> [décision `pull_request`](2026-12-05-review-table-pull-request.md) : le check
-> tourne sur `pull_request`, une PR peut modifier le workflow qui la juge, et
-> le check tourne aussi sur sa propre PR.
+> **Partly superseded** on 5 December 2026 by the
+> [`pull_request` decision](2026-12-05-review-table-pull-request.md): the check
+> runs on `pull_request`, a PR can change the workflow that judges it, and the
+> check also runs on its own PR.
 
-## Contexte
+## Context
 
-Depuis le [1er décembre](2026-12-01-review-before-github.md), la boucle des
-quatre relecteurs se fait avant GitHub et GitHub ne vérifie que la CI. Rien
-n'empêche donc une fusion sans revue. Le 5 décembre, une lecture des 40
-dernières PR fusionnées montre que plus d'un tiers n'ont aucun verdict
-consigné dans leur description, dont des PR qui changent un comportement.
+Since [1 December](2026-12-01-review-before-github.md), the loop of the four
+reviewers happens before GitHub and GitHub only checks CI. Nothing therefore
+prevents a merge without review. On 5 December, a reading of the last 40
+merged PRs shows that more than a third have no verdict recorded in their
+description, including PRs that change a behaviour.
 
-## Décision
+## Decision
 
-Décision de Thomas du 5 décembre 2026 : **aucune PR ne part sans un tableau
-de revue renseigné qui montre qu'on peut fusionner**, et la CI le vérifie.
+Thomas's decision of 5 December 2026: **no PR goes out without a filled-in
+review table showing that it can be merged**, and CI checks it.
 
-- Le tableau est dans la description de la PR : une ligne par relecteur (et
-  par moteur), une colonne par passe, une cellule `X,Y,Z` par rapport, où X est
-  le nombre de Bloquants, Y le nombre d'Importants et Z le nombre de
-  commentaires non bloquants (Suggestions).
-- Le check `PR / Review report` (workflow `review-report.yml`, script
-  `tool/check_review_report.py`) échoue si le tableau manque ou est mal formé,
-  si la dernière colonne ne porte pas le SHA de la tête de la PR, ou si elle
-  contient un Bloquant ou un Important.
-- Aucune exemption, petites PR comprises.
+- The table is in the PR description: one row per reviewer (and per engine),
+  one column per pass, one `X,Y,Z` cell per report, where X is the number of
+  Bloquants (blocking), Y the number of Importants and Z the number of
+  non-blocking comments (Suggestions).
+- The `PR / Review report` check (workflow `review-report.yml`, script
+  `tool/check_review_report.py`) fails if the table is missing or malformed,
+  if the last column does not carry the SHA of the PR head, or if it contains
+  a Bloquant or an Important.
+- No exemption, small PRs included.
 
-Mise en forme de la consigne « une ligne par reviewer, une colonne par
-itération » : chaque moteur a ses lignes, et la colonne d'une passe `P<k>`
-regroupe les itérations `2k-1` (Codex) et `2k` (Claude) de la numérotation
-existante. Codex peut ne pas être lancé sur une passe (`-` sur ses quatre
-lignes), comme le permet déjà « Revue Codex et Claude » ; les quatre lignes
-Claude sont toujours renseignées. Thomas a confirmé cette mise en forme (une
-colonne par passe) le 5 décembre 2026. Le check ne vérifie pas qu'un
-nouveau cycle (retour à `P1`) a été autorisé : c'est un risque accepté, la PR
-devant le dire en clair.
+Shaping of the instruction "one row per reviewer, one column per iteration":
+each engine has its own rows, and the column of a pass `P<k>` groups
+iterations `2k-1` (Codex) and `2k` (Claude) of the existing numbering. Codex
+may not be run on a pass (`-` on its four rows), as "Codex and Claude review"
+already allows; the four Claude rows are always filled in. Thomas confirmed
+this shape (one column per pass) on 5 December 2026. The check does not
+verify that a new cycle (back to `P1`) was authorised: this is an accepted
+risk, the PR having to say so in plain text.
 
-## Conséquences
+## Consequences
 
-- Tout nouveau commit, mise à jour depuis `main` comprise, fait échouer le
-  check jusqu'à une nouvelle passe consignée sur la nouvelle tête.
-- Le check ne prouve pas que les agents ont tourné : il vérifie que le
-  compte rendu existe, qu'il est à jour et qu'il autorise la fusion.
-- Le workflow tourne sur `pull_request_target` avec le code de `main` : une PR
-  ne peut pas modifier le script ni le workflow qui la jugent. La PR qui
-  introduit ce check n'est donc pas contrôlée par lui ; son tableau est vérifié
-  en local avec le même script.
-- Une PR peut en revanche ajouter un workflow dont un job porte le même nom ;
-  tout ajout ou changement sous `.github/workflows/` doit donc être relu. Un
-  ruleset « Require workflows to pass » sur `main` fermerait ce trou.
-- Thomas ajoute `PR / Review report` aux checks obligatoires de `main` une fois
-  le workflow fusionné. Tant que ce n'est pas fait, le check n'est qu'indicatif.
+- Any new commit, an update from `main` included, makes the check fail until a
+  new pass is recorded on the new head.
+- The check does not prove that the agents ran: it checks that the report
+  exists, is up to date and allows the merge.
+- The workflow runs on `pull_request_target` with the code of `main`: a PR
+  cannot change the script or the workflow that judge it. The PR that
+  introduces this check is therefore not checked by it; its table is checked
+  locally with the same script.
+- A PR can however add a workflow with a job of the same name; any addition or
+  change under `.github/workflows/` must therefore be reviewed. A "Require
+  workflows to pass" ruleset on `main` would close this gap.
+- Thomas adds `PR / Review report` to the mandatory checks of `main` once the
+  workflow is merged. Until then, the check is only indicative.
 
-## Références
+## References
 
-- [Validation des pull requests](../pr-validation.md), section « Tableau de revue ».
-- [`tool/check_review_report.py`](../../tool/check_review_report.py) et ses tests
-  [`tool/test_check_review_report.py`](../../tool/test_check_review_report.py).
+- [Pull request validation](../pr-validation.md), section "Review table".
+- [`tool/check_review_report.py`](../../tool/check_review_report.py) and its
+  tests [`tool/test_check_review_report.py`](../../tool/test_check_review_report.py).

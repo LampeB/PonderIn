@@ -6,39 +6,38 @@ owners:
 supersedes: []
 ---
 
-# Décision — Ponderin est le nom de travail
+# Decision — Ponderin is the working name
 
-## Contexte
+## Context
 
-`VocabKR` ne décrit plus la portée multi-langue ni l'univers calme de l'app :
-eau, étang et ondulations. Le développement reste entièrement interne ; aucune
-diffusion externe n'est en cours. Le nom `Ponderin` est une piste distincte de
-Ponder ; il n'a pas fait l'objet d'une recherche de disponibilité de marque,
-de domaine ou de store.
+`VocabKR` no longer describes the multi-language scope nor the calm world of
+the app: water, pond and ripples. Development remains entirely internal; no
+external release is under way. The name `Ponderin` is a lead distinct from
+Ponder; no availability search has been done for the trademark, the domain or
+the stores.
 
-## Décision
+## Decision
 
-**Ponderin** devient le nom de travail visible de l'application pendant le
-développement. Ce n'est pas encore une marque ou un nom de diffusion validé.
+**Ponderin** becomes the visible working name of the application during
+development. It is not yet a validated brand or release name.
 
-Les identifiants techniques actuels (`vocab_kr`, `com.vocabkr.vocab_kr`,
-`vocabkr://`) restent stables tant qu'un nom final et un espace de nommage
-contrôlé (notamment un domaine) ne sont pas choisis.
+The current technical ids (`vocab_kr`, `com.vocabkr.vocab_kr`, `vocabkr://`)
+stay stable until a final name and a controlled namespace (in particular a
+domain) are chosen.
 
-## Conséquences
+## Consequences
 
-- Une PR dédiée peut remplacer les textes, assets et documents visibles par
-  Ponderin sans migrer la base locale, les liens, Supabase ou les identifiants de
-  publication.
-- Avant toute bêta externe, la disponibilité de la marque, des stores et du
-  domaine doit être vérifiée ; le nom final peut donc encore différer de
+- A dedicated PR can replace the visible texts, assets and documents with
+  Ponderin without migrating the local database, the links, Supabase or the
+  publishing ids.
+- Before any external beta, the availability of the trademark, the stores and
+  the domain must be checked; the final name may therefore still differ from
   Ponderin.
-- Le futur changement d'identifiants fera l'objet d'une migration documentée,
-  afin de ne pas rompre les installations, les callbacks d'authentification ni
-  les liens de partage.
+- The future change of ids will be a documented migration, so as not to break
+  installations, authentication callbacks or share links.
 
-## Références
+## References
 
-- [Carte des décisions produit](../design/map/app-map.md)
-- [État du projet](../../PROJECT_STATUS.md)
-- [Architecture STT/audio](../stt-improvement-plan.md)
+- [Map of product decisions](../design/map/app-map.md)
+- [Project status](../../PROJECT_STATUS.md)
+- [STT/audio architecture](../stt-improvement-plan.md)

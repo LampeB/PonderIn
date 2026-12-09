@@ -6,62 +6,60 @@ owners:
 supersedes: []
 ---
 
-# Décision — convergence des relecteurs de PR
+# Decision — convergence of the PR reviewers
 
-> **Remplacée en partie** le 1er décembre 2026 par la
-> [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `PR / Independent agent reviews`,
-> et le bot d'approbation sont retirés ; la protection de `main` n'exige
-> aucune approbation.
+> **Partly superseded** on 1 December 2026 by the
+> [review before GitHub](2026-12-01-review-before-github.md): the
+> `PR / Independent agent reviews` status and the approval bot are removed;
+> the protection of `main` requires no approval.
 
-## Contexte
+## Context
 
-Les validations déterministes ne suffisent pas à détecter toutes les
-régressions de comportement, d'expérience, de sécurité ou d'alignement avec la
-documentation. Des relecteurs agents indépendants sont donc ajoutés au flux de
-PR. Leur analyse est cependant non déterministe : un verdict propre isolé ne
-constitue pas une preuve suffisante de convergence.
+Deterministic validations are not enough to catch every regression in
+behaviour, experience, security or alignment with the documentation.
+Independent agent reviewers are therefore added to the PR flow. Their analysis
+is however non-deterministic: a single clean verdict is not sufficient proof
+of convergence.
 
-## Décision
+## Decision
 
-Une PR est revue par quatre profils en lecture seule : produit/contrat/
-expérience, qualité du code/architecture/performance, correction/tests, et
-sécurité/livraison. Ils examinent tous le même commit avant toute correction.
-Tous les constats bloquants et importants sont traités ensemble avant une
-nouvelle itération.
+A PR is reviewed by four read-only profiles: product/contract/experience, code
+quality/architecture/performance, correctness/tests, and security/delivery.
+They all examine the same commit before any fix. All Bloquant (blocking) and
+Important findings are addressed together before a new iteration.
 
-Chaque constat est typé obligatoirement `Bloquant`, `Important` ou
-`Suggestion`. Un verdict n'est propre que s'il ne contient aucun Bloquant ni
-Important.
+Every finding must be typed `Bloquant`, `Important` or `Suggestion`. A verdict
+is clean only if it contains no Bloquant and no Important.
 
-Chaque profil peut participer à vingt itérations au maximum. La convergence
-requiert deux verdicts consécutifs sans constat bloquant ni important pour
-chacun des quatre profils, sur le même commit final, par des instances d'agents
-fraîches. Aucun correctif n'est créé entre ces deux itérations propres. Tout
-nouveau commit remet les compteurs de validation à zéro. À vingt itérations
-sans convergence, la fusion reste bloquée et une décision humaine est requise.
+Each profile may take part in twenty iterations at most. Convergence requires
+two consecutive verdicts without any Bloquant or Important finding for each of
+the four profiles, on the same final commit, by fresh agent instances. No fix
+is created between those two clean iterations. Any new commit resets the
+validation counters. At twenty iterations without convergence, the merge stays
+blocked and a human decision is required.
 
-## Conséquences
+## Consequences
 
-- Une itération de revue ne peut pas masquer une observation tardive d'un autre
-  profil : les quatre verdicts sont collectés avant toute correction.
-- Une PR propre nécessite volontairement deux relectures indépendantes du même
-  code, afin de réduire l'effet du caractère non déterministe des agents.
-- Les suggestions ne bloquent pas ; les contrôles CI et une approbation GitHub
-  admissible restent obligatoires avant fusion. La précision du 27 novembre
-  ci-dessous remplace l'exigence d'un approbateur nécessairement humain.
-- Le futur orchestrateur doit conserver les verdicts, le SHA examiné et le
-  compteur de chaque profil.
+- A review iteration cannot hide a late finding from another profile: the four
+  verdicts are collected before any fix.
+- A clean PR deliberately needs two independent reviews of the same code, to
+  reduce the effect of the agents' non-deterministic nature.
+- Suggestions do not block; CI checks and an admissible GitHub approval remain
+  mandatory before merging. The 27 November clarification below replaces the
+  requirement for an approver who must be human.
+- The future orchestrator must keep the verdicts, the SHA examined and the
+  counter of each profile.
 
-## Précision utilisateur du 27 novembre 2026
+## User clarification of 27 November 2026
 
-Après le refus d'éligibilité Copilot par GitHub, l'utilisateur a choisi un bot
-GitHub Actions pour l'approbation formelle. Ce bot vérifie la CI et une preuve
-des deux passes propres des quatre profils, sur le SHA courant ; il n'effectue
-pas de relecture Copilot supplémentaire. Le statut requis
-`PR / Independent agent reviews` matérialise cette convergence. Le bot publie
-une review `APPROVED` admissible mais ne fusionne pas et ne modifie pas le code.
+After GitHub refused Copilot eligibility, the user chose a GitHub Actions bot
+for the formal approval. This bot checks CI and a proof of the two clean passes
+of the four profiles, on the current SHA; it does not perform an extra Copilot
+review. The required `PR / Independent agent reviews` status embodies this
+convergence. The bot posts an admissible `APPROVED` review but does not merge
+and does not change the code.
 
-## Références
+## References
 
-- [Spécification de validation des PR](../pr-validation.md)
-- [Documentation et commits](../runbooks/documentation-et-commits.md)
+- [PR validation specification](../pr-validation.md)
+- [Documentation and commits](../runbooks/documentation-et-commits.md)

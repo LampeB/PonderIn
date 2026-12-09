@@ -5,33 +5,33 @@ owners:
   - Thomas
 ---
 
-# Décision — Whisper local sans le wrapper GPL
+# Decision — local Whisper without the GPL wrapper
 
-## Contexte
+## Context
 
-Le moteur local reste une capacité voulue. Le wrapper `whisper_flutter_new`
-était sous GPL et représentait l'essentiel des lignes ajoutées par la branche
-d'intégration. Le développement est encore privé et local ; la diffusion
-externe est préparée pour plus tard.
+The local engine remains a wanted capability. The `whisper_flutter_new`
+wrapper was under the GPL and accounted for most of the lines added by the
+integration branch. Development is still private and local; external release
+is being prepared for later.
 
-## Décision
+## Decision
 
-Retirer ce wrapper et écrire un pont Flutter/C minimal propre au projet vers
-`ggml-org/whisper.cpp`, sous MIT. Conserver le moteur tiers en sous-module Git
-épinglé à un commit et vérifier le modèle par taille et empreinte SHA-256.
-Le choix a été accepté par l'utilisateur dans la conversation d'intégration.
+Remove that wrapper and write a minimal Flutter/C bridge of the project's own
+to `ggml-org/whisper.cpp`, under MIT. Keep the third-party engine as a Git
+submodule pinned to a commit and check the model by size and SHA-256 hash.
+The choice was accepted by the user in the integration conversation.
 
-Le pont ne reprend pas le code du wrapper GPL. Son périmètre livré est Android
-et les hypothèses de performance et de précision doivent encore être mesurées
-sur appareil. L'intégration iOS reste à réaliser séparément.
+The bridge does not reuse the code of the GPL wrapper. Its delivered scope is
+Android, and the performance and accuracy assumptions still have to be
+measured on a device. The iOS integration remains to be done separately.
 
-## Conséquences
+## Consequences
 
-- Préserver les notices des dépendances et contrôler les changements de licence.
-- Construire le code natif en CI et initialiser les sous-modules lors du clone.
-- Conserver les archives Git historiques ; retirer le code de la version
-  distribuée ne supprime pas son historique.
-- La licence du code propre à l'application demeure une décision indépendante.
+- Preserve the notices of the dependencies and watch for licence changes.
+- Build the native code in CI and initialise the submodules when cloning.
+- Keep the historical Git archives; removing the code from the distributed
+  version does not delete its history.
+- The licence of the application's own code remains a separate decision.
 
-Voir [l'architecture audio](../stt-improvement-plan.md) et
-[le runbook de distribution](../runbooks/whisper-gpl-distribution.md).
+See [the audio architecture](../stt-improvement-plan.md) and
+[the distribution runbook](../runbooks/whisper-gpl-distribution.md).

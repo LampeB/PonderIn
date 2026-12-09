@@ -5,72 +5,74 @@ owners: [Thomas]
 supersedes: []
 ---
 
-# Décision : un écran admin caché dans les builds de test
+# Decision: a hidden admin screen in test builds
 
-## Contexte
+## Context
 
-Pour tester à la main les exercices de grammaire, un compte doit d'abord
-connaître les listes de départ. Aujourd'hui, seuls les tests Patrol savent le
-préparer (`theStarterListIsKnown`). L'interrupteur « Grammaire : tout
-débloquer » ne marche qu'en debug (`kDebugMode`). Or la recette tourne en
-release sur le relais staging ([runbook](../runbooks/recette-staging.md)).
+To test the grammar exercises by hand, an account must first know the starter
+lists. Today, only the Patrol tests can prepare that
+(`theStarterListIsKnown`). The "Grammaire : tout débloquer" (Grammar: unlock
+everything) switch only works in debug (`kDebugMode`). Yet acceptance testing
+runs in release on the staging relay
+([runbook](../runbooks/recette-staging.md)).
 
-## Décision
+## Decision
 
-Plan présenté puis validé par Thomas le 5 décembre 2026, dans le fil du projet
-qui prépare cet écran :
+Plan presented then validated by Thomas on 5 December 2026, in the project
+thread that prepares this screen:
 
-- Un écran admin caché existe dans les builds debug, et dans la build de
-  recette quand deux conditions sont réunies : drapeau de compilation
-  `TEST_TOOLS=true`, écrit par `tool/recette_env.py`, et `SUPABASE_URL` égale
-  au relais staging. Il est absent des builds de production, ce que la CI
-  vérifie.
-- Le geste qui l'ouvre est un appui long à deux doigts n'importe où dans
-  l'appli (restreint à Paramètres le 9 décembre, voir Suivi). Thomas a choisi ce geste plutôt que des tapotements sur un titre ou
-  un appui sur l'avatar.
-- L'interrupteur « Grammaire : tout débloquer » quitte Paramètres pour cet
-  écran. Il agit donc aussi dans la build de recette, jamais en production.
-- Tout passe par la session du compte connecté et les RLS, sans clé admin dans
-  l'appli.
-- Livraison en trois lots, une PR à la fois : 1) le socle (geste,
-  environnement, interrupteur de grammaire) ; 2) marquer une liste comme
-  connue, avec la logique partagée par Patrol ; 3) remise à zéro de la
-  progression du compte connecté, avec confirmation. L'inclusion du lot 3 en
-  V1 reste à confirmer par Thomas.
+- A hidden admin screen exists in debug builds, and in the acceptance build
+  when two conditions are met: the `TEST_TOOLS=true` compile flag, written by
+  `tool/recette_env.py`, and `SUPABASE_URL` equal to the staging relay. It is
+  absent from production builds, which CI checks.
+- The gesture that opens it is a two-finger long press anywhere in the app
+  (restricted to Settings on 9 December, see Follow-up). Thomas chose this
+  gesture rather than taps on a title or a press on the avatar.
+- The "Grammaire : tout débloquer" switch moves from Settings to this screen.
+  It therefore also works in the acceptance build, never in production.
+- Everything goes through the session of the signed-in account and RLS, with
+  no admin key in the app.
+- Delivery in three batches, one PR at a time: 1) the base (gesture,
+  environment, grammar switch); 2) marking a list as known, with the logic
+  shared with Patrol; 3) resetting the progress of the signed-in account, with
+  a confirmation. Whether batch 3 is in V1 remains to be confirmed by Thomas.
 
-## Conséquences
+## Consequences
 
-- En recette, une leçon débloquée par l'interrupteur ne reflète plus le vrai
-  verrouillage. C'est voulu : le testeur l'active lui-même.
-- Toute nouvelle garde des outils de test garde la forme
-  `testToolsCompiled && testToolsEnabled`. Le préfixe constant fait retirer le
-  code des builds de production.
-- Les gestes à deux doigts restent libres dans l'appli de production.
+- In acceptance testing, a lesson unlocked by the switch no longer reflects
+  the real locking. This is intended: the tester turns it on themselves.
+- Any new guard of the test tools keeps the shape
+  `testToolsCompiled && testToolsEnabled`. The constant prefix gets the code
+  removed from production builds.
+- Two-finger gestures stay free in the production app.
 
-## Suivi
+<a id="suivi"></a>
 
-- 6 décembre 2026 : Thomas confirme le lot 3 (remise à zéro de la
-  progression) dans la V1, dans le fil du projet qui prépare cet écran.
-- Lot 2 : le geste ne fait rien tant que personne n'est connecté, et
-  « Marquer connue » passe par le service `MarkListKnown`, partagé avec Patrol.
-- Lot 3 : la remise à zéro efface la progression des mots sur le serveur
-  (session du compte, RLS `progress_own`) et sur l'appareil, en deux passes séparées par l'attente du pull en cours, car la synchro ne
-  propage pas les suppressions, avec l'envoi de la synchro en pause pendant
-  l'effacement. Elle garde l'historique, la série et les leçons de grammaire
-  réussies (portée choisie par Thomas le 9 décembre).
-- 9 décembre 2026 : Thomas restreint le geste à la page Paramètres, pour
-  qu'aucun quiz ni aucune leçon ne soit ouvert sous l'écran pendant une
-  remise à zéro. L'écran ne se ferme pas tant qu'une action qui écrit la
-  progression tourne.
+## Follow-up
 
-## Références
+- 6 December 2026: Thomas confirms batch 3 (progress reset) in V1, in the
+  project thread that prepares this screen.
+- Batch 2: the gesture does nothing while nobody is signed in, and "Marquer
+  connue" (Mark as known) goes through the `MarkListKnown` service, shared
+  with Patrol.
+- Batch 3: the reset erases the progress of the words on the server (account
+  session, RLS `progress_own`) and on the device, in two passes separated by
+  waiting for the pull in progress, because sync does not propagate
+  deletions, with sync uploads paused during the erase. It keeps the history,
+  the streak and the passed grammar lessons (scope chosen by Thomas on
+  9 December).
+- 9 December 2026: Thomas restricts the gesture to the Settings page, so that
+  no quiz and no lesson is open under the screen during a reset. The screen
+  does not close while an action that writes progress is running.
 
-- Spécification : [outils de test](../test-tools.md)
-- Code : `lib/core/config/test_tools.dart`,
+## References
+
+- Specification: [test tools](../test-tools.md)
+- Code: `lib/core/config/test_tools.dart`,
   `lib/presentation/widgets/two_finger_long_press.dart`,
   `lib/presentation/screens/test_tools/test_tools_screen.dart`,
-  `lib/services/test_tools/mark_list_known.dart` (partagé avec le pas Patrol
+  `lib/services/test_tools/mark_list_known.dart` (shared with the Patrol step
   `theStarterListIsKnown`), `lib/services/test_tools/reset_progress.dart`,
   `lib/data/datasources/remote/test_tools_remote.dart`,
   `lib/presentation/providers/test_tools/test_tools_providers.dart`
-- Sonde CI : `test/helpers/check_release_test_tools.dart`
+- CI probe: `test/helpers/check_release_test_tools.dart`

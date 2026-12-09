@@ -6,50 +6,50 @@ owners:
 supersedes: []
 ---
 
-# Livraison progressive : V1 hors ligne, V2 comptes/IA, V3 abonnements
+# Staged delivery: offline V1, accounts/AI V2, subscriptions V3
 
-## Décision utilisateur
+## User decision
 
-La première version vise une application **100 % hors ligne**, sans IA, TTS,
-STT, exercices adaptatifs, système social, abonnement, compte ou connexion.
-Thomas précise que **FSRS est conservé pour la répétition espacée** : son
-adaptation locale des dates de révision ne constitue pas l'exercice adaptatif
-exclu de cette version.
+The first version targets a **100% offline** application, without AI, TTS,
+STT, adaptive exercises, social features, subscription, account or sign-in.
+Thomas specifies that **FSRS is kept for spaced repetition**: its local
+adaptation of review dates is not the adaptive exercise excluded from this
+version.
 
-La V2 réintroduit les comptes et l'IA. La V3 ajoute les niveaux d'abonnement.
-Le retour du social n'est pas décidé. Le détail du retour TTS/STT et des
-exercices adaptatifs doit être cadré par lots, sans réactiver automatiquement
-tout l'ancien périmètre.
+V2 brings back accounts and AI. V3 adds subscription tiers. The return of
+social features is not decided. The details of the return of TTS/STT and of
+adaptive exercises must be framed batch by batch, without automatically
+reactivating the whole former scope.
 
-La [roadmap de livraison](../release-roadmap.md) porte le nouveau contrat de
-périmètre. Elle remplace l'ancienne boucle V0 comme liste des conditions de
-sortie de la première version. Les spécifications pédagogiques et techniques
-existantes restent les références du comportement conservé ou du code actuel.
-Les noms V1/V2/V3 désignent ici les livraisons produit, indépendamment de la
-direction artistique également appelée V3.
+The [delivery roadmap](../release-roadmap.md) carries the new scope contract.
+It replaces the former V0 loop as the list of exit conditions of the first
+version. The existing pedagogical and technical specifications remain the
+references for the behaviour kept or for the current code. The names
+V1/V2/V3 here mean product deliveries, independently of the art direction
+also called V3.
 
-## Conséquences
+## Consequences
 
-La V1 doit fonctionner dès sa première ouverture sans réseau et sans identité
-distante. Il faut découpler les données locales, le seeding et la progression
-des providers Auth, pas seulement masquer des commandes. Les ressources
-requises doivent être disponibles localement et les fonctionnalités exclues
-ne doivent pas démarrer de SDK, de téléchargement ou de demande de microphone.
+V1 must work from its first launch without network and without a remote
+identity. Local data, seeding and progress must be decoupled from the Auth
+providers, not merely hidden behind commands. The required resources must be
+available locally, and excluded features must not start an SDK, a download or
+a microphone request.
 
-Les listes et la progression existantes doivent être préservées pendant ce
-découplage. L'association ultérieure à un compte V2 demande une migration
-explicite, sans fusion automatique de données appartenant à des comptes
-différents. La forme de l'identité locale et cette migration restent à
-spécifier avant leur implémentation.
+Existing lists and progress must be preserved during this decoupling. Linking
+to a V2 account later requires an explicit migration, without automatically
+merging data that belongs to different accounts. The shape of the local
+identity and this migration remain to be specified before they are
+implemented.
 
-Les retours d'audit ne sont pas effacés ni déclarés corrigés : les problèmes
-des fonctions reportées sont rattachés à leur réintroduction. Les corrections
-du noyau local restent à traiter pour la V1. Aucun code applicatif n'est
-modifié par cette décision.
+Audit findings are neither erased nor declared fixed: the problems of the
+postponed features are attached to their reintroduction. The fixes of the
+local core remain to be done for V1. No application code is changed by this
+decision.
 
-## Références
+## References
 
-- [Roadmap de livraison](../release-roadmap.md)
-- [Tri des retours d'audit](../audits/2026-11-28-release-triage.md)
-- [État actuel](../../PROJECT_STATUS.md)
-- [Ancienne cible de boucle V0](../v0-daily-loop-plan.md)
+- [Delivery roadmap](../release-roadmap.md)
+- [Triage of audit findings](../audits/2026-11-28-release-triage.md)
+- [Current status](../../PROJECT_STATUS.md)
+- [Former V0 loop target](../v0-daily-loop-plan.md)

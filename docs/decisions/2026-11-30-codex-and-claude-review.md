@@ -6,64 +6,65 @@ owners:
 supersedes: []
 ---
 
-# Décision — chaque PR est relue par Codex et par Claude
+# Decision — every PR is reviewed by Codex and by Claude
 
-> **Remplacée en partie** le 8 décembre 2026 par la
-> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : deux passes
-> propres de suite sur la tête, huit verdicts chacune, vérifiées par le script.
+> **Partly superseded** on 8 December 2026 by the
+> [two clean passes decision](2026-12-08-two-clean-passes.md): two clean
+> passes in a row on the head, eight verdicts each, checked by the script.
 
-> **Remplacée en partie** le 1er décembre 2026 par la
-> [revue avant GitHub](2026-12-01-review-before-github.md) : le statut `pending` et le bot
-> d'approbation sont retirés, et une PR peut fusionner sur une relecture Claude
-> seule quand Codex n'est pas lancé. Le suivi « imposer le moteur dans le bot »
-> est sans objet.
+> **Partly superseded** on 1 December 2026 by the
+> [review before GitHub](2026-12-01-review-before-github.md): the `pending`
+> status and the approval bot are removed, and a PR can merge on a Claude-only
+> review when Codex is not run. The follow-up "enforce the engine in the bot"
+> is moot.
 
-## Contexte
+## Context
 
-Le protocole de validation exigeait quatre relecteurs Codex et **deux verdicts
-propres consécutifs** de chacun sur le même commit. Thomas veut que les PR
-passent après une validation croisée par deux moteurs, Codex et Claude, plutôt
-que par deux lectures successives du même moteur. Les deux moteurs relèvent des
-constats complémentaires, et les lectures parallèles raccourcissent la durée
-d'une passe et répartissent la consommation entre deux abonnements.
+The validation protocol required four Codex reviewers and **two consecutive
+clean verdicts** from each on the same commit. Thomas wants PRs to go through
+after a cross-validation by two engines, Codex and Claude, rather than by two
+successive readings of the same engine. The two engines raise complementary
+findings, and parallel readings shorten a pass and spread the usage across two
+subscriptions.
 
-## Décision
+## Decision
 
-Pour toute PR du protocole général, une **passe** comporte huit verdicts sur le
-même commit, lancés en parallèle : les quatre profils de `.codex/agents/` sur
-Codex, puis les mêmes quatre profils sur Claude. La seconde lecture indépendante
-exigée par la décision du 28 novembre est celle du second moteur ; cette
-décision **remplace**, pour le protocole général seulement, la règle « deux
-verdicts propres consécutifs par relecteur sur le même moteur » de
+For any PR of the general protocol, a **pass** has eight verdicts on the same
+commit, started in parallel: the four profiles of `.codex/agents/` on Codex,
+then the same four profiles on Claude. The second independent reading required
+by the 28 November decision is the one by the second engine; this decision
+**replaces**, for the general protocol only, the rule "two consecutive clean
+verdicts per reviewer on the same engine" of
 [2026-11-28-review-corrections-and-cycles.md](2026-11-28-review-corrections-and-cycles.md).
-Les autres règles de cette décision (cycles numérotés, plafond de 20 itérations,
-correction unique et renforcée) restent en vigueur.
+The other rules of that decision (numbered cycles, ceiling of 20 iterations,
+single and strengthened fix) remain in force.
 
-- Les huit verdicts sont consolidés avant tout correctif, puis un seul lot de
-  corrections est fait ; un nouveau commit relance une passe complète.
-- Pour rester compatible avec la preuve vérifiée par le bot, la passe `k`
-  enregistre l'itération `2k-1` pour Codex et `2k` pour Claude. Le plafond de 20
-  itérations correspond donc à 10 passes.
-- Le moteur se consigne dans l'`instance_id` (`codex/` ou `claude/`) et dans
-  `report_text`, jamais dans un champ propre : le bot refuse les champs inconnus.
-- La partie Claude exige un orchestrateur capable de lancer des sous-agents
-  Claude. Sinon le statut reste `pending`.
-- La voie d'exception de la PR nº 2 reste régie par sa propre décision.
+- The eight verdicts are consolidated before any fix, then one single batch of
+  fixes is made; a new commit starts a full pass again.
+- To stay compatible with the proof checked by the bot, pass `k` records
+  iteration `2k-1` for Codex and `2k` for Claude. The ceiling of 20 iterations
+  therefore matches 10 passes.
+- The engine is recorded in the `instance_id` (`codex/` or `claude/`) and in
+  `report_text`, never in a field of its own: the bot refuses unknown fields.
+- The Claude part requires an orchestrator able to start Claude sub-agents.
+  Otherwise the status stays `pending`.
+- The exception path of PR no. 2 stays governed by its own decision.
 
-## Conséquences
+## Consequences
 
-- `docs/pr-validation.md` et le skill `pr-validation` décrivent ce protocole.
-- Le bot d'approbation vérifie huit rapports sur deux itérations consécutives,
-  pas le moteur : l'exigence Claude est tenue par l'orchestrateur et n'est pas
-  appliquée mécaniquement. L'imposer dans `tool/approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md)), avec
-  ses tests, est un suivi à décider séparément.
-- Les instances Claude ne reprennent pas le modèle indiqué dans le profil Codex ;
-  leur lecture seule repose sur la consigne.
-- Le chemin léger de la PR nº 9 n'est pas fusionné et n'est pas utilisé.
+- `docs/pr-validation.md` and the `pr-validation` skill describe this
+  protocol.
+- The approval bot checks eight reports over two consecutive iterations, not
+  the engine: the Claude requirement is held by the orchestrator and is not
+  enforced mechanically. Enforcing it in `tool/approve_validated_pr.py` (deleted on 1 December 2026, see [the review before GitHub](2026-12-01-review-before-github.md)),
+  with its tests, is a follow-up to decide separately.
+- The Claude instances do not take the model given in the Codex profile; their
+  read-only nature rests on the instructions.
+- The light path of PR no. 9 is not merged and is not used.
 
-## Références
+## References
 
-- [Validation des pull requests](../pr-validation.md), section « Revue Codex et
-  Claude ».
-- [Skill de validation](../../.agents/skills/pr-validation/SKILL.md).
-- [Décision du 28 novembre](2026-11-28-review-corrections-and-cycles.md).
+- [Pull request validation](../pr-validation.md), section "Codex and Claude
+  review".
+- [Validation skill](../../.agents/skills/pr-validation/SKILL.md).
+- [Decision of 28 November](2026-11-28-review-corrections-and-cycles.md).
