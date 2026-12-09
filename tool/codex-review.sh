@@ -15,10 +15,8 @@
 # profile.
 #
 # Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
-# commit to review (git -c core.hooksPath=NUL -c filter.lfs.smudge=
-# -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach,
-# as in docs/pr-validation.md; one per
-# pass, named wt-pr<number>-p<pass>; the script adds one copy per
+# commit to review (GIT_ATTR_SOURCE set to origin/main, no hooks, filters
+# emptied: the command of docs/pr-validation.md, step 2; one per pass, named wt-pr<number>-p<pass>; the script adds one copy per
 # reviewer, <wt-name>-ct, -pc, -cq and -sd), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\consigne.txt.
 #
@@ -42,7 +40,8 @@
 # with -o. The model is the PC's Codex default (~/.codex/config.toml).
 #
 # Setting (environment, with the default for Thomas's PC):
-#   REVIEW_ROOT   folder of the worktrees and outputs  (E:\tmp\review)
+#   REVIEW_ROOT       folder of the worktrees and outputs  (E:\tmp\review)
+#   CODEX_LAUNCH_GAP  seconds between Codex starts (5; the tests set 0)
 set -u
 unset MSYS_NO_PATHCONV   # git.exe needs Git Bash to convert /e/... paths
 [ "$#" -eq 2 ] || { echo "usage: codex-review.sh <wt-name> <sha>" >&2; exit 1; }
@@ -66,29 +65,38 @@ cd "$REVIEW_DIR/$N-out" || exit 1
 # refspec does not cover main.
 git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/null || exit 1
 
+# Git attributes come from the tip of origin/main, never from the commit read:
+# a .gitattributes of the PR cannot pick a filter or diff driver configured
+# on the PC (git-lfs, astextplain in Git for Windows) for the copies'
+# checkout, the script's git or the git that the reviewers run (Codex passes
+# its environment to its commands). GIT_ATTR_SOURCE needs git 2.40 or later;
+# an older git would ignore it: refused.
+ver="$(git version < /dev/null)"; ver="${ver#git version }"
+major="${ver%%.*}"; minor="${ver#*.}"; minor="${minor%%.*}"
+[[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && { [ "$major" -gt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -ge 40 ]; }; } \
+  || { echo "git $ver is too old: GIT_ATTR_SOURCE needs git 2.40 or later" >&2; exit 1; }
+GIT_ATTR_SOURCE="$(git -C "$REPO" rev-parse --verify origin/main^{commit} < /dev/null)" || exit 1
+export GIT_ATTR_SOURCE
+
 # Git on a folder the reviewers could write to: no hooks, no fsmonitor, and
 # the worktree's .git must still point to the main clone. Each function takes
 # the worktree's folder name ($N, or the copy of one reviewer).
 GIT_COMMON="$(git -C "$REPO" rev-parse --absolute-git-dir)"
-# A .gitattributes of the PR can name a filter driver configured on the PC
-# (git-lfs in Git for Windows): every configured driver is emptied, so no
-# smudge, clean or process command runs when git checks out or compares the
-# copies. An empty command is no filter for git.
-FILTER_OFF=()
-while IFS= read -r key; do
-  driver="${key#filter.}"; driver="${driver%.*}"
+# In depth, every configured filter driver is also emptied (an empty command
+# is no filter for git), and hooks and fsmonitor are off, for the script's
+# git and, through GIT_CONFIG_PARAMETERS (read by git like -c options), for
+# the reviewers' git. A quote in a driver name would break the quoting:
+# refused.
+FILTER_OFF=(-c core.fsmonitor=false -c core.hooksPath=NUL)
+while IFS= read -r driver; do
   FILTER_OFF+=(-c "filter.$driver.smudge=" -c "filter.$driver.clean=" -c "filter.$driver.process=" -c "filter.$driver.required=false")
-done < <(git -C "$REPO" config --name-only --get-regexp '^filter\.' < /dev/null)
-# The same settings for the git that the reviewers run in their copies:
-# Codex passes its environment to its commands, and git reads
-# GIT_CONFIG_PARAMETERS like -c options. A quote in a driver name would
-# break the quoting: refused.
+done < <(git -C "$REPO" config --name-only --get-regexp '^filter\.' < /dev/null | sed 's/^filter\.//; s/\.[^.]*$//' | sort -u)
 for ((i = 1; i < ${#FILTER_OFF[@]}; i += 2)); do
   case "${FILTER_OFF[i]}" in *"'"*) echo "a git filter driver name holds a quote: rename it" >&2; exit 1 ;; esac
   GIT_CONFIG_PARAMETERS="${GIT_CONFIG_PARAMETERS:+$GIT_CONFIG_PARAMETERS }'${FILTER_OFF[i]}'"
 done
 [ -z "${GIT_CONFIG_PARAMETERS:-}" ] || export GIT_CONFIG_PARAMETERS
-safe_git() { local w="$1"; shift; git -c core.fsmonitor=false -c core.hooksPath=NUL "${FILTER_OFF[@]}" -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
+safe_git() { local w="$1"; shift; git "${FILTER_OFF[@]}" -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
 # no_changes w [status args]: 0 if git status succeeds and lists nothing;
 # a git failure counts as a change (fail closed).
 no_changes() {
@@ -167,7 +175,7 @@ done
 # One fresh copy of the commit per reviewer.
 for p in $PROFILES; do
   w="$N-$(short "$p")"
-  git -C "$REPO" -c core.hooksPath=NUL "${FILTER_OFF[@]}" worktree add -q --detach "$(cygpath -w "$REVIEW_DIR/$w")" "$SHA" < /dev/null \
+  git -C "$REPO" "${FILTER_OFF[@]}" worktree add -q --detach "$(cygpath -w "$REVIEW_DIR/$w")" "$SHA" < /dev/null \
     || { echo "cannot create the worktree $w" >&2; exit 1; }
   [ "$(worktree_state "$w")" = "$SHA" ] && no_changes "$w" --ignored \
     || { echo "worktree $w is not a fresh copy of $SHA" >&2; exit 1; }

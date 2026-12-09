@@ -238,10 +238,15 @@ les tests des outils sur chaque PR, et la fusion exige qu'elle soit verte.
 Seule l'invite interdit de lancer le code de la PR : le bac à sable (lecture
 seule, sans réseau) borne l'effet d'un manquement sans l'empêcher. Il n'y a
 ni SDK Flutter, ni cache pub, ni `pub get` à préparer, et chaque constat se
-prouve par la lecture du code. Le script crée les copies sans hook et vide
-tout filtre git configuré sur le PC (git-lfs), pour ses propres commandes git
-et pour celles des relecteurs (`GIT_CONFIG_PARAMETERS`) : un `.gitattributes`
-de la PR ne lance rien au checkout ni à la lecture. Codex lit aussi une
+prouve par la lecture du code. Les attributs git viennent de la pointe de
+`origin/main`, jamais du commit relu (`GIT_ATTR_SOURCE`, git 2.40 ou plus,
+exporté pour le script et pour le git des relecteurs) : un `.gitattributes`
+de la PR ne peut choisir ni un filtre ni un pilote de diff configuré sur le
+PC (git-lfs, astextplain de Git for Windows). En plus, le script coupe hooks
+et fsmonitor et vide tout filtre configuré (`GIT_CONFIG_PARAMETERS` pour les
+relecteurs). Cela suppose que Codex passe son environnement aux commandes
+des relecteurs (réglage `shell_environment_policy` par défaut) : l'essai
+témoin le vérifie. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
 relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
@@ -267,10 +272,12 @@ script demande à Codex de traiter le dossier relu comme non fiable
 (`projects.<dossier>.trust_level`), de ne pas lire son `AGENTS.md`
 (`project_doc_max_bytes=0`) ni son catalogue de skills
 (`skills.include_instructions=false`) : l'invite renvoie à `AGENTS.md` de
-`origin/main`, que le relecteur lit avec `git show`. Un essai témoin (un
-`AGENTS.md` et un `SKILL.md` marqués dans un dossier jetable) vérifie ces
-réglages sur le PC quand la version de Codex change ; pour `.codex/`, la
-garantie reste le refus du script. Une passe prend environ 8 à 10 minutes,
+`origin/main`, que le relecteur lit avec `git show`. Un essai témoin, dans
+un dossier jetable, vérifie ces réglages sur le PC quand la version de Codex
+change : un `AGENTS.md` et un `SKILL.md` marqués ne sont pas lus, et une
+commande du relecteur voit `GIT_ATTR_SOURCE` et `GIT_CONFIG_PARAMETERS`,
+ne peut pas écrire hors du dossier et n'a pas de réseau. Pour `.codex/`, la
+garantie reste le refus du script. Une passe prend environ 5 à 7 minutes,
 le temps de lecture des relecteurs. Pour chaque
 passe :
 
@@ -278,10 +285,10 @@ passe :
    `git fetch origin <branche> +refs/heads/main:refs/remotes/origin/main` ;
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-p<passe>` :
-   `git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (vider ainsi chaque filtre que liste `git config --get-regexp '^filter\.'`
-   dans ce clone ; aujourd'hui git-lfs seul. Le script crée lui-même les
-   copies par relecteur, en vidant tout filtre configuré). `<SHA>` est l'identifiant
+   `GIT_ATTR_SOURCE=$(git rev-parse origin/main) git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
+   (attributs pris sur `origin/main` ; vider aussi chaque autre filtre que
+   liste `git config --get-regexp '^filter\.'`, aujourd'hui git-lfs seul. Le
+   script crée lui-même les copies par relecteur de la même façon). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
