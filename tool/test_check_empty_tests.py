@@ -186,6 +186,18 @@ class CheckEmptyTestsTest(unittest.TestCase):
             void main() { rule('x', () => expect(load(), 1)); }
         """), [])
 
+    def test_a_function_passed_by_name_counts_as_called(self):
+        self.assertEqual(self.problems("""
+            void checkCase(int c) { expect(load(c), 1); }
+            void seed(int c) { db.insert(c); }
+            void main() {
+              test('forEach', () { cases.forEach(checkCase); });
+              test('local', () { void one(int x) { expect(load(x), 1); } [1].forEach(one); });
+              test('tear-down', () { addTearDown(Checks.checkCase); });
+              test('no check passed', () { cases.forEach(seed); });
+            }
+        """), ['test without any check'])
+
     def test_a_matcher_alone_is_not_a_check(self):
         self.assertEqual(self.problems("""
             void main() {
@@ -206,6 +218,18 @@ class CheckEmptyTestsTest(unittest.TestCase):
               test('skipped', skip: true, () {});
             }
         """), ['test without any check'])
+
+    def test_a_test_called_through_an_import_prefix_is_checked(self):
+        self.assertEqual(self.problems("""
+            import 'package:flutter_test/flutter_test.dart' as ft;
+            import 'package:patrol/patrol.dart' as p;
+            void main() {
+              ft.test('empty', () {});
+              ft.testWidgets('no check', (tester) async { await tester.pump(); });
+              p.patrolTest('no wait', ($) async {});
+              ft.test('checked', () => ft.expect(load(), 1));
+            }
+        """), ['test without any check'] * 3)
 
     def test_a_method_named_test_is_not_a_test(self):
         self.assertEqual(self.problems("""

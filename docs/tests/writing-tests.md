@@ -162,10 +162,11 @@ measured per folder of code. Test helpers in `_shared/` are named
   generator and never run) by `tool/check-coverage.ps1`. Files that no test
   imports are absent from the report and do not count yet.
 - **Every test can fail.** A test under `test/` or `patrol_test/` calls a
-  check: `expect`, `expectLater`, `verify…`, `fail`, a Patrol
+  check: `expect`, `expectLater`, `expectAsync…`, `verify…`, `fail`, a Patrol
   `waitUntilVisible` / `waitUntilExists`, or a helper or step whose body
   does. A matcher such as `throwsA` counts only inside `expect`, and a local
-  function counts only if the test or helper calls it. An empty test fails.
+  function counts only if the test or helper calls it or passes it by name
+  (`cases.forEach(checkCase)`). An empty test fails.
   No file of these folders holds a check that is always true, even in a
   helper or in code that never runs: no `expect(true, …)`,
   `expect(false, …)`, `expect(null, …)`, nor `expect(x, x)` when `x` calls

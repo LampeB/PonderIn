@@ -4,7 +4,8 @@ always true.
 
 Scope: every `*.dart` file under `test/` and `patrol_test/`. A test is a call
 of `test`, `testWidgets`, `patrolTest` or `isolatedPatrolTest` (the E2E
-wrapper of patrol_test/helpers/test_helpers.dart). Its body must contain a
+wrapper of patrol_test/helpers/test_helpers.dart), also through an import
+prefix (`ft.test` after `import '…' as ft;`). Its body must contain a
 check: a call of `expect`, `expectLater`, `verify…`, `fail`, `expectAsync…`,
 a Patrol wait (`waitUntilVisible`, `waitUntilExists`), or of a function
 declared in the scanned files whose own body contains a check, directly or
@@ -27,7 +28,8 @@ cases it misses (a test that only checks a fake object) need a human read.
 
 A check inside a function or closure variable that a test or a helper
 declares counts only if that test or helper calls it. A body given by name (`test('x', helper)`) is
-checked as a call of `helper`. A matcher alone (`throwsA(…)` outside
+checked as a call of `helper`, and so is a function passed by name to
+another call (`cases.forEach(checkCase)`). A matcher alone (`throwsA(…)` outside
 `expect`) is not a check.
 
 A test inside a wrapper whose body is a parameter (`test(name, body)`, or a
@@ -258,8 +260,15 @@ def checking_functions(functions):
 CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
 
 
+# A function passed by name as an argument (`list.forEach(checkCase)`,
+# `addTearDown(cleanup)`): it is run by the function it is passed to.
+PASSED = re.compile(r'[(,]\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?=[,)])')
+
+
 def calls_any(body, names):
-    return any(m.group(1) in names for m in CALL.finditer(body))
+    """True when `body` calls one of `names`, or passes one by name."""
+    return any(m.group(1) in names
+               for pattern in (CALL, PASSED) for m in pattern.finditer(body))
 
 
 def unwrap(expression):
@@ -288,9 +297,14 @@ def always_true_checks(body):
 
 def test_calls(text):
     """(offset, name, arguments text) of each test declaration call."""
+    # `ft.test(` too, when the file imports a library `as ft`.
+    prefixes = set(re.findall(r'\bimport\s+__S\d+__\s+(?:deferred\s+)?as\s+([A-Za-z_$][\w$]*)', text))
     pattern = re.compile(
-        r'(?<![\w$.])(' + '|'.join(TEST_FUNCTIONS) + r')\s*(?:<[^()]*>)?\s*\(')
+        r'(?<![\w$.])(?:([A-Za-z_$][\w$]*)\s*\.\s*)?(' + '|'.join(TEST_FUNCTIONS)
+        + r')\s*(?:<[^()]*>)?\s*\(')
     for match in pattern.finditer(text):
+        if match.group(1) and match.group(1) not in prefixes:
+            continue  # a method named test (`pattern.test(…)`)
         close = matching(text, match.end() - 1)
         if close < 0:
             continue
@@ -299,7 +313,7 @@ def test_calls(text):
         if re.search(r'[\w>?]$', before) and not before.endswith(('return', 'await')):
             if BODY_START.match(text, close + 1):
                 continue
-        yield match.start(), match.group(1), text[match.end():close]
+        yield match.start(), match.group(2), text[match.end():close]
 
 
 def test_body(arguments):
