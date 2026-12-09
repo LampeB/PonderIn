@@ -131,11 +131,14 @@ class CheckEmptyTestsTest(unittest.TestCase):
         self.assertEqual(self.problems("""
             void onlyRunsCode() { seed(); }
             void checks() { expect(load(), 1); }
+            void genericChecks<T>() => expect(load(), 1);
             void main() {
               test('seed', onlyRunsCode);
               test('checked', checks);
               test('tear-off', Helpers.checks);
               test('unknown', notDeclaredAnywhere);
+              test('generic', genericChecks<int>);
+              test('generic tear-off', Helpers.genericChecks<int>);
             }
         """), ['test without any check'] * 2)
 

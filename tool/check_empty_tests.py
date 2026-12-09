@@ -337,7 +337,7 @@ def test_body(arguments):
     for arg in split_arguments(arguments)[1:]:
         if re.match(r'[A-Za-z_$][\w$]*\s*:(?!:)', arg):
             continue  # named argument (skip:, timeout:, scenarioId:…)
-        named = re.fullmatch(r'(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)', arg)
+        named = re.fullmatch(r'(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?', arg)
         return f'{named.group(1)}()' if named else arg
     return ''
 
