@@ -12,6 +12,7 @@ import 'package:vocab_kr/presentation/providers/settings/dev_grammar_unlock_prov
 import 'package:vocab_kr/presentation/providers/test_tools/test_tools_providers.dart';
 import 'package:vocab_kr/presentation/screens/test_tools/test_tools_screen.dart';
 import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
+import 'package:vocab_kr/services/test_tools/reset_progress.dart';
 
 /// The hidden admin screen of the test builds (docs/test-tools.md). Flutter
 /// tests run in debug mode, where test tools are on; the product-mode denial
@@ -44,6 +45,7 @@ void main() {
     bool signedIn = true,
     List<VocabularyList> lists = const [],
     MarkListKnown? markKnown,
+    ResetProgress? reset,
   }) async {
     final router = GoRouter(
       routes: [
@@ -68,6 +70,7 @@ void main() {
         myListsProvider.overrideWith((ref) => Stream.value(lists)),
         if (markKnown != null)
           markListKnownProvider.overrideWithValue(markKnown),
+        if (reset != null) resetProgressProvider.overrideWithValue(reset),
       ],
     );
     addTearDown(container.dispose);
@@ -184,5 +187,84 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Échec pour Salutations'), findsOneWidget);
     expect(find.text('Marquer connue'), findsOneWidget);
+  });
+
+  Future<void> tapReset(WidgetTester tester) async {
+    final button = find.byKey(const ValueKey('test-tools-reset-progress'));
+    await tester.scrollUntilVisible(
+      button,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('« Remettre à zéro » asks first; cancel erases nothing', (
+    tester,
+  ) async {
+    var calls = 0;
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () async => calls++,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    expect(find.text('Remettre la progression à zéro ?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-cancel')));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(find.textContaining('Progression remise à zéro'), findsNothing);
+  });
+
+  testWidgets('confirming resets and reports the count', (tester) async {
+    final steps = <String>[];
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () async => steps.add('remote'),
+        deleteLocal: () async {
+          steps.add('local');
+          return steps.length == 2 ? 40 : 2;
+        },
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    await tester.pumpAndSettle();
+    expect(steps, ['remote', 'local', 'remote', 'local']);
+    expect(
+      find.text('Progression remise à zéro (42 cartes effacées)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed reset is shown, not thrown', (tester) async {
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () async => throw StateError('offline'),
+        deleteLocal: () async => fail('local must stay untouched'),
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Échec de la remise à zéro'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('test-tools-reset-progress')),
+      findsOneWidget,
+    );
   });
 }

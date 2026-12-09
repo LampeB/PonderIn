@@ -53,6 +53,10 @@ qui prépare cet écran :
   progression) dans la V1, dans le fil du projet qui prépare cet écran.
 - Lot 2 : le geste ne fait rien tant que personne n'est connecté, et
   « Marquer connue » passe par le service `MarkListKnown`, partagé avec Patrol.
+- Lot 3 : la remise à zéro efface la progression des mots sur le serveur
+  (session du compte, RLS `progress_own`) et sur l'appareil, car la synchro ne
+  propage pas les suppressions. Elle garde l'historique, la série et les
+  leçons de grammaire réussies.
 
 ## Références
 
@@ -61,6 +65,7 @@ qui prépare cet écran :
   `lib/presentation/widgets/two_finger_long_press.dart`,
   `lib/presentation/screens/test_tools/test_tools_screen.dart`,
   `lib/services/test_tools/mark_list_known.dart` (partagé avec le pas Patrol
-  `theStarterListIsKnown`),
+  `theStarterListIsKnown`), `lib/services/test_tools/reset_progress.dart`,
+  `lib/data/datasources/remote/test_tools_remote.dart`,
   `lib/presentation/providers/test_tools/test_tools_providers.dart`
 - Sonde CI : `test/helpers/check_release_test_tools.dart`

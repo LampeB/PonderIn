@@ -9,6 +9,7 @@ import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
 import 'package:vocab_kr/domain/repositories/progress_repository.dart';
 import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
+import 'package:vocab_kr/services/test_tools/reset_progress.dart';
 import 'package:vocab_kr/domain/entities/app_user.dart';
 import 'package:vocab_kr/domain/entities/subscription_type.dart';
 import 'package:vocab_kr/domain/entities/variant_progress.dart';
@@ -136,6 +137,39 @@ void main() {
     expect(after.prereqProgress.values, everyElement(1.0));
     // Known words also feed the drills: the lesson has exercises.
     expect(after.enoughWords, isTrue);
+
+    // « Remettre à zéro » (lot 3): every progress row of this account goes,
+    // so the words are new again and the lesson locks again. Another
+    // account's rows on the same device stay.
+    final someVariant = (await quizCards(firstList.id)).first.variantId;
+    await db
+        .into(db.variantProgressTable)
+        .insert(
+          VariantProgressTableCompanion.insert(
+            id: 'other-row',
+            userId: 'other',
+            variantId: someVariant,
+            direction: QuizDirection.frToKo.name,
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        );
+    final rows = await db.select(db.variantProgressTable).get();
+    var remoteCalls = 0;
+    final deleted = await ResetProgress(
+      deleteRemote: () async => remoteCalls++,
+      deleteLocal: () => db.progressDao.deleteAllProgress(userId: 'u'),
+    )();
+    expect(remoteCalls, 2);
+    expect(deleted, rows.where((r) => r.userId == 'u').length);
+    expect(deleted, greaterThan(0));
+    expect(
+      (await quizCards(firstList.id)).map((c) => c.progress),
+      everyElement(isNull),
+    );
+    final left = await db.select(db.variantProgressTable).get();
+    expect(left.map((r) => r.userId), ['other']);
+    expect((await status()).availability, RuleAvailability.locked);
   });
 
   test('an empty list or a failed save is reported, never hidden', () async {

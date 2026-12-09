@@ -793,6 +793,12 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         .go();
   }
 
+  /// Test tools only (docs/test-tools.md): deletes every progress row of this
+  /// user, synced or not, so every word becomes a NEW card again.
+  Future<int> deleteAllProgress({required String userId}) => (delete(
+    variantProgressTable,
+  )..where((t) => t.userId.equals(userId))).go();
+
   /// Deletes this user's progress for the given variants — the "reset list
   /// progress" action. Rows are deleted (not zeroed) so the words become
   /// genuinely NEW cards again for the due/new quiz logic.

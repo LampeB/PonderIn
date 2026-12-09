@@ -71,6 +71,9 @@ class TestToolsScreen extends ConsumerWidget {
                 ],
                 error: (e, _) => [ListTile(title: Text('Erreur : $e'))],
               ),
+          const Divider(),
+          const _Header('Progression'),
+          if (user != null) const _ResetProgressTile(),
         ],
       ),
     );
@@ -124,6 +127,76 @@ class _ListRowState extends ConsumerState<_ListRow> {
             ),
     );
   }
+}
+
+/// « Remettre à zéro » : after a confirmation, deletes the word progress of
+/// the signed-in account on the server and on this device (ResetProgress).
+class _ResetProgressTile extends ConsumerStatefulWidget {
+  const _ResetProgressTile();
+
+  @override
+  ConsumerState<_ResetProgressTile> createState() => _ResetProgressTileState();
+}
+
+class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
+  bool _busy = false;
+
+  Future<void> _reset() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remettre la progression à zéro ?'),
+        content: const Text(
+          'Tous les mots de ce compte redeviennent nouveaux, sur ce téléphone '
+          'et sur le serveur, et les leçons de grammaire se reverrouillent. '
+          "Les listes, l'historique des révisions, la série de jours et les "
+          'leçons de grammaire déjà réussies sont conservés. '
+          'Cette action ne peut pas être annulée.',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('test-tools-reset-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            key: const ValueKey('test-tools-reset-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remettre à zéro'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      final count = await ref.read(resetProgressProvider)();
+      message = 'Progression remise à zéro ($count cartes effacées)';
+    } catch (e) {
+      message = 'Échec de la remise à zéro : $e';
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: const Text('Progression des mots'),
+    subtitle: const Text('Téléphone et serveur, pour ce compte'),
+    trailing: _busy
+        ? const SizedBox.square(
+            dimension: 24,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : TextButton(
+            key: const ValueKey('test-tools-reset-progress'),
+            onPressed: _reset,
+            child: const Text('Remettre à zéro'),
+          ),
+  );
 }
 
 class _Header extends StatelessWidget {
