@@ -4,78 +4,76 @@ date: 2026-12-01
 owners:
   - Thomas
 supersedes:
-  - 2026-11-22-pr-validation-convergence.md # en partie : statut de convergence et approbation du bot
+  - 2026-11-22-pr-validation-convergence.md # partly: convergence status and bot approval
   - 2026-11-29-light-review-path.md
-  - 2026-11-28-review-corrections-and-cycles.md # en partie : approbation admissible
-  - 2026-11-30-codex-and-claude-review.md # en partie : statut pending, Codex obligatoire
-  - 2026-11-28-main-integration-exception.md # en partie : approbation des PR suivantes
+  - 2026-11-28-review-corrections-and-cycles.md # partly: admissible approval
+  - 2026-11-30-codex-and-claude-review.md # partly: pending status, mandatory Codex
+  - 2026-11-28-main-integration-exception.md # partly: approval of later PRs
 ---
 
-# Décision — revue par agents avant GitHub, CI seule sur `main`
+# Decision — agent review before GitHub, CI only on `main`
 
-> **Remplacée en partie** le 8 décembre 2026 par la
-> [décision des deux passes propres](2026-12-08-two-clean-passes.md) : deux passes
-> propres de suite sur la tête, huit verdicts chacune, vérifiées par le script.
+> **Partly superseded** on 8 December 2026 by the
+> [two clean passes decision](2026-12-08-two-clean-passes.md): two clean
+> passes in a row on the head, eight verdicts each, checked by the script.
 
-## Contexte
+## Context
 
-Depuis le 30 novembre, `main` exigeait, en plus des huit checks CI, le statut
-`PR / Independent agent reviews`. Ce statut devait être publié par Thomas avec
-son propre accès, puis un workflow manuel (`approve-validated-pr`) vérifiait
-une preuve JSON et publiait une approbation. Les sessions d'agents ne peuvent
-pas publier ce statut : chaque PR attendait donc une action de Thomas. Comme
-la protection demande zéro approbation, l'approbation du bot ne bloquait rien.
-Le chemin léger du 29 novembre reposait sur ce même bot et devait être retiré
-(décision de Thomas du 30 novembre). Les PR #33 et #34, qui durcissaient ce
-bot, sont fermées.
+Since 30 November, `main` required, on top of the eight CI checks, the
+`PR / Independent agent reviews` status. That status had to be posted by
+Thomas with his own access, then a manual workflow (`approve-validated-pr`)
+checked a JSON proof and posted an approval. Agent sessions cannot post this
+status: every PR therefore waited for an action by Thomas. Since the
+protection requires zero approvals, the bot's approval blocked nothing. The
+light path of 29 November relied on that same bot and was to be removed
+(Thomas's decision of 30 November). PRs #33 and #34, which hardened that bot,
+are closed.
 
-Codex et Claude ne peuvent pas relire une PR depuis GitHub sans y installer
-des secrets et des workflows payants.
+Codex and Claude cannot review a PR from GitHub without installing secrets
+and paid workflows there.
 
-## Décision
+## Decision
 
-Le 1er décembre 2026, Thomas décide :
+On 1 December 2026, Thomas decides:
 
-- **La boucle des quatre relecteurs se fait avant GitHub**, dans la session
-  qui prépare la PR, selon [la spécification](../pr-validation.md). Son
-  résultat (profils, commit relu, verdicts, constats) est écrit dans le corps
-  de la PR, en clair.
-- **GitHub ne vérifie que la CI** : les huit checks, la branche à jour,
-  les conversations résolues, les commits signés, sans force-push ni
-  suppression de `main`. Le statut `PR / Independent agent reviews` n'est
-  plus requis ; il a été retiré du ruleset de `main` le 1er décembre.
-- **Le workflow `approve-validated-pr`, son script et ses tests sont
-  supprimés**, avec le chemin léger et les attestations `reviews-v2:`,
-  `light-v1:` et `integration-v1:`.
-- Une session Claude seule ne peut pas lancer Codex : elle l'écrit dans la PR
-  (« Codex non lancé ») et la PR peut fusionner sur les quatre verdicts Claude
-  propres, comme la PR #32. Cette passe renonce à la seconde lecture par un
-  autre moteur. Thomas lance la partie Codex quand il le souhaite : s'il
-  l'annonce avant la fusion, l'auto-merge attend ses verdicts ; des constats
-  Codex arrivés après la fusion donnent une PR de correction ciblée.
+- **The loop of the four reviewers happens before GitHub**, in the session
+  that prepares the PR, according to [the specification](../pr-validation.md).
+  Its result (profiles, reviewed commit, verdicts, findings) is written in the
+  PR body, in plain text.
+- **GitHub only checks CI**: the eight checks, an up-to-date branch, resolved
+  conversations, signed commits, no force-push and no deletion of `main`. The
+  `PR / Independent agent reviews` status is no longer required; it was
+  removed from the `main` ruleset on 1 December.
+- **The `approve-validated-pr` workflow, its script and its tests are
+  deleted**, together with the light path and the `reviews-v2:`, `light-v1:`
+  and `integration-v1:` attestations.
+- A Claude-only session cannot start Codex: it writes so in the PR ("Codex non
+  lancé", Codex not run) and the PR can merge on the four clean Claude
+  verdicts, like PR #32. That pass gives up the second reading by another
+  engine. Thomas runs the Codex part when he wants: if he announces it before
+  the merge, auto-merge waits for his verdicts; Codex findings that arrive
+  after the merge lead to a targeted fix PR.
 
-## Conséquences
+## Consequences
 
-- Une PR fusionne dès que la CI est verte, sans action de Thomas, par
-  l'auto-merge activé par la session.
-- Rien ne vérifie mécaniquement que la revue a eu lieu : la garantie repose sur
-  la session qui prépare la PR et sur le compte rendu écrit dans la PR.
-- Les checks requis viennent de `pr-validation.yml` et des scripts `tool/` tels
-  que la PR les modifie. Sans approbation requise, tout compte ou jeton en
-  écriture peut donc fusionner une PR qui affaiblit ses propres checks en les
-  gardant verts. Seul LampeB a l'accès en écriture ; avant de l'étendre,
-  Thomas doit rétablir une séparation (approbation requise ou CODEOWNERS sur
-  `.github/`, `tool/`, `.codex/` et `.agents/`, par exemple).
-- Les règles de la boucle (quatre profils, types de constats, passes, plafond
-  par cycle) restent celles de la spécification. La numérotation `2k-1`/`2k`
-  est gardée, itération Codex vide comprise, pour garder le plafond de dix
-  passes par cycle.
-- L'auto-merge est désactivé avant de pousser tout nouveau commit, mise à jour
-  depuis `main` comprise, et réactivé seulement après convergence sur la
-  nouvelle tête.
+- A PR merges as soon as CI is green, without any action by Thomas, through
+  the auto-merge enabled by the session.
+- Nothing checks mechanically that the review took place: the guarantee rests
+  on the session that prepares the PR and on the report written in the PR.
+- The required checks come from `pr-validation.yml` and from the `tool/`
+  scripts as the PR changes them. Without a required approval, any account or
+  token with write access can therefore merge a PR that weakens its own checks
+  while keeping them green. Only LampeB has write access; before extending it,
+  Thomas must restore a separation (required approval or CODEOWNERS on
+  `.github/`, `tool/`, `.codex/` and `.agents/`, for example).
+- The rules of the loop (four profiles, finding types, passes, ceiling per
+  cycle) remain those of the specification. The `2k-1`/`2k` numbering is kept,
+  empty Codex iteration included, to keep the ceiling of ten passes per cycle.
+- Auto-merge is disabled before pushing any new commit, an update from `main`
+  included, and enabled again only after convergence on the new head.
 
-## Références
+## References
 
-- [Validation des pull requests](../pr-validation.md)
-- [Revue Codex et Claude](2026-11-30-codex-and-claude-review.md)
-- [Chemin léger, remplacé](2026-11-29-light-review-path.md)
+- [Pull request validation](../pr-validation.md)
+- [Codex and Claude review](2026-11-30-codex-and-claude-review.md)
+- [Light path, superseded](2026-11-29-light-review-path.md)

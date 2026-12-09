@@ -1,21 +1,23 @@
-# Registre des décisions
+# Decision register
 
-Les décisions structurantes et durables sont consignées ici sous forme d'ADR
-(Architecture / Product Decision Record). Elles complètent les spécifications :
-une ADR explique le contexte, la décision et ses conséquences ; la
-spécification décrit le comportement à implémenter.
+Structuring and lasting decisions are recorded here as ADRs (Architecture /
+Product Decision Records). They complement the specifications: an ADR explains
+the context, the decision and its consequences; the specification describes
+the behaviour to implement.
 
-## Règles
+## Rules
 
-- Créer une ADR lorsqu'un choix modifie le produit, l'architecture, les règles
-  pédagogiques, la confidentialité, une dépendance externe ou le mode de test.
-- Nommer le fichier `YYYY-MM-DD-sujet-kebab-case.md`.
-- Lier l'ADR depuis le document canonique concerné et depuis
-  [`../knowledge-base/00-Accueil.md`](../knowledge-base/00-Accueil.md) si elle
-  change l'orientation générale.
-- Ne pas réécrire une décision acceptée : la remplacer par une nouvelle ADR qui
-  indique explicitement ce qui est remplacé.
+- Create an ADR when a choice changes the product, the architecture, the
+  pedagogical rules, privacy, an external dependency or the way of testing.
+- Name the file `YYYY-MM-DD-topic-kebab-case.md`.
+- Link the ADR from the canonical document concerned and from
+  [`../knowledge-base/00-Accueil.md`](../knowledge-base/00-Accueil.md) if it
+  changes the general direction.
+- Do not rewrite an accepted decision: replace it with a new ADR that says
+  explicitly what is replaced. Translating a decision without changing its
+  meaning is not a rewrite (all decisions were translated from French to
+  English on 9 December 2026).
 
-## Modèle
+## Template
 
-Copier [TEMPLATE.md](TEMPLATE.md) pour toute nouvelle décision.
+Copy [TEMPLATE.md](TEMPLATE.md) for any new decision.

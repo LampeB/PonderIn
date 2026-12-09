@@ -6,67 +6,65 @@ owners:
 supersedes: []
 ---
 
-# Mode quiz mains libres réintégré en V1 (téléphone + Whisper)
+# Hands-free quiz mode brought back into V1 (phone + Whisper)
 
-## Contexte
+## Context
 
-Le [plan V1](../plans/2026-11-29-offline-v1.md) excluait TTS et STT de la V1
-(cible, V1-01, V1-05, V1-06, recette V1-20). Or le mode quiz **mains libres**
-(`QuizMode.handsFree`) est déjà livré sur main : lecture de la question à voix
-haute, décompte 3·2·1, bip, écoute, analyse, « pas entendu, essai n/3 »,
-commandes passer/répéter (`lib/presentation/screens/quiz/hf_cue.dart`,
+The [V1 plan](../plans/2026-11-29-offline-v1.md) excluded TTS and STT from V1
+(target, V1-01, V1-05, V1-06, acceptance V1-20). Yet the **hands-free** quiz
+mode (`QuizMode.handsFree`) is already delivered on main: reading the question
+aloud, 3·2·1 countdown, beep, listening, analysis, "not heard, try n/3",
+skip/repeat commands (`lib/presentation/screens/quiz/hf_cue.dart`,
 `quiz_screen.dart`, `lib/services/quiz_orchestration/voice_turn_machine.dart`).
-Il repose sur :
+It relies on:
 
-- la voix du téléphone (`flutter_tts`, `FlutterTtsService`) ; ElevenLabs n'est
-  activé que par `AppConfig.enableElevenLabsTTS` ;
-- la reconnaissance du téléphone (`speech_to_text`, moteur « Système ») et,
-  en mode « Course » (défaut), Whisper sur l'appareil via `ponderin_whisper`
-  (whisper.cpp), dont le modèle d'environ 142 Mo est téléchargé au premier
-  usage.
+- the phone's voice (`flutter_tts`, `FlutterTtsService`); ElevenLabs is only
+  enabled by `AppConfig.enableElevenLabsTTS`;
+- the phone's recognition (`speech_to_text`, "System" engine) and, in "Race"
+  mode (default), on-device Whisper through `ponderin_whisper` (whisper.cpp),
+  whose model of about 142 MB is downloaded on first use.
 
-Thomas a demandé le 30 novembre de remettre ce mode dans le périmètre V1, et a
-choisi de garder **téléphone + Whisper** plutôt que le seul moteur du
-téléphone.
+On 30 November Thomas asked to put this mode back into the V1 scope, and chose
+to keep **phone + Whisper** rather than the phone's engine alone.
 
-## Décision
+## Decision
 
-1. **Le mode quiz mains libres fait partie de la V1.** C'est une condition de
-   sortie au même titre que flashcards et saisie.
-2. **Synthèse vocale : voix du téléphone uniquement** (`flutter_tts`). Aucun
-   appel ElevenLabs ni audio distant en V1.
-3. **Reconnaissance : moteur du téléphone + Whisper sur l'appareil** (mode
-   « Course »). Aucun service de reconnaissance distant (ElevenLabs STT) en V1.
-4. **Exception encadrée à la règle « aucun modèle téléchargé »** : seul le
-   modèle Whisper peut être téléchargé, et seulement après accord explicite de
-   l'utilisateur (taille affichée). Sans ce modèle, ou sans réseau, le mode
-   mains libres fonctionne avec le seul moteur du téléphone. L'application
-   reste utilisable dès la première ouverture sans réseau.
-5. **Micro** : la capture n'a lieu que dans un quiz mains libres lancé par
-   l'utilisateur. Un refus de permission ou une reconnaissance indisponible
-   mène à un message clair et à un repli vers le mode saisie, jamais à une
-   impasse.
-6. Restent hors V1 : le mode « Voix » à micro manuel n'est pas une condition
-   de sortie (il partage le pipeline et peut rester visible si V1-06 le
-   juge cohérent), le Niveau 0 reste sans audio, le laboratoire STT et le
-   corpus restent des outils de diagnostic (`STT_DIAGNOSTICS`).
+1. **The hands-free quiz mode is part of V1.** It is an exit condition just
+   like flashcards and typing.
+2. **Speech synthesis: the phone's voice only** (`flutter_tts`). No ElevenLabs
+   call and no remote audio in V1.
+3. **Recognition: the phone's engine + on-device Whisper** ("Race" mode). No
+   remote recognition service (ElevenLabs STT) in V1.
+4. **Framed exception to the "no downloaded model" rule**: only the Whisper
+   model may be downloaded, and only after the user's explicit consent (size
+   shown). Without this model, or without network, the hands-free mode works
+   with the phone's engine alone. The application stays usable from its first
+   launch without network.
+5. **Microphone**: capture only happens in a hands-free quiz started by the
+   user. A permission refusal or unavailable recognition leads to a clear
+   message and a fallback to typing mode, never to a dead end.
+6. Still outside V1: the "Voice" mode with a manual microphone is not an exit
+   condition (it shares the pipeline and may stay visible if V1-06 finds it
+   coherent), Level 0 stays without audio, the STT lab and the corpus stay
+   diagnostic tools (`STT_DIAGNOSTICS`).
 
-## Conséquences
+## Consequences
 
-- Plan V1 : la cible, V1-01, V1-05, V1-06 et la recette (V1-20) sont mis à
-  jour ; un lot **V1-23** porte le travail restant.
-- Le réseau reste requis pour le seul téléchargement facultatif du modèle
-  Whisper ; la permission `INTERNET` ne peut donc pas être retirée pour cette
-  raison, et l'origine du modèle doit être documentée.
-- Selon l'appareil, la reconnaissance du téléphone peut exiger un pack de
-  langue hors ligne ; ce cas est traité comme « reconnaissance indisponible ».
-- Les six directions (FR↔EN incluses) demandent lecture et reconnaissance en
-  anglais : les codes de langue TTS/STT sont à vérifier par direction.
-- Recette physique : un test micro/TTS mains libres devient une condition V1.
+- V1 plan: the target, V1-01, V1-05, V1-06 and the acceptance (V1-20) are
+  updated; a batch **V1-23** carries the remaining work.
+- The network stays required for the optional download of the Whisper model
+  only; the `INTERNET` permission therefore cannot be removed for that reason,
+  and the origin of the model must be documented.
+- Depending on the device, the phone's recognition may need an offline
+  language pack; that case is handled as "recognition unavailable".
+- The six directions (FR↔EN included) need reading and recognition in
+  English: the TTS/STT language codes are to be checked per direction.
+- Physical acceptance: a hands-free microphone/TTS test becomes a V1
+  condition.
 
-## Références
+## References
 
-- [Plan V1](../plans/2026-11-29-offline-v1.md), lot V1-23.
-- [Contrat voix](../stt-improvement-plan.md).
-- Tests : `patrol_test/quiz_test.dart` (mains libres auto → 100 %),
-  scénarios 3.11 et 4.3.13 de [test-scenarios](../tests/test-scenarios.md).
+- [V1 plan](../plans/2026-11-29-offline-v1.md), batch V1-23.
+- [Voice contract](../stt-improvement-plan.md).
+- Tests: `patrol_test/quiz_test.dart` (hands-free auto → 100%), scenarios 3.11
+  and 4.3.13 of [test-scenarios](../tests/test-scenarios.md).

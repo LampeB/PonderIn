@@ -4,117 +4,115 @@ date: 2026-11-29
 owners:
   - Thomas
 supersedes:
-  - 2026-11-22-pr-validation-convergence.md # en partie : PR éligibles au chemin léger
-  - 2026-11-28-review-corrections-and-cycles.md # en partie : PR éligibles au chemin léger
+  - 2026-11-22-pr-validation-convergence.md # partly: PRs eligible for the light path
+  - 2026-11-28-review-corrections-and-cycles.md # partly: PRs eligible for the light path
 ---
 
-# Décision — chemin léger pour les PR de documentation et de suppression
+# Decision — light path for documentation and deletion PRs
 
-> **Historique.** Cette décision est remplacée par la
-> [revue avant GitHub](2026-12-01-review-before-github.md) du 1er décembre :
-> le chemin léger et le bot qui le vérifiait sont retirés. Elle ne s'applique
-> plus à aucune PR.
+> **Historical.** This decision is superseded by the
+> [review before GitHub](2026-12-01-review-before-github.md) of 1 December:
+> the light path and the bot that checked it are removed. It no longer
+> applies to any PR.
 
-## Contexte
+## Context
 
-Le nettoyage du dépôt avant la V1 se découpe en petites PR : documentation
-déplacée ou marquée historique, maquettes et journaux de revue retirés,
-fichiers Dart morts supprimés. Le sas général de
-[validation des PR](../pr-validation.md) exige quatre relecteurs et deux
-passes propres consécutives sur le même commit. La PR nº 2 n'a pas convergé en
-trente passes (deux cycles, le second clos après dix passes). Appliquer ce sas à chaque PR de ménage coûte beaucoup pour un
-risque faible, que la CI couvre en partie : analyse, tests, politique de
-chemins et liens des seuls fichiers Markdown modifiés.
+Cleaning up the repository before V1 is split into small PRs: documentation
+moved or marked historical, mockups and review logs removed, dead Dart files
+deleted. The general gate of [PR validation](../pr-validation.md) requires
+four reviewers and two consecutive clean passes on the same commit. PR no. 2
+did not converge in thirty passes (two cycles, the second closed after ten
+passes). Applying that gate to every housekeeping PR costs a lot for a low
+risk, which CI partly covers: analysis, tests, path policy and links of the
+modified Markdown files only.
 
-## Décision
+## Decision
 
-Le 29 novembre 2026, Thomas choisit un **chemin léger** pour les PR dont
-chaque fichier modifié est :
+On 29 November 2026, Thomas chooses a **light path** for PRs in which every
+changed file is:
 
-- de la documentation : `README.md`, `PROJECT_STATUS.md` ou `TESTS.md` à la
-  racine, ou un fichier sous `docs/`. Un ajout ou une modification sous `docs/`
-  n'est éligible que pour du Markdown ou une image (`.md`, `.png`, `.jpg`,
-  `.jpeg`, `.gif`, `.webp`) ; les autres formats (HTML, SVG, scripts) ne le sont
-  qu'en suppression. Restent exclus, y compris en suppression et sans tenir
-  compte de la casse : `docs/decisions/`, `docs/runbooks/`, `docs/nightly-e2e.md`,
-  `docs/pr-validation.md`, tout chemin non ASCII, tout fichier d'instructions
-  d'agent où qu'il soit (tout nom commençant par `agents`, `claude` ou
-  `gemini`, ce qui écarte aussi par prudence des noms voisins), `CODEOWNERS`,
-  `CNAME` et tout chemin dont un segment commence par `_` ou `.` (configuration
-  Jekyll et Pages) ;
-- ou une suppression pure sous `lib/`, `test/` ou `test_data/`. `patrol_test/`
-  reste au sas général, car ses suites sont câblées par `tool/e2e/` sans
-  vérification en PR ; les tests de la barrière de validité des contenus seedés (`test/seed/`,
-  `test/unit/grammar/`, `test/integration/seed_starter_lists_test.dart`, voir le
-  skill seed-content), `test/fixtures/` et `test/helpers/` aussi.
+- documentation: `README.md`, `PROJECT_STATUS.md` or `TESTS.md` at the root,
+  or a file under `docs/`. An addition or a change under `docs/` is eligible
+  only for Markdown or an image (`.md`, `.png`, `.jpg`, `.jpeg`, `.gif`,
+  `.webp`); other formats (HTML, SVG, scripts) are eligible only as
+  deletions. Still excluded, deletions included and regardless of case:
+  `docs/decisions/`, `docs/runbooks/`, `docs/nightly-e2e.md`,
+  `docs/pr-validation.md`, any non-ASCII path, any agent instruction file
+  wherever it is (any name starting with `agents`, `claude` or `gemini`,
+  which also rules out neighbouring names out of caution), `CODEOWNERS`,
+  `CNAME` and any path with a segment starting with `_` or `.` (Jekyll and
+  Pages configuration);
+- or a pure deletion under `lib/`, `test/` or `test_data/`. `patrol_test/`
+  stays under the general gate, because its suites are wired by `tool/e2e/`
+  without a check in PRs; so do the tests of the validity barrier of the
+  seeded content (`test/seed/`, `test/unit/grammar/`,
+  `test/integration/seed_starter_lists_test.dart`, see the seed-content
+  skill), `test/fixtures/` and `test/helpers/`.
 
-Une telle PR demande **une seule relecture indépendante propre** au lieu de
-quatre profils et deux passes. Les huit checks CI obligatoires, les
-conversations résolues, le statut du propriétaire et l'approbation du bot
-restent exigés. Le bot vérifie lui-même la liste des fichiers ; la PR ne
-déclare pas son éligibilité.
+Such a PR needs **a single clean independent review** instead of four profiles
+and two passes. The eight mandatory CI checks, resolved conversations, the
+owner's status and the bot's approval remain required. The bot checks the
+list of files itself; the PR does not declare its eligibility.
 
-Le relecteur unique est `pr_product_contract_reviewer` pour une PR qui ne
-contient que de la documentation, et `pr_correctness_tests_reviewer` dès
-qu'une suppression sous `lib/`, `test/` ou `test_data/` est
-présente ; il vérifie alors aussi la vérité de la documentation modifiée. Le
-profil employé est inscrit dans la preuve, et le bot refuse un profil qui ne
-correspond pas à la liste des fichiers. Quel que soit son profil, il cherche
-dans tout le dépôt (`git grep`), y compris dans les documents de gouvernance,
-les liens et chemins cités qui visent chaque fichier supprimé ou renommé, et
-rend un Important s'il en reste ; une référence dans un document exclu du
-chemin léger se corrige d'abord par une PR au sas général. Le plafond de
-vingt relectures par cycle et l'arrêt pour décision humaine s'appliquent
-aussi ; chaque relecture non propre est citée dans le corps de PR, hors du
-commentaire de preuve ; le bot ne vérifie pas ce plafond, qui repose sur
-l'attestation du propriétaire. Le relecteur lit `AGENTS.md`, `PROJECT_STATUS.md`
-et les documents de référence dans leur version de base (`origin/main`) ; leur
-version de tête n'est que le diff sous revue. Il rend un Important pour toute
-modification d'instructions sur les secrets, les fichiers d'environnement, les
-identifiants ou le build de release, quel que soit le fichier. Ces missions sont écrites dans les
-profils versionnés `.codex/agents/pr-correctness-tests-reviewer.toml` et
+The single reviewer is `pr_product_contract_reviewer` for a PR that contains
+only documentation, and `pr_correctness_tests_reviewer` as soon as a deletion
+under `lib/`, `test/` or `test_data/` is present; it then also checks that
+the modified documentation is true. The profile used is written in the proof,
+and the bot refuses a profile that does not match the list of files. Whatever
+its profile, it searches the whole repository (`git grep`), governance
+documents included, for the links and paths that point to each deleted or
+renamed file, and returns an Important if any remain; a reference in a
+document excluded from the light path is first fixed by a PR through the
+general gate. The ceiling of twenty reviews per cycle and the stop for a human
+decision also apply; each non-clean review is cited in the PR body, outside
+the proof comment; the bot does not check that ceiling, which rests on the
+owner's attestation. The reviewer reads `AGENTS.md`, `PROJECT_STATUS.md` and
+the reference documents in their base version (`origin/main`); their head
+version is only the diff under review. It returns an Important for any change
+to instructions about secrets, environment files, credentials or the release
+build, whatever the file. These missions are written in the versioned profiles
+`.codex/agents/pr-correctness-tests-reviewer.toml` and
 `.codex/agents/pr-product-contract-reviewer.toml`.
 
-Cette décision remplace partiellement la
-[décision de convergence du 22 novembre](2026-11-22-pr-validation-convergence.md)
-et la [décision du 28 novembre sur les corrections et cycles](2026-11-28-review-corrections-and-cycles.md) :
-la règle des quatre verdicts sur le même SHA et des deux passes propres
-consécutives ne s'applique plus aux PR éligibles au chemin léger. Elle reste
-entière pour toutes les autres.
+This decision partly replaces the
+[convergence decision of 22 November](2026-11-22-pr-validation-convergence.md)
+and the [28 November decision on fixes and cycles](2026-11-28-review-corrections-and-cycles.md):
+the rule of four verdicts on the same SHA and of two consecutive clean passes
+no longer applies to PRs eligible for the light path. It stays whole for all
+the others.
 
-Tout autre changement (code modifié ou ajouté, configuration, CI, outillage,
-migrations, contenus seedés, profils d'agents, gouvernance) suit le sas
-général.
+Any other change (code modified or added, configuration, CI, tooling,
+migrations, seeded content, agent profiles, governance) follows the general
+gate.
 
-## Conséquences
+## Consequences
 
-- `tool/approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md)) accepte une preuve `ponderin-light-review`
-  attestée par un statut `light-v1:` et refuse toute PR dont un fichier sort
-  du périmètre.
-- Une PR de ménage qui doit aussi modifier une ligne de code (un import, une
-  route) n'est pas éligible : la séparer, ou passer par le sas général.
-- Cette PR, qui change l'outillage du sas, suit elle-même le sas général.
-- Risque accepté : supprimer un test sous `test/` ne casse
-  la CI que si un workflow le cite ou si la couverture passe sous son plancher.
-  Le relecteur correction et tests doit donc confirmer, pour chaque test
-  supprimé, que le comportement couvert a disparu avec le code supprimé ou
-  reste couvert ailleurs ; sinon il rend un constat Important.
-- Risque accepté : des documents sous `docs/` que les profils de relecteurs ou
-  les skills citent comme référence (liste non exhaustive : `PROJECT_STATUS.md`,
+- `tool/approve_validated_pr.py` (deleted on 1 December 2026, see [the review before GitHub](2026-12-01-review-before-github.md)) accepts a `ponderin-light-review` proof
+  attested by a `light-v1:` status and refuses any PR with a file outside the
+  scope.
+- A housekeeping PR that must also change a line of code (an import, a route)
+  is not eligible: split it, or go through the general gate.
+- This PR, which changes the gate's tooling, itself follows the general gate.
+- Accepted risk: deleting a test under `test/` breaks CI only if a workflow
+  cites it or if coverage drops below its floor. The correctness and tests
+  reviewer must therefore confirm, for each deleted test, that the covered
+  behaviour disappeared with the deleted code or stays covered elsewhere;
+  otherwise it returns an Important finding.
+- Accepted risk: documents under `docs/` that the reviewer profiles or the
+  skills cite as references (non-exhaustive list: `PROJECT_STATUS.md`,
   `README.md`, `docs/README.md`, `docs/tests/writing-tests.md`,
-  `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) restent
-  éligibles. Une PR légère qui les modifie change donc les critères de revue
-  futurs ; le relecteur unique, quel que soit son profil, le signale comme
-  Important s'il y voit un changement de règle plutôt qu'une mise à jour
-  factuelle.
-- Risque accepté : le garde de documentation de la CI ne relit que les
-  Markdown modifiés ; un lien entrant vers un fichier supprimé ou renommé,
-  depuis un document inchangé, ne casse aucun check. Seule la recherche du
-  relecteur unique le détecte.
+  `docs/seed-content-authoring.md`, `docs/content-roadmap.md`) stay eligible.
+  A light PR that changes them therefore changes the future review criteria;
+  the single reviewer, whatever its profile, reports it as Important if it
+  sees a rule change rather than a factual update.
+- Accepted risk: the CI documentation guard only re-reads the modified
+  Markdown files; an incoming link to a deleted or renamed file, from an
+  unchanged document, breaks no check. Only the single reviewer's search
+  catches it.
 
-## Références
+## References
 
-- [Validation des pull requests](../pr-validation.md)
-- [Convergence des revues](2026-11-22-pr-validation-convergence.md)
-- [Corrections et cycles de revue](2026-11-28-review-corrections-and-cycles.md)
-- `tool/approve_validated_pr.py`, `tool/test_approve_validated_pr.py` (supprimé le 1er décembre 2026, voir [la revue avant GitHub](2026-12-01-review-before-github.md))
+- [Pull request validation](../pr-validation.md)
+- [Review convergence](2026-11-22-pr-validation-convergence.md)
+- [Review fixes and cycles](2026-11-28-review-corrections-and-cycles.md)
+- `tool/approve_validated_pr.py`, `tool/test_approve_validated_pr.py` (deleted on 1 December 2026, see [the review before GitHub](2026-12-01-review-before-github.md))
