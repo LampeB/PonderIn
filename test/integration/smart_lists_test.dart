@@ -7,7 +7,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/due_day.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/local/daos/progress_dao.dart';
 import 'package:vocab_kr/data/models/variant_progress_dto.dart';
@@ -66,6 +65,7 @@ class _StudyReads extends QueryInterceptor {
   int reads = 0;
   int allSelects = 0;
   List<String> plan = const [];
+  final statements = <String>[];
 
   @override
   Future<List<Map<String, Object?>>> runSelect(
@@ -74,6 +74,7 @@ class _StudyReads extends QueryInterceptor {
     List<Object?> args,
   ) async {
     allSelects++;
+    statements.add(statement);
     if (statement.contains('SELECT l.id AS list_id FROM vocabulary_lists l')) {
       reads++;
       final explanation = await executor.runSelect(
@@ -481,15 +482,32 @@ void main() {
     },
   );
 
-  test('SQLite and Dart agree on the start of tomorrow in the local time '
-      'zone', () async {
-    final bound = await db
-        .customSelect('SELECT $dueBeforeSql AS bound')
-        .getSingle();
+  test('the due counters and loads never ask SQLite for the local time, '
+      'which the SQLite of Windows answers with NULL', () async {
+    final list = (await vocabRepo.createList(name: 'Due today')).valueOrNull!;
+    final variant = await seedWord(list, 'chat', '고양이');
+    await seedProgress(
+      variant,
+      state: 'review',
+      nextReview: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    studyReads.statements.clear();
     expect(
-      bound.read<int>('bound'),
-      dueBefore(DateTime.now()).millisecondsSinceEpoch ~/ 1000,
-      reason: 'time zone ${DateTime.now().timeZoneName}',
+      await db.progressDao.watchDueCountForPair(_kUserId, 'fr', 'ko').first,
+      1,
+    );
+    expect(await db.progressDao.watchDueCount(_kUserId).first, 1);
+    expect(
+      (await progressRepo.getAllDueCards(
+        userId: _kUserId,
+        direction: QuizDirection.frToKo,
+      )).valueOrNull!.map((card) => card.variantId),
+      [variant],
+    );
+    expect(studyReads.statements, isNotEmpty);
+    expect(
+      studyReads.statements.where((sql) => sql.contains('localtime')),
+      isEmpty,
     );
   });
 
