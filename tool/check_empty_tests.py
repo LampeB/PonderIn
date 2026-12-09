@@ -2,12 +2,12 @@
 """Fail on Dart tests that cannot fail: no check at all, or a check that is
 always true.
 
-Scope: every `*.dart` file under `test/` and `patrol_test/`. A test is a call
-of `test`, `testWidgets`, `patrolTest` or `isolatedPatrolTest` (the E2E
+Scope: every `*.dart` file under `test/` and `patrol_test/`. A test is a
+call of `test`, `testWidgets`, `patrolTest` or `isolatedPatrolTest` (the E2E
 wrapper of patrol_test/helpers/test_helpers.dart), also through an import
-prefix (`ft.test` after `import '…' as ft;`). Its body must contain a
-check: a call of `expect`, `expectLater`, `verify…`, `fail`, `expectAsync…`,
-a Patrol wait (`waitUntilVisible`, `waitUntilExists`), or of a function
+prefix (`ft.test` after `import '…' as ft;`). Its body must contain a check:
+a call of `expect`, `expectLater`, `verify…`, `fail`, `expectAsync…`, a
+Patrol wait (`waitUntilVisible`, `waitUntilExists`), or of a function
 declared in the scanned files whose own body contains a check, directly or
 through another such function (helpers like `expectVerdict` or the Patrol
 steps `app.then.…`).
@@ -21,28 +21,31 @@ An empty test (`() {}`) has no check, so it fails too.
 
 The helper rule matches functions by name only, whatever their class or
 file: a test that calls a name some other function uses for a check passes.
-The script reads Dart with patterns and bracket matching, not with the
-Dart analyzer: a rare form it cannot read gives a false alarm (rewrite the
-test in a common form) or goes unseen (left to review).
+The script reads Dart with patterns and bracket matching, not with the Dart
+analyzer: a rare form it cannot read gives a false alarm (rewrite the test
+in a common form) or goes unseen (left to review).
 
 A check inside an anonymous closure passed to another function
 (`tester.runAsync(() async { expect(…); })`) counts, whether or not that
-function runs it. This errs toward no false alarm; the census of 9 December 2026 found the
-cases it misses (a test that only checks a fake object) need a human read.
+function runs it. This errs toward no false alarm; the census of 9 December
+2026 found the cases it misses (a test that only checks a fake object) need
+a human read.
 
 A check inside a function or closure variable that a test or a helper
-declares counts only if that test or helper calls it. A body given by name (`test('x', helper)`) is
-checked as a call of `helper`, and so is a function passed by name to
-another call (`cases.forEach(checkCase)`, `run(onDone: checkCase)`,
-`forEach(checkCase<String>)`): any use of a checking function's name counts. A matcher alone (`throwsA(…)` outside
-`expect`) is not a check.
+declares counts only if that test or helper calls it. A body given by name
+(`test('x', helper)`) is checked as a call of `helper`, and so is a function
+passed by name to another call (`cases.forEach(checkCase)`, `run(onDone:
+checkCase)`, `forEach(checkCase<Map<String, int>>)`). Only these count: a
+call, or the name given as an argument of a call. A bare reference
+(`(checkCase)`, a record, a variable) does not. A matcher alone
+(`throwsA(…)` outside `expect`) is not a check.
 
-A test inside a wrapper whose body is a function parameter
-(`test(name, body)`, or a closure that uses a parameter of the wrapper that can hold a function:
-untyped, typed `Function` or a function type, a `typedef` of one, or
-written `void body()`; `{` or `=>` wrapper) is not checked here: the wrapper's
-callers are. There is no allow list; a test that cannot pass this check
-should get a real check or be removed.
+A test inside a wrapper whose body is a function parameter (`test(name,
+body)`, or a closure that uses a parameter of the wrapper that can hold a
+function: untyped, typed `Function` or a function type, a `typedef` of one,
+or written `void body()`; `{` or `=>` wrapper) is not checked here: the
+wrapper's callers are. There is no allow list; a test that cannot pass this
+check should get a real check or be removed.
 
 Usage: python3 tool/check_empty_tests.py [paths...]
 Exit 1 and one line per test found; exit 0 otherwise. Tests:
@@ -173,13 +176,20 @@ def matching(text, open_index):
 
 def split_arguments(text):
     """Top-level arguments of an argument list (without its parentheses)."""
-    args, depth, start = [], 0, 0
+    args, depth, angles, start = [], 0, 0, 0
     for j, c in enumerate(text):
         if c in '([{':
             depth += 1
         elif c in ')]}':
             depth -= 1
-        elif c == ',' and depth == 0:
+        # Type arguments (`Map<String, int>`): `<` right after a name and not
+        # followed by a blank, as a comparison usually is.
+        elif c == '<' and j and (text[j - 1].isalnum() or text[j - 1] in '_$>') \
+                and text[j + 1:j + 2] not in ('', ' ', '=', '<'):
+            angles += 1
+        elif c == '>' and angles and text[j - 1] != '=':
+            angles -= 1
+        elif c == ',' and depth == 0 and angles == 0:
             args.append(text[start:j])
             start = j + 1
     if text[start:].strip():

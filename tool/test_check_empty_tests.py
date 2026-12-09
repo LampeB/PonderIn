@@ -245,6 +245,17 @@ class CheckEmptyTestsTest(unittest.TestCase):
             }
         """), ['test without any check'] * 2)
 
+    def test_a_comma_inside_type_arguments_does_not_split_an_argument(self):
+        self.assertEqual(self.problems("""
+            void checks<T>() => expect(load(), 1);
+            void checkOne<T>(T v) => expect(v, load());
+            void main() {
+              test('body', checks<Map<String, int>>);
+              test('passed', () { cases.forEach(checkOne<Map<String, int>>); });
+              test('comparison', () { run(a < b, c > d, checkOne); });
+            }
+        """), [])
+
     def test_a_variable_named_like_a_checking_function_is_not_a_check(self):
         self.assertEqual(self.problems("""
             void future() { expect(load(), 1); }
