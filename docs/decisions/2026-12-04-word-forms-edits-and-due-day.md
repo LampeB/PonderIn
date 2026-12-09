@@ -91,6 +91,17 @@ Thomas a choisi de corriger SRS-02 dans la PR 3 du
 dues, leurs compteurs et les statistiques de liste comptent toute carte
 prévue avant le début du lendemain (`lib/core/utils/due_day.dart`).
 
+## Suivi du 9 décembre 2026
+
+Le début du lendemain est calculé en Dart puis passé à SQLite comme une
+valeur, pour toutes les cartes dues et leurs compteurs. Avant, les compteurs
+le demandaient à SQLite avec `'localtime'`, que le SQLite livré avec Windows
+renvoie vide : sur un PC Windows, `flutter test` ne trouvait alors aucune
+carte due (8 flows en échec). Un compteur ouvert passe au nouveau jour à sa
+prochaine lecture périodique. Thomas a choisi cette correction le 9 décembre.
+Test : `test/integration/smart_lists_test.dart` (aucune requête ne demande
+l'heure locale à SQLite).
+
 ## Références
 
 - [Catalogue des comportements](../tests/behaviours.md) : WORD-04, WORD-08,

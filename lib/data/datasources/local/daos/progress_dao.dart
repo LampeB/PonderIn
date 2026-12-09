@@ -228,46 +228,63 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     String userId, {
     Duration refreshEvery = const Duration(minutes: 1),
   }) {
-    final query = customSelect(
+    Selectable<int> query(DateTime dueUntil) => customSelect(
       'SELECT COUNT(*) AS due FROM variant_progress p '
       'JOIN word_variants w ON w.id=p.variant_id '
       'JOIN concepts c ON c.id=w.concept_id '
       'JOIN vocabulary_lists l ON l.id=c.list_id '
       'WHERE p.user_id=? AND l.owner_id=? AND w.is_deleted=0 '
       'AND c.is_deleted=0 AND l.is_deleted=0 '
-      'AND (p.next_review IS NULL OR p.next_review < $dueBeforeSql)',
-      variables: [Variable<String>(userId), Variable<String>(userId)],
+      'AND (p.next_review IS NULL OR p.next_review < ?)',
+      variables: [
+        Variable<String>(userId),
+        Variable<String>(userId),
+        Variable<DateTime>(dueUntil),
+      ],
       readsFrom: {
         variantProgressTable,
         wordVariantsTable,
         db.conceptsTable,
         db.vocabularyListsTable,
       },
-    );
-    return _watchCount(
-      query.map((row) => row.read<int>('due')),
-      refreshEvery: refreshEvery,
-    );
+    ).map((row) => row.read<int>('due'));
+    return _watchCount(query, refreshEvery: refreshEvery);
   }
 
-  Stream<int> _watchCount(Selectable<int> query, {Duration? refreshEvery}) {
-    if (refreshEvery == null) return query.watchSingle().distinct();
+  /// Watches the count built by [query] for the current start of tomorrow
+  /// ([dueBefore], computed in Dart). With [refreshEvery], the count is also
+  /// read again on that period without a database notification, and the
+  /// watch moves to the new bound once the local day has changed.
+  Stream<int> _watchCount(
+    Selectable<int> Function(DateTime dueUntil) query, {
+    Duration? refreshEvery,
+  }) {
+    if (refreshEvery == null) {
+      return query(dueBefore(DateTime.now())).watchSingle().distinct();
+    }
     late StreamController<int> controller;
     StreamSubscription<int>? subscription;
     Timer? refresh;
+    late DateTime bound;
     void emit(int count) {
       if (!controller.isClosed) controller.add(count);
     }
 
+    void watch() {
+      bound = dueBefore(DateTime.now());
+      unawaited(subscription?.cancel());
+      subscription = query(
+        bound,
+      ).watchSingle().listen(emit, onError: controller.addError);
+    }
+
     controller = StreamController<int>(
       onListen: () {
-        subscription = query.watchSingle().listen(
-          emit,
-          onError: controller.addError,
-        );
+        watch();
         refresh = Timer.periodic(refreshEvery, (_) async {
+          if (dueBefore(DateTime.now()) != bound) return watch();
           try {
-            emit(await query.getSingle());
+            emit(await query(bound).getSingle());
           } catch (error, stack) {
             if (!controller.isClosed) controller.addError(error, stack);
           }
@@ -328,6 +345,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
             langA: langA,
             langB: langB,
             countOnly: false,
+            dueUntil: dueBefore(DateTime.now()),
           )
           ..orderBy([
             OrderingTerm.asc(progress.nextReview),
@@ -346,16 +364,17 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     Duration refreshEvery = const Duration(minutes: 1),
   }) {
     final count = countAll();
-    final query = _smartCards(
+    Selectable<int> query(DateTime dueUntil) => (_smartCards(
       userId: userId,
       directions: directions,
       pool: pool,
       langA: langA,
       langB: langB,
       countOnly: true,
-    )..addColumns([count]);
+      dueUntil: dueUntil,
+    )..addColumns([count])).map((row) => row.read(count)!);
     return _watchCount(
-      query.map((row) => row.read(count)!),
+      query,
       refreshEvery: pool == SmartQuizPool.due ? refreshEvery : null,
     );
   }
@@ -367,6 +386,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     required String? langA,
     required String? langB,
     required bool countOnly,
+    required DateTime dueUntil,
   }) {
     final progress = variantProgressTable;
     final variants = wordVariantsTable;
@@ -384,9 +404,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     final poolFilter = switch (pool) {
       SmartQuizPool.due =>
         progress.nextReview.isNull() |
-            progress.nextReview.isSmallerThan(
-              const CustomExpression<DateTime>(dueBeforeSql),
-            ),
+            progress.nextReview.isSmallerThanValue(dueUntil),
       SmartQuizPool.inProgress => progress.state.equals('newCard').not(),
     };
     final playable = directions.fold<Expression<bool>>(
