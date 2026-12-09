@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../data/repositories/progress_repository_impl.dart';
+import '../../../data/sync/progress_write_gate.dart';
 import '../../../domain/entities/variant_progress.dart';
 import '../../../domain/repositories/progress_repository.dart';
 import '../../../domain/repositories/vocabulary_repository.dart';
@@ -278,8 +279,15 @@ final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
     ref.watch(conceptDaoProvider),
     ref.watch(vocabularyRemoteProvider),
     userId,
+    writeGate: ref.watch(progressWriteGateProvider),
   );
 });
+
+/// One gate for the app's lifetime: the test tools' progress reset closes it
+/// (docs/test-tools.md, lot 3).
+final progressWriteGateProvider = Provider<ProgressWriteGate>(
+  (_) => ProgressWriteGate(),
+);
 
 final getDueCardsUseCaseProvider = Provider<GetDueCardsUseCase>(
   (ref) => GetDueCardsUseCase(ref.watch(progressRepositoryProvider)),

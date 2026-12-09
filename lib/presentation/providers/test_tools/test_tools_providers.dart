@@ -23,8 +23,10 @@ final resetProgressProvider = Provider<ResetProgress>((ref) {
   final progress = ref.watch(progressDaoProvider);
   final push = ref.watch(pushSyncProvider);
   final vocabulary = ref.watch(vocabularyRepositoryProvider);
+  final writes = ref.watch(progressWriteGateProvider);
   return ResetProgress(
-    pauseSync: push.whilePaused,
+    // No push and no local progress write while the reset runs.
+    pauseSync: (body) => push.whilePaused(() => writes.closedDuring(body)),
     awaitPull: vocabulary.syncFromRemote,
     deleteRemote: () async {
       if (userId == null) throw StateError('No signed-in account.');

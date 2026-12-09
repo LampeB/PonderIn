@@ -4,9 +4,11 @@
 /// passed grammar lessons are kept.
 ///
 /// Sync never propagates a deletion: a local-only delete would come back with
-/// the next pull. Everything runs while outbound sync is paused ([pauseSync],
-/// `PushSync.whilePaused`): a push in flight ends before, and none starts
-/// until the end. Two passes, server then device each time:
+/// the next pull. Everything runs inside [pauseSync]: outbound sync is paused
+/// (`PushSync.whilePaused`: a push in flight ends before, none starts until
+/// the end) and local progress writes are closed (`ProgressWriteGate`: a
+/// write in flight, such as a quiz answer, ends before; a new one is
+/// refused). Two passes, server then device each time:
 /// 1. the first pass erases what both sides hold;
 /// 2. [awaitPull] then waits for the pull in flight (or runs one), so a row it
 ///    had already read on the server lands on the device before

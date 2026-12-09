@@ -8,6 +8,7 @@ import '../datasources/local/daos/concept_dao.dart';
 import '../datasources/local/daos/vocabulary_list_dao.dart';
 import '../datasources/remote/vocabulary_remote_datasource.dart';
 import '../models/variant_progress_dto.dart';
+import '../sync/progress_write_gate.dart';
 import '../sync/vocabulary_sync_ids.dart';
 
 const _uuid = Uuid();
@@ -17,11 +18,13 @@ class ProgressRepositoryImpl implements ProgressRepository {
     this._progressDao,
     ConceptDao conceptDao,
     VocabularyRemoteDataSource remote,
-    this._userId,
-  );
+    this._userId, {
+    ProgressWriteGate? writeGate,
+  }) : _writeGate = writeGate ?? ProgressWriteGate();
 
   final ProgressDao _progressDao;
   final String _userId;
+  final ProgressWriteGate _writeGate;
 
   VocabularyListDao get _listDao =>
       _progressDao.attachedDatabase.vocabularyListDao;
@@ -175,30 +178,32 @@ class ProgressRepositoryImpl implements ProgressRepository {
     required VariantProgress Function(VariantProgress) mutate,
   }) async {
     try {
-      return await _progressDao.transaction(() async {
-        final canonicalId = await _listDao.resolveStarterId(
-          StarterAliasKind.variant,
-          _userId,
-          variantId,
-        );
-        if (!await _progressDao.isLiveVariant(_userId, canonicalId)) {
-          return const Failure(NotFoundException('Card not found'));
-        }
-        final current = await _currentProgress(
-          canonicalId,
-          direction,
-          forUpdate: true,
-        );
-        final local = mutate(current).copyWith(
-          id: current.id,
-          userId: _userId,
-          variantId: canonicalId,
-          direction: direction,
-          isSynced: false,
-        );
-        await _progressDao.upsertLocal(local.toLocalCompanion());
-        return Success(local);
-      });
+      return await _writeGate.write(
+        () => _progressDao.transaction(() async {
+          final canonicalId = await _listDao.resolveStarterId(
+            StarterAliasKind.variant,
+            _userId,
+            variantId,
+          );
+          if (!await _progressDao.isLiveVariant(_userId, canonicalId)) {
+            return const Failure(NotFoundException('Card not found'));
+          }
+          final current = await _currentProgress(
+            canonicalId,
+            direction,
+            forUpdate: true,
+          );
+          final local = mutate(current).copyWith(
+            id: current.id,
+            userId: _userId,
+            variantId: canonicalId,
+            direction: direction,
+            isSynced: false,
+          );
+          await _progressDao.upsertLocal(local.toLocalCompanion());
+          return Success(local);
+        }),
+      );
     } catch (e) {
       return Failure(StorageException(e.toString()));
     }
@@ -210,7 +215,9 @@ class ProgressRepositoryImpl implements ProgressRepository {
   ) async {
     final local = progress.copyWith(isSynced: false, updatedAt: DateTime.now());
     try {
-      await _progressDao.upsertLocal(local.toLocalCompanion());
+      await _writeGate.write(
+        () => _progressDao.upsertLocal(local.toLocalCompanion()),
+      );
       return Success(local);
     } catch (e) {
       return Failure(StorageException(e.toString()));

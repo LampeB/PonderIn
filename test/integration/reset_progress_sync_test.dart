@@ -7,8 +7,11 @@ import 'package:vocab_kr/core/errors/failure.dart';
 import 'package:vocab_kr/data/datasources/local/app_database.dart';
 import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart'
     show VocabularyNetworkBudget;
+import 'package:vocab_kr/data/repositories/progress_repository_impl.dart';
 import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
+import 'package:vocab_kr/data/sync/progress_write_gate.dart';
 import 'package:vocab_kr/data/sync/push_sync.dart';
+import 'package:vocab_kr/domain/entities/variant_progress.dart';
 import 'package:vocab_kr/services/test_tools/reset_progress.dart';
 import '../helpers/fake_remote.dart';
 
@@ -154,6 +157,8 @@ void main() {
   late _Server server;
   late VocabularyRepositoryImpl repo;
   late PushSync push;
+  late ProgressWriteGate writes;
+  late ProgressRepositoryImpl progress;
   late ResetProgress reset;
 
   setUp(() async {
@@ -174,8 +179,16 @@ void main() {
       server,
       userId: _user,
     );
+    writes = ProgressWriteGate();
+    progress = ProgressRepositoryImpl(
+      db.progressDao,
+      db.conceptDao,
+      server,
+      _user,
+      writeGate: writes,
+    );
     reset = ResetProgress(
-      pauseSync: push.whilePaused,
+      pauseSync: (body) => push.whilePaused(() => writes.closedDuring(body)),
       awaitPull: repo.syncFromRemote,
       deleteRemote: () async => server.progress.clear(),
       deleteLocal: () => db.progressDao.deleteAllProgress(userId: _user),
@@ -259,4 +272,52 @@ void main() {
       await expectNoProgressAnywhere();
     },
   );
+
+  test('an answer given during the reset is refused, not kept', () async {
+    Future<bool> answer() async => (await progress.mutateProgress(
+      variantId: _variant,
+      direction: QuizDirection.frToKo,
+      mutate: (p) => p.copyWith(reps: p.reps + 1),
+    )).isSuccess;
+
+    var answeredDuring = true;
+    final duringReset = ResetProgress(
+      pauseSync: (body) => push.whilePaused(() => writes.closedDuring(body)),
+      awaitPull: repo.syncFromRemote,
+      deleteRemote: () async {
+        server.progress.clear();
+        // A voice answer lands while the reset runs.
+        answeredDuring = await answer();
+      },
+      deleteLocal: () => db.progressDao.deleteAllProgress(userId: _user),
+    );
+    expect(await duringReset(), 1);
+    expect(answeredDuring, isFalse);
+    await push.pushAll();
+    await expectNoProgressAnywhere();
+
+    // Once it is over, answers are saved again.
+    expect(await answer(), isTrue);
+  });
+
+  test('the reset waits for a progress write in flight', () async {
+    final hold = Completer<void>();
+    final steps = <String>[];
+    final inFlight = writes.write(() async {
+      await hold.future;
+      steps.add('write');
+    });
+    final closing = writes.closedDuring(() async => steps.add('reset'));
+    await pumpEventQueue();
+    expect(steps, isEmpty);
+    hold.complete();
+    await inFlight;
+    await closing;
+    expect(steps, ['write', 'reset']);
+    await expectLater(
+      writes.write(() async {}),
+      completes,
+      reason: 'the gate opens again',
+    );
+  });
 }
