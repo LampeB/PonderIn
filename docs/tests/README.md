@@ -559,7 +559,7 @@ List CRUD, soft-delete, and stream ordering.
 
 - createList: appears in watchMyLists, wordCount=0, distinct IDs
 - updateList: name visible, updatedAt changes (>1s wait, second precision), isSynced=false, createdAt preserved
-- deleteList: disappears from watchMyLists, raw row has isDeleted=true, concepts NOT cascade-deleted
+- deleteList: disappears from watchMyLists, raw row has isDeleted=true, its concepts are soft-deleted too (mastery-loss decision 2026-07-04)
 - watchMyLists ordering: most recently updated appears first (updatedAt DESC)
 
 ### `test/integration/concept_variant_test.dart` (24 tests)
