@@ -35,12 +35,36 @@ Un relecteur dont la spécialité n'est pas touchée le signale explicitement ;
 il vérifie tout de même que le diff ne franchit pas une frontière relevant de
 sa mission.
 
+### Relecteurs exigés selon la PR
+
+Décision de Thomas du 9 décembre
+([décision](decisions/2026-12-09-review-by-changed-files.md)) : les relecteurs
+suivent ce que fait la PR ; pas de relecteur de code s'il n'y a pas de code à
+relire. Le script du check `PR / Review report` déduit les profils exigés des
+fichiers changés (noms avant et après un renommage), première règle qui
+s'applique :
+
+| Fichiers changés | Profils exigés |
+| --- | --- |
+| `.github/`, `tool/`, `.codex/`, `.agents/`, `.claude/` | Qualité code, Correction/tests, Sécurité/livraison |
+| `test/`, `patrol_test/`, `test_data/`, `integration_test/` | Qualité code, Correction/tests |
+| `docs/` et tout autre fichier `.md` | Produit/contrat |
+| tout autre fichier (code de l'app, données, configuration) | les quatre |
+
+La PR exige l'union des profils de ses fichiers, chacun sur Claude **et** sur
+Codex. Sans liste de fichiers, ou si GitHub ne la donne pas en entier, les
+quatre sont exigés. Avant la passe 1, la session écrit la liste
+(`git diff --name-only origin/main...HEAD`, plus les anciens noms des
+fichiers renommés) et lance les profils qu'affiche
+`python3 tool/check_review_report.py --required-for <liste>`. Si un commit
+ajoute un fichier qui exige un profil de plus, la passe suivante l'inclut.
+
 Les missions restent ouvertes : chaque profil peut suivre une piste inattendue
 et signaler tout défaut concret relevant de sa spécialité. Les points
 d'attention issus des analyses sont indicatifs et non exhaustifs. Ils peuvent
 évoluer entre deux itérations, sans changer les critères de preuve ou de
 sévérité pour obtenir un verdict propre. Les consignes restent identiques
-pendant la collecte des quatre verdicts d'une itération.
+pendant la collecte des verdicts d'une itération.
 
 ## Format de verdict
 
@@ -103,6 +127,13 @@ il peut contenir des Suggestions. L'orchestrateur conserve les types à
 l'identique lors de la consolidation et ne peut pas rétrograder un Bloquant ou
 un Important sans décision humaine documentée.
 
+**Rapport court** (décision du 9 décembre) : un rapport tient en une
+quarantaine de lignes. Les Bloquants et Importants gardent le format complet ;
+chaque Suggestion tient sur une ligne (emplacement et phrase) ; « Zones
+examinées » et « Limites » tiennent sur une ligne chacune ; pas de résumé du
+diff ni de rappel de la consigne. C'est le texte que le sous-agent Claude
+renvoie à la session, et la consigne de chaque passe Codex le demande.
+
 Les observations de style sans conséquence ne sont pas rapportées : le
 formatage et les règles mécaniques appartiennent à la CI.
 
@@ -112,9 +143,11 @@ que ces outils ne peuvent pas inférer du diff.
 
 ## Boucle de revue
 
-Une **passe** est atomique : les quatre relecteurs examinent **le même commit**
-sur les deux moteurs, en parallèle (voir « Revue Codex et Claude » plus bas) :
-**huit verdicts**, quatre Claude et quatre Codex. Aucun correctif n'est fait avant que tous les
+Une **passe** est atomique : les relecteurs exigés par la PR (voir
+[Relecteurs exigés selon la PR](#relecteurs-exigés-selon-la-pr)) examinent
+**le même commit** sur les deux moteurs, en parallèle (voir « Revue Codex et
+Claude » plus bas) : un verdict par profil exigé et par moteur, soit **huit
+verdicts** au plus. Aucun correctif n'est fait avant que tous les
 verdicts de la passe soient réunis. L'orchestrateur déduplique les
 observations, puis l'auteur traite tous les bloquants et importants de la passe,
 quel que soit le moteur qui les a relevés, en une seule modification. La PR
@@ -122,7 +155,7 @@ passe ensuite à la passe suivante sur son nouveau commit.
 
 ```text
 commit de PR
-  → huit verdicts indépendants (quatre profils × Codex et Claude)
+  → verdicts indépendants (profils exigés × Codex et Claude, huit au plus)
   → consolidation de toutes les remontées
   → correction unique de tous les bloquants/importants
   → passe suivante sur le nouveau commit
@@ -131,12 +164,12 @@ commit de PR
 ```
 
 Si les verdicts de la passe ne contiennent aucun bloquant ni important, aucun
-code n'est modifié et une **seconde passe complète** (huit nouveaux verdicts)
+code n'est modifié et une **seconde passe complète** (de nouveaux verdicts, mêmes profils)
 relit le même commit. Les deux moteurs et la seconde passe compensent le
 caractère non déterministe de l'analyse par agent.
 
 La convergence est atteinte après **deux passes propres de suite sur le même
-commit final**, chacune avec ses huit verdicts : aucun Bloquant ni Important,
+commit final**, chacune avec les verdicts de tous les profils exigés : aucun Bloquant ni Important,
 ni sur Claude ni sur Codex, dans l'une comme dans l'autre (décision de Thomas
 du [8 décembre](decisions/2026-12-08-two-clean-passes.md)). Une première passe
 propre ne suffit pas : la passe suivante relit le même commit sans s'appuyer
@@ -148,7 +181,7 @@ local peut avoir un effet de bord hors de sa zone apparente. Le check
 
 **Numérotation.** Une passe consomme deux itérations de la PR, dans cet ordre :
 la passe `k` (k ≥ 1) attribue l'itération `2k-1` aux rapports Codex et `2k` aux
-rapports Claude, avec les mêmes numéros pour les quatre profils. Une passe qui
+rapports Claude, avec les mêmes numéros pour tous les profils de la passe. Une passe qui
 comporte un constat consomme ses deux itérations. Une passe sans Codex (avant
 le 8 décembre, ou depuis, une passe intermédiaire où le lanceur Codex a échoué :
 voir « Tableau de revue ») consomme aussi les deux : l'itération `2k-1` reste vide
@@ -197,7 +230,7 @@ leur traitement, les fichiers/commit corrigés, les commandes réellement
 exécutées, leurs résultats et les limites restantes. Les agents ne déclarent
 pas un constat résolu sur la seule description de leur modification. Après
 réunion des retours des correcteurs et contrôles nécessaires, l'orchestrateur
-fait un commit commun et relance une passe complète (sur les deux moteurs, huit verdicts,
+fait un commit commun et relance une passe complète (sur les deux moteurs, profils exigés,
 relecteurs vierges) sur le nouveau commit.
 
 ## Revue Codex et Claude
@@ -209,12 +242,14 @@ demande explicitement la partie Claude ; elle n'est jamais implicite. Depuis
 le 1er décembre et jusqu'au 8 décembre, une session Claude seule pouvait faire
 fusionner sur la partie Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 a été fusionnée selon sa décision d'exception.
 
-- **Une passe = huit verdicts sur le même SHA, lancés ensemble.** Les
-  quatre profils sur Codex et les quatre mêmes profils sur Claude tournent en
+- **Une passe = les verdicts des profils exigés sur le même SHA, lancés
+  ensemble.** Les profils exigés sur Codex et les mêmes profils sur Claude tournent en
   parallèle (le lanceur espace les départs Codex de 5 secondes) ; seule la
   numérotation les ordonne (rapports d'itération `2k-1` pour Codex, `2k`
   pour Claude, voir « Numérotation » plus haut). Les
-  instances Claude sont quatre instances vierges, chacune recevant, sans les
+  instances Claude sont des instances vierges, une par profil exigé, lancées
+  sur le modèle **Sonnet** (décision du 9 décembre ; la session qui écrit le
+  code garde son modèle), chacune recevant, sans les
   reformuler, les `developer_instructions` du profil lues sur le **commit de
   base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
   et les instances de la passe sont distinctes.
@@ -319,12 +354,15 @@ passe :
    (contexte du lot, commit relu, numéro de passe, résultats attendus des
    contrôles de la CI), en partant de la consigne d'une passe précédente ;
 4. depuis `E:\Projects\PonderIn`, lancer la version de `origin/main` :
-   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`.
+   `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<nom> <SHA> [profils]`,
+   où `[profils]` donne les profils exigés en noms courts séparés par des
+   virgules (`pc` Produit/contrat, `cq` Qualité code, `ct` Correction/tests,
+   `sd` Sécurité/livraison) ; sans lui, les quatre.
    Seule exception, l'amorçage : la PR qui apporte le lanceur, tant qu'il
    n'est pas sur `main`, prend celui du commit relu
    (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`), comme le dit la
    [décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md).
-   Les quatre profils tournent ensemble, toujours (5 à 7 minutes en tout) et écrivent
+   Les profils de la passe tournent ensemble, toujours (5 à 7 minutes en tout) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
    refuse de démarrer si le dossier relu n'est pas neuf (fichiers ignorés
    par git compris) ou si le dossier de
@@ -342,7 +380,8 @@ passe :
 5. la session Remote Control renvoie le code de sortie du script, le SHA
    qu'il affiche (comparé à l'en-tête de la colonne) et, pour
    chaque profil, le décompte `X,Y,Z`, le verdict et le texte de chaque
-   Bloquant et Important. Elle ne modifie ni ne pousse rien ;
+   Bloquant et Important, rien d'autre (pas les Suggestions ni le reste des
+   rapports, qui restent sur le PC). Elle ne modifie ni ne pousse rien ;
    Les relecteurs n'arrêtent aucun processus et ne lancent rien du dépôt :
    le bac à sable protège les fichiers, pas les processus de Thomas ;
 6. une passe relancée (script en échec) repart d'un dossier et d'un dossier
@@ -358,8 +397,9 @@ catalogue et les tests.
 La convergence des agents ne remplace jamais les garde-fous mécaniques. La
 fusion exige, sur le commit final :
 
-1. deux passes propres de suite sur ce commit, chacune avec les huit verdicts
-   (quatre Claude, quatre Codex), écrites dans le tableau de revue de la PR ;
+1. deux passes propres de suite sur ce commit, chacune avec les verdicts de
+   tous les profils exigés, sur Claude et Codex, écrites dans le tableau de
+   revue de la PR ;
 2. toutes les validations CI obligatoires vertes, sur une branche à jour ;
 3. les conversations de PR résolues.
 
@@ -405,7 +445,9 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
 
 - **Une ligne par profil et par moteur**, nommée « Profil (Moteur) » :
   `Produit/contrat`, `Qualité code`, `Correction/tests`, `Sécurité/livraison`,
-  suivis de `(Claude)` ou `(Codex)`. Les huit lignes sont toujours présentes.
+  suivis de `(Claude)` ou `(Codex)`. Les lignes des profils exigés par la PR
+  sont toujours présentes, sur les deux moteurs ; une ligne d'un profil non
+  exigé est permise et vérifiée comme les autres.
 - **Une colonne par passe**, titrée `P<n> (<commit>)` avec le SHA complet (40
   caractères) du commit relu, comparé exactement à la tête : un préfixe est
   refusé. Les passes se suivent à partir de `P1`, dix au plus ; un second
@@ -416,10 +458,10 @@ aucune PR ne part sans ce tableau renseigné et autorisant la fusion.
   tourné : avant le 8 décembre, ou depuis, une passe intermédiaire où le
   lanceur a échoué ou n'a pas pu démarrer (la PR dit pourquoi, et donne en
   texte les Bloquants et Importants des rapports rendus, qui restent
-  acquis) : les quatre lignes Codex d'une colonne sont toutes renseignées ou
+  acquis) : les lignes Codex d'une colonne sont toutes renseignées ou
   toutes à `-`. Le script ne connaît pas les dates : il accepte `-` sur toute
-  passe sauf les deux dernières, et les huit verdicts des passes
-  intermédiaires restent de la responsabilité de la session. Les quatre lignes Claude sont toujours renseignées.
+  passe sauf les deux dernières, et les verdicts des passes
+  intermédiaires restent de la responsabilité de la session. Les lignes Claude sont toujours renseignées.
 - **Fusion possible** seulement si les deux dernières colonnes sont deux passes
   de suite (`P<n>` puis `P<n+1>`), portent toutes deux le SHA
   de la tête de la PR et ne contiennent que des cellules `0,0,Z`, Codex compris
@@ -600,5 +642,6 @@ nécessitera une licence éligible et les réglages décrits dans la
 - [Tableau de revue vérifié par la CI](decisions/2026-12-05-review-table-gate.md)
 - [Check du tableau de revue sur `pull_request`](decisions/2026-12-05-review-table-pull-request.md)
 - [Deux passes propres de suite sur 8, vérifiées par le script](decisions/2026-12-08-two-clean-passes.md)
+- [Revue allégée : relecteurs selon les fichiers de la PR, rapports courts, Claude sur Sonnet](decisions/2026-12-09-review-by-changed-files.md)
 - [Relectures ouvertes, corrections et cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Lot de correction de la revue d'intégration du 27 novembre](archive/reviews/2026-11-27-integration.md)

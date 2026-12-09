@@ -7,6 +7,12 @@ supersedes: [2026-11-28-review-corrections-and-cycles.md, 2026-11-30-codex-and-c
 
 # Décision — deux passes propres de suite sur 8, vérifiées par le script
 
+> **Remplacée en partie** le 9 décembre 2026 par la
+> [décision de la revue allégée](2026-12-09-review-by-changed-files.md) : les
+> huit verdicts deviennent ceux des profils exigés par les fichiers de la PR,
+> chacun sur Claude et Codex ; le reste (deux passes propres de suite, un
+> cycle, dix passes) ne change pas.
+
 ## Contexte
 
 Le 8 décembre, la PR nº 112 a failli fusionner sur une seule passe propre

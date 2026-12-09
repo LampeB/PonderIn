@@ -408,7 +408,9 @@ huit checks CI verts sur la tête finale, les conversations résolues et
 l'approbation du bot de l'époque. Son attestation distincte ne prétend pas à une convergence. Les audits
 généraux suivants ont leur liste de travaux et des PR de correction ciblées.
 Pour les PR suivantes, la convergence suit
-[`docs/pr-validation.md`](docs/pr-validation.md) : les quatre profils propres
+[`docs/pr-validation.md`](docs/pr-validation.md) : les profils exigés par les
+fichiers de la PR (les quatre pour le code de l'app, depuis le
+[9 décembre](docs/decisions/2026-12-09-review-by-changed-files.md)) propres
 sur le même SHA, sur Codex et Claude, deux passes de suite depuis le
 [8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) ; tout commit remet
 le compte à zéro. Une PR n'a qu'un seul cycle (P1 à P10, choix du
@@ -463,7 +465,11 @@ résultats sont conservés dans les registres du
   [décision](docs/decisions/2026-12-05-review-table-gate.md). Depuis le
   8 décembre, ce check exige deux passes propres de suite sur la tête, avec
   huit verdicts chacune (quatre Claude, quatre Codex) ; voir la
-  [décision](docs/decisions/2026-12-08-two-clean-passes.md).
+  [décision](docs/decisions/2026-12-08-two-clean-passes.md). Depuis le
+  9 décembre, les profils exigés suivent les fichiers de la PR (Produit/contrat
+  seul pour des docs), chacun sur Claude et Codex, les relecteurs Claude
+  tournent sur Sonnet et les rapports sont courts ; voir la
+  [décision](docs/decisions/2026-12-09-review-by-changed-files.md).
   GitHub bloquant `pull_request_target` sur les dépôts publics, le check tourne
   sur `pull_request` avec le script de `main`
   ([décision](docs/decisions/2026-12-05-review-table-pull-request.md)).
