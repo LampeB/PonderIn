@@ -95,6 +95,9 @@ class _ListRowState extends ConsumerState<_ListRow> {
   bool _busy = false;
 
   Future<void> _markKnown() async {
+    final busy = ref.read(testToolsBusyProvider.notifier);
+    if (busy.state) return;
+    busy.state = true;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final list = widget.list;
@@ -104,6 +107,8 @@ class _ListRowState extends ConsumerState<_ListRow> {
       message = '${list.name} : $count cartes marquées connues';
     } catch (e) {
       message = 'Échec pour ${list.name} : $e';
+    } finally {
+      busy.state = false;
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -122,7 +127,7 @@ class _ListRowState extends ConsumerState<_ListRow> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : TextButton(
-              onPressed: _markKnown,
+              onPressed: ref.watch(testToolsBusyProvider) ? null : _markKnown,
               child: const Text('Marquer connue'),
             ),
     );
@@ -168,6 +173,9 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final busy = ref.read(testToolsBusyProvider.notifier);
+    if (busy.state) return;
+    busy.state = true;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     String message;
@@ -177,6 +185,8 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
           'Progression remise à zéro ($count cartes effacées sur ce téléphone)';
     } catch (e) {
       message = 'Échec de la remise à zéro : $e';
+    } finally {
+      busy.state = false;
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -194,7 +204,7 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
           )
         : TextButton(
             key: const ValueKey('test-tools-reset-progress'),
-            onPressed: _reset,
+            onPressed: ref.watch(testToolsBusyProvider) ? null : _reset,
             child: const Text('Remettre à zéro'),
           ),
   );

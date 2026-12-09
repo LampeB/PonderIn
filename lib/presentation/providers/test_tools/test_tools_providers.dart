@@ -36,3 +36,9 @@ final resetProgressProvider = Provider<ResetProgress>((ref) {
     },
   );
 });
+
+/// One progress-writing test tool at a time (« Marquer connue » or
+/// « Remettre à zéro »): a mark still writing its cards could otherwise
+/// recreate progress after a reset ran. Kept outside the screen so leaving it
+/// mid-action does not free the next one early.
+final testToolsBusyProvider = StateProvider<bool>((_) => false);

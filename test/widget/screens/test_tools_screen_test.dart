@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,9 +22,11 @@ import 'package:vocab_kr/services/test_tools/reset_progress.dart';
 class _FakeMarkKnown implements MarkListKnown {
   final marked = <String>[];
   Object? failure;
+  Completer<void>? hold;
 
   @override
   Future<int> call(VocabularyList list) async {
+    await hold?.future;
     if (failure != null) throw failure!;
     marked.add(list.id);
     return 12;
@@ -269,5 +273,88 @@ void main() {
       find.byKey(const ValueKey('test-tools-reset-progress')),
       findsOneWidget,
     );
+  });
+
+  TextButton buttonOf(WidgetTester tester, Finder finder) =>
+      tester.widget<TextButton>(
+        find.ancestor(of: finder, matching: find.byType(TextButton)).first,
+      );
+
+  testWidgets('one progress write at a time: marking blocks the reset', (
+    tester,
+  ) async {
+    final mark = _FakeMarkKnown()..hold = Completer<void>();
+    var resets = 0;
+    await pumpApp(
+      tester,
+      lists: [_list('l1', 'Salutations')],
+      markKnown: mark,
+      reset: ResetProgress(
+        deleteRemote: () async => resets++,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tester.tap(find.text('Marquer connue'));
+    await tester.pump();
+
+    // While « Marquer connue » writes its cards, the reset cannot start.
+    final reset = find.byKey(const ValueKey('test-tools-reset-progress'));
+    await tester.scrollUntilVisible(
+      reset,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.widget<TextButton>(reset).onPressed, isNull);
+
+    mark.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(reset).onPressed, isNotNull);
+    expect(resets, 0);
+  });
+
+  testWidgets('one progress write at a time: the reset blocks marking', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    final mark = _FakeMarkKnown();
+    await pumpApp(
+      tester,
+      lists: [_list('l1', 'Salutations')],
+      markKnown: mark,
+      reset: ResetProgress(
+        deleteRemote: () => hold.future,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    // The reset spinner runs: settle the dialog only.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final markButton = find.text('Marquer connue');
+    await tester.scrollUntilVisible(
+      markButton,
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(buttonOf(tester, markButton).onPressed, isNull);
+
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(buttonOf(tester, markButton).onPressed, isNotNull);
+    expect(mark.marked, isEmpty);
   });
 }
