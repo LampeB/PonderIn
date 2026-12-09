@@ -93,10 +93,15 @@ void main() {
     test('waits until the audio ends', () async {
       final audio = _FakeAudio()..speaking = true;
       final director = AudioDirector(audio, sfx: _FakeSfx());
-      final future = director.quiet();
+      var resolved = false;
+      final future = director.quiet().then((_) => resolved = true);
       await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(resolved, isFalse, reason: 'must not resolve over live audio');
+      final sw = Stopwatch()..start();
       audio.speaking = false;
-      await future; // resolves promptly once quiet
+      await future;
+      // Within a poll or two of the end, far from the 5s timeout.
+      expect(sw.elapsedMilliseconds, lessThan(1000));
     });
 
     test('a stuck isSpeaking never wedges the caller (timeout cap)', () async {
@@ -242,15 +247,24 @@ void main() {
         'follow-up check ends the chain', () async {
       final audio = _FakeAudio();
       final director = AudioDirector(audio, sfx: _FakeSfx());
-      final future = director.chainQuiet(
-        firstStartWindow: const Duration(milliseconds: 300),
-        nextStartWindow: const Duration(milliseconds: 80),
-      );
+      var resolved = false;
+      final future = director
+          .chainQuiet(
+            firstStartWindow: const Duration(milliseconds: 300),
+            nextStartWindow: const Duration(milliseconds: 80),
+          )
+          .then((_) => resolved = true);
       await Future<void>.delayed(const Duration(milliseconds: 60));
       audio.speaking = true; // question TTS spins up
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      // Past the 300ms start window: the chain is now waiting for the end.
+      expect(resolved, isFalse, reason: 'must wait for the utterance to end');
+      final sw = Stopwatch()..start();
       audio.speaking = false; // and finishes
-      await future; // resolves via the empty follow-up window
+      await future;
+      // One poll to see the end, then the empty 80ms follow-up window: far
+      // below the 8s utterance cap.
+      expect(sw.elapsedMilliseconds, lessThan(1000));
     });
 
     test('keepGoing=false aborts the wait', () async {

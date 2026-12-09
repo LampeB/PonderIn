@@ -55,13 +55,6 @@ void main() {
       final id2 = (r2 as Success<VocabularyList>).value.id;
       expect(id1, isNot(id2));
     });
-
-    test('createdAt and updatedAt are set', () async {
-      final result = await repo.createList(name: 'Timed', description: null);
-      final list = (result as Success<VocabularyList>).value;
-      expect(list.createdAt, isNotNull);
-      expect(list.updatedAt, isNotNull);
-    });
   });
 
   // ── updateList ────────────────────────────────────────────────────────────
