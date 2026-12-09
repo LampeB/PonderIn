@@ -44,8 +44,8 @@ premier segment n'est pas `staging`, `test` ou `recette`, seul ou en suffixe
 reste hors de Git.
 
 Il ajoute aussi `TEST_TOOLS=true` et le commit (`GIT_SHA`) : la build de
-recette a l'écran admin caché, ouvert par un appui long à deux doigts
-([outils de test](../test-tools.md)). Le commit est lu quand le script tourne :
+recette a l'écran admin caché, ouvert par un appui long à deux doigts sur
+la page Paramètres ([outils de test](../test-tools.md)). Le commit est lu quand le script tourne :
 relancer le script avant chaque build de recette.
 
 Les identifiants des comptes que Claude crée pour la recette restent sur la

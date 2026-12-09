@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ import 'package:vocab_kr/presentation/providers/settings/dev_grammar_unlock_prov
 import 'package:vocab_kr/presentation/providers/test_tools/test_tools_providers.dart';
 import 'package:vocab_kr/presentation/screens/test_tools/test_tools_screen.dart';
 import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
+import 'package:vocab_kr/services/test_tools/reset_progress.dart';
 
 /// The hidden admin screen of the test builds (docs/test-tools.md). Flutter
 /// tests run in debug mode, where test tools are on; the product-mode denial
@@ -19,9 +22,11 @@ import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
 class _FakeMarkKnown implements MarkListKnown {
   final marked = <String>[];
   Object? failure;
+  Completer<void>? hold;
 
   @override
   Future<int> call(VocabularyList list) async {
+    await hold?.future;
     if (failure != null) throw failure!;
     marked.add(list.id);
     return 12;
@@ -44,12 +49,19 @@ void main() {
     bool signedIn = true,
     List<VocabularyList> lists = const [],
     MarkListKnown? markKnown,
+    ResetProgress? reset,
+    String start = testToolsEntryPath,
   }) async {
     final router = GoRouter(
+      initialLocation: start,
       routes: [
         GoRoute(
           path: '/',
           builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: testToolsEntryPath,
+          builder: (_, _) => const Scaffold(body: Text('settings')),
         ),
         ...testToolsRoutes,
       ],
@@ -68,6 +80,7 @@ void main() {
         myListsProvider.overrideWith((ref) => Stream.value(lists)),
         if (markKnown != null)
           markListKnownProvider.overrideWithValue(markKnown),
+        if (reset != null) resetProgressProvider.overrideWithValue(reset),
       ],
     );
     addTearDown(container.dispose);
@@ -93,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a two-finger long press opens the screen once, from anywhere', (
+  testWidgets('on Settings, a two-finger long press opens the screen once', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -107,6 +120,16 @@ void main() {
     await holdTwoFingers(tester);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.text('settings'), findsOneWidget);
+  });
+
+  testWidgets('elsewhere than Settings, the gesture does nothing', (
+    tester,
+  ) async {
+    // A quiz or a lesson is never open under the screen (Thomas, 9 December).
+    await pumpApp(tester, start: '/');
+    await holdTwoFingers(tester);
+    expect(find.byType(TestToolsScreen), findsNothing);
     expect(find.text('home'), findsOneWidget);
   });
 
@@ -128,7 +151,7 @@ void main() {
     await pumpApp(tester, signedIn: false);
     await holdTwoFingers(tester);
     expect(find.byType(TestToolsScreen), findsNothing);
-    expect(find.text('home'), findsOneWidget);
+    expect(find.text('settings'), findsOneWidget);
   });
 
   testWidgets('« Marquer connue » marks that list and reports it', (
@@ -184,5 +207,198 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Échec pour Salutations'), findsOneWidget);
     expect(find.text('Marquer connue'), findsOneWidget);
+  });
+
+  Future<void> tapReset(WidgetTester tester) async {
+    final button = find.byKey(const ValueKey('test-tools-reset-progress'));
+    await tester.scrollUntilVisible(
+      button,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('« Remettre à zéro » asks first; cancel erases nothing', (
+    tester,
+  ) async {
+    var calls = 0;
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () async => calls++,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    expect(find.text('Remettre la progression à zéro ?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-cancel')));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(find.textContaining('Progression remise à zéro'), findsNothing);
+  });
+
+  testWidgets('confirming resets and reports the count', (tester) async {
+    final steps = <String>[];
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () async => steps.add('remote'),
+        deleteLocal: () async {
+          steps.add('local');
+          return steps.length == 2 ? 42 : 0;
+        },
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    await tester.pumpAndSettle();
+    // Two passes; the count is the first local one.
+    expect(steps, ['remote', 'local', 'remote', 'local']);
+    expect(
+      find.text(
+        'Progression remise à zéro (42 cartes effacées sur ce téléphone)',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed reset is shown, not thrown', (tester) async {
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () async => throw StateError('offline'),
+        deleteLocal: () async => fail('local must stay untouched'),
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Échec de la remise à zéro'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('test-tools-reset-progress')),
+      findsOneWidget,
+    );
+  });
+
+  TextButton buttonOf(WidgetTester tester, Finder finder) =>
+      tester.widget<TextButton>(
+        find.ancestor(of: finder, matching: find.byType(TextButton)).first,
+      );
+
+  testWidgets('one progress write at a time: marking blocks the reset', (
+    tester,
+  ) async {
+    final mark = _FakeMarkKnown()..hold = Completer<void>();
+    var resets = 0;
+    await pumpApp(
+      tester,
+      lists: [_list('l1', 'Salutations')],
+      markKnown: mark,
+      reset: ResetProgress(
+        deleteRemote: () async => resets++,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tester.tap(find.text('Marquer connue'));
+    await tester.pump();
+
+    // While « Marquer connue » writes its cards, the reset cannot start.
+    final reset = find.byKey(const ValueKey('test-tools-reset-progress'));
+    await tester.scrollUntilVisible(
+      reset,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.widget<TextButton>(reset).onPressed, isNull);
+
+    mark.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(reset).onPressed, isNotNull);
+    expect(resets, 0);
+  });
+
+  testWidgets('one progress write at a time: the reset blocks marking', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    final mark = _FakeMarkKnown();
+    await pumpApp(
+      tester,
+      lists: [_list('l1', 'Salutations')],
+      markKnown: mark,
+      reset: ResetProgress(
+        deleteRemote: () => hold.future,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    // The reset spinner runs: settle the dialog only.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final markButton = find.text('Marquer connue');
+    await tester.scrollUntilVisible(
+      markButton,
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TestToolsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(buttonOf(tester, markButton).onPressed, isNull);
+
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(buttonOf(tester, markButton).onPressed, isNotNull);
+    expect(mark.marked, isEmpty);
+  });
+
+  testWidgets('the screen cannot be left while a reset runs', (tester) async {
+    final hold = Completer<void>();
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () => hold.future,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Back does nothing: no quiz can be started meanwhile.
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(TestToolsScreen), findsOneWidget);
+
+    hold.complete();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(TestToolsScreen), findsNothing);
+    expect(find.text('settings'), findsOneWidget);
   });
 }
