@@ -21,6 +21,10 @@ An empty test (`() {}`) has no check, so it fails too.
 
 The helper rule matches functions by name only, whatever their class or
 file: a test that calls a name some other function uses for a check passes.
+The script reads Dart with patterns and bracket matching, not with the
+Dart analyzer: a rare form it cannot read gives a false alarm (rewrite the
+test in a common form) or goes unseen (left to review).
+
 A check inside an anonymous closure passed to another function
 (`tester.runAsync(() async { expect(…); })`) counts, whether or not that
 function runs it. This errs toward no false alarm; the census of 9 December 2026 found the
@@ -55,7 +59,7 @@ TEST_FUNCTIONS = ('test', 'testWidgets', 'patrolTest', 'isolatedPatrolTest')
 # Calls that are themselves a check.
 CHECK_CALL = re.compile(
     r'(?<![\w$])(expect|expectLater|expectAsync\d*|expectAsyncUntil\d*'
-    r'|verify\w*|fail|waitUntilVisible|waitUntilExists)\s*(?:<[^()]*>)?\s*\(')
+    r'|verify\w*|fail|waitUntilVisible|waitUntilExists)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?\s*\(')
 # Keywords followed by `(` that are not function declarations.
 KEYWORDS = {'if', 'for', 'while', 'switch', 'catch', 'return', 'assert',
             'await', 'super', 'this', 'new', 'on', 'yield'}
@@ -183,12 +187,12 @@ def split_arguments(text):
     return [a.strip() for a in args]
 
 
-DECLARATION = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
+DECLARATION = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?\s*\(')
 BODY_START = re.compile(r'\s*(?:async\s*\*?|sync\s*\*)?\s*(\{|=>)')
 
 
 # `name = (params) {` or `=>`: a closure kept in a variable.
-CLOSURE_VARIABLE = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?:<[^()]*>\s*)?(?=\()')
+CLOSURE_VARIABLE = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>\s*)?(?=\()')
 
 
 def expression_end(text, start):
@@ -268,22 +272,36 @@ def checking_functions(functions):
     return checking
 
 
-CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(')
+CALL = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?\s*\(')
 
 
 IDENTIFIER = re.compile(r'(?<![\w$])[A-Za-z_$][\w$]*(?![\w$])')
-# A function passed by name as an argument, named or not, with or without
-# type arguments: `forEach(aide)`, `run(onDone: aide)`, `map(aide<String>)`.
-PASSED = re.compile(
-    r'(?:[(,]|[\w$]\s*:)\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)'
-    r'\s*(?:<[^()]*>)?\s*(?=[,)])')
+QUALIFIED_NAME = re.compile(
+    r'(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?')
+
+
+def passed_names(body):
+    """Names of the functions passed by name as an argument of a call, named
+    or not, with or without type arguments: `forEach(aide)`,
+    `run(onDone: aide)`, `map(aide<String>)`. The receiving call runs them."""
+    names = set()
+    for call in CALL.finditer(body):
+        close = matching(body, call.end() - 1)
+        if close < 0:
+            continue
+        for arg in split_arguments(body[call.end():close]):
+            arg = re.sub(r'^[A-Za-z_$][\w$]*\s*:(?!:)\s*', '', arg)
+            name = QUALIFIED_NAME.fullmatch(arg)
+            if name:
+                names.add(name.group(1))
+    return names
 
 
 def calls_any(body, names):
     """True when `body` calls one of `names` (`aide()`) or passes one by
-    name to another call, which runs it."""
-    return any(m.group(1) in names
-               for pattern in (CALL, PASSED) for m in pattern.finditer(body))
+    name to a call, which runs it."""
+    return (any(m.group(1) in names for m in CALL.finditer(body))
+            or not names.isdisjoint(passed_names(body)))
 
 
 def unwrap(expression):
@@ -305,7 +323,9 @@ def always_true_checks(body):
         if len(args) < 2:
             continue
         actual, matcher = unwrap(args[0]), unwrap(args[1])
-        if actual in ALWAYS_TRUE_LITERAL or (actual == matcher and not CALL.search(actual)):
+        # A call: a name, `)` or `]` before `(`, as in `f()` or `(f)()`.
+        calls = re.search(r'[\w$)\]>]\s*\(', actual)
+        if actual in ALWAYS_TRUE_LITERAL or (actual == matcher and not calls):
             found.append((match.start(), f'expect({args[0]}, {args[1]})'))
     return found
 
@@ -316,7 +336,7 @@ def test_calls(text):
     prefixes = set(re.findall(r'\bimport\s+__S\d+__\s+(?:deferred\s+)?as\s+([A-Za-z_$][\w$]*)', text))
     pattern = re.compile(
         r'(?<![\w$.])(?:([A-Za-z_$][\w$]*)\s*\.\s*)?(' + '|'.join(TEST_FUNCTIONS)
-        + r')\s*(?:<[^()]*>)?\s*\(')
+        + r')\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?\s*\(')
     for match in pattern.finditer(text):
         if match.group(1) and match.group(1) not in prefixes:
             continue  # a method named test (`pattern.test(…)`)
@@ -337,7 +357,7 @@ def test_body(arguments):
     for arg in split_arguments(arguments)[1:]:
         if re.match(r'[A-Za-z_$][\w$]*\s*:(?!:)', arg):
             continue  # named argument (skip:, timeout:, scenarioId:…)
-        named = re.fullmatch(r'(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?', arg)
+        named = re.fullmatch(r'(?:[A-Za-z_$][\w$]*\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?', arg)
         return f'{named.group(1)}()' if named else arg
     return ''
 
@@ -345,7 +365,7 @@ def test_body(arguments):
 def function_typedefs(text):
     """Names of the function types declared with `typedef` in `text`."""
     return set(re.findall(r'\btypedef\s+([A-Za-z_$][\w$]*)\s*(?:<[^=;]*>)?\s*=[^;]*\bFunction\b', text)
-               + re.findall(r'\btypedef\s+[^=;]*?([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\(', text))
+               + re.findall(r'\btypedef\s+[^=;]*?([A-Za-z_$][\w$]*)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?\s*\(', text))
 
 
 def enclosing_parameters(spans, offset, function_types):
@@ -359,7 +379,7 @@ def enclosing_parameters(spans, offset, function_types):
         for param in split_arguments(params.replace('{', ',').replace('}', ',')
                                      .replace('[', ',').replace(']', ',')):
             declaration = re.sub(r'=.*', '', param, flags=re.S).strip()
-            formal = re.search(r'([A-Za-z_$][\w$]*)\s*(?:<[^()]*>)?\s*\([^()]*\)\s*\??$', declaration)
+            formal = re.search(r'([A-Za-z_$][\w$]*)\s*(?:<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)?\s*\([^()]*\)\s*\??$', declaration)
             if formal and formal.group(1) != 'Function':
                 names.add(formal.group(1))  # `void body()`: a function
                 continue

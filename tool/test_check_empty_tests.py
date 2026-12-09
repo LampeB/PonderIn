@@ -234,6 +234,17 @@ class CheckEmptyTestsTest(unittest.TestCase):
             }
         """), ["check always true: expect('$x', '$x')"])
 
+    def test_a_reference_counts_only_as_an_argument_of_a_call(self):
+        self.assertEqual(self.problems("""
+            void checked<T>() => expect(load(), 1);
+            void main() {
+              test('function type argument', checked<void Function()>);
+              test('bracketed callee', () { expect((f)(), (f)()); });
+              test('bracketed, never called', () { final cb = (checked); print(cb); });
+              test('record, never called', () { final r = (1, checked); print(r); });
+            }
+        """), ['test without any check'] * 2)
+
     def test_a_variable_named_like_a_checking_function_is_not_a_check(self):
         self.assertEqual(self.problems("""
             void future() { expect(load(), 1); }

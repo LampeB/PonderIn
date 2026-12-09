@@ -43,6 +43,10 @@ vérification ou disparaît.
 - Sur `main` au 9 décembre (après la PR 118), aucun test n'est signalé. Sur
   le commit d'avant (`183d3e1`), le contrôle trouve les trois cas sans
   vérification ou toujours vrais du recensement.
+- Le script lit le Dart par motifs et appariement de crochets, pas avec
+  l'analyseur Dart : une forme rare qu'il ne sait pas lire donne une fausse
+  alerte (réécrire le test sous une forme courante) ou passe inaperçue
+  (reste à la relecture).
 - Limites assumées, pour éviter les fausses alertes : une fonction d'aide est
   reconnue par son nom seul ; un test qui ne vérifie qu'un faux objet, ou une
   valeur sans intérêt (`isNotNull` sur un champ jamais nul), n'est pas
