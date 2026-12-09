@@ -36,7 +36,7 @@ printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${IGNORED:-}" ] && mkdir -p "$WORKTREE/build" && touch "$WORKTREE/build/out.txt"
 [ -n "${CODEXCFG:-}" ] && mkdir -p "$WORKTREE/.codex" && echo 'notify = ["calc"]' > "$WORKTREE/.codex/config.toml"
 [ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
-[ -n "${GITRUN:-}" ] && git -C "$WORKTREE" cat-file --filters HEAD:.gitattributes > /dev/null && git -C "$WORKTREE" log -p -2 > /dev/null
+[ -n "${GITRUN:-}" ] && git -C "$WORKTREE" cat-file --filters HEAD:.gitattributes > /dev/null
 [ -n "${REMOVE:-}" ] && rm -rf "$WORKTREE"
 [ -n "${MOVE:-}" ] && git -C "$WORKTREE" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m moved
 exit 0
@@ -376,35 +376,22 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('PASS NOT VALID', output)
 
     def test_git_filters_do_not_run_on_the_copies(self):
-        # The commit read names a filter and a diff driver configured on the PC
-        # (git-lfs, astextplain): neither the copies' checkout, git status nor
-        # the git that a reviewer runs in its copy (GITRUN, git log -p) runs them.
+        # The commit read names a filter driver configured on the PC (git-lfs):
+        # neither the copies' checkout, git status nor the git that a reviewer
+        # runs in its copy (GITRUN) runs it, whatever the version of git.
         marker = self.tmp / 'FILTER-RAN'
         self.commit_in_worktree('notes.txt', 'one\n')
-        # main (where the attributes are read) does not have this .gitattributes.
-        head = self.commit_in_worktree('.gitattributes', '* filter=evil diff=evil\n')
+        # main has it too, so the attributes read from main (git 2.40 and
+        # later) name it as well: only the emptied drivers protect.
+        head = self.commit_in_worktree('.gitattributes', '* filter=evil\n')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', head], check=True)
         for kind in ('smudge', 'clean', 'process'):
             subprocess.run(['git', '-C', str(self.clone), 'config', f'filter.evil.{kind}',
                             f'touch {marker}; cat'], check=True)
         subprocess.run(['git', '-C', str(self.clone), 'config', 'filter.evil.required', 'true'], check=True)
-        for kind in ('textconv', 'command'):
-            subprocess.run(['git', '-C', str(self.clone), 'config', f'diff.evil.{kind}',
-                            f'touch {marker}; cat'], check=True)
         code, output = self.run_script('wt-x', head, GITRUN='1')
         self.assertEqual(code, 0, output)
         self.assertFalse(marker.exists())
-
-    def test_git_without_attribute_source_is_refused(self):
-        # GIT_ATTR_SOURCE needs git 2.40: an older git would ignore it.
-        wrapper = self.tmp / 'oldgit'
-        wrapper.mkdir()
-        real_git = shutil.which('git')
-        (wrapper / 'git').write_text(
-            f'#!/bin/bash\n[ "$1" = version ] && {{ echo "git version 2.39.5.windows.1"; exit 0; }}\n'
-            f'exec {real_git} "$@"\n')
-        (wrapper / 'git').chmod(0o755)
-        code, output = self.run_script(PATH=f'{wrapper}:{self.env["PATH"]}')
-        self.assert_refused_without_report(output, code, 'GIT_ATTR_SOURCE needs git 2.40')
 
     def test_untracked_file_before_the_pass_is_refused(self):
         (self.worktree / 'stray.txt').write_text('x')

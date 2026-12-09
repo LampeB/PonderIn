@@ -65,16 +65,11 @@ cd "$REVIEW_DIR/$N-out" || exit 1
 # refspec does not cover main.
 git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/null || exit 1
 
-# Git attributes come from the tip of origin/main, never from the commit read:
-# a .gitattributes of the PR cannot pick a filter or diff driver configured
-# on the PC (git-lfs, astextplain in Git for Windows) for the copies'
-# checkout, the script's git or the git that the reviewers run (Codex passes
-# its environment to its commands). GIT_ATTR_SOURCE needs git 2.40 or later;
-# an older git would ignore it: refused.
-ver="$(git version < /dev/null)"; ver="${ver#git version }"
-major="${ver%%.*}"; minor="${ver#*.}"; minor="${minor%%.*}"
-[[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && { [ "$major" -gt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -ge 40 ]; }; } \
-  || { echo "git $ver is too old: GIT_ATTR_SOURCE needs git 2.40 or later" >&2; exit 1; }
+# From git 2.40, attributes come from the tip of origin/main, never from the
+# commit read (GIT_ATTR_SOURCE, also passed to the reviewers' git: Codex
+# passes its environment to its commands). An older git ignores it; the
+# filters are emptied below anyway, and a diff driver configured on the PC
+# (astextplain) that a .gitattributes of the PR picks is a written limit.
 GIT_ATTR_SOURCE="$(git -C "$REPO" rev-parse --verify origin/main^{commit} < /dev/null)" || exit 1
 export GIT_ATTR_SOURCE
 

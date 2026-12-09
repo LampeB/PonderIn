@@ -54,6 +54,32 @@ scénario reproductible), le risque et la correction attendue.
 - **Suggestion** : amélioration non bloquante, conservée pour décision humaine.
 - **Aucun constat** : aucun bloquant ni important trouvé.
 
+**Comment classer** (demande de Thomas du 9 décembre, après le relevé des 87
+Bloquants et Importants Codex des PR 111 à 114, dont 56 ne méritaient pas de
+bloquer) :
+
+- Les PR de ce dépôt sont écrites de bonne foi par les sessions de Thomas : ne
+  suppose pas un auteur de PR qui cherche à tromper un contrôle. Un code ou un
+  contenu tiers (dépendance, service, donnée reçue) reste à traiter comme non
+  fiable.
+- **Bloquant** : le changement ne fait pas ce qui a été demandé, casse un
+  usage normal de l'app ou d'un outil, perd ou abîme des données, ou expose un
+  secret ou une donnée réelle.
+- **Important** : un bug réel dans un usage normal, avec un scénario concret
+  (qui fait quoi, et ce qui se passe mal) ; une régression ; une doc active,
+  modifiée par la PR, qui ferait faire une mauvaise action.
+- **Suggestion**, jamais bloquante : un scénario qui suppose de tromper
+  volontairement un contrôle (HTML caché, caractères invisibles, réglages ou
+  attributs git, course entre processus, workflow réécrit) ; un test manquant
+  pour une branche qui marche ; une formulation imprécise sans mauvaise action
+  à la clé ; un document que la PR ne modifie pas ; un durcissement
+  (permissions minimales, outils de confiance du poste comme git-lfs).
+- Avant d'écrire Bloquant ou Important, donner le scénario concret et vérifier
+  le fait dans le code. Sans scénario réaliste ou sans vérification, c'est une
+  Suggestion.
+- Ne pas signaler ce qui figure dans les limites écrites de la PR ou d'une
+  décision, ni l'inverse d'une correction demandée par une passe précédente.
+
 Chaque rapport utilise ce format, même lorsqu'il n'a aucun constat :
 
 ```text
@@ -238,15 +264,14 @@ les tests des outils sur chaque PR, et la fusion exige qu'elle soit verte.
 Seule l'invite interdit de lancer le code de la PR : le bac à sable (lecture
 seule, sans réseau) borne l'effet d'un manquement sans l'empêcher. Il n'y a
 ni SDK Flutter, ni cache pub, ni `pub get` à préparer, et chaque constat se
-prouve par la lecture du code. Les attributs git viennent de la pointe de
-`origin/main`, jamais du commit relu (`GIT_ATTR_SOURCE`, git 2.40 ou plus,
-exporté pour le script et pour le git des relecteurs) : un `.gitattributes`
-de la PR ne peut choisir ni un filtre ni un pilote de diff configuré sur le
-PC (git-lfs, astextplain de Git for Windows). En plus, le script coupe hooks
-et fsmonitor et vide tout filtre configuré (`GIT_CONFIG_PARAMETERS` pour les
-relecteurs). Cela suppose que Codex passe son environnement aux commandes
-des relecteurs (réglage `shell_environment_policy` par défaut) : l'essai
-témoin le vérifie. Codex lit aussi une
+prouve par la lecture du code. Le script coupe hooks et fsmonitor et vide
+tout filtre git configuré sur le PC (git-lfs), pour ses commandes et pour le
+git des relecteurs (`GIT_CONFIG_PARAMETERS`, que Codex passe à leurs
+commandes ; l'essai témoin le vérifie). Avec git 2.40 ou plus, les attributs
+viennent en plus de la pointe de `origin/main` (`GIT_ATTR_SOURCE`). Limite
+écrite : un pilote de diff configuré sur le PC (astextplain de Git for
+Windows) peut tourner sur un fichier de la PR quand un relecteur lit un diff ;
+c'est un outil de Git, que la PR ne choisit pas, borné par le bac à sable. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
 relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
@@ -275,7 +300,7 @@ script demande à Codex de traiter le dossier relu comme non fiable
 `origin/main`, que le relecteur lit avec `git show`. Un essai témoin, dans
 un dossier jetable, vérifie ces réglages sur le PC quand la version de Codex
 change : un `AGENTS.md` et un `SKILL.md` marqués ne sont pas lus, et une
-commande du relecteur voit `GIT_ATTR_SOURCE` et `GIT_CONFIG_PARAMETERS`,
+commande du relecteur voit `GIT_CONFIG_PARAMETERS`,
 ne peut pas écrire hors du dossier et n'a pas de réseau. Pour `.codex/`, la
 garantie reste le refus du script. Une passe prend environ 5 à 7 minutes,
 le temps de lecture des relecteurs. Pour chaque
@@ -285,9 +310,9 @@ passe :
    `git fetch origin <branche> +refs/heads/main:refs/remotes/origin/main` ;
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-p<passe>` :
-   `GIT_ATTR_SOURCE=$(git rev-parse origin/main) git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (attributs pris sur `origin/main` ; vider aussi chaque autre filtre que
-   liste `git config --get-regexp '^filter\.'`, aujourd'hui git-lfs seul. Le
+   `git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
+   (vider aussi chaque autre filtre que liste
+   `git config --get-regexp '^filter\.'`, aujourd'hui git-lfs seul. Le
    script crée lui-même les copies par relecteur de la même façon). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
@@ -299,7 +324,7 @@ passe :
    n'est pas sur `main`, prend celui du commit relu
    (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<nom> <SHA>`), comme le dit la
    [décision du 8 décembre](decisions/2026-12-08-two-clean-passes.md).
-   Les quatre profils tournent ensemble, toujours (une dizaine de minutes chacun) et écrivent
+   Les quatre profils tournent ensemble, toujours (5 à 7 minutes en tout) et écrivent
    leurs rapports dans `E:\tmp\review\wt-<nom>-out\<profil>.md`. Le script
    refuse de démarrer si le dossier relu n'est pas neuf (fichiers ignorés
    par git compris) ou si le dossier de
