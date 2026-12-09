@@ -102,7 +102,7 @@ libres restent génériques pour d'autres langues.
 ### Outils de test
 
 - Écran admin caché des builds debug et de recette (lots 1 à 3, complet) : appui
-  long à deux doigts n'importe où, une fois connecté. Il affiche
+  long à deux doigts sur la page Paramètres, une fois connecté. Il affiche
   l'environnement (serveur, commit, compte), l'interrupteur « Grammaire : tout
   débloquer » (déplacé depuis Paramètres, actif aussi en recette) et
   « Marquer connue » pour chaque liste, qui prépare un compte aux exercices de

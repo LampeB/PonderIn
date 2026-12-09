@@ -50,12 +50,18 @@ void main() {
     List<VocabularyList> lists = const [],
     MarkListKnown? markKnown,
     ResetProgress? reset,
+    String start = testToolsEntryPath,
   }) async {
     final router = GoRouter(
+      initialLocation: start,
       routes: [
         GoRoute(
           path: '/',
           builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: testToolsEntryPath,
+          builder: (_, _) => const Scaffold(body: Text('settings')),
         ),
         ...testToolsRoutes,
       ],
@@ -100,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a two-finger long press opens the screen once, from anywhere', (
+  testWidgets('on Settings, a two-finger long press opens the screen once', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -114,6 +120,16 @@ void main() {
     await holdTwoFingers(tester);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.text('settings'), findsOneWidget);
+  });
+
+  testWidgets('elsewhere than Settings, the gesture does nothing', (
+    tester,
+  ) async {
+    // A quiz or a lesson is never open under the screen (Thomas, 9 December).
+    await pumpApp(tester, start: '/');
+    await holdTwoFingers(tester);
+    expect(find.byType(TestToolsScreen), findsNothing);
     expect(find.text('home'), findsOneWidget);
   });
 
@@ -135,7 +151,7 @@ void main() {
     await pumpApp(tester, signedIn: false);
     await holdTwoFingers(tester);
     expect(find.byType(TestToolsScreen), findsNothing);
-    expect(find.text('home'), findsOneWidget);
+    expect(find.text('settings'), findsOneWidget);
   });
 
   testWidgets('« Marquer connue » marks that list and reports it', (
@@ -356,5 +372,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(buttonOf(tester, markButton).onPressed, isNotNull);
     expect(mark.marked, isEmpty);
+  });
+
+  testWidgets('the screen cannot be left while a reset runs', (tester) async {
+    final hold = Completer<void>();
+    await pumpApp(
+      tester,
+      reset: ResetProgress(
+        deleteRemote: () => hold.future,
+        deleteLocal: () async => 0,
+      ),
+    );
+    await holdTwoFingers(tester);
+    await tapReset(tester);
+    await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Back does nothing: no quiz can be started meanwhile.
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(TestToolsScreen), findsOneWidget);
+
+    hold.complete();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(TestToolsScreen), findsNothing);
+    expect(find.text('settings'), findsOneWidget);
   });
 }

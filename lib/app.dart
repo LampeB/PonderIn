@@ -76,10 +76,15 @@ List<GoRoute> get testToolsRoutes => [
     ),
 ];
 
+/// The only page where the gesture opens the admin screen (Thomas, 9
+/// December): Settings is reached from Profile, so no quiz or lesson is open
+/// underneath while the screen's tools write progress.
+const testToolsEntryPath = '/settings';
+
 /// Wraps every screen with the gesture that opens the admin screen, and
-/// returns [child] unchanged when test tools are off. The gesture does
-/// nothing while signed out: the route needs an account, and pushing it would
-/// only stack the redirect target.
+/// returns [child] unchanged when test tools are off. The gesture works only
+/// on [testToolsEntryPath], and does nothing while signed out: the route
+/// needs an account, and pushing it would only stack the redirect target.
 @visibleForTesting
 Widget withTestToolsGesture(
   GoRouter router,
@@ -89,8 +94,7 @@ Widget withTestToolsGesture(
   if (!testToolsCompiled || !testToolsEnabled) return child;
   return TwoFingerLongPress(
     onTriggered: () {
-      if (isSignedIn() &&
-          router.state.matchedLocation != TestToolsScreen.routePath) {
+      if (isSignedIn() && router.state.matchedLocation == testToolsEntryPath) {
         router.push(TestToolsScreen.routePath);
       }
     },

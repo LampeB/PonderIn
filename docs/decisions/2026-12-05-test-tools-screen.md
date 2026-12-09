@@ -58,6 +58,10 @@ qui prépare cet écran :
   propage pas les suppressions, avec l'envoi de la synchro en pause pendant
   l'effacement. Elle garde l'historique, la série et les leçons de grammaire
   réussies (portée choisie par Thomas le 9 décembre).
+- 9 décembre 2026 : Thomas restreint le geste à la page Paramètres, pour
+  qu'aucun quiz ni aucune leçon ne soit ouvert sous l'écran pendant une
+  remise à zéro. L'écran ne se ferme pas tant qu'une action qui écrit la
+  progression tourne.
 
 ## Références
 

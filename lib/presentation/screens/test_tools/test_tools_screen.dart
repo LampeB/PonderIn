@@ -11,7 +11,8 @@ import '../../providers/test_tools/test_tools_providers.dart';
 import '../../../domain/entities/vocabulary_list.dart';
 
 /// Hidden admin screen of the test builds (docs/test-tools.md), opened by a
-/// two-finger long press anywhere. Test-only tooling: deliberately not
+/// two-finger long press on the Settings page. It cannot be left while one of
+/// its tools writes progress, so no quiz can run meanwhile. Test-only tooling: deliberately not
 /// localized. Everything it does goes through the signed-in account's own
 /// session and RLS; the app holds no admin key.
 class TestToolsScreen extends ConsumerWidget {
@@ -23,58 +24,61 @@ class TestToolsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final server = Uri.tryParse(AppConfig.supabaseUrl)?.host;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Outils de test')),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          const _Header('Environnement'),
-          _Info(
-            'Serveur',
-            server == null || server.isEmpty ? AppConfig.supabaseUrl : server,
-          ),
-          _Info('Commit', buildCommit.isEmpty ? 'inconnu' : buildCommit),
-          const _Info('Build', kDebugMode ? 'debug' : 'release (recette)'),
-          _Info(
-            'Compte',
-            user == null ? 'non connecté' : '${user.email}\n${user.id}',
-          ),
-          const Divider(),
-          const _Header('Grammaire'),
-          SwitchListTile(
-            key: const ValueKey('test-tools-grammar-unlock'),
-            title: const Text('Grammaire : tout débloquer'),
-            subtitle: const Text('Ignore les prérequis (test uniquement)'),
-            value: ref.watch(devGrammarUnlockProvider),
-            onChanged: (v) =>
-                ref.read(devGrammarUnlockProvider.notifier).set(v),
-          ),
-          const Divider(),
-          const _Header('Listes'),
-          ...ref
-              .watch(myListsProvider)
-              .when(
-                data: (lists) => lists.isEmpty
-                    ? [const ListTile(title: Text('Aucune liste'))]
-                    : [
-                        for (final list in lists)
-                          _ListRow(
-                            list,
-                            key: ValueKey('test-tools-list-${list.id}'),
-                          ),
-                      ],
-                loading: () => [
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ],
-                error: (e, _) => [ListTile(title: Text('Erreur : $e'))],
-              ),
-          const Divider(),
-          const _Header('Progression'),
-          if (user != null) const _ResetProgressTile(),
-        ],
+    return PopScope(
+      canPop: !ref.watch(testToolsBusyProvider),
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Outils de test')),
+        body: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            const _Header('Environnement'),
+            _Info(
+              'Serveur',
+              server == null || server.isEmpty ? AppConfig.supabaseUrl : server,
+            ),
+            _Info('Commit', buildCommit.isEmpty ? 'inconnu' : buildCommit),
+            const _Info('Build', kDebugMode ? 'debug' : 'release (recette)'),
+            _Info(
+              'Compte',
+              user == null ? 'non connecté' : '${user.email}\n${user.id}',
+            ),
+            const Divider(),
+            const _Header('Grammaire'),
+            SwitchListTile(
+              key: const ValueKey('test-tools-grammar-unlock'),
+              title: const Text('Grammaire : tout débloquer'),
+              subtitle: const Text('Ignore les prérequis (test uniquement)'),
+              value: ref.watch(devGrammarUnlockProvider),
+              onChanged: (v) =>
+                  ref.read(devGrammarUnlockProvider.notifier).set(v),
+            ),
+            const Divider(),
+            const _Header('Listes'),
+            ...ref
+                .watch(myListsProvider)
+                .when(
+                  data: (lists) => lists.isEmpty
+                      ? [const ListTile(title: Text('Aucune liste'))]
+                      : [
+                          for (final list in lists)
+                            _ListRow(
+                              list,
+                              key: ValueKey('test-tools-list-${list.id}'),
+                            ),
+                        ],
+                  loading: () => [
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ],
+                  error: (e, _) => [ListTile(title: Text('Erreur : $e'))],
+                ),
+            const Divider(),
+            const _Header('Progression'),
+            if (user != null) const _ResetProgressTile(),
+          ],
+        ),
       ),
     );
   }
