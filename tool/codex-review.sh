@@ -79,6 +79,15 @@ while IFS= read -r key; do
   driver="${key#filter.}"; driver="${driver%.*}"
   FILTER_OFF+=(-c "filter.$driver.smudge=" -c "filter.$driver.clean=" -c "filter.$driver.process=" -c "filter.$driver.required=false")
 done < <(git -C "$REPO" config --name-only --get-regexp '^filter\.' < /dev/null)
+# The same settings for the git that the reviewers run in their copies:
+# Codex passes its environment to its commands, and git reads
+# GIT_CONFIG_PARAMETERS like -c options. A quote in a driver name would
+# break the quoting: refused.
+for ((i = 1; i < ${#FILTER_OFF[@]}; i += 2)); do
+  case "${FILTER_OFF[i]}" in *"'"*) echo "a git filter driver name holds a quote: rename it" >&2; exit 1 ;; esac
+  GIT_CONFIG_PARAMETERS="${GIT_CONFIG_PARAMETERS:+$GIT_CONFIG_PARAMETERS }'${FILTER_OFF[i]}'"
+done
+[ -z "${GIT_CONFIG_PARAMETERS:-}" ] || export GIT_CONFIG_PARAMETERS
 safe_git() { local w="$1"; shift; git -c core.fsmonitor=false -c core.hooksPath=NUL "${FILTER_OFF[@]}" -C "$(cygpath -w "$REVIEW_DIR/$w")" "$@"; }
 # no_changes w [status args]: 0 if git status succeeds and lists nothing;
 # a git failure counts as a change (fail closed).

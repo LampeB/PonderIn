@@ -183,10 +183,11 @@ demande explicitement la partie Claude ; elle n'est jamais implicite. Depuis
 le 1er décembre et jusqu'au 8 décembre, une session Claude seule pouvait faire
 fusionner sur la partie Claude ([décision](decisions/2026-12-01-review-before-github.md)). La PR nº 2 a été fusionnée selon sa décision d'exception.
 
-- **Une passe = huit verdicts sur le même SHA, lancés en même temps.** Les
+- **Une passe = huit verdicts sur le même SHA, lancés ensemble.** Les
   quatre profils sur Codex et les quatre mêmes profils sur Claude tournent en
-  parallèle ; seule la numérotation les ordonne (rapports d'itération `2k-1`
-  pour Codex, `2k` pour Claude, voir « Numérotation » plus haut). Les
+  parallèle (le lanceur espace les départs Codex de 5 secondes) ; seule la
+  numérotation les ordonne (rapports d'itération `2k-1` pour Codex, `2k`
+  pour Claude, voir « Numérotation » plus haut). Les
   instances Claude sont quatre instances vierges, chacune recevant, sans les
   reformuler, les `developer_instructions` du profil lues sur le **commit de
   base** (jamais celui de la PR). Aucun code ne change entre les deux moteurs,
@@ -203,9 +204,9 @@ fusionner sur la partie Claude ([décision](decisions/2026-12-01-review-before-g
 - **Dans la session.** Les instances Claude tournent avec les outils de la
   session (sous-agents). Ne pas lancer un processus `claude` séparé depuis un
   shell : son authentification peut différer de celle de la session. La lecture
-  seule repose sur la consigne donnée à l'instance, comme pour les profils
-  Codex ; utiliser, quand il existe, un type de sous-agent sans outils
-  d'écriture.
+  seule des instances Claude repose sur la consigne donnée à l'instance ;
+  utiliser, quand il existe, un type de sous-agent sans outils d'écriture.
+  Codex, lui, relit dans un bac à sable en lecture seule et sans réseau.
 - **Consolider avant de corriger.** Attendre tous les verdicts de la passe, dédupliquer, puis
   faire un seul lot de corrections : les deux moteurs relèvent souvent des
   constats complémentaires.
@@ -238,8 +239,9 @@ Seule l'invite interdit de lancer le code de la PR : le bac à sable (lecture
 seule, sans réseau) borne l'effet d'un manquement sans l'empêcher. Il n'y a
 ni SDK Flutter, ni cache pub, ni `pub get` à préparer, et chaque constat se
 prouve par la lecture du code. Le script crée les copies sans hook et vide
-tout filtre git configuré sur le PC (git-lfs) : un `.gitattributes` de la PR
-ne lance rien au checkout. Codex lit aussi une
+tout filtre git configuré sur le PC (git-lfs), pour ses propres commandes git
+et pour celles des relecteurs (`GIT_CONFIG_PARAMETERS`) : un `.gitattributes`
+de la PR ne lance rien au checkout ni à la lecture. Codex lit aussi une
 configuration de projet dans le dossier relu (serveurs, commandes qu'il
 lance lui-même hors du bac à sable) : le script refuse la passe si le commit
 relu ajoute, change, supprime ou renomme quoi que ce soit sous `.codex/`,
@@ -277,8 +279,9 @@ passe :
 2. créer un dossier neuf pour cette passe, `wt-<nom>` valant
    `wt-pr<numéro>-p<passe>` :
    `git -c core.hooksPath=NUL -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false worktree add --detach E:/tmp/review/wt-<nom> <SHA>`
-   (git-lfs est le seul filtre git configuré sur le PC ; le script crée
-   lui-même les copies par relecteur, en vidant tout filtre configuré). `<SHA>` est l'identifiant
+   (vider ainsi chaque filtre que liste `git config --get-regexp '^filter\.'`
+   dans ce clone ; aujourd'hui git-lfs seul. Le script crée lui-même les
+   copies par relecteur, en vidant tout filtre configuré). `<SHA>` est l'identifiant
    complet du commit (40 caractères) : le script refuse un préfixe ;
 3. écrire la consigne de la passe dans `E:\tmp\review\wt-<nom>-out\consigne.txt`
    (contexte du lot, commit relu, numéro de passe, résultats attendus des

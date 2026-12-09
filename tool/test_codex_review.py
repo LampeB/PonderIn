@@ -36,6 +36,7 @@ printf 'Rapport\\n\\n%s\\n' "${REPORT:-**Verdict final : PROPRE**}" > "$out"
 [ -n "${IGNORED:-}" ] && mkdir -p "$WORKTREE/build" && touch "$WORKTREE/build/out.txt"
 [ -n "${CODEXCFG:-}" ] && mkdir -p "$WORKTREE/.codex" && echo 'notify = ["calc"]' > "$WORKTREE/.codex/config.toml"
 [ -n "${GITLINK:-}" ] && printf 'gitdir: /elsewhere\n' > "$WORKTREE/.git"
+[ -n "${GITRUN:-}" ] && git -C "$WORKTREE" cat-file --filters HEAD:.gitattributes > /dev/null
 [ -n "${REMOVE:-}" ] && rm -rf "$WORKTREE"
 [ -n "${MOVE:-}" ] && git -C "$WORKTREE" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m moved
 exit 0
@@ -376,7 +377,8 @@ class CodexReviewTest(unittest.TestCase):
 
     def test_git_filters_do_not_run_on_the_copies(self):
         # The commit read names a filter driver configured on the PC (git-lfs
-        # on Thomas's PC): neither the copies' checkout nor git status runs it.
+        # on Thomas's PC): neither the copies' checkout, git status nor the git
+        # that a reviewer runs in its copy (GITRUN) runs it.
         marker = self.tmp / 'FILTER-RAN'
         head = self.commit_in_worktree('.gitattributes', '* filter=evil\n')
         subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', head], check=True)
@@ -384,7 +386,7 @@ class CodexReviewTest(unittest.TestCase):
             subprocess.run(['git', '-C', str(self.clone), 'config', f'filter.evil.{kind}',
                             f'touch {marker}; cat'], check=True)
         subprocess.run(['git', '-C', str(self.clone), 'config', 'filter.evil.required', 'true'], check=True)
-        code, output = self.run_script('wt-x', head)
+        code, output = self.run_script('wt-x', head, GITRUN='1')
         self.assertEqual(code, 0, output)
         self.assertFalse(marker.exists())
 

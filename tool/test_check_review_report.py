@@ -176,6 +176,11 @@ class ReviewTableTest(unittest.TestCase):
         body = table(claude_rows(), passes=[('P1', OLD), ('P3', HEAD), ('P4', HEAD)])
         self.assertTrue(any('pass P3 in column 2' in e for e in errors(body)))
 
+    def test_ten_passes_with_the_last_two_clean_pass(self):
+        passes = [(f'P{n}', OLD) for n in range(1, 9)] + [('P9', HEAD), ('P10', HEAD)]
+        rows = [(label, ['0,0,0'] * 10) for label, _ in claude_rows()]
+        self.assertEqual(errors(table(rows, passes)), [])
+
     def test_eleven_passes_in_one_cycle_fail(self):
         passes = [(f'P{n}', OLD) for n in range(1, 11)] + [('P11', HEAD)]
         rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]

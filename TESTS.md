@@ -144,8 +144,9 @@ Each profile runs on Claude and on Codex (eight reports per pass). Since
 How the loop works:
 
 1. Each reviewer starts **without the author's context**, reads the diff
-   against `main` and is instructed not to change the branch (read-only by
-   instruction; a sub-agent type without write tools is used when one exists).
+   against `main` and is instructed not to change the branch (Claude:
+   read-only by instruction, with a sub-agent type without write tools when
+   one exists; Codex: read-only sandbox without network).
 2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
    each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
    findings stop the merge.
