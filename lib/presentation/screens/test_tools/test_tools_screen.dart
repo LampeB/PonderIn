@@ -157,9 +157,10 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
         title: const Text('Remettre la progression à zéro ?'),
         content: const Text(
           'Tous les mots de ce compte redeviennent nouveaux, sur ce téléphone '
-          'et sur le serveur, et les leçons de grammaire se reverrouillent. '
-          "Les listes, l'historique des révisions, la série de jours et les "
-          'leçons de grammaire déjà réussies sont conservés. '
+          'et sur le serveur. Les leçons de grammaire pas encore réussies '
+          'se reverrouillent ; celles déjà réussies restent ouvertes. '
+          "Les listes, l'historique des révisions et la série de jours sont "
+          'conservés. '
           'Cette action ne peut pas être annulée.',
         ),
         actions: [

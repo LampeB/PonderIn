@@ -26,7 +26,7 @@ qui prépare cet écran :
   au relais staging. Il est absent des builds de production, ce que la CI
   vérifie.
 - Le geste qui l'ouvre est un appui long à deux doigts n'importe où dans
-  l'appli. Thomas a choisi ce geste plutôt que des tapotements sur un titre ou
+  l'appli (restreint à Paramètres le 9 décembre, voir Suivi). Thomas a choisi ce geste plutôt que des tapotements sur un titre ou
   un appui sur l'avatar.
 - L'interrupteur « Grammaire : tout débloquer » quitte Paramètres pour cet
   écran. Il agit donc aussi dans la build de recette, jamais en production.
