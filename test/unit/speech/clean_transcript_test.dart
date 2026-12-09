@@ -45,7 +45,7 @@ void main() {
 
     test('real answers containing no markers survive in every language', () {
       for (final w in ['œuf', 'water', 'Wasser', 'acqua', 'agua', '물']) {
-        expect(clean(w), isNotNull, reason: w);
+        expect(clean(w), w);
       }
     });
   });

@@ -85,10 +85,17 @@ void main() {
 
     test('flush returns an in-progress utterance', () {
       final seg = PcmSegmenter();
-      seg.feed(_silence(600));
-      seg.feed(_tone(400, 0.4));
+      expect(seg.feed(_silence(600)), isEmpty);
+      expect(seg.feed(_tone(400, 0.4)), isEmpty, reason: 'still speaking');
+      expect(seg.inSpeech, isTrue);
       final tail = seg.flush();
-      expect(tail, isNotNull);
+      // Pre-roll (400ms of the silence, whole frames) + the 13 whole 30ms
+      // tone frames fed so far: the stream's end must not lose the word.
+      expect(tail!.durationMs, 420 + 390);
+      expect(tail.bytes.length, tail.durationMs * 32);
+      expect(tail.peakRms, greaterThan(seg.minStartRms));
+      expect(seg.inSpeech, isFalse);
+      expect(seg.flush(), isNull, reason: 'the utterance is handed out once');
     });
   });
 

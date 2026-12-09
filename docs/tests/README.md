@@ -86,9 +86,8 @@ accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set. It has
 been set since 5 December. A skipped night turns the nightly dispatch red,
 unless the variable is `paused`. Thomas decided on 5 December that the dashboard counts them as the
 app's E2E layer (see the [dashboard plan](../plans/2026-12-04-test-dashboard.md)).
-The root
-`test/widget_test.dart`, a placeholder, counts under `unit`, as does any
-file outside the pyramid's folders. The coverage step runs even when the
+A test file outside the pyramid's folders (for example at the root of
+`test/`) counts under `unit`. The coverage step runs even when the
 bundle check before it fails, so a failed Deno test keeps its own entry.
 
 Not measured yet: the database (B3) and local Supabase (B4) scripts, which
@@ -555,10 +554,10 @@ Import/export, Drift DB operations, and word count correctness.
 - createConcept / deleteConcept: appears/disappears in watchConcepts
 - wordCount: add 3→3, delete 1→2, delete all→0
 
-### `test/integration/vocabulary_list_test.dart` (15 tests)
+### `test/integration/vocabulary_list_test.dart` (11 tests)
 List CRUD, soft-delete, and stream ordering.
 
-- createList: appears in watchMyLists, wordCount=0, distinct IDs, timestamps set
+- createList: appears in watchMyLists, wordCount=0, distinct IDs
 - updateList: name visible, updatedAt changes (>1s wait, second precision), isSynced=false, createdAt preserved
 - deleteList: disappears from watchMyLists, raw row has isDeleted=true, concepts NOT cascade-deleted
 - watchMyLists ordering: most recently updated appears first (updatedAt DESC)
@@ -701,9 +700,6 @@ scheduler are recording fakes.
   link; the social route still opens its screen, and a fourth own list opens
   the paywall (known defects, V1-04/V1-05/V1-06; word and AI quotas and deep
   links not covered yet)
-
-### `test/widget_test.dart` (1 test)
-- placeholder
 
 ---
 

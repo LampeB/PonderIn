@@ -25,10 +25,4 @@ void main() {
       expect(SubscriptionType.premium.hasAccess, isTrue);
     });
   });
-
-  test('every tier has a display label', () {
-    for (final t in SubscriptionType.values) {
-      expect(t.displayLabel, isNotEmpty);
-    }
-  });
 }

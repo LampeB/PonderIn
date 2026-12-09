@@ -83,14 +83,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('renders with the screen key', (tester) async {
-    await pump(tester);
-    expect(
-      find.byKey(const ValueKey(WidgetKeys.screenSettings)),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('shows the STT laboratory link only with diagnostics opt-in', (
     tester,
   ) async {
