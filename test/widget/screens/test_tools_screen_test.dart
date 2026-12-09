@@ -234,7 +234,7 @@ void main() {
         deleteRemote: () async => steps.add('remote'),
         deleteLocal: () async {
           steps.add('local');
-          return 42;
+          return steps.length == 2 ? 42 : 0;
         },
       ),
     );
@@ -242,9 +242,12 @@ void main() {
     await tapReset(tester);
     await tester.tap(find.byKey(const ValueKey('test-tools-reset-confirm')));
     await tester.pumpAndSettle();
-    expect(steps, ['remote', 'local']);
+    // Two passes; the count is the first local one.
+    expect(steps, ['remote', 'local', 'remote', 'local']);
     expect(
-      find.text('Progression remise à zéro (42 cartes effacées)'),
+      find.text(
+        'Progression remise à zéro (42 cartes effacées sur ce téléphone)',
+      ),
       findsOneWidget,
     );
   });

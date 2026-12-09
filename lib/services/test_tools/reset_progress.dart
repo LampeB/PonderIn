@@ -4,30 +4,48 @@
 /// passed grammar lessons are kept.
 ///
 /// Sync never propagates a deletion: a local-only delete would come back with
-/// the next pull. The server copy is therefore deleted first, then the local
-/// one, while outbound sync is paused ([pauseSync], `PushSync.whilePaused`):
-/// a push in flight ends before, and none starts until both are gone. A pull
-/// in flight cannot bring rows back either: the local delete bumps the pull
-/// mutation clock of each row, and a pull skips any row changed locally since
-/// it read the server (`PullMutations`).
+/// the next pull. Everything runs while outbound sync is paused ([pauseSync],
+/// `PushSync.whilePaused`): a push in flight ends before, and none starts
+/// until the end. Two passes, server then device each time:
+/// 1. the first pass erases what both sides hold;
+/// 2. [awaitPull] then waits for the pull in flight (or runs one), so a row it
+///    had already read on the server lands on the device before
+/// 3. the second pass erases it, with anything another device pushed meanwhile.
+/// A pulled row this device already held is skipped anyway: the local delete
+/// bumps its pull mutation clock (`PullMutations`).
 class ResetProgress {
   ResetProgress({
     required this.deleteRemote,
     required this.deleteLocal,
+    this.awaitPull = _noPull,
     this.pauseSync = _noPause,
   });
 
   final Future<void> Function() deleteRemote;
   final Future<int> Function() deleteLocal;
+
+  /// Waits for the pull in flight. Its failure does not stop the reset: the
+  /// second pass still runs.
+  final Future<void> Function() awaitPull;
   final Future<int> Function(Future<int> Function() body) pauseSync;
 
+  static Future<void> _noPull() async {}
   static Future<int> _noPause(Future<int> Function() body) => body();
 
-  /// Returns the number of progress rows deleted on this device. Throws when
-  /// the server delete fails, before touching local data, so a failure never
-  /// leaves the device reset while the server still holds the progress.
+  /// Returns the number of progress rows the first pass deleted on this
+  /// device. Throws when the first server delete fails, before touching local
+  /// data, so that failure never leaves the device reset while the server
+  /// still holds the progress.
   Future<int> call() => pauseSync(() async {
     await deleteRemote();
-    return deleteLocal();
+    final deleted = await deleteLocal();
+    try {
+      await awaitPull();
+    } catch (_) {
+      // Offline or failed pull: nothing more can arrive from it.
+    }
+    await deleteRemote();
+    await deleteLocal();
+    return deleted;
   });
 }

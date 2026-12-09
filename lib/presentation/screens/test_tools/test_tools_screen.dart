@@ -173,7 +173,8 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
     String message;
     try {
       final count = await ref.read(resetProgressProvider)();
-      message = 'Progression remise à zéro ($count cartes effacées)';
+      message =
+          'Progression remise à zéro ($count cartes effacées sur ce téléphone)';
     } catch (e) {
       message = 'Échec de la remise à zéro : $e';
     }

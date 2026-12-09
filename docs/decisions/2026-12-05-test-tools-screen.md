@@ -54,7 +54,7 @@ qui prépare cet écran :
 - Lot 2 : le geste ne fait rien tant que personne n'est connecté, et
   « Marquer connue » passe par le service `MarkListKnown`, partagé avec Patrol.
 - Lot 3 : la remise à zéro efface la progression des mots sur le serveur
-  (session du compte, RLS `progress_own`) et sur l'appareil, car la synchro ne
+  (session du compte, RLS `progress_own`) et sur l'appareil, en deux passes séparées par l'attente du pull en cours, car la synchro ne
   propage pas les suppressions, avec l'envoi de la synchro en pause pendant
   l'effacement. Elle garde l'historique, la série et les leçons de grammaire
   réussies (portée choisie par Thomas le 9 décembre).

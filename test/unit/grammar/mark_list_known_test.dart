@@ -160,7 +160,7 @@ void main() {
       deleteRemote: () async => remoteCalls++,
       deleteLocal: () => db.progressDao.deleteAllProgress(userId: 'u'),
     )();
-    expect(remoteCalls, 1);
+    expect(remoteCalls, 2);
     expect(deleted, rows.where((r) => r.userId == 'u').length);
     expect(deleted, greaterThan(0));
     expect(

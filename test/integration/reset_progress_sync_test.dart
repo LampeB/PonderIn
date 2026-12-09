@@ -176,6 +176,7 @@ void main() {
     );
     reset = ResetProgress(
       pauseSync: push.whilePaused,
+      awaitPull: repo.syncFromRemote,
       deleteRemote: () async => server.progress.clear(),
       deleteLocal: () => db.progressDao.deleteAllProgress(userId: _user),
     );
@@ -227,11 +228,35 @@ void main() {
     await server.readStarted.future;
 
     // The pull already holds the server's rows when the reset runs.
-    expect(await reset(), 1);
+    final resetting = reset();
+    await pumpEventQueue();
     server.holdRead!.complete();
+    expect(await resetting, 1);
     await pulling;
 
     server.holdRead = null;
     await expectNoProgressAnywhere();
   });
+
+  test(
+    'a row this device never had, read by a pull in flight, goes too',
+    () async {
+      // Another device's review: on the server, not yet on this device.
+      await db.progressDao.deleteAllProgress(userId: _user);
+      server.revision++;
+      server.holdRead = Completer<void>();
+      final pulling = repo.syncFromRemote();
+      await server.readStarted.future;
+
+      final resetting = reset();
+      await pumpEventQueue();
+      server.holdRead!.complete();
+      // Nothing to erase locally on the first pass.
+      expect(await resetting, 0);
+      await pulling;
+
+      server.holdRead = null;
+      await expectNoProgressAnywhere();
+    },
+  );
 }
