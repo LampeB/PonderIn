@@ -53,25 +53,43 @@ that the diff does not cross a boundary that falls within its mission.
 
 ### Required reviewers for a PR
 
-Thomas's decision of 9 December
-([decision](decisions/2026-12-09-review-by-changed-files.md)): the reviewers
-follow what the PR does; no code reviewer when there is no code to review.
-The script of the `PR / Review report` check derives the required profiles
-from the changed files (names before and after a rename), first matching
-rule:
+Thomas's decisions of
+[9 December](decisions/2026-12-09-review-by-changed-files.md) (the reviewers
+follow what the PR does; no code reviewer when there is no code to review)
+and [12 December](decisions/2026-12-12-review-matrix-levels.md) (its size and
+the sensitive zones it touches count too). The script of the
+`PR / Review report` check first gives the whole PR one level:
 
-| Changed files | Required profiles |
-| --- | --- |
-| `.github/`, `tool/`, `.codex/`, `.agents/`, `.claude/` | Code quality, Correctness/tests, Security/delivery |
-| `test/`, `patrol_test/`, `test_data/`, `integration_test/` | Code quality, Correctness/tests |
-| `docs/` and any other `.md` file | Product/contract |
-| any other file (app code, data, configuration) | all four |
+| | no sensitive zone | sensitive zone |
+| --- | --- | --- |
+| **small**: 300 changed lines or fewer | N1 | N3 |
+| **large**: more than 300 | N2 | N4 |
+
+The size is the number of lines added plus lines deleted in the PR, as GitHub
+counts them (a binary file counts for 0); an unknown size counts as large. A
+**sensitive zone** is what can stop a learner from using the app, or block
+another important function: start-up and navigation, progress and data, the
+daily loop and quiz, voice, purchases, app texts, building the app, and what
+would block every other PR (CI, review tools and rules, agent instructions).
+One changed file in a zone is enough. The exact paths are the `[sensitive]`
+list of the matrix file below.
+
+Each changed file (names before and after a rename) then gives its profiles
+at that level. Its kind is the first that matches, in the order tools, tests,
+docs, app:
+
+| Level | Docs: `docs/`, any other `.md` | Tests: `test/`, `patrol_test/`, `test_data/`, `integration_test/` | Tools and CI: `.github/`, `tool/`, `.codex/`, `.agents/`, `.claude/` | App: any other file (code, data, configuration) |
+| --- | --- | --- | --- | --- |
+| N1 | Product/contract | Correctness/tests | Code quality, Correctness/tests | Product/contract, Code quality, Correctness/tests |
+| N2 | Product/contract | Code quality, Correctness/tests | Code quality, Correctness/tests, Security/delivery | all four |
+| N3 | Product/contract, Security/delivery | Code quality, Correctness/tests, Security/delivery | all four | all four |
+| N4 | Product/contract, Correctness/tests, Security/delivery | all four | all four | all four |
 
 The PR requires the union of the profiles of its files, each on Claude **and**
 on Codex. Without a file list, or if GitHub does not give it in full, all four
 are required. The rule lives in
 [`tool/review-matrix.toml`](../tool/review-matrix.toml) (review matrix; if
-it and this table ever differ, the matrix applies), read by the script next
+it and these tables ever differ, the matrix applies), read by the script next
 to it, so the check uses the matrix of `main`. If the matrix is missing or
 does not follow its format, the script prints a warning and requires all
 four profiles on every PR. Any path under `.codex/` needs
@@ -79,13 +97,18 @@ Security/delivery whatever the matrix says (set in the script).
 
 Before pass 1, the session writes the list
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed
-files) and runs the profiles printed by
-`python3 tool/check_review_report.py --required-for <list>` (table rows);
-`--required-for <list> --short` gives the same profiles as short names
-(`pc,cq,ct,sd`), to pass as they are to the Codex launcher. If a commit adds a
-file that requires one more profile, the next pass includes it, and the cells
-of that profile in earlier passes hold `n/a` (profile not yet required), on
-both engines.
+files), counts the changed lines
+(`git diff --numstat origin/main...HEAD | awk '{n += $1 + $2} END {print n + 0}'`)
+and runs the profiles printed by
+`python3 tool/check_review_report.py --required-for <list> --lines <n>` (table
+rows; the level and its reason go to stderr); with `--short`, the same command
+gives the profiles as short names (`pc,cq,ct,sd`), to pass as they are to the
+Codex launcher. Do it again after each commit: if the PR grows past 300 lines,
+touches a sensitive zone or adds a kind of file, it can require one more
+profile. The next pass includes it, and the cells of that profile in earlier
+passes hold `n/a` (profile not yet required), on both engines. The level of a
+PR never goes down during its review: if it shrinks, keep the profiles already
+in its table.
 
 The missions stay open: each profile may follow an unexpected lead and report
 any concrete defect within its speciality. The points of attention that come
@@ -503,7 +526,7 @@ without this table filled in and allowing the merge.
   is refused. Passes follow each other from `P1`, ten at most; a second `P1`
   (new cycle) is refused.
 - **`n/a`** marks a profile not yet required at that pass (a later commit
-  added a file that requires it), on any row, never in the last two passes;
+  added a file, lines or a sensitive zone that requires it), on any row, never in the last two passes;
   it does not count in the rule "Codex rows all filled in or all `-`".
 - **One `X,Y,Z` cell per report**: X Blockers, Y Important findings, Z non-blocking
   comments (Suggestions), plain or in balanced bold (`**0,0,0**` or
@@ -691,5 +714,6 @@ an eligible licence and the settings described in the
 - [Two clean passes in a row out of 8, checked by the script](decisions/2026-12-08-two-clean-passes.md)
 - [Lighter review: reviewers by the PR's files, short reports, Claude on Sonnet](decisions/2026-12-09-review-by-changed-files.md)
 - [Codex reviews PRs that change `.codex/`](decisions/2026-12-12-codex-review-of-codex-changes.md)
+- [Required reviewers by size and sensitive zone](decisions/2026-12-12-review-matrix-levels.md)
 - [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)

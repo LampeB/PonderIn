@@ -24,8 +24,9 @@ consecutive passes of one cycle, both read the PR head, both hold the
 verdicts of every required profile, on Claude and on Codex, and neither
 holds a Blocker or an Important finding. The required profiles follow the
 files the PR changes (Thomas, 9 December 2026: no code reviewer when there
-is no code to review), see required_profiles() and tool/review-matrix.toml;
-without the list of files, all four. No earlier pass on the head holds one
+is no code to review), its size and the sensitive zones it touches (Thomas,
+12 December 2026), see required_profiles() and tool/review-matrix.toml;
+without the list of files, all four; without the size, the PR counts as large. No earlier pass on the head holds one
 either: a finding on the final commit is fixed by a new commit; running the
 reviewers again until two passes come back clean is not allowed. A PR has
 one cycle, P1 to P10 at most: a second P1 is refused (Thomas, 9 December
@@ -34,11 +35,15 @@ and Thomas decides.
 
 Usage:
   check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
-                         [--changed-files <path>]
-  check_review_report.py --required-for <path>
+                         [--changed-files <path>] [--lines <n>]
+  check_review_report.py --required-for <path> [--lines <n>] [--short]
 --changed-files (or the REVIEW_CHANGED_FILES environment variable) names a
 file listing the paths the PR changes, one per line, renamed files under
 both names; missing or empty, all four profiles are required.
+--lines gives the size of the PR, lines added plus lines deleted; without
+it, in GitHub Actions, the size is read from the pull_request event
+(GITHUB_EVENT_PATH). Missing or not a whole number, the PR counts as large.
+The level of the PR (N1 to N4) and its reason go to stderr.
 --required-for prints the required rows for such a list and exits 0; with
 --short, the comma-separated short names the Codex launcher takes (pc,cq,ct,sd).
 The profiles each path needs come from tool/review-matrix.toml, read next to
@@ -52,6 +57,7 @@ Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -78,7 +84,16 @@ MAX_PASSES = 10
 # path needs all four profiles (fail closed).
 ALL_PROFILES = frozenset(PROFILES)
 MATRIX_PATH = Path(__file__).resolve().with_name('review-matrix.toml')
-MATRIX_VERSION = 1
+MATRIX_VERSION = 2
+# The level of a PR, from its size and the sensitive zones it touches. From
+# one level to the next, no kind of file loses a profile (parse_matrix).
+LEVELS = ('N1', 'N2', 'N3', 'N4')
+LEVEL_BY_SIZE_AND_ZONE = {  # (large, sensitive)
+    (False, False): 'N1',
+    (True, False): 'N2',
+    (False, True): 'N3',
+    (True, True): 'N4',
+}
 # .codex/ (Codex's project configuration and the reviewer profiles): any PR
 # that changes it needs Security/delivery, whatever the matrix gives
 # (Thomas, 12 December 2026, with the Codex review of such PRs).
@@ -94,7 +109,7 @@ class Kind:
     name: str
     prefixes: tuple[str, ...]
     suffixes: tuple[str, ...]
-    profiles: frozenset[str]
+    profiles: dict[str, frozenset[str]]  # by level
 
     def matches(self, folded: str) -> bool:
         return folded.startswith(self.prefixes) or folded.endswith(self.suffixes)
@@ -103,11 +118,13 @@ class Kind:
 @dataclass(frozen=True)
 class Matrix:
     kinds: tuple[Kind, ...]  # first match wins
-    default: frozenset[str]  # a path that matches no kind
+    default: dict[str, frozenset[str]]  # a path that matches no kind, by level
+    small_up_to: int  # changed lines
+    sensitive: tuple[str, ...]  # prefixes
 
-    def profiles_for(self, folded: str) -> frozenset[str]:
+    def profiles_for(self, folded: str, level: str) -> frozenset[str]:
         kind = next((k for k in self.kinds if k.matches(folded)), None)
-        return kind.profiles if kind else self.default
+        return (kind.profiles if kind else self.default)[level]
 
 
 def _table(value, where: str, keys: set[str], required: set[str]) -> dict:
@@ -142,6 +159,16 @@ def _profiles(value, where: str) -> frozenset[str]:
     return frozenset(names)
 
 
+def _profiles_by_level(value, where: str) -> dict[str, frozenset[str]]:
+    value = _table(value, where, set(LEVELS), set(LEVELS))
+    found = {level: _profiles(value[level], f'{where}, {level}') for level in LEVELS}
+    for lower, higher in zip(LEVELS, LEVELS[1:]):
+        lost = found[lower] - found[higher]
+        if lost:
+            raise MatrixError(f'{where}: {higher} loses {", ".join(sorted(lost))} of {lower}')
+    return found
+
+
 def _name(value, where: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise MatrixError(f'{where}: name must be a non-empty string')
@@ -150,9 +177,17 @@ def _name(value, where: str) -> str:
 
 def parse_matrix(data: dict) -> Matrix:
     """Check the parsed TOML of the matrix; any doubt raises MatrixError."""
-    data = _table(data, 'matrix', {'version', 'kind', 'default'}, {'version', 'kind', 'default'})
+    keys = {'version', 'size', 'sensitive', 'kind', 'default'}
+    data = _table(data, 'matrix', keys, keys)
     if type(data['version']) is not int or data['version'] != MATRIX_VERSION:
         raise MatrixError(f'version must be {MATRIX_VERSION}')
+    small_up_to = _table(data['size'], 'size', {'small_up_to'}, {'small_up_to'})['small_up_to']
+    if type(small_up_to) is not int or small_up_to < 1:
+        raise MatrixError('size, small_up_to must be a whole number above 0')
+    sensitive = _strings(_table(data['sensitive'], 'sensitive', {'prefixes'}, {'prefixes'})['prefixes'],
+                         'sensitive, prefixes')
+    if not sensitive:
+        raise MatrixError('sensitive, prefixes must name at least one prefix')
     if not isinstance(data['kind'], list) or not data['kind']:
         raise MatrixError('kind must be a non-empty list of [[kind]] tables')
     kinds, names = [], set()
@@ -167,10 +202,12 @@ def parse_matrix(data: dict) -> Matrix:
         suffixes = _strings(raw.get('suffixes', []), f'{where}, suffixes')
         if not (prefixes or suffixes):
             raise MatrixError(f'{where}: needs prefixes or suffixes')
-        kinds.append(Kind(name, prefixes, suffixes, _profiles(raw['profiles'], f'{where}, profiles')))
+        kinds.append(Kind(name, prefixes, suffixes,
+                          _profiles_by_level(raw['profiles'], f'{where}, profiles')))
     default = _table(data['default'], 'default', {'name', 'profiles'}, {'name', 'profiles'})
     _name(default['name'], 'default')
-    return Matrix(tuple(kinds), _profiles(default['profiles'], 'default, profiles'))
+    return Matrix(tuple(kinds), _profiles_by_level(default['profiles'], 'default, profiles'),
+                  small_up_to, sensitive)
 
 
 def load_matrix(path: str | os.PathLike = MATRIX_PATH) -> Matrix:
@@ -210,23 +247,79 @@ def matrix_problem() -> str | None:
 _USE_DEFAULT = object()
 
 
-def profiles_for_path(path: str, matrix=_USE_DEFAULT) -> frozenset[str]:
+def fold_path(path: str) -> str:
+    """The form the matrix compares: lower case, "/" only, none in front."""
+    return path.strip().replace('\\', '/').lstrip('/').casefold()
+
+
+def named_paths(paths: list[str] | None) -> list[str]:
+    return [p for p in (paths or []) if p.strip()]
+
+
+def review_level(paths: list[str], lines: int | None, matrix: Matrix) -> tuple[str, str]:
+    """The level of the whole PR and why; an unknown size counts as large."""
+    large = lines is None or lines > matrix.small_up_to
+    zone = next((p for p in paths if fold_path(p).startswith(matrix.sensitive)), None)
+    size = 'unknown size, counted as large' if lines is None else (
+        f'{"large" if large else "small"}, {lines} changed lines')
+    reason = f'{size}; ' + (f'sensitive zone: {zone.strip()}' if zone else 'no sensitive zone')
+    return LEVEL_BY_SIZE_AND_ZONE[large, zone is not None], reason
+
+
+def profiles_for_path(path: str, level: str, matrix=_USE_DEFAULT) -> frozenset[str]:
+    """The profiles one path needs in a PR of this level."""
     if matrix is _USE_DEFAULT:
         matrix = default_matrix()
-    path = path.strip().replace('\\', '/').lstrip('/')
-    folded = path.casefold()
-    needed = matrix.profiles_for(folded) if matrix else ALL_PROFILES
+    folded = fold_path(path)
+    needed = matrix.profiles_for(folded, level) if matrix else ALL_PROFILES
     if folded.split('/', 1)[0] in SECURITY_PATHS:
         return needed | {'security'}
     return needed
 
 
-def required_profiles(paths: list[str] | None, matrix=_USE_DEFAULT) -> frozenset[str]:
+def required_profiles(paths: list[str] | None, lines: int | None = None,
+                      matrix=_USE_DEFAULT) -> frozenset[str]:
     """The profiles a PR needs, on both engines; no list means all four."""
-    paths = [p for p in (paths or []) if p.strip()]
-    if not paths:
+    if matrix is _USE_DEFAULT:
+        matrix = default_matrix()
+    paths = named_paths(paths)
+    if not paths or matrix is None:
         return ALL_PROFILES
-    return frozenset().union(*(profiles_for_path(p, matrix) for p in paths))
+    level, _ = review_level(paths, lines, matrix)
+    return frozenset().union(*(profiles_for_path(p, level, matrix) for p in paths))
+
+
+def describe_level(paths: list[str] | None, lines: int | None) -> str:
+    """One line for the log: the level of the PR and why."""
+    matrix, paths = default_matrix(), named_paths(paths)
+    if matrix is None:
+        return 'Review level: none, the review matrix is unusable: all four profiles'
+    if not paths:
+        return 'Review level: none, no list of changed files: all four profiles'
+    level, reason = review_level(paths, lines, matrix)
+    return f'Review level {level} ({reason})'
+
+
+def read_lines(text: str | None) -> int | None:
+    """The number of changed lines, or None (counted as large) if unusable."""
+    text = (text or '').strip()
+    return int(text) if re.fullmatch(r'[0-9]{1,9}', text) else None
+
+
+def event_lines(source: str | None) -> int | None:
+    """Lines added plus deleted, from a GitHub pull_request event file.
+
+    None (counted as large) without a file or without both counts.
+    """
+    if not source:
+        return None
+    try:
+        with open(source, encoding='utf-8') as handle:
+            pull = json.load(handle)['pull_request']
+            counts = [pull['additions'], pull['deletions']]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return sum(counts) if all(type(n) is int and n >= 0 for n in counts) else None
 
 
 def read_paths(source: str | None) -> list[str] | None:
@@ -498,6 +591,8 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument('--body-file')
     source.add_argument('--body-env')
     parser.add_argument('--changed-files', default=os.environ.get('REVIEW_CHANGED_FILES') or None)
+    parser.add_argument('--lines', help='lines added plus lines deleted in the PR '
+                        '(by default, read from the GitHub event)')
     parser.add_argument('--required-for', metavar='PATH')
     parser.add_argument('--short', action='store_true',
                         help='with --required-for: print the short names for tool/codex-review.sh')
@@ -506,8 +601,12 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         print(f'::warning title=Review matrix::{escape_command_data(problem)}: '
               'all four profiles are required', file=sys.stderr)
+    lines = (event_lines(os.environ.get('GITHUB_EVENT_PATH')) if args.lines is None
+             else read_lines(args.lines))
     if args.required_for:
-        needed = required_profiles(read_paths(args.required_for))
+        paths = read_paths(args.required_for)
+        print(describe_level(paths, lines), file=sys.stderr)
+        needed = required_profiles(paths, lines)
         if args.short:
             print(','.join(SHORT_NAMES[p] for p in PROFILES if p in needed))
             return 0
@@ -518,7 +617,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.head_sha or not (args.body_file or args.body_env):
         parser.error('--head-sha and one of --body-file or --body-env are required')
-    required = required_profiles(read_paths(args.changed_files))
+    paths = read_paths(args.changed_files)
+    print(describe_level(paths, lines), file=sys.stderr)
+    required = required_profiles(paths, lines)
     if args.body_file:
         with open(args.body_file, encoding='utf-8') as handle:
             body = handle.read()

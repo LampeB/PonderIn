@@ -144,7 +144,9 @@ that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
 | Security and delivery | secrets, permissions, risky CI workflows or dependencies |
 
 Each profile the PR needs (by the files it changes, since 9 December:
-[decision](docs/decisions/2026-12-09-review-by-changed-files.md)) runs on
+[decision](docs/decisions/2026-12-09-review-by-changed-files.md); also by its
+size and the sensitive zones it touches, since 12 December:
+[decision](docs/decisions/2026-12-12-review-matrix-levels.md)) runs on
 Claude and on Codex (at most eight reports per pass). Since
 8 December, Codex runs on Thomas's PC through a Remote Control session
 ([decision](docs/decisions/2026-12-08-two-clean-passes.md)).
@@ -161,8 +163,8 @@ How the loop works:
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
-   commit**, each with the verdicts of every profile the changed files
-   require, on Claude and Codex (at most eight). A finding on the head is fixed in a new
+   commit**, each with the verdicts of every profile the PR
+   requires, on Claude and Codex (at most eight). A finding on the head is fixed in a new
    commit, not by running the reviewers again. A PR has one cycle, capped at
    10 passes; past that, the PR is closed and a human decides.
 

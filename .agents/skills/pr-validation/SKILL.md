@@ -35,15 +35,18 @@ read-only sub-agents of your own session, launched with the **Sonnet** model
 (decision of 9 December; your own session keeps its model), each given the
 profile's `developer_instructions` read from the base commit without rewording.
 
-**Required profiles** (decision of 9 December, see "Required reviewers for a
-PR" in the specification): before P1, list the changed files
+**Required profiles** (decisions of 9 and 12 December, see "Required reviewers
+for a PR" in the specification): they follow the changed files, the size of
+the PR and the sensitive zones it touches. Before P1, list the changed files
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed
-files) and run `python3 tool/check_review_report.py --required-for <list>`;
-it prints the rows the check will require. Launch exactly those profiles on
+files), count the lines added plus deleted (command in the specification) and
+run `python3 tool/check_review_report.py --required-for <list> --lines <n>`;
+it prints the rows the check will require, and the level of the PR on stderr. Launch exactly those profiles on
 both engines, and pass the output of the same command with `--short`
 (`pc,cq,ct,sd`) as the third argument of the Codex launcher. Re-check after
-each commit: a new kind of file can add a profile; its cells in earlier
-passes read `n/a`.
+each commit: a new kind of file, a sensitive zone or more than 300 changed
+lines can add a profile; its cells in earlier passes read `n/a`. If the PR
+shrinks, keep the profiles already in its table.
 
 **Short reports** (decision of 9 December): ask every reviewer for the verdict
 format of the specification, kept short: Blocker and Important findings in full, one
