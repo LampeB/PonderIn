@@ -35,7 +35,7 @@ on 5 December. The dashboard shows the last published night, so it can lag
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | CI fails below **90 %** (generated code excluded) |
 | V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | merge rule: up to 4 independent AI reviewer profiles, read-only, chosen by the files the PR changes, on Claude and Codex (at most 8 verdicts per pass), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
+| PR review | merge rule: up to 4 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 8 verdicts per pass; a single engine can be enough up to 50 changed lines), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
 
@@ -147,7 +147,10 @@ Each profile the PR needs (by the files it changes, since 9 December:
 [decision](docs/decisions/2026-12-09-review-by-changed-files.md); also by its
 size and the sensitive zones it touches, since 12 December:
 [decision](docs/decisions/2026-12-12-review-matrix-levels.md)) runs on
-Claude and on Codex (at most eight reports per pass). Since
+Claude and on Codex (at most eight reports per pass). Since 13 December, a PR
+of 50 changed lines or fewer outside those zones needs a single engine per kind
+of file, and each pass with a Blocker adds reviewers to the next ones
+([decision](docs/decisions/2026-12-13-review-escalation-single-engine.md)). Since
 8 December, Codex runs on Thomas's PC through a Remote Control session
 ([decision](docs/decisions/2026-12-08-two-clean-passes.md)).
 
@@ -163,8 +166,8 @@ How the loop works:
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
-   commit**, each with the verdicts of every profile the PR
-   requires, on Claude and Codex (at most eight). A finding on the head is fixed in a new
+   commit**, each with the verdicts of every reviewer the PR
+   requires (at most eight). A finding on the head is fixed in a new
    commit, not by running the reviewers again. A PR has one cycle, capped at
    10 passes; past that, the PR is closed and a human decides.
 
@@ -177,11 +180,9 @@ Codex), one column per pass, and `X,Y,Z` counts (Blocker, Important,
 Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless, since 8 December, the last two columns are consecutive passes on the
-PR head with the verdicts of every required profile on both engines and no
+PR head with the verdicts of every required reviewer (see above) and no
 Blocker or Important finding
-([decision](docs/decisions/2026-12-08-two-clean-passes.md); required
-profiles by changed files since 9 December,
-[decision](docs/decisions/2026-12-09-review-by-changed-files.md)). It runs `main`'s script, but a PR can edit the workflow file that
+([decision](docs/decisions/2026-12-08-two-clean-passes.md)). It runs `main`'s script, but a PR can edit the workflow file that
 calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
 so workflow changes are reviewed. It is a required check of `main`
 (seen on 8 December). It checks the

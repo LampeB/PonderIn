@@ -8,6 +8,11 @@ supersedes: []
 
 # Decision — every PR is reviewed by Codex and by Claude
 
+> **Partly superseded** on 13 December 2026 by the
+> [escalation and single engine decision](2026-12-13-review-escalation-single-engine.md):
+> a PR of 50 changed lines or fewer outside the sensitive zones can need a
+> single engine.
+
 > **Partly superseded** on 8 December 2026 by the
 > [two clean passes decision](2026-12-08-two-clean-passes.md): two clean
 > passes in a row on the head, eight verdicts each, checked by the script.

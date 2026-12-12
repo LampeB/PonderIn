@@ -21,42 +21,52 @@ compared exactly), and a cell X,Y,Z per report: Blockers, Important
 findings, other comments. The PR can merge only after two clean passes in a
 row on its head (Thomas's rule of 8 December): the last two columns are
 consecutive passes of one cycle, both read the PR head, both hold the
-verdicts of every required profile, on Claude and on Codex, and neither
-holds a Blocker or an Important finding. The required profiles follow the
-files the PR changes (Thomas, 9 December 2026: no code reviewer when there
-is no code to review), its size and the sensitive zones it touches (Thomas,
-12 December 2026), see required_profiles() and tool/review-matrix.toml;
-without the list of files, all four; without the size, the PR counts as large. No earlier pass on the head holds one
-either: a finding on the final commit is fixed by a new commit; running the
-reviewers again until two passes come back clean is not allowed. A PR has
-one cycle, P1 to P10 at most: a second P1 is refused (Thomas, 9 December
-2026). After ten passes without two clean ones in a row, the PR is closed
-and Thomas decides.
+verdicts of every required reviewer, and neither holds a Blocker or an
+Important finding. No earlier pass on the head holds one either: a finding
+on the final commit is fixed by a new commit; running the reviewers again
+until two passes come back clean is not allowed. A PR has one cycle, P1 to
+P10 at most: a second P1 is refused (Thomas, 9 December 2026). After ten
+passes without two clean ones in a row, the PR is closed and Thomas decides.
+
+A reviewer is a profile on one engine. The required ones follow the files
+the PR changes (Thomas, 9 December 2026: no code reviewer when there is no
+code to review), its size and the sensitive zones it touches (Thomas,
+12 December 2026): both engines for each profile, except on very small PRs,
+where one engine can be enough. Each pass of the table that holds a Blocker
+raises the PR to the next level that adds a reviewer, up to the four
+profiles on both engines. See review_steps() and tool/review-matrix.toml.
+Without the list of files, all eight reviewers; without the size, the PR
+counts as large.
 
 Usage:
   check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
                          [--changed-files <path>] [--lines <n>]
-  check_review_report.py --required-for <path> [--lines <n>] [--short]
+  check_review_report.py --required-for <path> [--lines <n>]
+                         [--blocker-passes <n>] [--short]
 --changed-files (or the REVIEW_CHANGED_FILES environment variable) names a
 file listing the paths the PR changes, one per line, renamed files under
-both names; missing or empty, all four profiles are required.
+both names; missing or empty, all eight reviewers are required.
 --lines gives the size of the PR, lines added plus lines deleted; without
 it, in GitHub Actions, the size is read from the pull_request event
-(GITHUB_EVENT_PATH). Missing or not a whole number, the PR counts as large.
-The level of the PR (N1 to N4) and its reason go to stderr.
+(GITHUB_EVENT_PATH). Missing, 0 or not a whole number, the PR counts as large.
+The level of the PR (N0 to N5) and its reason go to stderr.
 --required-for prints the required rows for such a list and exits 0; with
---short, the comma-separated short names the Codex launcher takes (pc,cq,ct,sd).
-The profiles each path needs come from tool/review-matrix.toml, read next to
+--short, the comma-separated short names of the Codex profiles, which the
+Codex launcher takes (pc,cq,ct,sd), or nothing when Codex is not required.
+--blocker-passes gives the number of passes so far that hold a Blocker (the
+check itself counts them in the table).
+The reviewers each path needs come from tool/review-matrix.toml, read next to
 this script; if it is missing or invalid, a warning goes to stderr and all
-four profiles are required.
-A cell "n/a" marks a profile not yet required at that pass (a later commit
-added a file that needs it); it is refused in the last two passes.
+eight reviewers are required.
+A cell "n/a" marks a reviewer not yet required at that pass (a later commit or
+a Blocker added it); it is refused in the last two passes.
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import re
@@ -78,25 +88,32 @@ PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
 MAX_PASSES = 10
 
-# Which profiles a changed path needs (Thomas, 9 December 2026: the reviewers
+# Which reviewers a changed path needs (Thomas, 9 December 2026: the reviewers
 # follow what the PR does). The rule lives in tool/review-matrix.toml, next to
 # this script, so in CI it is the matrix of main. Missing or invalid, every
-# path needs all four profiles (fail closed).
-ALL_PROFILES = frozenset(PROFILES)
+# path needs all eight reviewers (fail closed).
+Reviewer = tuple[str, str]  # (profile, engine)
+ALL_REVIEWERS: frozenset[Reviewer] = frozenset(itertools.product(PROFILES, ENGINES))
 MATRIX_PATH = Path(__file__).resolve().with_name('review-matrix.toml')
-MATRIX_VERSION = 2
+MATRIX_VERSION = 3
 # The level of a PR, from its size and the sensitive zones it touches. From
-# one level to the next, no kind of file loses a profile (parse_matrix).
-LEVELS = ('N1', 'N2', 'N3', 'N4')
-LEVEL_BY_SIZE_AND_ZONE = {  # (large, sensitive)
-    (False, False): 'N1',
-    (True, False): 'N2',
-    (False, True): 'N3',
-    (True, True): 'N4',
+# one level to the next, no kind of file loses a reviewer (parse_matrix).
+MATRIX_LEVELS = ('N0', 'N1', 'N2', 'N3', 'N4')
+# Above them, reached only by escalation: every reviewer, set here so that no
+# matrix can weaken it.
+TOP_LEVEL = 'N5'
+LEVELS = (*MATRIX_LEVELS, TOP_LEVEL)
+LEVEL_BY_SIZE_AND_ZONE = {  # (size, sensitive)
+    ('very small', False): 'N0',
+    ('small', False): 'N1',
+    ('large', False): 'N2',
+    ('very small', True): 'N3',
+    ('small', True): 'N3',
+    ('large', True): 'N4',
 }
 # .codex/ (Codex's project configuration and the reviewer profiles): any PR
-# that changes it needs Security/delivery, whatever the matrix gives
-# (Thomas, 12 December 2026, with the Codex review of such PRs).
+# that changes it needs Security/delivery on both engines, whatever the matrix
+# gives (Thomas, 12 December 2026, with the Codex review of such PRs).
 SECURITY_PATHS = ('.codex',)
 
 
@@ -109,7 +126,7 @@ class Kind:
     name: str
     prefixes: tuple[str, ...]
     suffixes: tuple[str, ...]
-    profiles: dict[str, frozenset[str]]  # by level
+    reviewers: dict[str, frozenset[Reviewer]]  # by level
 
     def matches(self, folded: str) -> bool:
         return folded.startswith(self.prefixes) or folded.endswith(self.suffixes)
@@ -118,13 +135,20 @@ class Kind:
 @dataclass(frozen=True)
 class Matrix:
     kinds: tuple[Kind, ...]  # first match wins
-    default: dict[str, frozenset[str]]  # a path that matches no kind, by level
-    small_up_to: int  # changed lines
+    default: dict[str, frozenset[Reviewer]]  # a path that matches no kind, by level
+    very_small_up_to: int  # changed lines
+    small_up_to: int
     sensitive: tuple[str, ...]  # prefixes
 
-    def profiles_for(self, folded: str, level: str) -> frozenset[str]:
+    def reviewers_for(self, folded: str, level: str) -> frozenset[Reviewer]:
         kind = next((k for k in self.kinds if k.matches(folded)), None)
-        return (kind.profiles if kind else self.default)[level]
+        return (kind.reviewers if kind else self.default)[level]
+
+    def size_of(self, lines: int | None) -> str:
+        """The size class; unknown, or 0 (only binary or renamed files), is large."""
+        if not lines or lines > self.small_up_to:
+            return 'large'
+        return 'very small' if lines <= self.very_small_up_to else 'small'
 
 
 def _table(value, where: str, keys: set[str], required: set[str]) -> dict:
@@ -147,25 +171,31 @@ def _strings(value, where: str) -> tuple[str, ...]:
     return found
 
 
-def _profiles(value, where: str) -> frozenset[str]:
+def _names(value, where: str, what: str, known) -> frozenset[str]:
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise MatrixError(f'{where} must be a list of strings')
-    names = tuple(value)  # exact names: no case or space folding
-    if not names:
-        raise MatrixError(f'{where} must name at least one profile')
-    unknown = set(names) - ALL_PROFILES
+    if not value:
+        raise MatrixError(f'{where} must name at least one {what}')
+    unknown = set(value) - set(known)  # exact names: no case or space folding
     if unknown:
-        raise MatrixError(f'{where}: unknown profile(s) {", ".join(sorted(unknown))}')
-    return frozenset(names)
+        raise MatrixError(f'{where}: unknown {what}(s) {", ".join(sorted(unknown))}')
+    return frozenset(value)
 
 
-def _profiles_by_level(value, where: str) -> dict[str, frozenset[str]]:
-    value = _table(value, where, set(LEVELS), set(LEVELS))
-    found = {level: _profiles(value[level], f'{where}, {level}') for level in LEVELS}
-    for lower, higher in zip(LEVELS, LEVELS[1:]):
+def _reviewers_by_level(raw: dict, where: str) -> dict[str, frozenset[Reviewer]]:
+    """The `profiles` and `engines` of a kind; a level without engines has both."""
+    levels = set(MATRIX_LEVELS)
+    profiles = _table(raw['profiles'], f'{where}, profiles', levels, levels)
+    engines = _table(raw.get('engines', {}), f'{where}, engines', levels, set())
+    found = {}
+    for level in MATRIX_LEVELS:
+        found[level] = frozenset(itertools.product(
+            _names(profiles[level], f'{where}, profiles, {level}', 'profile', PROFILES),
+            _names(engines.get(level, list(ENGINES)), f'{where}, engines, {level}', 'engine', ENGINES)))
+    for lower, higher in itertools.pairwise(MATRIX_LEVELS):
         lost = found[lower] - found[higher]
         if lost:
-            raise MatrixError(f'{where}: {higher} loses {", ".join(sorted(lost))} of {lower}')
+            raise MatrixError(f'{where}: {higher} loses {", ".join(row_labels(lost))} of {lower}')
     return found
 
 
@@ -181,9 +211,12 @@ def parse_matrix(data: dict) -> Matrix:
     data = _table(data, 'matrix', keys, keys)
     if type(data['version']) is not int or data['version'] != MATRIX_VERSION:
         raise MatrixError(f'version must be {MATRIX_VERSION}')
-    small_up_to = _table(data['size'], 'size', {'small_up_to'}, {'small_up_to'})['small_up_to']
-    if type(small_up_to) is not int or small_up_to < 1:
-        raise MatrixError('size, small_up_to must be a whole number above 0')
+    limits = {'very_small_up_to', 'small_up_to'}
+    size = _table(data['size'], 'size', limits, limits)
+    very_small, small = size['very_small_up_to'], size['small_up_to']
+    if type(very_small) is not int or type(small) is not int or not 0 < very_small < small:
+        raise MatrixError('size: very_small_up_to and small_up_to must be whole numbers above 0, '
+                          'the first one lower')
     sensitive = _strings(_table(data['sensitive'], 'sensitive', {'prefixes'}, {'prefixes'})['prefixes'],
                          'sensitive, prefixes')
     if not sensitive:
@@ -193,7 +226,8 @@ def parse_matrix(data: dict) -> Matrix:
     kinds, names = [], set()
     for index, raw in enumerate(data['kind'], 1):
         where = f'kind {index}'
-        raw = _table(raw, where, {'name', 'prefixes', 'suffixes', 'profiles'}, {'name', 'profiles'})
+        raw = _table(raw, where, {'name', 'prefixes', 'suffixes', 'profiles', 'engines'},
+                     {'name', 'profiles'})
         name = _name(raw['name'], where)
         if name in names:
             raise MatrixError(f'{where}: name must be unique')
@@ -202,12 +236,10 @@ def parse_matrix(data: dict) -> Matrix:
         suffixes = _strings(raw.get('suffixes', []), f'{where}, suffixes')
         if not (prefixes or suffixes):
             raise MatrixError(f'{where}: needs prefixes or suffixes')
-        kinds.append(Kind(name, prefixes, suffixes,
-                          _profiles_by_level(raw['profiles'], f'{where}, profiles')))
-    default = _table(data['default'], 'default', {'name', 'profiles'}, {'name', 'profiles'})
+        kinds.append(Kind(name, prefixes, suffixes, _reviewers_by_level(raw, where)))
+    default = _table(data['default'], 'default', {'name', 'profiles', 'engines'}, {'name', 'profiles'})
     _name(default['name'], 'default')
-    return Matrix(tuple(kinds), _profiles_by_level(default['profiles'], 'default, profiles'),
-                  small_up_to, sensitive)
+    return Matrix(tuple(kinds), _reviewers_by_level(default, 'default'), very_small, small, sensitive)
 
 
 def load_matrix(path: str | os.PathLike = MATRIX_PATH) -> Matrix:
@@ -235,7 +267,7 @@ def matrix_state() -> tuple[Matrix | None, str | None]:
 
 
 def default_matrix() -> Matrix | None:
-    """The matrix next to this script, or None (all four profiles) if invalid."""
+    """The matrix next to this script, or None (all eight reviewers) if invalid."""
     return matrix_state()[0]
 
 
@@ -256,48 +288,79 @@ def named_paths(paths: list[str] | None) -> list[str]:
     return [p for p in (paths or []) if p.strip()]
 
 
+def row_labels(reviewers) -> list[str]:
+    """The table rows of these reviewers, Claude first, in the usual order."""
+    return [f'{PROFILE_LABELS[profile]} ({engine.capitalize()})'
+            for engine in ENGINES for profile in PROFILES if (profile, engine) in reviewers]
+
+
 def review_level(paths: list[str], lines: int | None, matrix: Matrix) -> tuple[str, str]:
-    """The level of the whole PR and why; an unknown size counts as large."""
-    large = lines is None or lines > matrix.small_up_to
+    """The level of the whole PR before any Blocker, and why."""
+    size = matrix.size_of(lines)
     zone = next((p for p in paths if fold_path(p).startswith(matrix.sensitive)), None)
-    size = 'unknown size, counted as large' if lines is None else (
-        f'{"large" if large else "small"}, {lines} changed lines')
-    reason = f'{size}; ' + (f'sensitive zone: {zone.strip()}' if zone else 'no sensitive zone')
-    return LEVEL_BY_SIZE_AND_ZONE[large, zone is not None], reason
+    reason = f'{size}, {lines} changed lines' if lines else (
+        'unknown size, counted as large' if lines is None else
+        '0 changed lines (binary or renamed files only), counted as large')
+    reason += f'; sensitive zone: {zone.strip()}' if zone else '; no sensitive zone'
+    return LEVEL_BY_SIZE_AND_ZONE[size, zone is not None], reason
 
 
-def profiles_for_path(path: str, level: str, matrix=_USE_DEFAULT) -> frozenset[str]:
-    """The profiles one path needs in a PR of this level."""
+def reviewers_for_path(path: str, level: str, matrix=_USE_DEFAULT) -> frozenset[Reviewer]:
+    """The reviewers one path needs in a PR of this level."""
     if matrix is _USE_DEFAULT:
         matrix = default_matrix()
+    if matrix is None or level == TOP_LEVEL:
+        return ALL_REVIEWERS
     folded = fold_path(path)
-    needed = matrix.profiles_for(folded, level) if matrix else ALL_PROFILES
+    needed = matrix.reviewers_for(folded, level)
     if folded.split('/', 1)[0] in SECURITY_PATHS:
-        return needed | {'security'}
+        return needed | {('security', engine) for engine in ENGINES}
     return needed
 
 
-def required_profiles(paths: list[str] | None, lines: int | None = None,
-                      matrix=_USE_DEFAULT) -> frozenset[str]:
-    """The profiles a PR needs, on both engines; no list means all four."""
+Step = tuple[str, frozenset[Reviewer]]  # a level and the reviewers it requires
+FULL_REVIEW: tuple[Step, ...] = ((TOP_LEVEL, ALL_REVIEWERS),)
+
+
+def review_steps(paths: list[str] | None, lines: int | None = None,
+                 matrix=_USE_DEFAULT) -> tuple[Step, ...]:
+    """The level of the PR, then each higher level that adds a reviewer.
+
+    Each pass with a Blocker moves the PR one step up (step_after). No list
+    of files, or no matrix: every reviewer from the start.
+    """
     if matrix is _USE_DEFAULT:
         matrix = default_matrix()
     paths = named_paths(paths)
     if not paths or matrix is None:
-        return ALL_PROFILES
+        return FULL_REVIEW
     level, _ = review_level(paths, lines, matrix)
-    return frozenset().union(*(profiles_for_path(p, level, matrix) for p in paths))
+    steps: list[Step] = []
+    for step in LEVELS[LEVELS.index(level):]:
+        needed = frozenset().union(*(reviewers_for_path(p, step, matrix) for p in paths))
+        if not steps or needed != steps[-1][1]:
+            steps.append((step, needed))
+    return tuple(steps)
+
+
+def step_after(steps: tuple[Step, ...], blocker_passes: int) -> Step:
+    """The step of the PR after this number of passes that hold a Blocker."""
+    return steps[min(blocker_passes, len(steps) - 1)]
 
 
 def describe_level(paths: list[str] | None, lines: int | None) -> str:
-    """One line for the log: the level of the PR and why."""
+    """One line for the log: the level of the PR before any Blocker, and why."""
     matrix, paths = default_matrix(), named_paths(paths)
     if matrix is None:
-        return 'Review level: none, the review matrix is unusable: all four profiles'
+        return 'Review level: the review matrix is unusable: all four profiles, on Claude and Codex'
     if not paths:
-        return 'Review level: none, no list of changed files: all four profiles'
+        return 'Review level: no list of changed files: all four profiles, on Claude and Codex'
     level, reason = review_level(paths, lines, matrix)
     return f'Review level {level} ({reason})'
+
+
+def describe_escalation(level: str, blocker_passes: int) -> str:
+    return f'level {level} after {blocker_passes} pass(es) with a Blocker'
 
 
 def read_lines(text: str | None) -> int | None:
@@ -329,14 +392,14 @@ def read_paths(source: str | None) -> list[str] | None:
         with open(source, encoding='utf-8') as handle:
             return handle.read().splitlines()
     except FileNotFoundError:
-        return None  # no list: all four profiles (fail closed)
+        return None  # no list: all eight reviewers (fail closed)
 
 # The full commit id, compared exactly: a prefix could name another commit.
 PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{40})`?\s*\)$', re.IGNORECASE)
 CELL = re.compile(r'^([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)$')
 NOT_RUN = {'-', '—', '–'}
-# A profile not yet required at that pass (a later commit added a file that
-# needs it): allowed in any row, before the last two passes only.
+# A reviewer not yet required at that pass (a later commit or a Blocker added
+# it): allowed in any row, before the last two passes only.
 NOT_REQUIRED = {'n/a'}
 SHORT_NAMES = {'product': 'pc', 'quality': 'cq', 'correctness': 'ct', 'security': 'sd'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
@@ -345,6 +408,8 @@ ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
 @dataclass
 class Report:
     errors: list[str] = field(default_factory=list)
+    level: str = ''  # the level the table was checked at, once its rows are read
+    reviewers: frozenset[Reviewer] = frozenset()  # the ones required at that level
 
     @property
     def ok(self) -> bool:
@@ -445,7 +510,18 @@ def classify(label: str) -> tuple[str | None, str | None]:
     return profile, engine if engine in ENGINES else None
 
 
-def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> Report:
+def blocker_passes(rows, passes: int) -> int:
+    """The number of passes that hold a Blocker, the last one left out.
+
+    A Blocker raises the passes after it, so one on the last pass changes
+    nothing yet (and refuses the merge anyway).
+    """
+    matches = [[CELL.match(cells[index]) for cells in rows] for index in range(passes - 1)]
+    return sum(any(m and int(m.group(1)) for m in column) for column in matches)
+
+
+def check(body: str, head_sha: str, steps: tuple[Step, ...] = FULL_REVIEW) -> Report:
+    """Check the table of a PR whose review follows these steps (review_steps)."""
     report = Report()
     err = report.errors.append
     head_sha = head_sha.strip().lower()
@@ -526,19 +602,22 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
             continue
         seen[(profile, engine)] = cells
 
-    # Claude and Codex both review (Thomas, 8 December), every profile the
-    # changed files require (Thomas, 9 December). Other rows are optional,
-    # and checked the same way when present.
-    for engine in ENGINES:
-        for profile in PROFILES:
-            if profile in required and (profile, engine) not in seen:
-                err(f'missing row: {PROFILE_LABELS[profile]} ({engine.capitalize()})')
+    # Every reviewer the changed files, the size and the zones require, plus
+    # the ones added by each pass with a Blocker (Thomas, 12 December). Other
+    # rows are optional, and checked the same way when present.
+    raised = blocker_passes(seen.values(), len(passes))
+    report.level, report.reviewers = step_after(steps, raised)
+    missing = report.reviewers - set(seen)
+    for label in row_labels(missing & steps[0][1]):
+        err(f'missing row: {label}')
+    for label in row_labels(missing - steps[0][1]):
+        err(f'missing row: {label} ({describe_escalation(report.level, raised)})')
     if report.errors:
         return report
 
     # "-": Codex not run on that pass ("Codex not run"), allowed only before
-    # the last two passes. A pass is atomic: the four Codex rows of a column
-    # are all filled or all "-". The four Claude rows are always filled.
+    # the last two passes. A pass is atomic: the Codex rows of a column are
+    # all filled or all "-" ("n/a" aside). The Claude rows are always filled.
     for index, title in enumerate(passes):
         codex = [seen[(profile, 'codex')][index] in NOT_RUN
                  for profile in PROFILES if (profile, 'codex') in seen
@@ -553,13 +632,13 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
             last_two = index >= len(cells) - 2
             if cell.casefold() in NOT_REQUIRED:
                 if last_two:
-                    err(f'{label}, {title}: "n/a" (profile not yet required) is allowed only '
+                    err(f'{label}, {title}: "n/a" (reviewer not yet required) is allowed only '
                         'before the last two passes, which need every reviewer of the table')
                 continue
             if cell in NOT_RUN and engine == 'codex':
                 if last_two:
                     err(f'{label}, {title}: Codex did not run; the last two passes '
-                        'need every reviewer of the table on Claude and on Codex')
+                        'need every reviewer of the table')
                 continue
             match = CELL.match(cell)
             if not match:
@@ -584,6 +663,12 @@ def escape_command_data(text: str) -> str:
     return text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
 
 
+def whole_number(text: str) -> int:
+    if not re.fullmatch(r'[0-9]{1,2}', text):
+        raise argparse.ArgumentTypeError(f'{text!r} is not a number of passes')
+    return int(text)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--head-sha')
@@ -594,42 +679,50 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--lines', help='lines added plus lines deleted in the PR '
                         '(by default, read from the GitHub event)')
     parser.add_argument('--required-for', metavar='PATH')
+    parser.add_argument('--blocker-passes', type=whole_number, metavar='N',
+                        help='with --required-for: the passes so far that hold a Blocker')
     parser.add_argument('--short', action='store_true',
-                        help='with --required-for: print the short names for tool/codex-review.sh')
+                        help='with --required-for: print the short names of the Codex profiles, '
+                        'for tool/codex-review.sh')
     args = parser.parse_args(argv)
+    if args.blocker_passes is not None and not args.required_for:
+        parser.error('--blocker-passes goes with --required-for: the check counts them in the table')
     problem = matrix_problem()
     if problem:
         print(f'::warning title=Review matrix::{escape_command_data(problem)}: '
-              'all four profiles are required', file=sys.stderr)
+              'all four profiles are required, on Claude and Codex', file=sys.stderr)
     lines = (event_lines(os.environ.get('GITHUB_EVENT_PATH')) if args.lines is None
              else read_lines(args.lines))
     if args.required_for:
         paths = read_paths(args.required_for)
         print(describe_level(paths, lines), file=sys.stderr)
-        needed = required_profiles(paths, lines)
+        raised = args.blocker_passes or 0
+        level, needed = step_after(review_steps(paths, lines), raised)
+        if raised:
+            print(f'Raised by escalation: {describe_escalation(level, raised)}', file=sys.stderr)
         if args.short:
-            print(','.join(SHORT_NAMES[p] for p in PROFILES if p in needed))
+            codex = [SHORT_NAMES[p] for p in PROFILES if (p, 'codex') in needed]
+            if codex:
+                print(','.join(codex))
+            else:
+                print('Codex is not required: do not run tool/codex-review.sh', file=sys.stderr)
             return 0
-        for engine in ENGINES:
-            for profile in PROFILES:
-                if profile in needed:
-                    print(f'{PROFILE_LABELS[profile]} ({engine.capitalize()})')
+        print('\n'.join(row_labels(needed)))
         return 0
     if not args.head_sha or not (args.body_file or args.body_env):
         parser.error('--head-sha and one of --body-file or --body-env are required')
     paths = read_paths(args.changed_files)
     print(describe_level(paths, lines), file=sys.stderr)
-    required = required_profiles(paths, lines)
     if args.body_file:
         with open(args.body_file, encoding='utf-8') as handle:
             body = handle.read()
     else:
         body = os.environ.get(args.body_env, '')
-    report = check(body, args.head_sha, required)
+    report = check(body, args.head_sha, review_steps(paths, lines))
     if report.ok:
-        rows = ', '.join(PROFILE_LABELS[p] for p in PROFILES if p in required)
-        print(f'Review table OK: two passes in a row on the PR head, with every '
-              f'required reviewer on Claude and Codex ({rows}), and no Blocker '
+        print('Review table OK: two passes in a row on the PR head, with every '
+              f'reviewer required at level {report.level} '
+              f'({", ".join(row_labels(report.reviewers))}), and no Blocker '
               'and no Important finding.')
         return 0
     for error in report.errors:

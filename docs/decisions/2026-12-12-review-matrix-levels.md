@@ -7,6 +7,12 @@ supersedes: [2026-12-09-review-by-changed-files.md] # partly: point 1, the profi
 
 # Decision — required reviewers by size and sensitive zone
 
+> **Partly superseded** on 13 December 2026 by the
+> [escalation and single engine decision](2026-12-13-review-escalation-single-engine.md):
+> a level N0 for very small PRs, where one engine can be enough, and more
+> reviewers after each pass with a Blocker. A PR with 0 changed lines counts
+> as large. Levels N1 to N4 do not change.
+
 ## Context
 
 Since 9 December, the reviewers a PR needs follow the type of its files only.

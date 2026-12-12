@@ -416,10 +416,11 @@ checks green on the final head, the conversations resolved and the approval of
 the bot of the time. Its separate attestation does not claim convergence. The
 following general audits have their work list and targeted fix PRs.
 For the following PRs, convergence follows
-[`docs/pr-validation.md`](docs/pr-validation.md): the profiles required by the
-PR's files (all four for app code, since
-[9 December](docs/decisions/2026-12-09-review-by-changed-files.md)) clean on the
-same SHA, on Codex and Claude, two passes in a row since
+[`docs/pr-validation.md`](docs/pr-validation.md): the reviewers required by the
+PR's files, size and sensitive zones (since
+[9](docs/decisions/2026-12-09-review-by-changed-files.md) and
+[12 December](docs/decisions/2026-12-12-review-matrix-levels.md)) clean on the
+same SHA, two passes in a row since
 [8 December](docs/decisions/2026-12-08-two-clean-passes.md); any commit resets
 the count. A PR has only one cycle (P1 to P10, choice of 9 December). Reports,
 duplicates, commands and old results are kept in the registers of the
@@ -479,9 +480,13 @@ duplicates, commands and old results are kept in the registers of the
   12 December, they also follow the size of the PR (small up to 300 changed
   lines) and the sensitive zones it touches (levels N1 to N4, in
   `tool/review-matrix.toml`); see the
-  [decision](docs/decisions/2026-12-12-review-matrix-levels.md). Repeated
-  escalation after a Blocker, a single engine for very small PRs, a profile
-  for AI instructions and notes per engine are planned, not delivered.
+  [decision](docs/decisions/2026-12-12-review-matrix-levels.md). Since
+  13 December, a very small PR (50 changed lines or fewer) outside the zones
+  needs a single engine per kind of file (level N0: Claude for docs, Codex for
+  the rest), and each pass with a Blocker raises the PR to the next level that
+  adds a reviewer, up to the four profiles on both engines (N5); see the
+  [decision](docs/decisions/2026-12-13-review-escalation-single-engine.md). A
+  profile for AI instructions and notes per engine are planned, not delivered.
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).
@@ -510,16 +515,18 @@ duplicates, commands and old results are kept in the registers of the
   (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
   the [behaviour catalogue](docs/tests/behaviours.md)).
 - PR validation (decision of 30 November): each PR is reviewed by Codex and
-  by Claude. A pass = the profiles required by the PR's files, size and
-  sensitive zones (since 9 and 12 December) on Codex and on Claude, in parallel on
+  by Claude (by one of them only for some very small PRs, since 13 December).
+  A pass = the reviewers required by the PR's files, size, sensitive zones and
+  earlier Blockers (since 9, 12 and 13 December), in parallel on
   the same SHA (eight verdicts at most, consolidated before any fix;
   iterations `2k-1` and `2k`, so 10 passes at most, a single cycle per PR
   since 9 December). Since 8 December, a cloud Claude session runs Codex on
   Thomas's PC, and a PR merges only after two clean passes in a row on its
-  head, with the verdicts of all the required profiles; see
+  head, with the verdicts of all the required reviewers; see
   [the decision of 30 November](docs/decisions/2026-11-30-codex-and-claude-review.md),
   [the one of 8 December](docs/decisions/2026-12-08-two-clean-passes.md),
-  [the one of 9 December](docs/decisions/2026-12-09-review-by-changed-files.md) and
+  [the one of 9 December](docs/decisions/2026-12-09-review-by-changed-files.md),
+  [the one of 13 December](docs/decisions/2026-12-13-review-escalation-single-engine.md) and
   [`docs/pr-validation.md`](docs/pr-validation.md). Since 12 December, a PR
   that changes `.codex/` is reviewed by Codex too, in a copy that holds the
   `.codex/` of `main`, with the Security/delivery profile always required;
