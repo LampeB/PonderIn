@@ -69,8 +69,11 @@ safeguards are mechanical and independent:
   Flutter and Deno tests per run (CI run of 9 December 2026), plus SQL tests
   and a local Supabase stack. CI fails below **90 %** app line coverage.
 - **Tests measured by behaviour.** A catalogue of 292 user-visible V1
-  behaviours, each with a risk level and the tests that prove it, is checked
-  on every pull request; no high-risk behaviour may stay untested.
+  behaviours ([`docs/tests/behaviours.md`](docs/tests/behaviours.md), 12
+  December 2026), each with a risk level and, when tested, the tests that
+  prove it, is checked on every pull request; some behaviours are still
+  untested or provable only on a device, but CI allows no high-risk
+  behaviour marked untested.
 - **Review by independent agents.** Up to four reviewer profiles (product,
   code quality, correctness, security), chosen by the files the pull request
   changes, read the diff on both Claude and Codex, without the author's
