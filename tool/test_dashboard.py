@@ -54,14 +54,14 @@ NOT_MEASURED = ('Not measured yet: the database (B3), local Supabase (B4) and th
 PLATFORM_NAMES = {'host': 'host', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
 NO_FEATURE = 'No feature'   # the feature of a behaviour above every `## n.` heading
 STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
-# behaviours.md, "Lire une ligne": the first symbol of the status column.
+# behaviours.md, "Reading a row": the first symbol of the status column.
 STATUSES = {
     '✅': 'verified', '🟡': 'partial', '🐞': 'known defect',
     '❌': 'not tested', '📵': 'device only', '⏳': 'not shipped yet',
 }
 TESTED = ('✅', '🟡', '🐞')       # a status whose line cites a proof
-RISKS = {'E': 'high', 'M': 'medium', 'F': 'low'}
-RISK_ORDER = {k: i for i, k in enumerate(RISKS)}   # E, M, F; an unknown risk comes last
+RISKS = {'H': 'high', 'M': 'medium', 'L': 'low'}
+RISK_ORDER = {k: i for i, k in enumerate(RISKS)}   # H, M, L; an unknown risk comes last
 # The overview's blocks, in their default order, with their titles. The reader can move, size, rename,
 # remove and add them back in the page ("Customise", tool/test_dashboard_board.js).
 # A generic block (MULTI) is named by its type here, by its settings in its title (BLOCK_TITLES).
@@ -337,7 +337,7 @@ def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]
     """Behaviour id → keys of tonight's tests that its proofs cite.
 
     A proof `folder/file#fragment` names test/folder/file_test.dart and a
-    literal piece of a test or group title (behaviours.md, "Preuve").
+    literal piece of a test or group title (behaviours.md, "Proof").
     """
     by_file: dict[str, list[dict]] = {}
     for test in tests:
@@ -371,7 +371,7 @@ def coverage(rows: list[dict], links: dict[str, list[str]], results: dict[str, s
         feature['total'] += 1
         feature['tested'] += row['status'] in TESTED
         feature['verified'] += row['status'] == '✅'
-        if row['risk'] == 'E' and row['status'] == '❌':
+        if row['risk'] == 'H' and row['status'] == '❌':
             feature['high_untested'].append(row['id'])
         linked = links.get(row['id'], [])
         if any(results.get(key) == 'failed' for key in linked):
@@ -527,11 +527,6 @@ def anchor(key: str) -> str:
 
 def esc(value) -> str:
     return html.escape(str(value), quote=True)
-
-
-def catalogue_text(text: str) -> str:
-    """A name or text of the behaviour catalogue, which is in French on an English page (WCAG 3.1.2)."""
-    return esc(text) if text == NO_FEATURE else f'<span lang="fr">{esc(text)}</span>'
 
 
 def svg_line(points: list[tuple[str, float | None]], width: int, height: int,
@@ -983,7 +978,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         if dim == 'platform':   # in the order of the columns by platform
             return [(k, esc(platform_label(k))) for k in platform_order(platforms, False)]
         if dim == 'feature':
-            out = [(f['name'], catalogue_text(f['name'])) for f in cover['features']]
+            out = [(f['name'], esc(f['name'])) for f in cover['features']]
         else:
             risks = sorted(dict.fromkeys(r['risk'] for r in rows), key=lambda k: RISK_ORDER.get(k, len(RISK_ORDER)))
             out = [(k, esc(f'{RISKS[k].capitalize() if k in RISKS else k} risk')) for k in risks]
@@ -1201,7 +1196,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     for feature in cover['features']:
         high = ', '.join(feature['high_untested'])
         fail = ', '.join(feature['failing'])
-        w(f'<tr><td>{catalogue_text(feature["name"])}</td><td class="num">{feature["total"]}</td>'
+        w(f'<tr><td>{esc(feature["name"])}</td><td class="num">{feature["total"]}</td>'
           f'<td class="num">{feature["tested"]}</td><td class="num">{feature["verified"]}</td>'
           f'<td class="num">{esc(show_percent(percent(feature["verified"], feature["total"])))}</td>'
           f'<td>{flag("⛔", high)}</td><td>{flag("✖", fail)}</td></tr>')
@@ -1336,7 +1331,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     w('<div class="tabpanel" id="panel-behaviours"><p class="muted small">Every behaviour of the catalogue, '
       'its risk, its status, and tonight’s result of the tests its proofs cite.</p>')
     for feature in cover['features']:
-        w(f'<details><summary><strong>{catalogue_text(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} verified'
+        w(f'<details><summary><strong>{esc(feature["name"])}</strong> <span class="muted">· {feature["verified"]}/{feature["total"]} verified'
           + (f' · <span class="bad-text">{len(feature["high_untested"])} high risk, no test</span>' if feature['high_untested'] else '')
           + '</span></summary><div class="scroll"><table><thead><tr><th>Id</th><th>Behaviour</th><th>Risk</th>'
           '<th>Status</th><th>Linked tests tonight</th></tr></thead><tbody>')
@@ -1349,10 +1344,10 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
                 tonight = f'<span class="flag">✖ {states.count("failed")} failed / {len(linked)}</span>'
             else:
                 tonight = f'<span class="ok-text">✔ {len(linked)}</span>'
-            risky = row['risk'] == 'E' and row['status'] == '❌'
+            risky = row['risk'] == 'H' and row['status'] == '❌'
             row_class = ' class="risk"' if risky else ''
             w(f'<tr{row_class}><td><code>{esc(row["id"])}</code></td>'
-              f'<td>{catalogue_text(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
+              f'<td>{esc(row["text"])}</td><td>{esc(RISKS.get(row["risk"], row["risk"]))}</td>'
               f'<td>{esc(row["status"])} {esc(STATUSES.get(row["status"], "unknown"))}</td><td>{tonight}</td></tr>')
         w('</tbody></table></div></details>')
     w('</div>')

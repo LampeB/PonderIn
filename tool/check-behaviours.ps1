@@ -7,10 +7,10 @@ param(
   [int]$MaxHighUntested = 0,
   # On a pull request, the base commit: the ceiling may not rise above the
   # base's, a High-risk untested behaviour of the base may not leave the
-  # count except by gaining a proof or a new "reclassé : <raison>", a row
-  # covered at base stays covered except with a new "rétrogradé : <raison>",
+  # count except by gaining a proof or a new "reclassified: <reason>", a row
+  # covered at base stays covered except with a new "downgraded: <reason>",
   # and a row counted at base leaves the count only through ⏳ with a new
-  # "reclassé : <raison>" (row by row; see docs/tests/behaviours.md).
+  # "reclassified: <reason>" (row by row; see docs/tests/behaviours.md).
   [string]$BaseRef = '',
   # Catalogue path inside the base commit.
   [string]$BaseCatalogue = 'docs/tests/behaviours.md'
@@ -43,22 +43,35 @@ $device = [char]::ConvertFromUtf32(0x1F4F5)
 $pending = [char]::ConvertFromUtf32(0x23F3)
 $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
-# "rétrogradé : <raison>" and "reclassé : <raison>" notes: a whole word, not
-# negated ("non", "pas"), any space (ordinary or non-breaking) before the
-# colon, and a non-empty reason after it. The reason must be NEW: the same
-# row's reason at base is stale and excuses nothing. This is a review aid, not
-# a lock; the reviewers read every such note.
-$noteGuard = '(?<!\w)(?<!(?:non|pas)[\s-]+)'
-# The reason of a "<word> :" note in a status cell, whitespace-normalised, or $null.
-function Get-NoteReason([string]$cell, [string]$word) {
-  if ($cell -match "${noteGuard}$word\s*:\s*([^)\s][^)]*)") { return ($Matches[1] -replace '\s+', ' ').Trim() }
+# "downgraded: <reason>", "reclassified: <reason>" and "added: <reason>"
+# notes: a whole word, not negated ("not", "no", "non"), any space (ordinary or
+# non-breaking) before the colon, and a non-empty reason after it. The reason
+# must be NEW: the same row's reason at base is stale and excuses nothing. This
+# is a review aid, not a lock; the reviewers read every such note.
+# Until 12 December 2026 the catalogue wrote these words, the risk letters and
+# the proof notes in French. The catalogue being checked must use the English
+# words (a French note there counts for nothing), but a base commit may still
+# hold the French ones: they are read on the base only, so a stale French
+# reason renamed in English stays stale.
+$noteWords = @{ downgraded = 'downgraded'; reclassified = 'reclassified'; added = 'added' }
+$baseNoteWords = @{ downgraded = 'downgraded|rétrogradé'; reclassified = 'reclassified|reclassé'; added = 'added|ajouté' }
+$noteGuard = '(?<!\w)(?<!\b(?:not|no|non|pas)[\s-]+)'
+# The reason of a "<word>:" note in a status cell (a pattern of words),
+# whitespace-normalised, or $null.
+function Get-NoteReason([string]$cell, [string]$words) {
+  if ($cell -match "${noteGuard}(?:$words)\s*:\s*([^)\s][^)]*)") { return ($Matches[1] -replace '\s+', ' ').Trim() }
   return $null
 }
-# True when $nowCell gives a "<word> :" reason that $baseCell (same row at base) did not.
-function Test-NewNote([string]$nowCell, [string]$baseCell, [string]$word) {
-  $reason = Get-NoteReason $nowCell $word
-  return [bool]$reason -and $reason -ine (Get-NoteReason $baseCell $word)
+# True when $nowCell gives a "<key>:" reason that $baseCell (same row at base,
+# French words accepted) did not.
+function Test-NewNote([string]$nowCell, [string]$baseCell, [string]$key) {
+  $reason = Get-NoteReason $nowCell $noteWords[$key]
+  return [bool]$reason -and $reason -ine (Get-NoteReason $baseCell $baseNoteWords[$key])
 }
+# Risk letters: H high, M medium, L low. A base row may still use the French
+# letters E (élevé) and F (faible).
+$risks = @('H', 'M', 'L')
+$baseRiskOf = @{ E = 'H'; F = 'L' }
 $forbidsProof = @($untested, $pending)
 
 # Titles of the active test(), testWidgets() and group() calls of a Dart file.
@@ -130,20 +143,23 @@ $minimumFragment = 12
 # Pyramid level of a proof by its top folder under test/ (docs/tests/README.md).
 # The lowest proof of a behaviour takes no note; a proof higher up says right
 # after it what it adds (Thomas's rules, docs/plans/2026-12-07-revalidations.md):
-# "(partie : <raison>)" for another part of the outcome (it counts), or
-# "(revalidation : <raison>)" for the same check redone higher (it does not).
+# "(part: <reason>)" for another part of the outcome (it counts), or
+# "(revalidation: <reason>)" for the same check redone higher (it does not).
 # A test at the root of test/ counts as unit. Numbers follow LEVELS and
 # FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
-$levelNote = [regex]'^\s*\(\s*(revalidation|partie)\s*:\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
+$levelNote = [regex]'^\s*\(\s*(revalidation|part):\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
 # A reason needs a letter or a digit once HTML entities are dropped: spaces,
 # entities such as &nbsp;, punctuation or the invisible Hangul fillers alone
 # are no reason.
 $htmlEntity = [regex]'&[^;\s]+;'
 $realReason = [regex]'\p{N}|(?![\u115F\u1160\u3164\uFFA0])\p{L}'
-$levelMarker = [regex]'(?i)\(\s*(revalidation|partie)\w*'
-# Any parenthesis right after a proof must be a well-formed note.
+$levelMarker = [regex]'(?i)\(\s*(revalidation|part)\w*'
+# Any parenthesis right after a proof must be a well-formed note: the word,
+# then the colon with no space before it (the French "(revalidation : …)" and
+# "(partie : …)" of before 12 December are refused). The marker also catches
+# the French "(partie".
 $levelWord = [regex]'^\s*\('
 
 $errors = [System.Collections.Generic.List[string]]::new()
@@ -151,7 +167,7 @@ $seen = @{}
 $rows = @{}
 $sources = @{}
 $counts = @{}
-foreach ($risk in 'E', 'M', 'F') {
+foreach ($risk in $risks) {
   $counts[$risk] = @{}
   foreach ($status in $statuses) { $counts[$risk][$status] = 0 }
 }
@@ -182,7 +198,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   } else {
     $seen[$id] = $lineNumber
   }
-  if ($risk -notin 'E', 'M', 'F') {
+  if ($risk -notin $risks) {
     $errors.Add("${id}: unknown risk '$risk'")
     continue
   }
@@ -220,7 +236,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
       $note = $levelNote.Match($after)
       if ($note.Success -and -not $realReason.IsMatch($htmlEntity.Replace($note.Groups[2].Value, ''))) { $note = [System.Text.RegularExpressions.Match]::Empty }
       if ($levelWord.IsMatch($after) -and -not $note.Success) {
-        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(partie : <raison>)`" or `"(revalidation : <raison>)`", in lower case, with a real reason, no parenthesis and no ``<br>`` inside")
+        $errors.Add("${id}: malformed note after ``$($references[$r].Value.Trim('`'))``; write `"(part: <reason>)`" or `"(revalidation: <reason>)`", in lower case, with a real reason, no parenthesis and no ``<br>`` inside")
       }
       # Past the note right after the proof, no other note may sit in this segment.
       $rest = if ($note.Success) { $after.Substring($note.Length) }
@@ -248,7 +264,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     foreach ($proof in $proofLevels) {
       if ($null -eq $proof.Level) { continue }
       if (-not $proof.Noted -and $proof.Level -gt $lowest) {
-        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(partie : <ce qu'il prouve de plus>)`" or `"(revalidation : <la même vérification, refaite dans le contexte de cet étage>)`" after it, or remove it")
+        $errors.Add("${id}: ``$($proof.Proof)`` sits above the behaviour's lowest level; write `"(part: <what it proves on top>)`" or `"(revalidation: <the same check, redone in the context of this level>)`" after it, or remove it")
       }
       if ($proof.Noted -and $proof.Level -le $lowest) {
         $errors.Add("${id}: ``$($proof.Proof)`` carries a note at or below the lowest proof without a note; the lowest proof counts and takes no note, only a proof higher up takes one")
@@ -285,12 +301,12 @@ if ($seen.Count -eq 0) {
 
 $header = "| R | Total | $($statuses -join ' | ') |"
 $table = @($header, "|---|---|$('---|' * $statuses.Count)")
-foreach ($risk in 'E', 'M', 'F') {
+foreach ($risk in $risks) {
   $row = $statuses | ForEach-Object { $counts[$risk][$_] }
   $sum = ($row | Measure-Object -Sum).Sum
   $table += "| $risk | $sum | $($row -join ' | ') |"
 }
-$highUntested = $counts['E'][$untested]
+$highUntested = $counts['H'][$untested]
 # Behaviour coverage, the main test measure: a behaviour is covered when a
 # test proves it (verified) or pins its known defect; not-yet-delivered
 # behaviours are left out of the count.
@@ -325,35 +341,39 @@ if ($BaseRef) {
   if ($LASTEXITCODE -ne 0 -and $hasBaseGate) {
     $errors.Add("the base has the gate but no $BaseCatalogue; a moved catalogue needs -BaseCatalogue")
   }
-  # Base rows, parsed once: risk and status cell by ID.
+  # Base rows, parsed once: risk (French letters mapped) and status cell by ID.
   $baseById = @{}
   foreach ($line in $baseLines) {
     $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
     if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) {
-      $baseById[$Matches[1]] = @{ Risk = $cells[2]; Status = $cells[3] }
+      $baseRisk = if ($baseRiskOf.ContainsKey($cells[2])) { $baseRiskOf[$cells[2]] } else { $cells[2] }
+      $baseById[$Matches[1]] = @{ Risk = $baseRisk; Status = $cells[3] }
     }
   }
   # A High-risk behaviour may become untested, and raise the ceiling by one,
-  # only when its note says why: "ajouté :" for a new row, a new
-  # "rétrogradé :" for a row whose cited proof turned out to prove nothing.
+  # only when its note says why: "added:" for a new row, a new
+  # "downgraded:" for a row whose cited proof turned out to prove nothing
+  # (so the row cited a proof at base: verified, partial or known defect; a
+  # row untested, device-only or not shipped at base had no proof to lose).
   $added = @($rows.Keys | Where-Object {
       $base = $baseById[$_]
-      -not ($base -and $base.Risk -eq 'E' -and $base.Status.StartsWith($untested)) -and
-      $rows[$_].Risk -eq 'E' -and $rows[$_].Status -eq $untested -and (
-        (-not $base -and [bool](Get-NoteReason $rows[$_].Note 'ajouté')) -or
-        ($base -and (Test-NewNote $rows[$_].Note $base.Status 'rétrogradé')))
+      -not ($base -and $base.Risk -eq 'H' -and $base.Status.StartsWith($untested)) -and
+      $rows[$_].Risk -eq 'H' -and $rows[$_].Status -eq $untested -and (
+        (-not $base -and [bool](Get-NoteReason $rows[$_].Note $noteWords.added)) -or
+        ($base -and @($needsProof | Where-Object { $base.Status.StartsWith($_) }).Count -and
+          (Test-NewNote $rows[$_].Note $base.Status 'downgraded')))
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
-    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"ajouté :`" or with a new `"rétrogradé :`"; it may only go down")
+    $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"added:`" or with a new `"downgraded:`"; it may only go down")
   }
   # Coverage may not go down, nor rise by shrinking the list. Row by row:
   # - a behaviour covered at base (verified or known defect) stays in the
   #   catalogue and stays covered, unless its note gives a new
-  #   "rétrogradé : <raison>" (its proof turned out to prove nothing);
+  #   "downgraded: <reason>" (its proof turned out to prove nothing);
   # - a behaviour counted but not covered at base stays in the catalogue and
-  #   becomes not-yet-delivered only with a new "reclassé : <raison>";
+  #   becomes not-yet-delivered only with a new "reclassified: <reason>";
   # - a High-risk untested behaviour at base stays in the catalogue and leaves
-  #   High-risk untested only with a proof or a new "reclassé : <raison>".
+  #   High-risk untested only with a proof or a new "reclassified: <reason>".
   # A gain elsewhere does not excuse a silent loss.
   foreach ($id in $baseById.Keys) {
     $was = $baseById[$id].Status
@@ -361,22 +381,22 @@ if ($BaseRef) {
     if ($was.StartsWith($verified) -or $was.StartsWith($defect)) {
       if (-not $now) {
         $errors.Add("${id}: covered at base, removed from the catalogue (or no longer a valid row)")
-      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassé')) {
-        $errors.Add("${id}: covered at base, now $pending; leaving the count needs a new `"reclassé : <raison>`" in its status note")
-      } elseif (($now.Status -notin @($verified, $defect, $pending)) -and -not (Test-NewNote $now.Note $was 'rétrogradé')) {
-        $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"rétrogradé : <raison>`" in its status note (this row's reason at base does not count)")
+      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassified')) {
+        $errors.Add("${id}: covered at base, now $pending; leaving the count needs a new `"reclassified: <reason>`" in its status note")
+      } elseif (($now.Status -notin @($verified, $defect, $pending)) -and -not (Test-NewNote $now.Note $was 'downgraded')) {
+        $errors.Add("${id}: covered at base, now $($now.Status) without a proof; write a new `"downgraded: <reason>`" in its status note (this row's reason at base does not count)")
       }
-    } elseif ($baseById[$id].Risk -eq 'E' -and $was.StartsWith($untested)) {
+    } elseif ($baseById[$id].Risk -eq 'H' -and $was.StartsWith($untested)) {
       if (-not $now) {
         $errors.Add("${id}: High-risk untested at base, removed from the catalogue")
-      } elseif (($now.Risk -ne 'E' -or $now.Status -in @($device, $pending)) -and -not (Test-NewNote $now.Note $was 'reclassé')) {
-        $errors.Add("${id}: High-risk untested at base, now $($now.Risk) $($now.Status) without a proof; write a new `"reclassé : <raison>`" in its status note")
+      } elseif (($now.Risk -ne 'H' -or $now.Status -in @($device, $pending)) -and -not (Test-NewNote $now.Note $was 'reclassified')) {
+        $errors.Add("${id}: High-risk untested at base, now $($now.Risk) $($now.Status) without a proof; write a new `"reclassified: <reason>`" in its status note")
       }
     } elseif (-not $was.StartsWith($pending)) {
       if (-not $now) {
-        $errors.Add("${id}: counted in the coverage at base, removed from the catalogue (or no longer a valid row); mark it $pending with a new `"reclassé : <raison>`" instead")
-      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassé')) {
-        $errors.Add("${id}: counted in the coverage at base, now $pending; write a new `"reclassé : <raison>`" in its status note")
+        $errors.Add("${id}: counted in the coverage at base, removed from the catalogue (or no longer a valid row); mark it $pending with a new `"reclassified: <reason>`" instead")
+      } elseif ($now.Status -eq $pending -and -not (Test-NewNote $now.Note $was 'reclassified')) {
+        $errors.Add("${id}: counted in the coverage at base, now $pending; write a new `"reclassified: <reason>`" in its status note")
       }
     }
   }

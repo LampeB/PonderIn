@@ -15,8 +15,9 @@ behaviour, not lines.
 - **Not covered**: 🟡, ❌, and 📵 as long as the acceptance test or the on-device E2E has not proved it.
 - **Left out**: ⏳ (feature not shipped yet).
 - `tool/check-behaviours.ps1` shows the rate and fails if a row covered
-  at base no longer is without a new "rétrogradé :" reason, or if an
-  uncovered row leaves the count without a new "reclassé :" reason
+  at base no longer is without a new "downgraded:" reason, or if an
+  uncovered row leaves the count without a new "reclassified:" reason
+  (French "rétrogradé :" and "reclassé :" until 12 December 2026)
   (rules detailed in the header of `docs/tests/behaviours.md`).
 - A behaviour is proved at the lowest level. A higher test only serves
   for what cannot be checked lower down, is called a "revalidation" and does not

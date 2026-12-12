@@ -88,12 +88,14 @@ device only, not delivered) and references to the tests that prove it.
 - each cited test must exist and be active (not skipped);
 - a verified row needs a proof, an untested row must not claim one;
 - a proof above the behaviour's lowest pyramid level says what it adds:
-  "(partie : …)" for another part of the outcome (it counts), or
-  "(revalidation : …)" for the same check redone higher (it does not count);
+  "(part: …)" for another part of the outcome (it counts), or
+  "(revalidation: …)" for the same check redone higher (it does not count)
+  (until 12 December 2026 these notes were French, "(partie : …)" and
+  "(revalidation : …)"; the risk letters, formerly E/M/F, are H/M/L);
 - the number of **high-risk** behaviours marked untested (❌) has a ceiling.
-  Each new proof lowers it; it may rise by one only for a row noted "ajouté :"
-  (added: newly found) or "rétrogradé :" (downgraded: a proof that proved
-  nothing), visible in
+  Each new proof lowers it; it may rise by one only for a row noted "added:"
+  (newly found) or "downgraded:" (a proof that proved
+  nothing), formerly "ajouté :" and "rétrogradé :", visible in
   review. It reached **0** on 5 December 2026. "Not marked
   untested" is not "fully proven": partial rows and known defects are listed
   in §6.

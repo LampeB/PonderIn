@@ -3,10 +3,10 @@
 **Updated: 9 December 2026**
 
 App labels are given by their English value (the keys are in
-`assets/translations/en.json`). Words such as `partie :`, `revalidation :`,
-`ajouté :`, `rétrogradé :` and `reclassé :` are notes read by
-`tool/check-behaviours.ps1` in the behaviour catalogue; they stay in French
-until that script is translated.
+`assets/translations/en.json`). Words such as `part:`, `revalidation:`,
+`added:`, `downgraded:` and `reclassified:` are notes read by
+`tool/check-behaviours.ps1` in the behaviour catalogue (in French until
+12 December 2026: `partie :`, `ajouté :`, `rétrogradé :`, `reclassé :`).
 
 ## Chosen delivery direction
 
@@ -253,8 +253,8 @@ once, at the lowest level that tests it; a higher test that repeats the same
 check is a revalidation, outside the measures (Thomas's rule). Since batch R1
 of the [revalidations plan](docs/plans/2026-12-07-revalidations.md), the
 catalogue says so: each proof above the lowest level carries
-"(partie : <reason>)" if it proves another part of the "then" (it counts; the
-dashboard will count it in batch R2), or "(revalidation : <reason>)" if it
+"(part: <reason>)" if it proves another part of the "then" (it counts; the
+dashboard will count it in batch R2), or "(revalidation: <reason>)" if it
 repeats the same check, and `tool/check-behaviours.ps1` refuses a higher proof
 without a note (101 parts, 0 revalidations; 11 proofs removed: 2 duplicates,
 5 off topic and 4 lower tests that passed under a 🐞 row).
@@ -289,14 +289,14 @@ Since 2 December, the main measure is the
 device only and 4 not delivered yet. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 260 / 284 = 91.5 % on 8 December (259 / 283 on 6 December), 90 % target reached in six PRs
 by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
-PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "rétrogradé :" reason, and that an uncovered row leaves the count without a new "reclassé :" reason. A
+PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "downgraded:" reason, and that an uncovered row leaves the count without a new "reclassified:" reason. A
 behaviour is proven at the lowest level; a higher test that repeats the same
 check is a "revalidation" that does not count, and a higher test that proves
 another part (the screen when the rule is proven lower down) counts (Thomas's
 rules of 6 and 8 December, "Level" in `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` checks
 each proof in CI and refuses any rise above 0 high-risk behaviours without a
 test (ceiling 0 since 5 December, end of batch B), except for a row justified
-by "ajouté :" or "rétrogradé :". Since 9 December,
+by "added:" or "downgraded:". Since 9 December,
 `tool/check_empty_tests.py` refuses in CI a Dart test with no check or with a
 check that is always true
 ([decision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). An

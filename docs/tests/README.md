@@ -132,8 +132,8 @@ run and commit of each input, since they may come from different runs.
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
 inline SVG with a tooltip per night), light or dark with the system by
 default, with a theme picker when JavaScript runs. The page is in English, for an
-international audience; the catalogue's feature and behaviour names stay as
-[behaviours.md](behaviours.md) writes them, marked `lang="fr"`. Its
+international audience; the catalogue's feature and behaviour names are shown as
+[behaviours.md](behaviours.md) writes them, in English. Its
 tests are `tool/test_test_dashboard.py`. It takes the look of the dashboard
 Thomas provided ([example plan](../plans/2026-12-05-dashboard-example-look.md)):
 its stylesheets verbatim (`tool/test_dashboard_example.css`,
@@ -194,7 +194,8 @@ their title follows them:
   behaviour, every view counts a behaviour only through a test at its lowest
   pyramid level, and a test higher up counts nowhere for now; from lot R2 of
   the [revalidations plan](../plans/2026-12-07-revalidations.md), a higher
-  test marked "partie" (another part of the outcome) counts too, and one
+  test marked "part" (another part of the outcome; French "partie" until
+  12 December 2026) counts too, and one
   marked "revalidation" (the same check redone) never does;
 - **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
@@ -260,8 +261,8 @@ shows:
   behaviour counts once, in the lowest level that tests it (by level or
   platform, a row counts a behaviour only through a test at its lowest level).
   Until lot R2 of the [revalidations plan](../plans/2026-12-07-revalidations.md),
-  the page counts no higher test; from R2, a higher test marked "partie"
-  (another part of the outcome) counts too, and one marked "revalidation"
+  the page counts no higher test; from R2, a higher test marked "part"
+  (another part of the outcome; "partie" until 12 December 2026) counts too, and one marked "revalidation"
   (the same check redone) never does. The counts by level
   are written under each bar, and each segment names its level and count on
   hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
