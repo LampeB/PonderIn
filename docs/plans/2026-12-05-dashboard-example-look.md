@@ -20,7 +20,7 @@ published. The app code is not touched.
    (`tool/test_dashboard_example.css` = `dashboard.css`,
    `tool/test_dashboard_themes.css` = `themes.css` without the secret themes),
    the example's header (kicker, title, night, run, generation
-   time, "Customise" and a "View" menu with the themes in
+   time, "Customise" and a "Display" menu with the themes in
    groups), the KPI tiles above the tabs (pass rate with its
    bar and its delta, passed, failed, skipped, chronic, behaviours
    verified, high risk without a test) and the pill tabs with the link
