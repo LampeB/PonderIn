@@ -1,156 +1,161 @@
-# Plan — tests à 90 % et pyramide complète
+# Plan — tests at 90 % and a complete pyramid
 
-> **Lots 0 à 3 faits. La suite (lots A à G) est dans le
-> [plan de tests par comportement](2026-12-02-tests-by-behaviour.md) du
-> 2 décembre 2026 : la cible de 90 % de lignes y cède la place au
-> [catalogue des comportements](../tests/behaviours.md). Les lots 4 à 6
-> ci-dessous y deviennent les lots E, F et G.**
+> **Lots 0 to 3 done. The rest (lots A to G) is in the
+> [plan of tests by behaviour](2026-12-02-tests-by-behaviour.md) of
+> 2 December 2026: the target of 90 % of lines gives way there to the
+> [behaviour catalogue](../tests/behaviours.md). Lots 4 to 6
+> below become lots E, F and G there.**
 
-**Validé par Thomas le 30 novembre 2026.** Une PR par lot, dans l'ordre ; chaque
-lot ne démarre qu'après la fusion du précédent et l'accord de Thomas.
-Base : `main` à `643ad01`. La règle de la pyramide est tenue à jour dans
-[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids), qui fait foi ;
-noms anglais des étages : Unit, Widget, Data, Flow, Device E2E, Golden.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
 
-## Où on en est
+**Approved by Thomas on 30 November 2026.** One PR per lot, in order; each
+lot starts only after the previous one is merged and Thomas agrees.
+Base: `main` at `643ad01`. The pyramid rule is kept up to date in
+[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids), which is authoritative;
+English names of the levels: Unit, Widget, Data, Flow, Device E2E, Golden.
 
-| Étage (nom actuel) | Aujourd'hui | Manque |
+## Where we stand
+
+| Level (current name) | Today | Missing |
 |---|---|---|
-| Unitaires (`test/unit`) | 61 fichiers | Rien de gros |
-| Widget (`test/widget`) | 37 fichiers | Rappels (permission, bouton test) |
-| Intégration (`test/integration`) | 24 fichiers, mais seulement base Drift + repositories | Aucun test qui lance **l'app entière** et enchaîne plusieurs écrans |
-| E2E sur appareil (`patrol_test`) | 13 fichiers, **0 qui tourne** depuis le 27/11 | Tout : dépend de comptes Supabase, hors périmètre V1 |
+| Unit (`test/unit`) | 61 files | Nothing big |
+| Widget (`test/widget`) | 37 files | Reminders (permission, test button) |
+| Integration (`test/integration`) | 24 files, but only the Drift database + repositories | No test that launches **the whole app** and chains several screens |
+| On-device E2E (`patrol_test`) | 13 files, **0 running** since 27/11 | Everything: depends on Supabase accounts, out of V1 scope |
 
-Couverture au départ : 78,7 % au total, 89,3 % hors `*.g.dart` et tables Drift (audit). Plancher CI : 47,5 %.
-Le lot 1 n'excluait que `*.g.dart` et `*.freezed.dart` (mesure : **88,5 %**). Le lot 2 exclut aussi les classes de tables Drift, jamais exécutées (mesure : **89,6 %**). À périmètre constant, la comparaison honnête est 89,3 % (audit, même base) → 89,6 % (lot 2) ; avec la règle du lot 1, le même rapport donnerait 88,8 %. Les tests du lot 2 apportent donc environ 0,3 point, l'exclusion des tables environ 0,8.
+Starting coverage: 78.7 % overall, 89.3 % excluding `*.g.dart` and Drift tables (audit). CI floor: 47.5 %.
+Lot 1 excluded only `*.g.dart` and `*.freezed.dart` (measured: **88.5 %**). Lot 2 also excludes the Drift table classes, never executed (measured: **89.6 %**). With the same scope, the honest comparison is 89.3 % (audit, same base) → 89.6 % (lot 2); with the lot 1 rule, the same report would give 88.8 %. The lot 2 tests therefore add about 0.3 point, the exclusion of the tables about 0.8.
 
-## La pyramide, formalisée
+## The pyramid, formalised
 
-**Ce qui existe déjà** : `docs/tests/writing-tests.md` (§1) décrit 4 couches en anglais : *Unit*, *Integration*, *Widget*, *E2E (Patrol)*. Mais « Integration » y veut dire seulement base de données + repositories, il n'y a aucune couche « app entière sans appareil », aucun plancher par étage, et rien ne dit quand chaque étage tourne en CI.
+**What already exists**: `docs/tests/writing-tests.md` (§1) describes 4 layers in English: *Unit*, *Integration*, *Widget*, *E2E (Patrol)*. But "Integration" there only means database + repositories, there is no "whole app without a device" layer, no floor per level, and nothing says when each level runs in CI.
 
-**Proposition : 6 étages nommés**, du bas vers le haut. Le Rendu (golden) est au sommet : lourd et fragile, donc très peu de tests.
+**Proposal: 6 named levels**, from bottom to top. Rendering (golden) is at the top: heavy and fragile, so very few tests.
 
-| # | Étage (nom court) | Ce qu'il prouve | Où il vit | Quand en CI | Plancher |
+| # | Level (short name) | What it proves | Where it lives | When in CI | Floor |
 |---|---|---|---|---|---|
-| 1 | **Unitaire** (`U`) | Une classe seule : calcul, FSRS, validation, conversion | `test/unit/` | Chaque PR | Plancher global de couverture |
-| 2 | **Widget** (`W`) | Un écran ou un composant seul : affichage, boutons, états | `test/widget/` | Chaque PR | Plancher global de couverture |
-| 3 | **Données** (`D`) | Repository / DAO contre une vraie base SQLite en mémoire | `test/integration/` (dossier inchangé) | Chaque PR | Plancher global de couverture |
-| 4 | **Parcours** (`P`) — nouveau | L'app entière, sans appareil ni réseau, sur plusieurs écrans | `test/flows/` | Chaque PR | Liste des parcours V1 obligatoires : chacun doit avoir son test |
-| 5 | **E2E appareil** (`E`) | Un vrai parcours sur émulateur Android, hors ligne | `patrol_test/` | Chaque nuit + à la demande | 2 ou 3 parcours critiques, verts 3 nuits de suite |
-| 6 | **Rendu** (`R`, golden) — nouveau, sommet | L'image de quelques écrans clés est identique à une capture de référence | `test/golden/` (+ captures dans `test/golden/goldens/`) | Chaque nuit + à la demande sur une PR qui touche l'interface | Les 4 écrans clés gardent leur capture |
+| 1 | **Unit** (`U`) | A single class: calculation, FSRS, validation, conversion | `test/unit/` | Every PR | Global coverage floor |
+| 2 | **Widget** (`W`) | A single screen or component: display, buttons, states | `test/widget/` | Every PR | Global coverage floor |
+| 3 | **Data** (`D`) | Repository / DAO against a real in-memory SQLite database | `test/integration/` (folder unchanged) | Every PR | Global coverage floor |
+| 4 | **Flow** (`P`) — new | The whole app, without a device or network, over several screens | `test/flows/` | Every PR | List of mandatory V1 journeys: each must have its test |
+| 5 | **Device E2E** (`E`) | A real journey on an Android emulator, offline | `patrol_test/` | Every night + on demand | 2 or 3 critical journeys, green 3 nights in a row |
+| 6 | **Rendering** (`R`, golden) — new, top | The image of a few key screens is identical to a reference screenshot | `test/golden/` (+ screenshots in `test/golden/goldens/`) | Every night + on demand on a PR that touches the interface | The 4 key screens keep their screenshot |
 
-Règles simples :
-- On teste toujours à **l'étage le plus bas** qui peut prouver le comportement.
-- Un parcours utilisateur V1 = **un test Parcours** ; seuls les plus critiques montent aussi en **E2E**.
-- Le **Rendu** ne remplace pas un test Widget : il vérifie seulement l'apparence de quelques écrans clés. On n'en ajoute pas sans raison.
-- Le **plancher de couverture** est global (étages 1 à 4, hors code généré). Pour les étages 4, 5 et 6, le plancher est la **liste de parcours ou d'écrans** : on ne peut pas en retirer un sans le dire dans la PR.
-- Chaque fichier de test commence par un commentaire d'une ligne qui donne son étage et ce qu'il prouve.
+Simple rules:
+- Always test at **the lowest level** that can prove the behaviour.
+- One V1 user journey = **one Flow test**; only the most critical also go up to **E2E**.
+- **Rendering** does not replace a Widget test: it only checks the look of a few key screens. None is added without a reason.
+- The **coverage floor** is global (levels 1 to 4, excluding generated code). For levels 4, 5 and 6, the floor is the **list of journeys or screens**: one cannot be removed without saying so in the PR.
+- Each test file starts with a one-line comment giving its level and what it proves.
 
-**Où ça s'insère** : nouveau **lot 0**, documentation seule, en tête. Il réécrit le §1 de `writing-tests.md` avec ces étages et ajoute un tableau « étage → dossier → CI → plancher » dans `docs/tests/README.md`. Les lots suivants s'y réfèrent ; le lot 6 met les chiffres à jour à la fin.
+**Where it fits**: a new **lot 0**, documentation only, first. It rewrites §1 of `writing-tests.md` with these levels and adds a "level → folder → CI → floor" table to `docs/tests/README.md`. The following lots refer to it; lot 6 updates the figures at the end.
 
-## Ce que veut dire « 90 % »
+## What "90 %" means
 
-Je propose de viser **90 % hors code généré** ; depuis le lot 2, la base exclut aussi les classes de tables Drift, qui ne s'exécutent jamais. Le code généré par Drift (4 239 lignes à 44 %) n'est pas écrit par nous et le tester n'a pas de sens. Viser 90 % en le comptant demanderait de tester du code de bibliothèque. Le vrai chiffre de qualité, c'est celui hors généré. Les fichiers qu'aucun test n'importe (`main.dart`, par exemple) n'apparaissent pas du tout dans le rapport ; l'étage Parcours, qui charge l'app entière, réduit cet angle mort.
+I propose to aim for **90 % excluding generated code**; since lot 2, the base also excludes the Drift table classes, which never run. The code generated by Drift (4,239 lines at 44 %) is not written by us and testing it makes no sense. Aiming for 90 % while counting it would mean testing library code. The real quality figure is the one excluding generated code. Files that no test imports (`main.dart`, for example) do not appear in the report at all; the Flow level, which loads the whole app, reduces that blind spot.
 
-## Les paliers du plancher CI
+## The CI floor steps
 
-Règle : après chaque lot, plancher = couverture mesurée − 0,5 point (marge contre les petites variations). On ne le baisse jamais. À partir du lot 3, le plancher reste à 90 % minimum (décision de Thomas).
+Rule: after each lot, floor = measured coverage − 0.5 point (a margin against small variations). It is never lowered. From lot 3 on, the floor stays at 90 % minimum (Thomas's decision).
 
-| Après lot | Plancher visé |
+| After lot | Target floor |
 |---|---|
-| 1 | **88 %** (fait : mesuré 88,5 % hors `*.g.dart` et `*.freezed.dart`) |
-| 2 | **89,1 %** (fait : mesuré 89,6 %, tables Drift exclues) |
-| 3 | **90 %** (fait : mesuré 90,2 % en CI ; Thomas a fixé le plancher à 90 %, sans la marge de 0,5) |
-| 4, 5 et 6 | 90 % maintenu (couverture visée 90 %, atteinte au lot 3 ; les goldens ne bougent pas la couverture) |
+| 1 | **88 %** (done: measured 88.5 % excluding `*.g.dart` and `*.freezed.dart`) |
+| 2 | **89.1 %** (done: measured 89.6 %, Drift tables excluded) |
+| 3 | **90 %** (done: measured 90.2 % in CI; Thomas set the floor at 90 %, without the 0.5 margin) |
+| 4, 5 and 6 | 90 % kept (target coverage 90 %, reached at lot 3; goldens do not move the coverage) |
 
-Attention : la suppression du code mort (ticket T3, `HomeScreen` etc.) peut faire baisser la couverture de quelques dixièmes. Si elle passe avant, on remesure avant de fixer le palier.
+Note: removing the dead code (ticket T3, `HomeScreen` etc.) may lower the coverage by a few tenths. If it lands first, measure again before setting the step.
 
-## Les lots (une PR à la fois, dans cet ordre)
+## The lots (one PR at a time, in this order)
 
-### Lot 0 — Formaliser la pyramide (doc seule)
-- **But** : écrire noir sur blanc les 6 étages, leurs noms, leurs dossiers, quand ils tournent et leurs planchers.
-- **Fichiers** : `docs/tests/writing-tests.md` (§1), `docs/tests/README.md`.
-- **Fin** : doc relue par Thomas, liens vérifiés, aucun code touché.
+### Lot 0 — Formalise the pyramid (docs only)
+- **Goal**: write down the 6 levels, their names, their folders, when they run and their floors.
+- **Files**: `docs/tests/writing-tests.md` (§1), `docs/tests/README.md`.
+- **Done when**: docs reviewed by Thomas, links checked, no code touched.
 
-### Lot 1 — Plancher CI honnête
-- **But** : que la CI mesure le bon chiffre et bloque une vraie baisse.
-- **Fichiers** : `.github/workflows/test.yml`, `tool/check-coverage.ps1` (exclure `*.g.dart` et `*.freezed.dart` ; les tables Drift, écrites à la main, restent comptées), un seul script pour les deux workflows, retirer les références au roadmap disparu.
-- **Fin** : CI verte, le résumé CI affiche la couverture hors généré, plancher 88 % (mesure 88,5 % − 0,5).
+### Lot 1 — An honest CI floor
+- **Goal**: that CI measures the right figure and blocks a real drop.
+- **Files**: `.github/workflows/test.yml`, `tool/check-coverage.ps1` (exclude `*.g.dart` and `*.freezed.dart`; the Drift tables, written by hand, stay counted), a single script for both workflows, remove the references to the roadmap that no longer exists.
+- **Done when**: CI green, the CI summary shows the coverage excluding generated code, floor 88 % (measured 88.5 % − 0.5).
 
-### Lot 2 — Tests V1 manquants (unitaires et widget)
-- **But** : boucher les trous V1 de l'audit.
-- **Fichiers** : tests, plus le script de couverture. Rappels (`notification_service`, `notification_settings_screen` : permission Android 13, alarmes exactes, bouton « test »), `quiz_session_dao` (remappage vers la liste canonique), états d'erreur du lancement de session, de la leçon et de la création de liste.
-- **Fait autrement que prévu** : les routes de `app.dart` ne se testent qu'en lançant l'app entière ; elles passent au lot 3. Les classes de tables Drift sont finalement exclues de la mesure : leurs getters ne servent qu'au générateur et ne s'exécutent jamais (0 % partout), elles ne pouvaient donc pas être couvertes. Le script compare maintenant le chiffre exact au plancher, et la CI garde le rapport lcov même en cas d'échec (suggestions de la revue du lot 1).
-- **Fin** : CI verte, couverture 89,6 %, plancher 89,1 %.
+### Lot 2 — Missing V1 tests (unit and widget)
+- **Goal**: fill the V1 gaps found by the audit.
+- **Files**: tests, plus the coverage script. Reminders (`notification_service`, `notification_settings_screen`: Android 13 permission, exact alarms, "test" button), `quiz_session_dao` (remapping to the canonical list), error states of session start, of the lesson and of list creation.
+- **Done differently than planned**: the routes of `app.dart` can only be tested by launching the whole app; they move to lot 3. The Drift table classes are finally excluded from the measure: their getters only serve the generator and never run (0 % everywhere), so they could not be covered. The script now compares the exact figure with the floor, and CI keeps the lcov report even on failure (suggestions from the lot 1 review).
+- **Done when**: CI green, coverage 89.6 %, floor 89.1 %.
 
-### Lot 3 — Nouvel étage « parcours » (intégration app entière)
-- **But** : combler le vide au milieu de la pyramide, sans appareil. On lance l'app réelle sur l'hôte avec une base Drift en mémoire et des faux services (pas de réseau), et on enchaîne de vrais parcours V1.
-- **Fichiers** : nouveau dossier `test/flows/` + un petit outil de démarrage commun dans `test/helpers/`.
-- **Parcours visés** (4) : premier lancement → choix d'une des six directions → première session ; session de quiz complète → résultat → historique ; leçon de grammaire ; réglage d'un rappel.
-- **Fin prévue** : 4 parcours verts dans la CI normale (ils comptent dans la couverture), plancher à **90 %** (voir la fin réelle ci-dessous).
-- **Fait autrement que prévu** : l'app actuelle route encore sur un compte connecté (l'identité locale arrive avec V1-03/V1-04). L'outil commun `test/helpers/flow_app.dart` démarre donc Supabase contre un faux client HTTP local avec une session restaurée : aucun réseau, mais un « premier lancement » de compte connecté plutôt que sans compte. Il faudra l'adapter quand V1-04 livrera le démarrage sans compte. `test/widget/screens/authenticated_reminders_test.dart` garde sa propre copie de ce démarrage : la faire passer par `flow_app.dart` à ce moment-là. Les quatre parcours sont livrés, avec trois de plus pour atteindre 90 % : créer sa liste et l'étudier, importer un fichier de liste, changer le thème et la langue. Les routes de `app.dart` (déconnecté renvoyé vers l'accueil, adresse inconnue) sont dans `navigation_flow_test.dart`. Le plancher est fixé à 90 % et non à « mesure − 0,5 » (89,5 %) : choix de Thomas, qui ne veut pas descendre sous 90 %.
-- **Fin réelle** : 15 tests Parcours verts, couverture 90,2 % en CI (14 684 lignes pour 14 652 exigées), plancher 90 %. La CI couvre 8 lignes de moins que le local (cause non trouvée : l'artefact lcov de la CI n'est pas lisible depuis la session) ; le parcours d'import et des tests unitaires de grammaire ont été ajoutés pour garder une marge en CI. Une partie de ces tests lit l'ancienne forme fr→ko du cache d'exercices IA : si V1-05 retire ce code, remesurer la couverture à ce moment-là.
+### Lot 3 — New "flow" level (whole-app integration)
+- **Goal**: fill the gap in the middle of the pyramid, without a device. The real app is launched on the host with an in-memory Drift database and fake services (no network), and real V1 journeys are chained.
+- **Files**: new folder `test/flows/` + a small shared startup tool in `test/helpers/`.
+- **Target journeys** (4): first launch → choice of one of the six directions → first session; full quiz session → result → history; grammar lesson; setting a reminder.
+- **Planned end**: 4 Flow journeys green in the normal CI (they count in the coverage), floor at **90 %** (see the actual end below).
+- **Done differently than planned**: the current app still routes on a signed-in account (local identity comes with V1-03/V1-04). The shared tool `test/helpers/flow_app.dart` therefore starts Supabase against a local fake HTTP client with a restored session: no network, but a "first launch" of a signed-in account rather than without an account. It will need adapting when V1-04 ships the startup without an account. `test/widget/screens/authenticated_reminders_test.dart` keeps its own copy of this startup: move it to `flow_app.dart` at that point. The four journeys are delivered, with three more to reach 90 %: create one's own list and study it, import a list file, change the theme and the language. The routes of `app.dart` (signed-out redirected to the welcome screen, unknown address) are in `navigation_flow_test.dart`. The floor is set at 90 % and not at "measure − 0.5" (89.5 %): Thomas's choice, as he does not want to go below 90 %.
+- **Actual end**: 15 Flow tests green, coverage 90.2 % in CI (14,684 lines for 14,652 required), floor 90 %. CI covers 8 lines fewer than local runs (cause not found: the CI lcov artifact cannot be read from the session); the import journey and grammar unit tests were added to keep a margin in CI. Some of these tests read the old fr→ko form of the AI exercise cache: if V1-05 removes that code, measure the coverage again at that point.
 
-### Lot 4 — E2E hors ligne sur émulateur
-- **But** : remettre un étage E2E qui tourne vraiment, sur un vrai Android.
-- **Fichiers** : 2 ou 3 tests Patrol hors ligne (repris des parcours du lot 3), `.github/workflows/e2e.yml` simplifié (plus de secret Supabase, plus de variable d'activation), nightly réactivé. On met de côté (sans supprimer) les suites Supabase et on retire les cibles orphelines (`auth_test`, `vocab_list_test`, `sign_up_test`, `quiz_all_test`).
-- **Fin** : le nightly E2E passe 3 nuits de suite.
+### Lot 4 — Offline E2E on an emulator
+- **Goal**: bring back an E2E level that really runs, on a real Android.
+- **Files**: 2 or 3 offline Patrol tests (taken from the lot 3 journeys), a simplified `.github/workflows/e2e.yml` (no more Supabase secret, no more activation variable), nightly run re-enabled. The Supabase suites are set aside (not deleted) and the orphan targets are removed (`auth_test`, `vocab_list_test`, `sign_up_test`, `quiz_all_test`).
+- **Done when**: the nightly E2E passes 3 nights in a row.
 
-### Lot 5 — Tests de rendu (golden), sommet de la pyramide
-- **But** : détecter une régression visuelle (mise en page cassée, couleur, texte coupé, hangul mal affiché) en comparant chaque écran à une capture de référence.
-- **Existant** : aucun golden aujourd'hui dans le dépôt.
-- **Outil** : le `matchesGoldenFile` natif de Flutter, sans paquet en plus. `golden_toolkit` n'est plus maintenu. `alchemist` remplace le texte par des blocs en CI, donc il ne vérifierait pas le hangul, qui est justement ce qu'on veut voir.
-- **Écarts Windows / Linux / CI** :
-  - **Linux est la seule référence.** Les captures sont générées par un workflow GitHub lancé à la main (« mettre à jour les goldens »), jamais sur un PC Windows. En local sous Windows, les tests golden sont sautés par défaut (tag `golden`).
-  - **Polices embarquées** : l'app utilise `google_fonts`, qui télécharge les polices à l'exécution. Pour les tests, on met les fichiers de police (police de l'app + Noto Sans KR pour le hangul) dans les assets de test, on coupe le téléchargement, et on les charge dans `test/flutter_test_config.dart`. Sinon le texte sort en carrés.
-  - **Tolérance** : un petit comparateur qui accepte un écart de quelques pixels (≈0,5 %) pour absorber l'anticrénelage.
-  - Taille d'écran, densité et langue fixées dans un helper commun.
-- **Écrans capturés, volontairement peu** (5 captures) : accueil, quiz en mode cartes (clair et sombre), résultat de session, Niveau 0 hangul. Ce sont les écrans les plus vus et celui où le hangul compte le plus.
-- **Quand ils tournent** : chaque nuit avec l'E2E, et à la demande sur une PR qui touche l'interface ou le thème. Pas sur chaque PR, pour ne pas bloquer le travail sur un faux écart.
-- **Mise à jour** : quand un changement visuel est voulu, on lance le workflow, il produit les nouvelles captures, on les regarde dans la PR (GitHub affiche l'avant/après des images) et on les valide avec la PR.
-- **Fichiers** : `test/golden/`, `test/flutter_test_config.dart`, polices de test, un workflow `.github/workflows/update-goldens.yml` et ajout au nightly. Exclus de `flutter test` par défaut (tag `golden`).
-- **Fin** : 5 captures vertes dans le nightly, workflow de mise à jour testé une fois, règle écrite dans `docs/tests/`.
+### Lot 5 — Rendering tests (golden), top of the pyramid
+- **Goal**: detect a visual regression (broken layout, colour, cut text, badly displayed Hangul) by comparing each screen with a reference screenshot.
+- **Existing**: no golden in the repository today.
+- **Tool**: Flutter's native `matchesGoldenFile`, with no extra package. `golden_toolkit` is no longer maintained. `alchemist` replaces text with blocks in CI, so it would not check the Hangul, which is exactly what we want to see.
+- **Windows / Linux / CI differences**:
+  - **Linux is the only reference.** The screenshots are generated by a GitHub workflow started by hand ("update the goldens"), never on a Windows PC. Locally on Windows, the golden tests are skipped by default (tag `golden`).
+  - **Bundled fonts**: the app uses `google_fonts`, which downloads the fonts at runtime. For the tests, the font files (app font + Noto Sans KR for Hangul) go into the test assets, downloading is turned off, and they are loaded in `test/flutter_test_config.dart`. Otherwise the text comes out as boxes.
+  - **Tolerance**: a small comparator that accepts a difference of a few pixels (≈0.5 %) to absorb anti-aliasing.
+  - Screen size, density and language fixed in a shared helper.
+- **Screens captured, deliberately few** (5 screenshots): home, quiz in cards mode (light and dark), session result, Hangul Level 0. These are the most viewed screens and the one where Hangul matters most.
+- **When they run**: every night with the E2E, and on demand on a PR that touches the interface or the theme. Not on every PR, so as not to block work on a false difference.
+- **Update**: when a visual change is intended, run the workflow, it produces the new screenshots, review them in the PR (GitHub shows the before/after of images) and approve them with the PR.
+- **Files**: `test/golden/`, `test/flutter_test_config.dart`, test fonts, a workflow `.github/workflows/update-goldens.yml` and an addition to the nightly run. Excluded from `flutter test` by default (tag `golden`).
+- **Done when**: 5 screenshots green in the nightly run, update workflow tested once, rule written in `docs/tests/`.
 
-### Lot 6 — Doc de tests à jour
-- **But** : que `docs/tests/` décrive la pyramide réelle (6 étages, chiffres justes, comment lancer chaque étage).
-- **Fichiers** : `docs/tests/README.md` (`feature-coverage.md` a été remplacé par `behaviours.md` au lot A du nouveau plan).
-- **Fin** : comptes justes, plus aucun lien mort.
+### Lot 6 — Test docs up to date
+- **Goal**: that `docs/tests/` describes the real pyramid (6 levels, right figures, how to run each level).
+- **Files**: `docs/tests/README.md` (`feature-coverage.md` was replaced by `behaviours.md` at lot A of the new plan).
+- **Done when**: right counts, no dead link left.
 
-## Défauts connus enregistrés par les tests
+<a id="défauts-connus-enregistrés-par-les-tests"></a>
 
-M11 et M12 sont déjà triés dans l'[audit du 28 novembre](../audits/2026-11-28-release-triage.md) et leur correction est planifiée dans le lot **V1-14** du [plan V1](2026-11-29-offline-v1.md). La page introuvable et le fichier de liste illisible ont été relevés au lot 3 et relèvent de **V1-06** et **V1-10**. Les lots de tests ne changent pas le code produit : leurs tests enregistrent le comportement actuel, renvoient au lot V1 qui corrigera le défaut et seront durcis quand ce lot sera livré.
+## Known defects recorded by the tests
 
-- **M11, bouton « notification de test »** : la minute repasse à 0 sans avancer l'heure (à HH:59, le test part le lendemain). Il réutilise le créneau du rappel quotidien avec répétition quotidienne : il remplace le rappel de l'apprenant, ou en réactive un qu'il avait désactivé, jusqu'à la prochaine réapplication des réglages.
-- **M12, alarme exacte refusée** : `requestPermissions()` ignore la réponse de la demande d'alarme exacte, donc un refus s'affiche comme « autorisation accordée » ; à la programmation, le rappel est ensuite abandonné sans secours (la tolérance d'un rappel inexact reste une question ouverte de V1-14).
-- **Page introuvable (lot 3, hors V1-14)** : une adresse inconnue affiche le texte anglais codé en dur « Page not found » suivi de l'erreur brute du routeur, même en français. `navigation_flow_test.dart` enregistre ce comportement ; à traiter avec la navigation V1 (**V1-06**), puis à durcir dans ce test.
-- **Fichier de liste illisible (lot 3, hors V1-14)** : l'import d'un fichier abîmé affiche le message anglais brut « Invalid JSON file », même en français. `import_list_flow_test.dart` enregistre ce comportement ; `export_import_flow_test.dart` enregistre aussi « Invalid JSON file » pour un fichier vide et « Invalid export format » pour le fichier d'une autre app. À traiter avec les imports locaux (**V1-10**), puis à durcir dans ces deux tests. Les critères actuels de V1-10 ne parlent pas de la traduction de ce message : critère à y ajouter.
+M11 and M12 are already triaged in the [audit of 28 November](../audits/2026-11-28-release-triage.md) and their fix is planned in batch **V1-14** of the [V1 plan](2026-11-29-offline-v1.md). The page not found and the unreadable list file were found at lot 3 and belong to **V1-06** and **V1-10**. The test lots do not change the product code: their tests record the current behaviour, point to the V1 batch that will fix the defect and will be tightened when that batch ships.
 
-- **Contenu de départ mis à jour (4 décembre, LIFE-14)** : une nouvelle version du contenu embarqué n'atteint pas une installation déjà servie. `StarterSeeder` ne tourne qu'une fois par paire (drapeau `seeded_starter_v3_…` dans les préférences) ; il ne tourne de nouveau que si une version change à la main la clé du drapeau (comme le passage à v3), et le champ `version` de `assets/seed/vocab/registry.json` n'est lu par aucun code. `content_update_flow_test.dart` enregistre ce comportement, puis montre qu'un contenu relancé (comme le ferait une nouvelle clé de drapeau) ajoute ses mots sans écraser ceux que l'apprenant a réécrits ou supprimés. Thomas a choisi le 4 décembre de le corriger après la V1 (par un mécanisme lié à la version ou une règle de publication) ; à durcir dans ce test une fois corrigé.
+- **M11, "test notification" button**: the minute goes back to 0 without moving the hour forward (at HH:59, the test fires the next day). It reuses the slot of the daily reminder with a daily repeat: it replaces the learner's reminder, or re-enables one they had turned off, until the settings are next reapplied.
+- **M12, exact alarm refused**: `requestPermissions()` ignores the answer to the exact alarm request, so a refusal shows as "permission granted"; when scheduling, the reminder is then dropped without a fallback (whether an inexact reminder is acceptable remains an open question of V1-14).
+- **Page not found (lot 3, outside V1-14)**: an unknown address shows the hard-coded English text "Page not found" followed by the router's raw error, even in French. `navigation_flow_test.dart` records this behaviour; to handle with the V1 navigation (**V1-06**), then tighten in that test.
+- **Unreadable list file (lot 3, outside V1-14)**: importing a damaged file shows the raw English message "Invalid JSON file", even in French. `import_list_flow_test.dart` records this behaviour; `export_import_flow_test.dart` also records "Invalid JSON file" for an empty file and "Invalid export format" for another app's file. To handle with local imports (**V1-10**), then tighten in these two tests. The current criteria of V1-10 do not mention translating this message: a criterion to add there.
 
-- **Réseau et polices hors ligne (4 décembre, OFF-05 à OFF-07)** : sans réseau, un parcours V1 tente encore le serveur du compte au démarrage et après une session (`/rest/v1/profiles`, `record_study_day`), et toutes les polices de l'interface viennent de `google_fonts`, téléchargées au premier affichage ; aucune n'est livrée avec l'app, la police du hangul comprise. `offline_flow_test.dart` enregistre ce comportement ; à durcir avec V1-04 (démarrage sans compte) et V1-07 (polices embarquées). Il ne voit que les clients HTTP Dart et ne lance pas `main()` : le vrai démarrage (réglages de Supabase, configuration de RevenueCat, SDK natif) reste à vérifier avec V1-04.
+- **Starter content updated (4 December, LIFE-14)**: a new version of the bundled content does not reach an install already seeded. `StarterSeeder` runs only once per pair (flag `seeded_starter_v3_…` in the preferences); it runs again only if a version changes the flag key by hand (as the move to v3 did), and the `version` field of `assets/seed/vocab/registry.json` is read by no code. `content_update_flow_test.dart` records this behaviour, then shows that content run again (as a new flag key would do) adds its words without overwriting those the learner rewrote or deleted. On 4 December Thomas chose to fix it after V1 (through a mechanism tied to the version or a publishing rule); to tighten in this test once fixed.
 
-- **Modèle Whisper sans accord (5 décembre, VOICE-13 et VOICE-14)** : sur Android, le réglage vocal Course, celui par défaut, appelle `ensureModel()` dès que l'écoute démarre, en mode vocal comme en mains libres ; cet appel télécharge le modèle Whisper de 142 Mo sans accord ni moyen de refuser. Le moteur du téléphone écoute déjà pendant que le modèle manque, quand la reconnaissance sur l'appareil existe ; seul le réglage Système ne demande jamais le modèle. `quiz_screen_test.dart` enregistre ce comportement avec un faux moteur ; le vrai téléchargement reste à voir sur appareil. À corriger avec V1-23.
+- **Network and fonts offline (4 December, OFF-05 to OFF-07)**: without network, a V1 journey still tries the account server at startup and after a session (`/rest/v1/profiles`, `record_study_day`), and all the interface fonts come from `google_fonts`, downloaded on first display; none ships with the app, the Hangul font included. `offline_flow_test.dart` records this behaviour; to tighten with V1-04 (startup without an account) and V1-07 (bundled fonts). It only sees Dart HTTP clients and does not run `main()`: the real startup (Supabase settings, RevenueCat configuration, native SDK) remains to be checked with V1-04.
 
-- **Écrans hors V1 encore visibles (5 décembre, OFF-02, OFF-12, SETG-11)** : sans compte, le premier lancement s'ouvre sur l'écran de connexion (« Commencer gratuitement », « J'ai déjà un compte ») ; les réglages gardent les sections compte, abonnement et déconnexion ; le profil, le dialogue d'ajout d'un mot, le menu d'une liste et la liste des listes proposent déconnexion, « Passer Premium », traduction et « Suggestions IA », « Lien de partage » ; la route du social ouvre encore l'écran ; la 4e liste créée est refusée et ouvre l'offre d'abonnement, alors que V1 retire les plafonds. `v1_scope_flow_test.dart` enregistre ce comportement ; à inverser avec V1-04, V1-05 et V1-06. Pas encore couverts : le plafond de 50 mots, le quota IA et les liens `vocabkr://import` et `vocabkr://auth`, à tester avant d'inverser.
+- **Whisper model without consent (5 December, VOICE-13 and VOICE-14)**: on Android, the Course voice setting, the default one, calls `ensureModel()` as soon as listening starts, in voice mode as in hands-free; this call downloads the 142 MB Whisper model without consent or a way to refuse. The phone's engine already listens while the model is missing, when on-device recognition exists; only the System setting never requests the model. `quiz_screen_test.dart` records this behaviour with a fake engine; the real download remains to be seen on a device. To fix with V1-23.
 
-- **Mot modifié qui garde sa progression (5 décembre, WORD-08)** : un mot modifié garde l'identifiant de sa variante, donc la progression de son ancienne forme ; la règle de Thomas (ADR du 4 décembre) le compte comme supprimé puis ajouté, avec une progression qui repart de zéro. `word_change_flow_test.dart` enregistre ce comportement ; la correction touche `lib/`, est rattachée au lot V1-08 (5 décembre) et sera présentée à Thomas. Le test de WORD-06 et WORD-07 du même fichier suppose aujourd'hui la progression conservée (la carte modifiée revient dans la session suivante) : il sera revu avec la correction.
+- **Out-of-V1 screens still visible (5 December, OFF-02, OFF-12, SETG-11)**: without an account, the first launch opens on the sign-in screen ("Commencer gratuitement", start for free; "J'ai déjà un compte", I already have an account); the settings keep the account, subscription and sign-out sections; the profile, the add-word dialog, a list's menu and the list of lists offer sign-out, "Passer Premium", translation and "Suggestions IA", "Lien de partage"; the social route still opens the screen; the 4th list created is refused and opens the subscription offer, whereas V1 removes the caps. `v1_scope_flow_test.dart` records this behaviour; to reverse with V1-04, V1-05 and V1-06. Not covered yet: the 50-word cap, the AI quota and the `vocabkr://import` and `vocabkr://auth` links, to test before reversing.
 
-## Le choix à faire sur l'E2E
+- **Edited word that keeps its progress (5 December, WORD-08)**: an edited word keeps the identifier of its variant, so the progress of its old form; Thomas's rule (ADR of 4 December) counts it as deleted then added, with progress starting from zero. `word_change_flow_test.dart` records this behaviour; the fix touches `lib/`, is attached to batch V1-08 (5 December) and will be presented to Thomas. The WORD-06 and WORD-07 test in the same file currently assumes the progress is kept (the edited card comes back in the next session): it will be revisited with the fix.
 
-| Option | Pour | Contre |
+## The E2E choice
+
+| Option | For | Against |
 |---|---|---|
-| **A. E2E hors ligne (recommandé)** | Teste exactement la V1. Aucun compte, aucun secret, rien à casser côté Supabase. Rapide à remettre en route. | Les suites comptes/synchro restent en pause jusqu'à la V2. |
-| B. Réparer Patrol + Supabase | Garde les 9 suites existantes. | Teste surtout comptes et synchro, qui sont hors V1. Préparation fragile (c'est elle qui a cassé). Secrets à gérer. |
+| **A. Offline E2E (recommended)** | Tests exactly V1. No account, no secret, nothing to break on the Supabase side. Quick to restart. | The accounts/sync suites stay paused until V2. |
+| B. Repair Patrol + Supabase | Keeps the 9 existing suites. | Mostly tests accounts and sync, which are out of V1. Fragile setup (it is what broke). Secrets to manage. |
 
-Ma recommandation : **A**. Les suites Supabase reviendront avec la V2, quand les comptes reviendront.
+My recommendation: **A**. The Supabase suites will come back with V2, when accounts come back.
 
-## Suite
+## Next
 
-Les lots 4 à 6 continuent dans le [plan front + back du 2 décembre](2026-12-02-test-pyramid-front-back.md), qui ajoute la pyramide backend et un objectif par étage. Il remplace le lot 5 ci-dessus par les lots 5a et 5b (repris depuis au lot F du plan « tests par comportement », voir plus bas), et avance les tests backend avant la V2 (décision de Thomas du 2 décembre) : pour ces tests, le « Hors plan » ci-dessous et la phrase « Les suites Supabase reviendront avec la V2 » ne s'appliquent plus. Les suites Patrol avec comptes restent en V2.
+Lots 4 to 6 continue in the [front + back plan of 2 December](2026-12-02-test-pyramid-front-back.md), which adds the backend pyramid and a target per level. It replaces lot 5 above with lots 5a and 5b (since taken over by lot F of the "tests by behaviour" plan, see below), and brings the backend tests forward before V2 (Thomas's decision of 2 December): for these tests, the "Out of plan" below and the sentence "The Supabase suites will come back with V2" no longer apply. The Patrol suites with accounts stay in V2.
 
-Le 3 décembre, le plan front + back a été ramené au backend : les lots 4 à 6
-(E2E, golden, doc) passent aux lots E, F et G du
-[plan « tests par comportement »](2026-12-02-tests-by-behaviour.md).
+On 3 December, the front + back plan was narrowed to the backend: lots 4 to 6
+(E2E, golden, docs) move to lots E, F and G of the
+["tests by behaviour" plan](2026-12-02-tests-by-behaviour.md).
 
-## Hors plan
-Synchro, achats, social, STT : pas de tests en plus maintenant, ils reviennent avec la V2/V3.
+## Out of plan
+Sync, purchases, social, STT: no extra tests now, they come back with V2/V3.

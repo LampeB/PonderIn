@@ -1,9 +1,9 @@
 # Test scenarios — Ponderin
 
-> **Statut : catalogue de travail, mis à jour au fil des campagnes.** Vérifier
-> sa date et son état avant de l'utiliser comme vérité de couverture ;
-> [`docs/tests/README.md`](README.md) et les workflows CI restent l'inventaire exécutable
-> de référence.
+> **Status: working catalogue, updated campaign by campaign.** Check its
+> date and state before using it as the truth on coverage;
+> [`docs/tests/README.md`](README.md) and the CI workflows remain the reference
+> executable inventory.
 
 > A **scenario catalogue** for thoroughly validating the app, derived from the
 > Notion functional + domain docs and the live codebase. This is the *what to
@@ -194,7 +194,7 @@ for deterministic rest states. Find by key/type/icon, read rendered properties.
 |---|--------------------|-------|--------|
 | 3.1 | Feedback flood — correct=teal, wrong=orange, Continue button present | W | ✅ `study_feedback_flood_test.dart` |
 | 3.2 | Waveform — listening-state animation renders | W | ✅ `vk_waveform_test.dart` |
-| 3.3 | **Scheduling-feedback label** maps an interval to copy: 1d→“Demain”, n→“dans n jours”, soon→“Réviser bientôt” | W | 🆕 |
+| 3.3 | **Scheduling-feedback label** maps an interval to copy: 1d→“Demain” (tomorrow), n→“dans n jours” (in n days), soon→“Réviser bientôt” (review soon) | W | 🆕 |
 | 3.4 | **Quiz summary** renders accuracy `%`, correct/total, and restart/home actions from a given `QuizSession` | W | 🆕 |
 | 3.5 | **Start-session count chips** render 10/20/50/100 with 20 pre-selected (default) | W | 🆕 |
 | 3.6 | **Direction tiles** default to FR→KO selected | W | 🆕 |
@@ -304,7 +304,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.3.13 | **Hands-free skip/repeat** — `hfSkip` advances a card; `hfRepeat` re-plays/re-listens | 🔧 `when.skipsHandsFreeCard()`, `when.repeatsHandsFreeCard()` (keys `hfSkip`/`hfRepeat` exist) |
 | 4.3.14 | **Card count selection** — choosing 10 drives a 10-card session that completes at 100% (`when.choosesCardCount` overrides `TEST_CARD_LIMIT`) | ✅ |
 
-> Real-STT timeout/retry/“pas entendu” behaviour is **🖐️ device-only** — leave
+> Real-STT timeout/retry/“pas entendu” (not heard) behaviour is **🖐️ device-only** — leave
 > the simulator off, don’t write CI scenarios (per how-to §2.4).
 >
 > **Intentionally deferred (CI-unfriendly):** 4.3.11 mixed-accuracy and 4.3.13

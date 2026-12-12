@@ -59,7 +59,7 @@ delivers the missing layers and measurements one PR at a time.
   point*, raised by each lot until it reaches the target; a layer at or above
   its target gets a floor equal to the target. *To measure* means CI
   does not report that number yet. On 5 December Thomas decided that the app
-  has no per-folder floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)): the app's per-folder targets stay goals,
+  has no per-folder floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#thomass-decisions-of-5-december)): the app's per-folder targets stay goals,
   and this rule applies to the backend layers.
 - **Today CI enforces the global app floor** (90 %, below) and, since lot S1,
   the B1 and B2 line floors (90 %, each function included), the 95 % floor of
@@ -73,7 +73,7 @@ delivers the missing layers and measurements one PR at a time.
   floors on this page are targets; the rest of lot S2 adds the other backend
   lists of the [backend inventory](backend-inventory.md). Per-folder app floors are
   dropped: Thomas decided on 5 December that the app keeps one global 90 %
-  floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)); its [catalogue](behaviours.md) is the main measure of the
+  floor ([behaviour plan](../plans/2026-12-02-tests-by-behaviour.md#thomass-decisions-of-5-december)); its [catalogue](behaviours.md) is the main measure of the
   app.
 
 ### 1.2 App pyramid (Flutter)
@@ -155,7 +155,7 @@ measured per folder of code. Test helpers in `_shared/` are named
   Proof column (`dir/file#title fragment`); change the row's status in the
   same PR. A proof above the behaviour's lowest pyramid level says what it adds
   right after its reference, "(partie : …)" or "(revalidation : …)" (see
-  « Étage » in the catalogue). `tool/check-behaviours.ps1` checks every citation in CI.
+  "Level" in the catalogue). `tool/check-behaviours.ps1` checks every citation in CI.
 - **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
   floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and
   Drift table classes (`lib/data/datasources/local/tables/`, read only by the
@@ -306,7 +306,7 @@ the **same isolate**, a step sets the outcome at runtime:
 - Seeded from the `SIMULATE_SPEECH` build define; overridden per-scenario by the
   `given` step.
 - `''` (production) = real on-device STT.
-- **Real-STT** behaviour (timeout/retry/"pas entendu") is exercised **manually**
+- **Real-STT** behaviour (timeout/retry/"pas entendu", not heard) is exercised **manually**
   on a device — don't write CI scenarios for it (leave the simulator off, i.e.
   call no `given.theLearnerWillAnswer…`).
 

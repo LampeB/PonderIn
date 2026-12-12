@@ -1,57 +1,61 @@
-# Plan — le tableau de bord des tests comme l'exemple de Thomas
+# Plan — the test dashboard like Thomas's example
 
-**Lot 1 validé par Thomas le 5 décembre 2026** (choix « Lot 1 seulement
-d'abord »). Thomas a fourni un tableau de bord d'exemple (« Nightly QA
-Health » : HTML, `dashboard.css`, `themes.css`, `dashboard.js`, `board.js`,
-`trend.js`, `seasons.js` et sa recette). La page de
-[`tool/test_dashboard.py`](../../tool/test_dashboard.py) doit s'en
-rapprocher. Il juge le résultat de chaque lot avant le suivant.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
 
-Une PR à la fois, revue par quatre relecteurs. La page est en anglais (lot
-« Anglais » ci-dessous), elle reste lisible sans JavaScript, les messages d'échec E2E ne sont jamais
-publiés. Le code de l'app n'est pas touché.
+**Lot 1 approved by Thomas on 5 December 2026** (choice "Lot 1 only
+first"). Thomas provided an example dashboard ("Nightly QA
+Health": HTML, `dashboard.css`, `themes.css`, `dashboard.js`, `board.js`,
+`trend.js`, `seasons.js` and its acceptance checklist). The page of
+[`tool/test_dashboard.py`](../../tool/test_dashboard.py) must get closer to
+it. He judges the result of each lot before the next.
+
+One PR at a time, reviewed by four reviewers. The page is in English ("English"
+lot below), it stays readable without JavaScript, the E2E failure messages are never
+published. The app code is not touched.
 
 ## Lots
 
-1. **Socle visuel** — les feuilles de l'exemple reprises telles quelles
+1. **Visual base** — the example's stylesheets taken as they are
    (`tool/test_dashboard_example.css` = `dashboard.css`,
-   `tool/test_dashboard_themes.css` = `themes.css` sans les thèmes secrets),
-   l'en-tête de l'exemple (sur-titre, titre, nuit, lancement, heure de
-   génération, « Personnaliser » et menu « Affichage » avec les thèmes par
-   groupes), les tuiles KPI au-dessus des onglets (taux de réussite avec sa
-   barre et son écart, passés, échoués, ignorés, chroniques, comportements
-   vérifiés, risque élevé sans test) et les onglets en pastilles avec le lien
-   vers le lancement CI. Comme dans l'exemple, clair et sombre passent par
-   `data-theme`, un thème nommé par `data-palette` sur sa base. Nos propres
-   variables (`OWN_VARS`) gardent un contraste de 4,5:1 pour le texte. Les
-   tuiles quittent la disposition de départ (`RETIRED`) : une disposition
-   enregistrée garde les siennes, un bloc « Chiffre » en remet. **Livré.**
-2. **Tendance** — reprendre `trend.js` (survol, périodes, plage libre,
-   empilement).
-3. **Tableau de blocs** — reprendre `board.js` avec les nuits en JSON dans la
-   page ; ses blocs, plus les nôtres (Pyramide, couverture). Une disposition
-   enregistrée est reprise.
-4. **Échecs et non exécutés** — pastilles, bande des 7 nuits, commande de
-   relance, « Analyser avec Claude » (sans publier les messages E2E), section
-   Non exécutés.
-5. **Confort** — thèmes secrets et décorations saisonnières (`seasons.js`).
+   `tool/test_dashboard_themes.css` = `themes.css` without the secret themes),
+   the example's header (kicker, title, night, run, generation
+   time, "Customise" and a "Display" menu with the themes in
+   groups), the KPI tiles above the tabs (pass rate with its
+   bar and its delta, passed, failed, skipped, chronic, behaviours
+   verified, high risk without a test) and the pill tabs with the link
+   to the CI run. As in the example, light and dark go through
+   `data-theme`, a named theme through `data-palette` on its base. Our own
+   variables (`OWN_VARS`) keep a 4.5:1 contrast for text. The
+   tiles leave the default layout (`RETIRED`): a saved layout
+   keeps its own, a "Number" block adds more. **Delivered.**
+2. **Trend** — take over `trend.js` (hover, periods, free range,
+   stacking).
+3. **Block board** — take over `board.js` with the nights as JSON in the
+   page; its blocks, plus ours (Pyramid, coverage). A saved
+   layout is kept.
+4. **Failures and not run** — pills, 7-night strip, rerun
+   command, "Analyse with Claude" (without publishing the E2E messages), "Not run"
+   section.
+5. **Comfort** — secret themes and seasonal decorations (`seasons.js`).
 
-**Lot « Anglais »**, entre les lots 1 et 2 — validé par Thomas le 5 décembre
-2026 (choix « Lot à part, juste après PR 95 ») : la page sert à postuler à des
-offres internationales, donc tout son texte passe en anglais (en-tête, tuiles,
-onglets, blocs, réglages, notes, nombres et dates à l'anglaise, script de
-personnalisation). Les noms des fonctionnalités et des comportements viennent
-du catalogue `docs/tests/behaviours.md` et restent en français, marqués
-`lang="fr"`. Un test vérifie qu'aucun mot français ne reste ailleurs. Les lots
-suivants écrivent leur texte en anglais. **Livré.**
+**"English" lot**, between lots 1 and 2 — approved by Thomas on 5 December
+2026 (choice "Separate lot, right after PR 95"): the page is used to apply for
+international job offers, so all its text moves to English (header, tiles,
+tabs, blocks, settings, notes, numbers and dates in the English style,
+customisation script). The names of the features and behaviours come
+from the catalogue `docs/tests/behaviours.md` and stayed in French, marked
+`lang="fr"` (the catalogue was translated into English on 9 December 2026; the
+`lang="fr"` marking is left to the tooling translation batch). A test checks that no French word remains elsewhere. The following
+lots write their text in English. **Delivered.**
 
-**Lot « Barre empilée »**, après le lot « Anglais » — demandé et validé par
-Thomas le 6 décembre 2026 (choix « Le plus bas de la pyramide ») : le tableau
-« Coverage by feature and level » montre une seule barre par ligne, ses
-segments empilés dans l'ordre de la pyramide (Unit en jaune, Integration en
-vert, etc., avec une légende), puis « n / N ». Un comportement compte une
-seule fois, au niveau le plus bas qui le teste : un test plus haut ne fait que
-revalider ce qu'on ne peut pas valider plus bas, et une revalidation ne compte
-pas dans les mesures (règle de Thomas). Le marquage de ces revalidations
-dans le catalogue suit le [plan des revalidations](2026-12-07-revalidations.md).
-Précisé le 8 décembre : un test plus haut qui prouve une autre partie compte. **Livré.**
+**"Stacked bar" lot**, after the "English" lot — requested and approved by
+Thomas on 6 December 2026 (choice "The lowest level of the pyramid"): the
+"Coverage by feature and level" table shows a single bar per row, its
+segments stacked in pyramid order (Unit in yellow, Integration in
+green, etc., with a legend), then "n / N". A behaviour counts only
+once, at the lowest level that tests it: a higher test only
+revalidates what cannot be validated lower down, and a revalidation does not
+count in the measures (Thomas's rule). Marking these revalidations
+in the catalogue follows the [revalidations plan](2026-12-07-revalidations.md).
+Clarified on 8 December: a higher test that proves another part counts. **Delivered.**

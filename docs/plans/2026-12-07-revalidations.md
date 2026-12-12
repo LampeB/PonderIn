@@ -1,40 +1,46 @@
-# Revalidations : les marquer dans le catalogue
+# Revalidations: marking them in the catalogue
 
-Plan validé par Thomas le 7 décembre 2026 (choix « Valider tel quel »), après
-le lot « Barre empilée » du [plan du tableau de bord](2026-12-05-dashboard-example-look.md).
+*Translated from French on 9 December 2026; the original, including the
+exact wording of the quote marked "translated from French", is in the git
+history of this file.*
 
-Règle de Thomas (6 décembre) : un comportement compte une seule fois, à
-l'étage le plus bas qui le teste. Un test plus haut n'est accepté que s'il
-vérifie ce qu'on ne peut pas vérifier plus bas ; il le dit clairement et ne
-compte dans aucune mesure.
+Plan approved by Thomas on 7 December 2026 (choice "Approve as is"), after
+the "Stacked bar" lot of the [dashboard plan](2026-12-05-dashboard-example-look.md).
 
-Précision de Thomas (8 décembre) : « la règle et l'écran pour moi c'est deux
-choses différentes donc ça se tient de compter les deux tests mais juste faut
-pas dire que ça teste la même chose ». Un test plus haut qui prouve une autre
-partie du « alors » compte donc, et le dit ; seul un test qui refait la même
-vérification est une revalidation.
+Thomas's rule (6 December): a behaviour counts only once, at the
+lowest level that tests it. A higher test is accepted only if it
+checks what cannot be checked lower down; it says so clearly and does not
+count in any measure.
 
-## Lots : 2 PR, une à la fois, puis le lot 2 (Tendance) du tableau de bord
+Thomas's clarification (8 December): "for me the rule and the screen are two
+different things, so it makes sense to count both tests, but we just must
+not say that they test the same thing" (translated from French). A higher
+test that proves another part of the "then" therefore counts, and says so; only a test that redoes the same
+check is a revalidation.
 
-1. **R1 : convention, contrôle CI et tri.**
-   - Dans `docs/tests/behaviours.md`, une preuve au-dessus de l'étage le plus
-     bas porte juste après sa référence « (partie : ce qu'elle prouve de
-     plus) » si elle prouve une autre partie du « alors », ou « (revalidation :
-     la même vérification, refaite dans le contexte de cet étage) » si elle refait la même vérification.
-   - `tool/check-behaviours.ps1` refuse une preuve plus haute sans note, une
-     note vide, mal écrite, posée sur l'étage le plus bas ou qui ne suit pas
-     directement sa preuve, une preuve hors des dossiers de la pyramide, et une ligne dont
-     toutes les preuves ont une note. Ses cas sont dans
+## Lots: 2 PRs, one at a time, then lot 2 (Trend) of the dashboard
+
+1. **R1: convention, CI check and triage.**
+   - In `docs/tests/behaviours.md`, a proof above the lowest
+     level carries, right after its reference, "(partie : what it proves on
+     top)" if it proves another part of the "then", or "(revalidation :
+     the same check, redone in the context of this level)" if it redoes the same check.
+     The keywords `partie` (part) and `revalidation` stay in French: the
+     script reads them.
+   - `tool/check-behaviours.ps1` refuses a higher proof without a note, an empty
+     note, a malformed one, one placed on the lowest level or one that does not
+     directly follow its proof, a proof outside the pyramid folders, and a row whose
+     proofs all carry a note. Its cases are in
      `tool/test-check-behaviours.ps1`.
-   - Le tri des comportements prouvés à plusieurs étages : chaque preuve plus
-     haute reçoit sa note, ou est retirée si elle ne vérifie rien de plus
-     (doublon) ou porte sur autre chose (hors sujet). Sur une ligne 🐞, le
-     test qui fige le défaut compte, et un test plus bas qui passe est retiré.
-     Le tableau des décisions est dans la PR.
-2. **R2 : tableau de bord.** La page lit ces notes : une revalidation est
-   exclue des mesures parce qu'elle est marquée, et apparaît comme
-   « revalidation » dans l'onglet Behaviours ; une partie compte, et apparaît
-   comme « partie ». Les textes de la page qui disent encore qu'un test plus
-   haut ne compte jamais (`tool/test_dashboard.py`) sont repris dans ce lot. Un test de l'étage le plus bas
-   sauté un soir laisse le comportement à 0 ce soir-là (il ne passe pas à
-   l'étage du dessus).
+   - Triage of the behaviours proved at several levels: each higher
+     proof gets its note, or is removed if it checks nothing more
+     (duplicate) or is about something else (off topic). On a 🐞 row, the
+     test that pins the defect counts, and a lower test that passes is removed.
+     The table of decisions is in the PR.
+2. **R2: dashboard.** The page reads these notes: a revalidation is
+   excluded from the measures because it is marked, and appears as
+   "revalidation" in the Behaviours tab; a part counts, and appears
+   as "partie". The texts of the page that still say a higher test
+   never counts (`tool/test_dashboard.py`) are revised in this lot. A test of the lowest level
+   skipped one night leaves the behaviour at 0 that night (it does not move to
+   the level above).
