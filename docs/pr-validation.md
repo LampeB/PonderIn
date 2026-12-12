@@ -69,7 +69,12 @@ rule:
 
 The PR requires the union of the profiles of its files, each on Claude **and**
 on Codex. Without a file list, or if GitHub does not give it in full, all four
-are required. Before pass 1, the session writes the list
+are required. This table lives in
+[`tool/review-matrix.toml`](../tool/review-matrix.toml) (review matrix), read
+by the script next to it, so the check uses the matrix of `main`. If the
+matrix is missing or does not follow its format, the script prints a warning
+and requires all four profiles on every PR. Any path under `.codex/` needs
+Security/delivery whatever the matrix says (set in the script). Before pass 1, the session writes the list
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed
 files) and runs the profiles printed by
 `python3 tool/check_review_report.py --required-for <list>` (table rows);

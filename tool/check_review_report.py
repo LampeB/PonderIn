@@ -24,7 +24,7 @@ consecutive passes of one cycle, both read the PR head, both hold the
 verdicts of every required profile, on Claude and on Codex, and neither
 holds a Blocker or an Important finding. The required profiles follow the
 files the PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
-to review), see required_profiles(); without the list of files, all four. No earlier pass on the head holds one either: a finding on
+to review), see required_profiles() and tool/review-matrix.toml; without the list of files, all four. No earlier pass on the head holds one either: a finding on
 the final commit is fixed by a new commit; running the reviewers again until
 two passes come back clean is not allowed. A PR has one cycle, P1 to P10 at
 most: a second P1 is refused (Thomas, 9 December 2026). After ten passes
@@ -39,6 +39,9 @@ file listing the paths the PR changes, one per line, renamed files under
 both names; missing or empty, all four profiles are required.
 --required-for prints the required rows for such a list and exits 0; with
 --short, the comma-separated short names the Codex launcher takes (pc,cq,ct,sd).
+The profiles each path needs come from tool/review-matrix.toml, read next to
+this script; if it is missing or invalid, a warning goes to stderr and all
+four profiles are required.
 A cell "n/a" marks a profile not yet required at that pass (a later commit
 added a file that needs it); it is refused in the last two passes.
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
@@ -52,6 +55,7 @@ import re
 import sys
 import unicodedata
 from dataclasses import dataclass, field
+from pathlib import Path
 
 # Row label of each profile (compared without case, spaces around "/" or
 # the engine in parentheses). English only: a PR is checked by the script of
@@ -67,45 +71,149 @@ ENGINES = ('claude', 'codex')
 MAX_PASSES = 10
 
 # Which profiles a changed path needs (Thomas, 9 December 2026: the reviewers
-# follow what the PR does). First matching rule wins; any other path is app
-# code or data and needs all four, so an unknown path fails closed.
-PROCESS_PREFIXES = ('.github/', 'tool/', '.codex/', '.agents/', '.claude/')
-TEST_PREFIXES = ('test/', 'patrol_test/', 'test_data/', 'integration_test/')
-DOC_PREFIXES = ('docs/',)
-PROCESS_PROFILES = frozenset({'quality', 'correctness', 'security'})
-TEST_PROFILES = frozenset({'quality', 'correctness'})
-DOC_PROFILES = frozenset({'product'})
+# follow what the PR does). The rule lives in tool/review-matrix.toml, next to
+# this script, so in CI it is the matrix of main. Missing or invalid, every
+# path needs all four profiles (fail closed).
 ALL_PROFILES = frozenset(PROFILES)
+MATRIX_PATH = Path(__file__).resolve().with_name('review-matrix.toml')
+MATRIX_VERSION = 1
 # .codex/ (Codex's project configuration and the reviewer profiles): any PR
-# that changes it needs Security/delivery, whatever the rules above give
+# that changes it needs Security/delivery, whatever the matrix gives
 # (Thomas, 12 December 2026, with the Codex review of such PRs).
 SECURITY_PATHS = ('.codex',)
 
 
-def profiles_for_path(path: str) -> frozenset[str]:
+class MatrixError(ValueError):
+    """The review matrix is missing or does not follow its format."""
+
+
+@dataclass(frozen=True)
+class Kind:
+    name: str
+    prefixes: tuple[str, ...]
+    suffixes: tuple[str, ...]
+    profiles: frozenset[str]
+
+    def matches(self, folded: str) -> bool:
+        return folded.startswith(self.prefixes) or folded.endswith(self.suffixes)
+
+
+@dataclass(frozen=True)
+class Matrix:
+    kinds: tuple[Kind, ...]  # first match wins
+    default: frozenset[str]  # a path that matches no kind
+
+    def profiles_for(self, folded: str) -> frozenset[str]:
+        kind = next((k for k in self.kinds if k.matches(folded)), None)
+        return kind.profiles if kind else self.default
+
+
+def _table(value, where: str, keys: set[str], required: set[str]) -> dict:
+    if not isinstance(value, dict):
+        raise MatrixError(f'{where} must be a table')
+    unknown, missing = set(value) - keys, required - set(value)
+    if unknown:
+        raise MatrixError(f'{where}: unknown key(s) {", ".join(sorted(unknown))}')
+    if missing:
+        raise MatrixError(f'{where}: missing key(s) {", ".join(sorted(missing))}')
+    return value
+
+
+def _strings(value, where: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+        raise MatrixError(f'{where} must be a list of non-empty strings')
+    found = tuple(v.strip().replace('\\', '/').lstrip('/').casefold() for v in value)
+    if not all(found):  # an empty prefix or suffix would match every path
+        raise MatrixError(f'{where} must not hold "/" alone')
+    return found
+
+
+def _profiles(value, where: str) -> frozenset[str]:
+    names = _strings(value, where)
+    if not names:
+        raise MatrixError(f'{where} must name at least one profile')
+    unknown = set(names) - ALL_PROFILES
+    if unknown:
+        raise MatrixError(f'{where}: unknown profile(s) {", ".join(sorted(unknown))}')
+    return frozenset(names)
+
+
+def parse_matrix(data: dict) -> Matrix:
+    """Check the parsed TOML of the matrix; any doubt raises MatrixError."""
+    data = _table(data, 'matrix', {'version', 'kind', 'default'}, {'version', 'kind', 'default'})
+    if type(data['version']) is not int or data['version'] != MATRIX_VERSION:
+        raise MatrixError(f'version must be {MATRIX_VERSION}')
+    if not isinstance(data['kind'], list) or not data['kind']:
+        raise MatrixError('kind must be a non-empty list of [[kind]] tables')
+    kinds, names = [], set()
+    for index, raw in enumerate(data['kind'], 1):
+        where = f'kind {index}'
+        raw = _table(raw, where, {'name', 'prefixes', 'suffixes', 'profiles'}, {'name', 'profiles'})
+        name = raw['name']
+        if not isinstance(name, str) or not name.strip() or name in names:
+            raise MatrixError(f'{where}: name must be a unique non-empty string')
+        names.add(name)
+        prefixes = _strings(raw.get('prefixes', []), f'{where}, prefixes')
+        suffixes = _strings(raw.get('suffixes', []), f'{where}, suffixes')
+        if not (prefixes or suffixes):
+            raise MatrixError(f'{where}: needs prefixes or suffixes')
+        kinds.append(Kind(name, prefixes, suffixes, _profiles(raw['profiles'], f'{where}, profiles')))
+    default = _table(data['default'], 'default', {'name', 'profiles'}, {'profiles'})
+    return Matrix(tuple(kinds), _profiles(default['profiles'], 'default, profiles'))
+
+
+def load_matrix(path: str | os.PathLike = MATRIX_PATH) -> Matrix:
+    try:
+        import tomllib  # Python 3.11 or later
+        with open(path, 'rb') as handle:
+            data = tomllib.load(handle)
+    except (ImportError, OSError, ValueError) as error:  # TOMLDecodeError is a ValueError
+        raise MatrixError(f'cannot read {path}: {error}') from error
+    return parse_matrix(data)
+
+
+_matrix_cache: dict[str, Matrix | MatrixError] = {}
+
+
+def default_matrix() -> Matrix | None:
+    """The matrix next to this script, or None (all four profiles) if invalid."""
+    key = str(MATRIX_PATH)
+    if key not in _matrix_cache:
+        try:
+            _matrix_cache[key] = load_matrix(MATRIX_PATH)
+        except MatrixError as error:
+            _matrix_cache[key] = error
+    found = _matrix_cache[key]
+    return found if isinstance(found, Matrix) else None
+
+
+def matrix_problem() -> str | None:
+    """Why the matrix cannot be used, or None when it is valid."""
+    default_matrix()
+    found = _matrix_cache.get(str(MATRIX_PATH))
+    return str(found) if isinstance(found, MatrixError) else None
+
+
+_USE_DEFAULT = object()
+
+
+def profiles_for_path(path: str, matrix=_USE_DEFAULT) -> frozenset[str]:
+    if matrix is _USE_DEFAULT:
+        matrix = default_matrix()
     path = path.strip().replace('\\', '/').lstrip('/')
     folded = path.casefold()
+    needed = matrix.profiles_for(folded) if matrix else ALL_PROFILES
     if folded.split('/', 1)[0] in SECURITY_PATHS:
-        return _rule_for_path(folded) | {'security'}
-    return _rule_for_path(folded)
+        return needed | {'security'}
+    return needed
 
 
-def _rule_for_path(folded: str) -> frozenset[str]:
-    if folded.startswith(PROCESS_PREFIXES):
-        return PROCESS_PROFILES
-    if folded.startswith(TEST_PREFIXES):
-        return TEST_PROFILES
-    if folded.startswith(DOC_PREFIXES) or folded.endswith('.md'):
-        return DOC_PROFILES
-    return ALL_PROFILES
-
-
-def required_profiles(paths: list[str] | None) -> frozenset[str]:
+def required_profiles(paths: list[str] | None, matrix=_USE_DEFAULT) -> frozenset[str]:
     """The profiles a PR needs, on both engines; no list means all four."""
     paths = [p for p in (paths or []) if p.strip()]
     if not paths:
         return ALL_PROFILES
-    return frozenset().union(*(profiles_for_path(p) for p in paths))
+    return frozenset().union(*(profiles_for_path(p, matrix) for p in paths))
 
 
 def read_paths(source: str | None) -> list[str] | None:
@@ -381,6 +489,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--short', action='store_true',
                         help='with --required-for: print the short names for tool/codex-review.sh')
     args = parser.parse_args(argv)
+    problem = matrix_problem()
+    if problem:
+        print(f'::warning title=Review matrix::{escape_command_data(problem)}: '
+              'all four profiles are required', file=sys.stderr)
     if args.required_for:
         needed = required_profiles(read_paths(args.required_for))
         if args.short:
