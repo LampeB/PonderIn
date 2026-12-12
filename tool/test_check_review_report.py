@@ -1,7 +1,9 @@
 """Tests for tool/check_review_report.py, the review table gate of every PR."""
 
+import dataclasses
 import io
 import itertools
+import json
 import os
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -15,6 +17,15 @@ import check_review_report as gate  # noqa: E402
 
 HEAD = 'a' * 40
 OLD = 'b' * 40
+
+
+def setUpModule():
+    # In CI these tests run inside a pull_request event: without this, a test
+    # that gives no size would read the size of the real PR.
+    patcher = mock.patch.dict(os.environ)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+    os.environ.pop('GITHUB_EVENT_PATH', None)
 
 
 def table(rows, passes=None):
@@ -501,17 +512,18 @@ class RequiredProfilesTest(unittest.TestCase):
         }
         for path, expected in cases.items():
             with self.subTest(path=path):
-                self.assertEqual(set(gate.profiles_for_path(path)), expected)
+                self.assertEqual(set(gate.profiles_for_path(path, 'N2')), expected)
 
     def test_codex_always_needs_security(self):
         # Even if the matrix rule of its prefix changed, any path under
         # .codex/ (any case) keeps Security/delivery, and so does the PR.
         weak = gate.parse_matrix(matrix_data(tools=['quality']))
+        weak = dataclasses.replace(weak, sensitive=NO_ZONE)
         for path in ('.codex/agents/x.toml', '.CODEX/config.toml', '.Codex/notes.md', '.codex'):
             with self.subTest(path=path):
-                self.assertIn('security', gate.profiles_for_path(path, weak))
-        self.assertIn('security', gate.required_profiles(['docs/a.md', '.codex/agents/x.md'], weak))
-        self.assertNotIn('security', gate.profiles_for_path('tool/x.py', weak))
+                self.assertIn('security', gate.profiles_for_path(path, 'N1', weak))
+        self.assertIn('security', gate.required_profiles(['docs/a.md', '.codex/agents/x.md'], 1, weak))
+        self.assertNotIn('security', gate.profiles_for_path('tool/x.py', 'N1', weak))
 
     def test_union_of_the_files(self):
         self.assertEqual(set(gate.required_profiles(['docs/a.md', 'test/a_test.dart'])),
@@ -648,16 +660,26 @@ SAMPLE_PATHS = {
 ALL_SAMPLES = [p for paths in SAMPLE_PATHS.values() for p in paths]
 
 
+NO_ZONE = ('no-such-folder/',)
+
+
+def at_every_level(profiles):
+    return {level: list(profiles) for level in gate.LEVELS}
+
+
 def matrix_data(tools=('quality', 'correctness', 'security')):
     """A valid parsed matrix, like tool/review-matrix.toml."""
     return {
-        'version': 1,
+        'version': 2,
+        'size': {'small_up_to': 300},
+        'sensitive': {'prefixes': ['lib/main.dart', '.github/']},
         'kind': [
-            {'name': 'tools', 'prefixes': list(OLD_PROCESS), 'profiles': list(tools)},
-            {'name': 'tests', 'prefixes': list(OLD_TESTS), 'profiles': ['quality', 'correctness']},
-            {'name': 'docs', 'prefixes': ['docs/'], 'suffixes': ['.md'], 'profiles': ['product']},
+            {'name': 'tools', 'prefixes': list(OLD_PROCESS), 'profiles': at_every_level(tools)},
+            {'name': 'tests', 'prefixes': list(OLD_TESTS), 'profiles': at_every_level(['quality', 'correctness'])},
+            {'name': 'docs', 'prefixes': ['docs/'], 'suffixes': ['.md'],
+             'profiles': at_every_level(['product'])},
         ],
-        'default': {'name': 'app', 'profiles': sorted(OLD_ALL)},
+        'default': {'name': 'app', 'profiles': at_every_level(sorted(OLD_ALL))},
     }
 
 
@@ -669,7 +691,7 @@ def matrix_file(text):
 
 
 class ReviewMatrixTest(unittest.TestCase):
-    """The rule moved to tool/review-matrix.toml without changing anything."""
+    """The file tool/review-matrix.toml: the rule of before at level N2, and its format."""
 
     def setUp(self):
         gate._matrix_cache.clear()
@@ -687,7 +709,10 @@ class ReviewMatrixTest(unittest.TestCase):
         self.assertEqual(gate.MATRIX_PATH.name, 'review-matrix.toml')
         self.assertEqual(gate.MATRIX_PATH.parent, Path(gate.__file__).resolve().parent)
 
-    def test_each_kind_needs_the_same_profiles_as_before(self):
+    def without_zones(self):
+        return dataclasses.replace(gate.default_matrix(), sensitive=NO_ZONE)
+
+    def test_each_kind_needs_the_same_profiles_as_before_at_n2(self):
         expected = {
             'docs': {'product'},
             'tests': {'quality', 'correctness'},
@@ -697,76 +722,90 @@ class ReviewMatrixTest(unittest.TestCase):
         for kind, paths in SAMPLE_PATHS.items():
             for path in paths:
                 with self.subTest(kind=kind, path=path):
-                    self.assertEqual(set(gate.profiles_for_path(path)), set(old_profiles_for_path(path)))
-                    found = set(gate.profiles_for_path(path))
+                    found = set(gate.profiles_for_path(path, 'N2'))
+                    self.assertEqual(found, set(old_profiles_for_path(path)))
                     if path.strip().casefold().startswith('.codex'):
                         self.assertLessEqual(expected[kind] | {'security'}, found)
                     else:
                         self.assertEqual(found, expected[kind])
 
-    def test_every_mix_of_kinds_needs_the_same_profiles_as_before(self):
+    def test_every_mix_in_a_large_pr_without_zone_needs_the_same_profiles_as_before(self):
+        matrix = self.without_zones()
         firsts = [paths[0] for paths in SAMPLE_PATHS.values()]
         for size in range(1, len(firsts) + 1):
             for mix in itertools.combinations(firsts, size):
                 with self.subTest(mix=mix):
-                    self.assertEqual(gate.required_profiles(list(mix)), old_required_profiles(list(mix)))
+                    self.assertEqual(gate.required_profiles(list(mix), 301, matrix),
+                                     old_required_profiles(list(mix)))
         for left, right in itertools.product(ALL_SAMPLES, repeat=2):
             with self.subTest(mix=(left, right)):
-                self.assertEqual(gate.required_profiles([left, right]),
+                self.assertEqual(gate.required_profiles([left, right], 301, matrix),
                                  old_required_profiles([left, right]))
-        self.assertEqual(gate.required_profiles(ALL_SAMPLES), OLD_ALL)
+        self.assertEqual(gate.required_profiles(ALL_SAMPLES, 301, matrix), OLD_ALL)
 
-    def test_the_four_mixes_of_the_project_rules(self):
-        cases = [
-            (['docs/a.md'], 'pc'),
-            (['test/a_test.dart'], 'cq,ct'),
-            (['tool/x.py'], 'cq,ct,sd'),
-            (['lib/main.dart'], 'pc,cq,ct,sd'),
-            (['docs/a.md', 'test/a_test.dart'], 'pc,cq,ct'),
-            (['test/a_test.dart', 'tool/x.py'], 'cq,ct,sd'),
-            (['docs/a.md', '.github/x.yml'], 'pc,cq,ct,sd'),
-        ]
-        for paths, short in cases:
-            listing = files(*paths)
-            self.addCleanup(os.unlink, listing)
-            out = io.StringIO()
-            with redirect_stdout(out):
-                self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
-            with self.subTest(paths=paths):
-                self.assertEqual(out.getvalue().strip(), short)
+    def test_a_large_or_sensitive_pr_never_needs_fewer_profiles_than_before(self):
+        matrix = gate.default_matrix()
+        for left, right in itertools.product(ALL_SAMPLES, repeat=2):
+            for lines in (None, 1, 301):
+                if lines == 1 and gate.review_level([left, right], lines, matrix)[0] == 'N1':
+                    continue
+                with self.subTest(mix=(left, right), lines=lines):
+                    self.assertLessEqual(old_required_profiles([left, right]),
+                                         gate.required_profiles([left, right], lines))
 
     def test_broken_matrices_need_all_four(self):
         good = matrix_data()
         broken = {
             'no version': {k: v for k, v in good.items() if k != 'version'},
-            'version 2': {**good, 'version': 2},
-            'version as text': {**good, 'version': '1'},
+            'version 1': {**good, 'version': 1},
+            'version as text': {**good, 'version': '2'},
             'version true': {**good, 'version': True},
             'no kind': {k: v for k, v in good.items() if k != 'kind'},
             'empty kind list': {**good, 'kind': []},
             'kind not a list': {**good, 'kind': {'name': 'x'}},
             'no default': {k: v for k, v in good.items() if k != 'default'},
-            'empty default': {**good, 'default': {'profiles': []}},
+            'empty default': {**good, 'default': {'name': 'app', 'profiles': {}}},
             'unknown top key': {**good, 'levels': {}},
             'unknown kind key': {**good, 'kind': [{**good['kind'][0], 'prefix': ['x/']}]},
-            'unknown profile': {**good, 'kind': [{**good['kind'][0], 'profiles': ['qa']}]},
-            'no profile': {**good, 'kind': [{**good['kind'][0], 'profiles': []}]},
-            'profile in capitals': {**good, 'kind': [{**good['kind'][0], 'profiles': ['Quality']}]},
-            'profile with spaces': {**good, 'kind': [{**good['kind'][0], 'profiles': [' security']}]},
-            'profiles as text': {**good, 'kind': [{**good['kind'][0], 'profiles': 'quality'}]},
-            'no prefix nor suffix': {**good, 'kind': [{'name': 'x', 'profiles': ['product']}]},
+            'unknown profile': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level(['qa'])}]},
+            'no profile': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level([])}]},
+            'profile in capitals': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level(['Quality'])}]},
+            'profile with spaces': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level([' security'])}]},
+            'profiles as text': {**good, 'kind': [{**good['kind'][0], 'profiles': {**at_every_level(['quality']), 'N1': 'quality'}}]},
+            'one list for every level': {**good, 'kind': [{**good['kind'][0], 'profiles': ['quality']}]},
+            'no prefix nor suffix': {**good, 'kind': [{'name': 'x', 'profiles': at_every_level(['product'])}]},
             'empty prefix': {**good, 'kind': [{**good['kind'][0], 'prefixes': ['']}]},
             'slash prefix': {**good, 'kind': [{**good['kind'][0], 'prefixes': ['/']}]},
             'prefix not text': {**good, 'kind': [{**good['kind'][0], 'prefixes': [1]}]},
             'same name twice': {**good, 'kind': [good['kind'][0], good['kind'][0]]},
             'nameless kind': {**good, 'kind': [{k: v for k, v in good['kind'][0].items() if k != 'name'}]},
             'blank kind name': {**good, 'kind': [{**good['kind'][0], 'name': ' '}]},
-            'nameless default': {**good, 'default': {'profiles': sorted(OLD_ALL)}},
-            'empty default name': {**good, 'default': {'name': '', 'profiles': sorted(OLD_ALL)}},
-            'default name not text': {**good, 'default': {'name': 7, 'profiles': sorted(OLD_ALL)}},
+            'nameless default': {**good, 'default': {'profiles': at_every_level(sorted(OLD_ALL))}},
+            'empty default name': {**good, 'default': {'name': '', 'profiles': at_every_level(sorted(OLD_ALL))}},
+            'default name not text': {**good, 'default': {'name': 7, 'profiles': at_every_level(sorted(OLD_ALL))}},
             'unknown default key': {**good, 'default': {**good['default'], 'kinds': []}},
             'not a table': [],
+            'no size': {k: v for k, v in good.items() if k != 'size'},
+            'size not a table': {**good, 'size': 300},
+            'empty size': {**good, 'size': {}},
+            'unknown size key': {**good, 'size': {'small_up_to': 300, 'large_from': 301}},
+            'size as text': {**good, 'size': {'small_up_to': '300'}},
+            'size true': {**good, 'size': {'small_up_to': True}},
+            'size with decimals': {**good, 'size': {'small_up_to': 300.0}},
+            'size zero': {**good, 'size': {'small_up_to': 0}},
+            'no sensitive zone': {k: v for k, v in good.items() if k != 'sensitive'},
+            'sensitive not a table': {**good, 'sensitive': ['lib/']},
+            'empty sensitive list': {**good, 'sensitive': {'prefixes': []}},
+            'blank sensitive prefix': {**good, 'sensitive': {'prefixes': [' ']}},
+            'sensitive suffixes': {**good, 'sensitive': {'prefixes': ['lib/'], 'suffixes': ['.md']}},
+            'level missing': {**good, 'default': {'name': 'app', 'profiles': {
+                level: sorted(OLD_ALL) for level in ('N1', 'N2', 'N3')}}},
+            'unknown level': {**good, 'default': {'name': 'app', 'profiles': {
+                **at_every_level(sorted(OLD_ALL)), 'N6': ['product']}}},
+            'a level loses a profile': {**good, 'default': {'name': 'app', 'profiles': {
+                **at_every_level(sorted(OLD_ALL)), 'N3': ['product']}}},
         }
+        gate.parse_matrix(good)  # only the change of each case is wrong
         for name, data in broken.items():
             with self.subTest(name=name):
                 with self.assertRaises(gate.MatrixError):
@@ -775,9 +814,12 @@ class ReviewMatrixTest(unittest.TestCase):
     def test_missing_unreadable_or_wrong_matrix_file_needs_all_four(self):
         texts = {
             'not TOML': 'version = = 1\n',
-            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 1', 'version = 9'),
-            'docs only for everything': 'version = 1\n[[kind]]\nname = "x"\nprefixes = ["/"]\n'
-                                        'profiles = ["product"]\n[default]\nprofiles = ["product"]\n',
+            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 2', 'version = 9'),
+            'docs only for everything': gate.MATRIX_PATH.read_text(encoding='utf-8').replace(
+                'prefixes = ["docs/"]', 'prefixes = ["/"]'),
+            'the matrix of before (version 1)': 'version = 1\n[[kind]]\nname = "docs"\nprefixes = ["docs/"]\n'
+                                                'profiles = ["product"]\n[default]\nname = "app"\n'
+                                                'profiles = ["product"]\n',
             'empty file': '',
         }
         paths = {name: matrix_file(text) for name, text in texts.items()}
@@ -790,8 +832,8 @@ class ReviewMatrixTest(unittest.TestCase):
                 self.assertIsNone(gate.default_matrix())
                 self.assertTrue(gate.matrix_problem())
                 for sample in ('docs/a.md', 'test/a_test.dart', 'tool/x.py', 'lib/main.dart'):
-                    self.assertEqual(gate.profiles_for_path(sample), gate.ALL_PROFILES)
-                self.assertEqual(gate.required_profiles(['docs/a.md']), gate.ALL_PROFILES)
+                    self.assertEqual(gate.profiles_for_path(sample, 'N1'), gate.ALL_PROFILES)
+                self.assertEqual(gate.required_profiles(['docs/a.md'], 1), gate.ALL_PROFILES)
                 listing = files('docs/a.md')
                 self.addCleanup(os.unlink, listing)
                 out, err = io.StringIO(), io.StringIO()
@@ -846,12 +888,173 @@ class ReviewMatrixTest(unittest.TestCase):
         # The script reads the file, not a copy of the rule: a matrix that
         # asks more is obeyed (the stricter way, so no PR loses a reviewer).
         text = gate.MATRIX_PATH.read_text(encoding='utf-8').replace(
-            'profiles = ["product"]', 'profiles = ["product", "security"]')
+            'profiles.N2 = ["product"]', 'profiles.N2 = ["product", "security"]')
         path = matrix_file(text)
         self.addCleanup(os.unlink, path)
         self.use_matrix_file(path)
         self.assertIsNone(gate.matrix_problem())
-        self.assertEqual(set(gate.profiles_for_path('docs/a.md')), {'product', 'security'})
+        self.assertEqual(set(gate.required_profiles(['docs/a.md'], 301)), {'product', 'security'})
+
+
+class ReviewLevelTest(unittest.TestCase):
+    """Thomas, 12 December 2026: the size and the sensitive zones count too."""
+
+    # The table of docs/decisions/2026-12-12-review-matrix-levels.md, cell by cell.
+    CELLS = {
+        'docs': {'N1': 'pc', 'N2': 'pc', 'N3': 'pc,sd', 'N4': 'pc,ct,sd'},
+        'tests': {'N1': 'ct', 'N2': 'cq,ct', 'N3': 'cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
+        'tools': {'N1': 'cq,ct', 'N2': 'cq,ct,sd', 'N3': 'pc,cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
+        'app': {'N1': 'pc,cq,ct', 'N2': 'pc,cq,ct,sd', 'N3': 'pc,cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
+    }
+    # One path of each kind outside every sensitive zone.
+    PLAIN = {'docs': 'docs/product/a.md', 'tests': 'test/a_test.dart', 'tools': 'tool/stt_lab/x.py',
+             'app': 'lib/presentation/screens/a.dart'}
+    # The zones Thomas listed on 12 December 2026, one path in each.
+    ZONES = ['lib/main.dart', 'lib/app.dart', 'lib/presentation/navigation/router.dart',
+             'lib/core/config/env.dart', 'lib/data/db.dart', 'lib/domain/card.dart',
+             'supabase/migrations/1.sql', 'lib/services/quiz_orchestration/x.dart',
+             'lib/services/speech/x.dart', 'lib/services/audio/x.dart', 'lib/core/stt/x.dart',
+             'lib/services/purchases/x.dart', 'assets/translations/en.json', 'android/build.gradle',
+             'ios/Runner/Info.plist', 'pubspec.yaml', 'pubspec.lock', 'packages/a/lib/a.dart',
+             'tool/build_release.ps1', 'tool/deploy-edge-functions.py', '.github/workflows/x.yml',
+             '.codex/config.toml', '.agents/skills/x/SKILL.md', '.claude/settings.json',
+             'tool/check_review_report.py', 'tool/codex-review.sh', 'tool/check-pr-policy.ps1',
+             'tool/review-matrix.toml', 'docs/pr-validation.md', 'docs/decisions/x.md', 'AGENTS.md']
+
+    def level(self, paths, lines):
+        return gate.review_level(paths, lines, gate.default_matrix())[0]
+
+    @staticmethod
+    def short(profiles):
+        return ','.join(gate.SHORT_NAMES[p] for p in gate.PROFILES if p in profiles)
+
+    def run_main(self, args):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = gate.main(args)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_every_cell(self):
+        for kind, cells in self.CELLS.items():
+            for level, expected in cells.items():
+                with self.subTest(kind=kind, level=level):
+                    self.assertEqual(self.short(gate.profiles_for_path(self.PLAIN[kind], level)), expected)
+
+    def test_size_and_zone_give_the_level(self):
+        for path in self.PLAIN.values():
+            with self.subTest(path=path):
+                self.assertEqual(self.level([path], 0), 'N1')
+                self.assertEqual(self.level([path], 300), 'N1')
+                self.assertEqual(self.level([path], 301), 'N2')
+                self.assertEqual(self.level([path, 'AGENTS.md'], 300), 'N3')
+                self.assertEqual(self.level([path, 'AGENTS.md'], 301), 'N4')
+
+    def test_an_unknown_size_counts_as_large(self):
+        self.assertEqual(self.level(['docs/a.md'], None), 'N2')
+        self.assertEqual(self.level(['docs/decisions/a.md'], None), 'N4')
+        self.assertEqual(self.short(gate.required_profiles(['test/a_test.dart'])), 'cq,ct')
+
+    def test_every_sensitive_zone(self):
+        for path in self.ZONES:
+            for written in (path, '/' + path, path.upper(), path.replace('/', '\\'), f' {path} '):
+                with self.subTest(path=written):
+                    self.assertEqual(self.level([written], 1), 'N3')
+
+    def test_each_prefix_of_the_matrix_is_one_of_the_zones(self):
+        for prefix in gate.default_matrix().sensitive:
+            with self.subTest(prefix=prefix):
+                self.assertTrue(any(z.casefold().startswith(prefix) for z in self.ZONES))
+
+    def test_neighbours_of_the_zones_are_not_sensitive(self):
+        for path in ('lib/presentation/screens/a.dart', 'lib/services/notifications/x.dart',
+                     'lib/core/theme/x.dart', 'assets/seed/x.json', 'docs/product/decisions/x.md',
+                     'docs/AGENTS.md', 'tool/test_check_pr_policy.py', 'test/lib/data/x_test.dart'):
+            with self.subTest(path=path):
+                self.assertEqual(self.level([path], 1), 'N1')
+
+    def test_one_level_for_the_whole_pr(self):
+        # A sensitive file raises every other file of the PR too.
+        cases = [
+            (['docs/a.md', 'test/a_test.dart'], 300, 'pc,ct'),
+            (['docs/a.md', 'test/a_test.dart'], 301, 'pc,cq,ct'),
+            (['test/a_test.dart', 'tool/x.py'], 300, 'cq,ct'),
+            (['test/a_test.dart', 'docs/decisions/x.md'], 1, 'pc,cq,ct,sd'),
+            (['docs/a.md', 'docs/decisions/x.md'], 300, 'pc,sd'),
+            (['docs/a.md', 'docs/decisions/x.md'], 301, 'pc,ct,sd'),
+            (['lib/presentation/screens/a.dart', 'docs/a.md'], 300, 'pc,cq,ct'),
+        ]
+        for paths, lines, expected in cases:
+            with self.subTest(paths=paths, lines=lines):
+                self.assertEqual(self.short(gate.required_profiles(paths, lines)), expected)
+
+    def test_growing_or_touching_a_zone_never_drops_a_profile(self):
+        for paths in itertools.combinations(self.PLAIN.values(), 2):
+            small = gate.required_profiles(list(paths), 1)
+            for more in (gate.required_profiles(list(paths), 301),
+                         gate.required_profiles([*paths, 'AGENTS.md'], 1)):
+                self.assertLessEqual(small, more)
+                self.assertLessEqual(more, gate.required_profiles([*paths, 'AGENTS.md'], 301))
+
+    def test_required_for_with_lines(self):
+        listing = files('tool/stt_lab/x.py')
+        self.addCleanup(os.unlink, listing)
+        code, out, err = self.run_main(['--required-for', listing, '--lines', '300', '--short'])
+        self.assertEqual((code, out.strip()), (0, 'cq,ct'))
+        self.assertIn('Review level N1 (small, 300 changed lines; no sensitive zone)', err)
+        _, out, err = self.run_main(['--required-for', listing, '--lines', '301', '--short'])
+        self.assertEqual(out.strip(), 'cq,ct,sd')
+        self.assertIn('Review level N2', err)
+        # No size, or a size that is not a whole number: large.
+        for args in ([], ['--lines', ''], ['--lines', '12 lines'], ['--lines=-5'], ['--lines', '1.5']):
+            with self.subTest(args=args):
+                _, out, err = self.run_main(['--required-for', listing, '--short', *args])
+                self.assertEqual(out.strip(), 'cq,ct,sd')
+                self.assertIn('unknown size, counted as large', err)
+
+    def event(self, content):
+        path = files(content if isinstance(content, str) else json.dumps(content))
+        self.addCleanup(os.unlink, path)
+        return path
+
+    def test_the_check_reads_the_size_from_the_github_event(self):
+        # As in review-report.yml: a small test PR needs one profile.
+        body = table(only(claude_rows(), ['Correctness/tests'])
+                     + only(codex_rows(['0,0,0'] * 3), ['Correctness/tests']))
+        listing = files('test/a_test.dart')
+        self.addCleanup(os.unlink, listing)
+        args = ['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing]
+        for additions, deletions, expected in ((200, 100, 0), (0, 0, 0), (200, 101, 1), (0, 301, 1)):
+            event = self.event({'pull_request': {'additions': additions, 'deletions': deletions}})
+            with self.subTest(size=(additions, deletions)), mock.patch.dict(
+                    os.environ, {'X_BODY': body, 'GITHUB_EVENT_PATH': event}):
+                code, out, err = self.run_main(args)
+                self.assertEqual(code, expected, out)
+                self.assertIn(f'{additions + deletions} changed lines', err)
+                if expected:
+                    self.assertIn('missing row: Code quality (Claude)', out)
+                # --lines wins over the event.
+                self.assertEqual(self.run_main([*args, '--lines', '1'])[0], 0)
+                self.assertEqual(self.run_main([*args, '--lines', ''])[0], 1)
+        with mock.patch.dict(os.environ, {'X_BODY': body}):  # no event
+            self.assertEqual(self.run_main(args)[0], 1)
+
+    def test_an_event_without_both_counts_gives_no_size(self):
+        good = {'additions': 1, 'deletions': 2}
+        self.assertEqual(gate.event_lines(self.event({'pull_request': good})), 3)
+        broken = ['', 'not json', [], {}, {'pull_request': None}, {'pull_request': {'additions': 1}},
+                  {'pull_request': {**good, 'deletions': None}}, {'pull_request': {**good, 'additions': '1'}},
+                  {'pull_request': {**good, 'additions': True}}, {'pull_request': {**good, 'deletions': -2}}]
+        for content in broken:
+            with self.subTest(content=content):
+                self.assertIsNone(gate.event_lines(self.event(content)))
+        for source in (None, '', '/nonexistent/event.json'):
+            self.assertIsNone(gate.event_lines(source))
+
+    def test_no_level_without_files_or_matrix(self):
+        self.assertIn('no list of changed files: all four', gate.describe_level(None, 1))
+        with mock.patch.object(gate, 'matrix_state', return_value=(None, 'broken')):
+            self.assertIn('matrix is unusable: all four', gate.describe_level(['docs/a.md'], 1))
+            self.assertEqual(gate.required_profiles(['docs/a.md'], 1), gate.ALL_PROFILES)
 
 
 if __name__ == '__main__':

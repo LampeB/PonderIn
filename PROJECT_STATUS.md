@@ -475,7 +475,13 @@ duplicates, commands and old results are kept in the registers of the
   9 December, the required profiles follow the PR's files (Product/contract
   alone for docs), each on Claude and Codex, the
   Claude reviewers run on Sonnet and the reports are short; see the
-  [decision](docs/decisions/2026-12-09-review-by-changed-files.md).
+  [decision](docs/decisions/2026-12-09-review-by-changed-files.md). Since
+  12 December, they also follow the size of the PR (small up to 300 changed
+  lines) and the sensitive zones it touches (levels N1 to N4, in
+  `tool/review-matrix.toml`); see the
+  [decision](docs/decisions/2026-12-12-review-matrix-levels.md). Repeated
+  escalation after a Blocker, a single engine for very small PRs, a profile
+  for AI instructions and notes per engine are planned, not delivered.
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).
@@ -504,8 +510,8 @@ duplicates, commands and old results are kept in the registers of the
   (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
   the [behaviour catalogue](docs/tests/behaviours.md)).
 - PR validation (decision of 30 November): each PR is reviewed by Codex and
-  by Claude. A pass = the profiles required by the PR's files (since
-  9 December, all four for app code) on Codex and on Claude, in parallel on
+  by Claude. A pass = the profiles required by the PR's files, size and
+  sensitive zones (since 9 and 12 December) on Codex and on Claude, in parallel on
   the same SHA (eight verdicts at most, consolidated before any fix;
   iterations `2k-1` and `2k`, so 10 passes at most, a single cycle per PR
   since 9 December). Since 8 December, a cloud Claude session runs Codex on
