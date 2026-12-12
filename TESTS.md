@@ -155,8 +155,8 @@ How the loop works:
    against `main` and is instructed not to change the branch (Claude:
    read-only by instruction, with a sub-agent type without write tools when
    one exists; Codex: read-only sandbox without network).
-2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
-   each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
+2. Each finding is typed Blocker, Important or Suggestion; each reviewer
+   ends with a verdict, `CLEAN` or `BLOCKED`. Blocker and Important
    findings stop the merge.
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
@@ -171,12 +171,12 @@ The PR body records the reviewed commit, each pass and each verdict, as in
 only). From the merge of the gate on 5 December
 ([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
 carry a review table: one row per reviewer profile and engine (Claude and
-Codex), one column per pass, and `X,Y,Z` counts (Blocking, Important,
+Codex), one column per pass, and `X,Y,Z` counts (Blocker, Important,
 Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless, since 8 December, the last two columns are consecutive passes on the
 PR head with the verdicts of every required profile on both engines and no
-Blocking or Important finding
+Blocker or Important finding
 ([decision](docs/decisions/2026-12-08-two-clean-passes.md); required
 profiles by changed files since 9 December,
 [decision](docs/decisions/2026-12-09-review-by-changed-files.md)). It runs `main`'s script, but a PR can edit the workflow file that

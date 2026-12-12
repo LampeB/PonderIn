@@ -1,29 +1,29 @@
 """Check the review-loop report table in a pull request description.
 
 Every pull request to main opens its description with one table of the
-independent agent review (docs/pr-validation.md, "Tableau de revue"); only
+independent agent review (docs/pr-validation.md, "Review table"); only
 blank lines and comments alone on their line may come before it:
 
-    | Relecteur | P1 (<40-char id>) | P2 (<40-char id>) | P3 (<same id>) |
+    | Reviewer | P1 (<40-char id>) | P2 (<40-char id>) | P3 (<same id>) |
     |---|---|---|---|
-    | Produit/contrat (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
-    | Qualité code (Claude) | 0,0,0 | 0,0,0 | 0,0,2 |
-    | Correction/tests (Claude) | 0,1,0 | 0,0,0 | 0,0,0 |
-    | Sécurité/livraison (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | Produit/contrat (Codex) | 0,1,0 | 0,0,0 | 0,0,0 |
-    | Qualité code (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | Correction/tests (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | Sécurité/livraison (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Product/contract (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
+    | Code quality (Claude) | 0,0,0 | 0,0,0 | 0,0,2 |
+    | Correctness/tests (Claude) | 0,1,0 | 0,0,0 | 0,0,0 |
+    | Security/delivery (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Product/contract (Codex) | 0,1,0 | 0,0,0 | 0,0,0 |
+    | Code quality (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Correctness/tests (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | Security/delivery (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
 
 One row per reviewer profile and engine (Claude and Codex), one column per
 pass named after the full id of the commit it read (40 hex characters,
-compared exactly), and a cell X,Y,Z per report:
-Bloquants, Importants, other comments. The PR can merge only after two clean
-passes in a row on its head (Thomas's rule of 8 December): the last two
-columns are consecutive passes of one cycle, both read the PR head, both hold
-the verdicts of every required profile, on Claude and on Codex, and neither
-holds a Bloquant or an Important. The required profiles follow the files the
-PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
+compared exactly), and a cell X,Y,Z per report: Blockers, Important
+findings, other comments. The PR can merge only after two clean passes in a
+row on its head (Thomas's rule of 8 December): the last two columns are
+consecutive passes of one cycle, both read the PR head, both hold the
+verdicts of every required profile, on Claude and on Codex, and neither
+holds a Blocker or an Important finding. The required profiles follow the
+files the PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
 to review), see required_profiles(); without the list of files, all four. No earlier pass on the head holds one either: a finding on
 the final commit is fixed by a new commit; running the reviewers again until
 two passes come back clean is not allowed. A PR has one cycle, P1 to P10 at
@@ -53,13 +53,14 @@ import sys
 import unicodedata
 from dataclasses import dataclass, field
 
-# Canonical row label of each profile, then the same label without accents
-# (compared without case, spaces around "/" or the engine in parentheses).
+# Row label of each profile (compared without case, spaces around "/" or
+# the engine in parentheses). English only: a PR is checked by the script of
+# main, so the French labels of before batch 6b were read only there.
 PROFILES = {
-    'product': ('Produit/contrat',),
-    'quality': ('Qualité code', 'Qualite code'),
-    'correctness': ('Correction/tests',),
-    'security': ('Sécurité/livraison', 'Securite/livraison'),
+    'product': ('Product/contract',),
+    'quality': ('Code quality',),
+    'correctness': ('Correctness/tests',),
+    'security': ('Security/delivery',),
 }
 PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
@@ -159,17 +160,17 @@ def unbold(cell: str) -> str:
 # comments alone on their line (the attribution) are allowed. Every Markdown
 # or HTML construct that could hide or fold the table (code fences, <details>,
 # lists, quotes, multi-line comments...) is thereby refused without parsing
-# it: the check fails closed (docs/pr-validation.md, "Tableau de revue").
+# it: the check fails closed (docs/pr-validation.md, "Review table").
 WHOLE_LINE_COMMENT = re.compile(r' {0,3}<!--(?!-?>)(?:(?!--).)*-->[ \t]*')
 HTML_START = re.compile(r'<(?:[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)|/[A-Za-z]|[?!])')
 SEPARATOR = re.compile(r'\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?')
 NOT_FIRST_HINT = ('the review table must open the description: only blank lines and '
                   'comments alone on their line (<!-- ... -->) may come before it, with '
                   'every line of the table starting with "|" (see docs/pr-validation.md, '
-                  '"Tableau de revue")')
-SEVERAL_TABLES_HINT = ('another line holds "Relecteur" and "|" (a second table, an example '
+                  '"Review table")')
+SEVERAL_TABLES_HINT = ('another line holds "Reviewer" and "|" (a second table, an example '
                        'in code, a quote...): keep exactly one review table, and no other '
-                       'line naming "Relecteur" next to a "|"')
+                       'line naming "Reviewer" next to a "|"')
 
 
 def is_blank(line: str) -> bool:
@@ -179,7 +180,7 @@ def is_blank(line: str) -> bool:
 
 def is_review_header(line: str) -> bool:
     cells = split_row(line)
-    return bool(cells) and cells[0].casefold() == 'relecteur'
+    return bool(cells) and cells[0].casefold() == 'reviewer'
 
 
 def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
@@ -187,9 +188,9 @@ def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
 
     The source is read as written: no Markdown is interpreted. The table is
     the first line that is neither blank nor a comment alone on its line; it
-    starts with "| Relecteur", every line starts with "|" in column 0, it
+    starts with "| Reviewer", every line starts with "|" in column 0, it
     holds no HTML or comment, and a blank line (or the end) follows it.
-    Any other line holding "Relecteur" and "|" refuses the description.
+    Any other line holding "Reviewer" and "|" refuses the description.
     Reasons to refuse are appended to `errors`; None means no table was read.
     """
     lines = unicodedata.normalize('NFC', body).replace('\r\n', '\n').replace('\r', '\n').split('\n')
@@ -211,7 +212,7 @@ def find_table(body: str, errors: list[str]) -> list[list[str]] | None:
     if i < len(lines) and not is_blank(lines[i]):
         errors.append(f'line "{lines[i].strip()[:60]}" is glued to the review table and '
                       'shows as a row on GitHub: leave a blank line after the table')
-    if any('|' in line and 'relecteur' in line.casefold()
+    if any('|' in line and 'reviewer' in line.casefold()
            for k, line in enumerate(lines) if k != start):
         errors.append(SEVERAL_TABLES_HINT)
     return [split_row(lines[start])] + [split_row(lines[k]) for k in range(start + 2, i)]
@@ -300,7 +301,7 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
         profile, engine = classify(row[0])
         if profile is None or engine is None:
             err(f'row "{row[0]}" must name a profile and its engine, '
-                'for example "Produit/contrat (Claude)"')
+                'for example "Product/contract (Claude)"')
             continue
         if (profile, engine) in seen:
             err(f'row "{row[0]}" appears twice')
@@ -321,7 +322,7 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
     if report.errors:
         return report
 
-    # "-": Codex not run on that pass ("Codex non lancé"), allowed only before
+    # "-": Codex not run on that pass ("Codex not run"), allowed only before
     # the last two passes. A pass is atomic: the four Codex rows of a column
     # are all filled or all "-". The four Claude rows are always filled.
     for index, title in enumerate(passes):
@@ -355,11 +356,11 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
             if not (blocking or important):
                 continue
             if last_two:
-                err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
-                    'Important(s) on one of the last two passes, which must both be clean')
+                err(f'{label}, {title}: {blocking} Blocker(s) and {important} '
+                    'Important finding(s) on one of the last two passes, which must both be clean')
             elif head_sha == numbers[index][1]:
-                err(f'{label}, {title}: {blocking} Bloquant(s) and {important} '
-                    'Important(s) on the head commit in an earlier pass: fix them in a new '
+                err(f'{label}, {title}: {blocking} Blocker(s) and {important} '
+                    'Important finding(s) on the head commit in an earlier pass: fix them in a new '
                     'commit, do not run the reviewers again')
     return report
 
@@ -402,8 +403,8 @@ def main(argv: list[str] | None = None) -> int:
     if report.ok:
         rows = ', '.join(PROFILE_LABELS[p] for p in PROFILES if p in required)
         print(f'Review table OK: two passes in a row on the PR head, with every '
-              f'required reviewer on Claude and Codex ({rows}), and no Bloquant '
-              'and no Important.')
+              f'required reviewer on Claude and Codex ({rows}), and no Blocker '
+              'and no Important finding.')
         return 0
     for error in report.errors:
         print(f'::error title=Review table::{escape_command_data(error)}')

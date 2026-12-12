@@ -35,7 +35,7 @@ read-only sub-agents of your own session, launched with the **Sonnet** model
 (decision of 9 December; your own session keeps its model), each given the
 profile's `developer_instructions` read from the base commit without rewording.
 
-**Required profiles** (decision of 9 December, see "Relecteurs exigés selon la
+**Required profiles** (decision of 9 December, see "Required reviewers for a
 PR" in the specification): before P1, list the changed files
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed
 files) and run `python3 tool/check_review_report.py --required-for <list>`;
@@ -46,17 +46,17 @@ each commit: a new kind of file can add a profile; its cells in earlier
 passes read `n/a`.
 
 **Short reports** (decision of 9 December): ask every reviewer for the verdict
-format of the specification, kept short: Bloquants and Importants in full, one
+format of the specification, kept short: Blocker and Important findings in full, one
 line per Suggestion, one line each for examined areas and limits, no summary
 of the diff. The Remote Control session returns only, per profile, the
-`X,Y,Z` count, the verdict and the text of each Bloquant and Important. Do not spawn a separate `claude` process from
+`X,Y,Z` count, the verdict and the text of each Blocker and Important finding. Do not spawn a separate `claude` process from
 a shell.
 
 Requirement on the orchestrator: the Claude half needs a session that can spawn
 Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude half
 to a Claude session. A Claude session in the cloud runs the Codex half on Thomas's PC through a
 Remote Control session on `E:\Projects`, already approved (procedure in
-"Codex depuis le PC de Thomas" of the specification), always with the
+"Codex from Thomas's PC" of the specification), always with the
 launcher of `origin/main`
 (`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha> <profiles>`,
 with a new worktree per pass; only the PR that brings the launcher, before it
@@ -65,9 +65,9 @@ never the one of the PR; each reviewer gets its own copy of the commit and
 reads it in a read-only sandbox with no network, running nothing from the
 repository (no Flutter: CI runs the tests). A Codex pass whose launcher did not exit 0 does not count; run it again
 in full, never profile by profile, in new folders (`-r<k>`); one Codex pass at
-a time on the PC (the launcher holds a lock). A Bloquant or an
-Important in a report it did write still stands: fix it in a new commit. Never write
-"Codex non lancé" without trying; if Codex really cannot run, the PR does not
+a time on the PC (the launcher holds a lock). A Blocker or an
+Important finding in a report it did write still stands: fix it in a new commit. Never write
+"Codex not run" without trying; if Codex really cannot run, the PR does not
 merge and Thomas decides
 ([decision of 8 December](../../../docs/decisions/2026-12-08-two-clean-passes.md)).
 Never fabricate a report or count one engine twice.
@@ -92,8 +92,8 @@ required project reviewer on each engine (see above):
 - `pr_security_delivery_reviewer`
 
 Collect all verdicts of the pass before changing code. Preserve the required finding type:
-`Bloquant`, `Important` or `Suggestion`. Deduplicate equivalent findings but
-never silently downgrade a Bloquant or Important.
+`Blocker`, `Important` or `Suggestion`. Deduplicate equivalent findings but
+never silently downgrade a Blocker or Important finding.
 
 Keep reviewers free to follow unexpected evidence within their broad roles.
 Attention points are non-exhaustive and may evolve between rounds. Ask for a
@@ -111,10 +111,10 @@ investigation proportional to the concrete risk; it does not authorize new
 product decisions or unrelated rewrites. Preserve findings, related cases,
 fixes, actual validation and remaining limits in the review ledger.
 
-Correct all Bloquants and Importants together, from either engine, make one new
+Correct all Blocker and Important findings together, from either engine, make one new
 commit, then begin a new pass. If all verdicts of the pass are clean, do not change
 code: run a second full pass (new verdicts, same profiles) on the same SHA. Convergence
-needs two clean passes in a row. A Bloquant or Important on the final commit
+needs two clean passes in a row. A Blocker or Important finding on the final commit
 is fixed in a new commit; never run the reviewers again on the same commit
 until two passes come back clean. Count at most twenty iterations (ten
 passes) per reviewer in the PR; there is one cycle per PR and the check
@@ -139,25 +139,25 @@ green yourself before enabling auto-merge. There is no convergence status to pub
 approval bot and no light path.
 
 Every PR body carries the review table of
-[docs/pr-validation.md](../../../docs/pr-validation.md#tableau-de-revue): one
-row per profile and engine (`Produit/contrat (Claude)` ...), one column per pass
-titled `P<n> (<commit>)` with the full 40-character commit id, one `X,Y,Z` cell per report (Bloquants, Importants,
+[docs/pr-validation.md](../../../docs/pr-validation.md#review-table): one
+row per profile and engine (`Product/contract (Claude)` ...), one column per pass
+titled `P<n> (<commit>)` with the full 40-character commit id, one `X,Y,Z` cell per report (Blockers, Important findings,
 other comments). The rows of the required profiles are always there, on both
 engines; a row of a profile not required is allowed and checked the same way. `-` marks an older pass
 where Codex did not run (before 8 December, or since then an intermediate pass
-where the launcher failed: the PR says why and lists in text the Bloquants and
-Importants of the Codex reports rendered, which stay acquired), for all Codex rows of that column at once;
+where the launcher failed: the PR says why and lists in text the Blocker and
+Important findings of the Codex reports rendered, which stay acquired), for all Codex rows of that column at once;
 Claude rows are always filled. The check fails unless the last two columns
 are consecutive passes, both name the PR head and hold only
 `0,0,Z`, Codex included (no `-`), and no earlier column on the
-head SHA holds a Bloquant or an Important. The table opens the body: only blank lines and
+head SHA holds a Blocker or an Important finding. The table opens the body: only blank lines and
 comments alone on their line (the `<!-- -->` attribution; the
 "_Requested by_" line goes after the table) may come before it, each of its
 lines starts with `|` in column 0, it holds no HTML and a blank line follows
-it; no other line of the body may hold "Relecteur" and `|`. A re-run reads the old
+it; no other line of the body may hold "Reviewer" and `|`. A re-run reads the old
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
-head and base SHA, earlier Bloquants and Importants with their fix and the
+head and base SHA, earlier Blocker and Important findings with their fix and the
 Suggestions kept for a human decision. Then
 enable auto-merge once `PR / Review report` is green. A new commit always restarts the loop: disable auto-merge
 before pushing any commit, including an update from `main`, and re-enable it

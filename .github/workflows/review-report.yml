@@ -2,7 +2,7 @@ name: Review report
 run-name: 'Review table of PR #${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}'
 
 # Checks the review table in the PR description (docs/pr-validation.md,
-# "Tableau de revue"). GitHub blocks pull_request_target on public
+# "Review table"). GitHub blocks pull_request_target on public
 # repositories by default since 2 December 2026, so this runs on pull_request
 # (decision 2026-12-05-review-table-pull-request). The job checks out the
 # current tip of the base branch, so the script and its tests come from main;
