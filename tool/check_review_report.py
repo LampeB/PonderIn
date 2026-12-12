@@ -17,13 +17,13 @@ blank lines and comments alone on their line may come before it:
 
 One row per reviewer profile and engine (Claude and Codex), one column per
 pass named after the full id of the commit it read (40 hex characters,
-compared exactly), and a cell X,Y,Z per report:
-Blockers, Important findings, other comments. The PR can merge only after two clean
-passes in a row on its head (Thomas's rule of 8 December): the last two
-columns are consecutive passes of one cycle, both read the PR head, both hold
-the verdicts of every required profile, on Claude and on Codex, and neither
-holds a Blocker or an Important finding. The required profiles follow the files the
-PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
+compared exactly), and a cell X,Y,Z per report: Blockers, Important
+findings, other comments. The PR can merge only after two clean passes in a
+row on its head (Thomas's rule of 8 December): the last two columns are
+consecutive passes of one cycle, both read the PR head, both hold the
+verdicts of every required profile, on Claude and on Codex, and neither
+holds a Blocker or an Important finding. The required profiles follow the
+files the PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
 to review), see required_profiles(); without the list of files, all four. No earlier pass on the head holds one either: a finding on
 the final commit is fixed by a new commit; running the reviewers again until
 two passes come back clean is not allowed. A PR has one cycle, P1 to P10 at
@@ -356,10 +356,10 @@ def check(body: str, head_sha: str, required: frozenset[str] = ALL_PROFILES) -> 
             if not (blocking or important):
                 continue
             if last_two:
-                err(f'{label}, {title}: {blocking} Blocker and {important} '
+                err(f'{label}, {title}: {blocking} Blocker(s) and {important} '
                     'Important finding(s) on one of the last two passes, which must both be clean')
             elif head_sha == numbers[index][1]:
-                err(f'{label}, {title}: {blocking} Blocker and {important} '
+                err(f'{label}, {title}: {blocking} Blocker(s) and {important} '
                     'Important finding(s) on the head commit in an earlier pass: fix them in a new '
                     'commit, do not run the reviewers again')
     return report

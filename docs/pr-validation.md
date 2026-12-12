@@ -5,16 +5,22 @@ Mechanical checks (CI) remain the source of truth for everything
 deterministic; agent reviewers look for the judgement defects that those
 checks cannot express.
 
-**Words read by scripts.** The review table header `Reviewer`, the profile
-row names (`Product/contract`, `Code quality`, `Correctness/tests`,
-`Security/delivery`), the finding types (`Blocker`, `Important`,
-`Suggestion`) and the report verdict line (`Final verdict: CLEAN` or
-`Final verdict: BLOCKED`) are read by `tool/check_review_report.py` and
-`tool/codex-review.sh`: change them only together with those scripts. Until
-batch 6b of the translation (12 December 2026) they were in French
-(`Relecteur`, `Produit/contrat`, `Qualité code`, `Correction/tests`,
+**Words read by tools.** Each of these words has its readers; change it only
+together with all of them:
+
+- the review table header `Reviewer` and the profile row names
+  (`Product/contract`, `Code quality`, `Correctness/tests`,
+  `Security/delivery`): read by `tool/check_review_report.py`;
+- the report verdict line (`Final verdict: CLEAN` or `Final verdict: BLOCKED`):
+  checked by `tool/codex-review.sh`;
+- the finding types (`Blocker`, `Important`, `Suggestion`): required by the
+  reviewer profiles in `.codex/agents/` (also given to the Claude reviewers)
+  and by this document; the table counts them as `X,Y,Z`.
+
+Until batch 6b of the translation (12 December 2026) these words were in
+French (`Relecteur`, `Produit/contrat`, `Qualité code`, `Correction/tests`,
 `Sécurité/livraison`, `Bloquant`, `Verdict final : PROPRE` or `BLOQUÉ`); the
-scripts now read English only.
+tools now read English only.
 
 **Exception decided on 28 November:** the single catch-up PR no. 2 follows the
 [integration decision](decisions/2026-11-28-main-integration-exception.md).

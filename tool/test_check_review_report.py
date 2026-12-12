@@ -82,11 +82,11 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_blocking_left_on_last_pass_fails(self):
         body = table(claude_rows(last=('1,0,0', '0,0,0', '0,0,0', '0,0,0')))
-        self.assertTrue(any('1 Blocker and 0 Important finding(s)' in e for e in errors(body)))
+        self.assertTrue(any('1 Blocker(s) and 0 Important finding(s)' in e for e in errors(body)))
 
     def test_important_left_on_last_pass_fails(self):
         body = table(claude_rows(last=('0,0,0', '0,2,0', '0,0,0', '0,0,0')))
-        self.assertTrue(any('0 Blocker and 2 Important finding(s)' in e for e in errors(body)))
+        self.assertTrue(any('0 Blocker(s) and 2 Important finding(s)' in e for e in errors(body)))
 
     def test_comments_alone_on_last_pass_pass(self):
         body = table(claude_rows(last=('0,0,4', '0,0,2', '0,0,0', '0,0,9')))
@@ -220,7 +220,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_codex_blocking_on_the_pass_before_the_last_fails(self):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '1,0,0', '0,0,0'])))
-        self.assertTrue(any('(Codex), P2' in e and '1 Blocker and' in e for e in found))
+        self.assertTrue(any('(Codex), P2' in e and '1 Blocker(s) and' in e for e in found))
 
     def test_codex_important_on_the_pass_before_the_last_fails(self):
         found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,1,0', '0,0,0'])))
