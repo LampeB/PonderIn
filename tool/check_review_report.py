@@ -23,12 +23,14 @@ row on its head (Thomas's rule of 8 December): the last two columns are
 consecutive passes of one cycle, both read the PR head, both hold the
 verdicts of every required profile, on Claude and on Codex, and neither
 holds a Blocker or an Important finding. The required profiles follow the
-files the PR changes (Thomas, 9 December 2026: no code reviewer when there is no code
-to review), see required_profiles() and tool/review-matrix.toml; without the list of files, all four. No earlier pass on the head holds one either: a finding on
-the final commit is fixed by a new commit; running the reviewers again until
-two passes come back clean is not allowed. A PR has one cycle, P1 to P10 at
-most: a second P1 is refused (Thomas, 9 December 2026). After ten passes
-without two clean ones in a row, the PR is closed and Thomas decides.
+files the PR changes (Thomas, 9 December 2026: no code reviewer when there
+is no code to review), see required_profiles() and tool/review-matrix.toml;
+without the list of files, all four. No earlier pass on the head holds one
+either: a finding on the final commit is fixed by a new commit; running the
+reviewers again until two passes come back clean is not allowed. A PR has
+one cycle, P1 to P10 at most: a second P1 is refused (Thomas, 9 December
+2026). After ten passes without two clean ones in a row, the PR is closed
+and Thomas decides.
 
 Usage:
   check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
@@ -138,6 +140,12 @@ def _profiles(value, where: str) -> frozenset[str]:
     return frozenset(names)
 
 
+def _name(value, where: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise MatrixError(f'{where}: name must be a non-empty string')
+    return value
+
+
 def parse_matrix(data: dict) -> Matrix:
     """Check the parsed TOML of the matrix; any doubt raises MatrixError."""
     data = _table(data, 'matrix', {'version', 'kind', 'default'}, {'version', 'kind', 'default'})
@@ -149,16 +157,17 @@ def parse_matrix(data: dict) -> Matrix:
     for index, raw in enumerate(data['kind'], 1):
         where = f'kind {index}'
         raw = _table(raw, where, {'name', 'prefixes', 'suffixes', 'profiles'}, {'name', 'profiles'})
-        name = raw['name']
-        if not isinstance(name, str) or not name.strip() or name in names:
-            raise MatrixError(f'{where}: name must be a unique non-empty string')
+        name = _name(raw['name'], where)
+        if name in names:
+            raise MatrixError(f'{where}: name must be unique')
         names.add(name)
         prefixes = _strings(raw.get('prefixes', []), f'{where}, prefixes')
         suffixes = _strings(raw.get('suffixes', []), f'{where}, suffixes')
         if not (prefixes or suffixes):
             raise MatrixError(f'{where}: needs prefixes or suffixes')
         kinds.append(Kind(name, prefixes, suffixes, _profiles(raw['profiles'], f'{where}, profiles')))
-    default = _table(data['default'], 'default', {'name', 'profiles'}, {'profiles'})
+    default = _table(data['default'], 'default', {'name', 'profiles'}, {'name', 'profiles'})
+    _name(default['name'], 'default')
     return Matrix(tuple(kinds), _profiles(default['profiles'], 'default, profiles'))
 
 
@@ -172,26 +181,28 @@ def load_matrix(path: str | os.PathLike = MATRIX_PATH) -> Matrix:
     return parse_matrix(data)
 
 
-_matrix_cache: dict[str, Matrix | MatrixError] = {}
+_matrix_cache: dict[str, tuple[Matrix | None, str | None]] = {}
+
+
+def matrix_state() -> tuple[Matrix | None, str | None]:
+    """The matrix next to this script and None, or None and why it is unusable."""
+    key = str(MATRIX_PATH)
+    if key not in _matrix_cache:
+        try:
+            _matrix_cache[key] = (load_matrix(MATRIX_PATH), None)
+        except MatrixError as error:
+            _matrix_cache[key] = (None, str(error))
+    return _matrix_cache[key]
 
 
 def default_matrix() -> Matrix | None:
     """The matrix next to this script, or None (all four profiles) if invalid."""
-    key = str(MATRIX_PATH)
-    if key not in _matrix_cache:
-        try:
-            _matrix_cache[key] = load_matrix(MATRIX_PATH)
-        except MatrixError as error:
-            _matrix_cache[key] = error
-    found = _matrix_cache[key]
-    return found if isinstance(found, Matrix) else None
+    return matrix_state()[0]
 
 
 def matrix_problem() -> str | None:
     """Why the matrix cannot be used, or None when it is valid."""
-    default_matrix()
-    found = _matrix_cache.get(str(MATRIX_PATH))
-    return str(found) if isinstance(found, MatrixError) else None
+    return matrix_state()[1]
 
 
 _USE_DEFAULT = object()

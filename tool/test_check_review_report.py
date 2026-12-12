@@ -698,7 +698,7 @@ class ReviewMatrixTest(unittest.TestCase):
             for path in paths:
                 with self.subTest(kind=kind, path=path):
                     self.assertEqual(set(gate.profiles_for_path(path)), set(old_profiles_for_path(path)))
-                    if path.strip() not in ('.codex',):
+                    if not path.strip().casefold().startswith('.codex'):
                         self.assertEqual(set(gate.profiles_for_path(path)), expected[kind])
 
     def test_every_mix_of_kinds_needs_the_same_profiles_as_before(self):
@@ -755,6 +755,11 @@ class ReviewMatrixTest(unittest.TestCase):
             'prefix not text': {**good, 'kind': [{**good['kind'][0], 'prefixes': [1]}]},
             'same name twice': {**good, 'kind': [good['kind'][0], good['kind'][0]]},
             'nameless kind': {**good, 'kind': [{k: v for k, v in good['kind'][0].items() if k != 'name'}]},
+            'blank kind name': {**good, 'kind': [{**good['kind'][0], 'name': ' '}]},
+            'nameless default': {**good, 'default': {'profiles': sorted(OLD_ALL)}},
+            'empty default name': {**good, 'default': {'name': '', 'profiles': sorted(OLD_ALL)}},
+            'default name not text': {**good, 'default': {'name': 7, 'profiles': sorted(OLD_ALL)}},
+            'unknown default key': {**good, 'default': {**good['default'], 'kinds': []}},
             'not a table': [],
         }
         for name, data in broken.items():
@@ -783,6 +788,33 @@ class ReviewMatrixTest(unittest.TestCase):
                     self.assertEqual(gate.profiles_for_path(sample), gate.ALL_PROFILES)
                 self.assertEqual(gate.required_profiles(['docs/a.md']), gate.ALL_PROFILES)
                 listing = files('docs/a.md')
+                self.addCleanup(os.unlink, listing)
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
+                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+                self.assertIn('::warning title=Review matrix::', err.getvalue())
+
+    def test_no_tomllib_or_unreadable_file_needs_all_four(self):
+        real_import = __import__
+
+        def no_tomllib(name, *args, **kwargs):
+            if name == 'tomllib':
+                raise ImportError('No module named tomllib')
+            return real_import(name, *args, **kwargs)
+
+        failures = {
+            'no tomllib': mock.patch('builtins.__import__', no_tomllib),
+            'OSError': mock.patch('builtins.open', side_effect=PermissionError('denied')),
+        }
+        for name, patcher in failures.items():
+            with self.subTest(name=name):
+                gate._matrix_cache.clear()
+                with patcher:
+                    self.assertIsNone(gate.default_matrix())
+                self.assertIn('cannot read', gate.matrix_problem())
+                self.assertEqual(gate.required_profiles(['docs/a.md']), gate.ALL_PROFILES)
+                listing = files('test/a_test.dart')
                 self.addCleanup(os.unlink, listing)
                 out, err = io.StringIO(), io.StringIO()
                 with redirect_stdout(out), redirect_stderr(err):
