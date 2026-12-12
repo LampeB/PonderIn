@@ -155,7 +155,7 @@ measured per folder of code. Test helpers in `_shared/` are named
   Proof column (`dir/file#title fragment`); change the row's status in the
   same PR. A proof above the behaviour's lowest pyramid level says what it adds
   right after its reference, "(partie : …)" or "(revalidation : …)" (see
-  « Étage » in the catalogue). `tool/check-behaviours.ps1` checks every citation in CI.
+  "Level" in the catalogue). `tool/check-behaviours.ps1` checks every citation in CI.
 - **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
   floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and
   Drift table classes (`lib/data/datasources/local/tables/`, read only by the
