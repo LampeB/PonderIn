@@ -16,13 +16,15 @@ synchronisation, link sharing, STT lab.
 **Language.** This catalogue was written in French and translated into
 English on 9 December 2026. On 12 December the words that
 `tool/check-behaviours.ps1` reads were translated too: the risk letters
-(**H**, **M**, **L**, formerly E, M, F), the proof notes `(part: …)` and
-`(revalidation: …)`, and the status notes `reclassified:`, `downgraded:` and
-`added:` (formerly `partie :`, `reclassé :`, `rétrogradé :` and `ajouté :`).
-The check reads the French words only in the base commit of a PR, never in
-this file. An interface label is quoted by its translation key and its
-English value, such as `v3.card_knew` ("I knew it"); the tests read the value
-of the key in `assets/translations/`. Test names in the Proof column are
+**H**, **M**, **L** (formerly E, M, F); the proof notes `(part: …)` and
+`(revalidation: …)` (formerly `(partie : …)` and `(revalidation : …)`); and
+the status notes `reclassified:`, `downgraded:` and `added:` (formerly
+`reclassé :`, `rétrogradé :` and `ajouté :`). The check reads the French words
+only in the base commit of a PR, never in this file. An interface label is
+quoted by its translation key and its English value from
+`assets/translations/en.json`, such as `v3.card_knew` ("I knew it"); the
+screens and the tests use the key's value in the interface language, often
+French in the tests. Test names in the Proof column are
 quoted literally and never translated.
 
 ## Reading a row
