@@ -1,112 +1,116 @@
-# Audit de main — tri selon les livraisons V1/V2/V3
+# Audit of main — triage by V1/V2/V3 release
 
-Audit en lecture seule du 28 novembre sur
-`fe881fcdbda62717d0fa2aedb344d86085b75166`, après fusion et renommage PonderIn.
-Quatre agents indépendants ont rendu 25 signalements bruts, regroupés en
-**22 constats : 17 Important et 5 Suggestions, aucun Bloquant relevé**.
+*Translated from French on 12 December 2026; the original is in the git
+history of this file.*
 
-Le double comptage de maîtrise et sa lecture détaillée partagent M14 ; les
-totaux limités à 100 séances partagent M15. Chaque regroupement conserve la
-criticité maximale. La priorité initiale est celle de l'audit avant la nouvelle
-décision produit. Le rattachement de version ci-dessous n'est ni une correction,
-ni une rétrogradation. La [roadmap](../release-roadmap.md) est la référence.
+Read-only audit of 28 November on
+`fe881fcdbda62717d0fa2aedb344d86085b75166`, after the merge and the PonderIn
+rename. Four independent agents returned 25 raw reports, grouped into
+**22 findings: 17 Important and 5 Suggestions, no Blocking finding**.
 
-## Noyau local à traiter pour V1
+The double counting of mastery and its detailed reading share M14; the totals
+limited to 100 sessions share M15. Each group keeps the highest severity. The
+initial priority is the audit's, from before the new product decision. The
+release assignment below is neither a fix nor a downgrade. The
+[roadmap](../release-roadmap.md) is the reference.
 
-| ID | Type | Priorité initiale | Retour |
+## Local core to handle for V1
+
+| ID | Type | Initial priority | Finding |
 | --- | --- | --- | --- |
-| M02 | Important | P1 | Note FSRS perdue malgré un bilan réussi. |
-| M03 | Important | P1 | Réponses changeant le sens acceptées comme bonnes ; la saisie reste concernée sans STT. |
-| M04 | Important | P1 | Tags JSON mal formés acceptés, puis liste illisible. |
-| M09 | Important | P1 | Détail d'une liste inaccessible au clavier. |
-| M10 | Important | P1 | Retour de Progrès levant une exception depuis l'onglet racine. |
-| M14 | Important | P2 | Maîtrise doublée pour les deux sens et lecture de toutes les progressions pour compter. |
-| M15 | Important | P2 | Totaux limités aux 100 dernières séances sans l'indiquer. |
-| M16 | Important | P2 | Contraste Nouvelle liste à 2,97:1. |
-| M17 | Important | P2 | Exception du sélecteur de fichier non récupérée. |
-| M20 | Suggestion | P3 | Unité de série « j » non localisée. |
-| M22 | Suggestion | P3 | Empreinte de distribution Gradle absente. |
+| M02 | Important | P1 | FSRS grade lost despite a successful check. |
+| M03 | Important | P1 | Answers that change the meaning accepted as correct; typed input is still affected without STT. |
+| M04 | Important | P1 | Malformed JSON tags accepted, then the list becomes unreadable. |
+| M09 | Important | P1 | List detail not reachable with the keyboard. |
+| M10 | Important | P1 | Back from Progress throws an exception from the root tab. |
+| M14 | Important | P2 | Mastery doubled for both directions, and every progress record read to count. |
+| M15 | Important | P2 | Totals limited to the last 100 sessions without saying so. |
+| M16 | Important | P2 | New list (`lists.fab_new`) contrast at 2.97:1. |
+| M17 | Important | P2 | File picker exception not caught. |
+| M20 | Suggestion | P3 | Streak unit "j" (`stats.streak_value`) not localised. |
+| M22 | Suggestion | P3 | Gradle distribution checksum missing. |
 
-M02/M03 relèvent de deux causes et de deux preuves distinctes : enregistrer une
-note correctement ne corrige pas un verdict faux, et inversement. M14 demande
-aussi de décider comment présenter les anciennes mesures déjà enregistrées.
+M02/M03 come from two causes and need two separate proofs: saving a grade
+correctly does not fix a wrong verdict, and the reverse. M14 also requires a
+decision on how to present the old measures already saved.
 
-## Rappels locaux compatibles avec V1
+## Local reminders compatible with V1
 
-| ID | Type | Priorité initiale | Retour |
+| ID | Type | Initial priority | Finding |
 | --- | --- | --- | --- |
-| M11 | Important | P1 | Notification de test remplaçant le rappel récurrent et calcul erroné à la minute 59. |
-| M12 | Important | P1 | Refus d'alarme exacte présenté comme succès. |
-| M18 | Suggestion | P2 | Pas d'avertissement du lendemain lorsque l'app reste fermée. Extension du comportement à décider. |
+| M11 | Important | P1 | Test notification replaces the recurring reminder, and the time is computed wrongly at minute 59. |
+| M12 | Important | P1 | Exact alarm refusal presented as a success. |
+| M18 | Suggestion | P2 | No next-day warning when the app stays closed. Extension of the behaviour to be decided. |
 
-## Avant le retour des services en ligne ou des comptes
+## Before online services or accounts return
 
-| ID | Type | Priorité initiale | Rattachement |
+| ID | Type | Initial priority | Assignment |
 | --- | --- | --- | --- |
-| M05 | Important | P1 | Import de partage tronqué sous plafond PostgREST ; avant un éventuel retour du partage par lien. |
-| M07 | Important | P1 | Réinitialisation sans étape de nouveau mot de passe ; comptes V2. |
-| M21 | Suggestion | P3 | Renommage déclenchant une relecture des enfants ; avant optimisation de la synchronisation distante. |
+| M05 | Important | P1 | Share import truncated under the PostgREST cap; before any return of link sharing. |
+| M07 | Important | P1 | Reset without a new-password step; V2 accounts. |
+| M21 | Suggestion | P3 | Rename triggers a reread of the children; before optimising remote sync. |
 
-Le retour de ces capacités ne se déduit pas de leur présence dans le code
-actuel. La V1 utilise des fichiers locaux pour les échanges qu'elle conserve.
+The return of these capabilities does not follow from their presence in the
+current code. V1 uses local files for the exchanges it keeps.
 
-## Avant le retour des droits commerciaux en V3
+## Before commercial entitlements return in V3
 
-| ID | Type | Priorité initiale | Retour |
+| ID | Type | Initial priority | Finding |
 | --- | --- | --- | --- |
-| M01 | Important | P1 | Profil autorisant l'auto-attribution de champs d'abonnement. À fermer avant toute consommation de ces droits distants, même si elle revenait dès V2. |
-| M06 | Important | P1 | Relecture RevenueCat en panne laissant des droits périmés après reconnexion. |
-| M08 | Important | P1 | Import contournant le quota de listes gratuites. Les plafonds d'offre sortent du parcours V1. |
+| M01 | Important | P1 | Profile allows users to grant themselves subscription fields. To close before these remote entitlements are used at all, even if that came back as early as V2. |
+| M06 | Important | P1 | Failed RevenueCat reread leaves stale entitlements after reconnecting. |
+| M08 | Important | P1 | Import bypasses the free list quota. Offer caps are out of the V1 scope. |
 
-## Social : retour non planifié
+## Social: no planned return
 
-| ID | Type | Priorité initiale | Retour |
+| ID | Type | Initial priority | Finding |
 | --- | --- | --- | --- |
-| M13 | Important | P1 | Avatar social pouvant contacter un serveur choisi par un autre compte. |
-| M19 | Suggestion | P2 | Score du classement éditable et sans producteur fiable identifié. |
+| M13 | Important | P1 | Social avatar can contact a server chosen by another account. |
+| M19 | Suggestion | P2 | Leaderboard score editable, with no reliable producer identified. |
 
-Les décisions sur les champs de profil publics et l'origine des avatars restent
-à prendre avant un retour social. L'information avant un envoi vocal cloud
-reste à cadrer avant le retour de cette capacité en ligne.
+The decisions on public profile fields and avatar origin are still to be made
+before a social return. The information shown before a cloud voice upload is
+still to be framed before that online capability returns.
 
-## Reliquats et limites
+## Leftovers and limits
 
-- Verrou CocoaPods non versionné : Suggestion historique, toujours pertinente
-  pour la reproductibilité d'un build iOS, même hors ligne.
-- Erreur tardive d'un clip facultatif sans secours : limite audio documentée,
-  à reprendre lors du retour de l'audio concerné.
-- Accord féminin espagnol : relecture native historique à effectuer selon les
-  langues réellement livrées ; pas de nouveau défaut confirmé dans cet audit.
-- Les essais micro, TTS, Store et synchronisation à deux appareils ne sont
-  plus des conditions de la V1 excluant ces capacités. Ils restent nécessaires
-  avant leur réintroduction. Les essais physiques du noyau hors ligne restent.
+- Unversioned CocoaPods lock: historical Suggestion, still relevant for the
+  reproducibility of an iOS build, even offline.
+- Late error of an optional clip with no fallback: documented audio limit, to
+  revisit when the audio concerned returns.
+- Spanish feminine agreement: historical native review to carry out for the
+  languages actually shipped; no new defect confirmed in this audit.
+- The microphone, TTS, Store and two-device sync trials are no longer
+  conditions for a V1 that excludes these capabilities. They are still needed
+  before those capabilities come back. The physical trials of the offline core
+  remain.
 
-Les tests hôte et sondes locales du passage ont été complétés par six suites
-PostgreSQL, 66 tests Edge, sept bundles, 53 tests Python du dépôt et dix E2E
-Python. Ils ne prouvent ni livraison physique ni configuration hébergée.
-Les sondes ont établi les défauts ; elles n'en constituent pas les correctifs.
+The host tests and local probes of the pass were completed by six PostgreSQL
+suites, 66 Edge tests, seven bundles, 53 Python tests from the repository and
+ten Python E2E tests. They prove neither physical delivery nor hosted
+configuration. The probes established the defects; they are not the fixes.
 
-## Première séquence proposée
+## First proposed sequence
 
-Les plans [V2](../plans/2026-11-29-accounts-ai-v2.md) et
-[V3](../plans/2026-11-29-subscriptions-v3.md) précisent désormais les porteurs :
-M01 → V2-04, avec non-régression V3-03 ; M07 → V2-05 ; M21 → V2-07
-si synchronisation retenue ; M05 → V2-16 avant retour du partage ;
-M06 → V3-04 ; M08 → V3-06. Ces rattachements ne déclarent aucune correction.
+The [V2](../plans/2026-11-29-accounts-ai-v2.md) and
+[V3](../plans/2026-11-29-subscriptions-v3.md) plans now name the owners:
+M01 → V2-04, with a V3-03 non-regression check; M07 → V2-05; M21 → V2-07
+if sync is kept; M05 → V2-16 before link sharing returns;
+M06 → V3-04; M08 → V3-06. These assignments do not declare any fix.
 
-1. Spécifier identité locale et reprise des données, puis découpler le démarrage.
-2. Isoler la V1 des capacités reportées et vérifier le premier lancement sans
-   réseau, avec toutes les ressources nécessaires embarquées.
-3. Traiter M02/M03 puis les imports locaux et les parcours d'interface.
-4. Corriger agrégats et rappels conservés, et valider la persistance hors ligne.
-5. Réactiver ensuite les capacités des versions suivantes dans des PR ciblées.
+1. Specify local identity and data takeover, then decouple startup.
+2. Isolate V1 from the postponed capabilities and check the first launch with
+   no network, with every needed resource bundled.
+3. Handle M02/M03, then local imports and interface flows.
+4. Fix the aggregates and the kept reminders, and validate offline persistence.
+5. Then reactivate the capabilities of later releases in targeted PRs.
 
 ## Sources
 
-- [État actuel](../../PROJECT_STATUS.md)
-- [Décision des trois versions](../decisions/2026-11-28-offline-v1-and-release-phases.md)
-- [Registres d'intégration](../archive/reviews/2026-11-28-integration-cycle2.md)
-- [Notation et persistance du quiz](../../lib/presentation/providers/quiz/quiz_provider.dart)
-- [Import et données](../../lib/data/repositories/vocabulary_repository_impl.dart)
+- [Current status](../../PROJECT_STATUS.md)
+- [Three-release decision](../decisions/2026-11-28-offline-v1-and-release-phases.md)
+- [Integration records](../archive/reviews/2026-11-28-integration-cycle2.md)
+- [Quiz grading and persistence](../../lib/presentation/providers/quiz/quiz_provider.dart)
+- [Import and data](../../lib/data/repositories/vocabulary_repository_impl.dart)
 - [Notifications](../../lib/services/notifications/notification_service.dart)
-- [Profils serveur](../../supabase/migrations/000_complete_setup.sql)
+- [Server profiles](../../supabase/migrations/000_complete_setup.sql)

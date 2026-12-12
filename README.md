@@ -11,7 +11,7 @@ already know and to the points where you struggle.
 > built with AI agents. Delivery is staged: **V1** is a fully offline app with
 > no AI and no account; **V2** brings back accounts and AI features; **V3**
 > adds subscription tiers. Current status: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
-> (in French for now) and the [release roadmap](docs/release-roadmap.md).
+> and the [release roadmap](docs/release-roadmap.md).
 
 ## Why Ponderin
 
@@ -37,7 +37,7 @@ In V1 the adaptation stays local and rule-based (FSRS schedules, lessons
 unlocked by known words, fixed exercises written in advance). V2 brings back
 AI; which AI features it includes (for example exercises generated from your
 known vocabulary) is still to be decided, see the
-[V2 plan](docs/plans/2026-11-29-accounts-ai-v2.md) (in French for now).
+[V2 plan](docs/plans/2026-11-29-accounts-ai-v2.md).
 
 ## A look at the app
 

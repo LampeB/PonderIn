@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u10b-script-clusters (lot 10b, Niveau 0)
 
 - Unité : quatre groupes du parcours hangul dans `assets/seed/script/ko.json` (consonnes de base, aspirées et tendues, voyelles composées, consonnes finales), et l'exclusion des distracteurs ambigus dans `lib/core/script/script_exercise_generator.dart`.

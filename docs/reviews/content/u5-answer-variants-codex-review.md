@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u5-answer-variants (lot 5, V1-09)
 
 - Unité : saisie stricte des réponses écrites et variantes déclarées (`accept`) dans `assets/seed/vocab/lang/{fr,en,ko}.json`.

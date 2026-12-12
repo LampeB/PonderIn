@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Feature coverage — what the tests actually verify
 
 > **Archivé le 2 décembre 2026.** Remplacé par le catalogue des comportements V1,

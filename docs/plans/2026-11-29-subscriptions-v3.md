@@ -1,349 +1,353 @@
-# Plan de réalisation de Ponderin V3 abonnements
+# Ponderin V3 delivery plan: subscriptions
 
-**Établi le 29 novembre 2026.** V3 ajoute les niveaux d'abonnement à la V2 ;
-la livraison attend un [candidat V2 vérifié](2026-11-29-accounts-ai-v2.md).
-Aucune offre ni paiement n'est activé par ce plan. La
-[roadmap](../release-roadmap.md) et la
-[décision des phases](../decisions/2026-11-28-offline-v1-and-release-phases.md)
-fixent l'ordre des versions. V3 produit ne désigne pas la DA également nommée V3.
+*Translated from French on 12 December 2026; the original is in the git
+history of this file.*
 
-## Périmètre et décisions commerciales
+**Drawn up on 29 November 2026.** V3 adds subscription tiers to V2; delivery
+waits for a [verified V2 candidate](2026-11-29-accounts-ai-v2.md). This plan
+activates no offer and no payment. The [roadmap](../release-roadmap.md) and
+the [phase decision](../decisions/2026-11-28-offline-v1-and-release-phases.md)
+set the order of the releases. Product V3 does not mean the design direction
+that is also named V3.
 
-Le retour des abonnements est décidé ; **noms, niveaux, prix, devises,
-périodicités et plafonds restent à décider**. Les valeurs actuelles
-free/student/premium et les anciens tickets de packs ne sont pas une décision
-sur les offres futures. Les offres étudiantes, essais, promotions, packs et
-canaux supplémentaires ne sont inclus que s'ils sont explicitement retenus.
+## Scope and commercial decisions
 
-Le vocabulaire et la progression V1/V2 sont conservés. Le sort des données
-au-dessus d'un nouveau quota et l'accès hors ligne après expiration doivent
-être définis avant d'appliquer une restriction. Aucun downgrade ne justifie
-une suppression implicite. Le social ne rejoint pas V3 par l'ajout d'un paiement.
+The return of subscriptions is decided; **names, tiers, prices, currencies,
+billing periods and caps are still to be decided**. The current
+free/student/premium values and the old pack tickets are not a decision on
+the future offers. Student offers, trials, promotions, packs and additional
+channels are included only if they are explicitly kept.
 
-## Point de départ et frontières de confiance
+V1/V2 vocabulary and progress are kept. What happens to data above a new
+quota and offline access after expiry must be defined before a restriction is
+applied. No downgrade justifies an implicit deletion. Adding payment does not
+bring social features into V3.
 
-PurchaseService et ses canaux natifs existent déjà, avec association SDK à la
-session et sérialisation d'opérations. Le plan demande de les réutiliser et de
-corriger les lacunes confirmées, plutôt que dupliquer l'accès aux Stores.
+## Starting point and trust boundaries
 
-M06 concerne la reprise CustomerInfo après panne ; M08 le contournement des
-quotas par import. M01 concerne des droits serveur auto-attribuables : sa
-**correction unique appartient à V2-04**, avant toute consommation, et V3-03 en
-vérifie la non-régression. Aucun écran paywall ni état premium local ne remplace
-une autorisation serveur pour une opération protégée. Voir le
-[tri d'audit](../audits/2026-11-28-release-triage.md).
+PurchaseService and its native channels already exist, with SDK binding to
+the session and serialised operations. The plan asks to reuse them and fix
+the confirmed gaps, rather than duplicate Store access.
 
-La chaîne de confirmation Store/RevenueCat→serveur→client doit être spécifiée :
-sources, priorité des attributions administrateur, version/expiration du cache,
-événements et réconciliation. Le détail se décide en V3-03 ; le plan ne choisit
-pas silencieusement une politique de grâce ou de transfert d'achat.
+M06 is about resuming CustomerInfo after a failure; M08 about bypassing
+quotas through import. M01 is about server entitlements that users can grant
+themselves: its **single fix belongs to V2-04**, before any use, and V3-03
+checks its non-regression. No paywall screen or local premium state replaces
+a server authorisation for a protected operation. See the
+[audit triage](../audits/2026-11-28-release-triage.md).
 
-## Décisions avant implémentation
+The Store/RevenueCat→server→client confirmation chain must be specified:
+sources, priority of admin grants, cache version/expiry, events and
+reconciliation. The details are decided in V3-03; the plan does not silently
+choose a grace or purchase transfer policy.
 
-| Sujet | Décision à obtenir | Lot porteur |
+## Decisions before implementation
+
+| Topic | Decision to obtain | Owning batch |
 | --- | --- | --- |
-| Offres | Noms, prix, périodes, devises, fonctions, plafonds et éventuels essais/promotions | V3-02 |
-| Droits | Source autorisée, priorité des grants, état inconnu, expiration/cache et fonctionnement hors ligne | V3-02, V3-03 |
-| Données après restriction | Consultation/édition des données au-dessus du quota sans perte silencieuse | V3-02 puis V3-06/V3-09 |
-| Compte Store/app | Règle de restauration, association et éventuel transfert entre comptes | V3-11 |
-| Plateformes | Stores réellement visés, comptes développeur, IDs et environnement de test | V3-02, V3-08 |
-| Coût à l'ouverture commerciale | Coûts observés, limites et budget global approuvés | V3-10 |
-| Diffusion | Licence du code propre encore ouverte, notices, données et conditions réellement applicables | V3-14, avant diffusion |
+| Offers | Names, prices, periods, currencies, features, caps and any trials/promotions | V3-02 |
+| Entitlements | Authorised source, priority of grants, unknown state, expiry/cache and offline behaviour | V3-02, V3-03 |
+| Data after a restriction | Viewing/editing data above the quota with no silent loss | V3-02 then V3-06/V3-09 |
+| Store/app account | Restore rule, linking and any transfer between accounts | V3-11 |
+| Platforms | Stores actually targeted, developer accounts, IDs and test environment | V3-02, V3-08 |
+| Cost when opening commercially | Observed costs, limits and global budget approved | V3-10 |
+| Distribution | License of the own code still open, notices, data and terms that actually apply | V3-14, before distribution |
 
-Les exigences des plateformes et conditions fournisseurs devront être
-vérifiées depuis leurs sources officielles au moment du lot ; ce plan ne
-présente pas un ancien comportement Store comme une règle actuelle. Les
-[20 EUR du budget mono-testeur](../runbooks/provider-budget.md) ne sont ni un
-prix ni un budget de production automatiquement adopté.
+Platform requirements and provider terms will have to be checked against
+their official sources at the time of the batch; this plan does not present an
+old Store behaviour as a current rule. The
+[20 EUR of the single-tester budget](../runbooks/provider-budget.md) are
+neither a price nor a production budget adopted automatically.
 
-## Ordre de réalisation
+## Delivery order
 
-| Étape | Lots | Résultat attendu |
+| Step | Batches | Expected result |
 | --- | --- | --- |
-| 1. Décider et définir les droits | V3-02, V3-03 | Matrice d'offres et chaîne de confiance |
-| 2. Préparer configuration et identité | V3-08, V3-11 | Produits sandbox et association app/Store |
-| 3. Relier client et serveur | V3-04, V3-05 | Achats/restauration et événements vérifiés |
-| 4. Appliquer règles et transitions | V3-06, V3-07, V3-09, V3-10 | Quotas uniformes, UX, changement de niveau et coût maîtrisé |
-| 5. Vérifier | V3-12 puis V3-13 | CI et recette sandbox physique |
-| 6. Clore après V2 | V3-14 après V2-19 | Candidat documenté et préparation commerciale vérifiée |
+| 1. Decide and define entitlements | V3-02, V3-03 | Offer matrix and chain of trust |
+| 2. Prepare configuration and identity | V3-08, V3-11 | Sandbox products and app/Store linking |
+| 3. Connect client and server | V3-04, V3-05 | Verified purchases/restores and events |
+| 4. Apply rules and transitions | V3-06, V3-07, V3-09, V3-10 | Uniform quotas, UX, tier change and controlled cost |
+| 5. Verify | V3-12 then V3-13 | CI and physical sandbox acceptance test |
+| 6. Close after V2 | V3-14 after V2-19 | Documented candidate and verified commercial preparation |
 
-Le cadrage et les tests de règles peuvent être préparés avant la sortie V2 ;
-l'activation commerciale attend les preuves du candidat et les actions
-autorisées. Aucun abonnement de production n'est créé ou acheté ici.
+Framing and rule tests can be prepared before the V2 release; commercial
+activation waits for the candidate's proof and the authorised actions. No
+production subscription is created or bought here.
 
-## Organisation et validation
+## Organisation and validation
 
-Documentation dans le vault Obsidian à la racine du dépôt, Markdown versionné
-dans Git ; tickets dans le tableau existant
-[Notion VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9) ;
-code, PR et CI dans GitHub. Aucun ticket GitHub n'est créé.
+Documentation in the Obsidian vault at the root of the repository, versioned
+Markdown in Git; tickets in the existing
+[Notion VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9)
+board; code, PRs and CI in GitHub. No GitHub issue is created.
 
-Les fiches V2-01 et V3-01 déjà existantes sont conservées comme pilotages.
-Leurs lots détaillés sont ajoutés sans recréer ces pilotages ni changer en
-masse les anciens tickets. Priority High/Medium/Low exprime la priorité du
-travail ; la criticité et la priorité d'audit restent séparées.
+The existing V2-01 and V3-01 tickets are kept as steering tickets. Their
+detailed batches are added without recreating these steering tickets or
+changing the old tickets in bulk. Priority High/Medium/Low expresses the
+priority of the work; severity and audit priority stay separate.
 
-Tous les lots de ces phases futures sont initialement **OnHold** : ce n'est
-ni un constat d'échec ni du travail démarré. Le cadrage peut être préparé avant
-la fin de la phase précédente ; la livraison attend son jalon. Les dépendances
-techniques ci-dessous n'exigent pas de finir toute une épopée avant chaque
-sous-lot. Les décisions matérielles restent à obtenir avant le lot concerné ;
-aucune offre, conservation de données ou capacité facultative n'est décidée
-implicitement par ce plan.
+All the batches of these future phases are initially **OnHold**: this is
+neither a failure nor work in progress. Framing can be prepared before the end
+of the previous phase; delivery waits for its milestone. The technical
+dependencies below do not require finishing a whole epic before each
+sub-batch. Material decisions are still to be obtained before the batch
+concerned; this plan does not implicitly decide any offer, data retention or
+optional capability.
 
-Chaque lot met à jour son contrat et PROJECT_STATUS au même commit que le code.
-Les PR suivent le [protocole normal](../pr-validation.md) : quatre relecteurs
-indépendants aux missions ouvertes, lancés avec Claude et avec Codex (huit
-verdicts par passe) avant corrections, deux passes consécutives sans Bloquant
-ni Important sur la même tête, 10 passes au plus par PR selon le protocole. L'exception de rattrapage est close.
+Each batch updates its contract and PROJECT_STATUS in the same commit as the
+code. PRs follow the [normal protocol](../pr-validation.md): four independent
+reviewers with open missions, run with Claude and with Codex (eight verdicts
+per pass) before fixes, two consecutive passes with no Blocking or Important
+finding on the same head, at most 10 passes per PR under the protocol. The
+catch-up exception is closed.
 
-Les preuves identifient SHA, environnement, commande/scénario et résultat.
-Mocks et CI ne prouvent pas les parcours physiques, SMTP ou Store. Préparer les
-services n'autorise ni publication ni paiement réel. Les vérifications de
-diffusion du [runbook de distribution](../runbooks/whisper-gpl-distribution.md)
-s'appliquent avant diffusion externe du livrable concerné.
+Proof identifies the SHA, environment, command/scenario and result. Mocks and
+CI do not prove physical, SMTP or Store flows. Preparing the services
+authorises neither publication nor real payment. The distribution checks of
+the [distribution runbook](../runbooks/whisper-gpl-distribution.md) apply
+before any external distribution of the deliverable concerned.
 
-## Pilotage et fiches
+## Steering and tickets
 
-Le [pilotage V3-01](https://app.notion.com/4277700fd0fb810ebb82efeb0e607aa3) est réutilisé.
-**13 sous-lots créés dans Notion**, soit 14 fiches avec ce pilotage,
-tous en attente à cette étape. Les critères et dépendances ont été vérifiés
-après enregistrement. Aucun lot applicatif n'est déclaré livré.
+The [V3-01 steering ticket](https://app.notion.com/4277700fd0fb810ebb82efeb0e607aa3) is reused.
+**13 sub-batches created in Notion**, that is 14 tickets with this steering
+ticket, all on hold at this stage. Criteria and dependencies were checked
+after saving. No application batch is declared delivered.
 
-| Lot | Priorité de travail | Prérequis techniques | Condition particulière |
+| Batch | Work priority | Technical prerequisites | Special condition |
 | --- | --- | --- | --- |
-| [V3-02 — Décider les offres et les règles d’abonnement](https://app.notion.com/p/4277700fd0fb81b79f89f64920bde00e?pvs=204) | High | Aucun lot technique | — |
-| [V3-03 — Spécifier la source de vérité des droits et les attributions serveur](https://app.notion.com/p/4277700fd0fb819fbf06fd5efdf7f7c6?pvs=204) | High | V3-02, V2-04 | — |
-| [V3-04 — Fiabiliser l’association RevenueCat et la reprise des droits](https://app.notion.com/p/4277700fd0fb8143b545fab6bd1f6acd?pvs=204) | High | V3-03, V3-11 | — |
-| [V3-05 — Raccorder la confirmation serveur des achats et révocations](https://app.notion.com/p/4277700fd0fb81fdba9ce913b1c7d672?pvs=204) | High | V3-03 | — |
-| [V3-06 — Appliquer les quotas commerciaux sur tous les chemins](https://app.notion.com/p/4277700fd0fb818da0fce53ca134dbe6?pvs=204) | High | V3-02, V3-03, V3-05 | — |
-| [V3-07 — Construire les écrans d’offre et gérer les états d’achat](https://app.notion.com/p/4277700fd0fb8112b9fbfbef5b2a3a7d?pvs=204) | High | V3-02, V3-04 | — |
-| [V3-08 — Préparer produits Store et environnements de test](https://app.notion.com/p/4277700fd0fb8108b9d3dfc866e68634?pvs=204) | High | V3-02, V3-03 | — |
-| [V3-09 — Gérer changements de niveau et fin de droits sans perte](https://app.notion.com/p/4277700fd0fb81788e21f468ad8878fb?pvs=204) | High | V3-04, V3-05, V3-06 | — |
-| [V3-10 — Relier offres, consommation IA et budget d’exploitation](https://app.notion.com/p/4277700fd0fb81f6b4dff7674aba6e1c?pvs=204) | High | V2-10, V3-03, V3-06 | — |
-| [V3-11 — Sécuriser le lien entre compte applicatif et compte d’achat](https://app.notion.com/p/4277700fd0fb813e910ad2a120997559?pvs=204) | High | V2-06, V3-03 | — |
-| [V3-12 — Couvrir les droits et achats dans la CI](https://app.notion.com/p/4277700fd0fb81eb9527fc400357ce84?pvs=204) | High | V3-04, V3-05, V3-06, V3-07, V3-09, V3-10 | — |
-| [V3-13 — Recetter les achats et restaurations en sandbox sur appareil](https://app.notion.com/p/4277700fd0fb816a8dc6d7843e3750b5?pvs=204) | High | V3-08, V3-12 | — |
-| [V3-14 — Clore la préparation commerciale et documentaire de V3](https://app.notion.com/p/4277700fd0fb81dbad96c6fc2686aea9?pvs=204) | High | V2-19, V3-13 | — |
+| [V3-02 — Decide the subscription offers and rules](https://app.notion.com/p/4277700fd0fb81b79f89f64920bde00e?pvs=204) | High | No technical batch | — |
+| [V3-03 — Specify the source of truth for entitlements and server grants](https://app.notion.com/p/4277700fd0fb819fbf06fd5efdf7f7c6?pvs=204) | High | V3-02, V2-04 | — |
+| [V3-04 — Make RevenueCat linking and entitlement resumption reliable](https://app.notion.com/p/4277700fd0fb8143b545fab6bd1f6acd?pvs=204) | High | V3-03, V3-11 | — |
+| [V3-05 — Connect the server confirmation of purchases and revocations](https://app.notion.com/p/4277700fd0fb81fdba9ce913b1c7d672?pvs=204) | High | V3-03 | — |
+| [V3-06 — Enforce the commercial quotas on every path](https://app.notion.com/p/4277700fd0fb818da0fce53ca134dbe6?pvs=204) | High | V3-02, V3-03, V3-05 | — |
+| [V3-07 — Build the offer screens and handle purchase states](https://app.notion.com/p/4277700fd0fb8112b9fbfbef5b2a3a7d?pvs=204) | High | V3-02, V3-04 | — |
+| [V3-08 — Prepare Store products and test environments](https://app.notion.com/p/4277700fd0fb8108b9d3dfc866e68634?pvs=204) | High | V3-02, V3-03 | — |
+| [V3-09 — Handle tier changes and end of entitlements without loss](https://app.notion.com/p/4277700fd0fb81788e21f468ad8878fb?pvs=204) | High | V3-04, V3-05, V3-06 | — |
+| [V3-10 — Connect offers, AI usage and the operating budget](https://app.notion.com/p/4277700fd0fb81f6b4dff7674aba6e1c?pvs=204) | High | V2-10, V3-03, V3-06 | — |
+| [V3-11 — Secure the link between the app account and the purchase account](https://app.notion.com/p/4277700fd0fb813e910ad2a120997559?pvs=204) | High | V2-06, V3-03 | — |
+| [V3-12 — Cover entitlements and purchases in CI](https://app.notion.com/p/4277700fd0fb81eb9527fc400357ce84?pvs=204) | High | V3-04, V3-05, V3-06, V3-07, V3-09, V3-10 | — |
+| [V3-13 — Run acceptance tests of purchases and restores in sandbox on a device](https://app.notion.com/p/4277700fd0fb816a8dc6d7843e3750b5?pvs=204) | High | V3-08, V3-12 | — |
+| [V3-14 — Close the commercial and documentation preparation of V3](https://app.notion.com/p/4277700fd0fb81dbad96c6fc2686aea9?pvs=204) | High | V2-19, V3-13 | — |
 
-### V3-02 Décider les offres et les règles d’abonnement
+### V3-02 Decide the subscription offers and rules
 
-**Type :** Décision. **Catégorie Notion :** Design. **Priorité de travail :** High.
+**Type:** Decision. **Notion category:** Design. **Work priority:** High.
 
-**Prérequis :** aucun lot technique.
+**Prerequisites:** no technical batch.
 
-Définir les niveaux d’abonnement sans transformer les anciennes valeurs du code en décision commerciale.
+Define the subscription tiers without turning the old values in the code into a commercial decision.
 
-- [ ] Faire décider noms/niveaux, prix/devises/périodicités, fonctions incluses et quotas ; free/student/premium actuels sont un état historique.
-- [ ] Décider le sort des données déjà créées après baisse de niveau, expiration, remboursement et dépassement ; pas de suppression implicite.
-- [ ] Définir accès hors ligne, état de droit inconnu, grâce, annulation, essais/promotions et offres étudiantes uniquement si retenus.
-- [ ] Décider plateformes/canaux de vente et relation compte d’application/compte Store ; ne pas supposer un domaine ou compte marchand existant.
-- [ ] Conserver les limites techniques de coût indépendantes des offres et ne réintroduire aucun plafond commercial dans l’artefact V1.
+- [ ] Have names/tiers, prices/currencies/billing periods, included features and quotas decided; the current free/student/premium values are a historical state.
+- [ ] Decide what happens to data already created after a downgrade, expiry, refund or overrun; no implicit deletion.
+- [ ] Define offline access, unknown entitlement state, grace, cancellation, and trials/promotions and student offers only if kept.
+- [ ] Decide the platforms/sales channels and the relation between the app account and the Store account; do not assume an existing domain or merchant account.
+- [ ] Keep the technical cost limits independent of the offers and bring back no commercial cap in the V1 artefact.
 
-**Validation :** Matrice offre×capacité×état avec cas concrets et décisions utilisateur consignées avant configuration Store.
+**Validation:** Offer×capability×state matrix with concrete cases and user decisions recorded before the Store configuration.
 
-**Tickets historiques liés :** [Packs payants historiques, non décidés pour V3](https://app.notion.com/3937700fd0fb8178840cd217d3faed6e). Leur statut n'est pas modifié par ce plan.
+**Linked historical tickets:** [Historical paid packs, not decided for V3](https://app.notion.com/3937700fd0fb8178840cd217d3faed6e). This plan does not change their status.
 
-### V3-03 Spécifier la source de vérité des droits et les attributions serveur
+### V3-03 Specify the source of truth for entitlements and server grants
 
-**Type :** Architecture et sécurité. **Catégorie Notion :** Backend & Sync. **Priorité de travail :** High.
+**Type:** Architecture and security. **Notion category:** Backend & Sync. **Work priority:** High.
 
-**Prérequis :** V3-02, V2-04. **Retours conservés :** M01 (Important / P1).
+**Prerequisites:** V3-02, V2-04. **Findings kept:** M01 (Important / P1).
 
-Faire reposer les droits payants sur une chaîne de confiance définie plutôt que sur un booléen éditable par le client.
+Base paid entitlements on a defined chain of trust rather than on a boolean the client can edit.
 
-- [ ] Réutiliser le correctif M01 de V2-04 et vérifier sa non-régression avant toute lecture des droits.
-- [ ] Définir les sources autorisées Store/RevenueCat et les éventuelles attributions administrateur, leur priorité, durée et révocation.
-- [ ] Définir états actif/expiré/inconnu/en attente selon les décisions ; cache, version et durée hors ligne sont explicites.
-- [ ] Les API coûteuses et protégées vérifient côté serveur les droits pertinents, indépendamment de l’affichage client.
-- [ ] Documenter contrat d’identité, événements, audit minimal et migration des anciens champs ; aucune attribution légitime supprimée sans règle.
+- [ ] Reuse the M01 fix from V2-04 and check its non-regression before any entitlement read.
+- [ ] Define the authorised Store/RevenueCat sources and any admin grants, their priority, duration and revocation.
+- [ ] Define active/expired/unknown/pending states according to the decisions; cache, version and offline duration are explicit.
+- [ ] Costly and protected APIs check the relevant entitlements on the server, independently of what the client shows.
+- [ ] Document the identity contract, events, minimal audit trail and migration of the old fields; no legitimate grant removed without a rule.
 
-**Validation :** Tests ACL/RLS et matrice de droits sur données réelles de test ; vérification de migrations/upgrades, pas uniquement de modèles Dart.
+**Validation:** ACL/RLS tests and an entitlement matrix on real test data; check migrations/upgrades, not only Dart models.
 
-Ce lot ne recode pas M01 : la correction est portée par V2-04 même si l’ouverture commerciale attend V3.
+This batch does not recode M01: the fix is owned by V2-04 even if the commercial opening waits for V3.
 
-### V3-04 Fiabiliser l’association RevenueCat et la reprise des droits
+### V3-04 Make RevenueCat linking and entitlement resumption reliable
 
-**Type :** Correction et implémentation. **Catégorie Notion :** Monetization. **Priorité de travail :** High.
+**Type:** Fix and implementation. **Notion category:** Monetization. **Work priority:** High.
 
-**Prérequis :** V3-03, V3-11. **Retours conservés :** M06 (Important / P1).
+**Prerequisites:** V3-03, V3-11. **Findings kept:** M06 (Important / P1).
 
-Rendre achat, restauration et rafraîchissement cohérents avec la session et les erreurs réseau.
+Make purchase, restore and refresh consistent with the session and network errors.
 
-- [ ] Corriger M06 : relecture CustomerInfo échouée reprise dans la même session après retour réseau ou action, sans boucle ni droits périmés persistants.
-- [ ] Retenir les signaux distincts reçus pendant une opération/relecture et absorber seulement les vrais échos.
-- [ ] Sérialiser association/achat/restauration ; vérifier compte SDK et jeton de session avant publication.
-- [ ] Gérer états inconnus selon V3-02/V3-03 ; ne pas transformer un échec de lecture en preuve de droit actif.
-- [ ] Réutiliser le service existant et ses tests de canaux natifs ; ne pas créer une seconde source concurrente de droits.
+- [ ] Fix M06: a failed CustomerInfo reread is retried in the same session after the network returns or an action, with no loop and no persistent stale entitlements.
+- [ ] Keep the distinct signals received during an operation/reread and absorb only true echoes.
+- [ ] Serialise linking/purchase/restore; check the SDK account and the session token before publishing.
+- [ ] Handle unknown states according to V3-02/V3-03; do not turn a read failure into proof of an active entitlement.
+- [ ] Reuse the existing service and its native channel tests; do not create a second competing source of entitlements.
 
-**Validation :** Vrais canaux SDK simulés : callbacks distincts, échec/réussite, réseau, A/B/A, retour tardif et reprise ; sandbox confirme l’intégration native.
+**Validation:** Real simulated SDK channels: distinct callbacks, failure/success, network, A/B/A, late return and resumption; sandbox confirms the native integration.
 
-### V3-05 Raccorder la confirmation serveur des achats et révocations
+### V3-05 Connect the server confirmation of purchases and revocations
 
-**Type :** Implémentation serveur. **Catégorie Notion :** Backend & Sync. **Priorité de travail :** High.
+**Type:** Server implementation. **Notion category:** Backend & Sync. **Work priority:** High.
 
-**Prérequis :** V3-03.
+**Prerequisites:** V3-03.
 
-Appliquer les changements de droits depuis une source fournisseur vérifiée et rejouable.
+Apply entitlement changes from a verified and replayable provider source.
 
-- [ ] Choisir l’adaptateur de confirmation selon V3-03, en réutilisant les services de validation fournis plutôt que réimplémenter inutilement les Stores.
-- [ ] Vérifier authentification/signature/origine des événements selon le mécanisme retenu ; aucun événement client arbitraire ne donne accès.
-- [ ] Gérer idempotence, événements en double/hors ordre, délais, renouvellement, expiration et révocation.
-- [ ] Définir rapprochement après événement manqué et observation sans reçus/tokens privés dans les logs.
-- [ ] Associer l’événement au bon compte avec la règle V3-11 ; environnement sandbox séparé de production.
+- [ ] Choose the confirmation adapter according to V3-03, reusing the provided validation services rather than needlessly reimplementing the Stores.
+- [ ] Check the authentication/signature/origin of events according to the chosen mechanism; no arbitrary client event grants access.
+- [ ] Handle idempotency, duplicate/out-of-order events, delays, renewal, expiry and revocation.
+- [ ] Define reconciliation after a missed event, and monitoring without private receipts/tokens in the logs.
+- [ ] Link the event to the right account with the V3-11 rule; sandbox environment separate from production.
 
-**Validation :** Tests serveur avec événements factices autorisés/refusés, replay/ordre/perte et panne ; essais sandbox de bout en bout avant activation commerciale.
+**Validation:** Server tests with fake authorised/refused events, replay/order/loss and outage; end-to-end sandbox trials before commercial activation.
 
-### V3-06 Appliquer les quotas commerciaux sur tous les chemins
+### V3-06 Enforce the commercial quotas on every path
 
-**Type :** Correction et implémentation. **Catégorie Notion :** Backend & Sync. **Priorité de travail :** High.
+**Type:** Fix and implementation. **Notion category:** Backend & Sync. **Work priority:** High.
 
-**Prérequis :** V3-02, V3-03, V3-05. **Retours conservés :** M08 (Important / P1).
+**Prerequisites:** V3-02, V3-03, V3-05. **Findings kept:** M08 (Important / P1).
 
-Fermer les contournements de quotas sans altérer les données acquises.
+Close the quota bypasses without altering the data already acquired.
 
-- [ ] Une même décision de quota couvre création, import fichier, import par lien si disponible, suggestions IA et autres chemins conservés.
-- [ ] Contrôler atomiquement les limites distantes sous concurrence ; les restrictions client servent à l’UX, pas de frontière de sécurité.
-- [ ] Traiter M08 avec tests d’import contournant le quota et coexistence origin=user/starter/import.
-- [ ] Définir comportement hors ligne et rapprochement après dépassement selon V3-02 ; aucune liste ni progression effacée arbitrairement.
-- [ ] Distinguer quotas d’offre des bornes de validation et du budget global fournisseur ; absence de droit n’ouvre pas de contournement.
+- [ ] One quota decision covers creation, file import, link import if available, AI suggestions and the other kept paths.
+- [ ] Check remote limits atomically under concurrency; client restrictions serve the UX, they are not a security boundary.
+- [ ] Handle M08 with tests of an import that bypasses the quota and of origin=user/starter/import coexisting.
+- [ ] Define offline behaviour and reconciliation after an overrun according to V3-02; no list or progress wiped arbitrarily.
+- [ ] Distinguish offer quotas from validation bounds and from the global provider budget; a missing entitlement opens no bypass.
 
-**Validation :** Tests repository/SQLite et serveur concurrent : seuil-1/seuil/seuil+1, imports multi-chemins, reprise/annulation et changement de niveau.
+**Validation:** Repository/SQLite and concurrent server tests: threshold-1/threshold/threshold+1, multi-path imports, resumption/cancellation and tier change.
 
-### V3-07 Construire les écrans d’offre et gérer les états d’achat
+### V3-07 Build the offer screens and handle purchase states
 
-**Type :** Expérience et implémentation. **Catégorie Notion :** UI. **Priorité de travail :** High.
+**Type:** Experience and implementation. **Notion category:** UI. **Work priority:** High.
 
-**Prérequis :** V3-02, V3-04.
+**Prerequisites:** V3-02, V3-04.
 
-Présenter les offres réellement disponibles et les résultats d’achat sans fausse promesse.
+Present the offers actually available and the purchase results without false promises.
 
-- [ ] Utiliser prix/devise/périodicité des offres Store réelles ; aucun prix inventé ni offre indisponible affichée comme achetable.
-- [ ] Gérer achat en attente, annulé, échoué, actif, expiré/inconnu et restauration selon la matrice décidée.
-- [ ] Prévoir gestion de l’abonnement, retour depuis la page d’achat et continuité des données locales.
-- [ ] Localiser les libellés, accessibilité, thèmes et grandes polices ; expliquer clairement quota technique versus offre commerciale.
-- [ ] Ne pas ajouter de packs payants ni d’offre étudiante parce qu’un ancien ticket ou enum les mentionne.
+- [ ] Use the price/currency/billing period of the real Store offers; no invented price and no unavailable offer shown as purchasable.
+- [ ] Handle pending, cancelled, failed, active, expired/unknown purchases and restore according to the decided matrix.
+- [ ] Plan subscription management, return from the purchase page and continuity of local data.
+- [ ] Localise the labels, accessibility, themes and large fonts; clearly explain technical quota versus commercial offer.
+- [ ] Do not add paid packs or a student offer because an old ticket or enum mentions them.
 
-**Validation :** Tests widgets/routes sur offres et états SDK contrôlés ; recette sandbox avec prix réels de test et navigation d’annulation.
+**Validation:** Widget/route tests on offers and controlled SDK states; sandbox acceptance test with real test prices and cancellation navigation.
 
-### V3-08 Préparer produits Store et environnements de test
+### V3-08 Prepare Store products and test environments
 
-**Type :** Configuration. **Catégorie Notion :** Monetization. **Priorité de travail :** High.
+**Type:** Configuration. **Notion category:** Monetization. **Work priority:** High.
 
-**Prérequis :** V3-02, V3-03.
+**Prerequisites:** V3-02, V3-03.
 
-Préparer la configuration des produits et comptes de test correspondant aux offres décidées.
+Prepare the configuration of the products and test accounts that match the decided offers.
 
-- [ ] Inventorier comptes développeur, identifiants app, produits et entitlement mappings réellement disponibles ; signaler ceux qui nécessitent le propriétaire.
-- [ ] Configurer un environnement sandbox avec IDs vérifiés ; séparer secrets/clefs serveur des clés publiques SDK.
-- [ ] Vérifier les exigences actuelles des plateformes et les variantes d’offre retenues depuis leurs sources officielles lors du lot.
-- [ ] Documenter Android cible et iOS uniquement si inclus et validé ; aucun produit fantôme commun aux deux Stores.
-- [ ] Préparer les réglages pour revue avant activation ; aucune soumission/publication ni changement tarifaire réel par ce plan.
+- [ ] Inventory the developer accounts, app identifiers, products and entitlement mappings actually available; flag those that need the owner.
+- [ ] Configure a sandbox environment with verified IDs; separate server secrets/keys from public SDK keys.
+- [ ] Check the current platform requirements and the offer variants kept against their official sources during the batch.
+- [ ] Document the Android target, and iOS only if included and validated; no phantom product shared by both Stores.
+- [ ] Prepare the settings for review before activation; no submission/publication or real price change by this plan.
 
-**Validation :** Validation configuration/mapping et récupération des offres en sandbox sur l’artefact choisi, sans achat réel.
+**Validation:** Configuration/mapping validation and retrieval of the offers in sandbox on the chosen artefact, with no real purchase.
 
-### V3-09 Gérer changements de niveau et fin de droits sans perte
+### V3-09 Handle tier changes and end of entitlements without loss
 
-**Type :** Implémentation. **Catégorie Notion :** Monetization. **Priorité de travail :** High.
+**Type:** Implementation. **Notion category:** Monetization. **Work priority:** High.
 
-**Prérequis :** V3-04, V3-05, V3-06.
+**Prerequisites:** V3-04, V3-05, V3-06.
 
-Appliquer les transitions d’abonnement tout en préservant vocabulaire et progression.
+Apply subscription transitions while keeping vocabulary and progress.
 
-- [ ] Implémenter upgrade/downgrade, annulation, expiration, remboursement et grâce selon les cas réellement choisis et supportés.
-- [ ] Les événements hors ordre ou tardifs ne rétablissent pas un ancien droit révoqué.
-- [ ] Traiter le contenu et les listes au-dessus du nouveau quota selon la décision ; aucune perte silencieuse de données.
-- [ ] Reconnexion/hors ligne montrent un état fidèle à la politique de cache et de droits inconnus.
-- [ ] Les opérations en cours respectent le droit validé au moment requis sans changer de compte en cours de traitement.
+- [ ] Implement upgrade/downgrade, cancellation, expiry, refund and grace for the cases actually chosen and supported.
+- [ ] Out-of-order or late events do not restore an old revoked entitlement.
+- [ ] Handle content and lists above the new quota according to the decision; no silent data loss.
+- [ ] Reconnection/offline show a state faithful to the cache and unknown entitlement policy.
+- [ ] Operations in progress respect the entitlement validated at the required moment, without switching account during processing.
 
-**Validation :** Tests de machine d’état + événements serveur et scénarios sandbox de transitions ; vérifier conservation réelle des données SQLite.
+**Validation:** State machine tests + server events and sandbox transition scenarios; check that the SQLite data is actually kept.
 
-### V3-10 Relier offres, consommation IA et budget d’exploitation
+### V3-10 Connect offers, AI usage and the operating budget
 
-**Type :** Exploitation. **Catégorie Notion :** Backend & Sync. **Priorité de travail :** High.
+**Type:** Operations. **Notion category:** Backend & Sync. **Work priority:** High.
 
-**Prérequis :** V2-10, V3-03, V3-06.
+**Prerequisites:** V2-10, V3-03, V3-06.
 
-Faire évoluer les limites avec les offres sans confondre abonnement et budget illimité.
+Evolve the limits with the offers without confusing a subscription with an unlimited budget.
 
-- [ ] Associer les capacités facturables aux offres décidées et aux limites techniques serveur de manière vérifiable.
-- [ ] Conserver quota indisponible = pas d’appel, contrôle de concurrence, cache et coupure indépendante des droits payants.
-- [ ] Recalculer coûts réels mono/multi-utilisateur et marge avant ouverture commerciale ; les 20 EUR de test ne deviennent pas un engagement de production.
-- [ ] Définir alertes, restriction, interruption et communication aux utilisateurs si le budget global est atteint.
-- [ ] Éviter les doubles débits sur retries, restauration d’achat et événements dupliqués ; mesurer sans journaliser les contenus privés.
+- [ ] Link the billable capabilities to the decided offers and to the server technical limits in a verifiable way.
+- [ ] Keep: quota unavailable = no call, concurrency control, cache and shutdown independent of paid entitlements.
+- [ ] Recompute real single/multi-user costs and margin before the commercial opening; the 20 EUR of testing do not become a production commitment.
+- [ ] Define alerts, restriction, interruption and user communication if the global budget is reached.
+- [ ] Avoid double charges on retries, purchase restore and duplicate events; measure without logging private content.
 
-**Validation :** SQL/Deno concurrence/idempotence, simulations de saturation et rapprochement consommation/coûts ; valider les nouveaux seuils seulement après décision.
+**Validation:** SQL/Deno concurrency/idempotency, saturation simulations and reconciliation of usage/costs; validate the new thresholds only after a decision.
 
-### V3-11 Sécuriser le lien entre compte applicatif et compte d’achat
+### V3-11 Secure the link between the app account and the purchase account
 
-**Type :** Identité et restauration. **Catégorie Notion :** Backend & Sync. **Priorité de travail :** High.
+**Type:** Identity and restore. **Notion category:** Backend & Sync. **Work priority:** High.
 
-**Prérequis :** V2-06, V3-03.
+**Prerequisites:** V2-06, V3-03.
 
-Empêcher une restauration ou un changement de compte d’attribuer les achats à la mauvaise personne.
+Prevent a restore or an account switch from assigning purchases to the wrong person.
 
-- [ ] Faire décider les règles de transfert/association entre compte d’application et compte Store avant implémentation.
-- [ ] Tester achats existants, nouvelle installation, compte A/B/A et restauration sous autre compte ; pas de fusion silencieuse.
-- [ ] Vérifier l’identité utilisée par SDK et serveur sur chaque opération et réponse tardive.
-- [ ] Préserver la progression locale V1/V2 lors de la restauration ou du refus de transfert.
-- [ ] Documenter la récupération opérateur sans exposer reçu, jeton ni clé privilégiée au client.
+- [ ] Have the transfer/linking rules between the app account and the Store account decided before implementation.
+- [ ] Test existing purchases, a new install, account A/B/A and a restore under another account; no silent merge.
+- [ ] Check the identity used by the SDK and the server on each operation and late response.
+- [ ] Keep the V1/V2 local progress during a restore or a refused transfer.
+- [ ] Document operator recovery without exposing a receipt, token or privileged key to the client.
 
-**Validation :** Tests session/repository/serveur et scénarios sandbox multi-comptes ; aucun achat réel nécessaire.
+**Validation:** Session/repository/server tests and multi-account sandbox scenarios; no real purchase needed.
 
-### V3-12 Couvrir les droits et achats dans la CI
+### V3-12 Cover entitlements and purchases in CI
 
-**Type :** Tests et sécurité. **Catégorie Notion :** Testing. **Priorité de travail :** High.
+**Type:** Tests and security. **Notion category:** Testing. **Work priority:** High.
 
-**Prérequis :** V3-04, V3-05, V3-06, V3-07, V3-09, V3-10.
+**Prerequisites:** V3-04, V3-05, V3-06, V3-07, V3-09, V3-10.
 
-Construire des preuves reproductibles des règles commerciales et de leur sécurité.
+Build reproducible proof of the commercial rules and their security.
 
-- [ ] Exécuter tests hôte/canaux natifs, PostgreSQL ACL/RLS, transports/Edge et builds sans secrets embarqués.
-- [ ] Couvrir M01/M06/M08, événements non fiables, droits inconnus, quotas concurrents et association compte Store/app.
-- [ ] Garder des tests déterministes sans faux mode premium ni skip remplaçant les assertions réelles.
-- [ ] Isoler fixtures/test credentials et conserver les checks de licences, dépendances et sécurité des workflows.
-- [ ] Définir clairement ce que les mocks prouvent et ce que la recette sandbox/appareil doit vérifier.
+- [ ] Run host/native channel tests, PostgreSQL ACL/RLS, transports/Edge and builds with no embedded secrets.
+- [ ] Cover M01/M06/M08, untrusted events, unknown entitlements, concurrent quotas and Store/app account linking.
+- [ ] Keep deterministic tests with no fake premium mode and no skip replacing real assertions.
+- [ ] Isolate fixtures/test credentials and keep the license, dependency and workflow security checks.
+- [ ] Clearly define what the mocks prove and what the sandbox/device acceptance test must check.
 
-**Validation :** CI liée au commit et artefact ; suites SQL réelles et tests natifs contrôlés, avec provenance des checks.
+**Validation:** CI linked to the commit and artefact; real SQL suites and controlled native tests, with the provenance of the checks.
 
-### V3-13 Recetter les achats et restaurations en sandbox sur appareil
+### V3-13 Run acceptance tests of purchases and restores in sandbox on a device
 
-**Type :** Recette physique. **Catégorie Notion :** Testing. **Priorité de travail :** High.
+**Type:** Physical acceptance test. **Notion category:** Testing. **Work priority:** High.
 
-**Prérequis :** V3-08, V3-12.
+**Prerequisites:** V3-08, V3-12.
 
-Valider le chemin Store réel sur un candidat identifié sans déclencher de paiement réel.
+Validate the real Store path on an identified candidate without triggering a real payment.
 
-- [ ] Tester souscription, annulation, attente, restauration après réinstallation et association des comptes en sandbox.
-- [ ] Exercer réseau interrompu, app fermée, reprise, expiration/révocation et changements de niveau supportés.
-- [ ] Vérifier prix affichés, mapping produits/droits, quotas et conservation de progression sur appareil.
-- [ ] Conserver le noyau local conforme à la politique hors ligne et les erreurs compréhensibles.
-- [ ] Consigner compte de test anonymisé, Store/environnement, appareil, OS, SHA/artefact et limites ; ne pas déclarer iOS testé s’il ne l’est pas.
+- [ ] Test subscription, cancellation, pending, restore after reinstall and account linking in sandbox.
+- [ ] Exercise interrupted network, closed app, resumption, expiry/revocation and the supported tier changes.
+- [ ] Check displayed prices, product/entitlement mapping, quotas and progress retention on the device.
+- [ ] Keep the local core in line with the offline policy, and errors understandable.
+- [ ] Record the anonymised test account, Store/environment, device, OS, SHA/artefact and limits; do not declare iOS tested if it was not.
 
-**Validation :** Matrice physique sandbox et rapprochement état Store/serveur/client ; ni mock SDK ni build CI seul ne remplace cette recette.
+**Validation:** Physical sandbox matrix and reconciliation of the Store/server/client state; neither an SDK mock nor a CI build alone replaces this acceptance test.
 
-### V3-14 Clore la préparation commerciale et documentaire de V3
+### V3-14 Close the commercial and documentation preparation of V3
 
-**Type :** Jalon. **Catégorie Notion :** Testing. **Priorité de travail :** High.
+**Type:** Milestone. **Notion category:** Testing. **Work priority:** High.
 
-**Prérequis :** V2-19, V3-13.
+**Prerequisites:** V2-19, V3-13.
 
-Préparer une V3 commercialisable sans confondre préparation et publication.
+Prepare a V3 ready for sale without confusing preparation with publication.
 
-- [ ] Décisions d’offre et tous les lots retenus validés ; aucun Important/Bloquant applicable laissé ouvert sur la tête finale.
-- [ ] Mettre à jour contrats, PROJECT_STATUS, guides, politique de données et procédures de support/retour arrière.
-- [ ] Vérifier exigences actuelles des Stores, conditions de vente/confidentialité et obligations applicables lors de la diffusion, avec sources officielles et revue appropriée.
-- [ ] Vérifier licence du code propre encore à décider, inventaire de dépendances, modèles/notices et frontière Whisper si ce moteur est présent.
-- [ ] Rassembler recette sandbox, CI, quatre revues et artefacts, avec coûts et monitoring opérationnels.
-- [ ] Publication externe, activation commerciale et paiements réels restent des actions distinctes à autoriser ; aucune exécutée par ce plan.
+- [ ] Offer decisions and every kept batch validated; no applicable Important/Blocking finding left open on the final head.
+- [ ] Update contracts, PROJECT_STATUS, guides, data policy and support/rollback procedures.
+- [ ] Check the current Store requirements, terms of sale/privacy and the obligations that apply at distribution, with official sources and an appropriate review.
+- [ ] Check the license of the own code still to be decided, the dependency inventory, models/notices and the Whisper boundary if this engine is present.
+- [ ] Gather the sandbox acceptance test, CI, four reviews and artefacts, with operational costs and monitoring.
+- [ ] External publication, commercial activation and real payments remain separate actions to authorise; none is carried out by this plan.
 
-**Validation :** Checklist de préparation liée aux décisions, preuves et SHA ; protocole normal de PR, aucune exception d’intégration réutilisée.
+**Validation:** Preparation checklist linked to the decisions, proof and SHAs; normal PR protocol, no integration exception reused.
 
-## Sources actives
+## Active sources
 
-- [État réellement livré](../../PROJECT_STATUS.md) et [roadmap](../release-roadmap.md).
-- [Plan V1](2026-11-29-offline-v1.md) et [tri d'audit](../audits/2026-11-28-release-triage.md).
-- [Synchronisation et sessions](../synchronization.md).
-- [Architecture et limites audio/IA](../stt-improvement-plan.md).
-- [Budget fournisseur](../runbooks/provider-budget.md), [environnement E2E](../runbooks/e2e-account.md).
-- [Frontière de licence et diffusion](../runbooks/whisper-gpl-distribution.md).
+- [What is actually delivered](../../PROJECT_STATUS.md) and [roadmap](../release-roadmap.md).
+- [V1 plan](2026-11-29-offline-v1.md) and [audit triage](../audits/2026-11-28-release-triage.md).
+- [Sync and sessions](../synchronization.md).
+- [Audio/AI architecture and limits](../stt-improvement-plan.md).
+- [Provider budget](../runbooks/provider-budget.md), [E2E environment](../runbooks/e2e-account.md).
+- [License boundary and distribution](../runbooks/whisper-gpl-distribution.md).
