@@ -352,13 +352,16 @@ if ($BaseRef) {
   }
   # A High-risk behaviour may become untested, and raise the ceiling by one,
   # only when its note says why: "added:" for a new row, a new
-  # "downgraded:" for a row whose cited proof turned out to prove nothing.
+  # "downgraded:" for a row whose cited proof turned out to prove nothing
+  # (so the row cited a proof at base: verified, partial or known defect; a
+  # row untested, device-only or not shipped at base had no proof to lose).
   $added = @($rows.Keys | Where-Object {
       $base = $baseById[$_]
       -not ($base -and $base.Risk -eq 'H' -and $base.Status.StartsWith($untested)) -and
       $rows[$_].Risk -eq 'H' -and $rows[$_].Status -eq $untested -and (
         (-not $base -and [bool](Get-NoteReason $rows[$_].Note $noteWords.added)) -or
-        ($base -and (Test-NewNote $rows[$_].Note $base.Status 'downgraded')))
+        ($base -and @($needsProof | Where-Object { $base.Status.StartsWith($_) }).Count -and
+          (Test-NewNote $rows[$_].Note $base.Status 'downgraded')))
     }).Count
   if ($baseScript -match '\[int\]\$MaxHighUntested\s*=\s*(\d+)' -and $MaxHighUntested -gt [int]$Matches[1] + $added) {
     $errors.Add("the ceiling rose from $($Matches[1]) to $MaxHighUntested with $added row(s) noted `"added:`" or with a new `"downgraded:`"; it may only go down")

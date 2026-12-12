@@ -100,8 +100,8 @@ or ⏳ without a proof, except with a new "reclassified: <reason>" (a decision b
 Thomas, visible in the review). A negated note ("not downgraded", "non-downgraded",
 "no added") or one without a reason does not count. A new H behaviour found later may enter
 as ❌ and raise the ceiling by one, only if its note says "added:" and
-why. Likewise, an existing row whose proof turns out to prove nothing
-may move to ❌ and raise the ceiling by one if its note gives a new "downgraded: <reason>".
+why. Likewise, an existing row whose proof turns out to prove nothing (a row
+that cited a proof at base: ✅, 🟡 or 🐞) may move to ❌ and raise the ceiling by one if its note gives a new "downgraded: <reason>".
 So every test that takes an H out of ❌ lowers the
 ceiling in the same PR. It drops to zero at the end of lot B of the plan. The script
 writes the table by risk in the CI summary: that is where the

@@ -257,6 +257,8 @@ try {
     @{ Name = 'covered row moved to not-yet-delivered with only downgraded'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (downgraded: test) | |"; Ceiling = 1; Pass = $false },
     @{ Name = 'covered row moved to not-yet-delivered with reclassified'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true },
     @{ Name = 'a word ending in no does not negate reclassified'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (casino reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'downgraded on a row with no proof at base raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | M | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: it matters more) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'downgraded on a not-shipped row at base raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | L | $pending (V2) | |"; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: shipped after all) | |"; Ceiling = 2; Pass = $false },
     @{ Name = 'negated added raises the ceiling'; Expect = 'the ceiling rose'; Rows = $accepted + "| B-05 | x | H | $untested (not added: test) | |"; Ceiling = 2; Pass = $false },
     # A base written with the French words of before 12 December: they are read on the base only.
     @{ Name = 'French base: E untested moved to M without note'; Expect = 'High-risk untested at base'; Base = "| A-01 | x | E | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $untested | |"; Ceiling = 1; Pass = $false },
