@@ -218,8 +218,8 @@ quality those tools cannot infer from the diff.
 A **pass** is atomic: the reviewers the PR requires (see
 [Required reviewers for a PR](#required-reviewers-for-a-pr)) examine **the
 same commit** in parallel (see "Codex and Claude review" below): one verdict
-per required reviewer, so **eight verdicts** at most. No fix is made before all the verdicts of the pass are
-in. The orchestrator deduplicates the findings, then the author addresses all
+per required reviewer, so **eight verdicts** at most. No fix is made before
+all the verdicts of the pass are in. The orchestrator deduplicates the findings, then the author addresses all
 the Blocker and Important findings of the pass, whichever engine raised them, in a
 single change. The PR then moves to the next pass on its new commit.
 
@@ -565,11 +565,11 @@ without this table filled in and allowing the merge.
   dates: it accepts `-` on any pass except the last two, and the verdicts of
   intermediate passes remain the session's responsibility. A Blocker of such a
   pass, given as text only, raises the PR like any other: the check cannot see
-  it, the session counts it in `--blocker-passes`. The Claude rows are always
-  filled in.
+  it, the session counts it in `--blocker-passes`. A Claude row, when there is
+  one, is always filled in: `-` is never allowed in it.
 - **Merge allowed** only if the last two columns are two passes in a row
   (`P<n>` then `P<n+1>`), both carry the SHA of the PR head and contain only
-  `0,0,Z` cells, Codex rows included (no `-`), and if no earlier pass on that same
+  `0,0,Z` cells in every row of the table (no `-`), and if no earlier pass on that same
   SHA carries a Blocker or an Important finding: a finding on the head is fixed by a
   new commit, not by running the reviewers again
   ([decision of 8 December](decisions/2026-12-08-two-clean-passes.md)).

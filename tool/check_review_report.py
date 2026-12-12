@@ -513,8 +513,8 @@ def classify(label: str) -> tuple[str | None, str | None]:
 def blocker_passes(rows, passes: int) -> int:
     """The number of passes that hold a Blocker, the last one left out.
 
-    A Blocker raises the passes after it, so one on the last pass changes
-    nothing yet (and refuses the merge anyway).
+    A Blocker raises the passes after it: one on the last pass has none to
+    raise yet, and check() refuses the merge for it anyway.
     """
     matches = [[CELL.match(cells[index]) for cells in rows] for index in range(passes - 1)]
     return sum(any(m and int(m.group(1)) for m in column) for column in matches)

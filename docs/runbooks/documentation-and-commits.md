@@ -65,7 +65,7 @@ requires no approval. Since 5 December, the `PR / Review report` check reads
 the review table with the script from `main` (see
 [docs/pr-validation.md](../pr-validation.md#review-table)); it is one of
 the required checks and, since 8 December, requires two clean passes in a row
-on the head with eight verdicts. Otherwise, CI is the only lock, and a PR can
+on the head, with the verdicts of every reviewer the PR requires. Otherwise, CI is the only lock, and a PR can
 change that CI, or add a job that imitates the name of a check. Before
 extending write access or giving a token to another account, restore a
 separation between author and reviewer (required approval or CODEOWNERS on

@@ -156,9 +156,9 @@ of a reviewer not required is allowed and checked the same way. `-` marks an old
 where Codex did not run (before 8 December, or since then an intermediate pass
 where the launcher failed: the PR says why and lists in text the Blocker and
 Important findings of the Codex reports rendered, which stay acquired), for all Codex rows of that column at once;
-Claude rows are always filled. The check fails unless the last two columns
+a Claude row, when there is one, is always filled. The check fails unless the last two columns
 are consecutive passes, both name the PR head and hold only
-`0,0,Z`, Codex rows included (no `-`), and no earlier column on the
+`0,0,Z` in every row of the table (no `-`), and no earlier column on the
 head SHA holds a Blocker or an Important finding. The table opens the body: only blank lines and
 comments alone on their line (the `<!-- -->` attribution; the
 "_Requested by_" line goes after the table) may come before it, each of its
