@@ -1,0 +1,40 @@
+# Review matrix: which reviewer profiles a pull request needs, from the files
+# it changes (docs/pr-validation.md, "Required reviewers for a PR").
+#
+# Read by tool/check_review_report.py, always from main: the
+# `PR / Review report` check checks out main, so a PR cannot lower its own
+# requirements. If this file is missing or does not follow the format below,
+# the script requires all four profiles on every PR (fail closed).
+#
+# Profiles: product (Product/contract), quality (Code quality),
+# correctness (Correctness/tests), security (Security/delivery).
+# Every required profile runs on Claude and on Codex.
+#
+# Each path is compared in lower case, with "\" read as "/" and without a
+# leading "/". The first [[kind]] that matches wins: a path matches when it
+# starts with one of `prefixes` or ends with one of `suffixes`. A path that
+# matches no kind takes [default] (app code, data, configuration). A PR needs
+# the union of the profiles of all its paths. Whatever this file says, any
+# path under .codex/ also needs security (set in the script).
+
+version = 1
+
+[[kind]]
+name = "tools"  # tools and CI
+prefixes = [".github/", "tool/", ".codex/", ".agents/", ".claude/"]
+profiles = ["quality", "correctness", "security"]
+
+[[kind]]
+name = "tests"
+prefixes = ["test/", "patrol_test/", "test_data/", "integration_test/"]
+profiles = ["quality", "correctness"]
+
+[[kind]]
+name = "docs"  # docs/ and any other .md file
+prefixes = ["docs/"]
+suffixes = [".md"]
+profiles = ["product"]
+
+[default]
+name = "app"  # app code, data, configuration, and any unknown path
+profiles = ["product", "quality", "correctness", "security"]

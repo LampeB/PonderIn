@@ -1,11 +1,13 @@
 """Tests for tool/check_review_report.py, the review table gate of every PR."""
 
 import io
+import itertools
 import os
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -502,18 +504,14 @@ class RequiredProfilesTest(unittest.TestCase):
                 self.assertEqual(set(gate.profiles_for_path(path)), expected)
 
     def test_codex_always_needs_security(self):
-        # Even if the rule of its prefix changed, any path under .codex/ (any
-        # case) keeps Security/delivery, and so does the PR that holds it.
-        process = gate.PROCESS_PROFILES
-        try:
-            gate.PROCESS_PROFILES = frozenset({'quality'})
-            for path in ('.codex/agents/x.toml', '.CODEX/config.toml', '.Codex/notes.md', '.codex'):
-                with self.subTest(path=path):
-                    self.assertIn('security', gate.profiles_for_path(path))
-            self.assertIn('security', gate.required_profiles(['docs/a.md', '.codex/agents/x.md']))
-            self.assertNotIn('security', gate.profiles_for_path('tool/x.py'))
-        finally:
-            gate.PROCESS_PROFILES = process
+        # Even if the matrix rule of its prefix changed, any path under
+        # .codex/ (any case) keeps Security/delivery, and so does the PR.
+        weak = gate.parse_matrix(matrix_data(tools=['quality']))
+        for path in ('.codex/agents/x.toml', '.CODEX/config.toml', '.Codex/notes.md', '.codex'):
+            with self.subTest(path=path):
+                self.assertIn('security', gate.profiles_for_path(path, weak))
+        self.assertIn('security', gate.required_profiles(['docs/a.md', '.codex/agents/x.md'], weak))
+        self.assertNotIn('security', gate.profiles_for_path('tool/x.py', weak))
 
     def test_union_of_the_files(self):
         self.assertEqual(set(gate.required_profiles(['docs/a.md', 'test/a_test.dart'])),
@@ -600,6 +598,260 @@ class RequiredProfilesTest(unittest.TestCase):
                 for label in LABELS]
         found = gate.check(table(rows), HEAD).errors
         self.assertTrue(any('Code quality (Claude), P2' in e and 'n/a' in e for e in found), found)
+
+
+# The rule of main before the matrix (PR 129, da80c67), copied as it was: the
+# matrix must give exactly the same profiles for every path and every mix.
+OLD_PROCESS = ('.github/', 'tool/', '.codex/', '.agents/', '.claude/')
+OLD_TESTS = ('test/', 'patrol_test/', 'test_data/', 'integration_test/')
+OLD_ALL = frozenset({'product', 'quality', 'correctness', 'security'})
+
+
+def old_profiles_for_path(path):
+    path = path.strip().replace('\\', '/').lstrip('/')
+    folded = path.casefold()
+    if folded.startswith(OLD_PROCESS):
+        found = frozenset({'quality', 'correctness', 'security'})
+    elif folded.startswith(OLD_TESTS):
+        found = frozenset({'quality', 'correctness'})
+    elif folded.startswith(('docs/',)) or folded.endswith('.md'):
+        found = frozenset({'product'})
+    else:
+        found = OLD_ALL
+    if folded.split('/', 1)[0] in ('.codex',):
+        found |= {'security'}
+    return found
+
+
+def old_required_profiles(paths):
+    paths = [p for p in (paths or []) if p.strip()]
+    if not paths:
+        return OLD_ALL
+    return frozenset().union(*(old_profiles_for_path(p) for p in paths))
+
+
+# One path or more of every kind, with the edges of each rule.
+SAMPLE_PATHS = {
+    'docs': ['docs/pr-validation.md', 'docs/decisions/x.md', 'docs/a.png', 'DOCS/A.TXT',
+             'README.md', 'TESTS.md', 'PROJECT_STATUS.md', 'lib/notes.MD', '/docs/x',
+             'docs\\windows\\x.txt', 'assets/x.md'],
+    'tests': ['test/widget/a_test.dart', 'patrol_test/a_test.dart', 'test_data/x.json',
+              'integration_test/app_test.dart', 'TEST/A.dart', 'test\\a_test.dart'],
+    'tools': ['tool/check_review_report.py', 'tool/review-matrix.toml', '.github/workflows/test.yml',
+              '.agents/skills/pr-validation/SKILL.md', '.codex/agents/x.toml', '.claude/settings.json',
+              'tool/README.md', '.GitHub/x.yml', ' tool/x.py ', '.codex', '.CODEX/notes.md'],
+    'app': ['lib/main.dart', 'pubspec.yaml', 'pubspec.lock', 'supabase/migrations/1.sql',
+            'assets/seed/x.json', 'android/app/build.gradle', 'ios/Runner/Info.plist',
+            'packages/ponderin_whisper/lib/a.dart', 'AGENTS.md.bak', 'docs', 'tool', 'tests/a.dart',
+            'testing/a.dart', '.codexrc', '.github', 'CLAUDE.md~', 'x.mdx', 'analysis_options.yaml'],
+}
+ALL_SAMPLES = [p for paths in SAMPLE_PATHS.values() for p in paths]
+
+
+def matrix_data(tools=('quality', 'correctness', 'security')):
+    """A valid parsed matrix, like tool/review-matrix.toml."""
+    return {
+        'version': 1,
+        'kind': [
+            {'name': 'tools', 'prefixes': list(OLD_PROCESS), 'profiles': list(tools)},
+            {'name': 'tests', 'prefixes': list(OLD_TESTS), 'profiles': ['quality', 'correctness']},
+            {'name': 'docs', 'prefixes': ['docs/'], 'suffixes': ['.md'], 'profiles': ['product']},
+        ],
+        'default': {'name': 'app', 'profiles': sorted(OLD_ALL)},
+    }
+
+
+def matrix_file(text):
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='.toml', delete=False, encoding='utf-8') as handle:
+        handle.write(text)
+    return handle.name
+
+
+class ReviewMatrixTest(unittest.TestCase):
+    """The rule moved to tool/review-matrix.toml without changing anything."""
+
+    def setUp(self):
+        gate._matrix_cache.clear()
+        self.addCleanup(gate._matrix_cache.clear)
+
+    def use_matrix_file(self, path):
+        patcher = mock.patch.object(gate, 'MATRIX_PATH', Path(path))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        gate._matrix_cache.clear()
+
+    def test_the_matrix_of_the_repository_is_valid(self):
+        self.assertIsNotNone(gate.default_matrix(), gate.matrix_problem())
+        self.assertIsNone(gate.matrix_problem())
+        self.assertEqual(gate.MATRIX_PATH.name, 'review-matrix.toml')
+        self.assertEqual(gate.MATRIX_PATH.parent, Path(gate.__file__).resolve().parent)
+
+    def test_each_kind_needs_the_same_profiles_as_before(self):
+        expected = {
+            'docs': {'product'},
+            'tests': {'quality', 'correctness'},
+            'tools': {'quality', 'correctness', 'security'},
+            'app': set(OLD_ALL),
+        }
+        for kind, paths in SAMPLE_PATHS.items():
+            for path in paths:
+                with self.subTest(kind=kind, path=path):
+                    self.assertEqual(set(gate.profiles_for_path(path)), set(old_profiles_for_path(path)))
+                    found = set(gate.profiles_for_path(path))
+                    if path.strip().casefold().startswith('.codex'):
+                        self.assertLessEqual(expected[kind] | {'security'}, found)
+                    else:
+                        self.assertEqual(found, expected[kind])
+
+    def test_every_mix_of_kinds_needs_the_same_profiles_as_before(self):
+        firsts = [paths[0] for paths in SAMPLE_PATHS.values()]
+        for size in range(1, len(firsts) + 1):
+            for mix in itertools.combinations(firsts, size):
+                with self.subTest(mix=mix):
+                    self.assertEqual(gate.required_profiles(list(mix)), old_required_profiles(list(mix)))
+        for left, right in itertools.product(ALL_SAMPLES, repeat=2):
+            with self.subTest(mix=(left, right)):
+                self.assertEqual(gate.required_profiles([left, right]),
+                                 old_required_profiles([left, right]))
+        self.assertEqual(gate.required_profiles(ALL_SAMPLES), OLD_ALL)
+
+    def test_the_four_mixes_of_the_project_rules(self):
+        cases = [
+            (['docs/a.md'], 'pc'),
+            (['test/a_test.dart'], 'cq,ct'),
+            (['tool/x.py'], 'cq,ct,sd'),
+            (['lib/main.dart'], 'pc,cq,ct,sd'),
+            (['docs/a.md', 'test/a_test.dart'], 'pc,cq,ct'),
+            (['test/a_test.dart', 'tool/x.py'], 'cq,ct,sd'),
+            (['docs/a.md', '.github/x.yml'], 'pc,cq,ct,sd'),
+        ]
+        for paths, short in cases:
+            listing = files(*paths)
+            self.addCleanup(os.unlink, listing)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
+            with self.subTest(paths=paths):
+                self.assertEqual(out.getvalue().strip(), short)
+
+    def test_broken_matrices_need_all_four(self):
+        good = matrix_data()
+        broken = {
+            'no version': {k: v for k, v in good.items() if k != 'version'},
+            'version 2': {**good, 'version': 2},
+            'version as text': {**good, 'version': '1'},
+            'version true': {**good, 'version': True},
+            'no kind': {k: v for k, v in good.items() if k != 'kind'},
+            'empty kind list': {**good, 'kind': []},
+            'kind not a list': {**good, 'kind': {'name': 'x'}},
+            'no default': {k: v for k, v in good.items() if k != 'default'},
+            'empty default': {**good, 'default': {'profiles': []}},
+            'unknown top key': {**good, 'levels': {}},
+            'unknown kind key': {**good, 'kind': [{**good['kind'][0], 'prefix': ['x/']}]},
+            'unknown profile': {**good, 'kind': [{**good['kind'][0], 'profiles': ['qa']}]},
+            'no profile': {**good, 'kind': [{**good['kind'][0], 'profiles': []}]},
+            'profile in capitals': {**good, 'kind': [{**good['kind'][0], 'profiles': ['Quality']}]},
+            'profile with spaces': {**good, 'kind': [{**good['kind'][0], 'profiles': [' security']}]},
+            'profiles as text': {**good, 'kind': [{**good['kind'][0], 'profiles': 'quality'}]},
+            'no prefix nor suffix': {**good, 'kind': [{'name': 'x', 'profiles': ['product']}]},
+            'empty prefix': {**good, 'kind': [{**good['kind'][0], 'prefixes': ['']}]},
+            'slash prefix': {**good, 'kind': [{**good['kind'][0], 'prefixes': ['/']}]},
+            'prefix not text': {**good, 'kind': [{**good['kind'][0], 'prefixes': [1]}]},
+            'same name twice': {**good, 'kind': [good['kind'][0], good['kind'][0]]},
+            'nameless kind': {**good, 'kind': [{k: v for k, v in good['kind'][0].items() if k != 'name'}]},
+            'blank kind name': {**good, 'kind': [{**good['kind'][0], 'name': ' '}]},
+            'nameless default': {**good, 'default': {'profiles': sorted(OLD_ALL)}},
+            'empty default name': {**good, 'default': {'name': '', 'profiles': sorted(OLD_ALL)}},
+            'default name not text': {**good, 'default': {'name': 7, 'profiles': sorted(OLD_ALL)}},
+            'unknown default key': {**good, 'default': {**good['default'], 'kinds': []}},
+            'not a table': [],
+        }
+        for name, data in broken.items():
+            with self.subTest(name=name):
+                with self.assertRaises(gate.MatrixError):
+                    gate.parse_matrix(data)
+
+    def test_missing_unreadable_or_wrong_matrix_file_needs_all_four(self):
+        texts = {
+            'not TOML': 'version = = 1\n',
+            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 1', 'version = 9'),
+            'docs only for everything': 'version = 1\n[[kind]]\nname = "x"\nprefixes = ["/"]\n'
+                                        'profiles = ["product"]\n[default]\nprofiles = ["product"]\n',
+            'empty file': '',
+        }
+        paths = {name: matrix_file(text) for name, text in texts.items()}
+        paths['missing'] = '/nonexistent/review-matrix.toml'
+        for name, path in paths.items():
+            if name != 'missing':
+                self.addCleanup(os.unlink, path)
+            with self.subTest(name=name):
+                self.use_matrix_file(path)
+                self.assertIsNone(gate.default_matrix())
+                self.assertTrue(gate.matrix_problem())
+                for sample in ('docs/a.md', 'test/a_test.dart', 'tool/x.py', 'lib/main.dart'):
+                    self.assertEqual(gate.profiles_for_path(sample), gate.ALL_PROFILES)
+                self.assertEqual(gate.required_profiles(['docs/a.md']), gate.ALL_PROFILES)
+                listing = files('docs/a.md')
+                self.addCleanup(os.unlink, listing)
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
+                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+                self.assertIn('::warning title=Review matrix::', err.getvalue())
+
+    def test_no_tomllib_or_unreadable_file_needs_all_four(self):
+        real_import = __import__
+
+        def no_tomllib(name, *args, **kwargs):
+            if name == 'tomllib':
+                raise ImportError('No module named tomllib')
+            return real_import(name, *args, **kwargs)
+
+        failures = {
+            'no tomllib': mock.patch('builtins.__import__', no_tomllib),
+            'OSError': mock.patch('builtins.open', side_effect=PermissionError('denied')),
+        }
+        for name, patcher in failures.items():
+            with self.subTest(name=name):
+                gate._matrix_cache.clear()
+                with patcher:
+                    self.assertIsNone(gate.default_matrix())
+                self.assertIn('cannot read', gate.matrix_problem())
+                self.assertEqual(gate.required_profiles(['docs/a.md']), gate.ALL_PROFILES)
+                listing = files('test/a_test.dart')
+                self.addCleanup(os.unlink, listing)
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
+                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+                self.assertIn('::warning title=Review matrix::', err.getvalue())
+
+    def test_a_docs_only_table_fails_when_the_matrix_is_broken(self):
+        self.use_matrix_file('/nonexistent/review-matrix.toml')
+        body = table(only(claude_rows(), ['Product/contract'])
+                     + only(codex_rows(['0,0,0'] * 3), ['Product/contract']))
+        os.environ['X_BODY'] = body
+        self.addCleanup(os.environ.pop, 'X_BODY', None)
+        listing = files('docs/a.md')
+        self.addCleanup(os.unlink, listing)
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = gate.main(['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing])
+        self.assertEqual(code, 1)
+        self.assertIn('missing row: Code quality (Claude)', out.getvalue())
+        self.assertIn('Review matrix', err.getvalue())
+
+    def test_a_valid_matrix_file_is_followed(self):
+        # The script reads the file, not a copy of the rule: a matrix that
+        # asks more is obeyed (the stricter way, so no PR loses a reviewer).
+        text = gate.MATRIX_PATH.read_text(encoding='utf-8').replace(
+            'profiles = ["product"]', 'profiles = ["product", "security"]')
+        path = matrix_file(text)
+        self.addCleanup(os.unlink, path)
+        self.use_matrix_file(path)
+        self.assertIsNone(gate.matrix_problem())
+        self.assertEqual(set(gate.profiles_for_path('docs/a.md')), {'product', 'security'})
 
 
 if __name__ == '__main__':
