@@ -84,7 +84,7 @@ mean that the exit definition of the complete V0 loop is met
 - The number chosen for a review of due cards serves as a cap.
   The session does not repeat a card to fill the remaining slots.
 - The plateau distinguishes available and acquired words/lists. The absence of due
-  cards proves no finished activity: the path shows a recommendation
+  cards does not prove that an activity is complete: the path shows a recommendation
   without a fake completion counter or an estimate of new words.
   A loading or failed counter does not count as zero: the plateau, the path
   and the configurator distinguish these states, offer a local retry on
