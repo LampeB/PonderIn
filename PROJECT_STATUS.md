@@ -510,7 +510,10 @@ duplicates, commands and old results are kept in the registers of the
   [the decision of 30 November](docs/decisions/2026-11-30-codex-and-claude-review.md),
   [the one of 8 December](docs/decisions/2026-12-08-two-clean-passes.md),
   [the one of 9 December](docs/decisions/2026-12-09-review-by-changed-files.md) and
-  [`docs/pr-validation.md`](docs/pr-validation.md).
+  [`docs/pr-validation.md`](docs/pr-validation.md). Since 12 December, a PR
+  that changes `.codex/` is reviewed by Codex too, in a copy that holds the
+  `.codex/` of `main`, with the Security/delivery profile always required;
+  see [the decision of 12 December](docs/decisions/2026-12-12-codex-review-of-codex-changes.md).
 - Cleanup before V1 (T2): the test documentation has a single entry point,
   [`docs/tests/README.md`](docs/tests/README.md), which brings together
   `TESTS.md`, `writing-tests.md`, `feature-coverage.md` (archived on

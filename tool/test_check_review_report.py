@@ -491,6 +491,20 @@ class RequiredProfilesTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(set(gate.profiles_for_path(path)), expected)
 
+    def test_codex_always_needs_security(self):
+        # Even if the rule of its prefix changed, any path under .codex/ (any
+        # case) keeps Security/delivery, and so does the PR that holds it.
+        process = gate.PROCESS_PROFILES
+        try:
+            gate.PROCESS_PROFILES = frozenset({'quality'})
+            for path in ('.codex/agents/x.toml', '.CODEX/config.toml', '.Codex/notes.md', '.codex'):
+                with self.subTest(path=path):
+                    self.assertIn('security', gate.profiles_for_path(path))
+            self.assertIn('security', gate.required_profiles(['docs/a.md', '.codex/agents/x.md']))
+            self.assertNotIn('security', gate.profiles_for_path('tool/x.py'))
+        finally:
+            gate.PROCESS_PROFILES = process
+
     def test_union_of_the_files(self):
         self.assertEqual(set(gate.required_profiles(['docs/a.md', 'test/a_test.dart'])),
                          {'product', 'quality', 'correctness'})

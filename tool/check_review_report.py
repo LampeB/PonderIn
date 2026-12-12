@@ -75,11 +75,21 @@ PROCESS_PROFILES = frozenset({'quality', 'correctness', 'security'})
 TEST_PROFILES = frozenset({'quality', 'correctness'})
 DOC_PROFILES = frozenset({'product'})
 ALL_PROFILES = frozenset(PROFILES)
+# .codex/ (Codex's project configuration and the reviewer profiles): any PR
+# that changes it needs Security/delivery, whatever the rules above give
+# (Thomas, 12 December 2026, with the Codex review of such PRs).
+SECURITY_PATHS = ('.codex',)
 
 
 def profiles_for_path(path: str) -> frozenset[str]:
     path = path.strip().replace('\\', '/').lstrip('/')
     folded = path.casefold()
+    if folded.split('/', 1)[0] in SECURITY_PATHS:
+        return _rule_for_path(folded) | {'security'}
+    return _rule_for_path(folded)
+
+
+def _rule_for_path(folded: str) -> frozenset[str]:
     if folded.startswith(PROCESS_PREFIXES):
         return PROCESS_PROFILES
     if folded.startswith(TEST_PREFIXES):

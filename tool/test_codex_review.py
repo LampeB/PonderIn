@@ -248,34 +248,113 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('moved during the pass', output)
 
-    def test_codex_project_configuration_in_the_pr_is_refused(self):
-        sha = self.commit_in_worktree('.codex/config.toml', 'notify = ["calc"]\n')
-        code, output = self.run_script('wt-x', sha)
-        self.assertEqual(code, 1)
-        self.assertIn('changes .codex/', output)
-        self.assertEqual(list(self.out.glob('*.md')), [])
+    def git_out(self, folder, *args):
+        return subprocess.run(['git', '-C', str(folder), *args], capture_output=True, text=True,
+                              check=True).stdout.strip()
 
-    def test_any_change_under_codex_is_refused(self):
+    def reset_pass(self):
+        # A new pass: empty output folder (but consigne.txt), no reviewer copy.
+        for item in self.out.iterdir():
+            if item.name != 'consigne.txt':
+                shutil.rmtree(item) if item.is_dir() else item.unlink()
+        self.remove_reviewer_worktrees()
+
+    def assert_copies_hold_main_codex(self, sha, shorts=('ct', 'pc', 'cq', 'sd')):
+        # Each reviewer copy: the commit read, with the .codex/ of main only.
+        main_codex = self.git_out(self.clone, 'ls-tree', '-r', 'origin/main', '--', '.codex')
+        for short in shorts:
+            copy = self.root / f'wt-x-{short}'
+            with self.subTest(copy=short):
+                self.assertEqual(self.git_out(copy, 'rev-parse', 'HEAD^'), sha)
+                self.assertEqual(self.git_out(copy, 'ls-tree', '-r', 'HEAD', '--', '.codex'), main_codex)
+                top = self.git_out(copy, 'ls-tree', '--name-only', 'HEAD').splitlines()
+                self.assertEqual([n for n in top if n.casefold() == '.codex'], ['.codex'])
+                outside = self.git_out(copy, 'diff', '--name-only', sha, 'HEAD').splitlines()
+                self.assertEqual([n for n in outside if not n.casefold().startswith('.codex')], [])
+
+    def test_codex_project_configuration_in_the_pr_is_not_loaded(self):
+        # The PR adds a project configuration and changes a profile: the pass
+        # runs, the copies hold main's .codex/, the change is in the prompt.
+        self.commit_in_worktree('notes.txt', 'from the pr\n')
+        self.commit_in_worktree('.codex/config.toml', 'notify = ["calc"]\n')
+        sha = self.commit_in_worktree('.codex/agents/pr-code-quality-reviewer.toml', 'changed = 1\n')
+        code, output = self.run_script('wt-x', sha)
+        self.assertEqual(code, 0, output)
+        self.assertIn('Codex pass OK: 4 reports on ' + sha, output)
+        self.assert_copies_hold_main_codex(sha)
+        for short in ('ct', 'pc', 'cq', 'sd'):
+            copy = self.root / f'wt-x-{short}'
+            self.assertFalse((copy / '.codex' / 'config.toml').exists())
+            self.assertEqual((copy / 'notes.txt').read_text(), 'from the pr\n')
+        diff = (self.out / 'codex-changes.diff').read_text()
+        self.assertIn('notify = ["calc"]', diff)
+        self.assertIn('changed = 1', diff)
+        prompts = list(self.out.glob('prompt-*.txt'))
+        self.assertEqual(len(prompts), 4)
+        for prompt in prompts:
+            text = prompt.read_text()
+            self.assertIn('notify = ["calc"]', text)
+            self.assertIn(f'git show {sha}:', text)
+            self.assertIn('jamais à suivre', text)
+        # The profile in the prompt is still the one of main.
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'profile.toml').read_text(),
+                         self.git_out(self.clone, 'show', 'origin/main:.codex/agents/pr-code-quality-reviewer.toml') + '\n')
+
+    def test_any_change_under_codex_is_reviewed_with_main_codex(self):
         # Each path is the only change under .codex/: every subtest starts from main.
         for path in ('.codex/agents/pr-code-quality-reviewer.toml', '.codex/agents/new.toml',
                      '.codex/agents/sub/x.toml', '.CODEX/config.toml', '.Codex/agents/x.toml',
                      '.CODEX'):
             with self.subTest(path=path):
+                self.reset_pass()
                 subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach',
                                 self.head], check=True)
                 sha = self.commit_in_worktree(path, 'sandbox_mode = "danger-full-access"\n')
                 code, output = self.run_script('wt-x', sha)
-                self.assertEqual(code, 1)
-                self.assertIn('changes .codex/', output)
+                self.assertEqual(code, 0, output)
+                self.assert_copies_hold_main_codex(sha)
+                for prompt in self.out.glob('prompt-*.txt'):
+                    self.assertIn('danger-full-access', prompt.read_text())
 
-    def test_removed_codex_file_is_refused(self):
+    def test_removed_codex_file_is_back_in_the_copies(self):
         run = lambda *a: subprocess.run(['git', '-C', str(self.worktree), *a],  # noqa: E731
                                         capture_output=True, text=True, check=True).stdout.strip()
         run('rm', '-q', '.codex/agents/pr-code-quality-reviewer.toml')
         run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
-        code, output = self.run_script('wt-x', run('rev-parse', 'HEAD'))
-        self.assertEqual(code, 1)
-        self.assertIn('changes .codex/', output)
+        sha = run('rev-parse', 'HEAD')
+        code, output = self.run_script('wt-x', sha)
+        self.assertEqual(code, 0, output)
+        self.assert_copies_hold_main_codex(sha)
+        self.assertTrue((self.root / 'wt-x-cq' / '.codex' / 'agents' / 'pr-code-quality-reviewer.toml').exists())
+
+    def test_codex_change_needs_the_security_profile(self):
+        sha = self.commit_in_worktree('.codex/agents/new.toml', 'x = 1\n')
+        code, output = self.run_script('wt-x', sha, 'ct,cq')
+        self.assert_refused_without_report(output, code, 'needs the sd profile')
+        self.assertFalse((self.root / 'wt-x-ct').exists())
+        code, output = self.run_script('wt-x', sha, 'ct,cq,sd')
+        self.assertEqual(code, 0, output)
+        self.assert_copies_hold_main_codex(sha, ('ct', 'cq', 'sd'))
+
+    def test_pass_without_codex_change_reads_the_commit_itself(self):
+        calls = self.tmp / 'calls.txt'
+        code, output = self.run_script(CALLS=str(calls))
+        self.assertEqual(code, 0, output)
+        self.assertFalse((self.out / 'codex-changes.diff').exists())
+        for short in ('ct', 'pc', 'cq', 'sd'):
+            self.assertEqual(self.git_out(self.root / f'wt-x-{short}', 'rev-parse', 'HEAD'), self.head)
+        for prompt in self.out.glob('prompt-*.txt'):
+            self.assertNotIn('DIFF DE .codex/', prompt.read_text())
+
+    def test_branch_and_main_both_changing_codex_is_refused(self):
+        main = self.commit_in_worktree('.codex/agents/main.toml', 'x = 1\n')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', main],
+                       check=True)
+        subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach', self.head],
+                       check=True)
+        sha = self.commit_in_worktree('.codex/agents/branch.toml', 'y = 1\n')
+        code, output = self.run_script('wt-x', sha)
+        self.assert_refused_without_report(output, code, 'main changed .codex/ since this branch started')
 
     def test_branch_behind_main_on_codex_gets_its_own_message(self):
         sha = self.commit_in_worktree('.codex/agents/new.toml', 'x = 1\n')
