@@ -1,4 +1,4 @@
-# Free practice (entry in Study)
+# Free practice (entry in Course)
 
 **Status: 🟢 sheet confirmed on 27 November 2026** ·
 the entry lives on the Course plateau, in "Choose an activity".
