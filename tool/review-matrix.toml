@@ -1,38 +1,51 @@
-# Review matrix: which reviewer profiles a pull request needs, from the files
-# it changes, its size and the sensitive zones it touches
+# Review matrix: which reviewers a pull request needs (profiles, and the
+# engines they run on), from the files it changes, its size and the sensitive
+# zones it touches
 # (docs/pr-validation.md, "Required reviewers for a PR").
 #
 # Read by tool/check_review_report.py, always from main: the
 # `PR / Review report` check checks out main, so a PR cannot lower its own
 # requirements. If this file is missing or does not follow the format below,
-# the script requires all four profiles on every PR (fail closed).
+# the script requires all four profiles on both engines for every PR (fail
+# closed).
 #
 # Profiles: product (Product/contract), quality (Code quality),
 # correctness (Correctness/tests), security (Security/delivery).
-# Every required profile runs on Claude and on Codex.
+# Engines: claude, codex. Every level runs its profiles on both, except N0
+# when the kind says otherwise: `engines.N0 = ["codex"]` runs them on Codex
+# alone. The script refuses an `engines` line for any other level.
 #
 # The whole PR has one level:
 #
-#   |       | no sensitive zone | sensitive zone |
-#   | small | N1                | N3             |
-#   | large | N2                | N4             |
+#   |            | no sensitive zone | sensitive zone |
+#   | very small | N0                | N3             |
+#   | small      | N1                | N3             |
+#   | large      | N2                | N4             |
 #
-# Each [[kind]] and [default] give their profiles at each level; from N1 to
-# N4 a list never loses a profile (the script refuses the file otherwise).
+# Each pass that holds a Blocker then raises the PR to the next level that
+# adds a reviewer, up to N5: all four profiles on both engines, set in the
+# script and not here.
+#
+# Each [[kind]] and [default] give their profiles at each level; from N0 to
+# N4 a kind never loses a profile on an engine (the script refuses the file
+# otherwise).
 #
 # Each path is compared in lower case, with "\" read as "/" and without a
 # leading "/". The first [[kind]] that matches wins: a path matches when it
 # starts with one of `prefixes` or ends with one of `suffixes`. A path that
 # matches no kind takes [default] (app code, data, configuration). A PR needs
-# the union of the profiles of all its paths, at the level of the PR.
-# Whatever this file says, any path under .codex/ also needs security (set in
-# the script).
+# the union of the reviewers of all its paths, at the level of the PR.
+# Whatever this file says, any path under .codex/ also needs security on both
+# engines (set in the script).
 
-version = 2
+version = 3
 
 [size]
 # Lines added plus lines deleted in the whole PR, as GitHub counts them. Up
-# to this number the PR is small, above it is large; unknown size: large.
+# to the first number the PR is very small, up to the second it is small,
+# above it is large. Unknown size, or 0 lines (only binary or renamed files):
+# large.
+very_small_up_to = 50
 small_up_to = 300
 
 # What can stop a learner from using the app, or block another important
@@ -65,6 +78,8 @@ prefixes = [
 [[kind]]
 name = "tools"  # tools and CI
 prefixes = [".github/", "tool/", ".codex/", ".agents/", ".claude/"]
+profiles.N0 = ["quality", "correctness"]
+engines.N0 = ["codex"]  # a bug is costly here, and Codex finds most of them
 profiles.N1 = ["quality", "correctness"]
 profiles.N2 = ["quality", "correctness", "security"]
 profiles.N3 = ["product", "quality", "correctness", "security"]
@@ -73,6 +88,8 @@ profiles.N4 = ["product", "quality", "correctness", "security"]
 [[kind]]
 name = "tests"
 prefixes = ["test/", "patrol_test/", "test_data/", "integration_test/"]
+profiles.N0 = ["correctness"]
+engines.N0 = ["codex"]
 profiles.N1 = ["correctness"]
 profiles.N2 = ["quality", "correctness"]
 profiles.N3 = ["quality", "correctness", "security"]
@@ -82,6 +99,8 @@ profiles.N4 = ["product", "quality", "correctness", "security"]
 name = "docs"  # docs/ and any other .md file
 prefixes = ["docs/"]
 suffixes = [".md"]
+profiles.N0 = ["product"]
+engines.N0 = ["claude"]  # quick, and a defect is easy to fix later
 profiles.N1 = ["product"]
 profiles.N2 = ["product"]
 profiles.N3 = ["product", "security"]
@@ -89,6 +108,8 @@ profiles.N4 = ["product", "correctness", "security"]
 
 [default]
 name = "app"  # app code, data, configuration, and any unknown path
+profiles.N0 = ["product", "quality", "correctness"]
+engines.N0 = ["codex"]
 profiles.N1 = ["product", "quality", "correctness"]
 profiles.N2 = ["product", "quality", "correctness", "security"]
 profiles.N3 = ["product", "quality", "correctness", "security"]

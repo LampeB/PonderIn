@@ -95,9 +95,9 @@ concerned; this plan does not implicitly decide any offer, data retention or
 optional capability.
 
 Each batch updates its contract and PROJECT_STATUS in the same commit as the
-code. PRs follow the [normal protocol](../pr-validation.md): four independent
-reviewers with open missions, run with Claude and with Codex (eight verdicts
-per pass) before fixes, two consecutive passes with no `Blocker` or
+code. PRs follow the [normal protocol](../pr-validation.md): the independent
+reviewers it requires for the PR, with open missions, all their verdicts
+collected before fixes, two consecutive passes with no `Blocker` or
 Important finding on the same head, at most 10 passes per PR under the protocol. The
 catch-up exception is closed.
 
@@ -338,7 +338,7 @@ Prepare a V3 ready for sale without confusing preparation with publication.
 - [ ] Update contracts, PROJECT_STATUS, guides, data policy and support/rollback procedures.
 - [ ] Check the current Store requirements, terms of sale/privacy and the obligations that apply at distribution, with official sources and an appropriate review.
 - [ ] Check the license of the own code still to be decided, the dependency inventory, models/notices and the Whisper boundary if this engine is present.
-- [ ] Gather the sandbox acceptance test, CI, four reviews and artefacts, with operational costs and monitoring.
+- [ ] Gather the sandbox acceptance test, CI, the required reviews and artefacts, with operational costs and monitoring.
 - [ ] External publication, commercial activation and real payments remain separate actions to authorise; none is carried out by this plan.
 
 **Validation:** Preparation checklist linked to the decisions, proof and SHAs; normal PR protocol, no integration exception reused.

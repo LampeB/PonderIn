@@ -10,7 +10,7 @@ Health": HTML, `dashboard.css`, `themes.css`, `dashboard.js`, `board.js`,
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) must get closer to
 it. He judges the result of each lot before the next.
 
-One PR at a time, reviewed by four reviewers. The page is in English ("English"
+One PR at a time, reviewed as [`docs/pr-validation.md`](../pr-validation.md) requires. The page is in English ("English"
 lot below), it stays readable without JavaScript, the E2E failure messages are never
 published. The app code is not touched.
 
