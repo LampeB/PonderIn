@@ -14,26 +14,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_dashboard as dash  # noqa: E402
 import test_report  # noqa: E402
 
-CATALOGUE = """# Comportements
+CATALOGUE = """# Behaviours
 
-| ID | Comportement | R | Statut | Preuve |
+| ID | Behaviour | R | Status | Proof |
 |---|---|---|---|---|
 | NOT-01 | before any feature heading | M | ❌ |  |
 
-## 1. Données : mise à jour
+## 1. Data: upgrade
 
-| ID | Comportement | R | Statut | Preuve |
+| ID | Behaviour | R | Status | Proof |
 |---|---|---|---|---|
-| UPG-01 | Base ancienne → l'app s'ouvre | E | ✅ | `integration/database_upgrade#an old database opens` |
-| UPG-02 | Réglages gardés | E | ❌ |  |
-| UPG-03 | Listes gardées | M | 🟡 (noms seulement) | `integration/database_upgrade#keeps its lists`<br>`flows/relaunch_flow#a new list` |
+| UPG-01 | Old database → the app opens | H | ✅ | `integration/database_upgrade#an old database opens` |
+| UPG-02 | Settings kept | H | ❌ |  |
+| UPG-03 | Lists kept | M | 🟡 (names only) | `integration/database_upgrade#keeps its lists`<br>`flows/relaunch_flow#a new list` |
 
-## 2. Série
+## 2. Streak
 
-| ID | Comportement | R | Statut | Preuve |
+| ID | Behaviour | R | Status | Proof |
 |---|---|---|---|---|
-| STRK-01 | Série affichée | F | 🐞 (perdue hors ligne) | `flows/relaunch_flow#a 4-day streak` |
-| STRK-02 | Appareil | M | 📵 (recette) |  |
+| STRK-01 | Streak shown | L | 🐞 (lost offline) | `flows/relaunch_flow#a 4-day streak` |
+| STRK-02 | Device | M | 📵 (acceptance test) |  |
 """
 
 
@@ -60,7 +60,7 @@ class Catalogue(unittest.TestCase):
         self.assertEqual([r['id'] for r in self.rows], ['NOT-01', 'UPG-01', 'UPG-02', 'UPG-03', 'STRK-01', 'STRK-02'])
         upg3 = self.rows[3]
         self.assertEqual((upg3['feature'], upg3['risk'], upg3['status'], upg3['note']),
-                         ('Données : mise à jour', 'M', '🟡', '(noms seulement)'))
+                         ('Data: upgrade', 'M', '🟡', '(names only)'))
         self.assertEqual(upg3['proofs'], [('integration/database_upgrade', 'keeps its lists'),
                                           ('flows/relaunch_flow', 'a new list')])
 
@@ -87,7 +87,7 @@ class Catalogue(unittest.TestCase):
         ceiling = dash.read_ceiling(dash.CHECK_SCRIPT)
         self.assertIsInstance(ceiling, int)
         # check-behaviours.ps1 keeps the ceiling equal to the real count.
-        self.assertEqual(ceiling, sum(r['risk'] == 'E' and r['status'] == '❌' for r in rows))
+        self.assertEqual(ceiling, sum(r['risk'] == 'H' and r['status'] == '❌' for r in rows))
 
 
 class History(unittest.TestCase):
@@ -317,7 +317,7 @@ class Page(unittest.TestCase):
         table = page[page.index('<div data-show-rows="risk" data-show-cols="level" data-show-measure="behaviours" hidden>'):]
         table = table[:table.index('</table>')]
         rows = {head: (stack(cells), re.search(r'<span>(\d+ / \d+)</span>', cells).group(1))
-                for head, cells in re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', table)}
+                for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
         # E, M, F, then the unknown risk: each bar by lowest level, then the behaviours tested
         self.assertEqual(list(rows), ['High risk', 'Medium risk', 'Low risk', 'X risk', 'Total'])
         self.assertEqual(rows['High risk'], ({'data': 1}, '1 / 2'))
@@ -444,18 +444,18 @@ class Page(unittest.TestCase):
             table = page[page.index('<div data-show-rows="feature" data-show-cols="level" data-show-measure="behaviours"'):]
             table = table[table.index('<tbody>'):table.index('</table>')]
             return {head: (stack(cells), re.search(r'<span>(\d+) / \d+</span>', cells).group(1))
-                    for head, cells in re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', table)}
+                    for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
         features = matrix(tests)
         # UPG-03 has an integration and a flow test: it counts once, in the lowest level, Integration; a failed
         # test still covers it
-        self.assertEqual(features['Données : mise à jour'], ({'data': 2}, '2'))
+        self.assertEqual(features['Data: upgrade'], ({'data': 2}, '2'))
         # STRK-01's only test was skipped: it did not run, so it covers nothing
-        self.assertEqual(features['Série'], ({}, '0'))
+        self.assertEqual(features['Streak'], ({}, '0'))
         self.assertEqual(features['No feature'], ({}, '0'))
         # a server test, outside the table's levels, changes nothing
         server = tests + [test('keeps its lists on the server', 'test/integration/database_upgrade_test.dart',
                                level='server')]
-        self.assertEqual(matrix(server)['Données : mise à jour'], features['Données : mise à jour'])
+        self.assertEqual(matrix(server)['Data: upgrade'], features['Data: upgrade'])
         # no test tonight: every bar is empty
         self.assertEqual(set(map(str, matrix([]).values())), {"({}, '0')"})
         # the table's levels are the pyramid's, server aside
@@ -495,8 +495,8 @@ class Page(unittest.TestCase):
         found = template[template.index('<div data-show-rows="feature" data-show-cols="platform" '
                                         'data-show-measure="behaviours"'):]
         found = found[found.index('<tbody>'):found.index('</table>')]
-        cells = dict(re.findall(r'<th scope="row">(?:<span lang="fr">)?([^<]+)(?:</span>)?</th>(.*?)</tr>', found))
-        upgrade = re.findall(r'<span>(\d+) / \d+</span>', cells['Données : mise à jour'])
+        cells = dict(re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', found))
+        upgrade = re.findall(r'<span>(\d+) / \d+</span>', cells['Data: upgrade'])
         self.assertEqual(upgrade, ['1', '0', '0', '0', '1'])   # Host, Deno, Android, iOS, All platforms
         # the counts by level are written under the bar, not only in its title and label
         self.assertIn('<span class="muted small stack-counts" aria-hidden="true">Integration 1</span>', template)
@@ -532,10 +532,10 @@ class Page(unittest.TestCase):
                     for head, cells in re.findall(r'<tr[^>]*><t[hd](?: scope="row")?>(.*?)</t[hd]>(.*?)</tr>', found)}
         # by feature: behaviours tested tonight, tests, failures, rate, total and average time
         by_feature = table('feature', 'measures')
-        self.assertEqual(list(by_feature), ['No feature', 'Données : mise à jour', 'Série', 'No behaviour'])
+        self.assertEqual(list(by_feature), ['No feature', 'Data: upgrade', 'Streak', 'No behaviour'])
         self.assertEqual(by_feature['No feature'][:2], ['0 / 1', '0'])
-        self.assertEqual(by_feature['Données : mise à jour'][:4], ['1 / 3', '1', '0', '100.0%'])
-        self.assertEqual(by_feature['Série'][:4], ['1 / 2', '1', '1', '0.0%'])
+        self.assertEqual(by_feature['Data: upgrade'][:4], ['1 / 3', '1', '0', '100.0%'])
+        self.assertEqual(by_feature['Streak'][:4], ['1 / 2', '1', '1', '0.0%'])
         self.assertEqual(by_feature['No behaviour'][:4], ['—', '3', '1', '66.7%'])
         # by level and platform: tests, a column per platform, every platform, and the total
         by_level = table('level', 'platform', 'tests')
@@ -551,7 +551,7 @@ class Page(unittest.TestCase):
         # failures by feature and level: the e2e failure proves no behaviour
         failed = table('feature', 'level', 'failed')
         self.assertEqual(failed['No behaviour'], ['0', '0', '0', '0', '1', '0', '0', '1'])
-        self.assertEqual(failed['Série'], ['0', '0', '0', '1', '0', '0', '0', '1'])
+        self.assertEqual(failed['Streak'], ['0', '0', '0', '1', '0', '0', '0', '1'])
         # by level, the measures: the levels of the report, summed over platforms, with their rate night after night
         self.assertEqual(list(table('level', 'measures')), ['Unit', 'Data', 'Flow', 'E2E', 'Server'])
         self.assertIn('rate server: not enough nights yet', template)
@@ -727,15 +727,15 @@ class Page(unittest.TestCase):
         self.assertGreater(page.count('<circle'), 30)
 
     def test_the_page_is_in_english(self):
-        # every text and label of the page; the catalogue's French names and texts are marked lang="fr"
+        # every text and label of the page, the catalogue's names and texts included (all in English since
+        # 12 December 2026: nothing is marked lang="fr" any more)
         dash.main(['demo', '-o', str(self.dir / 'demo')])
         page = (self.dir / 'demo' / 'index.html').read_text(encoding='utf-8')
         self.assertIn('<html lang="en">', page)
         self.assertIn('<title>PonderIn tests · ', page)
         self.assertIn('A line-coverage measure will come once a files → feature table exists.', page)
         body = re.sub(r'<(script|style)[^>]*>.*?</\1>', '', page[page.index('<body'):], flags=re.S)
-        self.assertIn('<span lang="fr">', body)
-        body = re.sub(r'<span lang="fr">[^<]*</span>', '', body)
+        self.assertNotIn('lang="fr"', page)
         texts = [html.unescape(t).strip() for t in re.split(r'<[^>]+>', body)]
         texts += [html.unescape(a) for a in re.findall(r'(?:aria-label|title|placeholder|data-name)="([^"]*)"', body)]
         texts += re.findall(r'"label": "([^"]*)"', page)
@@ -745,9 +745,9 @@ class Page(unittest.TestCase):
                             r'glisser|affichage|thème|système|clair|sombre|nouveaux?|bascules?|rouges?|depuis|fois|instables?|'
                             r'chroniques?|rétablis?)\b', re.I)
         self.assertEqual(sorted({t for t in texts if t and french.search(t)}), [])
-        # every catalogue text shown is marked
+        # the catalogue texts are shown as they are, so the check above read them
         for row in dash.read_catalogue(dash.CATALOGUE)[:20]:
-            self.assertNotIn(f'<td>{html.escape(row["text"], quote=True)}</td>', page)
+            self.assertIn(f'<td>{html.escape(row["text"], quote=True)}</td>', page)
         script = dash.BOARD_JS.read_text(encoding='utf-8')
         strings = re.findall(r'"([^"\\]*)"', re.sub(r'//[^\n]*', '', script))
         self.assertEqual([t for t in strings if french.search(t)], [])

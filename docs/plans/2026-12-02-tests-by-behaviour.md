@@ -36,7 +36,7 @@ We now measure three things, in this order of importance:
 - **Catalogue**: [`docs/tests/behaviours.md`](../tests/behaviours.md), 291
   atomic behaviours in 22 areas. One behaviour = one action + one
   observable outcome = at least one test. Each row has an identifier
-  (`HF-01`), a risk E/M/F, a status and its proofs. It replaces
+  (`HF-01`), a risk H/M/L (E/M/F in French until 12 December 2026), a status and its proofs. It replaces
   `feature-coverage.md`, archived in
   [docs/archive/tests/](../archive/tests/feature-coverage.md).
 - **Proofs**: a column of the catalogue cites each test as
@@ -48,18 +48,19 @@ We now measure three things, in this order of importance:
 - **CI check**: `tool/check-behaviours.ps1`, in `pr-validation.yml` and
   `test.yml`. It fails if a proof is found in no test title,
   if a status does not match its proofs, if a row is malformed, or if
-  the number of **E** ❌ behaviours exceeds its ceiling. On a PR, it also
-  refuses that an E ❌ of the base leaves the count without a proof (except a
-  reclassification noted "reclassé :") and that the ceiling rises (except
-  by one per row noted "ajouté :" or "rétrogradé :"). It writes the
+  the number of **H** ❌ behaviours exceeds its ceiling. On a PR, it also
+  refuses that an H ❌ of the base leaves the count without a proof (except a
+  reclassification noted "reclassified:") and that the ceiling rises (except
+  by one per row noted "added:" or "downgraded:"). It writes the
   table by risk in the CI summary. Since 6 December, it also shows
   the behaviour coverage and refuses that a covered row stops being
-  covered without a new "rétrogradé :" reason, or that an uncovered row
-  leaves the count without a new "reclassé :" reason ([plan of 6 December](2026-12-06-behaviour-coverage-90.md)).
-  These note keywords stay in French: the script reads them.
-- **Ceiling**: 51 E ❌ behaviours at lot A. Each PR that proves one
+  covered without a new "downgraded:" reason, or that an uncovered row
+  leaves the count without a new "reclassified:" reason ([plan of 6 December](2026-12-06-behaviour-coverage-90.md)).
+  The script reads these note keywords; until 12 December 2026 they were
+  written in French (`reclassé :`, `ajouté :`, `rétrogradé :`).
+- **Ceiling**: 51 H ❌ behaviours at lot A. Each PR that proves one
   lowers the ceiling in the same commit; it never goes back up. It is 0 at the
-  end of lot B: from then on, no E behaviour without a test.
+  end of lot B: from then on, no H behaviour without a test.
 - **V1 release**: all E behaviours are ✅, or 📵 and covered by the
   V1-20 physical acceptance test; no 🐞 E left.
 
@@ -176,7 +177,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
    repository level: see step 17).
 
 **Rest of lot B**, in the order chosen by Thomas on 4 December
-(E ❌ behaviours outside the six points):
+(H ❌ behaviours outside the six points):
 7. **Lists**: LIST-08, LIST-10 (deleting a list leaves the others
    intact). Done on 4 December (`test/flows/list_delete_flow_test.dart`):
    cancelling the deletion removes nothing; confirming it removes the list and
