@@ -194,7 +194,8 @@ their title follows them:
   behaviour, every view counts a behaviour only through a test at its lowest
   pyramid level, and a test higher up counts nowhere for now; from lot R2 of
   the [revalidations plan](../plans/2026-12-07-revalidations.md), a higher
-  test marked "part" (another part of the outcome) counts too, and one
+  test marked "part" (another part of the outcome; French "partie" until
+  12 December 2026) counts too, and one
   marked "revalidation" (the same check redone) never does;
 - **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
@@ -261,7 +262,7 @@ shows:
   platform, a row counts a behaviour only through a test at its lowest level).
   Until lot R2 of the [revalidations plan](../plans/2026-12-07-revalidations.md),
   the page counts no higher test; from R2, a higher test marked "part"
-  (another part of the outcome) counts too, and one marked "revalidation"
+  (another part of the outcome; "partie" until 12 December 2026) counts too, and one marked "revalidation"
   (the same check redone) never does. The counts by level
   are written under each bar, and each segment names its level and count on
   hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until

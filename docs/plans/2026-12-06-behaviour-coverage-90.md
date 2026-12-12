@@ -17,6 +17,7 @@ behaviour, not lines.
 - `tool/check-behaviours.ps1` shows the rate and fails if a row covered
   at base no longer is without a new "downgraded:" reason, or if an
   uncovered row leaves the count without a new "reclassified:" reason
+  (French "rétrogradé :" and "reclassé :" until 12 December 2026)
   (rules detailed in the header of `docs/tests/behaviours.md`).
 - A behaviour is proved at the lowest level. A higher test only serves
   for what cannot be checked lower down, is called a "revalidation" and does not

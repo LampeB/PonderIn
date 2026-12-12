@@ -55,7 +55,7 @@ $needsProof = @($verified, $partial, $defect)
 # reason renamed in English stays stale.
 $noteWords = @{ downgraded = 'downgraded'; reclassified = 'reclassified'; added = 'added' }
 $baseNoteWords = @{ downgraded = 'downgraded|rétrogradé'; reclassified = 'reclassified|reclassé'; added = 'added|ajouté' }
-$noteGuard = '(?<!\w)(?<!(?:not|no|non|pas)[\s-]+)'
+$noteGuard = '(?<!\w)(?<!\b(?:not|no|non|pas)[\s-]+)'
 # The reason of a "<word>:" note in a status cell (a pattern of words),
 # whitespace-normalised, or $null.
 function Get-NoteReason([string]$cell, [string]$words) {
@@ -149,15 +149,17 @@ $minimumFragment = 12
 # FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
 $levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
-$levelNote = [regex]'^\s*\(\s*(revalidation|part)\s*:\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
+$levelNote = [regex]'^\s*\(\s*(revalidation|part):\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
 # A reason needs a letter or a digit once HTML entities are dropped: spaces,
 # entities such as &nbsp;, punctuation or the invisible Hangul fillers alone
 # are no reason.
 $htmlEntity = [regex]'&[^;\s]+;'
 $realReason = [regex]'\p{N}|(?![\u115F\u1160\u3164\uFFA0])\p{L}'
 $levelMarker = [regex]'(?i)\(\s*(revalidation|part)\w*'
-# Any parenthesis right after a proof must be a well-formed note. The marker
-# also catches the French "(partie" of before 12 December.
+# Any parenthesis right after a proof must be a well-formed note: the word,
+# then the colon with no space before it (the French "(revalidation : …)" and
+# "(partie : …)" of before 12 December are refused). The marker also catches
+# the French "(partie".
 $levelWord = [regex]'^\s*\('
 
 $errors = [System.Collections.Generic.List[string]]::new()

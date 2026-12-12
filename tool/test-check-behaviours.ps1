@@ -72,12 +72,12 @@ $accepted = @(
 $acceptedLevels = @(
   "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation: the real screens) |",
   "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
-  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |",
+  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation:$([char]0x00A0)the real screens), ``unit/probe#an honest proof title`` |",
   "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation: the real screens) |",
   "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: the screen shows it) |",
   "| A-12 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` (part: the real query) |",
   "| A-13 | x | M | $verified | ``golden/probe_golden#a golden capture of the screen`` (revalidation: the capture)<br>``seed/probe_seed#a seed file that holds the rule`` |",
-  "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (part$([char]0x00A0): the screen) |"
+  "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (part:$([char]0x00A0)the screen) |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -131,6 +131,7 @@ $refused = [ordered]@{
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
   # The French words of before 12 December are refused in the catalogue being checked.
   'French part note' = "| R-50 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen) |"
+  'French revalidation spacing' = "| R-53 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |"
   'French risk letter E' = "| R-51 | x | E | $untested | |"
   'French risk letter F' = "| R-52 | x | F | $untested | |"
 }
@@ -165,6 +166,7 @@ $expectedMessage = @{
   'reason made of a zero-width space' = 'malformed note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
   'French part note' = 'malformed note'
+  'French revalidation spacing' = 'malformed note'
   'French risk letter E' = 'unknown risk'
   'French risk letter F' = 'unknown risk'
 }
@@ -254,6 +256,7 @@ try {
     @{ Name = 'non-downgraded with a hyphen is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non-downgraded: test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'covered row moved to not-yet-delivered with only downgraded'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (downgraded: test) | |"; Ceiling = 1; Pass = $false },
     @{ Name = 'covered row moved to not-yet-delivered with reclassified'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'a word ending in no does not negate reclassified'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (casino reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true },
     @{ Name = 'negated added raises the ceiling'; Expect = 'the ceiling rose'; Rows = $accepted + "| B-05 | x | H | $untested (not added: test) | |"; Ceiling = 2; Pass = $false },
     # A base written with the French words of before 12 December: they are read on the base only.
     @{ Name = 'French base: E untested moved to M without note'; Expect = 'High-risk untested at base'; Base = "| A-01 | x | E | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $untested | |"; Ceiling = 1; Pass = $false },

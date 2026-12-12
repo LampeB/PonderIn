@@ -61,13 +61,13 @@ We now measure three things, in this order of importance:
 - **Ceiling**: 51 H ❌ behaviours at lot A. Each PR that proves one
   lowers the ceiling in the same commit; it never goes back up. It is 0 at the
   end of lot B: from then on, no H behaviour without a test.
-- **V1 release**: all E behaviours are ✅, or 📵 and covered by the
-  V1-20 physical acceptance test; no 🐞 E left.
+- **V1 release**: all H behaviours are ✅, or 📵 and covered by the
+  V1-20 physical acceptance test; no 🐞 H left.
 
 ## Status at lot A
 
 Snapshot of 2 December 2026; the CI summary gives the up-to-date figures. Out of 148
-E behaviours: 20 ✅, 69 🟡, 2 🐞, **51 ❌**, 2 📵, 4 ⏳. The six review passes
+H behaviours: 20 ✅, 69 🟡, 2 🐞, **51 ❌**, 2 📵, 4 ⏳. The six review passes
 of lot A brought more than 50 ✅ down to 🟡 or ❌: the rule is that a ✅ proves the whole
 written outcome, where the row places it, and not an isolated pure rule.
 
@@ -78,14 +78,14 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
 
 ### Lot A — Catalogue and check by behaviour
 - **Goal**: that CI measures behaviours and blocks any rise in
-  E behaviours without a test.
+  H behaviours without a test.
 - **Files**: `docs/tests/behaviours.md`, `tool/check-behaviours.ps1`, the
   two workflows, this plan, links of the old feature coverage
   updated. No product code or test changed (a single test comment
   pointed to the old page).
 - **Done when**: CI green, table in the CI summary, ceiling at 51.
 
-### Lot B — The missing E behaviours, in Thomas's order
+### Lot B — The missing H behaviours, in Thomas's order
 0. **Database upgrades** (first, Thomas's decision of 3 December):
    UPG-01 to UPG-08. The real schema of each version present in `main`
    (1, 2, 10 to 15) is extracted from its commit into

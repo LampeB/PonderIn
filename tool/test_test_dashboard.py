@@ -318,7 +318,7 @@ class Page(unittest.TestCase):
         table = table[:table.index('</table>')]
         rows = {head: (stack(cells), re.search(r'<span>(\d+ / \d+)</span>', cells).group(1))
                 for head, cells in re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table)}
-        # E, M, F, then the unknown risk: each bar by lowest level, then the behaviours tested
+        # H, M, L, then the unknown risk: each bar by lowest level, then the behaviours tested
         self.assertEqual(list(rows), ['High risk', 'Medium risk', 'Low risk', 'X risk', 'Total'])
         self.assertEqual(rows['High risk'], ({'data': 1}, '1 / 2'))
         self.assertEqual(rows['Medium risk'], ({}, '0 / 3'))
