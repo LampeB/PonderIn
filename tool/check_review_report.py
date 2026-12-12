@@ -131,7 +131,9 @@ def _strings(value, where: str) -> tuple[str, ...]:
 
 
 def _profiles(value, where: str) -> frozenset[str]:
-    names = _strings(value, where)
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise MatrixError(f'{where} must be a list of strings')
+    names = tuple(value)  # exact names: no case or space folding
     if not names:
         raise MatrixError(f'{where} must name at least one profile')
     unknown = set(names) - ALL_PROFILES

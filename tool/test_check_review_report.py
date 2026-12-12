@@ -698,8 +698,11 @@ class ReviewMatrixTest(unittest.TestCase):
             for path in paths:
                 with self.subTest(kind=kind, path=path):
                     self.assertEqual(set(gate.profiles_for_path(path)), set(old_profiles_for_path(path)))
-                    if not path.strip().casefold().startswith('.codex'):
-                        self.assertEqual(set(gate.profiles_for_path(path)), expected[kind])
+                    found = set(gate.profiles_for_path(path))
+                    if path.strip().casefold().startswith('.codex'):
+                        self.assertLessEqual(expected[kind] | {'security'}, found)
+                    else:
+                        self.assertEqual(found, expected[kind])
 
     def test_every_mix_of_kinds_needs_the_same_profiles_as_before(self):
         firsts = [paths[0] for paths in SAMPLE_PATHS.values()]
@@ -748,6 +751,8 @@ class ReviewMatrixTest(unittest.TestCase):
             'unknown kind key': {**good, 'kind': [{**good['kind'][0], 'prefix': ['x/']}]},
             'unknown profile': {**good, 'kind': [{**good['kind'][0], 'profiles': ['qa']}]},
             'no profile': {**good, 'kind': [{**good['kind'][0], 'profiles': []}]},
+            'profile in capitals': {**good, 'kind': [{**good['kind'][0], 'profiles': ['Quality']}]},
+            'profile with spaces': {**good, 'kind': [{**good['kind'][0], 'profiles': [' security']}]},
             'profiles as text': {**good, 'kind': [{**good['kind'][0], 'profiles': 'quality'}]},
             'no prefix nor suffix': {**good, 'kind': [{'name': 'x', 'profiles': ['product']}]},
             'empty prefix': {**good, 'kind': [{**good['kind'][0], 'prefixes': ['']}]},

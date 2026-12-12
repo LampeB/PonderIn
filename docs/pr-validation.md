@@ -71,9 +71,10 @@ The PR requires the union of the profiles of its files, each on Claude **and**
 on Codex. Without a file list, or if GitHub does not give it in full, all four
 are required. The rule lives in
 [`tool/review-matrix.toml`](../tool/review-matrix.toml) (review matrix; if
-it and this table ever differ, the matrix applies), read by the script next to it, so the check uses the matrix of `main`. If the
-matrix is missing or does not follow its format, the script prints a warning
-and requires all four profiles on every PR. Any path under `.codex/` needs
+it and this table ever differ, the matrix applies), read by the script next
+to it, so the check uses the matrix of `main`. If the matrix is missing or
+does not follow its format, the script prints a warning and requires all
+four profiles on every PR. Any path under `.codex/` needs
 Security/delivery whatever the matrix says (set in the script).
 
 Before pass 1, the session writes the list
