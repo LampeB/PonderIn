@@ -18,7 +18,7 @@ Supabase and RevenueCat keys below. See
 
 ## Prerequisites
 
-- **Flutter** ≥ 3.44.0 with Dart ≥ 3.12.0. CI uses Flutter **3.44.9**
+- **Flutter** 3.44.0 or later, with Dart 3.12.0 or later. CI uses Flutter **3.44.9**
   (Dart **3.12.2**). Check both versions with `flutter --version`.
 - **Android SDK** + `adb` for device runs. iOS delivery remains deferred.
 - **libsqlite3** — the test suite runs Drift against the native
