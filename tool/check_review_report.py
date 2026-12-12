@@ -31,10 +31,10 @@ passes without two clean ones in a row, the PR is closed and Thomas decides.
 A reviewer is a profile on one engine. The required ones follow the files
 the PR changes (Thomas, 9 December 2026: no code reviewer when there is no
 code to review), its size and the sensitive zones it touches (Thomas,
-12 December 2026): both engines for each profile, except on very small PRs,
-where one engine can be enough. Each pass of the table that holds a Blocker
-raises the PR to the next level that adds a reviewer, up to the four
-profiles on both engines. See review_steps() and tool/review-matrix.toml.
+12 December 2026): both engines for each profile, except on very small PRs
+outside the sensitive zones, where one engine can be enough. Each pass of
+the table that holds a Blocker raises the PR to the next level that adds a
+reviewer, up to the four profiles on both engines. See review_steps() and tool/review-matrix.toml.
 Without the list of files, all eight reviewers; without the size, the PR
 counts as large.
 

@@ -338,7 +338,7 @@ Prepare a V3 ready for sale without confusing preparation with publication.
 - [ ] Update contracts, PROJECT_STATUS, guides, data policy and support/rollback procedures.
 - [ ] Check the current Store requirements, terms of sale/privacy and the obligations that apply at distribution, with official sources and an appropriate review.
 - [ ] Check the license of the own code still to be decided, the dependency inventory, models/notices and the Whisper boundary if this engine is present.
-- [ ] Gather the sandbox acceptance test, CI, four reviews and artefacts, with operational costs and monitoring.
+- [ ] Gather the sandbox acceptance test, CI, the required reviews and artefacts, with operational costs and monitoring.
 - [ ] External publication, commercial activation and real payments remain separate actions to authorise; none is carried out by this plan.
 
 **Validation:** Preparation checklist linked to the decisions, proof and SHAs; normal PR protocol, no integration exception reused.

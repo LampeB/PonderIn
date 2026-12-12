@@ -59,9 +59,9 @@ follow what the PR does; no code reviewer when there is no code to review),
 [12 December](decisions/2026-12-12-review-matrix-levels.md) (its size and
 the sensitive zones it touches count too) and
 [13 December](decisions/2026-12-13-review-escalation-single-engine.md) (a
-single engine for very small PRs, more reviewers after a Blocker). A
-**reviewer** is a profile on one engine, for example Product/contract on
-Claude: eight at most. The script of the `PR / Review report` check first
+single engine for very small PRs outside those zones, more reviewers after a
+Blocker). A **reviewer** is a profile on one engine, for example
+Product/contract on Claude: eight at most. The script of the `PR / Review report` check first
 gives the whole PR one level:
 
 | | no sensitive zone | sensitive zone |
@@ -306,7 +306,7 @@ full pass again (required reviewers, fresh instances) on the new commit.
 
 Thomas's decision of 30 November 2026 (see the
 [decision](decisions/2026-11-30-codex-and-claude-review.md)): **every PR of
-the general protocol is reviewed by Codex and by Claude**, and the
+the general protocol, N0 aside, is reviewed by Codex and by Claude**, and the
 orchestrator explicitly requests the Claude part; it is never implicit. Only
 exception, since [13 December](decisions/2026-12-13-review-escalation-single-engine.md): a
 very small PR outside the sensitive zones (N0) has the engines given in
@@ -544,7 +544,7 @@ without this table filled in and allowing the merge.
   followed by `(Claude)` or `(Codex)`. The rows of the reviewers the PR
   requires, after escalation, are always present; a row for a reviewer that is
   not required is allowed and checked like the others (a Blocker in it raises
-  the PR too). A very small PR can have Claude rows only, or Codex rows only.
+  the PR too). An N0 PR can have Claude rows only, or Codex rows only.
 - **One column per pass**, titled `P<n> (<commit>)` with the full SHA (40
   characters) of the reviewed commit, compared exactly to the head: a prefix
   is refused. Passes follow each other from `P1`, ten at most; a second `P1`

@@ -53,8 +53,8 @@ do not change, even with a single reviewer.
 
 ## Consequences
 
-- A very small docs PR needs one Claude reviewer; a very small test PR, one
-  Codex reviewer.
+- Outside the zones, a very small docs PR needs one Claude reviewer; a very
+  small test PR, one Codex reviewer.
 - With Codex alone, a very small PR waits when the PC is off. The check has no
   exception: merging on Claude instead would be Thomas's decision for that PR.
 - Accepted risk: a defect only the other engine would have seen can pass in a

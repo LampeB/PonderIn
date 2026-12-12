@@ -9,8 +9,8 @@ supersedes: [2026-12-08-two-clean-passes.md] # partly: the eight verdicts per pa
 
 > **Partly superseded** on 13 December 2026 by the
 > [escalation and single engine decision](2026-12-13-review-escalation-single-engine.md):
-> a very small PR can need a single engine, and each pass with a Blocker adds
-> reviewers.
+> a PR of 50 changed lines or fewer outside the sensitive zones can need a
+> single engine, and each pass with a Blocker adds reviewers.
 
 > **Partly superseded** on 12 December 2026 by the
 > [decision on size and sensitive zones](2026-12-12-review-matrix-levels.md):

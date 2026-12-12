@@ -515,7 +515,8 @@ duplicates, commands and old results are kept in the registers of the
   (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
   the [behaviour catalogue](docs/tests/behaviours.md)).
 - PR validation (decision of 30 November): each PR is reviewed by Codex and
-  by Claude (by one of them only for some very small PRs, since 13 December).
+  by Claude (by one of them only for some very small PRs outside the sensitive zones,
+  since 13 December).
   A pass = the reviewers required by the PR's files, size, sensitive zones and
   earlier Blockers (since 9, 12 and 13 December), in parallel on
   the same SHA (eight verdicts at most, consolidated before any fix;

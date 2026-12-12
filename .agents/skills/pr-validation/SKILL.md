@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to four profiles, on Claude and on Codex; a single engine can be enough for a very small PR), before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to four profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
