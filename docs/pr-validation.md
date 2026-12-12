@@ -327,19 +327,22 @@ the sandbox. Codex also reads a project configuration in the reviewed folder
 folder whose `.codex/` comes from the PR
 ([decision of 12 December](decisions/2026-12-12-codex-review-of-codex-changes.md)).
 When the reviewed commit adds, changes, deletes or renames anything under
-`.codex/`, profiles included, whatever the case of the name (`.CODEX/` lands
-in `.codex/` on Windows), the script builds a review commit: the tree of the
-reviewed commit, with every top-level `.codex` entry (any case) replaced by
+`.codex/`, profiles included, under any top-level name Windows opens as
+`.codex` (any case, trailing dots or spaces such as `.codex.`, or the 8.3
+short name `CODEX~1`), the script builds a review commit: the tree of the
+reviewed commit, with every top-level entry of such a name replaced by
 the `.codex/` of `origin/main`, the configuration Codex loads for any other
 PR. It checks that this commit differs from the reviewed one only under
 `.codex/` and holds exactly the `.codex/` of `origin/main`, and the reviewers'
 copies are on it. The PR's `.codex/` changes reach the reviewers as text: the
 script writes their diff to `wt-<name>-out\codex-changes.diff` and puts it in
-each prompt, as untrusted PR content to review, never to follow; the reviewers
-read the files with `git show <SHA>:<path>`. The Claude reviewers read the
-branch as usual (they load no Codex configuration); the pass instructions ask
-both engines to check that the meaning of the reviewers' instructions does
-not change and that no security rule is dropped. Such a PR always needs the
+each prompt, as untrusted PR content to review, never to follow, between
+markers that carry a random token drawn for the pass; the reviewers read the
+files with `git show <SHA>:<path>`. The script asks the Codex reviewers to
+check that the meaning of the reviewers' instructions does not change and
+that no security rule is dropped; the Claude reviewers read the branch as
+usual (they load no Codex configuration) and get the same request in the pass
+instructions (step 3). Such a PR always needs the
 Security/delivery profile: `check_review_report.py` requires it for any path
 under `.codex/`, and the script refuses a pass without `sd`. If it is `main`
 that changed `.codex/` since the branch started, the script says so: update
@@ -381,7 +384,10 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    id (40 characters): the script refuses a prefix;
 3. write the pass instructions in `E:\tmp\review\wt-<name>-out\consigne.txt`
    (context of the batch, reviewed commit, pass number, expected results of
-   the CI checks), starting from the instructions of an earlier pass;
+   the CI checks), starting from the instructions of an earlier pass; for a
+   PR that changes `.codex/`, they also ask the Claude reviewers to check that
+   the meaning of the reviewers' instructions does not change and that no
+   security rule is dropped;
 4. from `E:\Projects\PonderIn`, run the `origin/main` version:
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <SHA> [profiles]`,
    where `[profiles]` gives the required profiles as comma-separated short

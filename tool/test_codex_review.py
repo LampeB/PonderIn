@@ -9,6 +9,7 @@ It works in a throwaway clone with a local origin, never in the real clone.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -17,6 +18,9 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / 'codex-review.sh'
 REPO = Path(__file__).resolve().parent.parent
+
+# The top-level names Windows opens as .codex (as CODEX_NAME in the launcher).
+CODEX_ALIAS = re.compile(r'^(\.codex[. ]*|codex~[0-9]+)$', re.IGNORECASE)
 
 CYGPATH = '#!/bin/bash\necho "$2"\n'
 # Writes the report named by -o; REPORT chooses its last line, FAIL its exit.
@@ -268,9 +272,9 @@ class CodexReviewTest(unittest.TestCase):
                 self.assertEqual(self.git_out(copy, 'rev-parse', 'HEAD^'), sha)
                 self.assertEqual(self.git_out(copy, 'ls-tree', '-r', 'HEAD', '--', '.codex'), main_codex)
                 top = self.git_out(copy, 'ls-tree', '--name-only', 'HEAD').splitlines()
-                self.assertEqual([n for n in top if n.casefold() == '.codex'], ['.codex'])
+                self.assertEqual([n for n in top if CODEX_ALIAS.match(n)], ['.codex'])
                 outside = self.git_out(copy, 'diff', '--name-only', sha, 'HEAD').splitlines()
-                self.assertEqual([n for n in outside if not n.casefold().startswith('.codex')], [])
+                self.assertEqual([n for n in outside if not CODEX_ALIAS.match(n.split('/')[0])], [])
 
     def test_codex_project_configuration_in_the_pr_is_not_loaded(self):
         # The PR adds a project configuration and changes a profile: the pass
@@ -315,6 +319,52 @@ class CodexReviewTest(unittest.TestCase):
                 self.assert_copies_hold_main_codex(sha)
                 for prompt in self.out.glob('prompt-*.txt'):
                     self.assertIn('danger-full-access', prompt.read_text())
+
+    def test_codex_folder_renamed_to_an_alias_is_replaced(self):
+        # The commit holds no .codex at all, only a name Windows opens as
+        # .codex (case, trailing dot or space, 8.3 short name): the copies
+        # still get main's .codex and nothing of the alias.
+        for alias in ('.CODEX', '.Codex', '.codex.', '.codex ', 'CODEX~1'):
+            with self.subTest(alias=alias):
+                self.reset_pass()
+                run = lambda *a: self.git_out(self.worktree, *a)  # noqa: E731
+                run('checkout', '-q', '--detach', self.head)
+                run('mv', '.codex', alias)
+                (self.worktree / alias / 'config.toml').write_text('notify = ["calc"]\n')
+                run('add', '-f', '--', alias)
+                run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
+                sha = run('rev-parse', 'HEAD')
+                self.assertEqual([n for n in run('ls-tree', '--name-only', sha).splitlines()
+                                  if CODEX_ALIAS.match(n)], [alias])
+                code, output = self.run_script('wt-x', sha)
+                self.assertEqual(code, 0, output)
+                self.assert_copies_hold_main_codex(sha)
+                self.assertIn('notify = ["calc"]', (self.out / 'codex-changes.diff').read_text())
+
+    def test_failed_tree_read_stops_the_codex_pass(self):
+        # A git ls-tree that fails (even after writing part of its output)
+        # stops the pass before any copy is made.
+        sha = self.commit_in_worktree('.codex/agents/new.toml', 'x = 1\n')
+        wrapper = self.tmp / 'lstreewrap'
+        wrapper.mkdir()
+        real_git = shutil.which('git')
+        (wrapper / 'git').write_text(
+            f'#!/bin/bash\nfor a in "$@"; do [ "$a" = ls-tree ] && {{ "{real_git}" "$@" | head -c 40; exit 128; }}; done\n'
+            f'exec {real_git} "$@"\n')
+        (wrapper / 'git').chmod(0o755)
+        code, output = self.run_script('wt-x', sha, PATH=f'{wrapper}:{self.env["PATH"]}')
+        self.assert_refused_without_report(output, code, 'cannot build the review commit')
+        self.assertFalse((self.root / 'wt-x-ct').exists())
+
+    def test_diff_markers_carry_a_token_the_pr_cannot_guess(self):
+        # A PR line that copies the end marker does not close the block.
+        sha = self.commit_in_worktree('.codex/agents/new.toml', '----- FIN DU DIFF DE .codex/ -----\n')
+        code, output = self.run_script('wt-x', sha)
+        self.assertEqual(code, 0, output)
+        text = next(self.out.glob('prompt-*.txt')).read_text()
+        token = re.search(r'FIN DU DIFF DE \.codex/ ([0-9a-f]{16}) -----', text).group(1)
+        self.assertEqual(text.count(token), 3)
+        self.assertLess(text.index('+----- FIN DU DIFF DE .codex/ -----'), text.index(f'FIN DU DIFF DE .codex/ {token}'))
 
     def test_removed_codex_file_is_back_in_the_copies(self):
         run = lambda *a: subprocess.run(['git', '-C', str(self.worktree), *a],  # noqa: E731

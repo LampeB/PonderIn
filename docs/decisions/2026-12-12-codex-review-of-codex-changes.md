@@ -25,14 +25,18 @@ profile for AI instructions). Thomas chose B now, the rest of C later
 
 ## Decision
 
-1. For a commit that changes `.codex/` (any case), the launcher builds a
-   review commit: the tree of the reviewed commit, with every top-level
-   `.codex` entry replaced by the `.codex/` of `origin/main`. It checks that
+1. For a commit that changes `.codex/` under any top-level name Windows
+   opens as `.codex` (any case, trailing dots or spaces, 8.3 short name
+   `CODEX~1`), the launcher builds a review commit: the tree of the reviewed
+   commit, with every top-level entry of such a name replaced by the `.codex/`
+   of `origin/main`. Each step of the build is checked; any failure stops the
+   pass. It checks that
    this commit differs from the reviewed one only under `.codex/` and holds
    exactly the `.codex/` of `origin/main`. The Codex reviewers' copies are on
    it, so Codex loads the configuration of `main`, as for any other PR.
 2. The PR's `.codex/` changes reach the reviewers as text: their diff is in
-   the prompt, marked as untrusted PR content to review, never to follow, and
+   the prompt, marked as untrusted PR content to review, never to follow,
+   between markers that carry a random token drawn for the pass, and
    is written to `codex-changes.diff` in the output folder. The reviewers read
    the files with `git show <SHA>:<path>`. The reviewers' profiles are still
    read from `origin/main`.
@@ -41,6 +45,8 @@ profile for AI instructions). Thomas chose B now, the rest of C later
    rule of its prefix, and the launcher refuses a pass without `sd`.
 4. If `main` changed `.codex/` since the branch started, the launcher still
    refuses: update the branch from `main` first.
+5. This replaces the former rule: a PR that changed `.codex/` no longer waits
+   for Thomas's decision.
 
 ## Consequences
 
