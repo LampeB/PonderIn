@@ -102,6 +102,9 @@ MATRIX_LEVELS = ('N0', 'N1', 'N2', 'N3', 'N4')
 # Above them, reached only by escalation: every reviewer, set here so that no
 # matrix can weaken it.
 TOP_LEVEL = 'N5'
+# The only level where a kind can run on one engine (very small PRs outside
+# the sensitive zones); the script refuses `engines` at any other one.
+SINGLE_ENGINE_LEVEL = 'N0'
 LEVELS = (*MATRIX_LEVELS, TOP_LEVEL)
 LEVEL_BY_SIZE_AND_ZONE = {  # (size, sensitive)
     ('very small', False): 'N0',
@@ -183,10 +186,10 @@ def _names(value, where: str, what: str, known) -> frozenset[str]:
 
 
 def _reviewers_by_level(raw: dict, where: str) -> dict[str, frozenset[Reviewer]]:
-    """The `profiles` and `engines` of a kind; a level without engines has both."""
+    """The `profiles` of a kind and its `engines`, which only N0 can restrict."""
     levels = set(MATRIX_LEVELS)
     profiles = _table(raw['profiles'], f'{where}, profiles', levels, levels)
-    engines = _table(raw.get('engines', {}), f'{where}, engines', levels, set())
+    engines = _table(raw.get('engines', {}), f'{where}, engines', {SINGLE_ENGINE_LEVEL}, set())
     found = {}
     for level in MATRIX_LEVELS:
         found[level] = frozenset(itertools.product(

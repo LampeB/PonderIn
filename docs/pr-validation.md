@@ -109,9 +109,10 @@ The rule lives in
 it and these tables ever differ, the matrix applies), read by the script next
 to it, so the check uses the matrix of `main`. If the matrix is missing or
 does not follow its format, the script prints a warning and requires all
-four profiles on both engines for every PR. N5, and Security/delivery on both
-engines for any path under `.codex/`, are set in the script, whatever the
-matrix says.
+four profiles on both engines for every PR. A matrix that gives a single
+engine at another level than N0 is refused the same way. N5, and
+Security/delivery on both engines for any path under `.codex/`, are set in the
+script, whatever the matrix says.
 
 Before pass 1, the session writes the list
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed

@@ -825,6 +825,11 @@ class ReviewMatrixTest(unittest.TestCase):
                 **at_every_level(sorted(OLD_ALL)), 'N5': ['product']}}},
             'a level loses a profile': {**good, 'default': {'name': 'app', 'profiles': {
                 **at_every_level(sorted(OLD_ALL)), 'N3': ['product']}}},
+            'one engine at N1 as at N0': {**good, 'default': {**good['default'], 'engines': {
+                'N0': ['codex'], 'N1': ['codex']}}},
+            'one engine from N0 to N4': {**good, 'default': {**good['default'], 'engines': at_every_level(['codex'])}},
+            'one engine at N1 for a kind': {**good, 'kind': [{**good['kind'][0], 'engines': {
+                'N0': ['claude'], 'N1': ['claude']}}]},
             'a level loses an engine': {**good, 'default': {**good['default'], 'engines': {'N2': ['codex']}}},
             'a level swaps its engine': {**good, 'default': {**good['default'], 'engines': {
                 'N0': ['claude'], 'N1': ['codex']}}},

@@ -11,8 +11,9 @@
 #
 # Profiles: product (Product/contract), quality (Code quality),
 # correctness (Correctness/tests), security (Security/delivery).
-# Engines: claude, codex. A level with no `engines` line runs its profiles on
-# both; `engines.N0 = ["codex"]` runs those of N0 on Codex alone.
+# Engines: claude, codex. Every level runs its profiles on both, except N0
+# when the kind says otherwise: `engines.N0 = ["codex"]` runs them on Codex
+# alone. The script refuses an `engines` line for any other level.
 #
 # The whole PR has one level:
 #

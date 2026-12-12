@@ -44,8 +44,9 @@ A **reviewer** is a profile on one engine (Claude or Codex): eight at most.
    read `n/a` in the earlier passes, never in the last two. For the session,
    `--required-for` takes `--blocker-passes <n>`.
 4. **Safeguards.** The script refuses a matrix where a kind of file loses a
-   profile on an engine from one level to the next. N5 is set in the script,
-   not in the matrix. A PR with 0 changed lines (only binary or renamed files)
+   profile on an engine from one level to the next, or that gives a single
+   engine at another level than N0. N5 is set in the script, not in the
+   matrix. A PR with 0 changed lines (only binary or renamed files)
    counts as large: the number says nothing about it.
 
 Two clean passes in a row on the head, ten passes at most and the single cycle
