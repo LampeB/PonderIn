@@ -62,4 +62,4 @@ and does not change the code.
 ## References
 
 - [PR validation specification](../pr-validation.md)
-- [Documentation and commits](../runbooks/documentation-et-commits.md)
+- [Documentation and commits](../runbooks/documentation-and-commits.md)

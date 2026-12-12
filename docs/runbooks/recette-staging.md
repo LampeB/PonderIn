@@ -1,65 +1,70 @@
-# Recette sur « staging »
+# Acceptance testing on staging
 
-Le projet Supabase hébergé est l'environnement de **dev et de test** : il n'y a
-pas encore de prod. Un projet de prod séparé sera créé à la publication.
+The hosted Supabase project is the **dev and test** environment: there is no
+production yet. A separate production project will be created at release.
 
-Pour que l'adresse utilisée par l'app de recette dise qu'il s'agit d'un
-environnement de test, un Cloudflare Worker nommé `ponderin-staging` relaie tout
-le trafic vers ce projet : `https://ponderin-staging.<compte>.workers.dev`. Claude peut
-alors créer ses propres comptes de test et utiliser l'app librement, sans
-aucune installation sur le PC (ni WSL, ni Docker).
+So that the address used by the acceptance-testing app says it is a test
+environment, a Cloudflare Worker named `ponderin-staging` relays all the
+traffic to this project: `https://ponderin-staging.<account>.workers.dev`.
+Claude can then create its own test accounts and use the app freely, with
+nothing to install on the PC (no WSL, no Docker).
 
-La version debug et la future prod continuent de joindre Supabase directement.
-Le relais ajoute quelques millisecondes par requête ; l'offre gratuite de
-Cloudflare couvre 100 000 requêtes par jour.
+The debug build and the future production build keep reaching Supabase
+directly. The relay adds a few milliseconds per request; Cloudflare's free plan
+covers 100,000 requests a day.
 
-## Mise en place (une fois)
+(The file and tool names keep the word "recette", French for acceptance
+testing: `tool/recette_env.py`, `.env.recette.json`. They will be renamed in a
+later batch.)
 
-1. Créer un compte gratuit sur [dash.cloudflare.com](https://dash.cloudflare.com).
-2. **Workers & Pages → Create → Create Worker**, le nommer
-   `ponderin-staging`, puis **Deploy**. Cloudflare demande au passage un sous-domaine
-   `workers.dev` pour le compte (par exemple `ponderin`).
-3. **Edit code** : remplacer tout le contenu par
+## Setup (once)
+
+1. Create a free account on [dash.cloudflare.com](https://dash.cloudflare.com).
+2. **Workers & Pages → Create → Create Worker**, name it
+   `ponderin-staging`, then **Deploy**. On the way, Cloudflare asks for a
+   `workers.dev` subdomain for the account (for example `ponderin`).
+3. **Edit code**: replace all the content with
    [`tool/staging-relay/worker.mjs`](../../tool/staging-relay/worker.mjs),
-   puis **Deploy**.
-4. **Settings → Variables and Secrets** : ajouter la variable `SUPABASE_URL`
-   avec l'URL du projet (`https://<ref>.supabase.co`, visible dans Supabase
-   sous *Project Settings → API*), puis **Deploy**.
+   then **Deploy**.
+4. **Settings → Variables and Secrets**: add the `SUPABASE_URL` variable
+   with the project URL (`https://<ref>.supabase.co`, shown in Supabase
+   under *Project Settings → API*), then **Deploy**.
 
-Vérification : `https://ponderin-staging.<compte>.workers.dev/auth/v1/settings` avec
-l'en-tête `apikey: <clé anon>` renvoie le JSON des réglages d'authentification.
+Check: `https://ponderin-staging.<account>.workers.dev/auth/v1/settings` with
+the header `apikey: <anon key>` returns the JSON of the authentication
+settings.
 
-## Construire l'app de recette
+## Building the acceptance-testing app
 
 ```powershell
-python tool/recette_env.py https://ponderin-staging.<compte>.workers.dev
+python tool/recette_env.py https://ponderin-staging.<account>.workers.dev
 flutter build apk --release --dart-define-from-file=.env.recette.json
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-`tool/recette_env.py` recopie `.env.json` en remplaçant seulement
-`SUPABASE_URL`, et refuse toute adresse qui n'est pas en https ou dont le
-premier segment n'est pas `staging`, `test` ou `recette`, seul ou en suffixe
-(`ponderin-staging`). `.env.recette.json`
-reste hors de Git.
+`tool/recette_env.py` copies `.env.json`, replacing only `SUPABASE_URL`, and
+refuses any address that is not https or whose first segment is not
+`staging`, `test` or `recette`, alone or as a suffix (`ponderin-staging`).
+`.env.recette.json` stays out of Git.
 
-Il ajoute aussi `TEST_TOOLS=true` et le commit (`GIT_SHA`) : la build de
-recette a l'écran admin caché, ouvert par un appui long à deux doigts sur
-la page Paramètres ([outils de test](../test-tools.md)). Le commit est lu quand le script tourne :
-relancer le script avant chaque build de recette.
+It also adds `TEST_TOOLS=true` and the commit (`GIT_SHA`): the
+acceptance-testing build has the hidden admin screen, opened by a two-finger
+long press on the Settings page ([test tools](../test-tools.md)). The commit is
+read when the script runs: run the script again before every
+acceptance-testing build.
 
-Les identifiants des comptes que Claude crée pour la recette restent sur la
-machine qui les a créés, hors du dépôt.
+The credentials of the accounts Claude creates for acceptance testing stay on
+the machine that created them, outside the repository.
 
-## Couper ou changer de cible
+## Cutting off or changing the target
 
-- Couper l'accès de la recette : supprimer la variable `SUPABASE_URL` du
-  Worker (il répond alors 503) ou supprimer le Worker.
-- Pointer la recette vers un autre projet : changer `SUPABASE_URL` sur le
-  Worker, sans reconstruire l'app.
+- Cut off acceptance-testing access: delete the `SUPABASE_URL` variable from
+  the Worker (it then answers 503) or delete the Worker.
+- Point acceptance testing at another project: change `SUPABASE_URL` on the
+  Worker, without rebuilding the app.
 
-## Limites connues
+## Known limits
 
-- Les liens envoyés par mail par Supabase pointent toujours vers
-  `<ref>.supabase.co`. Les inscriptions étant confirmées automatiquement, la
-  recette n'en dépend pas.
+- Links that Supabase sends by email still point to `<ref>.supabase.co`. Since
+  sign-ups are confirmed automatically, acceptance testing does not depend on
+  them.
