@@ -1,20 +1,20 @@
-# Onboarding (première ouverture)
+# Onboarding (first launch)
 
-**Statut : 🟠 proposé — à vetter**
+**Status: 🟠 proposed — to vet**
 
-## Décidé (utilisateur)
-- (rien explicitement)
+## Decided (user)
+- (nothing explicitly)
 
-## Proposé — pas encore vetté (Claude)
-- Welcome/auth + langue UI conservés (v1)
-- Étape « première paire d'apprentissage » (drapeaux + autonymes)
-- Étape rythme : budget de nouveaux mots (relax ~4 / normal ~8 / intense ~12)
-- Étape point de départ : « Je débute → A1 » ou « J'ai des bases → test de
-  placement » (réutilise le test de niveau)
-- Ajouter d'autres langues plus tard via le chip d'en-tête (même composant)
+## Proposed — not yet vetted (Claude)
+- Welcome/auth + UI language kept (v1)
+- "First learning pair" step (flags + autonyms)
+- Pace step: new-word budget (relaxed ~4 / normal ~8 / intense ~12)
+- Starting point step: "I'm a beginner → A1" or "I know the basics → placement
+  test" (reuses the level test)
+- Add other languages later through the header chip (same component)
 
-## À trancher 🔴
-- Les valeurs du budget (4/8/12) ; faut-il un placement dès l'onboarding ou
-  seulement depuis les niveaux verrouillés
+## To decide 🔴
+- The budget values (4/8/12); whether placement is needed during onboarding or
+  only from the locked levels
 
-Liens : [[level-test]] · [[parcours-home]] · [[multi-language]]
+Links: [[level-test]] · [[course-home]] · [[multi-language]]

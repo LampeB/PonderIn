@@ -134,7 +134,7 @@ avec reprogrammation au changement de langue.
 | Behavior | Status | Verified by |
 |---|---|---|
 | Theme switching (persist + restore) | ✅ | unit + widget |
-| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 13 screen fixtures and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](../../design/v3-sentier-de-cartes.md). |
+| Sampled legacy screens mount in both themes | ✅ | `theme_sweep_test` mounts 13 screen fixtures and checks layout exceptions and the first Scaffold brightness. It does not prove the active V3 plateau's appearance or every element's contrast. V3 has focused contrast/navigation tests; its full visual validation remains open in [the V3 scope](../../design/v3-card-trail.md). |
 | Audio prefs (rate/pitch) | ✅ | unit + widget |
 | Language picker | ⚠️ | dialog opens; actual locale switch is EasyLocalization-coupled (can't re-init in tests — documented) |
 | Subscription row (free vs premium, upgrade → paywall) | ✅ | widget |

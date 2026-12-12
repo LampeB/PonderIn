@@ -1,9 +1,9 @@
-# Prototype V3
+# V3 prototype
 
-[`v3-home-plateau-preview.html`](v3-home-plateau-preview.html) est le seul
-prototype interactif conservé. Il sert à discuter le plateau, le rythme des
-ondulations et la hiérarchie de la page d'accueil V3.
+[`v3-home-plateau-preview.html`](v3-home-plateau-preview.html) is the only
+interactive prototype kept. It is used to discuss the plateau, the rhythm of the
+ripples and the hierarchy of the V3 home page.
 
-Il n'est pas du code de production : la référence fonctionnelle est
-[`../v3-sentier-de-cartes.md`](../v3-sentier-de-cartes.md), et le rendu réel
-est dans Flutter.
+It is not production code: the functional reference is
+[`../v3-card-trail.md`](../v3-card-trail.md), and the real rendering
+is in Flutter.

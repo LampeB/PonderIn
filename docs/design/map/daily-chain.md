@@ -1,60 +1,60 @@
-# Chemin du jour (les étapes quotidiennes)
+# Today's path (the daily steps)
 
-**Statut : 🟢 principe décidé · 🟠 mécanique proposée**
+**Status: 🟢 principle decided · 🟠 mechanics proposed**
 
-## Décidé (utilisateur, 2026-07-22)
-- Deux flux : Apprendre (nouveau, jamais noté au 1er contact) / Réviser
-  (connu, FSRS) — composés en un plan quotidien
-- Navigation « chemin/plan du jour » retenue parmi les options
+## Decided (user, 2026-07-22)
+- Two flows: Learn (new, never graded at first contact) / Review
+  (known, FSRS) — composed into a daily plan
+- "Today's path/plan" navigation chosen among the options
 
-## Décidé (utilisateur, 2026-08-07)
-- Le chemin du jour a son ÉCRAN DÉDIÉ (S18), ouvert par une carte
-  « Chemin du jour » sur l'accueil
-- Base de design validée « pour l'instant » : le panneau sombre à étapes
+## Decided (user, 2026-08-07)
+- Today's path has its own DEDICATED SCREEN (S18), opened by a
+  "Today's path" card on the home screen
+- Design base validated "for now": the dark panel with steps
 
-## Implémenté (V0, 2026-09-12)
+## Implemented (V0, 2026-09-12)
 
-- La carte d'accueil ouvre désormais S18 (`/daily-path`) : une entrée dédiée,
-  contextualisée par la paire active.
-- Cette première tranche relie uniquement les capacités déjà réelles : révision
-  des échéances par paire (avec choix du mode), hub Leçons et Pratique libre.
-  Elle ne crée ni série ni complétion fictive.
-- Le chemin reste explicitement optionnel : les listes et leurs quiz directs ne
-  sont jamais bloqués par cet écran.
+- The home card now opens S18 (`/daily-path`): a dedicated entry,
+  set in the context of the active pair.
+- This first slice only links capabilities that already exist: review
+  of what is due per pair (with a mode choice), Lessons hub and Free practice.
+  It creates neither a streak nor a fake completion.
+- The path stays explicitly optional: lists and their direct quizzes are
+  never blocked by this screen.
 
-## Implémentation V3 — 2026-09-29
+## V3 implementation — 2026-09-29
 
-`DailyPathScreen` remplace cette première tranche par un sentier V3 : révisions
-dues de la paire active, entrée vers une liste de vocabulaire et entrée vers
-les leçons. Il lance les modes flashcards/mains-libres et conserve la pratique
-libre. Le chemin est toujours une recommandation en direct, pas encore le plan
-figé, persistant et complétable décidé plus bas.
+`DailyPathScreen` replaces this first slice with a V3 trail: due
+reviews of the active pair, an entry to a vocabulary list and an entry to
+the lessons. It starts the flashcards/hands-free modes and keeps free
+practice. The path is still a live recommendation, not yet the
+frozen, persistent and completable plan decided below.
 
-## Décidé (utilisateur, 2026-08-08 — mécanique tranchée)
-- **Ordre : Réviser d'abord** (échauffement sur du connu) → leçons du
-  parcours → drills grammaire → Renforcer en dernier
-- **Figé à la génération** : généré au premier lancement du jour ; les
-  échéances qui tombent ensuite attendent demain
-- **Journée réussie = TOUTES les étapes** du chemin (célébration à la
-  dernière)
-- **Chemin ET série PAR LANGUE** : chaque langue a son chemin et sa
-  propre flamme 🔥 (le header affiche celle de la langue courante)
+## Decided (user, 2026-08-08 — mechanics settled)
+- **Order: Review first** (warm-up on known material) → course
+  lessons → grammar drills → Reinforce last
+- **Frozen at generation**: generated at the first launch of the day; due
+  items that come up later wait until tomorrow
+- **Successful day = ALL the steps** of the path (celebration at the
+  last one)
+- **Path AND streak PER LANGUAGE**: each language has its path and its
+  own flame 🔥 (the header shows the one of the current language)
 
-## Proposé (utilisateur, 2026-08-08)
-- Renommer « Chemin du jour » en « **Tâches du jour** » (daily tasks) —
-  libellé plus clair pour répondre à « qu'est-ce que je fais
-  aujourd'hui ? »
+## Proposed (user, 2026-08-08)
+- Rename "Today's path" to "**Today's tasks**" (daily tasks) —
+  a clearer label to answer "what do I do
+  today?"
 
-## Proposé — pas encore vetté (Claude, réglages de build)
-- Quotas : 2-5 étapes/jour, 1-2 grammaire ; budget de nouveaux mots
-  **tranché 2026-08-21** : 5-10/jour, adaptatif par semaine (voir
-  [[vocab-flow]]) ; étapes de 2-5 min ; grosse journée d'échéances →
-  max ~20 mots par étape Réviser, le surplus en 2ᵉ étape ou vers
-  Pratique libre
-- Hier disparaît sans culpabilisation ; étape sautée reste disponible
-- Résumé de session avec bloc « et ensuite » (Continuer le chemin)
+## Proposed — not yet vetted (Claude, build settings)
+- Quotas: 2-5 steps/day, 1-2 grammar; new-word budget
+  **settled 2026-08-21**: 5-10/day, adaptive per week (see
+  [[vocab-flow]]); steps of 2-5 min; big day of due items →
+  max ~20 words per Review step, the rest in a 2nd step or towards
+  Free practice
+- Yesterday disappears without guilt; a skipped step stays available
+- Session summary with a "what's next" block (Continue the path)
 
-## À trancher 🔴
-- (rien de structurel — les nombres ci-dessus se règlent au build)
+## To decide 🔴
+- (nothing structural — the numbers above are tuned at build time)
 
-Liens : [[parcours-home]] · [[vocab-flow]] · [[grammar-flow]]
+Links: [[course-home]] · [[vocab-flow]] · [[grammar-flow]]

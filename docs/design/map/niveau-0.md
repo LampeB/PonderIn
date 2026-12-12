@@ -1,84 +1,84 @@
-# Niveau 0 : apprendre l'écriture (hangul d'abord)
+# Level 0: learning the script (hangul first)
 
-**Statut : 🟢 décidé — structure validée 2026-08-13** ·
-décisions 2026-08-13 · concerne les langues à script nouveau
-(coréen d'abord ; cf. [[parcours-home]] — Niveau 0 optionnel par langue)
+**Status: 🟢 decided — structure validated 2026-08-13** ·
+decisions 2026-08-13 · concerns languages with a new script
+(Korean first; see [[course-home]] — optional Level 0 per language)
 
-## Décidé — périmètre V1 (utilisateur, 2026-11-29)
-- Le Niveau 0 hangul est **inclus en V1, sans audio** (la V1 n'a ni TTS ni
-  STT ni audio embarqué pour ce parcours). Formats V1 : QCM
-  romanisation→hangeul et hangeul→romanisation, assemblage de syllabes par
-  chips de jamo, mini test de lecture sans audio.
-- Reportés en V2 avec la voix : audio→hangeul, discrimination audio
-  (가/카/까) et lecture à voix haute des mots.
-- Le reste de la structure ci-dessous (clusters, estompage de la
-  romanisation, « Je sais déjà lire ») s'applique. Voir la
-  [décision de contenu V1](../../decisions/2026-11-29-v1-content-scope.md).
+## Decided — V1 scope (user, 2026-11-29)
+- Hangul Level 0 is **included in V1, without audio** (V1 has no TTS,
+  no STT and no embedded audio for this course). V1 formats: MCQ
+  romanisation→hangeul and hangeul→romanisation, syllable assembly with
+  jamo chips, a mini reading test without audio.
+- Postponed to V2 with voice: audio→hangeul, audio discrimination
+  (가/카/까) and reading words aloud.
+- The rest of the structure below (clusters, fading of the
+  romanisation, "I can already read") applies. See the
+  [V1 content decision](../../decisions/2026-11-29-v1-content-scope.md).
 
-## Construit (2026-12-04, lot 10, code)
-- Contenu : `assets/seed/script/ko.json`, des groupes (`clusters`) avec titre
-  et présentation fr + en, lettres, syllabes et mots (romanisation révisée,
-  sens fr + en). Format et contrôles dans
-  [guide de contenu](../../seed-content-authoring.md#niveau-0-hangul-assetsseedscriptkojson).
-- Entrée : une carte « Niveau 0 · Lire le hangul » en tête de l'onglet
-  Leçons quand la langue étudiée est le coréen, facultative.
-- `/script/ko` liste les groupes dans n'importe quel ordre, avec les lettres
-  et leur romanisation (l'appui du début) et le meilleur score.
-- `/script/ko/<groupe>` : 12 exercices tirés du groupe, sans audio :
-  hangeul → romanisation, romanisation → hangeul, syllabe à assembler avec
-  des chips de lettres (deux lettres en trop), mot à lire puis son sens.
-  Les distracteurs ne viennent que des groupes déjà présentés. Un groupe
-  est « lu » à partir de 80 %. Le meilleur score reste sur l'appareil.
-- Contenu (lot 10b) : les cinq groupes dans l'ordre d'enseignement, voyelles
-  de base (pilote), consonnes de base, aspirées et tendues, voyelles
-  composées, consonnes finales (받침). Chaque groupe a ses lettres, 17 à 18
-  syllabes (10 pour les voyelles de base) et 10 mots (5 pour le pilote).
-  Les 받침 réutilisent ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ et ㅇ avec leur son final ;
-  un distracteur ne lit jamais comme le prompt (ㄱ n'a pas « g » pour
-  mauvaise lecture une fois qu'il se lit « k »).
-- Reste : mini test de lecture final, estompage de la romanisation et
-  « Je sais déjà lire » au placement, après la recette V1.
+## Built (2026-12-04, batch 10, code)
+- Content: `assets/seed/script/ko.json`, groups (`clusters`) with a title
+  and an fr + en introduction, letters, syllables and words (revised romanisation,
+  fr + en meaning). Format and checks in the
+  [content guide](../../seed-content-authoring.md#niveau-0-hangul-assetsseedscriptkojson).
+- Entry: an optional "Level 0 · Read hangul" card at the top of the
+  Lessons tab when the studied language is Korean.
+- `/script/ko` lists the groups in any order, with the letters
+  and their romanisation (the early support) and the best score.
+- `/script/ko/<group>`: 12 exercises drawn from the group, without audio:
+  hangeul → romanisation, romanisation → hangeul, a syllable to assemble with
+  letter chips (two extra letters), a word to read then its meaning.
+  Distractors only come from groups already introduced. A group
+  is "read" from 80 %. The best score stays on the device.
+- Content (batch 10b): the five groups in teaching order, basic
+  vowels (pilot), basic consonants, aspirated and tense, compound
+  vowels, final consonants (받침). Each group has its letters, 17 to 18
+  syllables (10 for the basic vowels) and 10 words (5 for the pilot).
+  The 받침 reuse ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ and ㅇ with their final sound;
+  a distractor never reads like the prompt (ㄱ does not have "g" as a
+  wrong reading once it reads "k").
+- Remaining: final mini reading test, fading of the romanisation and
+  "I can already read" at placement, after the V1 acceptance test.
 
-## Décidé (utilisateur, 2026-08-13)
-- Le hangul s'apprend par RECONNAISSANCE, deux ponts :
-  **romanisation ↔ hangeul** (les deux sens) et **audio ↔ hangeul**
-- Granularité progressive : **lettres simples (jamo) → syllabes →
-  mots** — l'objectif est d'entraîner la LECTURE
-- À terme : mode **chronométré** (vitesse de lecture)
-- **Pas de tracé pour l'instant** (peut-être plus tard) — lecture seule
-- Niveau 0 **fortement recommandé mais PAS obligatoire** : on peut
-  attaquer le Niveau 1 sans, le placement peut le sauter
-- Romanisation : la **révisée (RR)** — et règle générale du projet :
-  quand il faut choisir un standard, toujours le plus récent ou le
-  plus répandu (voir [[multi-language]])
+## Decided (user, 2026-08-13)
+- Hangul is learnt through RECOGNITION, two bridges:
+  **romanisation ↔ hangeul** (both directions) and **audio ↔ hangeul**
+- Progressive granularity: **single letters (jamo) → syllables →
+  words** — the goal is to train READING
+- Eventually: a **timed** mode (reading speed)
+- **No tracing for now** (maybe later) — reading only
+- Level 0 **strongly recommended but NOT mandatory**: one can
+  start Level 1 without it, placement can skip it
+- Romanisation: the **revised one (RR)** — and a general project rule:
+  when a standard has to be chosen, always the most recent or the
+  most widespread (see [[multi-language]])
 
-## Validé (utilisateur, 2026-08-13 — proposition Claude acceptée)
-- Structure = le modèle cluster habituel : clusters de jamo (consonnes
-  de base · voyelles de base · aspirées/tendues · voyelles composées ·
-  받침), ordre libre dedans, quiz de validation par cluster
-- Formats sur les canvases existants :
-  - Reconnaître : QCM dans les deux sens (romanisation→hangeul,
+## Validated (user, 2026-08-13 — Claude's proposal accepted)
+- Structure = the usual cluster model: jamo clusters (basic
+  consonants · basic vowels · aspirated/tense · compound vowels ·
+  받침), free order inside, a validation quiz per cluster
+- Formats on the existing canvases:
+  - Recognise: MCQ in both directions (romanisation→hangeul,
     hangeul→romanisation, audio→hangeul)
-  - Discrimination audio (le format prononciation) : entendre une
-    syllabe, choisir entre voisines — 가/카/까, parfait pour
-    aspirées vs tendues, réécoute illimitée
-  - Construire : ASSEMBLER une syllabe depuis des chips de jamo
-    (ㅎ+ㅏ+ㄴ → 한) — la mécanique chips existante, distracteurs de
-    jamo voisins (ㅏ/ㅑ, ㄱ/ㅋ)
-  - Mots : lire à voix haute (production, pipeline voix existant)
-- La romanisation S'ESTOMPE avec la progression (l'échafaudage qui
-  tombe, même philosophie que la rampe) : partout au début,
-  optionnelle ensuite, absente au Niveau 1
-- Sortie : mini test de lecture ; au placement, « Je sais déjà lire »
-  saute le Niveau 0 entièrement
-- Si l'utilisateur saute le Niveau 0 SANS savoir lire (permis, non
-  bloqué) : la romanisation reste affichée au Niveau 1 et l'app
-  suggère gentiment le Niveau 0 — l'estompage suit la LECTURE, pas le
-  niveau
-- Le chrono = mode « sprint de lecture » gamifié, jamais bloquant
+  - Audio discrimination (the pronunciation format): hear a
+    syllable, choose between neighbours — 가/카/까, perfect for
+    aspirated vs tense, unlimited replays
+  - Build: ASSEMBLE a syllable from jamo chips
+    (ㅎ+ㅏ+ㄴ → 한) — the existing chips mechanic, distractors from
+    neighbouring jamo (ㅏ/ㅑ, ㄱ/ㅋ)
+  - Words: read aloud (production, existing voice pipeline)
+- Romanisation FADES with progress (the scaffolding that
+  falls away, same philosophy as the ramp): everywhere at first,
+  optional afterwards, absent at Level 1
+- Exit: a mini reading test; at placement, "I can already read"
+  skips Level 0 entirely
+- If the user skips Level 0 WITHOUT being able to read (allowed, not
+  blocked): romanisation stays shown at Level 1 and the app
+  gently suggests Level 0 — the fading follows READING, not the
+  level
+- The timer = a gamified "reading sprint" mode, never blocking
 
-## À trancher 🔴
-- (rien — placement exact de la romanisation à l'écran = build)
+## To decide 🔴
+- (nothing — exact placement of the romanisation on screen = build)
 
-Liens : [[parcours-home]] · [[grammar-flow]] · [[grammar-drills]] ·
+Links: [[course-home]] · [[grammar-flow]] · [[grammar-drills]] ·
 [[multi-language]] · [[onboarding]]

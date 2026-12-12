@@ -101,7 +101,7 @@ committing; never chain test, build and commit blindly.
 
 - **[`PROJECT_STATUS.md`](../PROJECT_STATUS.md)** — current delivery status,
   known gaps and next steps. Read this first.
-- **[`design/v3-sentier-de-cartes.md`](design/v3-sentier-de-cartes.md)**
+- **[`design/v3-card-trail.md`](design/v3-card-trail.md)**
   — the active V3 slice: source of truth for its visual language and scope.
 - **[`README.md`](README.md)** — documentation portal and status of
   active versus historical plans.

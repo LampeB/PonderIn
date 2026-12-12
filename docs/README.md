@@ -8,7 +8,7 @@ Git keeps the history of withdrawn versions.
 
 1. [Current project status](../PROJECT_STATUS.md) — delivered scope, known
    gaps and next steps, updated after every significant batch.
-2. [V3 — Card trail](design/v3-sentier-de-cartes.md) — implementation
+2. [V3 — Card trail](design/v3-card-trail.md) — implementation
    reference for the V3 slice and its current limits.
 3. [Decision map](design/map/app-map.md) — the product decisions that are
    approved, proposed or still open.

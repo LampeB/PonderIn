@@ -20,7 +20,7 @@ without Obsidian.
 | Prepare subscriptions and their validations | [V3 delivery plan](../plans/2026-11-29-subscriptions-v3.md) |
 | Follow the tickets and their progress | [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9) |
 | Know what is actually delivered | [Project status](../../PROJECT_STATUS.md) |
-| Understand the design to implement | [V3 — Card trail](../design/v3-sentier-de-cartes.md) |
+| Understand the design to implement | [V3 — Card trail](../design/v3-card-trail.md) |
 | Check a product decision | [Decision map](../design/map/app-map.md) |
 | Know the expected V0 loop | [Daily loop plan](../v0-daily-loop-plan.md) |
 | Work on audio or speech recognition | [STT/audio architecture](../stt-improvement-plan.md) |

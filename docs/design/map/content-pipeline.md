@@ -1,31 +1,31 @@
-# Pipeline de contenu (génération par agent)
+# Content pipeline (generation by agent)
 
-**Statut : 🟢 principe décidé · 🟠 unités proposées** ·
-docs : `../../content-roadmap.md` (inventaire des manques + unités U1-U9) ·
-`../../seed-content-authoring.md` (contrat de format) ·
-skill : `.agents/skills/seed-content/SKILL.md` ·
-agent : `seed-content-author`
+**Status: 🟢 principle decided · 🟠 units proposed** ·
+docs: `../../content-roadmap.md` (inventory of gaps + units U1-U9) ·
+`../../seed-content-authoring.md` (format contract) ·
+skill: `.agents/skills/seed-content/SKILL.md` ·
+agent: `seed-content-author`
 
-## Décidé (utilisateur, 2026-08-08)
-- Le contenu manquant (falaise post-A1) se cartographie en unités
-  commandables à un agent dédié : skill + agent + flow documentés
-- Ajouter une langue plus tard = commander les unités (couche vocab,
-  curriculum grammaire) à l'agent — pas de travail manuel de format
-- **Style des exemples et phrases à construire : utilisables en voyage /
-  conversation réelle** ; les phrases absurdes façon Duolingo sont
-  bannies, y compris dans les drills de grammaire
+## Decided (user, 2026-08-08)
+- The missing content (the post-A1 cliff) is mapped into units that can be
+  ordered from a dedicated agent: skill + agent + flow documented
+- Adding a language later = ordering the units (vocab layer,
+  grammar curriculum) from the agent — no manual format work
+- **Style of examples and sentences to build: usable when travelling /
+  in real conversation**; absurd Duolingo-style sentences are
+  banned, including in the grammar drills
 
-## Proposé — pas encore vetté (Claude)
-- Découpage U1-U9 et tailles cibles par niveau (~8-10 listes × 18-20
-  mots + ~2 groupes de grammaire) — voir `content-roadmap.md`
-- Prérequis schéma P1-P3 (tags `level` sur les listes, `group` sur les
-  règles, slot des textes de leçon) avant le contenu A2
-- Ordre : U6 (restaging latin) + U3 (exemples manquants) d'abord,
-  puis A2 (U2+U5), puis polish (U4/U8/U9)
+## Proposed — not yet vetted (Claude)
+- Split into U1-U9 and target sizes per level (~8-10 lists × 18-20
+  words + ~2 grammar groups) — see `content-roadmap.md`
+- Schema prerequisites P1-P3 (`level` tags on lists, `group` on
+  rules, slot for lesson texts) before the A2 content
+- Order: U6 (Latin restaging) + U3 (missing examples) first,
+  then A2 (U2+U5), then polish (U4/U8/U9)
 
-## À trancher 🔴
-- Où vivent les textes de leçon (P3) — bloque U7
-- Revue native : qui, quand (couches en/it/de/es encore flaggées)
+## To decide 🔴
+- Where the lesson texts live (P3) — blocks U7
+- Native review: who, when (en/it/de/es layers still flagged)
 
-Liens : [[grammar-flow]] · [[vocab-flow]] · [[parcours-home]] ·
+Links: [[grammar-flow]] · [[vocab-flow]] · [[course-home]] ·
 [[lesson-viewer]] · [[multi-language]]
