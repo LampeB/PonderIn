@@ -1,54 +1,57 @@
-# Plan — tableau de bord des tests
+# Plan — test dashboard
 
-**Validé par Thomas le 4 décembre 2026**, à partir des fichiers d'un tableau de
-bord de tests nocturnes qu'il a fournis (recette, page d'équipe, tendance),
-joints au fil du projet et non versés au dépôt : le lot 2 reprend dans sa PR
-ce qu'il en garde.
-Trois lots, une PR à la fois ; chaque lot ne démarre qu'après la fusion du
-précédent. La session s'arrête et prévient Thomas si un lot échoue ou sort du
-plan. Le code de l'app n'est pas touché.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
+
+**Approved by Thomas on 4 December 2026**, based on the files of a nightly
+test dashboard that he provided (acceptance checklist, team page, trend),
+attached to the project thread and not committed to the repository: lot 2 takes into its PR
+what it keeps of them.
+Three lots, one PR at a time; each lot starts only after the
+previous one is merged. The session stops and warns Thomas if a lot fails or goes outside the
+plan. The app code is not touched.
 
 ## Lots
 
-1. **Mesure** — chaque niveau de test écrit dans la CI un rapport JSON :
-   nombre de tests, résultat et temps. Format et sources :
-   [docs/tests/README.md, « Test report »](../tests/README.md#test-report).
-   Livré pour l'app sur l'hôte (unit, widget, data, flow ; golden dès que
-   l'étage aura des tests), le serveur Deno (B1, B2) et l'E2E Android.
-   La base de données (B3) et Supabase local (B4) tournent en CI sans sortie
-   par test ; les mesurer demande de toucher à leurs scripts (une entrée par
-   script SQL, un cas par vérification de `local_stack.py`). Décision de
-   Thomas du 5 décembre : ce travail est confié à un fil à part, hors de ce
-   plan. L'E2E iOS n'a aucun lancement en CI, donc rien à mesurer tant qu'il
-   n'existe pas. Décision de Thomas du 5 décembre : les suites Patrol Android
-   (à comptes Supabase, lancées seulement sur `main` avec
-   `PATROL_E2E_ACTIVATION`, posée depuis le 5 décembre) comptent comme l'E2E de l'app (niveau `e2e`).
-2. **Page** — une seule page statique, adaptée des fichiers fournis, pour la
-   seule équipe PonderIn. Dimensions : plateforme, niveau de test et
-   comportement du [catalogue](../tests/behaviours.md) (ids comme `DATA-01`).
-   Blocs « Pyramide » (tests, taux de réussite, temps total et moyen par
-   niveau, évolution) et « Couverture » (comportements par fonctionnalité
-   d'après le catalogue et `tool/check-behaviours.ps1`, tests liés, taux,
-   comportements à risque élevé sans test en rouge, courbe nuit après nuit).
-   Gardés : tuiles, échecs groupés, tests instables, archive. Laissés de côté :
-   thèmes secrets et décorations. Livré : `tool/test_dashboard.py`, page lisible
-   sans JavaScript, détaillée dans [docs/tests/README.md, « Test dashboard page »](../tests/README.md#test-dashboard-page).
-   Aussi laissé de côté pour rester simple : le bouton d'aide par IA. La mise
-   en page de blocs personnalisable et les thèmes au choix, laissés de côté
-   ici, sont repris par le [plan du 5 décembre](2026-12-05-dashboard-widgets.md).
-3. **Publication** — un lancement de nuit sur `main` réunit les rapports
-   (`tool/test_report.py merge`), garde l'historique compact et publie la page
-   sur GitHub Pages, dans un sous-dossier de la branche `gh-pages` existante.
-   Il ne réunit que les rapports de nuit (E2E lancé avec la cible `all`) et
-   ne touche pas aux autres pages de `gh-pages`. Le lot 1 ne produit les
-   rapports Flutter qu'au push (`test.yml`) et serveur qu'en PR
-   (`pr-validation.yml`) : ce lancement de nuit doit donc aussi faire tourner
-   ces tests sur `main`. Avant de publier, ce lot décide ce qui
-   sort des messages d'échec E2E : une page Pages est plus durable et plus
-   visible que les artefacts de 7 jours d'où ils viennent. Livré :
-   `.github/workflows/test-dashboard-nightly.yml` et
-   `tool/test_dashboard_reports.sh`, détaillés dans
-   [docs/tests/README.md, « Nightly publication »](../tests/README.md#nightly-publication).
-   Décision : les messages d'échec E2E ne sont jamais publiés (seule leur
-   signature, sans e-mail, URL ni jeton) ; les autres messages perdent leurs
-   e-mails, URL et jetons.
+1. **Measure** — each test level writes a JSON report in CI:
+   number of tests, result and time. Format and sources:
+   [docs/tests/README.md, "Test report"](../tests/README.md#test-report).
+   Delivered for the app on the host (unit, widget, data, flow; golden as soon as
+   the level has tests), the Deno server (B1, B2) and the Android E2E.
+   The database (B3) and local Supabase (B4) run in CI without output
+   per test; measuring them means touching their scripts (one entry per
+   SQL script, one case per check of `local_stack.py`). Thomas's decision
+   of 5 December: this work is given to a separate thread, outside this
+   plan. The iOS E2E has no CI run, so there is nothing to measure while it
+   does not exist. Thomas's decision of 5 December: the Android Patrol suites
+   (with Supabase accounts, run only on `main` with
+   `PATROL_E2E_ACTIVATION`, set since 5 December) count as the app's E2E (level `e2e`).
+2. **Page** — a single static page, adapted from the files provided, for the
+   PonderIn team only. Dimensions: platform, test level and
+   behaviour of the [catalogue](../tests/behaviours.md) (ids such as `DATA-01`).
+   "Pyramid" blocks (tests, pass rate, total and average time per
+   level, trend) and "Coverage" (behaviours per feature
+   from the catalogue and `tool/check-behaviours.ps1`, linked tests, rate,
+   high-risk behaviours without a test in red, night-by-night curve).
+   Kept: tiles, grouped failures, flaky tests, archive. Left aside:
+   secret themes and decorations. Delivered: `tool/test_dashboard.py`, a page readable
+   without JavaScript, detailed in [docs/tests/README.md, "Test dashboard page"](../tests/README.md#test-dashboard-page).
+   Also left aside to keep it simple: the AI help button. The
+   customisable block layout and the theme choice, left aside
+   here, are taken up by the [plan of 5 December](2026-12-05-dashboard-widgets.md).
+3. **Publication** — a nightly run on `main` gathers the reports
+   (`tool/test_report.py merge`), keeps the compact history and publishes the page
+   on GitHub Pages, in a sub-folder of the existing `gh-pages` branch.
+   It only gathers the nightly reports (E2E run with the `all` target) and
+   does not touch the other pages of `gh-pages`. Lot 1 only produces the
+   Flutter reports on push (`test.yml`) and the server ones only on PRs
+   (`pr-validation.yml`): this nightly run must therefore also run
+   those tests on `main`. Before publishing, this lot decides what
+   comes out of the E2E failure messages: a Pages page is more durable and more
+   visible than the 7-day artifacts they come from. Delivered:
+   `.github/workflows/test-dashboard-nightly.yml` and
+   `tool/test_dashboard_reports.sh`, detailed in
+   [docs/tests/README.md, "Nightly publication"](../tests/README.md#nightly-publication).
+   Decision: the E2E failure messages are never published (only their
+   signature, without e-mail, URL or token); the other messages lose their
+   e-mails, URLs and tokens.

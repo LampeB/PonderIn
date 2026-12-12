@@ -1,64 +1,69 @@
-# Plan — widgets génériques du tableau de bord des tests
+# Plan — generic widgets for the test dashboard
 
-**Validé par Thomas le 5 décembre 2026** (choix « Valider les 3 PR »). Suite
-du [plan du tableau de bord modulaire](2026-12-05-dashboard-widgets.md), dont
-les trois lots sont fusionnés. Thomas veut des widgets génériques : on choisit
-dans les réglages ce qu'un widget affiche, au lieu d'un bloc par contenu.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file. Block, menu and option names quoted from the page
+are given in English, as the page has shown them since the "English" lot of
+the [example look plan](2026-12-05-dashboard-example-look.md).*
 
-Trois lots, une PR à la fois ; chaque lot ne démarre qu'après la fusion du
-précédent. La session s'arrête et prévient Thomas si un lot échoue ou sort du
-plan. Le code de l'app n'est pas touché.
+**Approved by Thomas on 5 December 2026** (choice "Approve the 3 PRs"). Follows
+the [modular dashboard plan](2026-12-05-dashboard-widgets.md), whose
+three lots are merged. Thomas wants generic widgets: what a widget shows is
+chosen in the settings, instead of one block per content.
 
-Règles communes :
+Three lots, one PR at a time; each lot starts only after the
+previous one is merged. The session stops and warns Thomas if a lot fails or goes outside the
+plan. The app code is not touched.
 
-- un widget générique peut être ajouté plusieurs fois, chacun avec ses
-  réglages ;
-- les blocs d'aujourd'hui deviennent des préréglages de ces widgets : la
-  disposition de départ et la page lue sans JavaScript ne changent pas ;
-- une disposition déjà enregistrée passe aux nouveaux widgets sans rien
-  perdre (place, largeur, titre, réglages), et un bloc déjà vu ne revient pas
-  de lui-même.
+Common rules:
+
+- a generic widget can be added several times, each with its own
+  settings;
+- today's blocks become presets of these widgets: the
+  default layout and the page read without JavaScript do not change;
+- a layout already saved moves to the new widgets without losing anything
+  (place, width, title, settings), and a block already seen does not come back
+  by itself.
 
 ## Lots
 
-1. **Chiffre et Graphique** — un widget « Chiffre » : on choisit l'indicateur
-   (tous les chiffres de la nuit, taux de réussite, passés, échoués, ignorés,
-   instables, chroniques, comportements vérifiés, risque élevé sans test),
-   avec les seuils des instables et des chroniques. Un widget « Graphique » :
-   on choisit l'indicateur (taux de réussite, comportements vérifiés), la
-   période (7, 14 ou 30 nuits) et, pour le taux, un filtre par niveau ou par
-   plateforme. Les tuiles et les deux courbes deviennent des préréglages.
-   Livré : blocs `number` et `chart` (`MULTI`, `BLOCK_TITLES` dans
-   `tool/test_dashboard.py`) ; les blocs `tiles`, `rate` et `verified` d'une
-   disposition enregistrée deviennent ces blocs (`RENAMED`). Chaque bloc
-   générique a un modèle (`<template>`) qui porte toutes ses variantes ; les
-   cartes de la disposition de départ ne portent que les leurs.
-2. **Tableau** — on choisit les lignes (fonctionnalité, risque, niveau,
-   plateforme), les colonnes (niveaux, plateformes) et la mesure
-   (comportements testés, tests, taux, durée). La Pyramide et le tableau
-   fonctionnalité × niveau deviennent des préréglages : la Pyramide devient
-   donc réglable. Livré : bloc `table` (dans `MULTI`) ; les blocs `pyramid`
-   et `matrix` d'une disposition enregistrée deviennent ce bloc (`RENAMED`).
-   Les tests qui ne prouvent aucun comportement ont leur ligne. La liste des
-   blocs vus garde le préréglage d'un bloc générique (`preset` dans
-   `DEFAULT_LAYOUT`), pour qu'un nouveau préréglage arrive une fois avec ses
-   réglages. Validé par Thomas le 2026-12-05 : un menu ne
-   s'affiche que s'il change le bloc (`when`, « Filtre du taux » devient
-   « Filtre ») ; ajouts pour que la Pyramide reste un préréglage identique : les lignes « Niveau
-   et plateforme » et les colonnes « Mesures » (tests, échoués, taux, temps
-   total et moyen) ; la mesure « Échecs » reprend la colonne « Échoués » de
-   la Pyramide. Coût, validé aussi : le modèle porte les 55 variantes du Tableau, la page
-   de démo passe d'environ 266 à 491 Ko (environ 44 Ko compressée). Le
-   lot 3 ne doit pas la faire grossir d'autant ; sinon, construire les
-   variantes dans le script à partir des agrégats.
-3. **Liste** — on choisit la source (nouveaux échecs, rétablis, instables,
-   chroniques, erreurs fréquentes), le nombre et le seuil. Les trois listes
-   d'aujourd'hui deviennent des préréglages. Livré : bloc `list` (dans
-   `MULTI`) ; les blocs `changes`, `errors` et `flaky` d'une disposition
-   enregistrée deviennent ce bloc (`RENAMED`), avec leur ancien nombre affiché
-   par défaut quand le lecteur n'en avait pas choisi (`defaults`). Le seuil
-   est celui de la source : bascules pour les instables, nuits rouges pour
-   les chroniques (`when`). Validé par Thomas le 2026-12-05 : pour que
-   « Depuis la nuit d'avant » reste un préréglage identique, une source
-   réunit les nouveaux échecs et les rétablis ; c'est la source d'une Liste
-   ajoutée. La page de démo gagne environ 8 Ko.
+1. **Number and Chart** — a "Number" widget: the indicator is chosen
+   (all the figures of the night, pass rate, passed, failed, skipped,
+   flaky, chronic, behaviours verified, high risk without a test),
+   with the thresholds for flaky and chronic. A "Chart" widget:
+   the indicator is chosen (pass rate, behaviours verified), the
+   period (7, 14 or 30 nights) and, for the rate, a filter by level or by
+   platform. The tiles and the two curves become presets.
+   Delivered: blocks `number` and `chart` (`MULTI`, `BLOCK_TITLES` in
+   `tool/test_dashboard.py`); the `tiles`, `rate` and `verified` blocks of a
+   saved layout become these blocks (`RENAMED`). Each
+   generic block has a template (`<template>`) that carries all its variants; the
+   cards of the default layout carry only their own.
+2. **Table** — the rows are chosen (feature, risk, level,
+   platform), the columns (levels, platforms) and the measure
+   (behaviours tested, tests, rate, duration). The Pyramid and the
+   feature × level table become presets: the Pyramid therefore becomes
+   configurable. Delivered: block `table` (in `MULTI`); the `pyramid`
+   and `matrix` blocks of a saved layout become this block (`RENAMED`).
+   Tests that prove no behaviour have their own row. The list of
+   blocks seen keeps the preset of a generic block (`preset` in
+   `DEFAULT_LAYOUT`), so that a new preset arrives once with its
+   settings. Approved by Thomas on 2026-12-05: a menu is
+   shown only if it changes the block (`when`, "Rate filter" becomes
+   "Filter"); additions so that the Pyramid stays an identical preset: the
+   "Level and platform" rows and the "Measures" columns (tests, failed,
+   rate, total and average time); the "Failures" measure takes over the
+   Pyramid's "Failed" column. Cost, also approved: the template carries the 55 variants of the Table, the
+   demo page grows from about 266 to 491 KB (about 44 KB compressed). Lot
+   3 must not make it grow as much; otherwise, build the
+   variants in the script from the aggregates.
+3. **List** — the source is chosen (new failures, recovered, flaky,
+   chronic, frequent errors), the count and the threshold. Today's three
+   lists become presets. Delivered: block `list` (in
+   `MULTI`); the `changes`, `errors` and `flaky` blocks of a saved
+   layout become this block (`RENAMED`), with their old count shown
+   by default when the reader had not chosen one (`defaults`). The threshold
+   is that of the source: flips for flaky tests, red nights for
+   chronic ones (`when`). Approved by Thomas on 2026-12-05: so that
+   "Since the night before" stays an identical preset, one source
+   gathers the new failures and the recovered ones; it is the source of a List
+   that is added. The demo page gains about 8 KB.

@@ -1,61 +1,64 @@
-# Plan — tableau de bord des tests modulaire
+# Plan — modular test dashboard
 
-**Validé par Thomas le 5 décembre 2026** (choix « Widgets d'abord »). Suite du
-[plan du tableau de bord](2026-12-04-test-dashboard.md), dont la page est
-publiée chaque nuit. Thomas veut une page à widgets, comme un tableau de bord
-Confluence, et un tableau de couverture par fonctionnalité et par niveau de la
-pyramide. Il a fourni les fichiers de son propre tableau de bord (`board.js`,
-`themes.css`), joints au fil du projet et non versés au dépôt : le lot A en
-reprend ce qu'il garde.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
 
-Trois lots, une PR à la fois ; chaque lot ne démarre qu'après la fusion du
-précédent. La session s'arrête et prévient Thomas si un lot échoue ou sort du
-plan. Le code de l'app n'est pas touché.
+**Approved by Thomas on 5 December 2026** (choice "Widgets first"). Follows the
+[dashboard plan](2026-12-04-test-dashboard.md), whose page is
+published every night. Thomas wants a page of widgets, like a Confluence
+dashboard, and a coverage table by feature and by level of the
+pyramid. He provided the files of his own dashboard (`board.js`,
+`themes.css`), attached to the project thread and not committed to the repository: lot A
+takes from them what it keeps.
+
+Three lots, one PR at a time; each lot starts only after the
+previous one is merged. The session stops and warns Thomas if a lot fails or goes outside the
+plan. The app code is not touched.
 
 ## Lots
 
-A. **Widgets et thèmes** — la vue d'ensemble devient un tableau de blocs. Le
-   bouton « Personnaliser » permet d'ajouter et de retirer un bloc, de le
-   déplacer (glisser, flèches de rangée et de colonne), de choisir sa largeur
-   (⅓, ½, ⅔, pleine), de le renommer, d'ajouter un espace vide et de revenir à
-   la disposition de départ. Les tuiles deviennent un bloc. Un menu choisit le
-   thème de couleurs : système, clair, sombre, Solarized clair et sombre,
-   GitHub clair et sombre, Monokai, Dracula, Nord, Gruvbox, One Dark et
-   contraste élevé. Disposition et thème sont gardés dans le navigateur
-   (`localStorage`). Sans JavaScript, la page reste lisible dans la
-   disposition de départ et les couleurs du système. Laissés de côté : les
-   thèmes secrets et les décorations des fichiers fournis. Livré :
-   `tool/test_dashboard_board.js` (inclus dans la page par
-   `tool/test_dashboard.py`), testé par `tool/test_test_dashboard_board.mjs`.
-B. **Couverture fonctionnalité × niveau** — un bloc : une ligne par
-   fonctionnalité du [catalogue](../tests/behaviours.md), une colonne par
-   niveau (Unitaire, Widget, Intégration, Flow, E2E, Golden). Chaque case
-   donne « n / N » et le pourcentage, avec la méthode dans l'en-tête : « par
-   comportement » pour l'instant, « par ligne » le jour où une table fichiers
-   → fonctionnalité existera. E2E et Golden restent à 0 tant que le catalogue
-   ne cite pas ces tests. Une disposition déjà enregistrée ne montre pas
-   d'elle-même un nouveau bloc : ce lot décide comment il y apparaît (par
-   exemple ajouté en fin de tableau une seule fois). Livré : le bloc
-   « Couverture par fonctionnalité et niveau » (bloc `matrix`, compté par
-   `coverage` avec `MATRIX_LEVELS` dans `tool/test_dashboard.py`), avec une colonne « Tous niveaux » ; un
-   comportement compte dans un niveau quand un test de ce niveau, cité par ses
-   preuves, a tourné cette nuit (un test ignoré ne compte pas). Décision du
-   lot : un bloc que le lecteur n'a jamais vu proposer rejoint une fois sa
-   disposition enregistrée (sauf un tableau vidé exprès), sur une
-   nouvelle rangée en fin de tableau ; un bloc retiré après l'avoir vu reste
-   retiré (`arrive` dans `tool/test_dashboard_board.js`).
-C. **Widgets réglables** — chaque bloc qui s'y prête a ses réglages : période
-   de la tendance, nombre d'erreurs affichées, dimension d'une matrice ou d'une
-   répartition, seuils des tests instables et chroniques. Livré : en mode
-   « Personnaliser », chaque bloc qui s'y prête a ses menus, gardés avec sa
-   place (`OPTIONS` dans `tool/test_dashboard.py`). Tuiles : seuil des
-   instables (≥ 2, 3 ou 4 bascules) et des chroniques (≥ 3, 5 ou 7 nuits).
-   Taux de réussite et comportements vérifiés : période de 7, 14 ou 30 nuits.
-   Couverture fonctionnalité × niveau : lignes par fonctionnalité ou par
-   risque (la « dimension » de ce tableau). Depuis la nuit d'avant : nombre
-   affiché. Tests instables : seuil de bascules et nombre affiché. Nouveau
-   bloc « Erreurs les plus fréquentes » (signatures d'échec, comme l'onglet
-   Échecs) avec le nombre d'erreurs affichées. La page porte toutes les
-   variantes et montre celle par défaut, donc elle reste lisible sans
-   JavaScript. Le bloc « Pyramide » garde sa répartition fixe (niveau et
-   plateforme) et ses 30 nuits : c'est le tableau de référence de la page.
+A. **Widgets and themes** — the overview becomes a board of blocks. The
+   "Customise" button lets the reader add and remove a block,
+   move it (drag, row and column arrows), choose its width
+   (⅓, ½, ⅔, full), rename it, add an empty space and go back to
+   the default layout. The tiles become a block. A menu chooses the
+   colour theme: system, light, dark, Solarized light and dark,
+   GitHub light and dark, Monokai, Dracula, Nord, Gruvbox, One Dark and
+   high contrast. Layout and theme are kept in the browser
+   (`localStorage`). Without JavaScript, the page stays readable in the
+   default layout and the system colours. Left aside: the
+   secret themes and the decorations of the files provided. Delivered:
+   `tool/test_dashboard_board.js` (included in the page by
+   `tool/test_dashboard.py`), tested by `tool/test_test_dashboard_board.mjs`.
+B. **Feature × level coverage** — a block: one row per
+   feature of the [catalogue](../tests/behaviours.md), one column per
+   level (Unit, Widget, Integration, Flow, E2E, Golden). Each cell
+   gives "n / N" and the percentage, with the method in the header: "by
+   behaviour" for now, "by line" on the day a files →
+   feature table exists. E2E and Golden stay at 0 as long as the catalogue
+   does not cite those tests. A layout already saved does not show
+   a new block by itself: this lot decides how it appears there (for
+   example added once at the end of the board). Delivered: the
+   "Coverage by feature and level" block (block `matrix`, counted by
+   `coverage` with `MATRIX_LEVELS` in `tool/test_dashboard.py`), with an "All levels" column; a
+   behaviour counts in a level when a test of that level, cited by its
+   proofs, ran that night (a skipped test does not count). Decision of the
+   lot: a block that the reader has never been offered joins their
+   saved layout once (except a board emptied on purpose), on a
+   new row at the end of the board; a block removed after being seen stays
+   removed (`arrive` in `tool/test_dashboard_board.js`).
+C. **Configurable widgets** — each block that lends itself to it has its settings: period
+   of the trend, number of errors shown, dimension of a matrix or of a
+   breakdown, thresholds for flaky and chronic tests. Delivered: in
+   "Customise" mode, each block that lends itself to it has its menus, kept with its
+   place (`OPTIONS` in `tool/test_dashboard.py`). Tiles: threshold for
+   flaky tests (≥ 2, 3 or 4 flips) and chronic ones (≥ 3, 5 or 7 nights).
+   Pass rate and behaviours verified: period of 7, 14 or 30 nights.
+   Feature × level coverage: rows by feature or by
+   risk (the "dimension" of this table). Since the night before: number
+   shown. Flaky tests: flip threshold and number shown. New
+   block "Most frequent errors" (failure signatures, like the
+   Failures tab) with the number of errors shown. The page carries all the
+   variants and shows the default one, so it stays readable without
+   JavaScript. The "Pyramid" block keeps its fixed breakdown (level and
+   platform) and its 30 nights: it is the page's reference table.

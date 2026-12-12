@@ -1,110 +1,113 @@
-# Plan — 90 % des comportements couverts par un test
+# Plan — 90 % of behaviours covered by a test
 
-**Validé par Thomas le 6 décembre 2026.** Il suit le
-[plan du 2 décembre](2026-12-02-tests-by-behaviour.md) : tous les comportements
-Élevés ont un test (plafond à zéro) ; il s'agit maintenant de couvrir 90 % de
-tout le [catalogue](../tests/behaviours.md). Seule mesure : le taux par
-comportement, pas les lignes.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
 
-## Règle de calcul
+**Approved by Thomas on 6 December 2026.** It follows the
+[plan of 2 December](2026-12-02-tests-by-behaviour.md): all the
+High behaviours have a test (ceiling at zero); the task now is to cover 90 % of
+the whole [catalogue](../tests/behaviours.md). Only measure: the rate per
+behaviour, not lines.
 
-- **Couvert** : ✅ (vérifié) ou 🐞 (un test enregistre un défaut connu, avec son ticket).
-- **Pas couvert** : 🟡, ❌, et 📵 tant que la recette ou l'E2E sur appareil ne l'a pas prouvé.
-- **Hors calcul** : ⏳ (fonction pas encore livrée).
-- `tool/check-behaviours.ps1` affiche le taux et échoue si une ligne couverte
-  à la base ne l'est plus sans une nouvelle raison « rétrogradé : », ou si une
-  ligne non couverte sort du compte sans une nouvelle raison « reclassé : »
-  (règles détaillées dans l'en-tête de `docs/tests/behaviours.md`).
-- Un comportement se prouve à l'étage le plus bas. Un test plus haut ne sert
-  qu'à ce qu'on ne peut pas vérifier plus bas, se dit « revalidation » et ne
-  compte pas (règle de Thomas du 6 décembre). Précisé le 8 décembre : un test
-  plus haut qui prouve une autre partie compte ; voir le
-  [plan des revalidations](2026-12-07-revalidations.md).
+## Calculation rule
 
-Point de départ : 152 / 285 = 53 %. 90 % = 257 comportements couverts.
+- **Covered**: ✅ (verified) or 🐞 (a test records a known defect, with its ticket).
+- **Not covered**: 🟡, ❌, and 📵 as long as the acceptance test or the on-device E2E has not proved it.
+- **Left out**: ⏳ (feature not shipped yet).
+- `tool/check-behaviours.ps1` shows the rate and fails if a row covered
+  at base no longer is without a new "rétrogradé :" reason, or if an
+  uncovered row leaves the count without a new "reclassé :" reason
+  (rules detailed in the header of `docs/tests/behaviours.md`).
+- A behaviour is proved at the lowest level. A higher test only serves
+  for what cannot be checked lower down, is called a "revalidation" and does not
+  count (Thomas's rule of 6 December). Clarified on 8 December: a higher test
+  that proves another part counts; see the
+  [revalidations plan](2026-12-07-revalidations.md).
 
-## Lots : 6 PR, une à la fois, par fonctionnalité
+Starting point: 152 / 285 = 53 %. 90 % = 257 behaviours covered.
 
-| PR | Sections du catalogue | Manques visés | Palier prévu |
+## Lots: 6 PRs, one at a time, by feature
+
+| PR | Catalogue sections | Gaps targeted | Planned step |
 |---|---|---|---|
-| 1 | Mains libres (13), Voix (12) | 21 | 61 % |
-| 2 | Écrire (11), Cartes (10) | 15 | 66 % |
-| 3 | Préparer une session (8), commun (9), révision espacée (14), série (15) | 21 | 73 % |
-| 4 | Listes (5), Mots (6), Import et export (7) | 17 | 79 % |
-| 5 | Accueil (4), Progrès (18), Réglages (20) | 25 | 88 % |
-| 6 | Grammaire (16), Rappels (19), Données (1, 2), Démarrage (3), Interface (21), Contenu (22) | 27 | 90 % atteint en cours de lot |
+| 1 | Hands-free (13), Voice (12) | 21 | 61 % |
+| 2 | Write (11), Cards (10) | 15 | 66 % |
+| 3 | Preparing a session (8), common (9), spaced review (14), streak (15) | 21 | 73 % |
+| 4 | Lists (5), Words (6), Import and export (7) | 17 | 79 % |
+| 5 | Home (4), Progress (18), Settings (20) | 25 | 88 % |
+| 6 | Grammar (16), Reminders (19), Data (1, 2), Startup (3), Interface (21), Content (22) | 27 | 90 % reached during the lot |
 
-Un test qui révèle un défaut fait passer la ligne en 🐞 avec son ticket V1 ;
-ces PR ne corrigent pas l'app. Un défaut probable sans ticket reste 🟡 ou ❌
-avec une note, et Thomas décide du ticket. Le 6 décembre, Thomas a décidé de
-corriger dans la PR 2 les défauts trouvés par la PR 1 (VOICE-01, VOICE-05,
-VOICE-06, HF-11) et ceux de la PR 2 (TYPE-10, CARD-09), et de changer les
-libellés du verdict Écrire (TYPE-01, TYPE-02).
+A test that reveals a defect moves the row to 🐞 with its V1 ticket;
+these PRs do not fix the app. A probable defect without a ticket stays 🟡 or ❌
+with a note, and Thomas decides on the ticket. On 6 December, Thomas decided to
+fix in PR 2 the defects found by PR 1 (VOICE-01, VOICE-05,
+VOICE-06, HF-11) and those of PR 2 (TYPE-10, CARD-09), and to change the
+labels of the Write verdict (TYPE-01, TYPE-02).
 
-## Avancement
+## Progress
 
-- **PR 1** : 16 comportements couverts, 168 / 285 = 58,9 %. Reste hors de
-  portée sur l'hôte HF-23 (vrai appel entrant). Une décision de Thomas
-  est attendue sur VOICE-01 (« Écoute en cours » n'existe qu'en mains libres).
-  Trois défauts probables, constatés à la lecture du code, attendent un
-  ticket : VOICE-05 (micro refusé affiché « Pas reconnu » en voix, « pas
-  entendu » en mains libres), VOICE-06 (sans moteur, « Pas reconnu » au
-  lieu d'« Aucun moteur »), HF-11 (réponse mal comprise notée fausse sans
+- **PR 1**: 16 behaviours covered, 168 / 285 = 58.9 %. Still out of
+  reach on the host: HF-23 (real incoming call). A decision by Thomas
+  is awaited on VOICE-01 ("Écoute en cours" only exists in hands-free).
+  Three probable defects, found by reading the code, await a
+  ticket: VOICE-05 (refused microphone shown as "Pas reconnu" in voice mode, "pas
+  entendu" in hands-free), VOICE-06 (without an engine, "Pas reconnu" instead
+  of "Aucun moteur"), HF-11 (misunderstood answer graded wrong without a
   message).
-- **PR 2** : 19 comportements couverts, 187 / 285 = 65,6 % (prévu 66 %).
-  Corrigés dans l'app sur décision de Thomas : VOICE-01 (« Écoute en cours »
-  en voix), VOICE-05 (micro refusé : message et clavier), VOICE-06 (« Aucun
-  moteur » au toucher du micro), HF-11 (réponse fausse mais proche : « pas
-  bien compris — répète »), TYPE-10 (champ vide ignoré), CARD-09 (bouton
-  « Écouter ») ; libellés Écrire « Correct ! » et « À revoir ! Réponse : »
-  (TYPE-01, TYPE-02). Reste TYPE-12 (clavier coréen du téléphone, sur
-  appareil).
-- **PR 3** : 19 comportements couverts, 206 / 285 = 72,3 % (prévu 73 %).
-  Corrigé dans l'app sur décision de Thomas du 6 décembre : SRS-02 (une
-  carte est due dès le début de sa journée, règle de l'ADR du 4 décembre).
-  L'heure de fin de session est lue sur l'horloge du jour d'étude, pour
-  prouver STRK-05 (le jour civil de fin de session compte, comme le dit
-  [la synchronisation](../synchronization.md)). QUIZ-04 se lit
-  « carte passée sans réponse » : une réponse fausse est notée et ne revient
-  pas ; l'énoncé du catalogue le dit, lecture à confirmer par Thomas. Restent hors de portée sur l'hôte SRS-10 (changement d'heure) et
-  SRS-11 (changement de fuseau) : les tests tournent dans un seul fuseau.
-- **PR 4** : 17 comportements couverts, 223 / 285 = 78,2 % (prévu 79 % :
-  les trois fonctionnalités sont entièrement couvertes, l'écart vient de
-  l'estimation). Corrigés dans l'app sur décision de Thomas du 6 décembre :
-  LIST-16 (lecture en échec : message traduit, sans l'erreur brute), WORD-14
-  (une paire déjà présente, casse et espaces ignorés, est refusée avec un
-  message ; une autre traduction reste un nouveau mot), IO-11 (fichier de plus
-  de 5 Mo refusé avec un message), IO-14 (sélecteur qui ne s'ouvre pas :
-  message traduit). LIST-13 est réécrit sur décision de Thomas du 6 décembre : Mes listes montre toutes les
-  paires, chaque carte affiche la sienne (« FR → KO »), car une liste libre
-  peut avoir une paire hors des six de l'en-tête (décision multi-langue du
-  13 août) ; filtrer la rendrait introuvable. Règle notée dans
-  [multi-langue](../design/map/multi-language.md).
-- **PR 5** : 17 comportements couverts, 240 / 283 = 84,8 % (prévu 88 % :
-  il restait 25 manques et non 28). Corrigés dans l'app sur décision de
-  Thomas du 6 décembre : HOME-07 (« Reprendre » suit la dernière liste
-  étudiée, sur l'accueil et le chemin du jour), V1-12 (Progrès ouvert en
-  onglet n'a plus de Retour qui échoue ; depuis le profil, Retour y revient),
-  V1-13 (totaux de sessions et de cartes sur tout l'historique, un mot maîtrisé
-  dans les deux sens compte une fois, unité de série traduite). V1-13 reste
-  ouvert sur trois points : « Maîtrisés » qui reprend le dernier bilan
-  (STAT-03 en 🟡), le format des nombres et du pourcentage (STAT-08 en 🟡) et
-  la mesure du coût sur un gros volume. Les bilans enregistrés avant la
-  correction gardent leur compte doublé (décision de Thomas du 6 décembre). Reclassés ⏳ : HOME-03 (le libellé
-  « M mots à découvrir » a été retiré le 27 novembre, car son nombre était
-  inventé) et HOME-12 (le plan du jour figé reste à construire). Restent
-  partiels : SETG-03 et SETG-04 (langue de toute l'interface), SETG-07 (les
-  enregistrements gardent leur tonalité), SETG-09 (durée d'écoute).
-- **PR 6** : 17 comportements couverts, 257 / 283 = 90,8 %, **objectif
-  atteint**. Vérifiés : GRAM-03, GRAM-04, GRAM-05, GRAM-09, GRAM-10, GRAM-16,
-  OFF-08, REM-05, REM-06, REM-08, REM-13, LIFE-06, LIFE-11. Défauts enregistrés
-  par un test qui les décrit : OFF-11 (bandeau hors ligne qui parle encore de
-  synchronisation sur l'accueil et les listes, V1-06), UI-05, UI-06 et UI-07 (noms pour le lecteur d'écran,
-  tailles de cible et contrastes des onglets, V1-11). V1-11 est élargi à ces trois
-  défauts (décision de Thomas du 6 décembre). Défauts probables sans ticket, laissés tels quels : OFF-09
-  (un démarrage en échec ouvre l'accueil sans « Réessayer ») et UI-10 (Retour
-  système sur la racine d'un onglet quitte l'app).
-- **Après la PR 6** : sur décision de Thomas du 6 décembre, OFF-09 et UI-10
-  reçoivent un ticket, V1-24 (message et « Réessayer » au démarrage) et V1-25
-  (Retour système sur la racine des onglets). Un test décrit chaque défaut ;
-  les deux lignes passent en 🐞 : 259 / 283 = 91,5 %.
+- **PR 2**: 19 behaviours covered, 187 / 285 = 65.6 % (planned 66 %).
+  Fixed in the app on Thomas's decision: VOICE-01 ("Écoute en cours"
+  in voice mode), VOICE-05 (refused microphone: message and keyboard), VOICE-06 ("Aucun
+  moteur" when the microphone is tapped), HF-11 (wrong but close answer: "pas
+  bien compris — répète"), TYPE-10 (empty field ignored), CARD-09 ("Écouter"
+  button); Write labels "Correct !" and "À revoir ! Réponse :"
+  (TYPE-01, TYPE-02). Remaining: TYPE-12 (the phone's Korean keyboard, on a
+  device).
+- **PR 3**: 19 behaviours covered, 206 / 285 = 72.3 % (planned 73 %).
+  Fixed in the app on Thomas's decision of 6 December: SRS-02 (a
+  card is due from the start of its day, rule of the ADR of 4 December).
+  The end time of a session is read from the study-day clock, to
+  prove STRK-05 (the calendar day of the end of the session counts, as
+  [synchronisation](../synchronization.md) says). QUIZ-04 reads
+  "card passed without an answer": a wrong answer is graded and does not come back;
+  the catalogue wording says so, a reading for Thomas to confirm. Still out of reach on the host: SRS-10 (daylight saving change) and
+  SRS-11 (time zone change): the tests run in a single time zone.
+- **PR 4**: 17 behaviours covered, 223 / 285 = 78.2 % (planned 79 %:
+  the three features are fully covered, the gap comes from
+  the estimate). Fixed in the app on Thomas's decision of 6 December:
+  LIST-16 (failed read: translated message, without the raw error), WORD-14
+  (a pair already present, case and spaces ignored, is refused with a
+  message; another translation stays a new word), IO-11 (file over
+  5 MB refused with a message), IO-14 (picker that does not open:
+  translated message). LIST-13 is rewritten on Thomas's decision of 6 December: My lists shows all the
+  pairs, each card shows its own ("FR → KO"), because a free list
+  can have a pair outside the six of the header (multi-language decision of
+  13 August); filtering would make it impossible to find. Rule noted in
+  [multi-language](../design/map/multi-language.md).
+- **PR 5**: 17 behaviours covered, 240 / 283 = 84.8 % (planned 88 %:
+  25 gaps were left, not 28). Fixed in the app on Thomas's decision
+  of 6 December: HOME-07 ("Reprendre" follows the last list
+  studied, on the home screen and the daily path), V1-12 (Progress opened as a
+  tab no longer has a Back that fails; from the profile, Back returns there),
+  V1-13 (totals of sessions and cards over the whole history, a word mastered
+  in both directions counts once, streak unit translated). V1-13 stays
+  open on three points: "Maîtrisés" that takes the last summary
+  (STAT-03 at 🟡), the format of numbers and percentages (STAT-08 at 🟡) and
+  measuring the cost on a large volume. Summaries saved before the
+  fix keep their doubled count (Thomas's decision of 6 December). Reclassified ⏳: HOME-03 (the label
+  "M mots à découvrir" was removed on 27 November, because its number was
+  made up) and HOME-12 (the frozen daily plan remains to be built). Still
+  partial: SETG-03 and SETG-04 (language of the whole interface), SETG-07 (the
+  recordings keep their pitch), SETG-09 (listening duration).
+- **PR 6**: 17 behaviours covered, 257 / 283 = 90.8 %, **target
+  reached**. Verified: GRAM-03, GRAM-04, GRAM-05, GRAM-09, GRAM-10, GRAM-16,
+  OFF-08, REM-05, REM-06, REM-08, REM-13, LIFE-06, LIFE-11. Defects recorded
+  by a test that describes them: OFF-11 (offline banner that still speaks of
+  synchronisation on the home screen and the lists, V1-06), UI-05, UI-06 and UI-07 (screen-reader names,
+  target sizes and contrasts of the tabs, V1-11). V1-11 is widened to these three
+  defects (Thomas's decision of 6 December). Probable defects without a ticket, left as they are: OFF-09
+  (a failed startup opens the home screen without "Réessayer") and UI-10 (system
+  Back on a tab root quits the app).
+- **After PR 6**: on Thomas's decision of 6 December, OFF-09 and UI-10
+  get a ticket, V1-24 (message and "Réessayer" at startup) and V1-25
+  (system Back on the root of the tabs). A test describes each defect;
+  the two rows move to 🐞: 259 / 283 = 91.5 %.

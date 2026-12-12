@@ -1,383 +1,391 @@
-# Plan — tests mesurés par comportement
+# Plan — tests measured by behaviour
 
-**Validé par Thomas le 2 décembre 2026.** Il prend la suite du
-[plan du 30 novembre](2026-11-30-test-pyramid.md) après son lot 3 : la cible
-« 90 % de lignes » cède la place au catalogue des comportements. Une PR par lot,
-dans l'ordre ; chaque lot ne démarre qu'avec l'accord de Thomas. La pyramide de
-[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids) reste la
-règle : chaque comportement se prouve à l'étage le plus bas qui le peut.
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
 
-## Pourquoi on change
+**Approved by Thomas on 2 December 2026.** It follows on from the
+[plan of 30 November](2026-11-30-test-pyramid.md) after its lot 3: the target
+"90 % of lines" gives way to the behaviour catalogue. One PR per lot,
+in order; each lot starts only with Thomas's agreement. The pyramid of
+[writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids) stays the
+rule: each behaviour is proved at the lowest level that can prove it.
 
-Les 90 % comptaient les lignes exécutées par les tests. Ce chiffre ne dit pas si
-un comportement est vérifié : une ligne peut tourner sans qu'aucun test ne
-contrôle son résultat, et un risque comme « une mise à jour efface les données »
-ne correspond à aucune ligne manquante. Au lot 3, on avait 90,2 % de lignes alors
-que la mise à jour, la relance de l'app, le mains libres de bout en bout et la
-révision sur plusieurs jours n'étaient pas testés.
+## Why we change
 
-On mesure maintenant trois choses, dans cet ordre d'importance :
+The 90 % counted the lines run by the tests. That figure does not say whether
+a behaviour is checked: a line can run without any test checking
+its outcome, and a risk such as "an upgrade wipes the data"
+matches no missing line. At lot 3, we had 90.2 % of lines while
+the upgrade, relaunching the app, hands-free end to end and
+review over several days were not tested.
 
-1. **Les comportements** : la part des comportements V1 du
-   [catalogue](../tests/behaviours.md) qui ont un test qui les prouve. C'est
-   l'indicateur principal et le contrôle CI.
-2. **La force des tests (mutation)** : sur la logique cœur, la part des erreurs
-   volontaires que les tests attrapent (lot D).
-3. **Les lignes** : un filet contre le code mort, plus un objectif. Le plancher
-   de 90 % de `tool/check-coverage.ps1` reste en place pour l'instant
-   (décision de Thomas du 3 décembre), à rediscuter quand le contrôle par
-   comportements sera strict.
+We now measure three things, in this order of importance:
 
-## Comment ça marche
+1. **Behaviours**: the share of the V1 behaviours of the
+   [catalogue](../tests/behaviours.md) that have a test proving them. It is
+   the main indicator and the CI check.
+2. **Test strength (mutation)**: on the core logic, the share of deliberate
+   errors that the tests catch (lot D).
+3. **Lines**: a net against dead code, no longer a target. The 90 %
+   floor of `tool/check-coverage.ps1` stays in place for now
+   (Thomas's decision of 3 December), to be discussed again when the behaviour
+   check is strict.
 
-- **Catalogue** : [`docs/tests/behaviours.md`](../tests/behaviours.md), 291
-  comportements atomiques en 22 zones. Un comportement = une action + un
-  résultat observable = au moins un test. Chaque ligne a un identifiant
-  (`HF-01`), un risque E/M/F, un statut et ses preuves. Il remplace
-  `feature-coverage.md`, archivé dans
+## How it works
+
+- **Catalogue**: [`docs/tests/behaviours.md`](../tests/behaviours.md), 291
+  atomic behaviours in 22 areas. One behaviour = one action + one
+  observable outcome = at least one test. Each row has an identifier
+  (`HF-01`), a risk E/M/F, a status and its proofs. It replaces
+  `feature-coverage.md`, archived in
   [docs/archive/tests/](../archive/tests/feature-coverage.md).
-- **Preuves** : une colonne du catalogue cite chaque test par
-  `dossier/fichier#fragment` (chemin sous `test/` sans `_test.dart`, morceau
-  littéral du titre). On ne renomme pas les 1 400 tests existants. Le fichier
-  et le fragment sont vérifiés à chaque CI.
-- **Statuts** : ✅ vérifié, 🟡 partiel, 🐞 défaut connu enregistré, ❌ non testé,
-  📵 appareil seulement, ⏳ fonction pas encore livrée. Le catalogue les définit.
-- **Contrôle CI** : `tool/check-behaviours.ps1`, dans `pr-validation.yml` et
-  `test.yml`. Il échoue si une preuve ne se trouve dans aucun titre de test,
-  si un statut ne va pas avec ses preuves, si une ligne est mal formée, ou si
-  le nombre de comportements **E** ❌ dépasse son plafond. Sur une PR, il
-  refuse aussi qu'un E ❌ de la base sorte du compte sans preuve (sauf
-  reclassement noté « reclassé : ») et que le plafond monte (sauf
-  d'un cran par ligne notée « ajouté : » ou « rétrogradé : »). Il écrit le
-  tableau par risque dans le résumé CI. Depuis le 6 décembre, il affiche aussi
-  la couverture par comportement et refuse qu'une ligne couverte cesse de
-  l'être sans une nouvelle raison « rétrogradé : », ou qu'une ligne non
-  couverte sorte du compte sans une nouvelle raison « reclassé : » ([plan du 6 décembre](2026-12-06-behaviour-coverage-90.md)).
-- **Plafond** : 51 comportements E ❌ au lot A. Chaque PR qui en prouve un
-  baisse le plafond dans le même commit ; il ne remonte jamais. Il vaut 0 à la
-  fin du lot B : à partir de là, aucun comportement E sans test.
-- **Sortie V1** : tous les comportements E sont ✅, ou 📵 et couverts par la
-  recette physique V1-20 ; plus aucun 🐞 E.
+- **Proofs**: a column of the catalogue cites each test as
+  `folder/file#fragment` (path under `test/` without `_test.dart`, a literal
+  piece of the title). The 1,400 existing tests are not renamed. The file
+  and the fragment are checked on every CI run.
+- **Statuses**: ✅ verified, 🟡 partial, 🐞 known defect recorded, ❌ not tested,
+  📵 device only, ⏳ feature not shipped yet. The catalogue defines them.
+- **CI check**: `tool/check-behaviours.ps1`, in `pr-validation.yml` and
+  `test.yml`. It fails if a proof is found in no test title,
+  if a status does not match its proofs, if a row is malformed, or if
+  the number of **E** ❌ behaviours exceeds its ceiling. On a PR, it also
+  refuses that an E ❌ of the base leaves the count without a proof (except a
+  reclassification noted "reclassé :") and that the ceiling rises (except
+  by one per row noted "ajouté :" or "rétrogradé :"). It writes the
+  table by risk in the CI summary. Since 6 December, it also shows
+  the behaviour coverage and refuses that a covered row stops being
+  covered without a new "rétrogradé :" reason, or that an uncovered row
+  leaves the count without a new "reclassé :" reason ([plan of 6 December](2026-12-06-behaviour-coverage-90.md)).
+  These note keywords stay in French: the script reads them.
+- **Ceiling**: 51 E ❌ behaviours at lot A. Each PR that proves one
+  lowers the ceiling in the same commit; it never goes back up. It is 0 at the
+  end of lot B: from then on, no E behaviour without a test.
+- **V1 release**: all E behaviours are ✅, or 📵 and covered by the
+  V1-20 physical acceptance test; no 🐞 E left.
 
-## Bilan au lot A
+## Status at lot A
 
-Photo du 2 décembre 2026 ; le résumé CI donne les chiffres à jour. Sur 148
-comportements E : 20 ✅, 69 🟡, 2 🐞, **51 ❌**, 2 📵, 4 ⏳. Les six passes de
-revue du lot A ont fait redescendre plus de 50 ✅ en 🟡 ou en ❌ : la règle est qu'un ✅ prouve tout le
-résultat écrit, là où la ligne le place, et non une règle pure isolée.
+Snapshot of 2 December 2026; the CI summary gives the up-to-date figures. Out of 148
+E behaviours: 20 ✅, 69 🟡, 2 🐞, **51 ❌**, 2 📵, 4 ⏳. The six review passes
+of lot A brought more than 50 ✅ down to 🟡 or ❌: the rule is that a ✅ proves the whole
+written outcome, where the row places it, and not an isolated pure rule.
 
-## Les lots
+## The lots
 
-Lots 0 à 3 : faits, voir le [plan du 30 novembre](2026-11-30-test-pyramid.md)
-(pyramide, plancher CI, tests V1 manquants, étage Flow, PR nº 37).
+Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
+(pyramid, CI floor, missing V1 tests, Flow level, PR no. 37).
 
-### Lot A — Catalogue et contrôle par comportement
-- **But** : que la CI mesure les comportements et bloque toute hausse des
-  comportements E sans test.
-- **Fichiers** : `docs/tests/behaviours.md`, `tool/check-behaviours.ps1`, les
-  deux workflows, ce plan, liens de l'ancienne couverture fonctionnelle mis à
-  jour. Aucun code produit ni test modifié (un seul commentaire de test
-  pointait vers l'ancienne page).
-- **Fin** : CI verte, tableau dans le résumé CI, plafond à 51.
+### Lot A — Catalogue and check by behaviour
+- **Goal**: that CI measures behaviours and blocks any rise in
+  E behaviours without a test.
+- **Files**: `docs/tests/behaviours.md`, `tool/check-behaviours.ps1`, the
+  two workflows, this plan, links of the old feature coverage
+  updated. No product code or test changed (a single test comment
+  pointed to the old page).
+- **Done when**: CI green, table in the CI summary, ceiling at 51.
 
-### Lot B — Les comportements E manquants, dans l'ordre de Thomas
-0. **Mises à jour de la base** (en tête, décision de Thomas du 3 décembre) :
-   UPG-01 à UPG-08. Le schéma réel de chaque version présente dans `main`
-   (1, 2, 10 à 15) est extrait de son commit dans
-   `test/fixtures/database_schemas/`. Les versions 3 à 9 n'ont existé que sur
-   la branche multi-langue écrasée dans le commit 931913d, jamais diffusée
-   (confirmé par Thomas le 3 décembre) : UPG-01 ne les couvre pas. Le test
-   d'UPG-08 a trouvé un défaut : une mise à jour arrêtée au milieu laissait la
-   base à moitié migrée, et l'app ne l'ouvrait plus jamais. Thomas a choisi de
-   le corriger dans ce lot : toutes les étapes, et l'écriture de la nouvelle
-   version, tournent dans une seule transaction.
-1. **Relancer l'app garde les données** : LIFE-01 à LIFE-05, LIFE-07 à LIFE-09
-   sur une vraie relance, SETG-05. L'outil Flow apprend à rouvrir la même base
-   sur fichier (`relaunchFlowApp`, avec les préférences enregistrées). Fait le
-   3 décembre : tout est vérifié sauf LIFE-05, enregistré en défaut connu. Sans
-   réseau, la série affichée tombe à 0, car elle ne vient que du profil
-   serveur ; la correction relève de V1-03 et V1-04 (identité locale). La
-   relance est une fermeture propre : un arrêt brutal (LIFE-10 à LIFE-12)
-   demandera une autre variante. Dette : le test retrouve le menu d'une carte
-   de liste par le nom d'une classe privée, ferme le choix de langue par un
-   clic à des coordonnées fixes et lit des textes traduits ; des `WidgetKeys`
-   les remplaceront dans une PR qui peut toucher `lib/`.
-2. **Mains libres de bout en bout** : HF-01, HF-22, puis HF-02, HF-05 et HF-06
-   dans le parcours complet, avec le simulateur de reconnaissance et une voix
-   simulée. HOME-05 et HOME-06 (démarrer dans le mode choisi) suivent.
-   Fait le 3 décembre (`test/flows/hands_free_flow_test.dart`) : les cartes
-   sont rendues dues en avançant leur date de révision, comme après un jour.
-   Le simulateur saute la vraie écoute (passage du haut-parleur au micro,
-   course des moteurs) : les tests de widget de `quiz_screen` les prouvent
-   carte à carte, mais aucun ne va jusqu'au bilan. HF-01 reste donc 🟡 ; le
-   lot E le prouvera sur appareil. Depuis le 6 décembre, HF-01 est ✅ (test
-   de widget jusqu'au bilan avec la vraie écoute, plan du 6 décembre).
-3. **Modifier ou supprimer un mot, puis étudier** : WORD-04, WORD-06, WORD-07,
-   WORD-11, WORD-12 dans un parcours. Pour WORD-08, Thomas a tranché le
-   4 décembre : un mot modifié compte comme un mot supprimé puis un nouveau
-   mot, qui repart de zéro (précision ajoutée à l'ADR) ; le test viendra avec
-   la correction (finalement écrit avant, en défaut connu : voir l'étape 17). Fait le 4 décembre
-   (`test/flows/word_change_flow_test.dart`) : WORD-06, WORD-07, WORD-11 et
-   WORD-12 sont vérifiés. WORD-04 est enregistré en défaut connu : un texte
-   tapé déjà composé est gardé à l'identique, mais un texte collé en forme
-   décomposée (é écrit e + accent) est enregistré tel quel, sans passage en
-   NFC. La vérification des réponses de vocabulaire ne normalise pas cette
-   forme : le même mot tapé normalement (« été ») est alors refusé au quiz.
-   Thomas a choisi de normaliser le 4 décembre (voir ses décisions) ; la
-   correction relève d'une PR qui touche `lib/`. Le test a aussi montré que le bouton « Nouvelle liste »
-   couvre le milieu de la dernière carte de liste sur un écran de téléphone :
-   la nouvelle liste peut finir en dernier, car les listes sont triées sur leur
-   date de changement, à la seconde, sans second critère. Le test touche la
-   partie visible ; la correction (second critère de tri, marge basse à la
-   hauteur du bouton) relève d'une PR qui touche `lib/`. Les parcours
-   `own_list_flow_test` et `relaunch_flow_test` touchent encore le centre de
-   la carte : la PR des `WidgetKeys` partagera ces aides dans `flow_app.dart`.
-   WORD-07 est prouvé sur une réécriture éloignée ; une ancienne forme à une
-   faute près reste acceptée, par la tolérance voulue de la vérification.
-4. **Niveau 0 hangul** : HAN-01 à HAN-05 restent ⏳ ; leurs tests arrivent avec
-   la fonction.
-5. **Révision espacée sur plusieurs jours** : SRS-03, SRS-04, SRS-08, SRS-11,
-   SRS-12, avec une horloge contrôlée. Fait le 4 décembre
-   (`test/flows/spaced_review_flow_test.dart`) : l'app lit l'heure partout
-   avec `DateTime.now()`, et une horloge contrôlée demanderait une dépendance
-   (`clock`) et de toucher `lib/`. Le test fait donc passer le temps en
-   reculant les dates de révision enregistrées (progression, sessions,
-   réponses), puis rouvre l'app sur la même base pour l'absence de 30 jours
-   et l'heure reculée. Cela revient au même pour les cartes dues et leur
-   planification, qui comparent ces dates à l'heure actuelle ; les jours
-   d'étude et la série ne sont pas décalés, ce substitut ne vaut donc pas
-   pour eux. L'ancien libellé de SRS-04 citait « Prendre la carte », qui
-   ouvre la découverte d'une liste : la ligne cite désormais la révision du
-   jour, comme HOME-04, prouvée par le même parcours. Avant les 30 jours et
-   l'heure reculée, les cartes sont apprises (état « review ») et l'une est
-   oubliée (« relearning ») : c'est dans ces états que la planification
-   dépend du temps écoulé. SRS-01, SRS-03, SRS-04, SRS-08 et SRS-12 sont vérifiés. SRS-11
-   (changement de fuseau) reste ❌ : le fuseau du processus de test ne se
-   change pas en cours de route ; il demandera l'horloge contrôlée ou le
-   lot E. SRS-02 reste 🟡 : la règle est fixée le 4 décembre (due dès le début du
-   jour), la correction reste à faire. Suivi du 6 décembre : corrigé dans la
-   PR 3 du [plan des 90 %](2026-12-06-behaviour-coverage-90.md), SRS-02 est vérifié.
-6. **Export puis import** : IO-04 (le fichier part au partage), IO-05 à IO-07
-   par l'interface, IO-09, IO-10, IO-12. Fait le 4 décembre
-   (`test/flows/export_import_flow_test.dart`) : une liste anglais → coréen
-   exportée depuis sa page part au partage en JSON, et ce même fichier,
-   réimporté depuis le menu des listes, redonne la même paire et les mêmes
-   mots. IO-01, IO-04, IO-05 et IO-06 sont vérifiés ; IO-07 l'était déjà au
-   niveau du dépôt (l'interface ne saisit ni tags ni exemples). Un fichier
-   vide et un fichier d'une autre app sont refusés sans rien créer, mais
-   avec un message anglais brut : IO-09 et IO-10 sont des défauts connus
-   (V1-10). IO-12 (échec en cours d'écriture) reste ❌ : il faut provoquer
-   une panne de la base au milieu de l'import, ce que l'outil Flow ne sait
-   pas faire ; il viendra avec la correction de V1-10 (finalement prouvé au
-   niveau du dépôt : voir l'étape 17).
+### Lot B — The missing E behaviours, in Thomas's order
+0. **Database upgrades** (first, Thomas's decision of 3 December):
+   UPG-01 to UPG-08. The real schema of each version present in `main`
+   (1, 2, 10 to 15) is extracted from its commit into
+   `test/fixtures/database_schemas/`. Versions 3 to 9 only existed on
+   the multi-language branch squashed into commit 931913d, never released
+   (confirmed by Thomas on 3 December): UPG-01 does not cover them. The test
+   of UPG-08 found a defect: an upgrade stopped midway left the
+   database half migrated, and the app never opened it again. Thomas chose to
+   fix it in this lot: all the steps, and writing the new
+   version, run in a single transaction.
+1. **Relaunching the app keeps the data**: LIFE-01 to LIFE-05, LIFE-07 to LIFE-09
+   on a real relaunch, SETG-05. The Flow tool learns to reopen the same
+   file-based database (`relaunchFlowApp`, with the saved preferences). Done on
+   3 December: everything is verified except LIFE-05, recorded as a known defect. Without
+   network, the displayed streak drops to 0, because it only comes from the server
+   profile; the fix belongs to V1-03 and V1-04 (local identity). The
+   relaunch is a clean shutdown: a hard kill (LIFE-10 to LIFE-12)
+   will need another variant. Debt: the test finds the menu of a list
+   card through the name of a private class, closes the language choice with a
+   tap at fixed coordinates and reads translated texts; `WidgetKeys`
+   will replace them in a PR that may touch `lib/`.
+2. **Hands-free end to end**: HF-01, HF-22, then HF-02, HF-05 and HF-06
+   in the full journey, with the recognition simulator and a simulated
+   voice. HOME-05 and HOME-06 (start in the chosen mode) follow.
+   Done on 3 December (`test/flows/hands_free_flow_test.dart`): the cards
+   are made due by moving their review date forward, as after a day.
+   The simulator skips real listening (switch from speaker to microphone,
+   engine race): the `quiz_screen` widget tests prove them
+   card by card, but none goes as far as the summary. HF-01 therefore stays 🟡; lot
+   E will prove it on a device. Since 6 December, HF-01 is ✅ (widget test
+   up to the summary with real listening, plan of 6 December).
+3. **Edit or delete a word, then study**: WORD-04, WORD-06, WORD-07,
+   WORD-11, WORD-12 in a journey. For WORD-08, Thomas decided on
+   4 December: an edited word counts as a deleted word then a new
+   word, which starts from zero (clarification added to the ADR); the test will come with
+   the fix (finally written before, as a known defect: see step 17). Done on 4 December
+   (`test/flows/word_change_flow_test.dart`): WORD-06, WORD-07, WORD-11 and
+   WORD-12 are verified. WORD-04 is recorded as a known defect: text
+   typed already composed is kept as is, but text pasted in
+   decomposed form (é written as e + accent) is saved as is, without
+   NFC. The checking of vocabulary answers does not normalise this
+   form: the same word typed normally ("été") is then refused in the quiz.
+   Thomas chose to normalise on 4 December (see his decisions); the
+   fix belongs to a PR that touches `lib/`. The test also showed that the "Nouvelle liste" (new list) button
+   covers the middle of the last list card on a phone screen:
+   the new list can end up last, because the lists are sorted by their
+   change date, to the second, without a second criterion. The test taps the
+   visible part; the fix (second sort criterion, bottom margin at the
+   height of the button) belongs to a PR that touches `lib/`. The journeys
+   `own_list_flow_test` and `relaunch_flow_test` still tap the centre of
+   the card: the `WidgetKeys` PR will share these helpers in `flow_app.dart`.
+   WORD-07 is proved on a distant rewrite; an old form one typo
+   away stays accepted, by the intended tolerance of the check.
+4. **Hangul Level 0**: HAN-01 to HAN-05 stay ⏳; their tests come with
+   the feature.
+5. **Spaced review over several days**: SRS-03, SRS-04, SRS-08, SRS-11,
+   SRS-12, with a controlled clock. Done on 4 December
+   (`test/flows/spaced_review_flow_test.dart`): the app reads the time everywhere
+   with `DateTime.now()`, and a controlled clock would need a dependency
+   (`clock`) and touching `lib/`. The test therefore makes time pass by
+   moving back the saved review dates (progress, sessions,
+   answers), then reopens the app on the same database for the 30-day absence
+   and the clock set back. This amounts to the same for the due cards and their
+   scheduling, which compare these dates with the current time; the study
+   days and the streak are not shifted, so this substitute does not hold
+   for them. The old wording of SRS-04 cited "Prendre la carte" (take the card), which
+   opens the discovery of a list: the row now cites the daily
+   review, like HOME-04, proved by the same journey. Before the 30 days and
+   the clock set back, the cards are learned ("review" state) and one is
+   forgotten ("relearning"): it is in these states that scheduling
+   depends on elapsed time. SRS-01, SRS-03, SRS-04, SRS-08 and SRS-12 are verified. SRS-11
+   (time zone change) stays ❌: the time zone of the test process cannot be
+   changed midway; it will need the controlled clock or
+   lot E. SRS-02 stays 🟡: the rule was set on 4 December (due from the start of the
+   day), the fix remains to be done. Follow-up of 6 December: fixed in
+   PR 3 of the [90 % plan](2026-12-06-behaviour-coverage-90.md), SRS-02 is verified.
+6. **Export then import**: IO-04 (the file goes to sharing), IO-05 to IO-07
+   through the interface, IO-09, IO-10, IO-12. Done on 4 December
+   (`test/flows/export_import_flow_test.dart`): an English → Korean list
+   exported from its page goes to sharing as JSON, and the same file,
+   reimported from the lists menu, gives back the same pair and the same
+   words. IO-01, IO-04, IO-05 and IO-06 are verified; IO-07 already was at
+   the repository level (the interface enters neither tags nor examples). An empty
+   file and a file from another app are refused without creating anything, but
+   with a raw English message: IO-09 and IO-10 are known defects
+   (V1-10). IO-12 (failure while writing) stays ❌: it needs a
+   database failure in the middle of the import, which the Flow tool cannot
+   do; it will come with the fix of V1-10 (finally proved at the
+   repository level: see step 17).
 
-**Suite du lot B**, dans l'ordre choisi par Thomas le 4 décembre
-(comportements E ❌ hors des six points) :
-7. **Listes** : LIST-08, LIST-10 (supprimer une liste laisse les autres
-   intactes). Fait le 4 décembre (`test/flows/list_delete_flow_test.dart`) :
-   annuler la suppression ne retire rien ; la confirmer retire la liste et
-   sa progression, et toutes les autres listes, listes de départ comprises,
-   gardent leurs mots et leur progression.
-8. **Double appui** : QUIZ-02. Fait le 4 décembre
-   (`test/flows/double_tap_flow_test.dart`) : « Je savais » touché deux fois,
-   puis encore pendant que la carte part, note la carte une seule fois ;
-   « Valider » et « Continuer » touchés deux fois en saisie enregistrent une
-   seule réponse et ne sautent aucune carte.
-9. **Accueil** : HOME-10 (chaque direction garde son parcours). Fait le
-   4 décembre (`test/flows/two_directions_flow_test.dart`) : français →
-   coréen et coréen → français sont étudiés chacun depuis leur parcours du
-   jour. Une fois dix cartes de l'un et quatre de l'autre dues, l'accueil de
-   chaque direction montre son propre bloc « Mon parcours » (liste en cours,
-   leçons à découvrir) et son propre compteur, jamais ceux de l'autre ; sa
-   révision du jour ne pose que ses cartes ; revenir à la première direction
-   retrouve son parcours et son compteur. HOME-01 (« N cartes à revoir » sur
-   l'accueil) est prouvé au passage.
-10. **App tuée en plein travail** : LIFE-12, LIFE-13, QUIZ-07. Fait le
-    4 décembre (`test/flows/killed_app_flow_test.dart`). L'outil Flow sait
-    simuler un arrêt brutal : `FlowCrashRecorder` copie le fichier de la base
-    et son journal après chaque écriture, et `relaunchFlowApp(killedAt:)`
-    relance l'app sur une de ces copies, comme après un arrêt par le système.
-    Un import et une suppression de liste tués après n'importe quelle
-    écriture laissent la liste absente ou entière, jamais à moitié. Trois
-    cartes notées puis « Quitter », ou puis un arrêt brutal, gardent leurs
-    notes ; LIFE-10 passe ainsi en vérifié. Mutations attrapées : écriture
-    hors transaction (import et suppression), notes enregistrées en différé.
-11. **Contenu mis à jour** : LIFE-15. Fait le 4 décembre
-    (`test/flows/content_update_flow_test.dart`). L'outil Flow sait servir
-    d'autres fichiers de contenu, comme une nouvelle version de l'app
-    (`serveFlowAssets`). Le test a trouvé un défaut : une nouvelle version du
-    contenu n'atteint pas une installation déjà servie : le contenu de
-    départ n'est appliqué qu'une fois par paire, de nouveau seulement si une
-    version change à la main la clé du drapeau, et la version du contenu
-    n'est lue nulle part (LIFE-14 passe en défaut connu). Quand le contenu
-    est appliqué de nouveau, son mot ajouté arrive et les mots que
-    l'apprenant a réécrits ou supprimés restent tels quels : LIFE-15 vérifié.
-    Mutations attrapées : contenu appliqué sans reconnaître les mots
-    existants, contenu qui réécrit les mots existants.
-12. **Interface en coréen** : SETG-04, UI-04. Fait le 4 décembre
-    (`test/flows/interface_language_flow_test.dart`), en anglais aussi
-    (SETG-03, UI-03). Choisie dans les réglages, la langue s'applique à
-    chaque onglet, au parcours du jour, à une liste et ses mots, et à une
-    session de cartes jusqu'au bilan : aucun texte d'interface français
-    (repéré grâce à `fr.json`, partout dans un texte affiché, une infobulle
-    ou un libellé du lecteur d'écran, à chaque position des listes) et
-    aucun débordement. L'outil Flow charge désormais toutes les langues de
-    l'app, avec le français en secours, comme l'app ; un test vérifie que
-    sa liste reste celle de `PonderinLocalization`. Les quatre lignes
-    restent partielles : seule l'absence de français est vérifiée, et mains
-    libres, modes écrire et voix, leçon de grammaire, import et export,
-    premier lancement, statistiques avec des sessions, sous-écrans du profil,
-    modification ou suppression d'un mot, dialogues et messages éphémères ne
-    sont pas parcourus. Constat : les
-    noms des listes de départ restent dans la langue du premier lancement
-    (données de l'apprenant, modifiables), et les textes de la section de
-    développement des réglages sont en français, à dessein et en mode debug
-    seulement. Décision de Thomas du 4 décembre, contenu à compléter (lot
-    U8 de `docs/content-roadmap.md`) : en coréen, l'onglet Grammaire montre
-    trois titres de règles en anglais (« The topic particle 은/는 »…), car
-    `assets/seed/grammar/ko/rules.json` n'a que les titres français et
-    anglais et l'app se replie sur l'anglais. Mutations attrapées : traduction coréenne manquante (le
-    français s'affiche en secours), y compris dans un texte composé (« 18
-    mots ») et en haut des réglages hors de l'écran, nom de langue resté
-    en français, infobulles restées en français (« Exporter », « Quitter »),
-    débordement en coréen seulement.
-13. **Série** : QUIZ-14, STRK-01 à STRK-04. Fait le 4 décembre
-    (`test/flows/streak_flow_test.dart`), après la décision de Thomas :
-    l'app calcule la série sur l'appareil, puis la synchronise
-    ([ADR](../decisions/2026-12-04-offline-streak.md)). Un seul calcul
-    (`displayedStreakProvider`) sert l'accueil, le profil et les
-    statistiques ; l'outil Flow simule le serveur (`FlowServer`), coupé puis
-    rejoint pendant le parcours. Changement visible : après un jour manqué,
-    la série affichée tombe à 0 au lieu de garder l'ancien chiffre du
-    serveur. LIFE-05 reste un défaut connu : le profil serveur n'est pas
-    gardé sur l'appareil (V1-03). Mutations attrapées : accueil qui lit le
-    profil serveur, chaîne serveur ignorée.
-14. **Polices et réseau** : OFF-05, OFF-06, OFF-07. Fait le 4 décembre
-    (`test/flows/offline_flow_test.dart`), trois défauts connus. L'outil Flow
-    enregistre les requêtes tentées par les clients HTTP Dart (`flowRequests` :
-    serveur du compte, polices, clients de `dart:io`), sans rien envoyer ;
-    les SDK natifs (RevenueCat, configuré par `main()` que l'outil Flow ne
-    lance pas) ne sont pas vus et restent à prouver sur appareil. Sans
-    réseau, un parcours V1 (accueil, liste et mots, session, bilan) tente le
-    profil et `record_study_day` (V1-04) et télécharge les polices. Aucune
-    police de l'interface n'est livrée avec l'app, hangul compris : seule la
-    police d'icônes l'est (V1-07). Les glyphes du hangul seront vérifiés par
-    les captures du lot F, une fois les polices embarquées.
-15. **Moteur Whisper** : VOICE-13, VOICE-14. Fait le 5 décembre sur
-    l'ordinateur et non sur appareil
-    (`test/widget/screens/quiz_screen_test.dart`), deux défauts connus
-    (V1-23) : sur Android, le réglage Course, celui par défaut, demande le
-    modèle de 142 Mo dès que l'écoute démarre, en mode vocal comme en mains
-    libres, sans accord ni refus possible. Le moteur du téléphone écoute déjà
-    pendant que le modèle manque ; seul le réglage Système ne le demande
-    jamais. Un faux moteur compte les demandes de modèle ; le vrai
-    téléchargement reste à voir sur appareil. Mutations attrapées : demande
-    supprimée, demande aussi en mode Système.
-16. **Écrans hors V1 encore visibles** : OFF-02, OFF-12, SETG-11. Fait le
-    5 décembre (`test/flows/v1_scope_flow_test.dart`), trois défauts connus
-    qui s'inverseront avec V1-04, V1-05 et V1-06 : sans compte, le premier
-    lancement s'ouvre sur l'écran de connexion ; les réglages gardent
-    COMPTE, ABONNEMENT et « Se déconnecter » ; le profil, le dialogue d'ajout
-    d'un mot, le menu d'une liste et la liste des listes proposent
-    déconnexion, Premium, IA et lien de partage ; le social n'a plus d'onglet
-    mais sa route ouvre encore l'écran ; la 4e liste est refusée et ouvre
-    l'offre d'abonnement. Pas encore couverts : le plafond de 50 mots, le
-    quota IA et les liens `vocabkr://import` et `vocabkr://auth`. Mutations
-    attrapées : section compte retirée, lien de partage retiré, bouton IA du
-    dialogue retiré, route du social retirée, plafond de listes relevé.
-17. **Les deux derniers** : WORD-08 et IO-12, le 5 décembre ; le plafond
-    tombe à 0, fin du lot B. IO-12 est vérifié : une écriture qui échoue au
-    milieu d'un import annule tout l'import
-    (`test/integration/vocabulary_repository_test.dart`, mutation attrapée :
-    import sans transaction). WORD-08 est un défaut connu
-    (`test/flows/word_change_flow_test.dart`) : la paire modifiée garde la
-    progression de son ancienne forme, alors que la règle de Thomas la fait
-    repartir de zéro ; le test précède la correction, avec l'accord de Thomas
-    de poursuivre vers les seuils (5 décembre). La correction touche `lib/`
-    et lui sera présentée ; elle est rattachée au lot V1-08 (choix du
-    5 décembre). Sur un échec
-    d'écriture, l'écran affiche le message technique brut de l'exception,
-    comme IO-09 et IO-10 (V1-10).
+**Rest of lot B**, in the order chosen by Thomas on 4 December
+(E ❌ behaviours outside the six points):
+7. **Lists**: LIST-08, LIST-10 (deleting a list leaves the others
+   intact). Done on 4 December (`test/flows/list_delete_flow_test.dart`):
+   cancelling the deletion removes nothing; confirming it removes the list and
+   its progress, and all the other lists, starter lists included,
+   keep their words and their progress.
+8. **Double tap**: QUIZ-02. Done on 4 December
+   (`test/flows/double_tap_flow_test.dart`): "Je savais" tapped twice,
+   then again while the card leaves, grades the card only once;
+   "Valider" and "Continuer" tapped twice when typing save a
+   single answer and skip no card.
+9. **Home**: HOME-10 (each direction keeps its path). Done on
+   4 December (`test/flows/two_directions_flow_test.dart`): French →
+   Korean and Korean → French are each studied from their daily
+   path. Once ten cards of one and four of the other are due, the home screen of
+   each direction shows its own "Mon parcours" (my path) block (current list,
+   lessons to discover) and its own counter, never those of the other; its
+   daily review only asks its own cards; going back to the first direction
+   finds its path and its counter again. HOME-01 ("N cartes à revoir" on
+   the home screen) is proved along the way.
+10. **App killed mid-work**: LIFE-12, LIFE-13, QUIZ-07. Done on
+    4 December (`test/flows/killed_app_flow_test.dart`). The Flow tool can
+    simulate a hard kill: `FlowCrashRecorder` copies the database file
+    and its journal after each write, and `relaunchFlowApp(killedAt:)`
+    relaunches the app on one of these copies, as after a kill by the system.
+    An import and a list deletion killed after any
+    write leave the list absent or whole, never half. Three
+    cards graded then "Quitter", or then a hard kill, keep their
+    grades; LIFE-10 thus moves to verified. Mutations caught: write
+    outside a transaction (import and deletion), grades saved later.
+11. **Updated content**: LIFE-15. Done on 4 December
+    (`test/flows/content_update_flow_test.dart`). The Flow tool can serve
+    other content files, like a new version of the app
+    (`serveFlowAssets`). The test found a defect: a new version of the
+    content does not reach an install already seeded: the starter
+    content is applied only once per pair, again only if a
+    version changes the flag key by hand, and the content version
+    is read nowhere (LIFE-14 becomes a known defect). When the content
+    is applied again, its added word arrives and the words that
+    the learner rewrote or deleted stay as they are: LIFE-15 verified.
+    Mutations caught: content applied without recognising the existing
+    words, content that rewrites the existing words.
+12. **Interface in Korean**: SETG-04, UI-04. Done on 4 December
+    (`test/flows/interface_language_flow_test.dart`), in English too
+    (SETG-03, UI-03). Chosen in the settings, the language applies to
+    each tab, to the daily path, to a list and its words, and to a
+    card session up to the summary: no French interface text
+    (found thanks to `fr.json`, anywhere in a displayed text, a tooltip
+    or a screen-reader label, at each position of the lists) and
+    no overflow. The Flow tool now loads all the languages of
+    the app, with French as fallback, like the app; a test checks that
+    its list stays that of `PonderinLocalization`. The four rows
+    stay partial: only the absence of French is checked, and hands-free,
+    write and voice modes, grammar lesson, import and export,
+    first launch, statistics with sessions, profile sub-screens,
+    editing or deleting a word, dialogs and transient messages are not
+    covered. Finding: the
+    names of the starter lists stay in the language of the first launch
+    (learner data, editable), and the texts of the development section
+    of the settings are in French, on purpose and in debug mode
+    only. Thomas's decision of 4 December, content to complete (batch
+    U8 of `docs/content-roadmap.md`): in Korean, the Grammar tab shows
+    three rule titles in English ("The topic particle 은/는"…), because
+    `assets/seed/grammar/ko/rules.json` only has the French and English titles
+    and the app falls back to English. Mutations caught: missing Korean translation (the
+    French shows as fallback), including in a composed text ("18
+    mots") and at the top of the settings off screen, language name left
+    in French, tooltips left in French ("Exporter", "Quitter"),
+    overflow in Korean only.
+13. **Streak**: QUIZ-14, STRK-01 to STRK-04. Done on 4 December
+    (`test/flows/streak_flow_test.dart`), after Thomas's decision:
+    the app computes the streak on the device, then syncs it
+    ([ADR](../decisions/2026-12-04-offline-streak.md)). A single calculation
+    (`displayedStreakProvider`) serves the home screen, the profile and the
+    statistics; the Flow tool simulates the server (`FlowServer`), cut off then
+    reached again during the journey. Visible change: after a missed day,
+    the displayed streak drops to 0 instead of keeping the server's old
+    figure. LIFE-05 stays a known defect: the server profile is not
+    kept on the device (V1-03). Mutations caught: home screen that reads the
+    server profile, server chain ignored.
+14. **Fonts and network**: OFF-05, OFF-06, OFF-07. Done on 4 December
+    (`test/flows/offline_flow_test.dart`), three known defects. The Flow tool
+    records the requests attempted by the Dart HTTP clients (`flowRequests`:
+    account server, fonts, `dart:io` clients), without sending anything;
+    native SDKs (RevenueCat, configured by `main()`, which the Flow tool does not
+    run) are not seen and remain to be proved on a device. Without
+    network, a V1 journey (home, list and words, session, summary) tries the
+    profile and `record_study_day` (V1-04) and downloads the fonts. No
+    interface font ships with the app, Hangul included: only the
+    icon font does (V1-07). The Hangul glyphs will be checked by
+    the lot F screenshots, once the fonts are bundled.
+15. **Whisper engine**: VOICE-13, VOICE-14. Done on 5 December on
+    the computer and not on a device
+    (`test/widget/screens/quiz_screen_test.dart`), two known defects
+    (V1-23): on Android, the Course setting, the default one, requests the
+    142 MB model as soon as listening starts, in voice mode as in hands-free,
+    with no consent and no way to refuse. The phone's engine already listens
+    while the model is missing; only the System setting never requests it.
+    A fake engine counts the model requests; the real
+    download remains to be seen on a device. Mutations caught: request
+    removed, request also in System mode.
+16. **Out-of-V1 screens still visible**: OFF-02, OFF-12, SETG-11. Done on
+    5 December (`test/flows/v1_scope_flow_test.dart`), three known defects
+    that will be reversed with V1-04, V1-05 and V1-06: without an account, the first
+    launch opens on the sign-in screen; the settings keep
+    COMPTE, ABONNEMENT and "Se déconnecter"; the profile, the add-word dialog,
+    a list's menu and the list of lists offer
+    sign-out, Premium, AI and the share link; social no longer has a tab
+    but its route still opens the screen; the 4th list is refused and opens
+    the subscription offer. Not covered yet: the 50-word cap, the
+    AI quota and the `vocabkr://import` and `vocabkr://auth` links. Mutations
+    caught: account section removed, share link removed, AI button of the
+    dialog removed, social route removed, list cap raised.
+17. **The last two**: WORD-08 and IO-12, on 5 December; the ceiling
+    drops to 0, end of lot B. IO-12 is verified: a write that fails in the
+    middle of an import cancels the whole import
+    (`test/integration/vocabulary_repository_test.dart`, mutation caught:
+    import without a transaction). WORD-08 is a known defect
+    (`test/flows/word_change_flow_test.dart`): the edited pair keeps the
+    progress of its old form, whereas Thomas's rule makes it
+    start from zero; the test comes before the fix, with Thomas's agreement
+    to carry on towards the thresholds (5 December). The fix touches `lib/`
+    and will be presented to him; it is attached to batch V1-08 (choice of
+    5 December). On a write
+    failure, the screen shows the raw technical message of the exception,
+    like IO-09 and IO-10 (V1-10).
 
-### Lot C — Les comportements M
-Dans l'ordre du risque, en commençant par les 🟡 dont la note dit ce qui manque.
+### Lot C — The M behaviours
+In order of risk, starting with the 🟡 whose note says what is missing.
 
-### Lot D — Tests de mutation sur la logique cœur
-- **But** : prouver que les tests attrapent les erreurs, pas seulement qu'ils
-  exécutent le code.
-- **Outil** : paquet Dart `mutation_test` (dépendance de développement).
-  **Nouvelle dépendance : couverte par l'accord général de Thomas du
-  4 décembre sur la qualité des tests, à lui annoncer au moment de l'ajout.**
-- **Périmètre** : FSRS, validation des réponses, assemblage des sessions,
-  règles de série et de rappel.
-- **Quand** : chaque nuit et à la demande, pas sur chaque PR (trop long).
-- **Fin** : score de mutation par fichier ; plancher fixé avec Thomas à partir
-  de la mesure ; chaque mutant survivant est attrapé par un nouveau test ou
-  justifié.
+### Lot D — Mutation tests on the core logic
+- **Goal**: prove that the tests catch errors, not only that they
+  run the code.
+- **Tool**: Dart package `mutation_test` (development dependency).
+  **New dependency: covered by Thomas's general agreement of
+  4 December on test quality, to be announced to him when it is added.**
+- **Scope**: FSRS, answer checking, session assembly,
+  streak and reminder rules.
+- **When**: every night and on demand, not on every PR (too long).
+- **Done when**: mutation score per file; floor set with Thomas from
+  the measure; each surviving mutant is caught by a new test or
+  justified.
 
-### Lot E — E2E sur appareil (ancien lot 4)
-2 ou 3 parcours Patrol hors ligne sur émulateur, chaque nuit. Ils prennent les
-comportements 📵 qui se prouvent sur émulateur. Dépend de V1-04 (app sans
-compte) ; à rediscuter avant de démarrer.
+### Lot E — On-device E2E (former lot 4)
+2 or 3 offline Patrol journeys on an emulator, every night. They take the
+📵 behaviours that can be proved on an emulator. Depends on V1-04 (app without an
+account); to discuss again before starting.
 
-### Lot F — Rendu (golden, ancien lot 5)
-5 captures, chaque nuit, comme prévu au plan du 30 novembre. Le hangul et les
-polices embarquées rejoignent OFF-06 et OFF-07.
+### Lot F — Rendering (golden, former lot 5)
+5 screenshots, every night, as planned in the plan of 30 November. Hangul and
+bundled fonts join OFF-06 and OFF-07.
 
-### Lot G — Doc de tests à jour (ancien lot 6)
-`docs/tests/` décrit le catalogue, le contrôle, la mutation et la pyramide
-réelle.
+### Lot G — Test docs up to date (former lot 6)
+`docs/tests/` describes the catalogue, the check, mutation and the real
+pyramid.
 
-## Décisions attendues de Thomas
+<a id="décisions-attendues-de-thomas"></a>
 
-Aucune pour l'instant.
+## Decisions awaited from Thomas
 
-## Décisions de Thomas du 5 décembre
+None for now.
 
-- **Pas de plancher par dossier de l'app** : le seuil reste global, 90 % des
-  lignes de toute l'app, imposé par la CI.
-- **Lot des corrections de WORD-08 et WORD-04** : la progression d'un mot
-  modifié (WORD-08) va au lot V1-08, qui porte la durabilité de la
-  progression ; la normalisation des mots à l'enregistrement (WORD-04) est
-  une suite de V1-09, déjà livré pour la saisie au quiz.
+<a id="décisions-de-thomas-du-5-décembre"></a>
 
-## Décisions de Thomas du 4 décembre
+## Thomas's decisions of 5 December
 
-Consignées dans l'ADR
-[Forme des mots, mot modifié et échéance à la journée](../decisions/2026-12-04-word-forms-edits-and-due-day.md) :
-normaliser les mots (WORD-04), retirer la progression de l'ancienne forme
-d'un mot modifié, qui repart de zéro comme un nouveau mot (WORD-08), carte due dès le début de
-sa journée (SRS-02). Thomas accepte aussi toute amélioration de la
-couverture ou de la qualité des tests, à condition qu'on lui dise à chaque
-fois ce qui est mis en place ; la dépendance `mutation_test` du lot D en est
-une application, à lui annoncer au moment de l'ajout.
+- **No per-folder floor for the app**: the threshold stays global, 90 % of the
+  lines of the whole app, enforced by CI.
+- **Batch for the fixes of WORD-08 and WORD-04**: the progress of an edited
+  word (WORD-08) goes to batch V1-08, which carries the durability of
+  progress; normalising words on save (WORD-04) is
+  a follow-up of V1-09, already delivered for quiz input.
 
-## Décision de Thomas sur la série (4 décembre)
+## Thomas's decisions of 4 December
 
-[La série se calcule sur l'appareil, puis se synchronise](../decisions/2026-12-04-offline-streak.md),
-avec un principe général : calculer en local, puis synchroniser avec le
-serveur.
+Recorded in the ADR
+[Word forms, edited words and day-based due dates](../decisions/2026-12-04-word-forms-edits-and-due-day.md):
+normalise words (WORD-04), remove the progress of the old form
+of an edited word, which starts from zero like a new word (WORD-08), card due from the start of
+its day (SRS-02). Thomas also accepts any improvement of the
+coverage or quality of the tests, provided he is told each
+time what is put in place; the `mutation_test` dependency of lot D is
+one application of it, to be announced to him when it is added.
 
-## Défauts connus
+## Thomas's decision on the streak (4 December)
 
-La liste des défauts enregistrés par les tests (M11, M12, page introuvable,
-fichier de liste illisible) reste dans le
-[plan du 30 novembre](2026-11-30-test-pyramid.md#défauts-connus-enregistrés-par-les-tests) ;
-dans le catalogue, ce sont les lignes 🐞.
+[The streak is computed on the device, then synced](../decisions/2026-12-04-offline-streak.md),
+with a general principle: compute locally, then sync with the
+server.
 
-À examiner plus tard, sans correction pour l'instant (relevé le 4 décembre
-2026 en stabilisant `vocabulary_network_deadline_test.dart`) : le budget de
-restauration compte tout le travail SQLite local de la restauration, pas
-seulement le réseau : l'ouverture et la migration de la base, le chargement
-du point de reprise et l'écriture de chaque page reçue
-(`lib/data/repositories/vocabulary_repository_impl.dart`, `_restore`). Sur
-un appareil lent avec un gros catalogue, ce travail local peut consommer une
-part du temps prévu pour le réseau. À confirmer par un test avant de décider s'il s'agit d'un
-défaut.
+## Known defects
+
+The list of defects recorded by the tests (M11, M12, page not found,
+unreadable list file) stays in the
+[plan of 30 November](2026-11-30-test-pyramid.md#known-defects-recorded-by-the-tests);
+in the catalogue, they are the 🐞 rows.
+
+To examine later, with no fix for now (found on 4 December
+2026 while stabilising `vocabulary_network_deadline_test.dart`): the
+restore budget counts all the local SQLite work of the restore, not
+only the network: opening and migrating the database, loading
+the checkpoint and writing each page received
+(`lib/data/repositories/vocabulary_repository_impl.dart`, `_restore`). On
+a slow device with a large catalogue, this local work may consume a
+share of the time meant for the network. To confirm with a test before deciding whether it is a
+defect.
 
 ## Sources
-- [Couverture des exigences (itemis)](https://www.itemis.com/en/glossary/requirements-coverage/)
-- [100 % de couverture ne veut pas dire testé (DZone)](https://dzone.com/articles/100-code-coverage-means-tested)
-- [Tests basés sur le risque (Testlio)](https://testlio.com/blog/risk-based-testing)
-- [Tests de mutation (Wikipédia)](https://en.wikipedia.org/wiki/Mutation_testing)
-- [mutation_test pour Dart](https://pub.dev/packages/mutation_test)
+- [Requirements coverage (itemis)](https://www.itemis.com/en/glossary/requirements-coverage/)
+- [100 % code coverage does not mean tested (DZone)](https://dzone.com/articles/100-code-coverage-means-tested)
+- [Risk-based testing (Testlio)](https://testlio.com/blog/risk-based-testing)
+- [Mutation testing (Wikipedia)](https://en.wikipedia.org/wiki/Mutation_testing)
+- [mutation_test for Dart](https://pub.dev/packages/mutation_test)
