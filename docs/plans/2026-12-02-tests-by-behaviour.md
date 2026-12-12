@@ -26,7 +26,7 @@ We now measure three things, in this order of importance:
    the main indicator and the CI check.
 2. **Test strength (mutation)**: on the core logic, the share of deliberate
    errors that the tests catch (lot D).
-3. **Lines**: a net against dead code, no longer a target. The 90 %
+3. **Lines**: a net against dead code, no longer the main target. The 90 %
    floor of `tool/check-coverage.ps1` stays in place for now
    (Thomas's decision of 3 December), to be discussed again when the behaviour
    check is strict.

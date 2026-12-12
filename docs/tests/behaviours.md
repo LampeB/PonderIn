@@ -100,7 +100,7 @@ as ❌ and raise the ceiling by one, only if its note says "ajouté :" (added) a
 why. Likewise, an existing row whose proof turns out to prove nothing
 may move to ❌ and raise the ceiling by one if its note gives a new "rétrogradé : <raison>".
 So every test that takes an E out of ❌ lowers the
-ceiling in the same PR. It reached zero at the end of lot B of the plan. The script
+ceiling in the same PR. It drops to zero at the end of lot B of the plan. The script
 writes the table by risk in the CI summary: that is where the
 up-to-date figures are.
 
