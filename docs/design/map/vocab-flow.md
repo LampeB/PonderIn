@@ -1,48 +1,48 @@
-# Flux vocabulaire : introduction + porte
+# Vocabulary flow: introduction + gate
 
-**Statut : 🟢 modèle décidé · 🟠 détails proposés** ·
-diagramme : `../diagrams/word-lifecycle-gate.svg`
+**Status: 🟢 model decided · 🟠 details proposed** ·
+diagram: `../diagrams/word-lifecycle-gate.svg`
 
-## Décidé (utilisateur, 2026-07-22, précisé le 2026-09-12)
-- Le parcours guidé introduit les nouveaux mots par lots avant leur pratique
-  notée : la découverte et l'écho restent les premiers contacts recommandés.
-- Cette porte n'est **pas globale** : depuis n'importe quelle liste créée ou
-  importée, l'utilisateur peut lancer immédiatement un quiz de vocabulaire,
-  même pour des mots encore jamais vus. Le parcours propose un ordre ; il ne
-  doit jamais enfermer l'utilisateur qui veut uniquement réviser une liste.
-- Les listes de vocab restent créables par l'utilisateur (2026-08-06) —
-  contrairement à la grammaire.
+## Decided (user, 2026-07-22, clarified on 2026-09-12)
+- The guided course introduces new words in batches before their graded
+  practice: discovery and echo remain the recommended first contacts.
+- This gate is **not global**: from any created or imported list,
+  the user can immediately start a vocabulary quiz,
+  even for words never seen yet. The course suggests an order; it must
+  never lock in the user who only wants to review a list.
+- Vocab lists can still be created by the user (2026-08-06) —
+  unlike grammar.
 
-## Proposé — pas encore vetté (Claude)
-- Deck d'intro : un mot/page (mot, trad, audio auto + replay, exemple
-  surligné), lot de 5-10, swipe libre
-- Pratique « écho » : QCM non noté dans les deux sens juste après le lot
-- Écran de fin : chips du lot + « ils arriveront dans tes révisions »
-- Unités de vocab du parcours = lots thématiques tagués par niveau ; les
-  listes perso peuvent être proposées à Découvrir sans compter dans x/20
-- Pratique libre sur liste non étudiée → quiz immédiat possible ; Découvrir
-  reste une recommandation, jamais un blocage
+## Proposed — not yet vetted (Claude)
+- Intro deck: one word per page (word, translation, auto audio + replay, highlighted
+  example), batch of 5-10, free swipe
+- "Echo" practice: ungraded MCQ in both directions right after the batch
+- End screen: chips of the batch + "they will show up in your reviews"
+- Course vocab units = themed batches tagged by level; personal
+  lists can be offered in Discover without counting in x/20
+- Free practice on an unstudied list → immediate quiz possible; Discover
+  stays a recommendation, never a block
 
-## Décidé (utilisateur, 2026-08-21) — budget quotidien de nouveaux mots
-- **5 à 10 nouveaux mots par jour** — plage retenue pour tenir sur la
-  durée : 35-70/semaine, 150-300/mois, un rythme soutenable sans
-  s'épuiser (raisonnement de l'utilisateur, pas juste un chiffre
-  arbitraire)
-- **Adaptatif, réévalué CHAQUE SEMAINE** : à la fin de la semaine, le
-  système regarde si l'utilisateur a suivi le rythme donné (mots
-  introduits vs mots réellement absorbés/révisés à temps) et ajuste le
-  budget de la semaine suivante à l'intérieur de la plage 5-10 — descend
-  si ça déborde, remonte si c'est trop facile
-- Défaut de démarrage proposé (Claude, à valider) : 6/jour, jusqu'à la
-  première réévaluation hebdomadaire
-- Tranche le 🔴 historique (« budget quotidien par défaut ~8 ? ») —
-  remplacé par une plage + mécanique adaptative plutôt qu'un chiffre fixe
+## Decided (user, 2026-08-21) — daily new-word budget
+- **5 to 10 new words per day** — range chosen to last over
+  time: 35-70/week, 150-300/month, a sustainable pace without
+  burning out (the user's reasoning, not just an arbitrary
+  number)
+- **Adaptive, re-evaluated EVERY WEEK**: at the end of the week, the
+  system checks whether the user kept up with the given pace (words
+  introduced vs words actually absorbed/reviewed on time) and adjusts the
+  next week's budget within the 5-10 range — lowers it
+  if it overflows, raises it if it is too easy
+- Proposed starting default (Claude, to validate): 6/day, until the
+  first weekly re-evaluation
+- Settles the historical 🔴 ("default daily budget ~8?") —
+  replaced by a range + adaptive mechanics rather than a fixed number
 
-## À trancher 🔴
-- Taille du lot d'introduction en une session (5-10 mots par LOT reste
-  ouvert — différent du budget JOURNALIER ci-dessus, qui peut se
-  répartir sur plusieurs étapes Découvrir) ; la forme exacte de l'écho
-  (QCM suffit-il ?) ; la formule précise de réévaluation hebdomadaire
-  (quel seuil de suivi déclenche une baisse/hausse, de combien)
+## To decide 🔴
+- Size of the introduction batch in one session (5-10 words per BATCH is still
+  open — different from the DAILY budget above, which can be
+  spread over several Discover steps); the exact form of the echo
+  (is an MCQ enough?); the exact weekly re-evaluation formula
+  (which follow-through threshold triggers a decrease/increase, and by how much)
 
-Liens : [[daily-chain]] · [[parcours-home]] · [[grammar-flow]] (prérequis)
+Links: [[daily-chain]] · [[course-home]] · [[grammar-flow]] (prerequisites)

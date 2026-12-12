@@ -1,163 +1,163 @@
-# Exercices de grammaire (drills / « grammar quizzes »)
+# Grammar exercises (drills / "grammar quizzes")
 
-**Statut : 🟢 formats validés comme base (2026-08-09) · 🟠 réglages · Mélange 🔴**
+**Status: 🟢 formats validated as a base (2026-08-09) · 🟠 settings · Mix 🔴**
 
-Le flux (quand un drill arrive) est traité dans [[grammar-flow]] ; cette
-note couvre le CONTENU des sessions d'exercices elles-mêmes — zone
-explicitement signalée non décidée (2026-08-07).
+The flow (when a drill comes up) is covered in [[grammar-flow]]; this
+note covers the CONTENT of the exercise sessions themselves — an area
+explicitly flagged as undecided (2026-08-07).
 
-## Décidé (utilisateur)
-- v1 existait : drills écrits/parlés jugés trop durs sans leçon (2026-07-22)
-- Les exercices ne doivent utiliser que du vocab prérequis maîtrisé
-- La disponibilité et la génération utilisent le même pool, restreint aux
-  copies de listes résolues pour les prérequis de la règle. Un mot maîtrisé
-  dans une autre liste ne remplit pas leur minimum de vocabulaire utilisable.
-- Une exception d'article dont la forme est le nom seul exclut ce sens du
-  vivier et du minimum de l'exercice. Cela évite d'appliquer `a/an` aux
-  noms indénombrables du vocabulaire étudié.
-- Une consigne pour une particule à variantes phonologiques nomme ses
-  formes, comme `은/는` pour le thème et `이/가` ou `을/를` selon le rôle
-  demandé. En mains-libres, les formes de la variante sélectionnée sont
-  prononcées dans la langue étudiée avant le mot à transformer. Pour `에`
-  et `에서`, la consigne indique le rôle et laisse l'apprenant retrouver
-  la particule, qui ne varie pas selon la finale.
-- Une exception coréenne qui fixe la position de `안` fournit la forme à
-  accepter, par exemple `안 좋아해요` pour `좋아하다`. Quand la leçon préfère
-  un antonyme comme `맛없어요`, les deux réponses grammaticales
-  (`맛없어요` et `안 맛있어요`) sont acceptées en saisie et en voix.
-- La consigne visuelle et parlée précise la forme effectivement attendue :
-  négation courte avec `안` au présent poli en coréen, ou exception enseignée ;
-  première personne du singulier au présent sans pronom sujet pour les
-  exercices espagnols, italiens et allemands actuels. Les consignes dédiées
-  françaises et anglaises conservent leur sujet facultatif et leurs formes
-  enseignées. Cette précision n'élargit pas les réponses acceptées à d'autres
-  personnes, registres ou constructions négatives.
-- Les entrées de morphologie et d'éligibilité sont composées en Unicode NFC
-  avant calcul de finale et recherche d'exception, comme les réponses de la
-  notation stricte. Un mot stocké en NFD doit générer la même forme que NFC ;
-  cela ne retire ni accents, ni terminaison, ni distinction de particule.
-- Le générateur actuel de pluriel français demande un mot isolé : les formes
-  en `-s` muet sont donc évaluées à l'écrit. Les modes vocaux de cette règle
-  restent indisponibles tant qu'un énoncé audible ne distingue pas la forme.
-  La même protection s'applique à `fr-present-er` : des réponses comme
-  `travaille` et `travailles` sont homophones. Le configurateur désactive voix
-  et mains-libres et le provider refuse aussi leur lancement direct. La saisie
-  conserve la distinction orthographique et la notation stricte. La consigne
-  FR/EN/KO indique que le sujet est facultatif. La forme conjuguée seule est
-  acceptée, ainsi que celle avec le sujet demandé (`je`, `tu`, `il`, `elle`),
-  avec élision et pronom réfléchi quand la forme les exige.
-- Les exercices de présent en anglais et en allemand acceptent aussi le
-  pronom sujet de la personne enseignée. L'apprenant peut écrire ou dire
-  `work` ou `I work`, `studies` ou `she studies`, `stehe auf` ou `ich stehe auf`.
-- En mains-libres, Passer reporte chaque exercice de grammaire une fois à
-  la fin de la séance. Passer un exercice reporté avance la séance. Ces passages
-  ne notent pas de réponse et le bilan conserve le nombre de cartes prévu.
-- L'exercice de négation française demande la première personne du singulier
-  au présent. La forme verbale attendue (`ne travaille pas`) et la phrase
-  avec sujet (`je ne travaille pas`) sont toutes deux valides. Les deux
-  marques de négation restent nécessaires et les élisions s'appliquent.
-  La consigne FR/EN/KO nomme explicitement `ne` ou `n’` avec `pas`, **même à
-  l'oral dans cet exercice**. L'usage familier sans `ne` décrit dans la leçon
-  n'est pas la forme demandée ici ; les réponses admises restent inchangées.
-- (2026-08-09) D'où viennent les phrases : banque de GABARITS auteurés
-  par règle, slots remplis par le moteur avec le vocab que
-  l'utilisateur connaît — pas de génération LLM au runtime (voir
-  [[lesson-viewer]] : même modèle pour les exemples de leçon)
+## Decided (user)
+- v1 existed: written/spoken drills judged too hard without a lesson (2026-07-22)
+- Exercises must only use mastered prerequisite vocab
+- Availability and generation use the same pool, restricted to the
+  list copies resolved for the rule's prerequisites. A word mastered
+  in another list does not fill their minimum of usable vocabulary.
+- An article exception whose form is the bare noun excludes that sense from the
+  pool and from the exercise minimum. This avoids applying `a/an` to the
+  uncountable nouns of the studied vocabulary.
+- A prompt for a particle with phonological variants names its
+  forms, such as `은/는` for the topic and `이/가` or `을/를` depending on the role
+  asked for. In hands-free, the forms of the selected variant are
+  spoken in the studied language before the word to transform. For `에`
+  and `에서`, the prompt states the role and lets the learner find
+  the particle, which does not vary with the final sound.
+- A Korean exception that fixes the position of `안` provides the form to
+  accept, for example `안 좋아해요` for `좋아하다`. When the lesson prefers
+  an antonym such as `맛없어요`, both grammatical answers
+  (`맛없어요` and `안 맛있어요`) are accepted in typing and in voice.
+- The visual and spoken prompt states the form actually expected:
+  short negation with `안` in the polite present in Korean, or the taught exception;
+  first person singular present without a subject pronoun for the current
+  Spanish, Italian and German exercises. The dedicated French and English
+  prompts keep their optional subject and their taught
+  forms. This clarification does not widen the accepted answers to other
+  persons, registers or negative constructions.
+- Morphology and eligibility inputs are composed in Unicode NFC
+  before computing the final sound and looking up exceptions, like the answers of
+  strict grading. A word stored in NFD must generate the same form as NFC;
+  this removes neither accents, nor endings, nor particle distinctions.
+- The current French plural generator asks for an isolated word: forms
+  with a silent `-s` are therefore assessed in writing. The voice modes of this rule
+  stay unavailable as long as an audible utterance does not distinguish the form.
+  The same protection applies to `fr-present-er`: answers such as
+  `travaille` and `travailles` are homophones. The configurator disables voice
+  and hands-free and the provider also refuses starting them directly. Typing
+  keeps the spelling distinction and strict grading. The
+  FR/EN/KO prompt says the subject is optional. The conjugated form alone is
+  accepted, as is the one with the requested subject (`je`, `tu`, `il`, `elle`),
+  with elision and reflexive pronoun when the form requires them.
+- The English and German present-tense exercises also accept the
+  subject pronoun of the taught person. The learner can write or say
+  `work` or `I work`, `studies` or `she studies`, `stehe auf` or `ich stehe auf`.
+- In hands-free, Skip postpones each grammar exercise once to
+  the end of the session. Skipping a postponed exercise moves the session on. These skips
+  do not grade an answer and the summary keeps the planned number of cards.
+- The French negation exercise asks for the first person singular
+  present. The expected verb form (`ne travaille pas`) and the sentence
+  with a subject (`je ne travaille pas`) are both valid. Both
+  negation markers remain required and elisions apply.
+  The FR/EN/KO prompt explicitly names `ne` or `n’` with `pas`, **even when
+  speaking in this exercise**. The informal use without `ne` described in the lesson
+  is not the form asked for here; the accepted answers are unchanged.
+- (2026-08-09) Where the sentences come from: a bank of TEMPLATES authored
+  per rule, slots filled by the engine with the vocab the
+  user knows — no LLM generation at runtime (see
+  [[lesson-viewer]]: same model for the lesson examples)
 
-## Validé (utilisateur, 2026-08-09 — esquisses acceptées comme base)
-- Reconnaître : QCM « choisis la bonne forme », ~8 items, feedback immédiat
-- Construire : phrase à assembler par chips, ~6 items — avec
-  distracteurs obligatoires (voir ci-dessous)
-- Écrire (au Mélange) : production tapée, correction IA, ~5 items
-- Parler (au Mélange) : à l'oral via le pipeline voix, ~5 items
-- Tous ~2-3 min, sur les canvases existants, thème teal (Réviser)
+## Validated (user, 2026-08-09 — sketches accepted as a base)
+- Recognise: "pick the right form" MCQ, ~8 items, immediate feedback
+- Build: sentence to assemble with chips, ~6 items — with
+  mandatory distractors (see below)
+- Write (in the Mix): typed production, AI correction, ~5 items
+- Speak (in the Mix): spoken through the voice pipeline, ~5 items
+- All ~2-3 min, on the existing canvases, teal theme (Review)
 
-## Décidé (utilisateur, 2026-08-09) — Construire anti-« logique de position »
-- Problème identifié (type Duolingo) : avec exactement les bonnes
-  tuiles, l'ordre sujet-verbe + l'élimination suffisent — on répond
-  juste sans appliquer la règle de grammaire
-- Donc : PLUS de chips que nécessaire, avec trois familles de
-  distracteurs :
-  1. le même verbe conjugué à d'autres personnes/temps
-  2. des variantes morphologiques des autres mots (genre, nombre,
-     article, forme fausse délibérée)
-  3. des leurres hors sujet sans rapport avec la phrase
-- But : prouver que l'utilisateur a activement appliqué la règle et la
-  conjugaison, pas déduit par position
-- Le moteur peut générer les distracteurs depuis le même gabarit (les
-  mécaniques produisent aussi les formes FAUSSES)
+## Decided (user, 2026-08-09) — Build against "position logic"
+- Problem identified (Duolingo-style): with exactly the right
+  tiles, subject-verb order + elimination are enough — you answer
+  correctly without applying the grammar rule
+- So: MORE chips than needed, with three families of
+  distractors:
+  1. the same verb conjugated in other persons/tenses
+  2. morphological variants of the other words (gender, number,
+     article, deliberately wrong form)
+  3. off-topic decoys unrelated to the sentence
+- Goal: prove that the user actively applied the rule and the
+  conjugation, not deduced it from position
+- The engine can generate the distractors from the same template (the
+  mechanics also produce the WRONG forms)
 
-## Décidé (utilisateur, 2026-08-13) — exercices des types prononciation & écriture
-- Type PRONONCIATION, deux formats :
-  1. **Production** — l'utilisateur prononce clairement le mot/la
-     phrase ; pipeline voix existant (VoiceTurnMachine / SttRace,
-     jamais d'appel audio ad hoc)
-  2. **Discrimination** — l'app joue X versions du mot dont UNE seule
-     est correctement prononcée ; réécoute ILLIMITÉE de chaque
-     proposition, puis l'utilisateur soumet son choix
-- Note technique (proposé) : les versions fausses = TTS sur la graphie
-  phonétique de la mauvaise prononciation (le hangul étant phonétique,
-  on écrit la forme fausse, ex. 학년 lu [학년] au lieu de [항년]) —
-  variantes portées par les DONNÉES de la leçon, pattern
-  mécanique+données habituel ; X peut suivre la rampe de difficulté
-- Type ÉCRITURE : les exercices TAPÉS existants suffisent (validation
-  par langue déjà en place — élisions, ligatures, décomposition hangul)
-- La difficulté de Construire MONTE avec la pratique :
-  1. au début : peu/pas de distracteurs — on applique, on analyse
-  2. après quelques passages réussis : de plus en plus de distracteurs
-  3. à terme : plus de chips du tout — l'utilisateur TAPE la phrase
-     lui-même
-- Construire → Écrire est donc un CONTINUUM de difficulté sur la même
-  règle, pas deux formats étanches ; conséquence sur la rampe de
-  [[grammar-flow]] (Écrire « au Mélange » seulement) à réexaminer
-- Déclencheur : COMBINAISON — la rampe avance avec les passages
-  réussis sur LA règle, et sa VITESSE est indexée sur la maturité
-  globale (nb de règles de grammaire + vocab connus) : un apprenant
-  avancé franchit les paliers plus vite, voire démarre plus haut
-- Pourquoi : sur les premières leçons on découvre à la fois le vocab,
-  le format des leçons et les règles générales de la langue → l'app
-  est plus douce ; trop assister un avancé = ennui + infantilisation
+## Decided (user, 2026-08-13) — exercises for the pronunciation & writing types
+- PRONUNCIATION type, two formats:
+  1. **Production** — the user pronounces the word/the
+     sentence clearly; existing voice pipeline (VoiceTurnMachine / SttRace,
+     never an ad hoc audio call)
+  2. **Discrimination** — the app plays X versions of the word of which only ONE
+     is correctly pronounced; UNLIMITED replays of each
+     option, then the user submits their choice
+- Technical note (proposed): the wrong versions = TTS on the phonetic
+  spelling of the wrong pronunciation (hangul being phonetic,
+  we write the wrong form, e.g. 학년 read [학년] instead of [항년]) —
+  variants carried by the lesson DATA, the usual
+  mechanics+data pattern; X can follow the difficulty ramp
+- WRITING type: the existing TYPED exercises are enough (per-language
+  validation already in place — elisions, ligatures, hangul decomposition)
+- The difficulty of Build RISES with practice:
+  1. at first: few/no distractors — you apply, you analyse
+  2. after a few successful attempts: more and more distractors
+  3. eventually: no chips at all — the user TYPES the sentence
+     themselves
+- Build → Write is therefore a difficulty CONTINUUM on the same
+  rule, not two sealed formats; consequence for the ramp of
+  [[grammar-flow]] (Write "in the Mix" only) to re-examine
+- Trigger: COMBINATION — the ramp moves forward with successful
+  attempts on THE rule, and its SPEED is indexed on overall
+  maturity (number of grammar rules + vocab known): an
+  advanced learner crosses the tiers faster, or even starts higher
+- Why: in the first lessons you discover at the same time the vocab,
+  the lesson format and the general rules of the language → the app
+  is gentler; over-assisting an advanced learner = boredom + being talked down to
 
-## Réglages par défaut (délégué à Claude par l'utilisateur, 2026-08-09 — à ajuster aux données)
-- Paliers de Construire (on monte après N passages RÉUSSIS sur la règle) :
-  - **P0** chips exacts, zéro distracteur (appliquer, analyser) → P1 après 2
-  - **P1** +2-3 distracteurs, pointés sur la règle (conjugaisons
-    fausses, 0-1 variante morpho, pas encore de leurre) → P2 après 3
-  - **P2** +4-6 distracteurs, les 3 familles, ratio ≈ 2 conjugaisons :
-    2 variantes : 1 leurre → P3 après 3
-  - **P3** plus de chips : production tapée
-- Pourquoi ce ratio : les conjugaisons fausses testent la règle, les
-  leurres testent surtout la reconnaissance de vocab — on privilégie
-  ce qui force la grammaire
-- Vitesse selon maturité (PAR langue étudiée, règles maîtrisées) :
-  novice < 5 règles : seuils 2/3/3 · intermédiaire 5-14 : 1/2/2 ·
-  avancé ≥ 15 : démarre à P1, seuils 1/2 (ne voit plus jamais P0)
-- Échec : 2 échecs consécutifs → on redescend d'UN palier (P3→P2,
-  jamais sous P0) ; un échec isolé re-sert le même palier
-- Garde-fou UI : ≤ 12 chips affichés par item
+## Default settings (delegated to Claude by the user, 2026-08-09 — to adjust to the data)
+- Build tiers (you move up after N SUCCESSFUL attempts on the rule):
+  - **P0** exact chips, zero distractors (apply, analyse) → P1 after 2
+  - **P1** +2-3 distractors, aimed at the rule (wrong
+    conjugations, 0-1 morpho variant, no decoy yet) → P2 after 3
+  - **P2** +4-6 distractors, all 3 families, ratio ≈ 2 conjugations:
+    2 variants: 1 decoy → P3 after 3
+  - **P3** no more chips: typed production
+- Why this ratio: wrong conjugations test the rule, decoys
+  mostly test vocab recognition — we favour
+  what forces grammar
+- Speed by maturity (PER studied language, mastered rules):
+  novice < 5 rules: thresholds 2/3/3 · intermediate 5-14: 1/2/2 ·
+  advanced ≥ 15: starts at P1, thresholds 1/2 (never sees P0 again)
+- Failure: 2 consecutive failures → drop by ONE tier (P3→P2,
+  never below P0); an isolated failure serves the same tier again
+- UI safeguard: ≤ 12 chips shown per item
 
-## Réglages par défaut fins (délégué à Claude, 2026-08-13 — à ajuster aux données)
-- Items : Reconnaître ~8 · Construire ~6 · session mixte du Mélange ~10
-- Feedback immédiat partout SAUF aux examens (Mélange, test de niveau)
-- Indice : au 1er échec sur un item, re-explication courte de la règle
-- Banque de gabarits : ≥ 6 par règle ; jamais deux fois le même gabarit
-  dans une session ; ton = la règle de style des exemples (phrases
-  utilisables en voyage)
-- Écrans : on réutilise les canvases existants (pas de nouveau design)
+## Fine default settings (delegated to Claude, 2026-08-13 — to adjust to the data)
+- Items: Recognise ~8 · Build ~6 · Mix mixed session ~10
+- Immediate feedback everywhere EXCEPT in exams (Mix, level test)
+- Hint: on the 1st failure on an item, a short re-explanation of the rule
+- Template bank: ≥ 6 per rule; never the same template twice
+  in one session; tone = the examples' style rule (sentences
+  usable when travelling)
+- Screens: reuse the existing canvases (no new design)
 
-## Décidé (utilisateur, 2026-08-13) — la recette du Mélange (validée avec ajustements)
-- Leçon de combinaison (4-6 pages, visionneuse S4) puis QUIZ d'AU
-  MOINS **20 questions** — « être sûr qu'ils ont compris, pas un coup
-  de chance »
-- La combinaison porte sur **minimum 4 leçons** du cluster
-- Items = les leçons **appliquées sur le vocab du cluster** — PAS
-  d'items de vocab pur (le vocab se teste via FSRS, pas ici)
-- 2-3 items parlés en fin de session · barre 80 % · échec → retenté
-  demain avec un mix plus facile (proposition adoptée)
-- Conséquence de taille : un cluster porte ≥ 4 leçons typées (+ ses
-  listes de vocab) — défaut ajusté dans [[grammar-flow]]
+## Decided (user, 2026-08-13) — the Mix recipe (validated with adjustments)
+- Combination lesson (4-6 pages, S4 viewer) then a QUIZ of AT
+  LEAST **20 questions** — "be sure they understood, not a stroke
+  of luck"
+- The combination covers **at least 4 lessons** of the cluster
+- Items = the lessons **applied to the cluster's vocab** — NO
+  pure vocab items (vocab is tested through FSRS, not here)
+- 2-3 spoken items at the end of the session · 80 % bar · failure → retried
+  tomorrow with an easier mix (proposal adopted)
+- Size consequence: a cluster carries ≥ 4 typed lessons (+ its
+  vocab lists) — default adjusted in [[grammar-flow]]
 
-## À trancher 🔴
-- (rien — tout est décidé ou en défauts réglables)
+## To decide 🔴
+- (nothing — everything is decided or in adjustable defaults)
 
-Liens : [[grammar-flow]] · [[lesson-viewer]] · [[quiz-canvas]]
+Links: [[grammar-flow]] · [[lesson-viewer]] · [[quiz-canvas]]

@@ -75,7 +75,7 @@ for other languages.
 - Decision of 27 November, after comparing the two mockups: free practice on
   the board uses a **What → Direction → Mode** sheet. It keeps the header's
   pair and starts the quiz directly. Lessons keep their full configurator;
-  the contract is in [Free practice](docs/design/map/pratique-libre.md).
+  the contract is in [Free practice](docs/design/map/free-practice.md).
 - Flashcard, typing, voice and hands-free quizzes; FSRS and local history.
 - Vocabulary flashcards record good/again in FSRS, following the decision of
   8 August; grammar cards stay free practice.
@@ -128,7 +128,7 @@ splash/auth + seed → board → daily path → list/prerequisites
 ```
 
 The scope, components and gaps of this slice are documented in
-[docs/design/v3-sentier-de-cartes.md](docs/design/v3-sentier-de-cartes.md).
+[docs/design/v3-card-trail.md](docs/design/v3-card-trail.md).
 
 ## What is not finished
 
@@ -385,7 +385,7 @@ rather than by old validation pass:
   identity and bounded requests. The seed proof is about the current Storage
   object, including under the server role. Old unproven objects are kept but
   unreadable; device fallback and private cache usable.
-- [Free practice](docs/design/map/pratique-libre.md): What/Direction/Mode sheet,
+- [Free practice](docs/design/map/free-practice.md): What/Direction/Mode sheet,
   announced cards without filler repetition, unknowns distinct from zeros.
   The full configurator stays reachable from any list with its pair, keeps
   the unknown history selectable and its counter readable.

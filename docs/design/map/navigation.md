@@ -1,87 +1,87 @@
-# Navigation & onglets
+# Navigation & tabs
 
-**Statut : 🟠 proposé — à vetter**
+**Status: 🟠 proposed — to vet**
 
-## Décidé (utilisateur, 2026-08-07)
-- Un header GÉNÉRAL et un menu footer GÉNÉRAL, composants partagés
-  qu'on ajoute aux écrans — pas de chrome sur mesure par écran
-- Header + footer MASQUÉS pendant les sessions actives et célébrations
-  — les sessions gardent leur propre chrome minimal
-- **Footer : 5 slots égaux, PAS de gros bouton central** :
-  Vocabulaire (listes + CRUD) · Grammaire *(renommé « Leçons »
-  2026-08-13 — « grammaire » trompeur selon la langue)* · Étudier
-  *(renommé « Parcours » 2026-08-13 — « Étudier » ne distinguait pas
-  cet onglet des deux autres, qui servent aussi à étudier ; le nom
-  colle maintenant à ce que l'écran montre : route à nœuds + chemin du
-  jour + position)* (branché sur quiz + leçons — nouvel écran, l'actuel
-  est trop encombré) · Progrès (toutes les progressions : débloquages
-  grammaire, vocab, progression grammaire, CEFR…) · Amis (inviter/
-  retirer, liste, progression des amis…)
-- **Header : sélecteur de langue · série · avatar** ; l'avatar ouvre le
-  MENU GÉNÉRAL (Paramètres, options de paiement, choix d'avatar,
-  déconnexion, etc.)
+## Decided (user, 2026-08-07)
+- One GENERAL header and one GENERAL footer menu, shared components
+  added to screens — no custom chrome per screen
+- Header + footer HIDDEN during active sessions and celebrations
+  — sessions keep their own minimal chrome
+- **Footer: 5 equal slots, NO big central button**:
+  Vocabulary (lists + CRUD) · Grammar *(renamed "Lessons"
+  2026-08-13 — "grammar" is misleading depending on the language)* · Study
+  *(renamed "Course" 2026-08-13 — "Study" did not set
+  this tab apart from the two others, which are also used to study; the name
+  now matches what the screen shows: a route with nodes + today's
+  path + position)* (wired to quiz + lessons — new screen, the current one
+  is too cluttered) · Progress (all progress: grammar
+  unlocks, vocab, grammar progress, CEFR…) · Friends (invite/
+  remove, list, friends' progress…)
+- **Header: language picker · streak · avatar**; the avatar opens the
+  GENERAL MENU (Settings, payment options, avatar choice,
+  sign-out, etc.)
 
-- (validé 2026-08-07) Étudier = onglet d'atterrissage, contient carte
-  Chemin du jour + carte progression + parcours + entrée Pratique libre
-- (validé 2026-08-07) Familles de mots hébergées sous Vocabulaire ;
-  l'onglet Grammaire peut LANCER un drill depuis une fiche
-- **V0 (2026-09-12)** : Amis est reporté. Son slot est temporairement occupé
-  par **Profil** ; le footer V0 conserve donc cinq slots égaux :
-  Parcours · Vocabulaire · Leçons · Progrès · Profil.
-- Les cinq onglets sont accessibles au clavier et exposent leur état
-  sélectionné. Leur hauteur suit les libellés et le texte agrandi ; ils
-  conservent cinq largeurs égales sans réduire la taille du texte.
+- (validated 2026-08-07) Study = landing tab, contains the
+  Today's path card + progress card + course + Free practice entry
+- (validated 2026-08-07) Word families hosted under Vocabulary;
+  the Grammar tab can START a drill from a sheet
+- **V0 (2026-09-12)**: Friends is postponed. Its slot is temporarily taken
+  by **Profile**; the V0 footer therefore keeps five equal slots:
+  Course · Vocabulary · Lessons · Progress · Profile.
+- The five tabs are keyboard-accessible and expose their selected
+  state. Their height follows the labels and enlarged text; they
+  keep five equal widths without shrinking the text size.
 
-## Proposé — pas encore vetté (Claude)
-- Header `sub` (détails + S18) : retour · titre · une action
-  contextuelle ; chrome de session : ✕ · progression · compteur · pause
-- Actif du footer teinté clay ; jamais de badge rouge (point discret
-  sur Amis max) ; cloche notifications disparaît
-- Feuille de mode conservée, ouverte depuis les étapes S18 et Pratique
-  libre
+## Proposed — not yet vetted (Claude)
+- `sub` header (details + S18): back · title · one contextual
+  action; session chrome: ✕ · progress · counter · pause
+- Active footer item tinted clay; never a red badge (a discreet dot
+  on Friends at most); the notifications bell disappears
+- Mode sheet kept, opened from the S18 steps and Free
+  practice
 
-## Décidé (utilisateur, 2026-08-13) — retour contextuel, jamais un écran fixe
-- Le bouton retour (‹/✕) d'un écran atteignable par PLUSIEURS chemins
-  (ex. S4 leçon, S5 drills, Mélange — accessibles depuis la fiche de
-  cluster ET depuis le chemin du jour) doit revenir au point d'ENTRÉE
-  réel, jamais une destination câblée en dur
-- Bug relevé sur le playground : le retour ramenait toujours à la
-  fiche même en venant du chemin du jour — corrigé (pattern
-  `returnTo`, déjà appliqué à S6 résumé via `vOrigin`, généralisé à
-  S4/S5/Mélange)
-- Principe transverse pour l'implémentation réelle (go_router) : la
-  pile de navigation doit refléter le vrai point d'entrée, pas un
-  onglet par défaut — probablement la même racine que le ticket Notion
-  « Bug: system back exits the app from pushed routes » (routes
-  poussées de façon incohérente), à vérifier ensemble côté code
-- Depuis « Mon parcours » sur le plateau, Créer une liste et Mes listes
-  ouvrent la bibliothèque sur cette pile contextuelle, y compris lorsque la
-  lecture locale des listes a échoué. Le retour revient au plateau. Le choix
-  d'un onglet global conserve sa sémantique de changement d'onglet.
-  La tuile autonome « Mes listes » suit le même retour contextuel. Les actions
-  des feuilles utilisent le routeur capturé à leur ouverture ; elles ne
-  dépendent pas de la survie d'une tuile reconstruite derrière la feuille.
-- Le sélecteur de paire de l'en-tête expose nom, action, rôle et sélection
-  sur un même nœud accessible. La coche et le drapeau restent décoratifs ;
-  la sélection annoncée suit la paire persistée à la réouverture.
-- Sur mobile, le dispatcher `app_links` de l'application traite seul les
-  callbacks Auth ; l'observateur automatique Supabase est désactivé sur cette
-  plateforme. Un code PKCE n'est échangé qu'une fois, même lors du rejeu natif
-  du lien initial. Un refus Auth reste récupérable et n'interrompt pas les
-  imports. Le SDK conserve la gestion de redirection sur le Web.
+## Decided (user, 2026-08-13) — contextual back, never a fixed screen
+- The back button (‹/✕) of a screen reachable through SEVERAL paths
+  (e.g. S4 lesson, S5 drills, Mix — reachable from the cluster
+  sheet AND from today's path) must return to the real ENTRY
+  point, never a hard-wired destination
+- Bug found in the playground: back always returned to the
+  sheet even when coming from today's path — fixed (`returnTo`
+  pattern, already applied to the S6 summary via `vOrigin`, generalised to
+  S4/S5/Mix)
+- Cross-cutting principle for the real implementation (go_router): the
+  navigation stack must reflect the real entry point, not a
+  default tab — probably the same root cause as the Notion ticket
+  "Bug: system back exits the app from pushed routes" (routes
+  pushed inconsistently), to check together on the code side
+- From "My path" on the plateau, "Create a list" and "My lists"
+  open the library on this contextual stack, including when the
+  local read of the lists has failed. Back returns to the plateau. Choosing
+  a global tab keeps its tab-switch semantics.
+  The standalone "My lists" tile follows the same contextual back. The actions
+  of the sheets use the router captured when they opened; they do not
+  depend on a tile rebuilt behind the sheet surviving.
+- The header pair picker exposes name, action, role and selection
+  on a single accessible node. The tick and the flag stay decorative;
+  the announced selection follows the persisted pair on reopening.
+- On mobile, the app's `app_links` dispatcher alone handles the
+  Auth callbacks; the automatic Supabase observer is disabled on that
+  platform. A PKCE code is exchanged only once, even when the native
+  replay of the initial link happens. An Auth refusal stays recoverable and does not interrupt
+  imports. The SDK keeps redirect handling on the Web.
 
-## Décidé (utilisateur, 2026-09-11) — transition de navigation « plonger »
-- Ouvrir une destination depuis une tuile, une ligne ou un contrôle donne
-  l'impression de **plonger dans l'élément touché** : l'élément source se
-  développe vers l'écran qui s'ouvre, puis le retour inverse le mouvement vers
-  la source réelle.
-- Ce principe s'applique aux listes, niveaux, fiches, réglages et setup de
-  quiz. Ces écrans ne sont pas construits comme des cartes empilées ou
-  inclinées : la pile est réservée au moment de révision des flashcards.
-- Respecter `prefers-reduced-motion` (fondu simple) et ne jamais ralentir la
-  navigation au point de la rendre moins directe. Voir [[interaction-language]].
+## Decided (user, 2026-09-11) — "dive" navigation transition
+- Opening a destination from a tile, a row or a control gives
+  the impression of **diving into the touched element**: the source element
+  expands towards the screen that opens, then back reverses the movement towards
+  the real source.
+- This principle applies to lists, levels, sheets, settings and quiz
+  setup. These screens are not built as stacked or
+  tilted cards: the stack is reserved for the moment of reviewing flashcards.
+- Respect `prefers-reduced-motion` (simple fade) and never slow
+  navigation down to the point of making it less direct. See [[interaction-language]].
 
-## À trancher 🔴
-- (rien — modèle complet validé)
+## To decide 🔴
+- (nothing — full model validated)
 
-Liens : [[parcours-home]] · [[pratique-libre]] · [[bibliotheque]] · [[progres-suivi]] · [[interaction-language]]
+Links: [[course-home]] · [[free-practice]] · [[library]] · [[progress-tracking]] · [[interaction-language]]

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ponderin v3 — Accueil</title>
+  <title>Ponderin v3 — Home</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Noto+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
@@ -69,23 +69,23 @@
 <body>
   <main class="stage">
     <aside class="caption">
-      <h1>Accueil<br>v3</h1>
-      <p>Le <em>plateau</em> : des choix indépendants, rangés d’équerre. Le sentier n’apparaît que dans sa carte dédiée.</p>
-      <dl><dt>À FAIRE AUJOURD’HUI</dt><dd>La seule action principale : ce que tu peux commencer maintenant.</dd><dt>MON PARCOURS</dt><dd>La vue d’ensemble : où tu en es et ce qui s’ouvrira ensuite.</dd><dt>CHOISIR UNE ACTIVITÉ</dt><dd>Une carte par-dessus le plateau, pour étudier librement sans modifier le parcours.</dd></dl>
+      <h1>Home<br>v3</h1>
+      <p>The <em>plateau</em>: independent choices, laid out square. The trail only appears in its dedicated card.</p>
+      <dl><dt>FOR TODAY</dt><dd>The only main action: what you can start now.</dd><dt>MY PATH</dt><dd>The overview: where you are and what will open next.</dd><dt>CHOOSE AN ACTIVITY</dt><dd>A card on top of the plateau, to study freely without changing the path.</dd></dl>
     </aside>
-    <section class="phone" aria-label="Aperçu de l'accueil Ponderin v3">
+    <section class="phone" aria-label="Preview of the Ponderin v3 home screen">
       <div class="pond" aria-hidden="true"><span class="pond-origin"></span><span class="pond-origin"></span><span class="pond-origin"></span></div>
       <main class="home" id="home">
-        <header class="topbar ink-layer"><span class="route">FR → KO</span><span class="top-actions"><button class="streak" type="button">12 JOURS</button><button class="avatar" type="button" aria-label="Ouvrir le menu">T</button></span></header>
+        <header class="topbar ink-layer"><span class="route">FR → KO</span><span class="top-actions"><button class="streak" type="button">12 DAYS</button><button class="avatar" type="button" aria-label="Open the menu">T</button></span></header>
         <section class="daily-stack">
-          <button class="daily-card" type="button" aria-label="Commencer l’activité du jour"><span class="card-meta"><span class="kicker">À FAIRE AUJOURD’HUI</span><span class="count">4 ACTIVITÉS À FAIRE</span></span><h2>7 mots à découvrir</h2><p>Liste «&#8239;Au café&#8239;» · environ 4 minutes</p><span class="primary">Commencer</span></button>
+          <button class="daily-card" type="button" aria-label="Start today’s activity"><span class="card-meta"><span class="kicker">FOR TODAY</span><span class="count">4 ACTIVITIES TO DO</span></span><h2>7 words to discover</h2><p>List “At the café” · about 4 minutes</p><span class="primary">Start</span></button>
         </section>
-        <button class="path-card ink-layer" type="button"><span class="card-meta"><span class="kicker">MON PARCOURS</span><span class="count">13 LEÇONS À DÉCOUVRIR</span></span><span class="path-row"><span><span class="path-title">Niveau 1</span><span class="path-sub">En ce moment · Au quotidien</span></span><span class="arrow">Voir ›</span></span></button>
-        <section class="metrics ink-layer" aria-label="Ce que tu connais"><article class="metric"><strong>87</strong><b>Mots connus</b><small class="amber">19 À REVOIR</small></article><article class="metric"><strong>7</strong><b>Leçons lues</b><small>13 À DÉCOUVRIR</small></article><article class="metric"><strong>312</strong><b>Mots dans tes listes</b><small>À TON RYTHME</small></article><article class="metric"><strong>28</strong><b>Familles de mots</b><small>À EXPLORER</small></article></section>
-        <section class="bottom-actions ink-layer"><button class="small-action active" type="button"><span><b>Mes listes</b><small>VOIR MES MOTS</small></span><span class="arrow">›</span></button><button class="small-action" type="button" id="practice"><span><b>Choisir une activité</b><small>EN DEHORS DU PARCOURS</small></span><span class="arrow">›</span></button></section>
-        <footer class="footer ink-layer"><span>RÉVISÉ CE MATIN · 12 MOTS</span><span>RÉGLAGES</span></footer>
+        <button class="path-card ink-layer" type="button"><span class="card-meta"><span class="kicker">MY PATH</span><span class="count">13 LESSONS TO DISCOVER</span></span><span class="path-row"><span><span class="path-title">Level 1</span><span class="path-sub">Currently · Everyday life</span></span><span class="arrow">See ›</span></span></button>
+        <section class="metrics ink-layer" aria-label="What you know"><article class="metric"><strong>87</strong><b>Known words</b><small class="amber">19 TO REVIEW</small></article><article class="metric"><strong>7</strong><b>Lessons read</b><small>13 TO DISCOVER</small></article><article class="metric"><strong>312</strong><b>Words in your lists</b><small>AT YOUR PACE</small></article><article class="metric"><strong>28</strong><b>Word families</b><small>TO EXPLORE</small></article></section>
+        <section class="bottom-actions ink-layer"><button class="small-action active" type="button"><span><b>My lists</b><small>SEE MY WORDS</small></span><span class="arrow">›</span></button><button class="small-action" type="button" id="practice"><span><b>Choose an activity</b><small>BEYOND THE PATH</small></span><span class="arrow">›</span></button></section>
+        <footer class="footer ink-layer"><span>REVIEWED THIS MORNING · 12 WORDS</span><span>SETTINGS</span></footer>
       </main>
-      <section class="sheet" id="practice-sheet" aria-label="Choisir une activité" aria-hidden="true"><div class="grabber"></div><div class="kicker">EN DEHORS DU PARCOURS</div><h2>Que veux-tu faire&#8239;?</h2><p>Choisis ce que tu veux travailler. Ton parcours reste tel quel.</p><div class="section-label">CHOISIR LE CONTENU</div><div class="choices"><button class="choice selected" type="button">Mes mots à revoir</button><button class="choice" type="button">Une liste</button><button class="choice" type="button">Une leçon</button><button class="choice" type="button">Mes mots difficiles</button></div><div class="section-label">CHOISIR UN MODE</div><div class="choices"><button class="choice selected" type="button">Reconnaître</button><button class="choice" type="button">Construire</button><button class="choice" type="button">Écrire</button><button class="choice" type="button">Écouter</button></div><button class="close-sheet" type="button" id="close-practice">Commencer · 19 mots à revoir</button></section>
+      <section class="sheet" id="practice-sheet" aria-label="Choose an activity" aria-hidden="true"><div class="grabber"></div><div class="kicker">BEYOND THE PATH</div><h2>What would you like to do?</h2><p>Choose what to practise. Your path stays as it is.</p><div class="section-label">CHOOSE THE CONTENT</div><div class="choices"><button class="choice selected" type="button">My words to review</button><button class="choice" type="button">A vocabulary list</button><button class="choice" type="button">A lesson</button><button class="choice" type="button">My difficult words</button></div><div class="section-label">CHOOSE A MODE</div><div class="choices"><button class="choice selected" type="button">Recognise</button><button class="choice" type="button">Build</button><button class="choice" type="button">Write</button><button class="choice" type="button">Listen</button></div><button class="close-sheet" type="button" id="close-practice">Start · 19 words to review</button></section>
     </section>
   </main>
   <script>

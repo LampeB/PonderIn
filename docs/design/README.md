@@ -1,15 +1,15 @@
-# Design V3
+# V3 design
 
-La référence de design et d'implémentation est
-[V3 — Sentier de cartes](v3-sentier-de-cartes.md). Elle décrit ce qui est
-livré, ce qui manque et les règles visuelles à préserver.
+The design and implementation reference is
+[V3 — Card trail](v3-card-trail.md). It describes what is
+delivered, what is missing and the visual rules to keep.
 
-Les décisions par zone (parcours, leçons, vocabulaire, quiz, langues,
-navigation) sont dans [map/](map/app-map.md). Toute décision de design doit
-mettre à jour la note concernée, puis la référence V3 lorsqu'elle affecte la
+The decisions per area (course, lessons, vocabulary, quiz, languages,
+navigation) are in [map/](map/app-map.md). Every design decision must
+update the matching note, then the V3 reference when it affects the
 vertical slice.
 
-Le seul prototype HTML conservé est
-[l'aperçu du plateau V3](mockups/v3-home-plateau-preview.html). Les surfaces,
-ondulations et animations de production restent dessinées dans Flutter ; ne pas
-introduire d'asset raster pour les simuler.
+The only HTML prototype kept is
+[the V3 plateau preview](mockups/v3-home-plateau-preview.html). Production
+surfaces, ripples and animations stay drawn in Flutter; do not
+introduce a raster asset to simulate them.

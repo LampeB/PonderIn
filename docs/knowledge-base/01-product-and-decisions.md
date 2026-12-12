@@ -10,7 +10,7 @@ tags:
 
 - [Current status](../../PROJECT_STATUS.md)
 - [Decision map](../design/map/app-map.md)
-- [V3 vertical slice](../design/v3-sentier-de-cartes.md)
+- [V3 vertical slice](../design/v3-card-trail.md)
 - [V0 daily loop](../v0-daily-loop-plan.md)
 - [Decision register](../decisions/README.md)
 
