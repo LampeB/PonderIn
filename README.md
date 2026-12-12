@@ -1,176 +1,104 @@
 # Ponderin
 
-Language-learning app (Flutter), being rebuilt as an offline-first V1 (see
-[Status](#status)): vocabulary and grammar, with
-free word lists for any pair among **fr · en · it · de · es · ko** and a
-guided curriculum for the six V1 directions among fr, en and ko (content
-still in progress), FSRS spaced repetition, hands-free voice quizzes (speech
-recognition and text-to-speech) and a grammar engine per language.
+**Learn a language by speaking it, with an app that learns how you learn.**
 
-> **En bref (FR) :** application Flutter d'apprentissage des langues, en
-> cours de refonte vers une V1 hors ligne, construite avec des agents IA sous des garde-fous qualité
-> stricts. La démarche de test est résumée dans [`TESTS.md`](TESTS.md) et le
-> tableau de bord des tests est prévu chaque nuit (première publication le
-> 5 décembre 2026).
+Ponderin is a mobile app (Flutter, Android first) for learning vocabulary and
+grammar. Its goal is a tutor that listens to you answer aloud, gets better at
+understanding your answers, and adapts lessons and exercises to the words you
+already know and to the points where you struggle.
 
-## Quality and tests
+> **Where it stands.** Ponderin is a side project under active development,
+> built with AI agents. Delivery is staged: **V1** is a fully offline app with
+> no AI and no account; **V2** brings back accounts and AI features; **V3**
+> adds subscription tiers. Current status: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+> (in French for now) and the [release roadmap](docs/release-roadmap.md).
 
-Ponderin is a side project built with AI agents (Claude Code, Codex). The
-human role is to own the plan, the decisions and the quality bar:
+## Why Ponderin
 
-- **two test pyramids**, app and backend: 2,065 Flutter and Deno tests per
-  run (9 December 2026), plus the SQL and local Supabase layers;
-- a **90 % coverage floor** enforced in CI, and a **catalogue of V1
-  behaviours** checked on every PR, where no high-risk behaviour is currently
-  marked untested (CI ceiling at 0);
-- a **merge rule of up to four independent AI reviewer profiles** (product,
-  code quality, correctness, security), chosen by the files the PR changes,
-  on Claude and Codex, two clean passes in a
-  row on the same commit, recorded
-  in a review table that a CI check reads since 5 December (its status and
-  how consistently the rule was applied are in [`TESTS.md`](TESTS.md#4-ai-review-loop-up-to-four-independent-agents));
-- a **test dashboard** scheduled every night (first publication on
-  5 December 2026).
+- **Answer aloud, hands-free if you like.** A quiz card is read to you; you
+  answer by voice and the next card follows, without touching the screen.
+- **Speech recognition that knows what to expect.** The app knows the
+  expected word and its accepted variants, so it checks your answer against
+  them instead of transcribing free speech. Several recognition engines (the
+  phone's recognizer and Whisper running on the device) run side by side and
+  the first validated answer wins. A speech lab ([`tool/stt_lab`](tool/stt_lab/README.md))
+  replays real recordings, noise and echoes through the Android emulator's
+  microphone to measure and improve recognition.
+- **Lessons that follow your vocabulary.** A grammar lesson unlocks once you
+  know the vocabulary lists it builds on.
+- **Reviews when you are about to forget.** Spaced repetition (FSRS) schedules
+  each word in each direction from your own answers.
+- **Many languages.** Free word lists for any pair among French, English,
+  Italian, German, Spanish and Korean; a guided curriculum for the six
+  directions between French, English and Korean (content still in progress);
+  the interface in 7 languages.
+
+In V1 the adaptation stays local and rule-based (FSRS schedules, lessons
+unlocked by known words, fixed exercises written in advance). V2 brings back
+AI; which AI features it includes (for example exercises generated from your
+known vocabulary) is still to be decided, see the
+[V2 plan](docs/plans/2026-11-29-accounts-ai-v2.md) (in French for now).
+
+## A look at the app
+
+Screens from the current app, in English, rendered by the host test harness
+(`test/flows/`) on a 360 × 780 phone layout.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/readme/path.png" width="240" alt="Home screen: today's activity, the learning path, cards to review and lessons mastered"><br><sub>Your daily path</sub></td>
+    <td align="center"><img src="docs/images/readme/review-modes.png" width="240" alt="Review mode picker: answer aloud, hands-free, type the answer, flip flashcards"><br><sub>Four ways to review</sub></td>
+    <td align="center"><img src="docs/images/readme/answer-aloud.png" width="240" alt="Voice quiz: the word hello, 'say it in Korean' and a microphone button"><br><sub>Answer aloud</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/readme/vocabulary-list.png" width="240" alt="A starter vocabulary list, English to Korean, with free practice"><br><sub>Vocabulary lists</sub></td>
+    <td align="center"><img src="docs/images/readme/lessons.png" width="240" alt="Grammar lessons unlocked once their vocabulary is known"><br><sub>Lessons unlocked by known words</sub></td>
+    <td align="center"><img src="docs/images/readme/lesson.png" width="240" alt="A grammar lesson on Korean subject and object particles, with an example"><br><sub>A grammar lesson</sub></td>
+  </tr>
+</table>
+
+## How it is built
+
+Ponderin is built mostly by AI agents (Claude Code and Codex). The human role
+is to own the plan, the decisions and the quality bar; the process is designed
+so that a change can merge **without a human code review**, because the
+safeguards are mechanical and independent:
+
+- **Fail fast.** Every pull request runs the host test suites (Flutter and
+  Deno), the SQL tests, static analysis, the coverage floors and the
+  documentation checks; a red check blocks the merge, and a change that
+  touches code without updating its documentation is rejected. The local
+  Supabase stack runs on backend changes and every night; the Android E2E
+  tests (Patrol) run on demand.
+- **Test coverage as a gate.** Two test pyramids, app and backend: 2,065
+  Flutter and Deno tests per run (CI run of 9 December 2026), plus SQL tests,
+  a local Supabase stack and device E2E tests. CI fails below **90 %** app
+  line coverage.
+- **Tests measured by behaviour.** A catalogue of 292 user-visible V1
+  behaviours ([`docs/tests/behaviours.md`](docs/tests/behaviours.md), 12
+  December 2026), each with a risk level and, when tested, the tests that
+  prove it, is checked on every pull request; some behaviours are still
+  untested or provable only on a device, but CI allows no high-risk
+  behaviour marked untested.
+- **Review by independent agents.** Up to four reviewer profiles (product,
+  code quality, correctness, security), chosen by the files the pull request
+  changes, read the diff on both Claude and Codex, without the author's
+  context. A pull request merges only after two clean passes in a row on the
+  same commit, recorded in a review table that a CI check reads.
 
 | | |
 |---|---|
 | Test strategy | [`TESTS.md`](TESTS.md) |
 | Live test dashboard | <https://lampeb.github.io/PonderIn/tests/> |
-| PR review process | [`docs/pr-validation.md`](docs/pr-validation.md) · example: [PR #81](https://github.com/LampeB/PonderIn/pull/81) |
+| Pull request review process | [`docs/pr-validation.md`](docs/pr-validation.md) |
 | Decision log | [`docs/decisions/`](docs/decisions/README.md) |
 
-## Status
+**Stack:** Flutter/Dart · Riverpod · go_router · Drift (SQLite) · FSRS ·
+on-device Whisper (whisper.cpp) · easy_localization · Patrol (E2E) ·
+Supabase (accounts, sync and Edge functions: still in the current code, left out
+of V1).
 
-V1 targets a fully offline app, without AI, remote speech, accounts, social
-features or subscriptions; FSRS and the hands-free quiz stay. This separation
-is not implemented yet; V1 lots are being delivered one by one. The code on
-`main` still holds the broader implementation (Supabase auth and sync, Edge
-functions, remote speech, purchases). See
-[`PROJECT_STATUS.md`](PROJECT_STATUS.md), the
-[release roadmap](docs/release-roadmap.md) and the
-[V1 plan](docs/plans/2026-11-29-offline-v1.md).
+## Build and contribute
 
-**Stack:** Flutter/Dart · Riverpod · go_router · Drift (SQLite) ·
-Supabase (auth, sync, Edge functions) · easy_localization (7 UI
-locales) · fl_chart · Patrol (E2E).
-
-## Prerequisites
-
-- **Flutter** ≥ 3.44.0 with Dart ≥ 3.12.0. CI uses Flutter **3.44.9**
-  (Dart **3.12.2**). Check both versions with `flutter --version`.
-- **Android SDK** + `adb` for device runs. iOS delivery remains deferred.
-- **libsqlite3** — the test suite runs Drift against the native
-  library:
-  - Debian/Ubuntu/Mint: `sudo apt install libsqlite3-dev` (CI does this)
-  - If your distro's lib isn't found, put `libsqlite3.so` somewhere and
-    prefix test runs with `LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH"`
-- `python3` only if you touch the one-shot generators in `tool/seed/`
-
-## Getting started
-
-```bash
-git clone --recurse-submodules https://github.com/LampeB/PonderIn.git
-cd PonderIn
-flutter pub get
-```
-
-In an existing clone, run `git submodule update --init --recursive` from the
-repository root to install the pinned Whisper engine before building.
-
-Create **`.env.json`** at the repo root (gitignored; take the values from the
-Supabase and RevenueCat dashboards):
-
-```json
-{
-  "SUPABASE_URL": "https://<project>.supabase.co",
-  "SUPABASE_ANON_KEY": "<anon key>",
-  "REVENUECAT_API_KEY": "<key>"
-}
-```
-
-⚠️ Every run/build needs `--dart-define-from-file=.env.json`. Without
-it the app compiles with a placeholder Supabase URL and login fails
-with a network error (errno 7).
-
-```bash
-# run on a device/emulator
-flutter run --dart-define-from-file=.env.json
-
-# release APK
-flutter build apk --release --dart-define-from-file=.env.json
-```
-
-Debug builds use the application id `com.vocabkr.vocab_kr.debug`
-(suffix), so a debug and a release install can coexist on one phone.
-
-## Tests
-
-```bash
-# host suite: unit, widget, data and flow layers
-LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test
-```
-
-The strategy, layers and CI gates are in [`TESTS.md`](TESTS.md); commands
-for every layer (Deno, local Supabase, Patrol E2E; the SQL suite runs in CI) are in
-[`docs/tests/README.md`](docs/tests/README.md).
-
-CI runs the host tests on every push and pull request; `build-apk.yml`
-(manual dispatch) validates an Android release build with `.env.json` from repository secrets.
-iOS delivery is deferred.
-
-Discipline: run the suite and read its verdict **before** building or
-committing; never chain test, build and commit blindly.
-
-## Repo tour
-
-| Path | What |
-|---|---|
-| `lib/core/` | languages registry, validators, grammar engine (`grammar/`, `grammar/latin/`) |
-| `lib/domain/` · `lib/data/` | entities · Drift DB, DAOs, repositories, sync, `data/seed/` (StarterSeeder) |
-| `lib/presentation/` | Riverpod providers + screens |
-| `lib/services/` | quiz orchestration (VoiceTurnMachine, AudioDirector) + speech (SttRace engines) |
-| `assets/seed/` | starter curriculum: `vocab/registry.json` + `vocab/lang/<code>.json` layers, `grammar/<lang>/rules.json` |
-| `assets/translations/` | 7 UI locales (flat dotted keys) |
-| `supabase/` | SQL migrations and Edge functions; hosted activation is a separate operation |
-| `docs/` | all plans & design docs (see below) |
-| `tool/seed/` | one-shot content generators · `test/` mirrors lib layout |
-
-## Where to read next
-
-- **[`PROJECT_STATUS.md`](PROJECT_STATUS.md)** — current delivery status,
-  known gaps and next steps. Read this first.
-- **[`docs/design/v3-sentier-de-cartes.md`](docs/design/v3-sentier-de-cartes.md)**
-  — the active V3 slice: source of truth for its visual language and scope.
-- **[`docs/README.md`](docs/README.md)** — documentation portal and status of
-  active versus historical plans.
-- `docs/design/map/app-map.md` — decisions per area, with decided/proposed/open
-  status. Keep it updated with every decision.
-- `docs/content-roadmap.md` + `docs/seed-content-authoring.md` — the
-  content pipeline (orderable units U1-U9, format contracts). Content
-  is generated via the `seed-content` skill / `seed-content-author`
-  agent (`.agents/skills/seed-content`), one unit per run, gate green.
-- Task tracking lives in a private board outside the repository (owner
-  only).
-  Documentation stays in the repository-root Obsidian vault (Markdown + Git);
-  GitHub hosts code, pull requests and CI. Do not duplicate this backlog as
-  GitHub issues.
-
-## House rules
-
-- **Never rename a `seed_id`** (list or concept) — seeded rows and
-  grammar prerequisites reconcile by these ids.
-- **Voice changes go through the seams**: `VoiceTurnMachine`,
-  `AudioDirector`, `SttRace` — never ad-hoc audio/STT calls in screens.
-- New curriculum content must pass the validity gate and follow the
-  style rule: every example sentence must be usable in real travel /
-  conversation.
-- Multi-language by design: nothing ships Korean-only by accident;
-  every feature states its story for all studyable pairs.
-- **Documentation is a contract:** read [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
-  and the matching active spec through [`docs/README.md`](docs/README.md)
-  before making a material product or technical decision. If the decision is
-  absent or ambiguous, ask the product owner, then document the answer.
-- **Install the documentation guard after cloning:**
-  `powershell -ExecutionPolicy Bypass -File tool/install-git-hooks.ps1`.
-  It rejects code/configuration commits that omit a documentation update and
-  checks local Markdown links.
+Installation, commands, the repository tour and the house rules are in
+[`docs/SETUP.md`](docs/SETUP.md).

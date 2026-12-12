@@ -13,7 +13,7 @@ est un garde-fou technique, pas un avis juridique.
 
 Le workflow [Validate release APK build](../../.github/workflows/build-apk.yml)
 s'arrête après la compilation Android. Pour un essai privé, construire l'APK
-sur son poste avec [la commande locale](../../README.md#getting-started).
+sur son poste avec [la commande locale](../SETUP.md#getting-started).
 La publication d'un binaire dans les artefacts de ce dépôt public ou sur un
 service de test par navigateur, y compris Appetize, reste différée jusqu'aux
 vérifications ci-dessous.
