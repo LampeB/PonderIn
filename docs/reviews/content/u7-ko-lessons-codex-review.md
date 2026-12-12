@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u7-ko-lessons (lot 7a)
 
 - Unité : `lesson_pages` et quick-checks fixes de `particules-sujet-objet-i-ga-eul-reul`, `present-poli-ayo-eoyo`, `particules-lieu-e-eseo` et `negation-an` (base fr, en).

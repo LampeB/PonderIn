@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Intégration — deuxième cycle, 28 novembre 2026
 
 ## Ouverture autorisée

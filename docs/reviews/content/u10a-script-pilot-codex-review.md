@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u10a-script-pilot (lot 10a, Niveau 0)
 
 - Unité : parcours hangul du Niveau 0 (code) et groupe pilote `basic-vowels` dans `assets/seed/script/ko.json`.

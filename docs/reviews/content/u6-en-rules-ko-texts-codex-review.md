@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u6-en-rules-ko-texts (lot 4)
 
 - Unité : textes coréens des quatre règles anglaises (`assets/seed/grammar/en/rules.json`).

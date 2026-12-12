@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u7-pilot-lessons (lot 6)
 
 - Unité : `lesson_pages` et quick-checks fixes de `particule-theme-eun-neun` (base fr, en), `fr-articles-le-la` (base en, ko) et `en-articles-a-an` (base fr, ko).

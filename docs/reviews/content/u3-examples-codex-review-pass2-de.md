@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Passe 2 stricte : de
 
 | # | Concept (id) | Phrase de | Verdict | Commentaire | Correction proposée |
