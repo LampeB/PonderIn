@@ -62,12 +62,16 @@ is to own the plan, the decisions and the quality bar; the process is designed
 so that a change can merge **without a human code review**, because the
 safeguards are mechanical and independent:
 
-- **Fail fast.** Every pull request runs the whole test suite, static
-  analysis and the documentation checks; a red check blocks the merge, and a
-  change that touches code without updating its documentation is rejected.
+- **Fail fast.** Every pull request runs the host test suites (Flutter and
+  Deno), the SQL tests, static analysis, the coverage floors and the
+  documentation checks; a red check blocks the merge, and a change that
+  touches code without updating its documentation is rejected. The local
+  Supabase stack runs on backend changes and every night; the Android E2E
+  tests (Patrol) run on demand.
 - **Test coverage as a gate.** Two test pyramids, app and backend: 2,065
-  Flutter and Deno tests per run (CI run of 9 December 2026), plus SQL tests
-  and a local Supabase stack. CI fails below **90 %** app line coverage.
+  Flutter and Deno tests per run (CI run of 9 December 2026), plus SQL tests,
+  a local Supabase stack and device E2E tests. CI fails below **90 %** app
+  line coverage.
 - **Tests measured by behaviour.** A catalogue of 292 user-visible V1
   behaviours ([`docs/tests/behaviours.md`](docs/tests/behaviours.md), 12
   December 2026), each with a risk level and, when tested, the tests that
