@@ -34,8 +34,10 @@ already know and to the points where you struggle.
   the interface in 7 languages.
 
 In V1 the adaptation stays local and rule-based (FSRS schedules, lessons
-unlocked by known words, fixed exercises written in advance). Exercises
-generated from your known vocabulary and the other AI features arrive with V2.
+unlocked by known words, fixed exercises written in advance). V2 brings back
+AI; which AI features it includes (for example exercises generated from your
+known vocabulary) is still to be decided, see the
+[V2 plan](docs/plans/2026-11-29-accounts-ai-v2.md) (in French for now).
 
 ## A look at the app
 
@@ -93,7 +95,8 @@ safeguards are mechanical and independent:
 
 **Stack:** Flutter/Dart · Riverpod · go_router · Drift (SQLite) · FSRS ·
 on-device Whisper (whisper.cpp) · easy_localization · Patrol (E2E) ·
-Supabase (accounts, sync and Edge functions, for V2).
+Supabase (accounts, sync and Edge functions: still in the current code, left out
+of V1).
 
 ## Build and contribute
 
