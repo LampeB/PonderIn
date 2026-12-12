@@ -15,6 +15,9 @@ exécutable ; Git conserve l'historique des versions retirées.
 4. [Tests](tests/README.md) et [guide d'écriture](tests/writing-tests.md) — inventaire,
    commandes et règles de test. [`TESTS.md`](../TESTS.md) à la racine en est
    la synthèse pour les visiteurs ; ces pages font foi en cas d'écart.
+5. [Installation et règles du dépôt](SETUP.md) — prérequis, commandes,
+   visite du dépôt et règles de travail ; le [README](../README.md) racine
+   présente le produit.
 
 ## Base de connaissances Obsidian
 
