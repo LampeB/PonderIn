@@ -11,7 +11,7 @@ the behaviour to implement.
   pedagogical rules, privacy, an external dependency or the way of testing.
 - Name the file `YYYY-MM-DD-topic-kebab-case.md`.
 - Link the ADR from the canonical document concerned and from
-  [`../knowledge-base/00-Accueil.md`](../knowledge-base/00-Accueil.md) if it
+  [`../knowledge-base/00-Home.md`](../knowledge-base/00-Home.md) if it
   changes the general direction.
 - Do not rewrite an accepted decision: replace it with a new ADR that says
   explicitly what is replaced.

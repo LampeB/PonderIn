@@ -647,7 +647,7 @@ an eligible licence and the settings described in the
 
 - [Current status](../PROJECT_STATUS.md)
 - [Tests and strategy](../TESTS.md)
-- [Documentation and commits](runbooks/documentation-et-commits.md)
+- [Documentation and commits](runbooks/documentation-and-commits.md)
 - [Convergence decision](decisions/2026-11-22-pr-validation-convergence.md)
 - [Review before GitHub](decisions/2026-12-01-review-before-github.md)
 - [Review table checked by CI](decisions/2026-12-05-review-table-gate.md)

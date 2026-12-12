@@ -1,116 +1,114 @@
-# Ponderin — roadmap de livraison
+# Ponderin — release roadmap
 
-**Décision du 28 novembre 2026**, avec confirmation du maintien de FSRS.
-Cette page décrit la cible produit ; elle ne déclare pas le découplage livré.
-Voir la [décision](decisions/2026-11-28-offline-v1-and-release-phases.md) et
-[l'état du code](../PROJECT_STATUS.md).
-Les plans de réalisation [V1 hors ligne](plans/2026-11-29-offline-v1.md),
-[V2 comptes et IA](plans/2026-11-29-accounts-ai-v2.md) et
-[V3 abonnements](plans/2026-11-29-subscriptions-v3.md) détaillent les lots,
-leurs prérequis et leurs critères de validation ; les tickets sont suivis dans
-Notion et les contrats restent dans Obsidian/Git.
+**Decision of 28 November 2026**, with confirmation that FSRS is kept.
+This page describes the product target; it does not declare the decoupling
+delivered. See the [decision](decisions/2026-11-28-offline-v1-and-release-phases.md) and
+[the state of the code](../PROJECT_STATUS.md).
+The [V1 offline](plans/2026-11-29-offline-v1.md),
+[V2 accounts and AI](plans/2026-11-29-accounts-ai-v2.md) and
+[V3 subscriptions](plans/2026-11-29-subscriptions-v3.md) delivery plans detail
+the batches, their prerequisites and their acceptance criteria; tickets are
+followed in Notion and the contracts stay in Obsidian/Git.
 
-## Les trois livraisons
+## The three releases
 
-| Version | Périmètre décidé |
+| Version | Decided scope |
 | --- | --- |
-| **V1** | Application 100 % hors ligne ; mode quiz mains libres avec voix et reconnaissance sur l'appareil ; sans IA, TTS/STT distants, exercices adaptatifs, social, abonnement, compte ou connexion. Répétition espacée FSRS conservée. |
-| **V2** | Retour des comptes et de l'IA, par ajouts au socle local. |
-| **V3** | Ajout des niveaux d'abonnement. Prix, niveaux et plafonds à définir ultérieurement. |
+| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition; no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
+| **V2** | Return of accounts and AI, as additions to the local foundation. |
+| **V3** | Subscription tiers added. Prices, tiers and caps to be defined later. |
 
-Ces versions produit sont distinctes de la DA V3 et des noms des anciennes
-maquettes. Le social reste hors V1 ; son éventuel retour n'est pas planifié.
-Le mode quiz mains libres est retenu en V1 ([décision du 30 novembre](decisions/2026-11-30-v1-hands-free-quiz.md)). Le retour des services vocaux distants et des exercices adaptatifs est à cadrer.
+These product versions are distinct from the V3 art direction and from the
+names of the old mockups. Social stays out of V1; its possible return is not
+planned. The hands-free quiz mode is kept in V1 ([decision of 30 November](decisions/2026-11-30-v1-hands-free-quiz.md)). The return of remote voice services and adaptive exercises is still to be scoped.
 
-## Socle local de la V1
+## The V1 local foundation
 
-Les listes et contenus embarqués, l'édition de vocabulaire, les flashcards,
-la saisie écrite, les dates FSRS, l'historique et les statistiques constituent
-le socle existant compatible avec cette cible. Les leçons préécrites peuvent
-être lues sans IA. Les rappels locaux restent compatibles avec le hors ligne.
+Bundled lists and content, vocabulary editing, flashcards, typed answers, FSRS
+dates, history and statistics make up the existing foundation compatible with
+this target. Pre-written lessons can be read without AI. Local reminders stay
+compatible with offline use.
 
-FSRS adapte les dates de révision localement ; cela reste autorisé. Les
-exercices adaptatifs sont exclus, même s'ils ne font pas appel à un serveur.
-Décision du 29 novembre : les drills de la V1 sont des **exercices fixes
-rédigés à l'avance**, avec corrigés et variantes déclarées ; les drills générés
-à partir du vocabulaire connu et tout exercice adaptatif arrivent en V2 avec
-l'IA. La V1 couvre **six directions** (FR→KO, EN→KO, KO→FR, KO→EN, FR→EN,
-EN→FR), le catalogue A1 actuel, des leçons rédigées pour toutes les règles et
-le Niveau 0 hangul sans audio. Voir la
-[décision de contenu V1](decisions/2026-11-29-v1-content-scope.md).
+FSRS adapts review dates locally; that stays allowed. Adaptive exercises are
+excluded, even when they do not call a server.
+Decision of 29 November: the V1 drills are **fixed exercises written in
+advance**, with answer keys and declared variants; drills generated from known
+vocabulary and any adaptive exercise arrive in V2 with AI. V1 covers **six
+directions** (FR→KO, EN→KO, KO→FR, KO→EN, FR→EN, EN→FR), the current A1
+catalogue, written lessons for every rule and Level 0 hangul without audio.
+See the [V1 content decision](decisions/2026-11-29-v1-content-scope.md).
 
-Les imports/exports par fichier sont compatibles avec V1. Le partage par lien,
-la synchronisation distante et les téléchargements en cours d'usage ne le sont
-pas. Les limites et portes associées aux offres commerciales n'ont pas de
-fonction en V1 ; les bornes techniques de validation et de ressources restent
-nécessaires.
+File imports/exports are compatible with V1. Sharing by link, remote sync and
+downloads during use are not. Limits and gates tied to commercial offers have
+no role in V1; technical validation and resource bounds are still needed.
 
-## Ce que signifie 100 % hors ligne
+## What 100 % offline means
 
-La vérification doit couvrir une installation neuve puis un usage prolongé
-avec le réseau indisponible :
+The check must cover a fresh install, then extended use with the network
+unavailable:
 
-- accès immédiat sans compte distant, connexion ou création de compte anonyme ;
-- catalogue, traductions, polices et ressources requises embarqués ;
-- seeding, création/import fichier, étude, FSRS, bilan et statistiques locaux ;
-- conservation après fermeture et redémarrage, y compris sur échec d'écriture ;
-- aucun SDK de compte, achat, IA ou voix distante initialisé par le parcours V1 ;
-- aucune requête fournisseur ; capture micro seulement dans un quiz mains
-  libres lancé, modèle Whisper téléchargé seulement après accord ;
-- absence de menus, paywalls et quotas d'offre conduisant vers une fonction
-  reportée, avec navigation et textes cohérents.
+- immediate access with no remote account, sign-in or anonymous account
+  creation;
+- catalogue, translations, fonts and required resources bundled;
+- local seeding, list creation/file import, study, FSRS, session summary and
+  statistics;
+- data kept after closing and restarting, including on a write failure;
+- no account, purchase, AI or remote voice SDK initialised by the V1 journey;
+- no provider request; microphone capture only in a started hands-free quiz,
+  Whisper model downloaded only after consent;
+- no menus, paywalls or offer quotas leading to a postponed feature, with
+  consistent navigation and texts.
 
-Le build et les outils de développement peuvent télécharger leurs dépendances.
-La promesse concerne l'application installée et son utilisation, dès la
-première ouverture. La simple absence d'un écran de connexion ne constitue
-pas une preuve de cette promesse.
+The build and the development tools may download their dependencies.
+The promise is about the installed app and its use, from the first opening.
+The mere absence of a sign-in screen is not proof of this promise.
 
-## Découplage à réaliser
+## Decoupling to carry out
 
-Le code actuel initialise Supabase et RevenueCat au démarrage. Le routeur
-dépend de la session Supabase et de nombreux providers lisent `currentUser` pour
-identifier le propriétaire des listes et de la progression. Le seeding et les
-rappels sont eux aussi reliés à l'identité authentifiée.
+The current code initialises Supabase and RevenueCat at startup. The router
+depends on the Supabase session and many providers read `currentUser` to
+identify the owner of lists and progress. Seeding and reminders are also tied
+to the authenticated identity.
 
-Le travail doit donc commencer par définir l'identité locale et la portée de
-ses données, puis séparer le démarrage et les consommateurs du noyau local.
-Les branches futures ne doivent pas réintroduire une dépendance cachée à Auth
-pour consulter ou enregistrer la progression locale.
+The work must therefore start by defining the local identity and the scope of
+its data, then separate startup and the consumers of the local core.
+Future branches must not reintroduce a hidden dependency on Auth to read or
+save local progress.
 
-Il faut préserver les données actuelles. Le choix du jeu de données à reprendre
-doit être établi avant migration ; des caches de plusieurs comptes ne sont pas
-fusionnés implicitement. Le passage V1→V2 doit conserver une progression locale
-associable à un compte sans repartir à zéro.
+The current data must be kept. The choice of which data set to carry over
+must be made before migration; caches of several accounts are not merged
+implicitly. The V1→V2 transition must keep local progress that can be linked
+to an account without starting from zero.
 
-## Éléments à cadrer avant leurs lots d'implémentation
+## Items to scope before their implementation batches
 
-- Modèle d'identité locale et reprise des données existantes.
-- Sauvegarde locale exportable incluant la progression : recommandée, mais
-  format, restauration et périmètre restent à spécifier. L'export de vocabulaire
-  existant n'est pas présenté comme une sauvegarde complète de l'application.
-- Synchronisation et association d'un profil local au compte V2.
-- Ordre de retour des fonctions IA/voix et limites de coût techniques en V2,
-  même avant l'arrivée des abonnements V3.
+- Local identity model and carry-over of existing data.
+- Exportable local backup including progress: recommended, but format,
+  restore and scope are still to be specified. The existing vocabulary export
+  is not presented as a full backup of the app.
+- Sync and linking of a local profile to the V2 account.
+- Order in which AI/voice features return, and technical cost limits in V2,
+  even before V3 subscriptions arrive.
 
-Le retour des comptes et de l'IA ne décide pas à lui seul du retour de toute
-la synchronisation, du partage par lien, de la voix ou des exercices adaptatifs.
-Ces capacités ont des lots conditionnels dans le plan V2. Le budget actuel de
-test reste de 20 EUR/mois selon le [runbook fournisseurs](runbooks/provider-budget.md),
-jusqu'à une décision de révision ; ce n'est pas un tarif d'abonnement.
-M01, l'auto-attribution de droits, a pour propriétaire V2-04 avant toute
-consommation de ces droits ; V3-03 en vérifie la non-régression.
+The return of accounts and AI does not on its own decide the return of all of
+sync, sharing by link, voice or adaptive exercises. These capabilities have
+conditional batches in the V2 plan. The current test budget stays at
+EUR 20/month according to the [provider runbook](runbooks/provider-budget.md),
+until a decision revises it; it is not a subscription price.
+M01, self-granting of entitlements, is owned by V2-04 before those
+entitlements are used; V3-03 checks it does not regress.
 
-## Vérifications et priorités
+## Checks and priorities
 
-Le [tri de l'audit](audits/2026-11-28-release-triage.md) rattache les 22 constats
-à cette trajectoire sans changer leurs criticités originales. La priorité V1
-porte sur la durabilité des notes, la notation écrite, les imports locaux,
-la navigation, l'accessibilité, les statistiques et les rappels conservés.
+The [audit triage](audits/2026-11-28-release-triage.md) attaches the 22
+findings to this trajectory without changing their original severities. The V1
+priority is on the durability of grades, typed-answer grading, local imports,
+navigation, accessibility, statistics and kept reminders.
 
-Les risques reportés doivent être traités avant réactivation de leur fonction.
-Une fonction exclue ne sera considérée absente de la V1 qu'après vérification
-du parcours, de son démarrage, de ses dépendances et de ses permissions.
+Postponed risks must be handled before their feature is reactivated.
+An excluded feature will be considered absent from V1 only after its journey,
+its startup, its dependencies and its permissions have been checked.
 
-Les revues de PR restent ciblées et suivent le
-[protocole de validation](pr-validation.md). Ce changement de périmètre ne
-relance pas un audit global comme condition de chaque livraison.
+PR reviews stay targeted and follow the
+[validation protocol](pr-validation.md). This change of scope does not
+restart a global audit as a condition of each release.

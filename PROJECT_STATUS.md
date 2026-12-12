@@ -1,568 +1,570 @@
-# Ponderin — état actuel
+# Ponderin — current status
 
-**Mis à jour : 9 décembre 2026**
+**Updated: 9 December 2026**
 
-## Direction de livraison retenue
+App labels are given by their English value (the keys are in
+`assets/translations/en.json`). Words such as `partie :`, `revalidation :`,
+`ajouté :`, `rétrogradé :` and `reclassé :` are notes read by
+`tool/check-behaviours.ps1` in the behaviour catalogue; they stay in French
+until that script is translated.
 
-La [roadmap produit](docs/release-roadmap.md) devient la référence de périmètre :
-**V1 100 % hors ligne**, sans IA, TTS/STT distants, exercices adaptatifs, social,
-abonnement ou compte/connexion ; **FSRS conservé**. Le **mode quiz mains
-libres** reste en V1 avec la voix et la reconnaissance du téléphone et Whisper
-sur l'appareil ([décision du 30 novembre](docs/decisions/2026-11-30-v1-hands-free-quiz.md), lot V1-23). La V2 réintroduit comptes
-et IA ; la V3 ajoute les niveaux d'abonnement. Le retour social n'est pas décidé.
+## Chosen delivery direction
 
-**Ce découplage n'est pas encore implémenté.** Le code livré ci-dessous reste
-celui audité sur main, avec ses dépendances Auth, cloud, voix et achats.
-La [décision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) et le
-[tri des 22 retours d'audit](docs/audits/2026-11-28-release-triage.md) distinguent
-les travaux V1 de ceux à traiter avant réintroduction des capacités reportées.
+The [product roadmap](docs/release-roadmap.md) becomes the scope reference:
+**V1 100 % offline**, with no AI, remote TTS/STT, adaptive exercises, social,
+subscription or account/sign-in; **FSRS kept**. The **hands-free quiz mode**
+stays in V1 with the phone's voice and recognition and on-device Whisper
+([decision of 30 November](docs/decisions/2026-11-30-v1-hands-free-quiz.md), batch V1-23). V2 brings back accounts
+and AI; V3 adds subscription tiers. The return of social is not decided.
 
-Le [plan de réalisation V1](docs/plans/2026-11-29-offline-v1.md) détaille
-l'ordre des lots, leurs dépendances, les décisions ouvertes et les critères de
-validation. **26 tickets sont créés dans Notion** : pilotage, 22 lots V1 et trois
-fiches de suite. Les correctifs livrés sont notés ci-dessous. Le
-pilotage PLAN-V1 (privé)
-relie toutes les fiches ; V1-01 et V1-02 cadrent les décisions et la migration,
-V1-09 (faux positifs des réponses écrites) est livré le 4 décembre : saisie stricte et variantes déclarées. Le 7 décembre, Thomas resserre l'écrit (seule la forme du dictionnaire : apostrophes, tirets et espaces exigés, ni article ni « to » ajouté) et simplifie la voix : un seul score de ressemblance, sans règle de sens (V1, voir `docs/seed-content-authoring.md`).
-V1-12 (retour de l'écran Progrès) est livré le 6 décembre ; V1-13 (agrégats de progression) l'est en partie : les anciens bilans gardent leur compte (décision de Thomas) ; restent « Maîtrisés » qui reprend le dernier bilan, le format des nombres et la mesure sur un gros volume.
-Le suivi des tickets reste dans un tableau Notion privé,
-la documentation dans le vault Obsidian du dépôt et le code/PR/CI dans GitHub.
+**This decoupling is not implemented yet.** The code delivered below is still
+the code audited on main, with its Auth, cloud, voice and purchase
+dependencies. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+[triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
+apart the V1 work from the work to do before reintroducing the postponed
+capabilities.
 
-Les plans détaillés [V2 comptes/IA](docs/plans/2026-11-29-accounts-ai-v2.md)
-et [V3 abonnements](docs/plans/2026-11-29-subscriptions-v3.md) préparent aussi
-les phases suivantes : **31 sous-lots supplémentaires sont créés dans Notion**,
-rattachés aux deux pilotages existants : 18 pour V2, 13 pour V3. Les liens sont
-dans les plans et leurs pilotages ; tous sont OnHold à la création.
-Les choix d'offre, de synchronisation, de retour
-voix et d'exercices restent ouverts ; aucun code ni service n'est réactivé.
-M01 est à corriger dans V2-04 avant consommation de droits, sans attendre V3.
+The [V1 delivery plan](docs/plans/2026-11-29-offline-v1.md) details the order of
+the batches, their dependencies, the open decisions and the acceptance
+criteria. **26 tickets are created in Notion**: steering, 22 V1 batches and
+three follow-up cards. The delivered fixes are noted below. The PLAN-V1
+steering card (private) links all the cards; V1-01 and V1-02 frame the
+decisions and the migration, V1-09 (false positives of typed answers) was
+delivered on 4 December: strict typing and declared variants. On 7 December,
+Thomas tightened typing (only the dictionary form: apostrophes, hyphens and spaces required, no added article or "to") and simplified voice: a single similarity score, with no meaning rule (V1, see `docs/seed-content-authoring.md`).
+V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); still to do: "Mastered", which takes over the last summary, number formatting and the measurement on a large volume.
+Ticket tracking stays in a private Notion board, the documentation in the
+repository's Obsidian vault and the code/PRs/CI in GitHub.
 
-## Produit en une phrase
+The detailed [V2 accounts/AI](docs/plans/2026-11-29-accounts-ai-v2.md)
+and [V3 subscriptions](docs/plans/2026-11-29-subscriptions-v3.md) plans also
+prepare the next phases: **31 more sub-batches are created in Notion**,
+attached to the two existing steering cards: 18 for V2, 13 for V3. The links
+are in the plans and their steering cards; all are OnHold at creation.
+The choices of offer, sync, return of voice and exercises stay open; no code
+or service is reactivated.
+M01 is to be fixed in V2-04 before entitlements are used, without waiting for
+V3.
 
-Ponderin est une application Flutter d'apprentissage de vocabulaire et de
-grammaire, hors ligne d'abord, avec répétition espacée FSRS, listes libres,
-parcours guidé optionnel et révision vocale ou par flashcards.
+## The product in one sentence
 
-Le sélecteur de paire propose les **six directions V1** : FR→KO, EN→KO, KO→FR,
-KO→EN, FR→EN et EN→FR (depuis le 29 novembre, `guidedLearningPairs`). Leur
-contenu reste incomplet : exercices fixes, leçons rédigées pour toutes les
-règles et Niveau 0 hangul sans audio ne sont pas encore livrés ; voir la
-[décision de contenu V1](docs/decisions/2026-11-29-v1-content-scope.md). Le test
-`test/seed/v1_content_matrix_test.dart` mesure l'écart par direction (381
-manques le 29 novembre, 42 après l'ouverture des six directions et l'ajout des
-56 exemples manquants, 26 depuis l'ajout des textes coréens des règles
-anglaises le 4 décembre, 20 depuis les trois leçons pilotes avec quick-checks
-fixes, 12 depuis les leçons des quatre autres règles coréennes, 6 depuis celles des
-trois autres règles françaises, 0 depuis celles des trois autres règles
-anglaises (4 décembre) ; liste à cliquet `test/seed/v1_known_gaps.json`) et
-sert de contrôle de sortie V1 avec `V1_RELEASE_GATE=true`. Le modèle de données et les listes
-libres restent génériques pour d'autres langues.
+Ponderin is a Flutter app for learning vocabulary and grammar, offline first,
+with FSRS spaced repetition, free lists, an optional guided path and review by
+voice or flashcards.
 
-## Ce qui est réellement livré
+The pair picker offers the **six V1 directions**: FR→KO, EN→KO, KO→FR,
+KO→EN, FR→EN and EN→FR (since 29 November, `guidedLearningPairs`). Their
+content is still incomplete: fixed exercises, written lessons for every rule
+and Level 0 hangul without audio are not delivered yet; see the
+[V1 content decision](docs/decisions/2026-11-29-v1-content-scope.md). The test
+`test/seed/v1_content_matrix_test.dart` measures the gap per direction (381
+gaps on 29 November, 42 after opening the six directions and adding the 56
+missing examples, 26 since the Korean texts of the English rules were added on
+4 December, 20 since the three pilot lessons with fixed quick-checks, 12 since
+the lessons of the four other Korean rules, 6 since those of the three other
+French rules, 0 since those of the three other English rules (4 December);
+ratchet list `test/seed/v1_known_gaps.json`) and serves as the V1 exit check
+with `V1_RELEASE_GATE=true`. The data model and the free lists stay generic
+for other languages.
 
-### Noyau pédagogique
+## What is actually delivered
 
-- Listes personnelles/importées étudiables immédiatement, sans cursus.
-- Décision du 27 novembre, après comparaison des deux maquettes : la pratique
-  libre du plateau utilise une feuille **Quoi → Sens → Mode**. Elle conserve
-  la paire de l'en-tête et lance directement le quiz. Les leçons gardent leur
-  configurateur complet ; le contrat est dans
-  [Pratique libre](docs/design/map/pratique-libre.md).
-- Quiz flashcards, saisie, voix et mains-libres ; FSRS et historique local.
-- Les flashcards de vocabulaire enregistrent good/again en FSRS, conformément
-  à la décision du 8 août ; les cartes de grammaire restent une pratique libre.
-- Pré-requis de leçon isolés de la pratique libre : 80 % pondéré de mots
-  gradués, avec au moins 70 % dans chaque liste requise.
-- Règles de grammaire, lecteur de leçon et drills issus des données seedées.
-- Drift/SQLite local, synchronisation Supabase et opérations hors ligne.
-- Les correctifs d'intégration unifient les envois dans la file durable,
-  protègent les éditions locales, propagent les suppressions et préservent
-  les paires lors des exports/imports. Leur contrat est dans
-  [la spécification de synchronisation](docs/synchronization.md).
+### Learning core
 
-### Voix et audio
+- Personal/imported lists can be studied right away, with no curriculum.
+- Decision of 27 November, after comparing the two mockups: free practice on
+  the board uses a **What → Direction → Mode** sheet. It keeps the header's
+  pair and starts the quiz directly. Lessons keep their full configurator;
+  the contract is in [Free practice](docs/design/map/pratique-libre.md).
+- Flashcard, typing, voice and hands-free quizzes; FSRS and local history.
+- Vocabulary flashcards record good/again in FSRS, following the decision of
+  8 August; grammar cards stay free practice.
+- Lesson prerequisites kept apart from free practice: 80 % weighted of graded
+  words, with at least 70 % in each required list.
+- Grammar rules, lesson viewer and drills come from the seeded data.
+- Local Drift/SQLite, Supabase sync and offline operations.
+- The integration fixes route all pushes through the durable queue, protect
+  local edits, propagate deletions and keep the pairs during exports/imports.
+  Their contract is in [the sync specification](docs/synchronization.md).
 
-- `VoiceTurnMachine` pilote les tours mains-libres ; `AudioDirector` séquence
-  les prompts, réponses et signaux.
-- La synthèse de l'appareil sur Android/iOS utilise des ponts de l'application
-  qui attendent l'arrêt natif identifié avant de permettre une autre lecture
-  ou le microphone. Le protocole et les limites de validation sont dans
-  [le contrat voix](docs/stt-improvement-plan.md).
-- `SttRace` valide une hypothèse contre la réponse attendue et coordonne les
-  moteurs système, Whisper et ElevenLabs selon leur disponibilité ; depuis
-  2026-10-02 les décodeurs PCM (Whisper, téléphone via le pont et ElevenLabs)
-  transcrivent la même capture partagée. Le reconnaisseur système exclusif
-  possède son propre micro en mode Système ou en secours de Course sans
-  décodeur local compatible. L'état de chaque moteur est affiché en direct.
-- Les enregistrements de corpus et le laboratoire STT permettent de comparer
-  les moteurs sur un appareil.
-- Les audios de quiz sont provisionnés à la création/publication puis téléchargés
-  en cache local ; un quiz ne génère pas de TTS ElevenLabs à chaque carte.
+### Voice and audio
 
-### Outils de test
+- `VoiceTurnMachine` drives the hands-free turns; `AudioDirector` sequences
+  prompts, answers and cues.
+- Device speech synthesis on Android/iOS uses app bridges that wait for the
+  identified native stop before allowing another playback or the microphone.
+  The protocol and the validation limits are in
+  [the voice contract](docs/stt-improvement-plan.md).
+- `SttRace` validates a hypothesis against the expected answer and coordinates
+  the system, Whisper and ElevenLabs engines depending on their availability;
+  since 2026-10-02 the PCM decoders (Whisper, the phone through the bridge and
+  ElevenLabs) transcribe the same shared capture. The exclusive system
+  recognizer has its own microphone in System mode or as a Race fallback
+  without a compatible local decoder. Each engine's state is shown live.
+- Corpus recordings and the STT lab allow comparing the engines on a device.
+- Quiz audio is provisioned at creation/publication, then downloaded into the
+  local cache; a quiz does not generate ElevenLabs TTS for every card.
 
-- Écran admin caché des builds debug et de recette (lots 1 à 3, complet) : appui
-  long à deux doigts sur la page Paramètres, une fois connecté. Il affiche
-  l'environnement (serveur, commit, compte), l'interrupteur « Grammaire : tout
-  débloquer » (déplacé depuis Paramètres, actif aussi en recette) et
-  « Marquer connue » pour chaque liste, qui prépare un compte aux exercices de
-  grammaire (même service que Patrol), et « Remettre à zéro », qui efface
-  après confirmation la progression des mots du compte, sur le téléphone et
-  sur le serveur. La porte reste fermée dans les builds de production, ce que
-  la CI vérifie. Voir [outils de test](docs/test-tools.md).
+### Test tools
 
-### Slice V3 livrée
+- Hidden admin screen of debug and acceptance-testing builds (batches 1 to 3,
+  complete): two-finger long press on the Settings page, once signed in. It
+  shows the environment (server, commit, account), the "Grammaire : tout
+  débloquer" (grammar: unlock everything) switch (moved from Settings, also
+  active in acceptance-testing builds), "Marquer connue" (mark as known) for
+  each list, which prepares an account for grammar exercises (same service as
+  Patrol), and "Remettre à zéro" (reset), which after confirmation deletes the
+  account's word progress, on the phone and on the server. These test-tool
+  labels are hard-coded in French for now. The gate stays closed in production
+  builds, which CI checks. See [test tools](docs/test-tools.md).
 
-Le flux visible suivant est implémenté et relié :
+### Delivered V3 slice
+
+The following visible flow is implemented and connected:
 
 ```text
-splash/auth + seed → plateau → chemin du jour → liste/prérequis
-→ configurateur → flashcards ou mains-libres → bilan
+splash/auth + seed → board → daily path → list/prerequisites
+→ configurator → flashcards or hands-free → summary
 ```
 
-La portée, les composants et les écarts de cette slice sont documentés dans
+The scope, components and gaps of this slice are documented in
 [docs/design/v3-sentier-de-cartes.md](docs/design/v3-sentier-de-cartes.md).
 
-## Ce qui n'est pas terminé
+## What is not finished
 
-La cible V1 strictement hors ligne reste à réaliser. Les écarts V0/V3 suivants
-décrivent le périmètre historique plus large ; ils ne sont pas tous des
-conditions de sortie de la nouvelle V1.
+The strictly offline V1 target is still to build. The following V0/V3 gaps
+describe the wider historical scope; not all of them are exit conditions of
+the new V1.
 
-### V0 pédagogique
+### Learning V0
 
-La **définition de sortie complète** de `docs/v0-daily-loop-plan.md` n'est pas
-encore satisfaite. Il manque notamment : découverte réellement séquencée, écho
-non noté, plan quotidien figé/persistant, complétion, et validation physique
-sur les trois paires.
+The **complete exit definition** of `docs/v0-daily-loop-plan.md` is not met
+yet. Missing in particular: truly sequenced discovery, an ungraded echo, a
+frozen/persistent daily plan, completion, and physical validation on the
+three pairs.
 
-Les pages et exemples de leçon rédigés et relus pour KO→FR restent un bloqueur
-de contenu avant bêta pédagogique.
+Lesson pages and examples written and reviewed for KO→FR are still a content
+blocker before a learning beta.
 
-### Finition V3
+### V3 finish
 
-- Les entrées V3, le plateau, le chemin et les commandes de sortie utilisent
-  FR/EN/KO. L'audit des autres flux de révision reste à compléter.
-- Décider et créer les variantes claires du plateau, du chemin et du splash.
-- Les piles décoratives du plateau/chemin sont retirées et leur scroll est
-  signalé ; la généralisation des plongées reste à terminer.
-- Migrer les écrans non inclus : bibliothèque globale, leçons, voix/écrire,
-  profil, réglages, shell/navigation, social et paiement.
-- Sur un écran de téléphone, le bouton « Nouvelle liste » couvre le milieu de
-  la dernière carte de l'onglet Listes (marge basse trop courte), et une liste
-  créée peut y finir (tri à la seconde sans second critère) ; trouvé par
-  le parcours `word_change_flow_test` le 4 décembre, à corriger dans une PR qui
-  touche `lib/`.
+- The V3 entry points, the board, the path and the exit commands use
+  FR/EN/KO. The audit of the other review flows is still to complete.
+- Decide on and create the light variants of the board, the path and the
+  splash.
+- The decorative stacks of the board/path are removed and their scrolling is
+  signalled; generalising the dive-ins is still to finish.
+- Migrate the screens not included: global library, lessons, voice/write,
+  profile, settings, shell/navigation, social and payment.
+- On a phone screen, the "New list" button covers the middle of the last card
+  of the Lists tab (bottom margin too short), and a newly created list can end
+  up there (sorting to the second with no second criterion); found by the
+  `word_change_flow_test` journey on 4 December, to fix in a PR that touches
+  `lib/`.
 
-### Recette V1 sur téléphone (5 décembre 2026)
+### V1 acceptance testing on a phone (5 December 2026)
 
-Recette faite par Claude sur un Galaxy S22 Ultra avec la build de recette, qui
-passe par le relais `ponderin-staging` (voir
-`docs/runbooks/recette-staging.md`). Inscription, Niveau 0 (5 groupes), les
-six directions en écriture, hors ligne, trois langues d'interface, deux thèmes
-et police 1.3 passent. Neuf anomalies d'affichage relevées ; A1 à A8 corrigées
-(barre du bas, contraste des boutons en sombre, pastille de défilement, pluriel
-de la série, noms de listes dans la langue de l'interface, libellés des
-boutons de thème, barre d'état en clair, « Upgrade » traduit). Restent :
+Acceptance testing done by Claude on a Galaxy S22 Ultra with the
+acceptance-testing build, which goes through the `ponderin-staging` relay (see
+`docs/runbooks/recette-staging.md`). Sign-up, Level 0 (5 groups), the six
+directions in typing, offline, three interface languages, two themes and font
+scale 1.3 pass. Nine display issues found; A1 to A8 fixed (bottom bar, button
+contrast in dark mode, scroll badge, streak plural, list names in the
+interface language, theme button labels, status bar in light mode, "Upgrade"
+translated). Still open:
 
-- A9 (mineur) : le sélecteur de langue a maintenant un bouton « Fermer » qui
-  suit la nouvelle langue ; le libellé du fond (toucher en dehors) reste fixé
-  à l'ouverture, limite de Flutter acceptée.
-- Barre du bas : quand un libellé ne tient pas sur une ligne (petit écran,
-  grande police), tous les onglets passent en icônes seules, le nom restant en
-  info-bulle et pour les lecteurs d'écran (décision de Thomas).
-- Bonne réponse tapée en hangul testée à la main après ajout du clavier
-  coréen : FR→KO 7/10 avec 3 erreurs volontaires, EN→KO 5/5.
-- QCM de grammaire testés sur téléphone (5 leçons, build debug avec
-  déverrouillage dev) : verdicts, explications, FR→KO et EN→KO, clair et
-  sombre corrects. A10 : le verdict faux doublait le point final d'une
-  réponse déjà ponctuée (« 가요.. ») ; corrigé. A11 : en clair, la bonne
-  réponse n'était marquée que par une teinte pâle ; une icône ✓/✗ s'ajoute.
-  Les exercices de grammaire (cartes, écrire) restent à tester sur un compte
-  qui connaît déjà des mots.
+- A9 (minor): the language picker now has a "Close" button that follows the
+  new language; the label of the barrier (tapping outside) stays fixed at
+  opening, a Flutter limit that is accepted.
+- Bottom bar: when a label does not fit on one line (small screen, large
+  font), all tabs switch to icons only, with the name kept in a tooltip and
+  for screen readers (Thomas's decision).
+- A correct answer typed in hangul was tested by hand after adding the Korean
+  keyboard: FR→KO 7/10 with 3 deliberate mistakes, EN→KO 5/5.
+- Grammar multiple-choice questions tested on a phone (5 lessons, debug build
+  with the dev unlock): verdicts, explanations, FR→KO and EN→KO, light and
+  dark correct. A10: the wrong verdict doubled the final full stop of an
+  answer already punctuated ("가요.."); fixed. A11: in light mode, the right
+  answer was only marked by a pale tint; a ✓/✗ icon is added.
+  The grammar exercises (cards, writing) are still to test on an account that
+  already knows words.
 
-### Validation avant bêta
+### Validation before beta
 
-- Vérification visuelle V3 sur petits écrans, grandes polices, deux thèmes et
-  trois locales.
-- Tests réels microphone, latence réseau, cache audio, reprise arrière-plan et
-  synchronisation sur deux appareils.
-- Audit de la configuration Supabase/Edge Functions, secrets, JWT, limites et
-  coût ; les limites bêta sont décidées mais leur configuration opérationnelle
-  dans les tableaux de bord fournisseurs reste à vérifier.
+- Visual check of V3 on small screens, large fonts, two themes and three
+  locales.
+- Real tests of microphone, network latency, audio cache, background resume
+  and sync on two devices.
+- Audit of the Supabase/Edge Functions configuration, secrets, JWT, limits and
+  cost; the beta limits are decided but their operational setup in the
+  provider dashboards is still to check.
 
-## Tests et CI
+## Tests and CI
 
-Dernière validation locale complète du 28 novembre : **1 569 tests hôte
-réussis**, douze diagnostics positifs exclus sans opt-in, couverture
-**78,7 %** (16 756 / 21 292 lignes). L'analyse Flutter
-globale est propre. Les 25 diagnostics ciblés passent avec opt-in ; la sonde
-compilée en mode produit les refuse, même avec l'option fournie.
+Last full local validation on 28 November: **1,569 host tests passed**, twelve
+positive diagnostics excluded without opt-in, coverage **78.7 %**
+(16,756 / 21,292 lines). The global Flutter analysis is clean. The 25 targeted
+diagnostics pass with opt-in; the probe compiled in product mode refuses them,
+even with the option given.
 
-La pyramide de tests de l'app est formalisée en six étages (Unit, Widget, Data, Flow,
-Device E2E, Golden) dans le [guide d'écriture](docs/tests/writing-tests.md#1-the-test-pyramids).
-L'étage Flow est livré (`test/flows/`, l'app entière sur l'hôte, sur un compte connecté simulé à adapter avec V1-04) ; l'étage Golden et l'E2E hors ligne sont **planifiés, pas livrés** :
-le [plan de tests](docs/plans/2026-11-30-test-pyramid.md) visait 90 % de
-couverture hors code généré ; l'objectif est atteint au lot 3. Mesure du 2 décembre en CI : **90,2 %**
-hors code généré et classes de tables Drift (79,2 % en CI en comptant tout), avec
-un plancher CI de **90 %** sur ce chiffre.
+The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
+Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
+The Flow level is delivered (`test/flows/`, the whole app on the host, on a simulated signed-in account to adapt with V1-04); the Golden level and offline E2E are **planned, not delivered**:
+the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
+excluding generated code; the target was reached in batch 3. Measurement of
+2 December in CI: **90.2 %** excluding generated code and Drift table classes
+(79.2 % in CI counting everything), with a CI floor of **90 %** on that
+figure.
 
-Tableau de bord des tests ([plan du 4 décembre](docs/plans/2026-12-04-test-dashboard.md)) :
-lot 1 livré, chaque job de tests de l'app, des fonctions Edge et de l'E2E Android
-écrit un rapport JSON par niveau (artefacts `test-report-*`, voir
-[Test report](docs/tests/README.md#test-report)). Les suites Patrol Android
-comptent comme l'E2E de l'app (décision de Thomas du 5 décembre). B3 et B4 ne
-sont pas encore mesurés (fil à part) ; l'E2E iOS n'a pas de lancement en CI. Lot 2 livré : `tool/test_dashboard.py`
-écrit la page (pyramide, couverture par comportement, échecs, instables,
-archive). Lot 3 livré : chaque nuit sur `main`, `test-dashboard-nightly.yml`
-relance les tests de l'app et des fonctions Edge, reprend l'E2E de nuit et
-publie la page dans `tests/` de `gh-pages` avec son historique ; les messages
-d'échec E2E n'y sont jamais publiés. Première publication faite le 5 décembre
-(https://lampeb.github.io/PonderIn/tests/). Suite ([plan du 5 décembre](docs/plans/2026-12-05-dashboard-widgets.md)) :
-lot A livré, la vue d'ensemble est un tableau de blocs à personnaliser (ajout,
-retrait, place, largeur, titre) avec un choix de thèmes de couleurs, gardés
-dans le navigateur. Lot B livré : bloc « Couverture par fonctionnalité et
-niveau » (une colonne par niveau de la pyramide, « par comportement »). Lot C
-livré : réglages par bloc (seuils, période, lignes par fonctionnalité ou par
-risque, nombre affiché) et bloc « Erreurs les plus fréquentes ». Widgets
-génériques ([plan](docs/plans/2026-12-05-dashboard-generic-widgets.md)) : lot 1
-livré, widgets « Chiffre » et « Graphique » ajoutables plusieurs fois, chacun
-avec ses réglages (indicateur, seuils, période, filtre par niveau ou
-plateforme) ; les tuiles et les deux courbes en sont des préréglages. Lot 2
-(Tableau) livré : widget « Tableau » (lignes, colonnes et mesure au choix),
-dont la Pyramide et la couverture par fonctionnalité et niveau sont des
-préréglages. Lot 3 (Liste) livré : widget « Liste » (source, nombre et seuil
-au choix), dont « Depuis la nuit d'avant », les erreurs les plus fréquentes et
-les tests instables sont des préréglages. La page prend l'allure de l'exemple
-de Thomas ([plan](docs/plans/2026-12-05-dashboard-example-look.md)) : lot 1
-livré, ses feuilles de style et ses thèmes, son en-tête avec le menu
-« Display », les tuiles KPI au-dessus des onglets et ses onglets. La page
-est en anglais (lot « Anglais »), pour des candidatures internationales. Le tableau
-« Coverage by feature and level » montre une barre empilée par fonctionnalité
-(lot « Barre empilée ») : chaque comportement compte une fois, au niveau le
-plus bas qui le teste ; un test plus haut qui refait la même vérification
-est une revalidation, hors mesures (règle de Thomas). Depuis le lot R1 du
-[plan des revalidations](docs/plans/2026-12-07-revalidations.md), le
-catalogue le dit : chaque preuve au-dessus de l'étage le plus bas porte
-« (partie : <raison>) » si elle prouve une autre partie du « alors » (elle
-compte ; le tableau de bord la comptera au lot R2), ou « (revalidation : <raison>) » si elle refait la même vérification,
-et `tool/check-behaviours.ps1` refuse une preuve plus haute sans note
-(101 parties, 0 revalidation ; 11 preuves retirées : 2 doublons, 5 hors sujet
-et 4 tests plus bas qui passaient sous une ligne 🐞).
+Test dashboard ([plan of 4 December](docs/plans/2026-12-04-test-dashboard.md)):
+batch 1 delivered, each test job for the app, the Edge functions and Android
+E2E writes a JSON report per level (`test-report-*` artifacts, see
+[Test report](docs/tests/README.md#test-report)). The Android Patrol suites
+count as the app's E2E (Thomas's decision of 5 December). B3 and B4 are not
+measured yet (separate thread); iOS E2E has no run in CI. Batch 2 delivered:
+`tool/test_dashboard.py` writes the page (pyramid, coverage by behaviour,
+failures, flaky tests, archive). Batch 3 delivered: every night on `main`,
+`test-dashboard-nightly.yml` reruns the tests of the app and the Edge
+functions, picks up the nightly E2E and publishes the page in `tests/` of
+`gh-pages` with its history; E2E failure messages are never published there.
+First publication done on 5 December
+(https://lampeb.github.io/PonderIn/tests/). Follow-up ([plan of 5 December](docs/plans/2026-12-05-dashboard-widgets.md)):
+batch A delivered, the overview is a board of blocks to customise (add,
+remove, position, width, title) with a choice of colour themes, kept in the
+browser. Batch B delivered: the "Coverage by feature and level" block (one
+column per pyramid level, "by behaviour"). Batch C delivered: per-block
+settings (thresholds, period, rows by feature or by risk, number shown) and
+the "Most frequent errors" block. Generic widgets
+([plan](docs/plans/2026-12-05-dashboard-generic-widgets.md)): batch 1
+delivered, "Number" and "Chart" widgets that can be added several times, each
+with its settings (indicator, thresholds, period, filter by level or
+platform); the tiles and the two curves are presets of them. Batch 2 (Table)
+delivered: a "Table" widget (rows, columns and measure to choose), of which the
+Pyramid and the coverage by feature and level are presets. Batch 3 (List)
+delivered: a "List" widget (source, number and threshold to choose), of which
+"Since the night before", the most frequent errors and the flaky tests are
+presets. The page takes the look of Thomas's example
+([plan](docs/plans/2026-12-05-dashboard-example-look.md)): batch 1 delivered,
+its style sheets and themes, its header with the "Display" menu, the KPI tiles
+above the tabs and its tabs. The page is in English ("English" batch), for
+international job applications. The "Coverage by feature and level" table
+shows a stacked bar per feature ("Stacked bar" batch): each behaviour counts
+once, at the lowest level that tests it; a higher test that repeats the same
+check is a revalidation, outside the measures (Thomas's rule). Since batch R1
+of the [revalidations plan](docs/plans/2026-12-07-revalidations.md), the
+catalogue says so: each proof above the lowest level carries
+"(partie : <reason>)" if it proves another part of the "then" (it counts; the
+dashboard will count it in batch R2), or "(revalidation : <reason>)" if it
+repeats the same check, and `tool/check-behaviours.ps1` refuses a higher proof
+without a note (101 parts, 0 revalidations; 11 proofs removed: 2 duplicates,
+5 off topic and 4 lower tests that passed under a 🐞 row).
 
-Depuis le 2 décembre, la doc a **deux pyramides** : l'app (six étages) et le
-backend Supabase (six étages, de B1 « logique serveur » à B6 « E2E avec
-comptes »), avec un objectif par étage (aucun sous 90 %, listes visées à
-100 %). La CI applique le plancher global de 90 % de l'app et, depuis le
-lot S1 (3 décembre), les planchers Deno : B1 à 97,2 % et B2 à 94,7 % (plancher
-90 %, chaque fonction comprise), les 4 fichiers critiques serveur à 100 %
-(plancher 95 %) et la liste B2 à 7/7 : six fonctions Edge testées en accès
-accepté et refusé jusqu'à leur handler, le point retiré `elevenlabs-proxy` par
-son 410. Depuis le lot S2a, la CI vérifie aussi la matrice d'accès B3
-(chaque table × opération × profil, résultat autorisé ou refusé), le rejeu de
-chaque migration (001 à 003 archivées, 000 les remplace pour toute nouvelle base) et un test pour
-chaque fonction SQL appelée. Depuis le lot S2b, elle mesure aussi la
-couverture des instructions PL/pgSQL (`plpgsql_check`) : 98,0 % le
-4 décembre, chaque fonction au-dessus du plancher de 90 %. Depuis le lot S2c,
-sur les PR qui touchent le backend et chaque nuit, elle démarre la vraie pile
-Supabase en local et y vérifie les parcours de compte, le bucket audio, les
-7 fonctions Edge et les règles sensibles par l'API REST. Les tests de contrat sont **planifiés, pas livrés** (lot S2d ; pas de
-plancher par dossier de l'app, Thomas garde le seuil global le 5 décembre,
-[plan « tests par comportement »](docs/plans/2026-12-02-tests-by-behaviour.md)) : voir le
-[plan front + back](docs/plans/2026-12-02-test-pyramid-front-back.md), ramené
-au backend le 3 décembre, et l'[inventaire backend](docs/tests/backend-inventory.md)
-qui détaille l'état des listes B2 et B3.
+Since 2 December, the docs have **two pyramids**: the app (six levels) and the
+Supabase backend (six levels, from B1 "server logic" to B6 "E2E with
+accounts"), with a target per level (none below 90 %, lists aimed at
+100 %). CI applies the app's global 90 % floor and, since batch S1
+(3 December), the Deno floors: B1 at 97.2 % and B2 at 94.7 % (90 % floor,
+each function included), the 4 critical server files at 100 % (95 % floor) and
+the B2 list at 7/7: six Edge functions tested with accepted and refused access
+down to their handler, and the removed `elevenlabs-proxy` endpoint through its
+410. Since batch S2a, CI also checks the B3 access matrix (each table ×
+operation × profile, result allowed or refused), the replay of each migration
+(001 to 003 archived, 000 replaces them for any new database) and a test for
+each SQL function called. Since batch S2b, it also measures the coverage of
+PL/pgSQL statements (`plpgsql_check`): 98.0 % on 4 December, each function
+above the 90 % floor. Since batch S2c, on the PRs that touch the backend and
+every night, it starts the real Supabase stack locally and checks there the
+account journeys, the audio bucket, the 7 Edge functions and the sensitive
+rules through the REST API. Contract tests are **planned, not delivered**
+(batch S2d; no floor per app folder, Thomas keeps the global threshold on
+5 December, [plan "tests by behaviour"](docs/plans/2026-12-02-tests-by-behaviour.md)): see the
+[front + back plan](docs/plans/2026-12-02-test-pyramid-front-back.md), narrowed
+to the backend on 3 December, and the [backend inventory](docs/tests/backend-inventory.md),
+which details the state of the B2 and B3 lists.
 
-Depuis le 2 décembre, la mesure principale est le
-[catalogue des comportements V1](docs/tests/behaviours.md) (292 comportements,
-[plan](docs/plans/2026-12-02-tests-by-behaviour.md)) : 149 à risque élevé, dont
-122 vérifiés, 6 partiels, 15 défauts connus enregistrés, **aucun sans test**, 2
-appareil seulement et 4 pas encore livrés. **Couverture par comportement**
-(✅ ou 🐞, hors ⏳) : 260 / 284 = 91,5 % le 8 décembre (259 / 283 le 6 décembre), objectif 90 % atteint en six PR
-par fonctionnalité ([plan du 6 décembre](docs/plans/2026-12-06-behaviour-coverage-90.md),
-PR 1 : voix et mains libres ; PR 2 : écrire et cartes ; PR 3 : préparer une session, session, révision espacée et série ; PR 4 : listes, mots, import et export ; PR 5 : accueil, progrès et réglages ; PR 6 : grammaire, rappels, données, démarrage, interface ; puis tickets V1-24 et V1-25) ; le script l'affiche, refuse qu'une ligne couverte cesse de l'être sans une nouvelle raison « rétrogradé : », et qu'une ligne non couverte sorte du compte sans une nouvelle raison « reclassé : ». Un
-comportement se prouve à l'étage le plus bas ; un test plus haut qui refait la
-même vérification est une « revalidation » qui ne compte pas, et un test plus
-haut qui prouve une autre partie (l'écran quand la règle est prouvée plus bas)
-compte (règles de Thomas du 6 et du 8 décembre, « Level » de `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` vérifie
-chaque preuve en CI et refuse toute hausse au-dessus de 0 comportement à
-risque élevé sans test (plafond 0 depuis le 5 décembre, fin du lot B), sauf
-ligne justifiée « ajouté : » ou « rétrogradé : ». Depuis le 9 décembre,
-`tool/check_empty_tests.py` refuse en CI un test Dart sans vérification ou
-avec une vérification toujours vraie
-([décision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). Un mot modifié garde la
-progression de son ancienne forme, contre la règle de Thomas (défaut
-enregistré, WORD-08, correction au lot V1-08). Les écrans hors V1 (connexion au premier
-lancement, compte, abonnement, IA, lien de partage) restent visibles, et
-la 4e liste créée ouvre l'offre d'abonnement
-(défauts enregistrés, OFF-02, OFF-12, SETG-11, V1-04 à V1-06). Sur Android, le réglage
-vocal Course, celui par défaut, demande le modèle Whisper de 142 Mo dès que
-l'écoute démarre, sans accord (défaut enregistré, VOICE-13 et VOICE-14, V1-23). Une session mains libres va
-jusqu'au bilan sans toucher l'écran, prouvée avec la vraie écoute et le moteur
-Système (HF-01, 6 décembre ; le réglage Course garde le défaut V1-23), et chaque mode
-choisi sur le parcours du jour démarre la révision dans ce mode. Une vraie relance de l'app
-(même fichier de base, mêmes préférences) garde listes, mots, sessions, dates
-de révision, listes de départ modifiées ou supprimées et langue ; après une
-relance sans réseau, la part de la série confirmée par le serveur est perdue
-(défaut enregistré, V1-03 et V1-04). Un mot
-modifié montre sa nouvelle forme à la session suivante et son ancienne forme est
-refusée ; un mot supprimé quitte les révisions et le compte de l'accueil. Un
-mot collé en forme décomposée est gardé tel quel et le même mot tapé
-normalement est refusé au quiz (défaut enregistré). Une carte apprise revient
-sur l'accueil et dans la révision le jour prévu, pas avant ; après 30 jours
-d'absence toutes les cartes sont dues, et une heure de téléphone reculée ne
-planifie aucune carte dans le passé. Une liste exportée part au partage et se
-réimporte avec la même paire et les mêmes mots ; un fichier vide ou d'une
-autre app est refusé sans rien créer, avec un message anglais brut (défaut
-enregistré, V1-10). Chaque version de la base présente dans `main` (1, 2, 10 à 15) est testée en
-mise à jour avec les données de l'apprenant ; une mise à jour arrêtée au milieu
-laisse désormais l'ancienne base intacte (transaction, 3 décembre). L'app tuée
-au milieu d'un import ou d'une suppression de liste laisse la liste entière ou
-absente, jamais à moitié, et les cartes notées avant un arrêt brutal ou un
-« Quitter » restent notées. Un mot de départ réécrit ou supprimé par
-l'apprenant le reste quand le contenu de départ est appliqué de nouveau ; mais
-une nouvelle version du contenu n'atteint pas une installation déjà servie
-(défaut enregistré : contenu appliqué une fois par paire, de nouveau
-seulement si une version change à la main la clé du drapeau ; version du
-contenu jamais lue). En anglais comme en coréen, les écrans principaux et une
-session de cartes ne montrent aucun texte d'interface français (texte
-affiché, infobulles, lecteur d'écran) et rien ne déborde ; les dialogues et
-les autres modes de révision ne sont pas parcourus. La série affichée est
-calculée sur l'appareil depuis le 4 décembre
-([ADR](docs/decisions/2026-12-04-offline-streak.md)) : une session compte
-tout de suite, hors ligne aussi (première série, jour suivant, deux sessions
-le même jour, jour manqué), et le serveur arrive au même chiffre quand les
-jours lui sont rejoués. Sans réseau, un parcours V1 tente encore le serveur
-du compte (profil, série) et le téléchargement des polices : aucune police
-de l'interface, hangul compris, n'est livrée avec l'app (défauts
-enregistrés, V1-04 et V1-07).
+Since 2 December, the main measure is the
+[V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
+[plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
+122 verified, 6 partial, 15 recorded known defects, **none without a test**, 2
+device only and 4 not delivered yet. **Coverage by behaviour**
+(✅ or 🐞, excluding ⏳): 260 / 284 = 91.5 % on 8 December (259 / 283 on 6 December), 90 % target reached in six PRs
+by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
+PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "rétrogradé :" reason, and that an uncovered row leaves the count without a new "reclassé :" reason. A
+behaviour is proven at the lowest level; a higher test that repeats the same
+check is a "revalidation" that does not count, and a higher test that proves
+another part (the screen when the rule is proven lower down) counts (Thomas's
+rules of 6 and 8 December, "Level" in `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` checks
+each proof in CI and refuses any rise above 0 high-risk behaviours without a
+test (ceiling 0 since 5 December, end of batch B), except for a row justified
+by "ajouté :" or "rétrogradé :". Since 9 December,
+`tool/check_empty_tests.py` refuses in CI a Dart test with no check or with a
+check that is always true
+([decision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). An
+edited word keeps the progress of its old form, against Thomas's rule
+(recorded defect, WORD-08, fix in batch V1-08). The screens outside V1
+(sign-in at first launch, account, subscription, AI, share link) are still
+visible, and the 4th list created opens the subscription offer
+(recorded defects, OFF-02, OFF-12, SETG-11, V1-04 to V1-06). On Android, the
+Race voice setting, the default one, asks for the 142 MB Whisper model as soon
+as listening starts, without consent (recorded defect, VOICE-13 and VOICE-14,
+V1-23). A hands-free session goes all the way to the summary without touching
+the screen, proven with real listening and the System engine (HF-01,
+6 December; the Race setting keeps the V1-23 defect), and each mode chosen on
+the daily path starts the review in that mode. A real app restart (same
+database file, same preferences) keeps lists, words, sessions, review dates,
+edited or deleted starter lists and language; after a restart without
+network, the part of the streak confirmed by the server is lost (recorded
+defect, V1-03 and V1-04). An edited word shows its new form in the next
+session and its old form is refused; a deleted word leaves the reviews and the
+home count. A word pasted in decomposed form is kept as is and the same word
+typed normally is refused in the quiz (recorded defect). A learned card comes
+back on home and in the review on the planned day, not before; after 30 days
+away all cards are due, and a phone clock set back schedules no card in the
+past. An exported list goes to the share sheet and is imported again with the
+same pair and the same words; an empty file or one from another app is refused
+without creating anything, with a raw English message (recorded defect,
+V1-10). Each database version present in `main` (1, 2, 10 to 15) is tested on
+upgrade with the learner's data; an upgrade stopped halfway now leaves the old
+database intact (transaction, 3 December). The app killed during an import or
+a list deletion leaves the list whole or absent, never half done, and cards
+graded before a hard stop or a "Quit" stay graded. A starter word rewritten or
+deleted by the learner stays so when the starter content is applied again; but
+a new version of the content does not reach an installation already served
+(recorded defect: content applied once per pair, again only if a version
+changes the flag key by hand; content version never read). In English as in
+Korean, the main screens and a card session show no French interface text
+(text shown, tooltips, screen reader) and nothing overflows; the dialogs and
+the other review modes are not walked through. The streak shown is computed on
+the device since 4 December
+([ADR](docs/decisions/2026-12-04-offline-streak.md)): a session counts right
+away, offline too (first streak, next day, two sessions on the same day,
+missed day), and the server reaches the same figure when the days are replayed
+to it. Without network, a V1 journey still tries the account's server
+(profile, streak) and the font download: no interface font, hangul included,
+ships with the app (recorded defects, V1-04 and V1-07).
 
-La CI obligatoire comprend les tests sur push, la qualité Flutter, les
-frontières fournisseurs, les secrets, les dépendances, la sécurité des
-workflows et les builds Android/iOS. Les huit checks du parent examiné
-`36e3931` sont verts avec provenance workflow/événement/PR/tête/base vérifiée.
-Les checks de chaque nouvelle tête sont suivis dans la PR ; un résultat
-antérieur ne satisfait jamais le sas du nouveau commit. Aucun APK/IPA n'est
-publié par ces contrôles.
+The required CI includes the tests on push, Flutter quality, provider
+boundaries, secrets, dependencies, workflow security and the Android/iOS
+builds. The eight checks of the reviewed parent `36e3931` are green with
+verified workflow/event/PR/head/base provenance. The checks of each new head
+are followed in the PR; an earlier result never satisfies the gate of the new
+commit. No APK/IPA is published by these checks.
 
-La validation serveur locale passe **20 suites PostgreSQL** (au lot S2b) après migrations
-réelles, les upgrades historiques 012/015/017, l'activation générée et quatre
-courses à deux connexions (reset, purge, jour étudié, bail seed). Le contrat
-Patrol actuel est **`study-catalog-v5`**, après **029** : consentement vrai et
-politiques de contenu exactes, gardes Storage, portée complète des triggers et
-isolement effectif des événements privés. Les transports Edge refusent les
-redirections avec clés ou corps privés.
-Les **tests Edge (108 au lot S1) et sept bundles gelés**, 46 tests Python du dépôt, dix
-tests Python E2E et le test Node de refus des redirections passent localement.
-Les workflows et les politiques de chemins/documentation sont vérifiés.
-Le projet de test hébergé est activé depuis le 5 décembre 2026 : migrations
-jusqu'à 029, contrat `study-catalog-v5`, 40 comptes de scénario et
-`PATROL_E2E_ACTIVATION` posée. La première suite complète sur `main`
+Local server validation passes **20 PostgreSQL suites** (at batch S2b) after
+real migrations, the historical 012/015/017 upgrades, the generated activation
+and four two-connection races (reset, purge, studied day, seed lease). The
+current Patrol contract is **`study-catalog-v5`**, after **029**: real consent
+and exact content policies, Storage guards, full scope of the triggers and
+effective isolation of private events. Edge transports refuse redirects with
+keys or private bodies.
+The **Edge tests (108 at batch S1) and seven frozen bundles**, 46 Python tests
+of the repository, ten E2E Python tests and the Node test of redirect refusal
+pass locally. The workflows and the path/documentation policies are checked.
+The hosted test project has been activated since 5 December 2026: migrations
+up to 029, contract `study-catalog-v5`, 40 scenario accounts and
+`PATROL_E2E_ACTIVATION` set. The first full suite on `main`
 ([run 47540331468](https://github.com/LampeB/PonderIn/actions/runs/47540331468))
-a ses 10 groupes verts, après une relance de deux jobs en échec
-d'infrastructure (Maven 429, plantage de l'émulateur au démarrage). Le
-cluster jetable est arrêté.
+has its 10 groups green, after rerunning two jobs that failed for
+infrastructure reasons (Maven 429, emulator crash at startup). The throwaway
+cluster is stopped.
 
-Les comportements actuellement livrés et leurs preuves sont regroupés par
-contrat, plutôt que par ancien passage de validation :
+The behaviours currently delivered and their proofs are grouped by contract,
+rather than by old validation pass:
 
-- [Synchronisation](docs/synchronization.md) : file durable, identité qualifiée
-  par propriétaire, tombstones et purges, checkpoint rejouable. SQLite 16
-  remplace les instantanés complets du pull par des révisions ciblées, en
-  préservant édition/ACK et descendants modifiés. Le rattrapage à une ligne
-  est exercé sur 34 000 concepts et 68 000 variantes. Les historiques d'étude
-  et les compteurs se libèrent hors de leurs surfaces actives.
-- [Voix/audio](docs/stt-improvement-plan.md) : capture partagée ou système
-  exclusive, arrêt confirmé par session avant nouvelle lecture/micro/note,
-  refus et erreurs récupérables. Le pont iOS conserve 1110/no_match. Les
-  traces hôte et compilations natives ne constituent pas des essais physiques.
-- [Fournisseurs](docs/runbooks/provider-budget.md) : limites, baux, identité
-  de session et requêtes bornées. La preuve seed porte sur l'objet Storage
-  courant, y compris sous rôle serveur. Les anciens objets non prouvés restent
-  conservés mais illisibles ; secours appareil et cache privé utilisable.
-- [Pratique libre](docs/design/map/pratique-libre.md) : feuille Quoi/Sens/Mode,
-  cartes annoncées sans répétition de remplissage, inconnus distincts des
-  zéros. Le configurateur complet reste accessible depuis toute liste avec
-  sa paire, garde l'historique inconnu sélectionnable et son compteur lisible.
-- [Leçons et drills](docs/design/map/grammar-drills.md) : accès au lecteur
-  après maîtrise, prérequis relus au lancement, notation stricte après NFC,
-  consignes visibles/parlées cohérentes. Les 272 vecteurs des six catalogues
-  conservent leurs résultats avec entrée NFD. La règle anglaise a/an garde
-  Nourriture + Salutations et le seuil de cinq noms éligibles.
-- [Couverture fonctionnelle, archivée](docs/archive/tests/feature-coverage.md) : liens Auth mobiles
-  traités une seule fois, confirmation d'inscription sans faux bootstrap,
-  droits RevenueCat attachés au compte et récupérables après panne. Le rappel
-  de série ne protège qu'une chaîne civile encore active, avec jours locaux
-  durables acquittés ou en attente.
+- [Sync](docs/synchronization.md): durable queue, owner-qualified identity,
+  tombstones and purges, replayable checkpoint. SQLite 16 replaces the full
+  snapshots of the pull with targeted revisions, keeping edits/ACKs and
+  changed descendants. One-row catch-up is exercised on 34,000 concepts and
+  68,000 variants. Study histories and counters are released outside their
+  active surfaces.
+- [Voice/audio](docs/stt-improvement-plan.md): shared or exclusive system
+  capture, stop confirmed per session before a new playback/microphone/grade,
+  recoverable refusals and errors. The iOS bridge keeps 1110/no_match. Host
+  traces and native builds are not physical trials.
+- [Providers](docs/runbooks/provider-budget.md): limits, leases, session
+  identity and bounded requests. The seed proof is about the current Storage
+  object, including under the server role. Old unproven objects are kept but
+  unreadable; device fallback and private cache usable.
+- [Free practice](docs/design/map/pratique-libre.md): What/Direction/Mode sheet,
+  announced cards without filler repetition, unknowns distinct from zeros.
+  The full configurator stays reachable from any list with its pair, keeps
+  the unknown history selectable and its counter readable.
+- [Lessons and drills](docs/design/map/grammar-drills.md): access to the
+  viewer after mastery, prerequisites read again at launch, strict grading
+  after NFC, consistent visible/spoken instructions. The 272 vectors of the
+  six catalogues keep their results with NFD input. The English a/an rule
+  keeps Food + Greetings and the threshold of five eligible nouns.
+- [Functional coverage, archived](docs/archive/tests/feature-coverage.md):
+  mobile Auth links handled only once, sign-up confirmation without a false
+  bootstrap, RevenueCat entitlements attached to the account and recoverable
+  after an outage. The streak reminder only protects a civil chain that is
+  still active, with durable local days acknowledged or pending.
 
-Le premier cycle de vingt passes s'est arrêté sans convergence. L'utilisateur
-autorise le **cycle 2, vingt nouvelles passes au maximum**, le 28 novembre.
-Les relecteurs restent libres d'explorer ; les correcteurs cherchent cause,
-cas voisins, consommateurs et effets. Les dix premières passes sont réunies
-par groupes de quatre verdicts avant correction. La passe 10 relève treize
-Important distincts, corrigés ensemble avec leurs cas voisins. Sa Suggestion
-sur le journal de métadonnées reste conservée comme optimisation non bloquante.
+The first cycle of twenty passes stopped without convergence. The user
+allowed **cycle 2, twenty new passes at most**, on 28 November.
+Reviewers stay free to explore; fixers look for the cause, neighbouring cases,
+consumers and effects. The first ten passes are gathered in groups of four
+verdicts before fixing. Pass 10 raises thirteen distinct Important findings,
+fixed together with their neighbouring cases. Its Suggestion on the metadata
+log is kept as a non-blocking optimisation.
 
-Convergence collective **0/2** après **10/20** (cumulée 30).
-Le cycle 2 est clos : l'utilisateur accepte une
-[exception pour cette seule intégration](docs/decisions/2026-11-28-main-integration-exception.md).
-Elle a été fusionnée avec les constats Bloquant/Important connus traités, les
-huit checks CI verts sur la tête finale, les conversations résolues et
-l'approbation du bot de l'époque. Son attestation distincte ne prétend pas à une convergence. Les audits
-généraux suivants ont leur liste de travaux et des PR de correction ciblées.
-Pour les PR suivantes, la convergence suit
-[`docs/pr-validation.md`](docs/pr-validation.md) : les profils exigés par les
-fichiers de la PR (les quatre pour le code de l'app, depuis le
-[9 décembre](docs/decisions/2026-12-09-review-by-changed-files.md)) propres
-sur le même SHA, sur Codex et Claude, deux passes de suite depuis le
-[8 décembre](docs/decisions/2026-12-08-two-clean-passes.md) ; tout commit remet
-le compte à zéro. Une PR n'a qu'un seul cycle (P1 à P10, choix du
-9 décembre). Les rapports, doublons, commandes et anciens
-résultats sont conservés dans les registres du
-[premier cycle](docs/archive/reviews/2026-11-27-integration.md) et du
-[cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), selon
-[le protocole de PR](docs/pr-validation.md).
+Collective convergence **0/2** after **10/20** (30 in total).
+Cycle 2 is closed: the user accepts an
+[exception for this integration only](docs/decisions/2026-11-28-main-integration-exception.md).
+It was merged with the known Blocking/Important findings handled, the eight CI
+checks green on the final head, the conversations resolved and the approval of
+the bot of the time. Its separate attestation does not claim convergence. The
+following general audits have their work list and targeted fix PRs.
+For the following PRs, convergence follows
+[`docs/pr-validation.md`](docs/pr-validation.md): the profiles required by the
+PR's files (all four for app code, since
+[9 December](docs/decisions/2026-12-09-review-by-changed-files.md)) clean on the
+same SHA, on Codex and Claude, two passes in a row since
+[8 December](docs/decisions/2026-12-08-two-clean-passes.md); any commit resets
+the count. A PR has only one cycle (P1 to P10, choice of 9 December). Reports,
+duplicates, commands and old results are kept in the registers of the
+[first cycle](docs/archive/reviews/2026-11-27-integration.md) and of
+[cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), following
+[the PR protocol](docs/pr-validation.md).
 
-## Documentation et gouvernance
+## Documentation and governance
 
-- **Ponderin** est le nom de travail interne de l'application. Le renommage
-  visible peut avancer pendant le développement ; la disponibilité de marque,
-  domaine et stores reste à vérifier avant toute diffusion externe, et les
-  identifiants `vocab_kr` restent temporairement stables. Voir la
-  [décision](docs/decisions/2026-11-23-ponder-working-name.md).
-- Le nom retenu pour le dépôt GitHub est **PonderIn** (décision utilisateur du
-  26 novembre). L'opération distante suit la fusion de l'intégration dans `main`
-  et ne change pas les identifiants techniques Flutter.
+- **Ponderin** is the app's internal working name. The visible renaming can
+  move forward during development; availability of the brand, domain and
+  stores is still to check before any external release, and the `vocab_kr`
+  identifiers stay stable for now. See the
+  [decision](docs/decisions/2026-11-23-ponder-working-name.md).
+- The name chosen for the GitHub repository is **PonderIn** (user decision of
+  26 November). The remote operation follows the merge of the integration into
+  `main` and does not change the Flutter technical identifiers.
 
-- La racine du dépôt est un vault Obsidian versionné. Son point d'entrée est
-  [`docs/knowledge-base/00-Accueil.md`](docs/knowledge-base/00-Accueil.md) ;
-  Git et Markdown, et non une base Obsidian séparée, restent la source de
-  vérité.
-- [`AGENTS.md`](AGENTS.md) oblige tout agent à consulter le portail et la
-  spécification active avant une décision matérielle, à demander une décision
-  absente ou ambiguë, puis à documenter la réponse.
-- Le hook versionné `.githooks/pre-commit`, installé par
-  `tool/install-git-hooks.ps1`, vérifie les liens Markdown et refuse un commit
-  de code/configuration sans mise à jour documentaire. Son usage et l'exception
-  rare sont documentés dans
-  [`docs/runbooks/documentation-et-commits.md`](docs/runbooks/documentation-et-commits.md).
-- Le protocole de validation des PR est décidé : quatre relecteurs agents
-  indépendants doivent converger avant la fusion, sans se substituer à la CI.
-  Le skill, les quatre profils, le hook et la CI sont en place ; l'activation
-  du Dependency Graph et des alertes Dependabot a été réalisée le 26 novembre
-  (la comparaison des dépendances répond désormais). La protection GitHub de
-  `main` exige huit checks CI, une branche à jour, des commits signés et la
-  résolution des conversations, y compris pour l'admin, sans approbation. La
-  PR nº 2 a été fusionnée avec l'attestation d'exception du 28 novembre et
-  le bot d'approbation de l'époque, retiré depuis ; voir
+- The root of the repository is a versioned Obsidian vault. Its entry point is
+  [`docs/knowledge-base/00-Home.md`](docs/knowledge-base/00-Home.md);
+  Git and Markdown, not a separate Obsidian database, stay the source of
+  truth.
+- [`AGENTS.md`](AGENTS.md) requires every agent to read the portal and the
+  active specification before a material decision, to ask for a missing or
+  ambiguous decision, then to document the answer.
+- The versioned hook `.githooks/pre-commit`, installed by
+  `tool/install-git-hooks.ps1`, checks the Markdown links and refuses a
+  code/configuration commit without a documentation update. Its use and the
+  rare exemption are documented in
+  [`docs/runbooks/documentation-and-commits.md`](docs/runbooks/documentation-and-commits.md).
+- The PR validation protocol is decided: four independent agent reviewers
+  must converge before the merge, without replacing CI.
+  The skill, the four profiles, the hook and CI are in place; the Dependency
+  Graph and Dependabot alerts were turned on on 26 November (the dependency
+  comparison now answers). GitHub's protection of `main` requires eight CI
+  checks, an up-to-date branch, signed commits and resolved conversations,
+  including for the admin, with no approval. PR no. 2 was merged with the
+  exception attestation of 28 November and the approval bot of the time,
+  removed since; see [`docs/pr-validation.md`](docs/pr-validation.md).
+- Since 1 December, agent review happens before GitHub and GitHub only checks
+  CI: the `PR / Independent agent reviews` status is no longer required on
+  `main`, and the approval bot, its workflow and the light path are removed.
+  The reviewers' report is written in the PR, then auto-merge merges as soon as
+  the required checks are green. See the
+  [decision](docs/decisions/2026-12-01-review-before-github.md).
+- Since 5 December, each PR carries a review table (one row per reviewer, one
+  column per pass, `X,Y,Z` cells of Blocking, Important and comments) checked
+  by the `PR / Review report` check, required on `main`; see the
+  [decision](docs/decisions/2026-12-05-review-table-gate.md). Since
+  8 December, this check requires two clean passes in a row on the head, with
+  eight verdicts each (four Claude, four Codex); see the
+  [decision](docs/decisions/2026-12-08-two-clean-passes.md). Since
+  9 December, the required profiles follow the PR's files (Produit/contrat,
+  the product/contract profile, alone for docs), each on Claude and Codex, the
+  Claude reviewers run on Sonnet and the reports are short; see the
+  [decision](docs/decisions/2026-12-09-review-by-changed-files.md).
+  Since GitHub blocks `pull_request_target` on public repositories, the check
+  runs on `pull_request` with the script from `main`
+  ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).
+- The working voice corpus stays local and is forbidden by the PR guard.
+  The two affected histories were purged with a backup; the user explicitly
+  accepted the remainder of the old GitHub objects for this integration. No
+  deletion of those caches is claimed.
+- The old mockups, audits and V1/V2 plans were removed from the vault to
+  avoid competing sources; their history can still be recovered in Git.
+- Cleanup before V1 (T1): the 60 files of the mockups' `canvas` folder
+  (≈770 KB, cited by no document) are deleted; the mockups README already
+  announced that a single prototype was kept.
+- Cleanup before V1 (T3a): the `MasteryBar` and `StreakCounter` widgets,
+  present since the initial commit and without any reference in the code,
+  tests, CI or docs, are deleted. The rest of the unimported code is sorted
+  separately: the capabilities postponed to V2/V3 (accounts, STT) are not
+  deleted by the cleanup.
+- Cleanup before V1 (T3b): the old `HomeScreen`, replaced by `V3HomeScreen` in
+  the router, is deleted with its test and its line in `theme_sweep_test`.
+  The streak reminder stays covered on the real `/home` route by
+  `authenticated_reminders_test`; the streak value shown is checked on home
+  (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
+  the [behaviour catalogue](docs/tests/behaviours.md)).
+- PR validation (decision of 30 November): each PR is reviewed by Codex and
+  by Claude. A pass = the profiles required by the PR's files (since
+  9 December, all four for app code) on Codex and on Claude, in parallel on
+  the same SHA (eight verdicts at most, consolidated before any fix;
+  iterations `2k-1` and `2k`, so 10 passes at most, a single cycle per PR
+  since 9 December). Since 8 December, a cloud Claude session runs Codex on
+  Thomas's PC, and a PR merges only after two clean passes in a row on its
+  head, with the verdicts of all the required profiles; see
+  [the decision of 30 November](docs/decisions/2026-11-30-codex-and-claude-review.md),
+  [the one of 8 December](docs/decisions/2026-12-08-two-clean-passes.md),
+  [the one of 9 December](docs/decisions/2026-12-09-review-by-changed-files.md) and
   [`docs/pr-validation.md`](docs/pr-validation.md).
-- Depuis le 1er décembre, la revue par agents se fait avant GitHub et GitHub
-  ne vérifie que la CI : le statut `PR / Independent agent reviews` n'est plus
-  requis sur `main`, et le bot d'approbation, son workflow et le chemin léger
-  sont retirés. Le compte rendu des relecteurs est écrit dans la PR, puis
-  l'auto-merge fusionne dès que les checks obligatoires sont verts. Voir la
-  [décision](docs/decisions/2026-12-01-review-before-github.md).
-- Depuis le 5 décembre, chaque PR porte un tableau de revue (une ligne par
-  relecteur, une colonne par passe, des cellules `X,Y,Z` de Bloquants,
-  Importants et commentaires) vérifié par le check `PR / Review report`, obligatoire sur `main` ; voir la
-  [décision](docs/decisions/2026-12-05-review-table-gate.md). Depuis le
-  8 décembre, ce check exige deux passes propres de suite sur la tête, avec
-  huit verdicts chacune (quatre Claude, quatre Codex) ; voir la
-  [décision](docs/decisions/2026-12-08-two-clean-passes.md). Depuis le
-  9 décembre, les profils exigés suivent les fichiers de la PR (Produit/contrat
-  seul pour des docs), chacun sur Claude et Codex, les relecteurs Claude
-  tournent sur Sonnet et les rapports sont courts ; voir la
-  [décision](docs/decisions/2026-12-09-review-by-changed-files.md).
-  GitHub bloquant `pull_request_target` sur les dépôts publics, le check tourne
-  sur `pull_request` avec le script de `main`
-  ([décision](docs/decisions/2026-12-05-review-table-pull-request.md)).
-- Le corpus vocal de travail reste local et interdit par le garde de PR.
-  Les deux historiques affectés ont été purgés avec sauvegarde ; l'utilisateur
-  a explicitement accepté le reliquat des anciens objets GitHub pour cette
-  intégration. Aucun effacement de ces caches n'est revendiqué.
-- Les anciennes maquettes, audits et plans V1/V2 ont été retirés du vault pour
-  éviter les sources concurrentes ; leur historique reste récupérable dans Git.
-- Nettoyage avant V1 (T1) : les 60 fichiers du dossier `canvas` des
-  maquettes (≈770 Ko, cités par aucun document) sont supprimés ; le README des
-  maquettes annonçait déjà un seul prototype conservé.
-- Nettoyage avant V1 (T3a) : les widgets `MasteryBar` et `StreakCounter`, présents
-  depuis le commit initial et sans aucune référence dans le code, les tests, la
-  CI ni les docs, sont supprimés. Le reste du code non importé est classé à part :
-  les capacités reportées à V2/V3 (comptes, STT) ne sont pas supprimées par le
-  nettoyage.
-- Nettoyage avant V1 (T3b) : l'ancien `HomeScreen`, remplacé par `V3HomeScreen`
-  dans le routeur, est supprimé avec son test et sa ligne de `theme_sweep_test`.
-  Le rappel de série reste couvert sur la vraie route `/home` par
-  `authenticated_reminders_test` ; la valeur de série affichée est vérifiée
-  sur l'accueil (`streak_flow_test`), pas encore sur le profil ni les
-  statistiques (STRK-06 du [catalogue des comportements](docs/tests/behaviours.md)).
-- Validation des PR (décision du 30 novembre) : chaque PR est relue par Codex
-  et par Claude. Une passe = les profils exigés par les fichiers de la PR
-  (depuis le 9 décembre, les quatre pour le code de l'app) sur Codex et sur
-  Claude, en parallèle sur le même SHA (huit verdicts au plus, consolidés avant tout correctif ;
-  itérations `2k-1` et `2k`, soit 10 passes au plus, un seul cycle par PR
-  depuis le 9 décembre). Depuis le 8 décembre,
-  une session Claude du cloud lance Codex sur le PC de Thomas, et une PR ne
-  fusionne qu'après deux passes propres de suite sur sa tête, avec les
-  verdicts de tous les profils exigés ; voir
-  [la décision du 30 novembre](docs/decisions/2026-11-30-codex-and-claude-review.md),
-  [celle du 8 décembre](docs/decisions/2026-12-08-two-clean-passes.md),
-  [celle du 9 décembre](docs/decisions/2026-12-09-review-by-changed-files.md) et
-  [`docs/pr-validation.md`](docs/pr-validation.md).
-- Nettoyage avant V1 (T2) : la documentation de tests a une entrée unique,
-  [`docs/tests/README.md`](docs/tests/README.md), qui regroupe `TESTS.md`,
-  `writing-tests.md`, `feature-coverage.md` (archivé le 2 décembre, remplacé
-  par `behaviours.md`) et `test-scenarios.md` et décrit
-  comment vérifier un changement comme le fait la CI. Depuis le 5 décembre,
-  `TESTS.md` à la racine est une page de synthèse pour les visiteurs
-  (stratégie, portes CI, revue par agents, reporting), demandée par Thomas ;
-  elle ne fixe aucune règle : en cas d'écart, `docs/tests/` fait foi.
-- Nettoyage avant V1 (T5) : les deux journaux bruts de revue de la PR nº 2
-  (≈3 000 lignes) quittent `docs/reviews/` pour
+- Cleanup before V1 (T2): the test documentation has a single entry point,
+  [`docs/tests/README.md`](docs/tests/README.md), which brings together
+  `TESTS.md`, `writing-tests.md`, `feature-coverage.md` (archived on
+  2 December, replaced by `behaviours.md`) and `test-scenarios.md` and
+  describes how to check a change the way CI does. Since 5 December,
+  `TESTS.md` at the root is a summary page for visitors (strategy, CI gates,
+  agent review, reporting), requested by Thomas; it sets no rule: if they
+  differ, `docs/tests/` is authoritative.
+- Cleanup before V1 (T5): the two raw review logs of PR no. 2 (≈3,000 lines)
+  move from `docs/reviews/` to
   [`docs/archive/reviews/`](docs/archive/reviews/2026-11-27-integration.md),
-  dossier d'historique jamais normatif. Seuls les chemins changent ; aucune
-  décision acceptée n'est réécrite.
-- Nettoyage avant V1 (T6) : le nom de travail Ponderin remplace « VocabKR » dans
-  les textes (profils d'agents `.codex`, skill de validation des PR, commentaire
-  d'en-tête de la migration 000, User-Agent du script E2E, description du
-  `pubspec.yaml`). Les identifiants techniques (`vocab_kr`,
-  `com.vocabkr.vocab_kr`, `vocabkr://`) ne changent pas, conformément à la
-  [décision du 23 novembre](docs/decisions/2026-11-23-ponder-working-name.md).
-- Nettoyage avant V1 (T7) : le skill `seed-content` a une source éditable unique,
-  `.agents/skills/seed-content/SKILL.md`. La copie de `.claude/skills` reste un
-  vrai fichier (les liens symboliques Git ne sont pas suivis sur un poste Windows
-  par défaut) et un test de la validation des PR échoue si elle diverge. Voir
+  a history folder that is never normative. Only the paths change; no accepted
+  decision is rewritten.
+- Cleanup before V1 (T6): the working name Ponderin replaces "VocabKR" in the
+  texts (`.codex` agent profiles, the PR validation skill, the header comment
+  of migration 000, the User-Agent of the E2E script, the description in
+  `pubspec.yaml`). The technical identifiers (`vocab_kr`,
+  `com.vocabkr.vocab_kr`, `vocabkr://`) do not change, following the
+  [decision of 23 November](docs/decisions/2026-11-23-ponder-working-name.md).
+- Cleanup before V1 (T7): the `seed-content` skill has a single editable
+  source, `.agents/skills/seed-content/SKILL.md`. The copy in `.claude/skills`
+  stays a real file (Git symbolic links are not followed on a Windows
+  workstation by default) and a PR validation test fails if it diverges. See
   [`docs/seed-content-authoring.md`](docs/seed-content-authoring.md).
-- Nettoyage avant V1 (T8) : `build_release.ps1` et `run_tests.ps1` quittent la
-  racine pour `tool/` et se calent sur la racine du dépôt quel que soit le
-  dossier d'appel (`run_tests.ps1` pointait vers un ancien dépôt en dur). Ses
-  valeurs par défaut (fichier d'environnement `test.free.env.json` et trois
-  cibles Patrol historiques) restent à réviser : voir [`docs/tests/README.md`](docs/tests/README.md)
-  pour les suites maintenues.
-- Nettoyage avant V1 (T9) : huit dépendances sans aucun import sont retirées du
-  `pubspec.yaml` (`image_picker`, `cached_network_image`, `qr_flutter`,
+- Cleanup before V1 (T8): `build_release.ps1` and `run_tests.ps1` leave the
+  root for `tool/` and anchor on the repository root whatever the calling
+  folder (`run_tests.ps1` pointed to an old hard-coded repository). Its
+  defaults (environment file `test.free.env.json` and three historical Patrol
+  targets) are still to review: see [`docs/tests/README.md`](docs/tests/README.md)
+  for the maintained suites.
+- Cleanup before V1 (T9): eight dependencies without any import are removed
+  from `pubspec.yaml` (`image_picker`, `cached_network_image`, `qr_flutter`,
   `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,
-  `riverpod_generator`), avec le dossier d'assets vide `assets/animations/`.
-  Aucune permission caméra ou photos n'était déclarée. Les capacités reportées à
-  V2/V3 (Supabase, IA, TTS/STT, achats) gardent leurs dépendances.
+  `riverpod_generator`), with the empty assets folder `assets/animations/`.
+  No camera or photo permission was declared. The capabilities postponed to
+  V2/V3 (Supabase, AI, TTS/STT, purchases) keep their dependencies.
 
-## Priorités recommandées
+## Recommended priorities
 
-1. Spécifier l'identité locale et la reprise des données, puis découpler le
-   démarrage, le seeding et la progression des comptes et services distants.
-2. Isoler les parcours et dépendances reportés ; embarquer les ressources et
-   vérifier une première ouverture réellement sans réseau.
-3. Corriger les retours V1 de sauvegarde FSRS, notation, import local,
-   navigation, accessibilité, statistiques et rappels conservés.
-4. Valider la persistance au redémarrage et les parcours locaux sur appareil ;
-   cadrer une sauvegarde de progression avant de la présenter comme complète.
-5. Préparer une réintroduction progressive des comptes/IA en V2, puis des
-   abonnements en V3, sans perdre les données locales.
+1. Specify the local identity and the carry-over of data, then decouple
+   startup, seeding and progress from accounts and remote services.
+2. Isolate the postponed journeys and dependencies; bundle the resources and
+   check a first opening that is really without network.
+3. Fix the V1 findings on FSRS saving, grading, local import, navigation,
+   accessibility, statistics and kept reminders.
+4. Validate persistence across restarts and the local journeys on a device;
+   scope a progress backup before presenting it as complete.
+5. Prepare a gradual reintroduction of accounts/AI in V2, then of
+   subscriptions in V3, without losing local data.
 
-## Références
+## References
 
-- [Portail documentaire](docs/README.md)
-- [Base de connaissances](docs/knowledge-base/00-Accueil.md)
-- [Décisions produit](docs/design/map/app-map.md)
-- [Couverture et stratégie de test](docs/tests/README.md)
-- [Roadmap de contenu](docs/content-roadmap.md)
+- [Documentation portal](docs/README.md)
+- [Knowledge base](docs/knowledge-base/00-Home.md)
+- [Product decisions](docs/design/map/app-map.md)
+- [Test coverage and strategy](docs/tests/README.md)
+- [Content roadmap](docs/content-roadmap.md)
