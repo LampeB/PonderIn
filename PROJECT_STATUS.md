@@ -411,7 +411,7 @@ log is kept as a non-blocking optimisation.
 Collective convergence **0/2** after **10/20** (30 in total).
 Cycle 2 is closed: the user accepts an
 [exception for this integration only](docs/decisions/2026-11-28-main-integration-exception.md).
-It was merged with the known Blocking/Important findings handled, the eight CI
+It was merged with the known Blocker/Important findings handled, the eight CI
 checks green on the final head, the conversations resolved and the approval of
 the bot of the time. Its separate attestation does not claim convergence. The
 following general audits have their work list and targeted fix PRs.
@@ -466,19 +466,23 @@ duplicates, commands and old results are kept in the registers of the
   the required checks are green. See the
   [decision](docs/decisions/2026-12-01-review-before-github.md).
 - Since 5 December, each PR carries a review table (one row per reviewer, one
-  column per pass, `X,Y,Z` cells of Blocking, Important and comments) checked
+  column per pass, `X,Y,Z` cells of Blocker, Important and comments) checked
   by the `PR / Review report` check, required on `main`; see the
   [decision](docs/decisions/2026-12-05-review-table-gate.md). Since
   8 December, this check requires two clean passes in a row on the head, with
   eight verdicts each (four Claude, four Codex); see the
   [decision](docs/decisions/2026-12-08-two-clean-passes.md). Since
-  9 December, the required profiles follow the PR's files (Produit/contrat,
-  the product/contract profile, alone for docs), each on Claude and Codex, the
+  9 December, the required profiles follow the PR's files (Product/contract
+  alone for docs), each on Claude and Codex, the
   Claude reviewers run on Sonnet and the reports are short; see the
   [decision](docs/decisions/2026-12-09-review-by-changed-files.md).
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).
+  Since 12 December (translation batch 6b), the review table, the finding
+  types and the Codex verdict line are in English (`Reviewer`,
+  `Product/contract`..., `Blocker`, `Final verdict: CLEAN`); the scripts no
+  longer read the French words.
 - The working voice corpus stays local and is forbidden by the PR guard.
   The two affected histories were purged with a backup; the user explicitly
   accepted the remainder of the old GitHub objects for this integration. No

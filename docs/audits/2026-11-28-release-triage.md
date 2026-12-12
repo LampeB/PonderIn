@@ -6,7 +6,7 @@ history of this file.*
 Read-only audit of 28 November on
 `fe881fcdbda62717d0fa2aedb344d86085b75166`, after the merge and the PonderIn
 rename. Four independent agents returned 25 raw reports, grouped into
-**22 findings: 17 Important and 5 Suggestions, no `Bloquant` (Blocking) finding**.
+**22 findings: 17 Important and 5 Suggestions, no `Blocker` finding**.
 
 The double counting of mastery and its detailed reading share M14; the totals
 limited to 100 sessions share M15. Each group keeps the highest severity. The

@@ -103,7 +103,7 @@ optional capability.
 Each batch updates its contract and PROJECT_STATUS in the same commit as the
 code. PRs follow the [normal protocol](../pr-validation.md): four independent
 reviewers with open missions, run with Claude and with Codex (eight verdicts
-per pass) before fixes, two consecutive passes with no `Bloquant` (Blocking) or
+per pass) before fixes, two consecutive passes with no `Blocker` or
 Important finding on the same head, at most 10 passes per PR under the protocol. The
 catch-up exception is closed.
 

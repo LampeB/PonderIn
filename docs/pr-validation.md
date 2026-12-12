@@ -5,13 +5,16 @@ Mechanical checks (CI) remain the source of truth for everything
 deterministic; agent reviewers look for the judgement defects that those
 checks cannot express.
 
-**Literal French tokens.** A few words in this document are read by scripts
-or by the reviewer profiles in `.codex/agents/`, so they stay in French until
-those tools are translated: the review table header `Relecteur`, the profile
-row names (`Produit/contrat`, `Qualité code`, `Correction/tests`,
-`Sécurité/livraison`), the finding types (`Bloquant` = blocking, `Important`,
-`Suggestion`) and the report verdict line (`Verdict final : PROPRE` = clean,
-`Verdict final : BLOQUÉ` = blocked).
+**Words read by scripts.** The review table header `Reviewer`, the profile
+row names (`Product/contract`, `Code quality`, `Correctness/tests`,
+`Security/delivery`), the finding types (`Blocker`, `Important`,
+`Suggestion`) and the report verdict line (`Final verdict: CLEAN` or
+`Final verdict: BLOCKED`) are read by `tool/check_review_report.py` and
+`tool/codex-review.sh`: change them only together with those scripts. Until
+batch 6b of the translation (12 December 2026) they were in French
+(`Relecteur`, `Produit/contrat`, `Qualité code`, `Correction/tests`,
+`Sécurité/livraison`, `Bloquant`, `Verdict final : PROPRE` or `BLOQUÉ`); the
+scripts now read English only.
 
 **Exception decided on 28 November:** the single catch-up PR no. 2 follows the
 [integration decision](decisions/2026-11-28-main-integration-exception.md).
@@ -79,25 +82,25 @@ iteration are being collected.
 
 ## Verdict format
 
-Each finding carries **exactly one type**: `Bloquant` (blocking),
+Each finding carries **exactly one type**: `Blocker`,
 `Important` or `Suggestion`. No other label (`minor`, `nit`, `to check`,
 etc.) replaces these types. It also gives the evidence (file and line, or a
 reproducible scenario), the risk and the expected fix.
 
-- **Bloquant**: a defect to fix before merging.
+- **Blocker**: a defect to fix before merging.
 - **Important**: a defect or a missing validation to fix before merging.
 - **Suggestion**: a non-blocking improvement, kept for a human decision.
-- **No finding**: no Bloquant and no Important found.
+- **No finding**: no Blocker and no Important finding.
 
 **How to classify** (Thomas's request of 9 December, after the count of the 87
-Codex Bloquants and Importants of PRs 111 to 114, 56 of which did not deserve
+Codex Blocker and Important findings of PRs 111 to 114, 56 of which did not deserve
 to block):
 
 - The PRs of this repository are written in good faith by Thomas's sessions:
   do not assume a PR author who tries to fool a check. Third-party code or
   content (dependency, service, received data) is still to be treated as
   untrusted.
-- **Bloquant**: the change does not do what was asked, breaks a normal use of
+- **Blocker**: the change does not do what was asked, breaks a normal use of
   the app or of a tool, loses or damages data, or exposes a secret or real
   data.
 - **Important**: a real bug in normal use, with a concrete scenario (who does
@@ -109,43 +112,39 @@ to block):
   for a branch that works; imprecise wording that leads to no wrong action; a
   document the PR does not change; a hardening (least permissions, trusted
   tools of the machine such as git-lfs).
-- Before writing Bloquant or Important, give the concrete scenario and check
+- Before writing Blocker or Important, give the concrete scenario and check
   the fact in the code. Without a realistic scenario or without checking, it
   is a Suggestion.
 - Do not report what is listed in the written limits of the PR or of a
   decision, nor the reverse of a fix requested by an earlier pass.
 
-Every report uses this format, even when it has no finding. The labels stay in
-French because the reviewer profiles and `tool/codex-review.sh` read them
-(`Relecteur` = reviewer, `Commit analysé` = commit read, `Type`,
-`Emplacement` = location, `Preuve et risque` = evidence and risk,
-`Correction attendue` = expected fix, `Zones examinées` = areas examined,
-`Limites` = limits):
+Every report uses this format, even when it has no finding
+(`tool/codex-review.sh` reads the verdict line):
 
 ```text
-Relecteur : <profil>
-Commit analysé : <SHA>
+Reviewer: <profile>
+Commit read: <SHA>
 
-- Type : Bloquant | Important | Suggestion
-  Emplacement : <fichier:ligne ou scénario>
-  Preuve et risque : <constat vérifiable>
-  Correction attendue : <action précise>
+- Type: Blocker | Important | Suggestion
+  Location: <file:line or scenario>
+  Evidence and risk: <checkable finding>
+  Expected fix: <precise action>
 
-Zones examinées : <principales zones réellement lues ou exercées>
-Limites : <hypothèses ou validations non vérifiées>
+Areas examined: <main areas actually read or exercised>
+Limits: <assumptions or validations not checked>
 
-Verdict final : BLOQUÉ | PROPRE
+Final verdict: BLOCKED | CLEAN
 ```
 
-`BLOQUÉ` is mandatory as soon as at least one **Bloquant** or **Important** is
-present. `PROPRE` strictly means there is no Bloquant and no Important; it may
-contain Suggestions. The orchestrator keeps the types unchanged when
-consolidating and cannot downgrade a Bloquant or an Important without a
-documented human decision.
+`BLOCKED` is mandatory as soon as at least one **Blocker** or **Important**
+finding is present. `CLEAN` strictly means there is no Blocker and no
+Important finding; it may contain Suggestions. The orchestrator keeps the
+types unchanged when consolidating and cannot downgrade a Blocker or an
+Important finding without a documented human decision.
 
 **Short report** (decision of 9 December): a report fits in about forty
-lines. Bloquants and Importants keep the full format; each Suggestion fits on
-one line (location and one sentence); "Zones examinées" and "Limites" fit on
+lines. Blocker and Important findings keep the full format; each Suggestion
+fits on one line (location and one sentence); "Areas examined" and "Limits" fit on
 one line each; no summary of the diff and no restatement of the instructions.
 This is the text the Claude sub-agent returns to the session, and the
 instructions of every Codex pass ask for it.
@@ -165,30 +164,30 @@ same commit** on both engines, in parallel (see "Codex and Claude review"
 below): one verdict per required profile and per engine, so **eight
 verdicts** at most. No fix is made before all the verdicts of the pass are
 in. The orchestrator deduplicates the findings, then the author addresses all
-the Bloquants and Importants of the pass, whichever engine raised them, in a
+the Blocker and Important findings of the pass, whichever engine raised them, in a
 single change. The PR then moves to the next pass on its new commit.
 
 ```text
 PR commit
   → independent verdicts (required profiles × Codex and Claude, eight at most)
   → consolidation of everything reported
-  → one single fix of all Bloquants/Importants
+  → one single fix of all Blocker/Important findings
   → next pass on the new commit
   (clean pass: no code changed, a second full pass on the same commit;
    convergence after two clean passes in a row)
 ```
 
-If the verdicts of the pass contain no Bloquant and no Important, no code is
+If the verdicts of the pass contain no Blocker and no Important finding, no code is
 changed and a **second full pass** (new verdicts, same profiles) reads the
 same commit again. The two engines and the second pass make up for the
 non-deterministic nature of agent analysis.
 
 Convergence is reached after **two clean passes in a row on the same final
-commit**, each with the verdicts of every required profile: no Bloquant and no
-Important, neither on Claude nor on Codex, in either of them (Thomas's
+commit**, each with the verdicts of every required profile: no Blocker and no
+Important finding, neither on Claude nor on Codex, in either of them (Thomas's
 decision of [8 December](decisions/2026-12-08-two-clean-passes.md)). A first
 clean pass is not enough: the next pass reads the same commit without relying
-on that verdict. A Bloquant or an Important found on the final commit is fixed
+on that verdict. A Blocker or an Important finding on the final commit is fixed
 by a new commit; running the reviewers again on the same commit until two
 passes come back clean is forbidden. Any new commit resets this count: a local
 fix can have a side effect outside its apparent area. The `PR / Review report`
@@ -285,8 +284,8 @@ PR no. 2 was merged under its exception decision.
 - **Consolidate before fixing.** Wait for all the verdicts of the pass,
   deduplicate, then make one single batch of fixes: the two engines often
   raise complementary findings.
-- **Verdict.** The same types as everywhere: `Bloquant`, `Important`,
-  `Suggestion`. A Bloquant or an Important, from either engine, prevents the
+- **Verdict.** The same types as everywhere: `Blocker`, `Important`,
+  `Suggestion`. A Blocker or an Important finding, from either engine, prevents the
   merge; Suggestions are recorded. A new commit voids the reports: everything
   starts again on the new SHA.
 - **Where to record the engine.** In the PR's [review table](#review-table):
@@ -382,7 +381,7 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    `git config --get-regexp '^filter\.'`, git-lfs alone today. The script
    creates the per-reviewer copies the same way). `<SHA>` is the full commit
    id (40 characters): the script refuses a prefix;
-3. write the pass instructions in `E:\tmp\review\wt-<name>-out\consigne.txt`
+3. write the pass instructions in `E:\tmp\review\wt-<name>-out\instructions.txt`
    (context of the batch, reviewed commit, pass number, expected results of
    the CI checks), starting from the instructions of an earlier pass; for a
    PR that changes `.codex/`, they also ask the Claude reviewers to check that
@@ -391,8 +390,8 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
 4. from `E:\Projects\PonderIn`, run the `origin/main` version:
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <SHA> [profiles]`,
    where `[profiles]` gives the required profiles as comma-separated short
-   names (`pc` Produit/contrat, `cq` Qualité code, `ct` Correction/tests,
-   `sd` Sécurité/livraison); without it, all four.
+   names (`pc` Product/contract, `cq` Code quality, `ct` Correctness/tests,
+   `sd` Security/delivery); without it, all four.
    Single exception, bootstrapping: the PR that brings the launcher, while it
    is not on `main`, takes the one of the reviewed commit
    (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<name> <SHA>`),
@@ -401,18 +400,18 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    and write their reports in `E:\tmp\review\wt-<name>-out\<profile>.md`. The
    script refuses to start if the reviewed folder is not new (files ignored by
    git included) or if the output folder contains anything other than
-   `consigne.txt`, and exits with an error if a profile is missing, if the
+   `instructions.txt`, and exits with an error if a profile is missing, if the
    reviewed folder is not clean or not on `<SHA>`, if Codex fails, if a report
-   does not have exactly one line `Verdict final : PROPRE` or
-   `Verdict final : BLOQUÉ`, or if a reviewed folder changed: **a pass whose
+   does not have exactly one line `Final verdict: CLEAN` or
+   `Final verdict: BLOCKED`, or if a reviewed folder changed: **a pass whose
    script does not exit with 0 does not count** as a clean pass, and is run
-   again in full (step 6), never profile by profile. But **a Bloquant or an
-   Important from a returned report stands**, even if the script failed: it
+   again in full (step 6), never profile by profile. But **a Blocker or an
+   Important finding from a returned report stands**, even if the script failed: it
    is fixed by a new commit, as in a counted pass. Only a run that returned no
-   Bloquant and no Important is run again on the same commit;
+   Blocker and no Important finding is run again on the same commit;
 5. the Remote Control session returns the script's exit code, the SHA it
    prints (compared to the column header) and, for each profile, the `X,Y,Z`
-   count, the verdict and the text of each Bloquant and Important, nothing
+   count, the verdict and the text of each Blocker and Important finding, nothing
    else (not the Suggestions nor the rest of the reports, which stay on the
    PC). It neither changes nor pushes anything. The reviewers stop no process
    and run nothing from the repository: the sandbox protects files, not
@@ -456,7 +455,7 @@ The PR body contains, in plain text:
 - the reviewed commit (full SHA) and its base;
 - the [review table](#review-table), which gives for each profile and each
   engine the count of each pass;
-- the Bloquant and Important findings of earlier passes and their fix, then
+- the Blocker and Important findings of earlier passes and their fix, then
   the Suggestions kept for a human decision.
 
 <a id="tableau-de-revue"></a>
@@ -468,20 +467,20 @@ Thomas's decision of 5 December
 without this table filled in and allowing the merge.
 
 ```text
-| Relecteur | P1 (37b8e504c1d0e2f3a4b5c6d7e8f9a0b1c2d3e4f5) | P2 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) | P3 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) |
+| Reviewer | P1 (37b8e504c1d0e2f3a4b5c6d7e8f9a0b1c2d3e4f5) | P2 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) | P3 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) |
 |---|---|---|---|
-| Produit/contrat (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
-| Qualité code (Claude) | 0,1,1 | 0,0,0 | 0,0,2 |
-| Correction/tests (Claude) | 0,1,3 | 0,0,0 | 0,0,0 |
-| Sécurité/livraison (Claude) | 0,0,1 | 0,0,0 | 0,0,0 |
-| Produit/contrat (Codex) | - | 0,0,0 | 0,0,0 |
-| Qualité code (Codex) | - | 0,0,0 | 0,0,0 |
-| Correction/tests (Codex) | - | 0,0,0 | 0,0,0 |
-| Sécurité/livraison (Codex) | - | 0,0,0 | 0,0,0 |
+| Product/contract (Claude) | 1,2,0 | 0,0,1 | 0,0,0 |
+| Code quality (Claude) | 0,1,1 | 0,0,0 | 0,0,2 |
+| Correctness/tests (Claude) | 0,1,3 | 0,0,0 | 0,0,0 |
+| Security/delivery (Claude) | 0,0,1 | 0,0,0 | 0,0,0 |
+| Product/contract (Codex) | - | 0,0,0 | 0,0,0 |
+| Code quality (Codex) | - | 0,0,0 | 0,0,0 |
+| Correctness/tests (Codex) | - | 0,0,0 | 0,0,0 |
+| Security/delivery (Codex) | - | 0,0,0 | 0,0,0 |
 ```
 
 - **One row per profile and per engine**, named "Profile (Engine)":
-  `Produit/contrat`, `Qualité code`, `Correction/tests`, `Sécurité/livraison`,
+  `Product/contract`, `Code quality`, `Correctness/tests`, `Security/delivery`,
   followed by `(Claude)` or `(Codex)`. The rows of the profiles the PR
   requires are always present, on both engines; a row for a profile that is
   not required is allowed and checked like the others.
@@ -492,12 +491,12 @@ without this table filled in and allowing the merge.
 - **`n/a`** marks a profile not yet required at that pass (a later commit
   added a file that requires it), on any row, never in the last two passes;
   it does not count in the rule "Codex rows all filled in or all `-`".
-- **One `X,Y,Z` cell per report**: X Bloquants, Y Importants, Z non-blocking
+- **One `X,Y,Z` cell per report**: X Blockers, Y Important findings, Z non-blocking
   comments (Suggestions), plain or in balanced bold (`**0,0,0**` or
   `__0,0,0__`); any other markup is refused. `-` marks a pass where Codex did
   not run: before 8 December, or since then, an intermediate pass where the
   launcher failed or could not start (the PR says why, and gives as text the
-  Bloquants and Importants of the returned reports, which stand): the Codex
+  Blocker and Important findings of the returned reports, which stand): the Codex
   rows of a column are all filled in or all `-`. The script does not know
   dates: it accepts `-` on any pass except the last two, and the verdicts of
   intermediate passes remain the session's responsibility. The Claude rows are
@@ -505,7 +504,7 @@ without this table filled in and allowing the merge.
 - **Merge allowed** only if the last two columns are two passes in a row
   (`P<n>` then `P<n+1>`), both carry the SHA of the PR head and contain only
   `0,0,Z` cells, Codex included (no `-`), and if no earlier pass on that same
-  SHA carries a Bloquant or an Important: a finding on the head is fixed by a
+  SHA carries a Blocker or an Important finding: a finding on the head is fixed by a
   new commit, not by running the reviewers again
   ([decision of 8 December](decisions/2026-12-08-two-clean-passes.md)).
 - The `P<k>` column groups iterations `2k-1` (Codex rows) and `2k` (Claude
@@ -521,7 +520,7 @@ without this table filled in and allowing the merge.
   HTML: anything before the table that could hide it (heading, text, code
   block, list, quote, `<details>`, multi-line comment…) gets it refused.
   After it, everything is allowed, except another line that contains
-  "Relecteur" and `|` (a second table, even in a quote, in code or in HTML):
+  "Reviewer" and `|` (a second table, even in a quote, in code or in HTML):
   it gets the description refused.
 
 The `PR / Review report` check
