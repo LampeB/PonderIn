@@ -1,13 +1,12 @@
 # Ponderin — test strategy
 
-> **En bref (FR) :** Ponderin est une app Flutter construite avec des agents IA,
-> sous un filet de tests strict. Deux pyramides de tests (app et backend), un
-> catalogue de comportements contrôlé en CI, un plancher de couverture à 90 %,
-> une règle de fusion fondée sur la relecture par 1 à 4 profils d'agents
-> indépendants selon les fichiers modifiés (contrôlée en CI depuis le
-> 5 décembre, voir §4) et un tableau de bord des
-> tests prévu chaque nuit. Ce fichier résume la démarche ; le détail
-> technique est dans [`docs/tests/`](docs/tests/README.md).
+> **In short:** Ponderin is a Flutter app built with AI agents, under a
+> strict test net. Two test pyramids (app and backend), a behaviour catalogue
+> checked in CI, a 90 % coverage floor, a merge rule based on review by 1 to 4
+> independent agent profiles depending on the files changed (checked in CI
+> since 5 December, see §4) and a test dashboard planned every night. This
+> file summarises the approach; the technical detail is in
+> [`docs/tests/`](docs/tests/README.md).
 
 This page is a summary for visitors. It sets no rule of its own: the
 [test documentation](docs/tests/README.md),
@@ -67,7 +66,7 @@ most behaviour is provable far below a device or a running server.
 Coverage rules: no target below 90 %, and top layers are measured as lists (a
 journey either has its test or not). On the app side, the per-folder figures
 are targets; CI enforces one floor, 90 % of all app lines, since the
-[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#décisions-de-thomas-du-5-décembre)
+[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#thomass-decisions-of-5-december)
 dropped per-folder app floors; the behaviour catalogue below is the main
 measure of the app. On the backend side, CI enforces the server-unit,
 Edge-function and PL/pgSQL floors, 95 % per critical backend file, and the

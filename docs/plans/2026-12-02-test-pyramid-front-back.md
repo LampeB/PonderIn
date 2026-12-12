@@ -1,78 +1,81 @@
-# Plan — pyramides de tests front + back, objectifs par étage
+# Plan — front + back test pyramids, targets per level
 
-**Validé par Thomas le 2 décembre 2026.** Suite du
-[plan de tests à 90 %](2026-11-30-test-pyramid.md), dont les lots 0 à 3 sont
-livrés. Une PR par lot, dans l'ordre ; chaque lot ne démarre qu'après la
-fusion du précédent. Règle de projet de Thomas : une fois ce plan validé, les
-lots s'enchaînent sans nouvel accord à chaque lot ; la session s'arrête et le
-prévient si un lot échoue ou sort du plan. Chaque lot qui change une cible, un
-plancher ou un chiffre d'état met à jour dans la même PR `writing-tests.md`
-§1, `docs/tests/README.md`, `PROJECT_STATUS.md` et, pour le backend,
-[`backend-inventory.md`](../tests/backend-inventory.md), seul endroit qui
-détaille l'état des listes B2 et B3. Les étages, objectifs et planchers font foi dans
+*Translated from French on 9 December 2026; the original is in the git
+history of this file.*
+
+**Approved by Thomas on 2 December 2026.** Follows the
+[plan of tests at 90 %](2026-11-30-test-pyramid.md), whose lots 0 to 3 are
+delivered. One PR per lot, in order; each lot starts only after the
+previous one is merged. Thomas's project rule: once this plan is approved, the
+lots follow one another without a new agreement for each lot; the session stops and
+warns him if a lot fails or goes outside the plan. Each lot that changes a target, a
+floor or a status figure updates, in the same PR, `writing-tests.md`
+§1, `docs/tests/README.md`, `PROJECT_STATUS.md` and, for the backend,
+[`backend-inventory.md`](../tests/backend-inventory.md), the only place that
+details the state of lists B2 and B3. The levels, targets and floors are authoritative in
 [writing-tests.md §1](../tests/writing-tests.md#1-the-test-pyramids).
 
-## Décisions de Thomas (2 décembre)
+## Thomas's decisions (2 December)
 
-- Deux pyramides : l'app Flutter et le backend Supabase.
-- Aucun objectif sous 90 % ; plancher CI global de l'app à 90 %.
-- Étages du haut mesurés en listes (parcours, écrans, tables, fonctions,
-  méthodes de contrat) : objectif et plancher CI à 100 %.
-- Fichiers critiques : objectif 100 %, plancher CI 95 % par fichier.
-- Les tests backend (lots S1 et S2) sont avancés **avant la V2**, dans l'ordre
-  ci-dessous : Thomas a validé cet ordre, Supabase local compris, plutôt que
-  d'attendre le retour des comptes. Cela remplace, pour ces tests seulement, le
-  « Hors plan » et la recommandation A du plan du 30 novembre. Restent en V2 :
-  les suites Patrol avec comptes (étage B6) et les nouveaux tests côté app de
-  la synchro, des achats, du social et du STT.
-- Le lot 5 du plan du 30 novembre (5 captures) est remplacé par les lots 5a
-  et 5b (repris au lot F du plan « tests par comportement », voir le
-  recentrage du 3 décembre).
+- Two pyramids: the Flutter app and the Supabase backend.
+- No target below 90 %; global CI floor of the app at 90 %.
+- Upper levels measured as lists (journeys, screens, tables, functions,
+  contract methods): target and CI floor at 100 %.
+- Critical files: target 100 %, CI floor 95 % per file.
+- The backend tests (lots S1 and S2) are brought forward **before V2**, in the
+  order below: Thomas approved this order, local Supabase included, rather than
+  waiting for accounts to come back. This replaces, for these tests only, the
+  "Out of plan" and recommendation A of the plan of 30 November. Staying in V2:
+  the Patrol suites with accounts (level B6) and the new app-side tests of
+  sync, purchases, social and STT.
+- Lot 5 of the plan of 30 November (5 screenshots) is replaced by lots 5a
+  and 5b (taken over by lot F of the "tests by behaviour" plan, see the
+  refocus of 3 December).
 
-## État au départ (`main` à `12953cb`)
+## Starting point (`main` at `12953cb`)
 
-- App : U, W, D et F tournent sur chaque PR, 90,2 % hors code généré en CI.
-  Pas de mesure par dossier. E2E à l'arrêt, aucun golden.
-- Backend : `supabase/tests/` (29 fichiers SQL, dont l'amorçage et les
-  préparations, 3 scripts shell, 1 script Python et `fixtures/`) tourne sur
-  PostgreSQL jetable, et 9 fichiers de tests Deno tournent sur chaque PR
-  (`PR / Provider boundaries`). 6 fonctions Edge sur 7 sont touchées par un
-  test, mais seule `seed-audio-publish` vérifie aussi le refus sans
-  identifiant, au niveau de sa décision d'autorisation et pas jusqu'au handler
-  (liste B2 à 0/7, voir l'[inventaire backend](../tests/backend-inventory.md)) : `vocab-assistant` seulement sur le refus de redirection,
-  `elevenlabs-proxy` (point d'entrée retiré, réponse 410) pas du tout. Pas de
-  couverture Deno ni SQL ; aucun test sur une vraie pile Supabase ni de contrat
-  avec l'app.
+- App: U, W, D and F run on every PR, 90.2 % excluding generated code in CI.
+  No measure per folder. E2E stopped, no golden.
+- Backend: `supabase/tests/` (29 SQL files, including seeding and
+  setup, 3 shell scripts, 1 Python script and `fixtures/`) runs on a
+  throwaway PostgreSQL, and 9 Deno test files run on every PR
+  (`PR / Provider boundaries`). 6 Edge functions out of 7 are touched by a
+  test, but only `seed-audio-publish` also checks the refusal without
+  credentials, at the level of its authorisation decision and not up to the handler
+  (list B2 at 0/7, see the [backend inventory](../tests/backend-inventory.md)): `vocab-assistant` only on the redirect refusal,
+  `elevenlabs-proxy` (entry point removed, 410 response) not at all. No
+  Deno or SQL coverage; no test on a real Supabase stack and no contract
+  test with the app.
 
-## Recentrage du 3 décembre
+## Refocus of 3 December
 
-Le [plan « tests par comportement »](2026-12-02-tests-by-behaviour.md), validé
-le même jour, a livré au lot A (PR nº 39) le
-[catalogue des comportements V1](../tests/behaviours.md) avec son contrôle CI.
-Il fait foi pour l'app. Thomas a choisi le 3 décembre de ramener ce plan-ci au
-backend :
+The ["tests by behaviour" plan](2026-12-02-tests-by-behaviour.md), approved
+the same day, delivered at lot A (PR no. 39) the
+[V1 behaviour catalogue](../tests/behaviours.md) with its CI check.
+It is authoritative for the app. On 3 December Thomas chose to narrow this plan to the
+backend:
 
-- l'inventaire de l'app prévu au lot P2 est abandonné (PR nº 40 fermée) ; P2
-  ne livre que l'[inventaire backend](../tests/backend-inventory.md) et la
-  liste des fichiers critiques ;
-- la mesure par dossier de l'app (ancien P3) est abandonnée : Thomas garde
-  le seuil global de lignes le 5 décembre (plan « tests par comportement ») ; la
-  couverture Deno passe au lot S1 ;
-- les lots app (4 E2E Android, 5a et 5b golden, iOS, 6 doc) sont repris par
-  les lots E, F et G du plan « tests par comportement ». Thomas avait validé
-  ici les golden de tous les écrans des parcours V1 (3 tailles, clair et
-  sombre) et l'E2E iOS chaque semaine : ces extensions sont à rediscuter avec
-  ces lots.
+- the app inventory planned at lot P2 is dropped (PR no. 40 closed); P2
+  only delivers the [backend inventory](../tests/backend-inventory.md) and the
+  list of critical files;
+- the per-folder measure of the app (former P3) is dropped: Thomas keeps
+  the global line threshold on 5 December ("tests by behaviour" plan); Deno
+  coverage moves to lot S1;
+- the app lots (4 Android E2E, 5a and 5b golden, iOS, 6 docs) are taken over by
+  lots E, F and G of the "tests by behaviour" plan. Thomas had approved
+  here the goldens of every screen of the V1 journeys (3 sizes, light and
+  dark) and the weekly iOS E2E: these extensions are to be discussed again with
+  those lots.
 
-## Les lots
+## The lots
 
-| Lot | Contenu | Fin |
+| Lot | Content | Done when |
 |---|---|---|
-| **P1 — Pyramides dans la doc** | `writing-tests.md` §1, `docs/tests/README.md`, ce plan | Livré (PR nº 38) |
-| **P2 — Inventaire backend** | [`backend-inventory.md`](../tests/backend-inventory.md) : fonctions Edge (liste B2), tables et `storage.objects` (liste B3), fonctions SQL et migrations, fichiers critiques | Livré (PR nº 42) |
-| **S1 — Tests serveur manquants** | Extraire un `handler.ts` testable de `vocab-assistant` et le tester (cas acceptés et refusés) ; test du 410 de `elevenlabs-proxy` ; tests de refus sans identifiant (et avec un jeton refusé par Auth) pour `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy`, `generate-grammar-exercises` et le handler de `seed-audio-publish` ; ligne `// Layer SU|SF` en tête des tests Deno ; couverture Deno affichée en CI et planchers B1 et B2 posés (« mesure − 0,5 ») ; plancher 95 % des fichiers critiques serveur ; liste B2 de 0/7 à 7/7 | Livré (PR nº 43) |
-| **S2 — Supabase local et contrat** | `supabase start` en CI, objectifs B4, tests de contrat B5 des datasources Dart, matrice B3 par table et `storage.objects`, migrations 001 à 003 rejouées ou déclarées remplacées, fonctions SQL sans test, couverture SQL (`plpgsql_check`) | CI verte |
-| S2a | Matrice d'accès B3 (`access_matrix.sql`), migrations 001 à 003 archivées comme remplacées par 000, listes migrations et fonctions SQL appelées vérifiées en CI (`tool/test_backend_lists.py`) | Livré (PR nº 45) |
-| S2b | Couverture des instructions SQL (`plpgsql_check`), plancher 90 % | Livré |
-| S2c | `supabase start` en CI, objectifs B4 (comptes, buckets, fonctions Edge par la vraie pile), `storage.buckets` | Livré |
-| S2d | Tests de contrat B5 des datasources Dart contre Supabase local | — |
+| **P1 — Pyramids in the docs** | `writing-tests.md` §1, `docs/tests/README.md`, this plan | Delivered (PR no. 38) |
+| **P2 — Backend inventory** | [`backend-inventory.md`](../tests/backend-inventory.md): Edge functions (list B2), tables and `storage.objects` (list B3), SQL functions and migrations, critical files | Delivered (PR no. 42) |
+| **S1 — Missing server tests** | Extract a testable `handler.ts` from `vocab-assistant` and test it (accepted and refused cases); test of the 410 of `elevenlabs-proxy`; refusal tests without credentials (and with a token refused by Auth) for `audio-provision`, `whisper-proxy`, `elevenlabs-stt-proxy`, `generate-grammar-exercises` and the handler of `seed-audio-publish`; `// Layer SU\|SF` line at the top of the Deno tests; Deno coverage shown in CI and B1 and B2 floors set ("measure − 0.5"); 95 % floor for the critical server files; list B2 from 0/7 to 7/7 | Delivered (PR no. 43) |
+| **S2 — Local Supabase and contract** | `supabase start` in CI, B4 targets, B5 contract tests of the Dart datasources, B3 matrix per table and `storage.objects`, migrations 001 to 003 replayed or declared replaced, SQL functions without a test, SQL coverage (`plpgsql_check`) | CI green |
+| S2a | B3 access matrix (`access_matrix.sql`), migrations 001 to 003 archived as replaced by 000, lists of migrations and called SQL functions checked in CI (`tool/test_backend_lists.py`) | Delivered (PR no. 45) |
+| S2b | SQL statement coverage (`plpgsql_check`), 90 % floor | Delivered |
+| S2c | `supabase start` in CI, B4 targets (accounts, buckets, Edge functions through the real stack), `storage.buckets` | Delivered |
+| S2d | B5 contract tests of the Dart datasources against local Supabase | — |
