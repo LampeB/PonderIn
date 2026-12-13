@@ -73,7 +73,7 @@ prefixes = [
   # what would block every other PR
   ".github/", ".codex/", ".agents/", ".claude/",
   "tool/check_review_report.py", "tool/test_check_review_report.py",
-  "tool/codex-review.sh", "tool/check-",
+  "tool/codex-review.sh", "tool/test_codex_review.py", "tool/check-",
   "tool/review-matrix.toml", "docs/pr-validation.md", "docs/decisions/",
   "AGENTS.md",
 ]
@@ -90,8 +90,11 @@ files = [
   # how the reviewers classify, who reviews, and what Codex is told
   "docs/pr-validation.md", "tool/review-matrix.toml", "tool/codex-review.sh",
 ]
-# The last two replace or complete the first two for one person.
-file_names = ["AGENTS.md", "CLAUDE.md", "AGENTS.override.md", "CLAUDE.local.md"]
+# The two override forms replace or complete AGENTS.md and CLAUDE.md for one
+# person; .mcp.json gives Claude Code the MCP servers (tools) it may start.
+# Only the folders at the root count: a test of tool/test_check_review_report.py
+# fails while any .codex/, .claude/ or .agents/ folder lies deeper.
+file_names = ["AGENTS.md", "CLAUDE.md", "AGENTS.override.md", "CLAUDE.local.md", ".mcp.json"]
 
 [[kind]]
 name = "tools"  # tools and CI

@@ -5,6 +5,7 @@ import io
 import itertools
 import json
 import os
+import subprocess
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import sys
@@ -998,7 +999,8 @@ class ReviewLevelTest(ReviewLevelHelpers):
              'tool/build_release.ps1', 'tool/deploy-edge-functions.py', '.github/workflows/x.yml',
              '.codex/config.toml', '.agents/skills/x/SKILL.md', '.claude/settings.json',
              'tool/check_review_report.py', 'tool/codex-review.sh', 'tool/check-pr-policy.ps1',
-             'tool/test_check_review_report.py', 'tool/review-matrix.toml', 'docs/pr-validation.md',
+             'tool/test_check_review_report.py', 'tool/test_codex_review.py', 'tool/review-matrix.toml',
+             'docs/pr-validation.md',
              'docs/decisions/x.md', 'AGENTS.md']
 
     def level(self, paths, lines):
@@ -1147,7 +1149,8 @@ class AiProfileTest(ReviewLevelHelpers):
 
     AI_PATHS = ['.codex/agents/x.toml', '.claude/settings.json', '.claude/skills/x/SKILL.md',
                 '.agents/skills/x/SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'packages/a/AGENTS.md',
-                'lib/CLAUDE.md', 'AGENTS.override.md', 'CLAUDE.local.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh']
+                'lib/CLAUDE.md', 'AGENTS.override.md', 'CLAUDE.local.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh',
+                '.mcp.json', 'packages/a/.mcp.json']
 
     def test_an_ai_path_adds_the_profile_on_both_engines_at_every_level(self):
         for path in self.AI_PATHS:
@@ -1180,6 +1183,16 @@ class AiProfileTest(ReviewLevelHelpers):
             self.assertIn(file, folded)
         for name in matrix.ai_file_names:
             self.assertTrue(any(path.rsplit('/', 1)[-1] == name for path in folded), name)
+
+    def test_no_ai_folder_lies_below_the_root(self):
+        # The matrix lists .codex/, .claude/ and .agents/ at the root only
+        # (decision of this PR: none lies deeper). A deeper one must first be
+        # added to the [ai] table, or it would not need the AI profile.
+        tracked = subprocess.run(['git', '-C', str(Path(gate.__file__).parent), 'ls-files', '-z'],
+                                 capture_output=True, text=True, check=True).stdout.split('\0')
+        deeper = [path for path in tracked
+                  if any(gate.AI_FOLDER_ALIAS.fullmatch(part.casefold()) for part in path.split('/')[1:-1])]
+        self.assertEqual(deeper, [], 'add these folders to [ai] in tool/review-matrix.toml')
 
     def test_the_windows_names_of_an_ai_path_count_too(self):
         # As CODEX_NAME in the launcher, which refuses such a pass without ai.

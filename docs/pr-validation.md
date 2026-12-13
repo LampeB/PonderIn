@@ -107,8 +107,12 @@ are required.
 and at every level, as soon as the PR changes one file that tells AI agents
 what to do or what they may do: anything under `.codex/`, `.claude/` or
 `.agents/`, any `AGENTS.md` or `CLAUDE.md` (and their override forms,
-`AGENTS.override.md` and `CLAUDE.local.md`), this document, the review matrix or
-the Codex launcher (the `[ai]` list of the matrix file). Such a file is also
+`AGENTS.override.md` and `CLAUDE.local.md`), any `.mcp.json` (the MCP servers
+Claude Code may start), this document, the review matrix or
+the Codex launcher (the `[ai]` list of the matrix file). Only the `.codex/`,
+`.claude/` and `.agents/` folders at the root count: none lies deeper today,
+and a test of `tool/test_check_review_report.py` fails as soon as one does, so
+that the matrix is extended first. Such a file is also
 in a sensitive zone, so the PR is at least N3.
 
 **Escalation.** Each pass that holds a Blocker, from either engine, raises the
@@ -340,7 +344,8 @@ PR no. 2 was merged under its exception decision.
   profile required on Claude, started on the **Sonnet** model (decision of 9 December;
   the session that writes the code keeps its own model), each receiving,
   without rewording, the profile's `developer_instructions` read on the
-  **base commit** (never the PR's). No code changes between the two engines,
+  **base commit** (never the PR's), followed by its `claude_notes` (see
+  [Notes for one engine](#notes-for-one-engine)). No code changes between the two engines,
   and the instances of the pass are distinct.
 - **Orchestrator prerequisite.** The Claude part needs a session able to start
   Claude sub-agents (a Claude Code session). A Codex session cannot: it hands
@@ -368,6 +373,26 @@ PR no. 2 was merged under its exception decision.
   the row gives the profile and the engine, the `P<k>` column the commit read
   and the iteration (`2k-1` for Codex, `2k` for Claude).
 
+### Notes for one engine
+
+Each reviewer profile of `.codex/agents/` has two fields besides its
+`developer_instructions`: `claude_notes`, for its Claude reviewer only, and
+`codex_notes`, for its Codex reviewer only. They hold what one engine tends to
+miss and the other finds, from the comparison of the two engines every 10
+merged PRs (Thomas, 12 December 2026); the first ones come from the comparison
+of 12 December. Thomas validates each change; a note that has not helped for
+two comparisons is removed. Both are read on `origin/main`, never on the PR:
+
+- the session gives each Claude sub-agent the `developer_instructions`, then
+  the `claude_notes`, both without rewording:
+  `git show origin/main:.codex/agents/<profile>.toml | python3 -c 'import sys, tomllib; t = tomllib.load(sys.stdin.buffer); print(t["developer_instructions"]); print(t["claude_notes"])'`;
+- the Codex launcher removes both fields from the profile it puts in the
+  prompt and adds the `codex_notes` after the pass instructions.
+
+Each field is either `""` or a line `<field> = """`, the notes, and a line
+`"""`: the launcher reads only these two forms, and stops the pass when a
+field is missing, given twice or written another way.
+
 <a id="codex-depuis-le-pc-de-thomas"></a>
 
 ### Codex from Thomas's PC
@@ -380,7 +405,9 @@ repository are reviewed, never a fork. The launch script,
 [`tool/codex-review.sh`](../tool/codex-review.sh), is versioned: it reads the
 `.codex/agents/*.toml` profiles at the tip of `origin/main` (never the branch
 under review; an up-to-date branch has the same profiles as its base, the
-script checks it) and puts them in the prompt. The script itself is always
+script checks it) and puts them in the prompt, without their `claude_notes`,
+and with their `codex_notes` after the pass instructions (see
+[Notes for one engine](#notes-for-one-engine)). The script itself is always
 taken from `origin/main`, never from the branch under review. **Codex reviews
 without running anything** (Thomas's decision of 9 December): read-only
 sandbox (`-s read-only`, no writes and no network; Codex itself writes the
@@ -764,7 +791,7 @@ an eligible licence and the settings described in the
 - [Review before GitHub](decisions/2026-12-01-review-before-github.md)
 - [Review table checked by CI](decisions/2026-12-05-review-table-gate.md)
 - [Review table check on `pull_request`](decisions/2026-12-05-review-table-pull-request.md)
-- [Two clean passes in a row out of 8, checked by the script](decisions/2026-12-08-two-clean-passes.md)
+- [Two clean passes in a row, checked by the script](decisions/2026-12-08-two-clean-passes.md)
 - [Lighter review: reviewers by the PR's files, short reports, Claude on Sonnet](decisions/2026-12-09-review-by-changed-files.md)
 - [Codex reviews PRs that change `.codex/`](decisions/2026-12-12-codex-review-of-codex-changes.md)
 - [Required reviewers by size and sensitive zone](decisions/2026-12-12-review-matrix-levels.md)
