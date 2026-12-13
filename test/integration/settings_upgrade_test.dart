@@ -31,7 +31,10 @@ class _Reminders implements NotificationService {
 }
 
 /// Every setting of the Settings and Notifications screens, as an older
-/// version left it on the phone. None is a default value.
+/// version left it on the phone. None is a default value. The interface
+/// language is not here: `easy_localization` saves it under its own `locale`
+/// key, and the journeys flow (interface_language_journeys_flow_test.dart)
+/// starts from that saved key.
 const _savedByOldVersion = <String, Object>{
   'settings_theme_mode': 'dark',
   'audio_speech_rate': 0.6,
