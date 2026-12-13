@@ -42,9 +42,11 @@ void main() {
   }
   // UI-09, known defect (V1-27): on a small phone (320 × 568) with the
   // system text size doubled, the page of a list gives its words no room at
-  // all: the header, the offline banner and the bottom bar take the whole
-  // height and the word list is 0 pixels tall (no overflow is reported, the
-  // list just shrinks). V1-27 inverts this test.
+  // all. The app bar, the offline banner and the page's bottom bar (study
+  // and edit buttons, taller with the doubled text) take the whole height of
+  // the screen: the body, a single scroll view holding the list's heading
+  // and its words, is 0 pixels tall (no overflow is reported, it just
+  // shrinks), so dragging it reveals nothing. V1-27 inverts this test.
   testWidgets('on a small screen with doubled text, a list page leaves no '
       'room for its words', (tester) async {
     await launchFlowApp(tester);
@@ -56,17 +58,27 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await settleFlow(tester);
-    final words = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: byFlowKey(WidgetKeys.screenListDetail),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final body = find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenListDetail),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final words = tester.state<ScrollableState>(body);
     expect(words.position.maxScrollExtent, greaterThan(0));
     expect(words.position.viewportDimension, 0);
-    expect(find.text('사과'), findsNothing);
+    expect(tester.getSize(body).height, 0);
+    // What the learner does: drag the page up, again and again. The word
+    // never shows, and nothing on screen answers a tap on it.
+    for (var i = 0; i < 5; i++) {
+      await tester.dragFrom(
+        tester.getCenter(byFlowKey(WidgetKeys.screenListDetail)),
+        const Offset(0, -300),
+      );
+      await settleFlow(tester);
+      expect(find.text('사과'), findsNothing);
+    }
+    expect(find.text('사과').hitTestable(), findsNothing);
     await closeFlowApp(tester);
   });
   // UI-09, the other V1 screens on the same small phone with doubled text:
