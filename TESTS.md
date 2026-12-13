@@ -55,7 +55,7 @@ most behaviour is provable far below a device or a running server.
 | Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
 | Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
 | Device E2E (Patrol, Android) | `patrol_test/` | on demand; nightly runs gated (see §6) | every critical journey |
-| Golden | `test/golden/` | planned | every V1 journey screen |
+| Golden (Linux reference) | `test/golden/` | PRs touching the UI, nightly, on demand | every V1 journey screen (dialogs not captured yet) |
 
 **Backend (Supabase)**
 
@@ -233,7 +233,8 @@ The strategy is written down before it is complete. Open items:
 - Device E2E suites still depend on Supabase test accounts: they run on
   demand, and the nightly run stays gated until the offline V1 suite lands.
   iOS E2E is not in CI yet.
-- Golden and contract layers are planned, not built.
+- The contract layer is planned, not built. The golden layer runs in its own
+  workflow; the nightly dashboard does not read its report yet.
 - Behaviour catalogue on 13 December 2026: of 149 high-risk behaviours, 130 are
   verified, 2 partly verified, 15 have a known defect recorded by a test and
   2 are device only. 2 of 122 medium-risk and none of 21 low-risk behaviours

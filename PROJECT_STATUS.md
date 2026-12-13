@@ -210,7 +210,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, on a simulated signed-in account to adapt with V1-04); the Golden level and offline E2E are **planned, not delivered**:
+The Flow level is delivered (`test/flows/`, the whole app on the host, on a simulated signed-in account to adapt with V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **planned, not delivered**:
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes

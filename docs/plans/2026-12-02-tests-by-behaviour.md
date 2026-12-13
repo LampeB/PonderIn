@@ -327,8 +327,15 @@ In order of risk, starting with the 🟡 whose note says what is missing.
 account); to discuss again before starting.
 
 ### Lot F — Rendering (golden, former lot 5)
-5 screenshots, every night, as planned in the plan of 30 November. Hangul and
-bundled fonts join OFF-06 and OFF-07.
+*Delivered on 13 December 2026 (PR 144) with a wider scope, PR 2 of the
+[coverage-by-feature plan](../decisions/2026-12-06-coverage-by-feature.md)
+validated by Thomas:* not 5 screenshots but every screen of the V1 journeys,
+31 screens at three sizes, light and dark (186 captures; dialogs not captured
+yet), on PRs that touch
+the app, nightly and on demand (`golden.yml`); see the
+[writing guide §5.1](../tests/writing-tests.md#51-golden-layer-testgolden).
+The captures use test fonts (`test/golden/fonts/`), not fonts shipped with
+the app: OFF-06 and OFF-07 stay defects until V1-07 ships the fonts.
 
 ### Lot G — Test docs up to date (former lot 6)
 `docs/tests/` describes the catalogue, the check, mutation and the real
