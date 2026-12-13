@@ -343,8 +343,9 @@ PR no. 2 was merged under its exception decision.
   see "Numbering" above). The Claude instances are fresh instances, one per
   profile required on Claude, started on the **Sonnet** model (decision of 9 December;
   the session that writes the code keeps its own model), each receiving,
-  without rewording, the profile's `developer_instructions` read on the
-  **base commit** (never the PR's), followed by its `claude_notes` (see
+  without rewording, the profile's `developer_instructions` followed by its
+  `claude_notes`, both read on the tip of **`origin/main`** (never the PR's),
+  as the Codex launcher does (see
   [Notes for one engine](#notes-for-one-engine)). No code changes between the two engines,
   and the instances of the pass are distinct.
 - **Orchestrator prerequisite.** The Claude part needs a session able to start

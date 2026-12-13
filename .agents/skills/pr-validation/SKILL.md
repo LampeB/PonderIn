@@ -35,9 +35,9 @@ head SHA, all launched together: the profiles required on Codex (the launcher
 starts them 5 seconds apart) and, in parallel, those required on Claude as fresh
 read-only sub-agents of your own session, launched with the **Sonnet** model
 (decision of 9 December; your own session keeps its model), each given the
-profile's `developer_instructions` read from the base commit without rewording,
-then its `claude_notes` (never its `codex_notes`; see "Notes for one engine" in
-the specification).
+profile's `developer_instructions`, then its `claude_notes` (never its
+`codex_notes`), both read on the tip of `origin/main` without rewording (see
+"Notes for one engine" in the specification for the command).
 
 **Required reviewers** (decisions of 9, 12 and 13 December, see "Required
 reviewers for a PR" in the specification): they follow the changed files, the

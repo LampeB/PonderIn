@@ -562,6 +562,14 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(), 'real note\n')
 
+    def test_a_crlf_profile_gives_the_same_notes(self):
+        head = self.set_main_profile('name = "x"\r\ndeveloper_instructions = """\r\nreview\r\n"""\r\n'
+                                     'claude_notes = """\r\nfor claude\r\n"""\r\ncodex_notes = """\r\nfor codex\r\n"""\r\n')
+        code, output = self.run_script('wt-x', head)
+        self.assertEqual(code, 0, output)
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(), 'for codex\n')
+        self.assertNotIn('for claude', (self.out / 'prompt-pr-code-quality-reviewer.txt').read_text())
+
     def test_notes_in_another_form_are_refused(self):
         base = 'name = "x"\ndeveloper_instructions = "review"\n'
         cases = {  # each one stops the pass, never runs without its notes
