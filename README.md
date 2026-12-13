@@ -87,7 +87,7 @@ safeguards are mechanical and independent:
   for a very small change outside those areas). A pull request merges only
   after two clean passes in a row on the same commit, recorded in a review
   table that a CI check reads. The reviewers are measured too:
-  [what they report, and how often it was worth a stop](docs/ai-review-measured.md).
+  [what they report, and how often Codex was right to stop a change](docs/ai-review-measured.md).
 
 | | |
 |---|---|

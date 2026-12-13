@@ -17,7 +17,8 @@ after them. It sets no rule: [PR validation](pr-validation.md) does.
    quality, correctness, security), and on which engines.
 3. Each finding is a Blocker, an Important or a Suggestion. The first two stop
    the merge.
-4. Findings are fixed in a new commit, and the review starts again on it.
+4. Blocker and Important findings are fixed in a new commit, and the review
+   starts again on it. Suggestions can stay open for a human decision.
 5. The merge needs two clean passes in a row on the same commit, recorded in a
    table at the top of the pull request that a CI check reads.
 
@@ -85,9 +86,8 @@ in the pull request:
   several of them through
   ([PR 119](https://github.com/LampeB/PonderIn/pull/119)).
 
-**What Claude stopped for and Codex did not.** The first two are the two
-"Claude only" cases; in the third, both engines stopped, for different
-reasons:
+**What Claude stopped for.** The first two are the two "Claude only" cases; in
+the third, both engines stopped, for different reasons:
 
 - a shade of meaning in a translation: "no longer a target" was too strong,
   since the 90 % floor stays
@@ -106,8 +106,8 @@ reasons:
 | 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | based on the first of these review tables (PRs 116 to 126) |
 
 Above 50 changed lines, or in a sensitive area, both engines stay required:
-Codex reports most of the blocking findings, and Claude still reported a few
-that Codex did not.
+Codex reports most of the blocking findings, but twice Claude alone stopped the
+pull request.
 
 ## Limits
 
