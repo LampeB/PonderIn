@@ -1,103 +1,56 @@
 <!DOCTYPE html>
+<!--
+  Root page of https://lampeb.github.io/PonderIn/ (the gh-pages branch).
+  The gh-pages branch is outside the PR flow: this copy is the reviewed
+  source, copied by hand to the root of gh-pages (see README.md next to it).
+-->
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VocabKR — Design Proposals</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PonderIn</title>
+  <meta name="description" content="PonderIn: a language-learning app built with AI agents, with its nightly tests dashboard.">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0f0f0f;
-      color: #f0f0f0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 20px;
+    :root { color-scheme: light dark; --bg: #f7f7f5; --fg: #1d1d1f; --muted: #5f6368; --card: #ffffff; --line: #dcdcdc; --accent: #1a6fb5; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #121212; --fg: #f0f0f0; --muted: #a0a0a0; --card: #1c1c1c; --line: #333333; --accent: #6cb4ee; }
     }
-
-    h1 {
-      font-size: 1.1rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #888;
-      margin-bottom: 8px;
-    }
-
-    p {
-      font-size: 0.9rem;
-      color: #555;
-      margin-bottom: 48px;
-    }
-
-    .cards {
-      display: flex;
-      gap: 24px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    a.card {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      width: 280px;
-      height: 180px;
-      border-radius: 16px;
-      padding: 24px;
-      text-decoration: none;
-      border: 1px solid #222;
-      background: #181818;
-      transition: border-color 0.2s, transform 0.2s;
-    }
-
-    a.card:hover {
-      border-color: #444;
-      transform: translateY(-3px);
-    }
-
-    .card-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: #555;
-      margin-bottom: 8px;
-    }
-
-    .card-title {
-      font-size: 1.3rem;
-      font-weight: 600;
-      color: #f0f0f0;
-    }
-
-    .card-arrow {
-      margin-top: 12px;
-      font-size: 0.85rem;
-      color: #444;
-    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           padding: 40px 20px; background: var(--bg); color: var(--fg);
+           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+    main { max-width: 760px; width: 100%; }
+    h1 { font-size: 2rem; margin: 0 0 8px; }
+    p.lead { color: var(--muted); margin: 0 0 32px; }
+    ul.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px;
+               grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    ul.cards a { display: block; height: 100%; padding: 20px; border: 1px solid var(--line); border-radius: 12px;
+                 background: var(--card); color: var(--fg); text-decoration: none; }
+    ul.cards a:hover, ul.cards a:focus-visible { border-color: var(--accent); }
+    ul.cards strong { display: block; color: var(--accent); margin-bottom: 4px; }
+    ul.cards span { color: var(--muted); font-size: 0.95rem; }
+    footer { margin-top: 32px; color: var(--muted); font-size: 0.85rem; }
+    footer a { color: var(--accent); }
   </style>
 </head>
 <body>
-  <h1>VocabKR</h1>
-  <p>Design proposals — pick your favourite</p>
-
-  <div class="cards">
-    <a class="card" href="identity.html">
-      <div class="card-label">Option A</div>
-      <div class="card-title">Identity</div>
-      <div class="card-arrow">View →</div>
-    </a>
-
-    <a class="card" href="warm-voice.html">
-      <div class="card-label">Option B</div>
-      <div class="card-title">Warm Voice</div>
-      <div class="card-arrow">View →</div>
-    </a>
-  </div>
+  <main>
+    <h1>PonderIn</h1>
+    <p class="lead">A mobile app for learning a language by speaking it, built with AI agents
+      and reviewed by independent AI reviewers.</p>
+    <ul class="cards">
+      <li><a href="https://github.com/LampeB/PonderIn#readme">
+        <strong>The project</strong>
+        <span>What the app does, how it is built, and the code.</span></a></li>
+      <li><a href="tests/">
+        <strong>Tests dashboard</strong>
+        <span>The results of the nightly test runs, behavior by behavior.</span></a></li>
+      <li><a href="https://github.com/LampeB/PonderIn/blob/main/docs/ai-review-measured.md">
+        <strong>AI review, measured</strong>
+        <span>What two AI reviewers found, and what changed after.</span></a></li>
+    </ul>
+    <footer>Source available, all rights reserved:
+      <a href="https://github.com/LampeB/PonderIn/blob/main/LICENSE.md">license</a>.</footer>
+  </main>
 </body>
 </html>
