@@ -108,3 +108,9 @@ of V1).
 
 Installation, commands, the repository tour and the house rules are in
 [`docs/SETUP.md`](docs/SETUP.md).
+
+## License
+
+Source available, all rights reserved: you may read the code on GitHub, but
+not copy, reuse or republish it without written permission. See
+[`LICENSE.md`](LICENSE.md).
