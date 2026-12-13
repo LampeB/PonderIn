@@ -1,9 +1,10 @@
 # AI review, measured
 
 In Ponderin, a pull request can merge without a human code review: independent
-AI reviewers read it, on Claude and Codex (a very small one can need a single
-engine). So the reviewers need measuring like any other test tool: are their
-findings worth a stop, and do the two engines report the same things?
+AI reviewers read it, on Claude and Codex (a very small one outside the
+sensitive areas can need a single engine). So the reviewers need measuring like
+any other test tool: are their findings worth a stop, and how often does each
+engine report one?
 
 This page gives the two counts made so far, their limits and what changed
 after them. It sets no rule: [PR validation](pr-validation.md) does.
@@ -19,8 +20,9 @@ after them. It sets no rule: [PR validation](pr-validation.md) does.
    the merge.
 4. Blocker and Important findings are fixed in a new commit, and the review
    starts again on it. Suggestions can stay open for a human decision.
-5. The merge needs two clean passes in a row on the same commit, recorded in a
-   table at the top of the pull request that a CI check reads.
+5. Besides green CI, the merge needs two clean passes in a row on the same
+   commit, from every required reviewer, recorded in a table at the top of the
+   pull request that a CI check reads.
 
 ## Count 1: are the blocking findings worth blocking for?
 
@@ -36,7 +38,8 @@ merging; PR 114 took over its work.)
 | Wrong, or against a decision already made | 8 | 9 % |
 | **Total** | **87** | |
 
-More than half of these findings should not have blocked. The 48 fall into four families:
+More than half of these findings should not have blocked. The 48 fall into four
+families:
 
 | Family | Findings |
 |---|---|
@@ -45,7 +48,7 @@ More than half of these findings should not have blocked. The 48 fall into four 
 | Wording that leads to no wrong action, or a document the pull request does not change | 8 |
 | Missing test for a branch that works | 4 |
 
-## Count 2: do both engines stop for the same things?
+## Count 2: how often does each engine report a blocking finding?
 
 **12 December 2026, PRs 116 to 129.** This count uses the review tables of the
 14 pull requests (63 passes). They all came after the classification rule that
@@ -59,7 +62,8 @@ answered count 1 (see [What changed](#what-changed)).
 
 The same profile ran on both engines, on the same commit, 160 times. Here is
 how often each engine reported at least one Blocker or Important finding. Unlike
-in count 1, nobody judged these findings one by one.
+in count 1, nobody judged these findings one by one. "Both" means that each
+engine reported at least one, not that they found the same defect.
 
 | Case | Times |
 |---|---|
@@ -83,8 +87,8 @@ in the pull request:
   runs the whole test suite
   ([PR 123](https://github.com/LampeB/PonderIn/pull/123));
 - edge cases of a script: a check that refuses tests that cannot fail let
-  several of them through
-  ([PR 119](https://github.com/LampeB/PonderIn/pull/119)).
+  some of them through
+  ([PR 119](https://github.com/LampeB/PonderIn/pull/119), pass 1).
 
 **What Claude stopped for.** The first two are the two "Claude only" cases; in
 the third, both engines stopped, for different reasons:
@@ -105,7 +109,7 @@ the third, both engines stopped, for different reasons:
 | 12 December | Notes per engine, added to the instructions of each pass. Claude: search the repository for every deleted or renamed name, compare every quoted value with its source, check every strong claim. Codex: compare a translation with the original, check which label the screen really shows | answers count 2; the notes are not in the repository yet |
 | 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | based on the first of these review tables (PRs 116 to 126) |
 
-Above 50 changed lines, or in a sensitive area, both engines stay required:
+Above 50 changed lines, or in a sensitive area, both engines stay required.
 Codex reports most of the blocking findings, but not all: in passes 2 and 3 of
 PR 122, which only the product profile read, Claude reported an Important
 finding and Codex none.
@@ -122,11 +126,12 @@ finding and Codex none.
   misreading ([PR 123](https://github.com/LampeB/PonderIn/pull/123), pass 3).
 - **"Did not stop" is not "did not see".** An engine may have reported the same
   defect as a Suggestion; the table does not show it.
-- **The single engine for very small docs is a choice, not a result.**
-  Claude alone reads them, while 10 of the 43 "Codex only" cases come from PRs
-  121 to 126, docs that only the product profile read. The
+- **The single engine for very small docs is a choice, not a result.** A docs
+  pull request of 50 changed lines or fewer, outside the sensitive areas, needs
+  Claude alone, unless a pass finds a Blocker. Yet 10 of the 43 "Codex only"
+  cases come from PRs 121 to 126, larger docs pull requests. The
   [decision](decisions/2026-12-13-review-escalation-single-engine.md) accepts
-  that risk for 50 changed lines or fewer.
+  that risk.
 - **One pull request weighs a lot.** 19 of the 43 "Codex only" cases come from
   [PR 119](https://github.com/LampeB/PonderIn/pull/119), a script that reads
   Dart code with patterns.
