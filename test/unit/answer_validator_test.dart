@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/answer_validator.dart';
+import 'package:ponderin/core/utils/answer_validator.dart';
 
 void main() {
   group('AnswerValidator.validate', () {

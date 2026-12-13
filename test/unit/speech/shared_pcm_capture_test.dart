@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/pcm_microphone.dart';
-import 'package:vocab_kr/services/speech/shared_pcm_capture.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/pcm_microphone.dart';
+import 'package:ponderin/services/speech/shared_pcm_capture.dart';
 
 class _FakeMicrophone implements PcmMicrophone {
   bool permissionGranted = true;

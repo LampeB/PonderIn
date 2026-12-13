@@ -228,7 +228,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     or a screen-reader label, at each position of the lists) and
     no overflow. The Flow tool now loads all the languages of
     the app, with French as fallback, like the app; a test checks that
-    its list stays that of `PonderinLocalization`. The four rows
+    its list stays that of `PonderInLocalization`. The four rows
     stay partial: only the absence of French is checked, and hands-free,
     write and voice modes, grammar lesson, import and export,
     first launch, statistics with sessions, profile sub-screens,
@@ -287,7 +287,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     sign-out, Premium, AI and the share link; social no longer has a tab
     but its route still opens the screen; the 4th list is refused and opens
     the subscription offer. Not covered yet: the 50-word cap, the
-    AI quota and the `vocabkr://import` and `vocabkr://auth` links. Mutations
+    AI quota and the `ponderin://import` and `ponderin://auth` links. Mutations
     caught: account section removed, share link removed, AI button of the
     dialog removed, social route removed, list cap raised.
 17. **The last two**: WORD-08 and IO-12, on 5 December; the ceiling

@@ -12,7 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/theme/app_theme.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 
 /// Loads the real French translations into the global [Localization] that
 /// `.tr()` (without a context) reads. Call once from `setUpAll`.

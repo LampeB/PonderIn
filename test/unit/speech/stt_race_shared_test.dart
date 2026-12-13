@@ -2,18 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/elevenlabs_speech_service.dart';
-import 'package:vocab_kr/services/speech/elevenlabs_stt_engine.dart';
-import 'package:vocab_kr/services/speech/pcm_microphone.dart';
-import 'package:vocab_kr/services/speech/phone_pcm_recognizer.dart';
-import 'package:vocab_kr/services/speech/phone_stt_engine.dart';
-import 'package:vocab_kr/services/speech/shared_pcm_capture.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
-import 'package:vocab_kr/services/speech/stt_race.dart';
-import 'package:vocab_kr/services/speech/stt_race_status.dart';
-import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
-import 'package:vocab_kr/services/speech/whisper_stt_engine.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/elevenlabs_speech_service.dart';
+import 'package:ponderin/services/speech/elevenlabs_stt_engine.dart';
+import 'package:ponderin/services/speech/pcm_microphone.dart';
+import 'package:ponderin/services/speech/phone_pcm_recognizer.dart';
+import 'package:ponderin/services/speech/phone_stt_engine.dart';
+import 'package:ponderin/services/speech/shared_pcm_capture.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
+import 'package:ponderin/services/speech/stt_race.dart';
+import 'package:ponderin/services/speech/stt_race_status.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
+import 'package:ponderin/services/speech/whisper_stt_engine.dart';
 
 PcmSegment _seg([int ms = 800]) => PcmSegment(Uint8List(ms * 32), ms, 5000);
 
@@ -705,7 +705,7 @@ void main() {
   test(
     'phone partial returned after native end can only grade vocabulary',
     () async {
-      const channel = MethodChannel('vocab_kr/pcm_speech');
+      const channel = MethodChannel('ponderin/pcm_speech');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
@@ -787,7 +787,7 @@ void main() {
     test(
       'pausing cancels phone PCM and a new race ignores blocked old work',
       () async {
-        const channel = MethodChannel('vocab_kr/pcm_speech');
+        const channel = MethodChannel('ponderin/pcm_speech');
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         final oldDecode = Completer<Map<String, Object>>();

@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/speech_recognition_service.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
-import 'package:vocab_kr/services/speech/system_stt_engine.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/speech_recognition_service.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
+import 'package:ponderin/services/speech/system_stt_engine.dart';
 
 class _FakeSystemCapture implements SystemSpeechCapture {
   _FakeSystemCapture({this.initializeResult = true, this.supportsLocal = true});

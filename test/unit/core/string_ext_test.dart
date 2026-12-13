@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/extensions/string_ext.dart';
+import 'package:ponderin/core/extensions/string_ext.dart';
 
 void main() {
   group('StringExt.normalized', () {

@@ -8,13 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/domain/usecases/quiz/get_due_cards_usecase.dart'
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
-import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
-import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
+import 'package:ponderin/presentation/screens/lists/lists_screen.dart';
 import '../../helpers/pump_screen.dart';
 
 void main() {

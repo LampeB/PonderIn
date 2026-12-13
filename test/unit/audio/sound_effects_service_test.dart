@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/audio/audio_ports.dart';
-import 'package:vocab_kr/services/audio/sound_effects_service.dart';
+import 'package:ponderin/services/audio/audio_ports.dart';
+import 'package:ponderin/services/audio/sound_effects_service.dart';
 
 class _FakePlayer implements SoundEffectPlayer {
   bool failPrepare = false;

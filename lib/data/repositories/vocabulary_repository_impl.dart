@@ -826,7 +826,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       await LegacyShareReconciliation(_database).beforeSharingEdit(list);
       final token = _uuid.v4().replaceAll('-', '');
       await _listDao.setShareToken(list.id, token, publish: true);
-      return 'vocabkr://import?token=$token';
+      return 'ponderin://import?token=$token';
     });
   }
 

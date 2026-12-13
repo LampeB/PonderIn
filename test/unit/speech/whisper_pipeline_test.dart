@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/core/utils/wav_writer.dart';
-import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/core/utils/wav_writer.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
 
 /// Pure logic of the Whisper pipeline: the segmenter IS our endpointing —
 /// these tests encode the rules that vendor engines got wrong in the field

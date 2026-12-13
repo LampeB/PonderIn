@@ -431,13 +431,16 @@ duplicates, commands and old results are kept in the registers of the
 ## Documentation and governance
 
 - **PonderIn** is the app's internal working name, written with a capital I
-  since 13 December 2026 (Thomas), like the repository. The documentation
-  uses it. Still "Ponderin" until a later PR: the app's own texts (title,
-  splash screen, translations), code identifiers, `AGENTS.md` and the agent
-  instructions; dated decision records keep the spelling of their date. Availability of the brand, domain and stores is
-  still to check before any external release, and the `vocab_kr` identifiers
-  stay stable for now. See the
-  [decision](docs/decisions/2026-11-23-ponder-working-name.md).
+  since 13 December 2026 (Thomas), like the repository. Since the same day it
+  is also the name of every technical identifier: Dart package `ponderin`,
+  Android and iOS id `com.lampeb.ponderin`, link scheme `ponderin://`,
+  platform channels `ponderin/…`. Kept on purpose: the local database name
+  `vocab_kr_db`, the E2E account marker `vocabkr`, the RevenueCat product ids,
+  applied migrations, and dated decision records, which keep the spelling of
+  their date. After this change, Supabase must list
+  `ponderin://auth/callback` among its redirect URLs. Availability of the
+  brand, domain and stores is still to check before any external release. See
+  the [decision](docs/decisions/2026-12-13-ponderin-name-and-ids.md).
 - **License** (13 December 2026): [`LICENSE.md`](LICENSE.md), source
   available, all rights reserved. Anyone may read the code; copying, reuse and
   republication need Thomas's written permission.
@@ -563,7 +566,7 @@ duplicates, commands and old results are kept in the registers of the
   texts (`.codex` agent profiles, the PR validation skill, the header comment
   of migration 000, the User-Agent of the E2E script, the description in
   `pubspec.yaml`). The technical identifiers (`vocab_kr`,
-  `com.vocabkr.vocab_kr`, `vocabkr://`) do not change, following the
+  `com.lampeb.ponderin`, `ponderin://`) do not change, following the
   [decision of 23 November](docs/decisions/2026-11-23-ponder-working-name.md).
 - Cleanup before V1 (T7): the `seed-content` skill has a single editable
   source, `.agents/skills/seed-content/SKILL.md`. The copy in `.claude/skills`

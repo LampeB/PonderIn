@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -51,7 +51,7 @@ void main() {
   // OFF-12 (V1-05, V1-06): the target is no account, social, subscription,
   // AI or share-link screen or entry anywhere in the app. Not covered here:
   // the paywall reached through the commercial quotas (new list, new word,
-  // AI suggestions) and the vocabkr://import and vocabkr://auth links.
+  // AI suggestions) and the ponderin://import and ponderin://auth links.
   testWidgets('a V1 learner still reaches sign-out, subscription, AI and '
       'share-link entries (known defect)', (tester) async {
     final app = await launchFlowApp(tester);

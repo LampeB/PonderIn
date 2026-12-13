@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/widgets/two_finger_long_press.dart';
+import 'package:ponderin/presentation/widgets/two_finger_long_press.dart';
 
 void main() {
   late int triggered;

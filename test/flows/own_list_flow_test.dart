@@ -1,7 +1,7 @@
 // Layer F — Own vocabulary: the learner creates a list, types two words into
 // it, and studies them right away.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 

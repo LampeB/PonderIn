@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
-import 'package:vocab_kr/core/grammar/latin/latin_grammar_modules.dart';
-import 'package:vocab_kr/core/languages.dart';
-import 'package:vocab_kr/data/seed/seed_catalog.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart'
+import 'package:ponderin/core/grammar/grammar_drill_generator.dart';
+import 'package:ponderin/core/grammar/latin/latin_grammar_modules.dart';
+import 'package:ponderin/core/languages.dart';
+import 'package:ponderin/data/seed/seed_catalog.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart'
     show kGrammarCurricula;
 
 /// CI gate over the SHIPPED seed content (assets/seed/vocab/): every studyable

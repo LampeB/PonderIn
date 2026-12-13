@@ -1,4 +1,4 @@
-import 'package:vocab_kr/core/utils/stt_diagnostics.dart';
+import 'package:ponderin/core/utils/stt_diagnostics.dart';
 
 void main() {
   if (!const bool.fromEnvironment('dart.vm.product') ||

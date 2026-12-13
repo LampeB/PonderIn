@@ -10,8 +10,8 @@ import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -25,7 +25,7 @@ void main() {
       () => Directory.systemTemp.createTemp('flow-kill-import-'),
     ))!;
     addTearDown(() => folder.deleteSync(recursive: true));
-    final export = File('${folder.path}/au_marche_vocabkr.json');
+    final export = File('${folder.path}/au_marche_ponderin.json');
     await tester.runAsync(
       () => export.writeAsString(
         jsonEncode({

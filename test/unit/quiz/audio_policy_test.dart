@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 /// The answer auto-speak policy (shouldSpeakAnswer) is a spec'd behavioural rule:
 /// flashcard + typing are silent (typing has an on-demand button), voice speaks, hands-free speaks only on a

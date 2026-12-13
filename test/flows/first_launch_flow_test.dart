@@ -3,7 +3,7 @@
 // session on that direction completes and is recorded.
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 

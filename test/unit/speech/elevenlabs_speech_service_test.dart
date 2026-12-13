@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/speech/elevenlabs_speech_service.dart';
-import 'package:vocab_kr/services/speech/pcm_microphone.dart';
+import 'package:ponderin/services/speech/elevenlabs_speech_service.dart';
+import 'package:ponderin/services/speech/pcm_microphone.dart';
 
 class _FakeMicrophone implements PcmMicrophone {
   _FakeMicrophone({

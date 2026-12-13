@@ -1,4 +1,4 @@
-package com.vocabkr.vocab_kr;
+package com.lampeb.ponderin;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/theme/app_colors.dart';
-import 'package:vocab_kr/presentation/widgets/study/study_feedback_flood.dart';
+import 'package:ponderin/core/theme/app_colors.dart';
+import 'package:ponderin/presentation/widgets/study/study_feedback_flood.dart';
 import '../helpers/pump_screen.dart';
 
 void main() {

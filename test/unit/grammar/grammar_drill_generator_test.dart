@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
-import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
-import 'package:vocab_kr/core/grammar/grammar_language_module.dart';
-import 'package:vocab_kr/core/grammar/latin/latin_grammar_modules.dart';
-import 'package:vocab_kr/core/utils/answer_validator.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
+import 'package:ponderin/core/grammar/grammar_drill_generator.dart';
+import 'package:ponderin/core/grammar/grammar_language_module.dart';
+import 'package:ponderin/core/grammar/latin/latin_grammar_modules.dart';
+import 'package:ponderin/core/utils/answer_validator.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
 
 /// Stage-2 drill generation: exercises are built at runtime from the rule +
 /// mastered words — correct answers via the module, only eligible categories,

@@ -30,7 +30,7 @@ class WelcomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Ponderin',
+                    'PonderIn',
                     style: AppTextStyles.serif(
                       29,
                       FontWeight.w400,

@@ -1,4 +1,4 @@
-package com.vocabkr.vocab_kr
+package com.lampeb.ponderin
 
 import android.content.Context
 import android.content.Intent

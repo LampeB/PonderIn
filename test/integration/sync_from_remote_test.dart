@@ -7,21 +7,21 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/config/app_config.dart';
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart'
+import 'package:ponderin/core/config/app_config.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/remote/vocabulary_remote_datasource.dart'
     show VocabularyNetworkBudget;
-import 'package:vocab_kr/data/models/variant_progress_dto.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/data/sync/push_sync.dart';
-import 'package:vocab_kr/data/sync/vocabulary_sync_ids.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
-import 'package:vocab_kr/presentation/widgets/app_shell.dart';
+import 'package:ponderin/data/models/variant_progress_dto.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/data/sync/push_sync.dart';
+import 'package:ponderin/data/sync/vocabulary_sync_ids.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/widgets/app_shell.dart';
 import '../helpers/fake_remote.dart';
 
 const _kUserId = 'test-user-sync';

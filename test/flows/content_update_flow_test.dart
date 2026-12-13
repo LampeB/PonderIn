@@ -16,8 +16,8 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/seed/starter_seeder.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/seed/starter_seeder.dart';
 
 import '../helpers/flow_app.dart';
 

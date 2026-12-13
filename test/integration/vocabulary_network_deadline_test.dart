@@ -7,16 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/data/sync/push_sync.dart';
-import 'package:vocab_kr/data/sync/vocabulary_write_order.dart';
-import 'package:vocab_kr/data/models/variant_progress_dto.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/services/audio/audio_asset_path.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/remote/vocabulary_remote_datasource.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/data/sync/push_sync.dart';
+import 'package:ponderin/data/sync/vocabulary_write_order.dart';
+import 'package:ponderin/data/models/variant_progress_dto.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/services/audio/audio_asset_path.dart';
 
 http.Response _reply(http.Request request, Object data) => http.Response(
   jsonEncode(data),

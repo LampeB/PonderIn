@@ -19,8 +19,8 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/ponderin_localization.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/ponderin_localization.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -38,9 +38,9 @@ void main() {
     await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     final flow = tester.widget<EasyLocalization>(find.byType(EasyLocalization));
-    // The app's configuration, as PonderinLocalization builds it.
+    // The app's configuration, as PonderInLocalization builds it.
     final shipped =
-        const PonderinLocalization(
+        const PonderInLocalization(
               child: SizedBox(),
             ).build(tester.element(find.byType(EasyLocalization)))
             as EasyLocalization;

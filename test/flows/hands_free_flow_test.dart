@@ -13,11 +13,11 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/stt_simulator.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
-import 'package:vocab_kr/presentation/screens/quiz/quiz_screen.dart';
+import 'package:ponderin/core/stt_simulator.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 
 import '../helpers/flow_app.dart';
 

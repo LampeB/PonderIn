@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/hangul_decomposer.dart';
+import 'package:ponderin/core/utils/hangul_decomposer.dart';
 
 void main() {
   group('HangulDecomposer.decompose', () {

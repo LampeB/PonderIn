@@ -18,7 +18,7 @@ import UIKit
       deviceSpeech = DeviceSpeech(messenger: registrar.messenger())
       SttDiagnosticStorage.register(messenger: registrar.messenger())
       FlutterMethodChannel(
-        name: "vocab_kr/device_time_zone",
+        name: "ponderin/device_time_zone",
         binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in
         if call.method == "get" {
@@ -46,7 +46,7 @@ private enum SttDiagnosticStorage {
       }
     }
     FlutterMethodChannel(
-      name: "vocab_kr/stt_diagnostics_storage", binaryMessenger: messenger
+      name: "ponderin/stt_diagnostics_storage", binaryMessenger: messenger
     ).setMethodCallHandler { call, result in
       guard call.method == "prepare" else {
         result(FlutterMethodNotImplemented)
@@ -120,7 +120,7 @@ private class SystemSpeechCapture {
   private var active: Session?
 
   init(messenger: FlutterBinaryMessenger) {
-    channel = FlutterMethodChannel(name: "vocab_kr/system_speech", binaryMessenger: messenger)
+    channel = FlutterMethodChannel(name: "ponderin/system_speech", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else {
         result(FlutterMethodNotImplemented)

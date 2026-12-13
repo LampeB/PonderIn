@@ -1,4 +1,4 @@
-// Shared launcher for the Flow layer (test/flows/): the real PonderinApp on
+// Shared launcher for the Flow layer (test/flows/): the real PonderInApp on
 // the host, with an in-memory Drift database (or a database file, when a test
 // relaunches the app with relaunchFlowApp) and no network. Supabase is
 // initialised against a local fake HTTP client and a restored local session,
@@ -31,15 +31,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
-import 'package:vocab_kr/app.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/presentation/providers/audio/audio_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/presentation/widgets/app_shell.dart';
-import 'package:vocab_kr/services/audio/audio_player_service.dart';
-import 'package:vocab_kr/services/notifications/notification_service.dart';
+import 'package:ponderin/app.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/presentation/widgets/app_shell.dart';
+import 'package:ponderin/services/audio/audio_player_service.dart';
+import 'package:ponderin/services/notifications/notification_service.dart';
 
 import 'fake_remote.dart';
 import 'pump_screen.dart';
@@ -47,7 +47,7 @@ import 'pump_screen.dart';
 /// The learner restored by every flow.
 const flowUserId = 'flow-learner';
 
-/// The interface languages of the app, as `PonderinLocalization` lists them.
+/// The interface languages of the app, as `PonderInLocalization` lists them.
 const flowAppLanguages = ['fr', 'en', 'es', 'de', 'it', 'ja', 'ko'];
 
 class _BundledTranslations extends AssetLoader {
@@ -567,7 +567,7 @@ Future<FlowApp> launchFlowApp(
   final audio = FlowAudio();
   await tester.pumpWidget(
     EasyLocalization(
-      // As in the app (PonderinLocalization): every interface language,
+      // As in the app (PonderInLocalization): every interface language,
       // French for a missing key.
       supportedLocales: [for (final code in flowAppLanguages) Locale(code)],
       fallbackLocale: const Locale('fr'),
@@ -589,7 +589,7 @@ Future<FlowApp> launchFlowApp(
             (ref) => Stream.value([ConnectivityResult.none]),
           ),
         ],
-        child: const PonderinApp(),
+        child: const PonderInApp(),
       ),
     ),
   );

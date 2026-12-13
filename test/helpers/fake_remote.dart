@@ -1,5 +1,5 @@
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/data/datasources/remote/vocabulary_remote_datasource.dart';
 
 /// No-op remote stub for integration tests.
 /// All write calls succeed; all fetch calls return empty data.

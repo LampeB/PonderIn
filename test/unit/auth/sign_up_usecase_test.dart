@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
-import 'package:vocab_kr/domain/usecases/auth/sign_up_usecase.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
+import 'package:ponderin/domain/usecases/auth/sign_up_usecase.dart';
 
 // ---------------------------------------------------------------------------
 // Minimal fake — captures the username that was actually passed to signUp.

@@ -7,11 +7,11 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/data/datasources/remote/auth_remote_datasource.dart';
-import 'package:vocab_kr/data/repositories/auth_repository_impl.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/data/datasources/remote/auth_remote_datasource.dart';
+import 'package:ponderin/data/repositories/auth_repository_impl.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
 
 class _AuthStorage extends sb.GotrueAsyncStorage {
   final _values = <String, String>{};

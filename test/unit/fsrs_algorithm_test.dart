@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
 
 void main() {
   final now = DateTime(2025, 6, 1);

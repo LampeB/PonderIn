@@ -72,11 +72,11 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   /// garbage ("pomme" → "Bonne", field log 2026-07-10); base was accurate
   /// but slow — until the vendored audio_ctx patch, which cuts the fixed
   /// 30s encoder window down to the actual clip length.
-  static const _model = PonderinWhisperModel.base;
+  static const _model = PonderInWhisperModel.base;
   static const _sampleRate = 16000;
   static int _captureId = 0;
 
-  PonderinWhisper? _whisper;
+  PonderInWhisper? _whisper;
   bool _modelReady;
   Future<void>? _preparing;
   bool _disposed = false;
@@ -152,13 +152,13 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   @override
   Future<void> ensureModel() {
     if (_modelReady || _disposed) return Future.value();
-    if (_whisper == null && !PonderinWhisper.isSupported) return Future.value();
+    if (_whisper == null && !PonderInWhisper.isSupported) return Future.value();
     return _preparing ??= _prepareModel().whenComplete(() => _preparing = null);
   }
 
   Future<void> _prepareModel() async {
     try {
-      _whisper ??= PonderinWhisper(model: _model);
+      _whisper ??= PonderInWhisper(model: _model);
       sttLog(
         '[WSP] ensureModel — ${_model.fileName} (downloads ~142MB on first run)',
       );

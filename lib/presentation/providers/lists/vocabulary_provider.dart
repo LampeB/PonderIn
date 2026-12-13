@@ -399,7 +399,7 @@ class ListActionsNotifier extends Notifier<void> {
       stagingDirectory = await dir.createTemp('ponderin-export-');
       if (!isCurrent()) return cancelled.message;
       final safeName = listName.replaceAll(RegExp(r'[^\w ]'), '_').trim();
-      final file = File('${stagingDirectory.path}/${safeName}_vocabkr.json');
+      final file = File('${stagingDirectory.path}/${safeName}_ponderin.json');
       await file.writeAsString(jsonStr);
       if (!isCurrent()) return cancelled.message;
       final origin = shareOrigin();
@@ -409,7 +409,7 @@ class ListActionsNotifier extends Notifier<void> {
       shareStarted = true;
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'application/json')],
-        subject: '$listName — Ponderin Export',
+        subject: '$listName — PonderIn Export',
         sharePositionOrigin: origin,
       );
       return null;
@@ -527,7 +527,7 @@ class ListActionsNotifier extends Notifier<void> {
       }
       await Share.share(
         link,
-        subject: '$listName — Ponderin',
+        subject: '$listName — PonderIn',
         sharePositionOrigin: origin,
       );
       return result;

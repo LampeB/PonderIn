@@ -6,13 +6,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/utils/streak.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/services/notifications/notification_service.dart';
+import 'package:ponderin/core/utils/streak.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/services/notifications/notification_service.dart';
 
 class _Reminders implements NotificationService {
   int cancelled = 0;

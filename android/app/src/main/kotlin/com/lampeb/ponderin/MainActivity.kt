@@ -1,4 +1,4 @@
-package com.vocabkr.vocab_kr
+package com.lampeb.ponderin
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,7 +12,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         deviceSpeech = DeviceSpeech(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
-        val systemChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vocab_kr/system_speech")
+        val systemChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ponderin/system_speech")
         val system = SystemSpeechCapture(applicationContext) { method, payload ->
             systemChannel.invokeMethod(method, payload)
         }
@@ -35,13 +35,13 @@ class MainActivity : FlutterActivity() {
                 result.error("system_speech", error.message, null)
             }
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vocab_kr/device_time_zone")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ponderin/device_time_zone")
             .setMethodCallHandler { call, result ->
                 if (call.method == "get") result.success(TimeZone.getDefault().id)
                 else result.notImplemented()
             }
         val recognizer = PcmSpeechRecognizer(applicationContext)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vocab_kr/pcm_speech")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ponderin/pcm_speech")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isSupported" ->

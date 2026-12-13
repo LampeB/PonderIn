@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 
 /// The REAL AuthNotifier over a scripted AuthRepository: build restore,
 /// sign-in success/failure state transitions, sign-out, profile reload, and

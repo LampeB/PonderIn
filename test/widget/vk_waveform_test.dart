@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/widgets/vk_waveform.dart';
+import 'package:ponderin/presentation/widgets/vk_waveform.dart';
 
 void main() {
   Future<void> pumpWave(WidgetTester tester, Widget wave) => tester.pumpWidget(

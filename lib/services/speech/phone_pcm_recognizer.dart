@@ -20,7 +20,7 @@ abstract interface class PhonePcmRecognizer {
 class MethodChannelPhonePcmRecognizer implements PhonePcmRecognizer {
   const MethodChannelPhonePcmRecognizer();
 
-  static const _channel = MethodChannel('vocab_kr/pcm_speech');
+  static const _channel = MethodChannel('ponderin/pcm_speech');
 
   @override
   Future<bool> isSupported() async {

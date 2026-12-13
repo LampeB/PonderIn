@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
-import 'package:vocab_kr/core/utils/answer_validator.dart';
-import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart'
+import 'package:ponderin/core/utils/answer_validator.dart';
+import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart'
     show guidedLearningPairs;
 
 /// V1 content gate (decision 2026-11-29,

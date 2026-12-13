@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
 
 /// WhisperSpeechService.cleanTranscript: event-tag stripping and the
 /// per-language hallucination filter (whisper emits training-data boilerplate

@@ -1,4 +1,4 @@
-name: vocab_kr
+name: ponderin
 description: Multi-language vocabulary learning app with spaced repetition, voice quiz, and social features.
 publish_to: none
 version: 1.2.0+4
@@ -85,7 +85,7 @@ dependencies:
 
   # Fonts
   google_fonts: ^6.2.1
-  # Ponderin-owned minimal FFI bridge over the pinned MIT whisper.cpp engine.
+  # PonderIn-owned minimal FFI bridge over the pinned MIT whisper.cpp engine.
   # It retains the short-clip audio-context optimisation without importing the
   # former GPL wrapper.
   ponderin_whisper:

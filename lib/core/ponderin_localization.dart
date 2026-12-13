@@ -2,8 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
 /// Shared production locale configuration, including fallback for partial UI copies.
-class PonderinLocalization extends StatelessWidget {
-  const PonderinLocalization({
+class PonderInLocalization extends StatelessWidget {
+  const PonderInLocalization({
     super.key,
     required this.child,
     this.startLocale,
