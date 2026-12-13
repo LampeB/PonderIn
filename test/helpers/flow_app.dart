@@ -463,7 +463,9 @@ Future<T> readFlowSnapshot<T>(
 /// the database on disk instead of in memory, so [relaunchFlowApp] can
 /// reopen it. [profile] adds fields to the server profile; without
 /// [network], the server cannot be reached. A [server] follows the streak
-/// and can be cut off and reached again during the flow.
+/// and can be cut off and reached again during the flow. A [clock] replaces
+/// the one the app reads for the study day and the streak (not the one of
+/// review dates, which is the system's).
 Future<FlowApp> launchFlowApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -473,6 +475,7 @@ Future<FlowApp> launchFlowApp(
   bool network = true,
   FlowServer? server,
   FlowCrashRecorder? crashRecorder,
+  DateTime Function()? clock,
 }) async {
   flowRequests.clear();
   // google_fonts keeps, for the whole process, every font it started to
@@ -577,6 +580,7 @@ Future<FlowApp> launchFlowApp(
       child: ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          if (clock != null) notificationClockProvider.overrideWithValue(clock),
           vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
           notificationServiceProvider.overrideWithValue(reminders),
           audioPlayerServiceProvider.overrideWith((ref) => audio),

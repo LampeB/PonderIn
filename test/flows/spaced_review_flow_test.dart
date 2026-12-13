@@ -16,6 +16,9 @@ import '../helpers/flow_app.dart';
 void main() {
   testWidgets('a card known today is not due before its date and comes back '
       'on the home screen and in the review on its date', (tester) async {
+    // Every check below compares dates with today, read from the system
+    // clock: the test does not start close to midnight.
+    await _clearOfMidnight(tester);
     final app = await launchFlowApp(tester);
     await _studyGreetings(tester);
     final rows = await _progress(app);
@@ -257,6 +260,21 @@ Future<List<VariantProgressTableData>> _progress(FlowApp app) =>
 
 String _key(VariantProgressTableData row) =>
     '${row.variantId} ${row.direction}';
+
+/// Waits, in real time, for the next day when it begins within
+/// [margin], far longer than the test lasts: the app reads the due cards
+/// against the system clock, which a test cannot set.
+Future<void> _clearOfMidnight(
+  WidgetTester tester, {
+  Duration margin = const Duration(minutes: 2),
+}) async {
+  final left = _startOfTomorrow().difference(DateTime.now());
+  if (left < margin) {
+    await tester.runAsync(
+      () => Future<void>.delayed(left + const Duration(seconds: 1)),
+    );
+  }
+}
 
 /// The start of tomorrow: a card is due from the start of its day.
 DateTime _startOfTomorrow() {

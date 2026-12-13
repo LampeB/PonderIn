@@ -3,16 +3,29 @@
 // recorded locally, so a session counts at once, offline too. The server
 // catches up when the days are replayed (decision of 4 December 2026,
 // docs/decisions/2026-12-04-offline-streak.md). The home screen shows it.
+//
+// The app reads the study day from a clock that stays at the time the tests
+// start: a session after midnight would otherwise count one more day.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
 void main() {
+  final now = DateTime.now();
+  DateTime clock() => now;
+
+  /// Today's civil date plus [offset] days, as the app records it.
+  String day(int offset) => DateTime.utc(
+    now.year,
+    now.month,
+    now.day + offset,
+  ).toIso8601String().substring(0, 10);
+
   testWidgets('offline, a first session starts a 1-day streak and a second '
       'session the same day keeps it at 1', (tester) async {
     final server = FlowServer()..reachable = false;
-    await launchFlowApp(tester, server: server);
+    await launchFlowApp(tester, server: server, clock: clock);
     await _expectHomeStreak(tester, 0);
 
     await _study(tester, firstTime: true);
@@ -24,15 +37,15 @@ void main() {
     server.reachable = true;
     await _study(tester);
     await _waitForServer(tester, server, 1);
-    expect(server.studyDays, [_day(0)]);
+    expect(server.studyDays, [day(0)]);
     await _expectHomeStreak(tester, 1);
     await closeFlowApp(tester);
   });
 
   testWidgets('a streak confirmed yesterday grows by one with a session '
       'today, offline, and the server agrees after the sync', (tester) async {
-    final server = FlowServer(currentStreak: 4, lastStudyDate: _day(-1));
-    await launchFlowApp(tester, server: server);
+    final server = FlowServer(currentStreak: 4, lastStudyDate: day(-1));
+    await launchFlowApp(tester, server: server, clock: clock);
     await _expectHomeStreak(tester, 4);
 
     server.reachable = false;
@@ -48,8 +61,8 @@ void main() {
 
   testWidgets('after a missed day the streak is lost, and a session offline '
       'restarts it at 1', (tester) async {
-    final server = FlowServer(currentStreak: 4, lastStudyDate: _day(-3));
-    await launchFlowApp(tester, server: server);
+    final server = FlowServer(currentStreak: 4, lastStudyDate: day(-3));
+    await launchFlowApp(tester, server: server, clock: clock);
     await _expectHomeStreak(tester, 0);
 
     server.reachable = false;
@@ -59,20 +72,10 @@ void main() {
     server.reachable = true;
     await _study(tester);
     await _waitForServer(tester, server, 1);
-    expect(server.profile['last_study_date'], _day(0));
+    expect(server.profile['last_study_date'], day(0));
     await _expectHomeStreak(tester, 1);
     await closeFlowApp(tester);
   });
-}
-
-/// Today's civil date plus [offset] days, as the app records it.
-String _day(int offset) {
-  final now = DateTime.now();
-  return DateTime.utc(
-    now.year,
-    now.month,
-    now.day + offset,
-  ).toIso8601String().substring(0, 10);
 }
 
 const _list = 'Au marché';
