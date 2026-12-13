@@ -38,7 +38,7 @@ without Obsidian.
 - [Agent review before GitHub, CI alone on main](../decisions/2026-12-01-review-before-github.md)
 - [Review table checked by CI on every PR](../decisions/2026-12-05-review-table-gate.md)
 - [Review table check on `pull_request`](../decisions/2026-12-05-review-table-pull-request.md)
-- [Two clean passes in a row out of 8, checked by the script](../decisions/2026-12-08-two-clean-passes.md)
+- [Two clean passes in a row, checked by the script](../decisions/2026-12-08-two-clean-passes.md)
 - [V1 content scope: six directions, fixed exercises, Level 0](../decisions/2026-11-29-v1-content-scope.md)
 - [Hands-free quiz mode back in V1](../decisions/2026-11-30-v1-hands-free-quiz.md)
 

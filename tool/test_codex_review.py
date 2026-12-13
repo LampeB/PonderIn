@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -98,8 +99,13 @@ class CodexReviewTest(unittest.TestCase):
         run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
         return run('rev-parse', 'HEAD')
 
-    def run_script(self, *args, script=SCRIPT, **env):
+    def run_script(self, *args, script=SCRIPT, fetched=True, **env):
         args = args or ('wt-x', self.head)
+        if fetched:
+            # As after the usage commands: origin/main already holds main, so
+            # the launcher's own fetch does not move it.
+            subprocess.run(['git', '-C', str(self.clone), 'fetch', '-q', 'origin',
+                            '+refs/heads/main:refs/remotes/origin/main'], check=True)
         result = subprocess.run(['bash', str(script), *args], cwd=self.clone, capture_output=True,
                                 text=True, env=dict(self.env, **env))
         return result.returncode, result.stdout + result.stderr
@@ -175,9 +181,20 @@ class CodexReviewTest(unittest.TestCase):
         git('config', '--unset-all', 'remote.origin.fetch')
         subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach', self.head],
                        check=True)
-        code, output = self.run_script()
+        code, output = self.run_script(fetched=False)
+        self.assertEqual(code, 1)
+        self.assertIn('origin/main moved when fetched', output)
+        code, output = self.run_script(fetched=False)
         self.assertEqual(code, 1)
         self.assertIn('main changed .codex/', output)
+
+    def test_main_moved_by_the_fetch_is_refused(self):
+        # The launcher was read from origin/main; main moved on the remote
+        # since: its profiles may not be those this launcher knows.
+        moved = self.commit_in_worktree('notes.txt', 'later\n')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', moved], check=True)
+        code, output = self.run_script('wt-x', moved, fetched=False)
+        self.assert_refused_without_report(output, code, 'origin/main moved when fetched')
 
     def test_output_folder_must_hold_only_the_instructions(self):
         (self.out / 'pr-code-quality-reviewer.md').write_text('old')
@@ -515,6 +532,131 @@ class CodexReviewTest(unittest.TestCase):
         subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', head], check=True)
         code, output = self.run_script('wt-x', head)
         self.assert_refused_without_report(output, code, 'pr-code-quality-reviewer: no profile on origin/main')
+
+    def test_each_engine_gets_only_its_own_notes(self):
+        # The real profiles of main: the prompt holds the instructions and the
+        # codex_notes as Codex reads them in TOML, never the claude_notes.
+        code, output = self.run_script()
+        self.assertEqual(code, 0, output)
+        for prompt in self.out.glob('prompt-*.txt'):
+            name = prompt.stem.removeprefix('prompt-')
+            with self.subTest(profile=name):
+                profile = tomllib.loads(self.git_out(self.clone, 'show', f'origin/main:.codex/agents/{name}.toml'))
+                text = prompt.read_text()
+                self.assertIn(profile['developer_instructions'], text)
+                self.assertTrue(profile['codex_notes'].strip())
+                self.assertIn('codex_notes of your profile', text)
+                self.assertIn(profile['codex_notes'], text)
+                notes = text.index('Notes for the Codex reviewers')
+                self.assertGreater(notes, text.index('\ninstructions\n'))
+                self.assertEqual(text.index(profile['codex_notes']), text.index('\n', notes) + 1)
+                self.assertEqual((self.out / name / 'codex-notes.txt').read_text(), profile['codex_notes'])
+                self.assertNotRegex(text, r'(?m)^\s*claude_notes')
+                for line in profile['claude_notes'].splitlines():
+                    if line.strip():
+                        self.assertNotIn(line, text)
+
+    def test_claude_notes_of_a_codex_pr_are_only_in_its_diff(self):
+        # A PR that changes the claude_notes of a profile: Codex sees them in
+        # the .codex/ diff, as content to review, never among its instructions;
+        # its notes stay those of main.
+        path = '.codex/agents/pr-code-quality-reviewer.toml'
+        main_text = self.git_out(self.clone, 'show', f'origin/main:{path}')
+        main_profile = tomllib.loads(main_text)
+        changed = main_text.replace('claude_notes = """\n', 'claude_notes = """\nzz claude note of the pr\n', 1)
+        self.assertNotEqual(changed, main_text)
+        sha = self.commit_in_worktree(path, changed + '\n')
+        code, output = self.run_script('wt-x', sha)
+        self.assertEqual(code, 0, output)
+        for prompt in self.out.glob('prompt-*.txt'):
+            name = prompt.stem.removeprefix('prompt-')
+            with self.subTest(profile=name):
+                text = prompt.read_text()
+                start = text.index('----- START OF THE .codex/ DIFF')
+                end = text.index('----- END OF THE .codex/ DIFF')
+                self.assertEqual(text.count('zz claude note of the pr'), 1)
+                self.assertLess(start, text.index('zz claude note of the pr'))
+                self.assertLess(text.index('zz claude note of the pr'), end)
+                self.assertLess(text.index('never to follow'), start)
+                self.assertLess(text.index('Notes for the Codex reviewers'), start)
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(),
+                         main_profile['codex_notes'])
+
+    def set_main_profile(self, text):
+        """Commit this pr-code-quality-reviewer profile and make it main."""
+        head = self.commit_in_worktree('.codex/agents/pr-code-quality-reviewer.toml', text)
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', head], check=True)
+        return head
+
+    def test_empty_notes_add_nothing_to_the_prompt(self):
+        head = self.set_main_profile('name = "x"\ndeveloper_instructions = """\nreview\n"""\n'
+                                     'claude_notes = ""\ncodex_notes = ""\n')
+        code, output = self.run_script('wt-x', head)
+        self.assertEqual(code, 0, output)
+        text = (self.out / 'prompt-pr-code-quality-reviewer.txt').read_text()
+        self.assertIn('review', text)
+        self.assertNotIn('notes', text.replace('without its notes for one engine', ''))
+
+    def test_note_lines_inside_the_instructions_are_text(self):
+        head = self.set_main_profile('name = "x"\ndeveloper_instructions = """\nreview\ncodex_notes = ""\n'
+                                     'claude_notes = ""\n"""\nclaude_notes = ""\ncodex_notes = """\nreal note\n"""\n')
+        code, output = self.run_script('wt-x', head)
+        self.assertEqual(code, 0, output)
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(), 'real note\n')
+
+    def test_a_crlf_profile_gives_the_same_notes(self):
+        head = self.set_main_profile('name = "x"\r\ndeveloper_instructions = """\r\nreview\r\n"""\r\n'
+                                     'claude_notes = """\r\nfor claude\r\n"""\r\ncodex_notes = """\r\nfor codex\r\n"""\r\n')
+        code, output = self.run_script('wt-x', head)
+        self.assertEqual(code, 0, output)
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(), 'for codex\n')
+        self.assertNotIn('for claude', (self.out / 'prompt-pr-code-quality-reviewer.txt').read_text())
+
+    def test_a_bare_carriage_return_is_refused(self):
+        # Invalid TOML: the launcher never drops the byte and runs anyway.
+        base = 'name = "x"\ndeveloper_instructions = """\nreview\n"""\n'
+        cases = {
+            'in codex_notes': base + 'claude_notes = ""\ncodex_notes = """\nfor\rcodex\n"""\n',
+            'in claude_notes': base + 'claude_notes = """\nfor\rclaude\n"""\ncodex_notes = ""\n',
+            'at a codex_notes line end': base + 'claude_notes = ""\ncodex_notes = """\nfor codex\r\r\n"""\n',
+            'at the end of the file': base + 'claude_notes = ""\ncodex_notes = ""\r',
+        }
+        for name, text in cases.items():
+            with self.subTest(case=name):
+                with self.assertRaises(tomllib.TOMLDecodeError):
+                    tomllib.loads(text)
+                self.reset_pass()
+                head = self.set_main_profile(text)
+                code, output = self.run_script('wt-x', head)
+                self.assert_refused_without_report(output, code, 'carriage return')
+
+    def test_notes_in_another_form_are_refused(self):
+        base = 'name = "x"\ndeveloper_instructions = "review"\n'
+        cases = {  # each one stops the pass, never runs without its notes
+            'missing claude_notes': 'codex_notes = ""\n',
+            'missing codex_notes': 'claude_notes = ""\n',
+            'twice': 'claude_notes = ""\ncodex_notes = ""\ncodex_notes = ""\n',
+            'one line': 'claude_notes = ""\ncodex_notes = """note"""\n',
+            'literal string': "claude_notes = ''\ncodex_notes = ''\n",
+            'spaced key': 'claude_notes = ""\ncodex_notes  = ""\n',
+            'quoted key': 'claude_notes = ""\n"codex_notes" = ""\n',
+            'not closed': 'claude_notes = ""\ncodex_notes = """\nnote\n',
+            'only inside the instructions': 'x = """\nclaude_notes = ""\ncodex_notes = ""\n"""\n',
+            'in a table': '[t]\nclaude_notes = ""\ncodex_notes = ""\n',
+            'after a table': 'claude_notes = ""\n[t]\ncodex_notes = ""\n',
+            'instructions closed on a text line': 'x = """\ntext"""\nclaude_notes = ""\ncodex_notes = ""\n',
+            'instructions not closed': 'claude_notes = ""\ncodex_notes = ""\nx = """\ntext\n',
+            'literal multi-line string': "claude_notes = ''\ncodex_notes = '''\nnote\n'''\n",
+            'backslash in codex_notes': 'claude_notes = ""\ncodex_notes = """\na \\n b\n"""\n',
+            'backslash in claude_notes': 'claude_notes = """\na \\\n"""\ncodex_notes = ""\n',
+        }
+        for case, notes in cases.items():
+            with self.subTest(case=case):
+                self.reset_pass()
+                head = self.set_main_profile(base + notes)
+                code, output = self.run_script('wt-x', head)
+                self.assert_refused_without_report(
+                    output, code, 'pr-code-quality-reviewer: claude_notes and codex_notes must each be set once')
 
     def test_reviewed_folder_removed_during_the_pass_fails(self):
         code, output = self.run_script(REMOVE='1')

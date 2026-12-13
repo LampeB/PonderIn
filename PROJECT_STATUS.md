@@ -1,6 +1,6 @@
 # Ponderin — current status
 
-**Updated: 9 December 2026**
+**Updated: 13 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,
@@ -489,8 +489,11 @@ duplicates, commands and old results are kept in the registers of the
   Since 13 December too, a PR that changes AI instructions or configuration
   (`.codex/`, `.claude/`, `.agents/`, `AGENTS.md`, the review rules) also needs
   a fifth profile, AI instructions/configuration, on both engines; see the
-  [decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md). Notes per
-  engine are planned, not delivered.
+  [decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md). Each
+  reviewer profile also holds notes for one engine, `claude_notes` and
+  `codex_notes`, each given as instructions to its engine only (a PR that
+  changes `.codex/` may still show both in its diff); see the
+  [decision](docs/decisions/2026-12-13-notes-for-one-engine.md).
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).

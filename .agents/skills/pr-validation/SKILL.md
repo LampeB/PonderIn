@@ -35,7 +35,9 @@ head SHA, all launched together: the profiles required on Codex (the launcher
 starts them 5 seconds apart) and, in parallel, those required on Claude as fresh
 read-only sub-agents of your own session, launched with the **Sonnet** model
 (decision of 9 December; your own session keeps its model), each given the
-profile's `developer_instructions` read from the base commit without rewording.
+profile's `developer_instructions`, then its `claude_notes` (never its
+`codex_notes`), both read on the tip of `origin/main` without rewording (see
+"Notes for one engine" in the specification for the command).
 
 **Required reviewers** (decisions of 9, 12 and 13 December, see "Required
 reviewers for a PR" in the specification): they follow the changed files, the
@@ -68,9 +70,9 @@ Remote Control session on `E:\Projects`, already approved (procedure in
 "Codex from Thomas's PC" of the specification), always with the
 launcher of `origin/main`
 (`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha> <profiles>`,
-with a new worktree per pass; only the PR that brings the launcher, before it
-is on main, runs the version of the commit it reviews),
-never the one of the PR; each reviewer gets its own copy of the commit and
+with a new worktree per pass), never the one of the PR, even when the PR
+changes the launcher (what the new version would add goes in the pass
+instructions by hand until the merge); each reviewer gets its own copy of the commit and
 reads it in a read-only sandbox with no network, running nothing from the
 repository (no Flutter: CI runs the tests). A Codex pass whose launcher did not exit 0 does not count; run it again
 in full, never profile by profile, in new folders (`-r<k>`); one Codex pass at

@@ -5,6 +5,7 @@ import io
 import itertools
 import json
 import os
+import subprocess
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import sys
@@ -998,7 +999,8 @@ class ReviewLevelTest(ReviewLevelHelpers):
              'tool/build_release.ps1', 'tool/deploy-edge-functions.py', '.github/workflows/x.yml',
              '.codex/config.toml', '.agents/skills/x/SKILL.md', '.claude/settings.json',
              'tool/check_review_report.py', 'tool/codex-review.sh', 'tool/check-pr-policy.ps1',
-             'tool/test_check_review_report.py', 'tool/review-matrix.toml', 'docs/pr-validation.md',
+             'tool/test_check_review_report.py', 'tool/test_codex_review.py', 'tool/review-matrix.toml',
+             'docs/pr-validation.md',
              'docs/decisions/x.md', 'AGENTS.md']
 
     def level(self, paths, lines):
@@ -1147,7 +1149,8 @@ class AiProfileTest(ReviewLevelHelpers):
 
     AI_PATHS = ['.codex/agents/x.toml', '.claude/settings.json', '.claude/skills/x/SKILL.md',
                 '.agents/skills/x/SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'packages/a/AGENTS.md',
-                'lib/CLAUDE.md', 'AGENTS.override.md', 'CLAUDE.local.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh']
+                'lib/CLAUDE.md', 'AGENTS.override.md', 'CLAUDE.local.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh',
+                '.mcp.json', 'packages/a/.mcp.json']
 
     def test_an_ai_path_adds_the_profile_on_both_engines_at_every_level(self):
         for path in self.AI_PATHS:
@@ -1180,6 +1183,34 @@ class AiProfileTest(ReviewLevelHelpers):
             self.assertIn(file, folded)
         for name in matrix.ai_file_names:
             self.assertTrue(any(path.rsplit('/', 1)[-1] == name for path in folded), name)
+
+    @staticmethod
+    def ai_folders_below_the_root(paths):
+        """The paths that hold or are a .codex, .claude or .agents entry (any
+        Windows name of one) below the root of the repository. The last part
+        counts too: git lists a submodule or a link as one path."""
+        return [path for path in paths
+                if any(gate.AI_FOLDER_ALIAS.fullmatch(part.casefold()) for part in path.split('/')[1:])]
+
+    def test_the_nested_folder_check_can_fail(self):
+        self.assertEqual(
+            self.ai_folders_below_the_root(['lib/.claude/x', 'packages/a/.CODEX./b/c', 'tool/agents~1/x',
+                                            'packages/.claude', '.claude/x', '.codex', 'docs/a.claude/x',
+                                            'lib/claude/x', 'lib/x.codex']),
+            ['lib/.claude/x', 'packages/a/.CODEX./b/c', 'tool/agents~1/x', 'packages/.claude'])
+
+    def test_no_ai_folder_lies_below_the_root(self):
+        # The matrix lists .codex/, .claude/ and .agents/ at the root only
+        # (none lies deeper). A deeper one must first be added to the [ai]
+        # table, or it would not need the AI profile. The whole repository is
+        # listed, from its root, with paths from the root.
+        root = Path(gate.__file__).resolve().parent.parent
+        tracked = subprocess.run(['git', '-C', str(root), 'ls-files', '-z', '--full-name'],
+                                 capture_output=True, text=True, check=True).stdout.split('\0')
+        self.assertIn('tool/check_review_report.py', tracked)
+        self.assertEqual(self.ai_folders_below_the_root(tracked), [],
+                         'a deliberate tripwire: decide how the matrix covers these folders, '
+                         'then change tool/review-matrix.toml, its script and this test together')
 
     def test_the_windows_names_of_an_ai_path_count_too(self):
         # As CODEX_NAME in the launcher, which refuses such a pass without ai.
