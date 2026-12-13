@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Patrol target — a single _test.dart file for a quick run; default runs 9 suites with up to 3 parallel jobs'
+        description: 'Patrol target — a single _test.dart file for a quick run; default runs 10 suites with up to 3 parallel jobs'
         default: 'all'
         required: false
 
@@ -54,18 +54,23 @@ jobs:
       matrix: ${{ fromJSON(needs.suites.outputs.matrix) }}
     env:
       E2E_TARGET: ${{ matrix.target }}
-    # Independent budget per suite, including setup and a cold Android build.
-    timeout-minutes: 40
+    # Independent budget per suite, including setup, a cold Android build and
+    # the single retry of tool/e2e/run.sh (two attempts of 22 min at most).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: recursive
           persist-credentials: false
 
+      # Gradle cache (~/.gradle caches and wrapper): without it, ten suites
+      # download every dependency, three at a time, and Maven Central answers
+      # 429 Too Many Requests. Keyed on the Gradle files of the repository.
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -115,10 +120,13 @@ jobs:
         env:
           JOB_INDEX: ${{ strategy.job-index }}
           OUTCOME: ${{ steps.patrol.outcome }}
+        # A retried suite's first attempt and the device logs are kept apart and never counted.
         run: |
-          mapfile -t reports < <(find e2e-reports -name 'TEST-*.xml' 2>/dev/null)
+          mapfile -t reports < <(find e2e-reports \( -path e2e-reports/build/e2e-first-attempt \
+            -o -path e2e-reports/build/e2e-device \) -prune -o -name 'TEST-*.xml' -print 2>/dev/null)
+          retried=$(cat "$RUNNER_TEMP/e2e-retry.txt" 2>/dev/null || true)
           python3 tool/test_report.py junit "${reports[@]}" --level e2e --platform android --expect-results \
-            --runner-outcome "$OUTCOME" \
+            --runner-outcome "$OUTCOME" --retried "$retried" \
             --file "$E2E_TARGET" -o "test-reports/e2e-android-$JOB_INDEX.json"
 
       - name: Upload the E2E test report

@@ -135,6 +135,18 @@ def with_runner_outcome(tests: list[dict], outcome: str, level: str, platform: s
     return tests
 
 
+def with_retry(tests: list[dict], reason: str) -> list[dict]:
+    """Mark the tests of a suite whose first attempt failed and was retried once.
+
+    The second attempt is the result; `retried` keeps why the first one failed,
+    so a suite green on its second attempt shows as flaky, not as fixed."""
+    reason = short_message(reason)
+    if reason:
+        for test in tests:
+            test['retried'] = reason
+    return tests
+
+
 def report(tests: list[dict], sources: list[str], inputs: list[dict] | None = None) -> dict:
     tests = sorted(tests, key=lambda t: t['key'])
     data = {'schema': SCHEMA, **run_metadata(), 'sources': sorted(set(sources))}
@@ -347,6 +359,9 @@ def main(argv: list[str]) -> int:
     junit.add_argument('--file', default='', help='test file of every case (one Patrol target)')
     junit.add_argument('--expect-results', action='store_true',
                        help='no JUnit file at all is a failure, not an empty level')
+    junit.add_argument('--retried', default='',
+                       help='why the runner retried the suite once (tool/e2e/run.sh): '
+                            'its tests are marked flaky when they pass')
     combined = commands.add_parser('merge')
     combined.add_argument('reports', type=Path, nargs='+')
     for command in (flutter, junit):
@@ -365,6 +380,7 @@ def main(argv: list[str]) -> int:
                            args.expect_results)
         tests = with_runner_outcome(tests, args.runner_outcome, args.level, args.platform,
                                     args.file or args.prefix or args.level, f'{args.level}-{args.platform}')
+        tests = with_retry(tests, args.retried)
         sources = [f'{args.level}-{args.platform}']
     else:
         tests, sources, inputs = merge(args.reports)

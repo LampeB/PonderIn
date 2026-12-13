@@ -232,10 +232,27 @@ patrol test --target patrol_test/quiz_test.dart \
 CI creates **ten independent jobs**, one per suite, with **at most three jobs
 at once** (`max-parallel: 3`, `fail-fast: false`). GitHub starts a waiting suite
 as soon as a slot frees up. Each job has its own emulator.
-Only one attempt is made; failed jobs can be rerun explicitly. The timeout is
-**3 minutes per scenario**, **35 minutes for the Patrol command** (build
-included, forced stop after a 30-second grace period) and **40 minutes per
-job** (setup and emulator included).
+A suite whose first attempt fails **without any failed Dart scenario** is
+retried **once** in the same job (`tool/e2e/run.sh`, decided by
+`tool/e2e/retry.py`): Gradle build failed (Maven Central answers 429),
+instrumentation process crashed when a scenario starts ("Test instrumentation
+process crashed": Patrol counts one test fewer and prints `Failed: 0`), or a
+hang until the timeout. A scenario that fails on an assertion is never retried,
+even when the attempt then hangs: Patrol's `❌` line of that scenario is enough.
+Any other failure without a failed scenario (a Dart compile error, for
+example) is retried too: it costs one attempt and hides nothing. A suite green
+on its second attempt is marked flaky (`retried` in its report, "flaky
+suite(s)" banner on the dashboard, a meaning distinct from the flips of the
+flaky list); the first attempt's reports stay in
+`e2e-reports/build/e2e-first-attempt/`, and after each failed attempt the
+device logcat and the test orchestrator files go to
+`e2e-reports/build/e2e-device/`. The Gradle cache (`setup-java`,
+`cache: gradle`) keeps the ten suites from downloading every dependency again;
+it is saved by the first job of a cold run that succeeds, so the first suites of a run
+after a change of the Gradle files can still meet a 429, which the retry
+covers. The timeout is **3 minutes per scenario**, **22 minutes per Patrol
+attempt** (build included, forced stop after a 30-second grace period) and
+**60 minutes per job** (setup, emulator and second attempt included).
 Choosing a file by hand creates only one E2E job. The catalogue of the ten CI
 suites is in `tool/e2e/matrix.py`; add any new suite to that list.
 The lock stays at the level of the whole workflow, to stop two runs from using

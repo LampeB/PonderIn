@@ -33,7 +33,11 @@ if __name__ == '__main__':
     destination = Path('e2e-reports')
     destination.mkdir(exist_ok=True)
     count = 0
-    for base in ('build/app/reports/androidTests', 'build/app/outputs/androidTest-results'):
+    # tool/e2e/run.sh keeps the device logs of a failed attempt, and a retried
+    # suite's first attempt under e2e-reports/build/e2e-first-attempt/: it is
+    # never the result.
+    for base in ('build/app/reports/androidTests', 'build/app/outputs/androidTest-results',
+                 'build/e2e-first-attempt', 'build/e2e-device'):
         for path in Path(base).rglob('*'):
             if path.is_file() and path.suffix in ('.xml', '.html', '.txt', '.log', '.css', '.js'):
                 target = destination / path

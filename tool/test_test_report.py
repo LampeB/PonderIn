@@ -164,6 +164,20 @@ class TestReport(unittest.TestCase):
         self.assertIn('found nothing', data['tests'][1]['message'])
         self.assertEqual(data['levels'][0]['duration_ms'], 61500)
 
+    def test_a_retried_suite_keeps_why_on_each_test(self):
+        xml = self.file('TEST-emulator.xml', ANDROID_JUNIT)
+        args = ('junit', str(xml), '--level', 'e2e', '--platform', 'android',
+                '--file', 'patrol_test/quiz_test.dart')
+        data = self.run_tool(*args, '--retried', 'Gradle build failed')
+        self.assertEqual([t['retried'] for t in data['tests']], ['Gradle build failed'] * 2)
+        self.assertTrue(all('retried' not in t for t in self.run_tool(*args, '--retried', '')['tests']))
+        self.assertTrue(all('retried' not in t for t in self.run_tool(*args)['tests']))
+        # merge keeps the mark for the nightly page
+        first = self.dir / 'e2e.json'
+        test_report.main([*args, '--retried', 'timeout', '-o', str(first)])
+        merged = self.run_tool('merge', str(first))
+        self.assertEqual({t['retried'] for t in merged['tests']}, {'timeout'})
+
     def test_junit_without_files_is_an_empty_level(self):
         data = self.run_tool('junit', '--level', 'e2e', '--platform', 'android')
         self.assertEqual((data['tests'], data['levels']), ([], []))

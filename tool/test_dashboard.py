@@ -880,6 +880,13 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
     if missing:
         w(f'<p class="banner">⚠ {len(missing)} broken or incomplete run(s) tonight: '
           'the numbers of these levels are partial. See the Failures tab.</p>')
+    # A suite retried once by tool/e2e/run.sh: green on its second attempt is flaky, not fixed.
+    # A suite red on its second attempt too (a failed test or `runner failed`) is a failure, not flaky.
+    red = {t['file'] for t in tests if t['status'] == 'failed'}
+    retried = sorted({t['file'] for t in tests if t.get('retried')} - red)
+    if retried:
+        w(f'<p class="banner">⟳ {len(retried)} flaky suite(s) tonight, green only on a second attempt: '
+          f'{esc(", ".join(retried))}. See the E2E run for the first attempt.</p>')
 
     blocks: dict[str, list[str]] = {}
 

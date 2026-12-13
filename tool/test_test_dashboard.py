@@ -232,6 +232,22 @@ class Page(unittest.TestCase):
                      'Archive <span class="cnt">· 1</span>', 'Night of <b>5 December 2026</b>', 'broken or incomplete run(s)', 'UPG-02', 'Data <span class="muted">· host'):
             self.assertIn(text, page)
 
+    def test_a_suite_green_on_its_retry_shows_as_flaky(self):
+        e2e = 'patrol_test/quiz_test.dart'
+        retried = test('a quiz', e2e, level='e2e', platform='android')
+        retried['retried'] = 'Gradle build failed'
+        page = self.page([retried, test('a', 'test/unit/x_test.dart')])
+        self.assertIn('⟳ 1 flaky suite(s) tonight, green only on a second attempt: '
+                      'patrol_test/quiz_test.dart.', page)
+        # Red on its second attempt too: a failure, not a flaky suite, even
+        # with green scenarios beside the runner's own failed entry.
+        crashed = test(test_report.RUNNER_FAILED, e2e, 'failed', 'e2e', 'android')
+        crashed['retried'] = 'Gradle build failed'
+        self.assertNotIn('flaky suite(s) tonight', self.page([retried, crashed]))
+        retried['status'] = 'failed'
+        self.assertNotIn('flaky suite(s) tonight', self.page([retried]))
+        self.assertNotIn('flaky suite(s) tonight', self.page([test('a', e2e, level='e2e', platform='android')]))
+
     def test_the_board_reads_without_javascript(self):
         page = self.page([test('a', 'test/unit/x_test.dart')])
         # Every block is in the page, in the default layout, before any script runs.

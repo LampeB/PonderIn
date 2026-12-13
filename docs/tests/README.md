@@ -103,7 +103,8 @@ Report format (`schema` 1): the run (`run_url`, `workflow`, `commit` and
 `server`: `tests`, `passed`, `failed`, `skipped`, `duration_ms`, the sum
 of the test times, and `average_ms`) and `tests` (`key`, `level`, `platform`,
 `file`, `name`, `status` among `passed`, `failed`, `skipped`, `duration_ms`,
-and `message`, cut to 2000 characters plus an ellipsis, for a failure only). The key
+and `message`, cut to 2000 characters plus an ellipsis, for a failure only;
+`retried` for the tests of a retried E2E suite, see below). The key
 `file|name|platform` never contains a run id, so a test can be followed from
 one run to the next. A file that does not compile counts as one failed test
 named `loading <file>`. A runner that wrote no readable result (Deno type
@@ -116,7 +117,10 @@ passed by the workflow with `--runner-outcome`, is anything but `success`
 (`failure`, or `cancelled` for a job stopped by its timeout or replaced by a
 newer push) while its results show no failed test (a Deno module that throws
 while loading is left out of its JUnit) adds one failed test named
-`runner failed`. So a broken run is never an empty or green level. Two
+`runner failed`. So a broken run is never an empty or green level. An E2E
+suite retried once by `tool/e2e/run.sh` passes `--retried <reason>`: each of its
+tests carries `retried`, the reason its first attempt failed, and the nightly
+page shows a suite green on that second attempt as flaky in a banner. Two
 tests with the same name in one file get `#2`, `#3` after their name, in run
 order, so that every key is unique. A manual E2E run of the umbrella target
 `patrol_test/quiz_all_test.dart` files its cases under that file, so their
@@ -384,9 +388,12 @@ patrol test --target patrol_test/quiz_test.dart \
 | `auth_flows_test.dart` | Sign-out · password-reset request response |
 | `auth_login_test.dart` | Real email/password login smoke test |
 
-The emulator workflow runs nine independent jobs, up to three concurrently,
-with one attempt per suite and `fail-fast: false`. Each job has a 40-minute
-budget; each scenario has a 3-minute timeout.
+The emulator workflow runs ten independent jobs, up to three concurrently,
+with `fail-fast: false`. A suite whose first attempt fails without any failed
+Dart scenario (Gradle build, instrumentation process crash, hang) is retried
+once in the same job and, green on that attempt, is marked flaky (see the
+[runbook](../runbooks/e2e-account.md)). Each job has a 60-minute budget, each
+Patrol attempt 22 minutes and each scenario a 3-minute timeout.
 Every scenario uses `isolatedPatrolTest`: a verified server/local reset before
 app startup, followed by its explicit `given.*` fixtures. Each scenario reuses its own permanent
 account, with server-side enrollment binding it to its stable scenario ID.
