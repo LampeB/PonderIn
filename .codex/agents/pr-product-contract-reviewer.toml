@@ -16,8 +16,8 @@ Return only the report format required by docs/pr-validation.md. Every finding m
 # engine"). The Codex launcher adds codex_notes to the Codex prompt and never
 # shows claude_notes; the session adds claude_notes after the
 # developer_instructions of each Claude sub-agent and never codex_notes. Keep
-# each field either "" or a """ line, the notes, and a """ line (the launcher
-# reads only these two forms).
+# the form below, without a backslash: the launcher reads no other
+# (docs/pr-validation.md).
 claude_notes = """
 1. For each file, test, section or name that the PR deletes or renames, search for it in the whole repository (git grep). An active doc or a test that still cites it is an Important.
 2. Compare each value quoted (label, key, command output, number) with its source, character by character: assets/translations/en.json, the code of the screen, the script.

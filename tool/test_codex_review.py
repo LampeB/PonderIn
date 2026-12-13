@@ -555,9 +555,16 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('review', text)
         self.assertNotIn('notes', text.replace('without its notes for one engine', ''))
 
+    def test_note_lines_inside_the_instructions_are_text(self):
+        head = self.set_main_profile('name = "x"\ndeveloper_instructions = """\nreview\ncodex_notes = ""\n'
+                                     'claude_notes = ""\n"""\nclaude_notes = ""\ncodex_notes = """\nreal note\n"""\n')
+        code, output = self.run_script('wt-x', head)
+        self.assertEqual(code, 0, output)
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(), 'real note\n')
+
     def test_notes_in_another_form_are_refused(self):
         base = 'name = "x"\ndeveloper_instructions = "review"\n'
-        cases = {
+        cases = {  # each one stops the pass, never runs without its notes
             'missing claude_notes': 'codex_notes = ""\n',
             'missing codex_notes': 'claude_notes = ""\n',
             'twice': 'claude_notes = ""\ncodex_notes = ""\ncodex_notes = ""\n',
@@ -566,6 +573,12 @@ class CodexReviewTest(unittest.TestCase):
             'spaced key': 'claude_notes = ""\ncodex_notes  = ""\n',
             'quoted key': 'claude_notes = ""\n"codex_notes" = ""\n',
             'not closed': 'claude_notes = ""\ncodex_notes = """\nnote\n',
+            'only inside the instructions': 'x = """\nclaude_notes = ""\ncodex_notes = ""\n"""\n',
+            'in a table': '[t]\nclaude_notes = ""\ncodex_notes = ""\n',
+            'after a table': 'claude_notes = ""\n[t]\ncodex_notes = ""\n',
+            'instructions closed on a text line': 'x = """\ntext"""\nclaude_notes = ""\ncodex_notes = ""\n',
+            'instructions not closed': 'claude_notes = ""\ncodex_notes = ""\nx = """\ntext\n',
+            'literal multi-line string': "claude_notes = ''\ncodex_notes = '''\nnote\n'''\n",
             'backslash in codex_notes': 'claude_notes = ""\ncodex_notes = """\na \\n b\n"""\n',
             'backslash in claude_notes': 'claude_notes = """\na \\\n"""\ncodex_notes = ""\n',
         }

@@ -391,10 +391,13 @@ note that has not helped for two comparisons is removed. Both are read on
 - the Codex launcher removes both fields from the profile it puts in the
   prompt and adds the `codex_notes` after the pass instructions.
 
-Each field is either `""` or a line `<field> = """`, the notes, and a line
-`"""`, without a backslash (TOML would read it as an escape): the launcher
-reads only these two forms, and stops the pass when a field is missing, given
-twice or written another way.
+Each field is a top-level key, either `""` or a line `<field> = """`, the
+notes, and a line `"""`, without a backslash (TOML would read it as an
+escape). The other multi-line values of the profile also open with a line
+`<key> = """` and close with a line `"""`, so that their text is never read as
+a field. The launcher reads only these forms and stops the pass otherwise: a
+note field missing, given twice or written another way, a table, or any
+other triple quote.
 
 <a id="codex-depuis-le-pc-de-thomas"></a>
 

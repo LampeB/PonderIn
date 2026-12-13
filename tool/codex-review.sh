@@ -203,21 +203,27 @@ for p in $PROFILES; do
     || { echo "$p: no profile on origin/main" >&2; exit 1; }
   # Its notes for one engine: codex_notes go to the prompt after the pass
   # instructions, claude_notes never do (written for the Claude sub-agents).
-  # Each field is "" or a line `<field> = """`, the notes, and a line `"""`;
-  # any other form, a field missing or given twice, or a backslash in the
-  # notes (TOML would read it as an escape, Codex as text), and the pass stops.
+  # Each field is a top-level key, "" or a line `<field> = """`, the notes,
+  # and a line `"""`. The other multi-line values (developer_instructions)
+  # must also open with `<key> = """` alone and close with `"""` alone: their
+  # text is never read as a field. Any other triple quote, a table, a note
+  # field in another form, missing or given twice, or a backslash in the notes
+  # (TOML would read it as an escape, Codex as text), and the pass stops.
   : > "$p/codex-notes.txt"
   tr -d '\r' < "$p/profile.toml" | awk -v notes="$p/codex-notes.txt" '
-    field == "" && /^(claude|codex)_notes = ""$/ { seen[$1]++; next }
-    field == "" && /^(claude|codex)_notes = """$/ { field = $1; seen[field]++; next }
+    other != "" && /^"""$/ { other = ""; print; next }
+    other != "" { if (index($0, "\"\"\"") || index($0, "\047\047\047")) bad = 1; print; next }
     field != "" && /^"""$/ { field = ""; next }
-    field != "" && /\\/ { bad = 1 }
+    field != "" && (/\\/ || index($0, "\"\"\"") || index($0, "\047\047\047")) { bad = 1 }
     field == "codex_notes" { print > notes; next }
     field != "" { next }
-    /^[ \t]*["\047]?(claude|codex)_notes/ { bad = 1 }
+    /^(claude|codex)_notes = ""$/ { seen[$1]++; next }
+    /^(claude|codex)_notes = """$/ { field = $1; seen[field]++; next }
+    /^[a-z_]+ = """$/ { other = $1; print; next }
+    /^[ \t]*["\047]?(claude|codex)_notes/ || /^[ \t]*\[/ || index($0, "\"\"\"") || index($0, "\047\047\047") { bad = 1 }
     { print }
-    END { exit (field != "" || bad || seen["claude_notes"] != 1 || seen["codex_notes"] != 1) }' > "$p/profile-codex.toml" \
-    || { echo "$p: claude_notes and codex_notes must each be set once on origin/main, as \"\" or between two lines \"\"\", without a backslash" >&2; exit 1; }
+    END { exit (field != "" || other != "" || bad || seen["claude_notes"] != 1 || seen["codex_notes"] != 1) }' > "$p/profile-codex.toml" \
+    || { echo "$p: claude_notes and codex_notes must each be set once on origin/main, at the top level, as \"\" or between two lines \"\"\", without a backslash" >&2; exit 1; }
 done
 
 # The commit the reviewers' copies are on: <sha> itself, or, for a PR that
