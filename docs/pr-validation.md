@@ -395,6 +395,12 @@ note that has not helped for two comparisons is removed. Both are read on
 - the Codex launcher removes both fields from the profile it puts in the
   prompt and adds the `codex_notes` after the pass instructions.
 
+Both engines of a pass read the same `main`: the session writes in the pass
+instructions the commit of `origin/main` it read for Claude
+(`git rev-parse origin/main`), and the launcher prints the one it read
+("profiles of origin/main <SHA>"). If they differ, `main` moved during the
+pass: the pass does not count, and it is run again on both engines.
+
 Each field is a top-level key, either `""` or a line `<field> = """`, the
 notes, and a line `"""`, without a backslash (TOML would read it as an
 escape). The other multi-line values of the profile also open with a line

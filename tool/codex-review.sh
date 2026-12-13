@@ -278,7 +278,7 @@ for p in $PROFILES; do
   [ "$(worktree_state "$w")" = "$REVIEWED" ] && no_changes "$w" --ignored \
     || { echo "worktree $w is not a fresh copy of $REVIEWED" >&2; exit 1; }
 done
-echo "Codex pass on $BEFORE"
+echo "Codex pass on $BEFORE, profiles of origin/main $GIT_ATTR_SOURCE"
 
 fwd() { printf '%s' "$1" | tr '\\' '/'; }
 echo "reviewer,start,end,duration_s,tokens,verdict" > timings.csv
