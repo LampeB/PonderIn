@@ -701,7 +701,7 @@ def matrix_data(tools=('quality', 'correctness', 'security')):
         'version': 4,
         'size': {'very_small_up_to': 50, 'small_up_to': 300},
         'sensitive': {'prefixes': ['lib/main.dart', '.github/']},
-        'ai': {'prefixes': ['.claude/'], 'file_names': ['CLAUDE.md']},
+        'ai': {'folders': ['.claude/'], 'files': ['docs/rules.md'], 'file_names': ['CLAUDE.md']},
         'kind': [
             {'name': 'tools', 'prefixes': list(OLD_PROCESS), 'profiles': at_every_level(tools)},
             {'name': 'tests', 'prefixes': list(OLD_TESTS), 'profiles': at_every_level(['quality', 'correctness'])},
@@ -741,7 +741,7 @@ class ReviewMatrixTest(unittest.TestCase):
     def without_zones(self):
         """The matrix without its sensitive zones, AI paths included."""
         return dataclasses.replace(gate.default_matrix(), sensitive=NO_ZONE,
-                                   ai_prefixes=NO_ZONE, ai_file_names=NO_ZONE)
+                                   ai_folders=NO_ZONE, ai_files=NO_ZONE, ai_file_names=NO_ZONE)
 
     def test_each_kind_needs_the_same_profiles_as_before_at_n2(self):
         expected = {
@@ -833,10 +833,10 @@ class ReviewMatrixTest(unittest.TestCase):
             'sensitive suffixes': {**good, 'sensitive': {'prefixes': ['lib/'], 'suffixes': ['.md']}},
             'no ai table': {k: v for k, v in good.items() if k != 'ai'},
             'ai not a table': {**good, 'ai': ['.claude/']},
-            'no ai prefixes': {**good, 'ai': {'file_names': ['CLAUDE.md']}},
-            'empty ai prefixes': {**good, 'ai': {**good['ai'], 'prefixes': []}},
-            'no ai file names': {**good, 'ai': {'prefixes': ['.claude/']}},
-            'empty ai file names': {**good, 'ai': {**good['ai'], 'file_names': []}},
+            **{f'no ai {key}': {**good, 'ai': {k: v for k, v in good['ai'].items() if k != key}}
+               for key in good['ai']},
+            **{f'empty ai {key}': {**good, 'ai': {**good['ai'], key: []}} for key in good['ai']},
+            'ai folder without a slash': {**good, 'ai': {**good['ai'], 'folders': ['.claude']}},
             'ai file name with a folder': {**good, 'ai': {**good['ai'], 'file_names': ['docs/CLAUDE.md']}},
             'unknown ai key': {**good, 'ai': {**good['ai'], 'suffixes': ['.toml']}},
             'ai profile in a kind': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level(['quality', 'ai'])}]},
@@ -1147,7 +1147,7 @@ class AiProfileTest(ReviewLevelHelpers):
 
     AI_PATHS = ['.codex/agents/x.toml', '.claude/settings.json', '.claude/skills/x/SKILL.md',
                 '.agents/skills/x/SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'packages/a/AGENTS.md',
-                'lib/CLAUDE.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh']
+                'lib/CLAUDE.md', 'AGENTS.override.md', 'CLAUDE.local.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh']
 
     def test_an_ai_path_adds_the_profile_on_both_engines_at_every_level(self):
         for path in self.AI_PATHS:
@@ -1164,7 +1164,8 @@ class AiProfileTest(ReviewLevelHelpers):
                 self.assertEqual(gate.review_level([path], 301, matrix)[0], 'N4')
 
     def test_codex_needs_it_whatever_the_matrix_says(self):
-        matrix = dataclasses.replace(gate.default_matrix(), ai_prefixes=NO_ZONE, ai_file_names=NO_ZONE)
+        matrix = dataclasses.replace(gate.default_matrix(), ai_folders=NO_ZONE, ai_files=NO_ZONE,
+                                     ai_file_names=NO_ZONE)
         for level in gate.LEVELS:
             found = gate.reviewers_for_path('.codex/agents/x.toml', level, matrix)
             self.assertLessEqual(gate.AI_REVIEWERS | both('security'), found)
@@ -1173,14 +1174,28 @@ class AiProfileTest(ReviewLevelHelpers):
     def test_every_ai_entry_of_the_matrix_is_tried(self):
         matrix = gate.default_matrix()
         folded = [path.casefold() for path in self.AI_PATHS]
-        for prefix in matrix.ai_prefixes:
-            self.assertTrue(any(path.startswith(prefix) for path in folded), prefix)
+        for folder in matrix.ai_folders:
+            self.assertTrue(any(path.startswith(folder) for path in folded), folder)
+        for file in matrix.ai_files:
+            self.assertIn(file, folded)
         for name in matrix.ai_file_names:
             self.assertTrue(any(path.rsplit('/', 1)[-1] == name for path in folded), name)
 
+    def test_the_windows_names_of_an_ai_path_count_too(self):
+        # As CODEX_NAME in the launcher, which refuses such a pass without ai.
+        for path in ('.codex./config.toml', '.CODEX /x', 'CODEX~1/agents/x.toml', '.codex.', '.claude./settings.json',
+                     'CLAUDE~2/x', '.agents /skills/x', 'agents~1\\x', 'AGENTS.md.', 'lib/CLAUDE.md .'):
+            with self.subTest(path=path):
+                self.assertEqual(gate.review_level([path], 1, gate.default_matrix())[0], 'N3')
+                self.assertLessEqual(gate.AI_REVIEWERS, required([path], 1))
+        for path in ('.codex./config.toml', 'codex~1/x', '.codex. '):
+            self.assertLessEqual(both('security', 'ai'), required([path], 1))
+
     def test_the_other_paths_never_need_it(self):
         others = [*self.PLAIN.values(), 'docs/decisions/x.md', '.github/workflows/x.yml', 'lib/main.dart',
-                  'tool/check_review_report.py', 'docs/about-claude.md', 'AGENTS.md.bak']
+                  'tool/check_review_report.py', 'docs/about-claude.md', 'AGENTS.md.bak', '.codexrc', '.codex-x/a',
+                  'docs/pr-validation.md.bak', 'tool/review-matrix.toml.old', 'tool/codex-review.sh.txt',
+                  'docs/.claude.md', 'codex~x/a', 'x/codex~1/a']
         for path in others:
             for level in gate.LEVELS:
                 with self.subTest(path=path, level=level):

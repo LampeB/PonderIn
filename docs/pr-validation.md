@@ -106,7 +106,8 @@ are required.
 **AI instructions/configuration** is added to the table above, on both engines
 and at every level, as soon as the PR changes one file that tells AI agents
 what to do or what they may do: anything under `.codex/`, `.claude/` or
-`.agents/`, any `AGENTS.md` or `CLAUDE.md`, this document, the review matrix or
+`.agents/`, any `AGENTS.md` or `CLAUDE.md` (and their override forms,
+`AGENTS.override.md` and `CLAUDE.local.md`), this document, the review matrix or
 the Codex launcher (the `[ai]` list of the matrix file). Such a file is also
 in a sensitive zone, so the PR is at least N3.
 
@@ -550,11 +551,16 @@ without this table filled in and allowing the merge.
 | Code quality (Claude) | 0,1,1 | 0,0,0 | 0,0,2 |
 | Correctness/tests (Claude) | 0,1,3 | 0,0,0 | 0,0,0 |
 | Security/delivery (Claude) | 0,0,1 | 0,0,0 | 0,0,0 |
+| AI instructions/configuration (Claude) | 0,0,1 | 0,0,0 | 0,0,0 |
 | Product/contract (Codex) | - | 0,0,0 | 0,0,0 |
 | Code quality (Codex) | - | 0,0,0 | 0,0,0 |
 | Correctness/tests (Codex) | - | 0,0,0 | 0,0,0 |
 | Security/delivery (Codex) | - | 0,0,0 | 0,0,0 |
+| AI instructions/configuration (Codex) | - | 0,0,0 | 0,0,0 |
 ```
+
+The example has the ten rows of a PR that needs every reviewer; a PR carries
+the rows `--required-for` prints.
 
 - **One row per profile and per engine**, named "Profile (Engine)":
   `Product/contract`, `Code quality`, `Correctness/tests`, `Security/delivery`,

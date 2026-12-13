@@ -451,8 +451,8 @@ duplicates, commands and old results are kept in the registers of the
   code/configuration commit without a documentation update. Its use and the
   rare exemption are documented in
   [`docs/runbooks/documentation-and-commits.md`](docs/runbooks/documentation-and-commits.md).
-- The PR validation protocol is decided: four independent agent reviewers
-  must converge before the merge, without replacing CI.
+- The PR validation protocol is decided: the independent agent reviewers the
+  PR requires must converge before the merge, without replacing CI.
   The skill, the reviewer profiles, the hook and CI are in place; the Dependency
   Graph and Dependabot alerts were turned on on 26 November (the dependency
   comparison now answers). GitHub's protection of `main` requires eight CI
@@ -470,8 +470,8 @@ duplicates, commands and old results are kept in the registers of the
   column per pass, `X,Y,Z` cells of Blocker, Important and comments) checked
   by the `PR / Review report` check, required on `main`; see the
   [decision](docs/decisions/2026-12-05-review-table-gate.md). Since
-  8 December, this check requires two clean passes in a row on the head, with
-  eight verdicts each (four Claude, four Codex); see the
+  8 December, this check requires two clean passes in a row on the head, each
+  with the verdicts of every required reviewer; see the
   [decision](docs/decisions/2026-12-08-two-clean-passes.md). Since
   9 December, the required profiles follow the PR's files (Product/contract
   alone for docs), each on Claude and Codex, the

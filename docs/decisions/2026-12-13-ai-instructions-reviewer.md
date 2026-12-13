@@ -29,7 +29,8 @@ was read by profiles made for product, code, tests and security.
 2. **It is added by path, not by level.** One changed file of the `[ai]` table
    of [`tool/review-matrix.toml`](../../tool/review-matrix.toml) adds it, on
    Claude and on Codex, at every level: `.codex/`, `.claude/`, `.agents/`
-   (skills included), any `AGENTS.md` or `CLAUDE.md`, `docs/pr-validation.md`
+   (skills included), any `AGENTS.md` or `CLAUDE.md` (and their override forms
+   `AGENTS.override.md` and `CLAUDE.local.md`), `docs/pr-validation.md`
    (it tells the reviewers how to classify a finding), the matrix itself and
    `tool/codex-review.sh` (it writes the Codex prompt). These paths count as a
    sensitive zone, so the PR is at least N3 and keeps both engines. For
@@ -52,6 +53,10 @@ reviewed by the four earlier profiles, with the script and launcher of before.
   that changes a skill or a reviewer profile, ten instead of eight.
 - The tests of the review table script join the sensitive zones: the check
   runs them from `main`, so a broken one would block every PR.
+- `tool/check_review_report.py` is not on the list: it is code, read by the
+  four general profiles.
+- The other names under which Windows opens the three folders (`.codex.`,
+  `CODEX~1`) count as the folder, in the script as in the launcher.
 - A list of files that exists but cannot be read now counts as missing.
 - Limit: the warning of
   [`review-report.yml`](../../.github/workflows/review-report.yml) for an

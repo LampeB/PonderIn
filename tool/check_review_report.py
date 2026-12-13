@@ -156,12 +156,14 @@ class Matrix:
     very_small_up_to: int  # changed lines
     small_up_to: int
     sensitive: tuple[str, ...]  # prefixes
-    ai_prefixes: tuple[str, ...]
+    ai_folders: tuple[str, ...]  # each ends with "/"
+    ai_files: tuple[str, ...]  # whole paths
     ai_file_names: tuple[str, ...]  # in any folder
 
     def is_ai(self, folded: str) -> bool:
         """Whether this path says what AI agents do or may do."""
-        return (folded.startswith(self.ai_prefixes)
+        folded = folded.rstrip('. ')  # Windows opens "AGENTS.md." as AGENTS.md
+        return (f'{folded}/'.startswith(self.ai_folders) or folded in self.ai_files
                 or folded.rsplit('/', 1)[-1] in self.ai_file_names)
 
     def is_sensitive(self, folded: str) -> bool:
@@ -248,11 +250,13 @@ def parse_matrix(data: dict) -> Matrix:
                          'sensitive, prefixes')
     if not sensitive:
         raise MatrixError('sensitive, prefixes must name at least one prefix')
-    ai_keys = {'prefixes', 'file_names'}
+    ai_keys = {'folders', 'files', 'file_names'}
     ai = {key: _strings(value, f'ai, {key}')
           for key, value in _table(data['ai'], 'ai', ai_keys, ai_keys).items()}
     if not all(ai.values()):
-        raise MatrixError('ai: prefixes and file_names must each name at least one entry')
+        raise MatrixError('ai: folders, files and file_names must each name at least one entry')
+    if not all(folder.endswith('/') for folder in ai['folders']):
+        raise MatrixError('ai, folders must each end with "/"')
     if any('/' in name for name in ai['file_names']):
         raise MatrixError('ai, file_names must hold file names, without a folder')
     if not isinstance(data['kind'], list) or not data['kind']:
@@ -274,7 +278,7 @@ def parse_matrix(data: dict) -> Matrix:
     default = _table(data['default'], 'default', {'name', 'profiles', 'engines'}, {'name', 'profiles'})
     _name(default['name'], 'default')
     return Matrix(tuple(kinds), _reviewers_by_level(default, 'default'), very_small, small, sensitive,
-                  ai['prefixes'], ai['file_names'])
+                  ai['folders'], ai['files'], ai['file_names'])
 
 
 def load_matrix(path: str | os.PathLike = MATRIX_PATH) -> Matrix:
@@ -314,9 +318,17 @@ def matrix_problem() -> str | None:
 _USE_DEFAULT = object()
 
 
+# Other names under which Windows opens the folders of AI instructions: trailing
+# dots or spaces, or the 8.3 short name (CODEX_NAME in codex-review.sh).
+AI_FOLDER_ALIAS = re.compile(r'(?:\.(codex|claude|agents)[. ]*|(codex|claude|agents)~[0-9]+)(?=/|$)')
+
+
 def fold_path(path: str) -> str:
-    """The form the matrix compares: lower case, "/" only, none in front."""
-    return path.strip().replace('\\', '/').lstrip('/').casefold()
+    """The form the matrix compares: lower case, "/" only, none in front, and
+    the usual name of an AI instructions folder written another way."""
+    folded = path.strip().replace('\\', '/').lstrip('/').casefold()
+    alias = AI_FOLDER_ALIAS.match(folded)
+    return f'.{alias[1] or alias[2]}{folded[alias.end():]}' if alias else folded
 
 
 def named_paths(paths: list[str] | None) -> list[str]:

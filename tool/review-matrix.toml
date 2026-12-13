@@ -80,17 +80,18 @@ prefixes = [
 
 # What tells AI agents what to do, or what they may do: instructions, skills,
 # reviewer profiles and rules, configuration (Thomas, plan of 12 December
-# 2026). One changed path that starts with one of `prefixes`, or whose file
-# name is one of `file_names` in any folder, adds the AI
+# 2026). One changed path inside one of `folders`, equal to one of `files`, or
+# whose file name is one of `file_names` in any folder, adds the AI
 # instructions/configuration profile on both engines, at every level. Such a
 # path is also a sensitive zone, listed above or not.
 [ai]
-prefixes = [
-  ".codex/", ".claude/", ".agents/",
+folders = [".codex/", ".claude/", ".agents/"]
+files = [
   # how the reviewers classify, who reviews, and what Codex is told
   "docs/pr-validation.md", "tool/review-matrix.toml", "tool/codex-review.sh",
 ]
-file_names = ["AGENTS.md", "CLAUDE.md"]
+# The last two replace or complete the first two for one person.
+file_names = ["AGENTS.md", "CLAUDE.md", "AGENTS.override.md", "CLAUDE.local.md"]
 
 [[kind]]
 name = "tools"  # tools and CI
