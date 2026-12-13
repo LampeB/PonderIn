@@ -36,7 +36,7 @@ merging; PR 114 took over its work.)
 | Wrong, or against a decision already made | 8 | 9 % |
 | **Total** | **87** | |
 
-More than half of the stops were too severe. The 48 fall into four families:
+More than half of these findings should not have blocked. The 48 fall into four families:
 
 | Family | Findings |
 |---|---|
@@ -58,8 +58,8 @@ answered count 1 (see [What changed](#what-changed)).
 | Suggestion | 14 | 319 |
 
 The same profile ran on both engines, on the same commit, 160 times. Here is
-how often each engine reported at least one Blocker or Important finding. It
-counts reports: nobody judged these findings one by one, as in count 1.
+how often each engine reported at least one Blocker or Important finding. Unlike
+in count 1, nobody judged these findings one by one.
 
 | Case | Times |
 |---|---|
@@ -113,7 +113,7 @@ pull request.
 
 - **The judge is not neutral.** In count 1, a Claude session judged the Codex
   findings. Nobody outside the project checked its judgement.
-- **Count 1 counts reports, not distinct defects.** The same defect raised by
+- **Count 1 counts findings, not distinct defects.** The same defect raised by
   three reviewers counts three times. The passes whose reports were not kept
   are missing.
 - **Count 2 does not judge the findings.** It says that an engine stopped the
