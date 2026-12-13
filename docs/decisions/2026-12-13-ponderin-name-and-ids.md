@@ -47,8 +47,8 @@ outside the code:
   STT lab account `stt.lab@vocabkr.com`;
 - the RevenueCat product ids `vocab_kr_premium_*` (subscription is out of V1;
   they change with the store setup);
-- the sync headers `X-Ponderin-Sync-*` (already PonderIn; header names are
-  case-insensitive and migration 016 reads them in lower case);
+- the sync headers `X-Ponderin-Sync-*` (they already carry the name; header
+  names are case-insensitive and migration 016 reads them in lower case);
 - applied migrations, dated decision records and archives.
 
 ## Consequences
