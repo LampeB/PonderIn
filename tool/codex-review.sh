@@ -204,18 +204,20 @@ for p in $PROFILES; do
   # Its notes for one engine: codex_notes go to the prompt after the pass
   # instructions, claude_notes never do (written for the Claude sub-agents).
   # Each field is "" or a line `<field> = """`, the notes, and a line `"""`;
-  # any other form, a field missing or given twice, and the pass stops.
+  # any other form, a field missing or given twice, or a backslash in the
+  # notes (TOML would read it as an escape, Codex as text), and the pass stops.
   : > "$p/codex-notes.txt"
   tr -d '\r' < "$p/profile.toml" | awk -v notes="$p/codex-notes.txt" '
     field == "" && /^(claude|codex)_notes = ""$/ { seen[$1]++; next }
     field == "" && /^(claude|codex)_notes = """$/ { field = $1; seen[field]++; next }
     field != "" && /^"""$/ { field = ""; next }
+    field != "" && /\\/ { bad = 1 }
     field == "codex_notes" { print > notes; next }
     field != "" { next }
     /^[ \t]*["\047]?(claude|codex)_notes/ { bad = 1 }
     { print }
     END { exit (field != "" || bad || seen["claude_notes"] != 1 || seen["codex_notes"] != 1) }' > "$p/profile-codex.toml" \
-    || { echo "$p: claude_notes and codex_notes must each be set once on origin/main, as \"\" or between two lines \"\"\"" >&2; exit 1; }
+    || { echo "$p: claude_notes and codex_notes must each be set once on origin/main, as \"\" or between two lines \"\"\", without a backslash" >&2; exit 1; }
 done
 
 # The commit the reviewers' copies are on: <sha> itself, or, for a PR that

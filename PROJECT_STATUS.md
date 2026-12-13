@@ -489,8 +489,10 @@ duplicates, commands and old results are kept in the registers of the
   Since 13 December too, a PR that changes AI instructions or configuration
   (`.codex/`, `.claude/`, `.agents/`, `AGENTS.md`, the review rules) also needs
   a fifth profile, AI instructions/configuration, on both engines; see the
-  [decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md). Notes per
-  engine are planned, not delivered.
+  [decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md). Each
+  reviewer profile also holds notes for one engine, `claude_notes` and
+  `codex_notes`, each read by its engine only; see the
+  [decision](docs/decisions/2026-12-13-notes-for-one-engine.md).
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).

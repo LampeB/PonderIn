@@ -531,7 +531,9 @@ class CodexReviewTest(unittest.TestCase):
                 self.assertTrue(profile['codex_notes'].strip())
                 self.assertIn('codex_notes of your profile', text)
                 self.assertIn(profile['codex_notes'], text)
-                self.assertGreater(text.index(profile['codex_notes']), text.index('instructions\n'))
+                notes = text.index('Notes for the Codex reviewers')
+                self.assertGreater(notes, text.index('\ninstructions\n'))
+                self.assertEqual(text.index(profile['codex_notes']), text.index('\n', notes) + 1)
                 self.assertEqual((self.out / name / 'codex-notes.txt').read_text(), profile['codex_notes'])
                 self.assertNotRegex(text, r'(?m)^\s*claude_notes')
                 for line in profile['claude_notes'].splitlines():
@@ -564,6 +566,8 @@ class CodexReviewTest(unittest.TestCase):
             'spaced key': 'claude_notes = ""\ncodex_notes  = ""\n',
             'quoted key': 'claude_notes = ""\n"codex_notes" = ""\n',
             'not closed': 'claude_notes = ""\ncodex_notes = """\nnote\n',
+            'backslash in codex_notes': 'claude_notes = ""\ncodex_notes = """\na \\n b\n"""\n',
+            'backslash in claude_notes': 'claude_notes = """\na \\\n"""\ncodex_notes = ""\n',
         }
         for case, notes in cases.items():
             with self.subTest(case=case):

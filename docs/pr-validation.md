@@ -377,21 +377,24 @@ PR no. 2 was merged under its exception decision.
 
 Each reviewer profile of `.codex/agents/` has two fields besides its
 `developer_instructions`: `claude_notes`, for its Claude reviewer only, and
-`codex_notes`, for its Codex reviewer only. They hold what one engine tends to
-miss and the other finds, from the comparison of the two engines every 10
-merged PRs (Thomas, 12 December 2026); the first ones come from the comparison
-of 12 December. Thomas validates each change; a note that has not helped for
-two comparisons is removed. Both are read on `origin/main`, never on the PR:
+`codex_notes`, for its Codex reviewer only
+([decision of 13 December](decisions/2026-12-13-notes-for-one-engine.md)).
+They hold what one engine tends to miss and the other finds, from the
+comparison of the two engines every 10 merged PRs or once a month; the first
+ones come from the comparison of 12 December. Thomas validates each change; a
+note that has not helped for two comparisons is removed. Both are read on
+`origin/main`, never on the PR:
 
 - the session gives each Claude sub-agent the `developer_instructions`, then
-  the `claude_notes`, both without rewording:
+  the `claude_notes`, both without rewording (Python 3.11 or later):
   `git show origin/main:.codex/agents/<profile>.toml | python3 -c 'import sys, tomllib; t = tomllib.load(sys.stdin.buffer); print(t["developer_instructions"]); print(t["claude_notes"])'`;
 - the Codex launcher removes both fields from the profile it puts in the
   prompt and adds the `codex_notes` after the pass instructions.
 
 Each field is either `""` or a line `<field> = """`, the notes, and a line
-`"""`: the launcher reads only these two forms, and stops the pass when a
-field is missing, given twice or written another way.
+`"""`, without a backslash (TOML would read it as an escape): the launcher
+reads only these two forms, and stops the pass when a field is missing, given
+twice or written another way.
 
 <a id="codex-depuis-le-pc-de-thomas"></a>
 
@@ -797,5 +800,6 @@ an eligible licence and the settings described in the
 - [Required reviewers by size and sensitive zone](decisions/2026-12-12-review-matrix-levels.md)
 - [More reviewers after a Blocker, a single engine for very small PRs](decisions/2026-12-13-review-escalation-single-engine.md)
 - [A reviewer for AI instructions and configuration](decisions/2026-12-13-ai-instructions-reviewer.md)
+- [Notes for one engine in the reviewer profiles](decisions/2026-12-13-notes-for-one-engine.md)
 - [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)
