@@ -55,7 +55,7 @@ and describe the batches to carry out and the decisions still open.
 | Voice/audio architecture | [stt-improvement-plan.md](stt-improvement-plan.md) |
 | Persistence and synchronization | [synchronization.md](synchronization.md) |
 | V1 behaviours and their tests | [behaviours.md](tests/behaviours.md) · [test-scenarios.md](tests/test-scenarios.md) |
-| Pull request validation | [pr-validation.md](pr-validation.md) |
+| Pull request validation | [pr-validation.md](pr-validation.md) · [AI review, measured](ai-review-measured.md) (evidence, sets no rule) |
 | Hidden admin screen of test builds (debug, acceptance testing) | [test-tools.md](test-tools.md) |
 
 ## Maintenance rule
