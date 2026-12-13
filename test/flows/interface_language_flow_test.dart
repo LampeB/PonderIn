@@ -12,7 +12,8 @@
 // starter list names, which are named once, in the interface language of the
 // first launch, and editable by the learner since, nor the settings' DEV
 // section of debug builds. Texts written in the code instead of the
-// translation files are not seen here (UI-02), nor are snackbars and dialogs.
+// translation files are not seen here (UI-02). This walk opens no dialog nor
+// snackbar: interface_language_journeys_flow_test.dart checks them.
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

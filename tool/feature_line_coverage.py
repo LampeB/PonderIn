@@ -11,6 +11,9 @@ the share of its lines that the host suite runs:
 - screens: lib/presentation, lib/app.dart and lib/main.dart, target 90 %;
 - data: lib/data, target 90 %.
 
+A mapped file that no test loads is absent from the report: its lines are
+unknown, so its group is shown as incomplete, never as a share of the target.
+
 Thomas's decision of 6 December 2026: these targets are displayed first and
 become blocking once the gaps are closed. Until then the script fails only on
 a missing report or a map that names no file, never on a number.
@@ -126,15 +129,17 @@ def measure(features, lib_files, lcov):
 
 
 def cell(lines, run, absent, target):
+    """A cell of the table. A file that no test loads is absent from lcov, so
+    its lines are unknown: the share is then marked incomplete and never
+    compared with the target."""
     if not lines and not absent:
         return '-'
     # Rounded down, so a share just under the target never shows as the target.
-    text = f'{math.floor(1000 * run / lines) / 10:.1f} % ({run}/{lines})' if lines else 'no line run'
-    if lines and 100 * run / lines < target:
-        text += ' below'
+    share = f'{math.floor(1000 * run / lines) / 10:.1f} % ({run}/{lines})' if lines else 'no line run'
     if absent:
-        text += f', {absent} file{"s" if absent > 1 else ""} never loaded'
-    return text
+        return (f'incomplete: {absent} file{"s" if absent > 1 else ""} never loaded'
+                + (f'; loaded files {share}' if lines else ''))
+    return share + (' below' if 100 * run / lines < target else '')
 
 
 def report(rows, titles, outside, lcov, problems):

@@ -36,9 +36,9 @@ the same files. The dashboard shows the last published night, so it can lag
 |---|---|
 | Flutter and Deno tests per run | 2,065: 836 unit, 580 widget, 480 data, 61 flow (Flutter, host), 108 server (Deno); 12 Flutter tests skipped |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
-| App line coverage | **91.2 %** (15,867 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
+| App line coverage | **91.3 %** (15,889 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
 | V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| Behaviour coverage | **91.5 %**: of the 284 behaviours already delivered, 260 are either verified (234) or a known defect recorded by a test (26); the 24 others do not count (14 partly verified, 3 untested, 7 provable only on a device) |
+| Behaviour coverage | **94.8 %**: of the 289 behaviours already delivered, 274 are either verified (245) or a known defect recorded by a test (29); the 15 others do not count (6 partly verified, 2 untested, 7 provable only on a device). CI also requires **90 % in each feature**, except three features listed with a floor (13 hands-free, 19 reminders, 22 bundled content) |
 | PR review | merge rule: up to 5 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 10 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
@@ -68,11 +68,12 @@ most behaviour is provable far below a device or a running server.
 | Contract | to create | planned | every remote data source method |
 
 Coverage rules: no target below 90 %, and top layers are measured as lists (a
-journey either has its test or not). On the app side, the per-folder figures
-are targets; CI enforces one floor, 90 % of all app lines, since the
-[decision of 5 December](docs/plans/2026-12-02-tests-by-behaviour.md#thomass-decisions-of-5-december)
-dropped per-folder app floors; the behaviour catalogue below is the main
-measure of the app. On the backend side, CI enforces the server-unit,
+journey either has its test or not). On the app side, CI enforces 90 % of
+all app lines and, since Thomas's decision of 6 December (added to that
+global floor, which stays), 90 % of behaviours covered in each
+feature of the catalogue, the main measure of the app; the line coverage of
+each feature (95 % logic, 90 % services, screens and data) is shown in the CI
+summary and becomes blocking once the gaps are closed. On the backend side, CI enforces the server-unit,
 Edge-function and PL/pgSQL floors, 95 % per critical backend file, and the
 lists already complete: 7/7 Edge functions, the access matrix, the replay of
 every migration and a test for every called SQL function. Details of what is
@@ -233,10 +234,10 @@ The strategy is written down before it is complete. Open items:
   demand, and the nightly run stays gated until the offline V1 suite lands.
   iOS E2E is not in CI yet.
 - Golden and contract layers are planned, not built.
-- Behaviour catalogue on 13 December 2026: of 149 high-risk behaviours, 122 are
-  verified, 6 partly verified, 15 have a known defect recorded by a test,
-  4 are not delivered yet and 2 are device only. 3 of 122 medium-risk and none
-  of 21 low-risk behaviours are untested. The CI summary of each run shows the
+- Behaviour catalogue on 13 December 2026: of 149 high-risk behaviours, 130 are
+  verified, 2 partly verified, 15 have a known defect recorded by a test and
+  2 are device only. 2 of 122 medium-risk and none of 21 low-risk behaviours
+  are untested. The CI summary of each run shows the
   current table by risk.
 
 ## Read next

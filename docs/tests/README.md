@@ -593,7 +593,7 @@ Progress/FSRS layer over in-memory DB.
 - FSRS state transitions: new+Again→learning, new+Good→learning, learning+Good→review, review+Again→relearning
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
-### `test/flows/` — Flow layer (64 tests)
+### `test/flows/` — Flow layer
 The real `PonderInApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
@@ -694,13 +694,15 @@ scheduler are recording fakes.
   position) and no overflow; the flow app's languages and French fallback
   are those PonderInLocalization ships
 - `interface_language_journeys_flow_test.dart`: English, then Korean, from
-  the first launch (no setting changed): every V1 journey (preparation,
+  the first launch (the interface language saved before it, as the phone's
+  choice): every V1 journey (preparation,
   home, a new list with its menus and dialogs, write, voice and hands-free
   sessions to their summary, export and import, statistics, profile and
   reminders, a grammar lesson, Level 0 hangul) shows no French interface text
   and some text of the chosen language (shared checker:
   `test/helpers/interface_language.dart`); on a 320 × 568 screen with text at
-  200 %, a list page gives its words no room (known defect V1-27)
+  200 %, a list page gives its words no room and the profile overflows (known
+  defect V1-27), the other V1 screens fit
 - `streak_flow_test.dart`: the streak on the home screen is computed on the
   device: offline, a first session starts it at 1 and a second session the
   same day keeps it; a streak confirmed yesterday grows by one; after a

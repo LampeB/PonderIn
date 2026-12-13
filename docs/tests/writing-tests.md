@@ -36,7 +36,9 @@ delivers the missing layers and measurements one PR at a time.
   `lib/core` (U, 95 %), `lib/services` (U, 90 %: audio, speech, quiz
   orchestration, notifications, purchases), `lib/presentation` (W),
   `lib/data` (D). `lib/app.dart` and `lib/main.dart` (startup and routing,
-  proven by Flow tests) count only in the global floor. Backend:
+  proven by Flow tests) have no folder target: they count in the global
+  floor, and in the screens of feature 3 (startup) for the line coverage by
+  feature. Backend:
   `supabase/functions/_shared/` (B1), all the files of each function's own
   folder for the functions listed in
   `supabase/functions/deployable-functions.json` (B2: `index.ts`, `handler.ts`
@@ -60,8 +62,9 @@ delivers the missing layers and measurements one PR at a time.
   its target gets a floor equal to the target. *To measure* means CI
   does not report that number yet. For the app, this rule applies per
   feature (next point); for the backend, per layer.
-- **App targets are per feature** (Thomas's decision of 6 December 2026,
-  which replaces the single global floor he chose on 5 December). Each
+- **App targets are per feature** (Thomas's decision of 6 December 2026; it
+  adds to the global 90 % line floor, which stays, and replaces his decision
+  of 5 December to keep that global floor alone). Each
   feature of the [behaviour catalogue](behaviours.md) (a `## n.` section)
   has at least **90 % of its behaviours covered**; CI blocks a PR below that
   (`tool/check-behaviours.ps1`, see [The CI check](behaviours.md#the-ci-check)).
@@ -93,7 +96,7 @@ delivers the missing layers and measurements one PR at a time.
 | 1 | **Unit** (`U`) | one class or usecase in isolation: logic, FSRS, validation, serialization; also the seed content gates | host (Dart VM) | `test/unit/`, `test/seed/` | every PR | 95 % of `lib/domain` + `lib/core` lines; 90 % of `lib/services` lines | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
-| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#testflows--flow-layer-57-tests) keep their test |
+| 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#testflows--flow-layer) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
 | 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December; lot F of the behaviour plan starts with 5 captures, the extension is to discuss with it) | none yet |
 
@@ -102,7 +105,7 @@ Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
 
 *Planned* layers do not exist yet. Flow tests launch the whole app through
 `test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
-[the tests README](README.md#testflows--flow-layer-57-tests).
+[the tests README](README.md#testflows--flow-layer).
 The current Patrol suites still depend on Supabase accounts and are paused; the
 offline Device E2E layer replaces them for V1.
 

@@ -58,7 +58,11 @@ class FeatureLineCoverageTest(unittest.TestCase):
         self.assertEqual(tool.cell(219, 208, 0, 95), '94.9 % (208/219) below')
         self.assertEqual(tool.cell(20, 19, 0, 95), '95.0 % (19/20)')
         self.assertEqual(tool.cell(0, 0, 0, 90), '-')
-        self.assertEqual(tool.cell(0, 0, 2, 90), 'no line run, 2 files never loaded')
+        self.assertEqual(tool.cell(0, 0, 2, 90), 'incomplete: 2 files never loaded')
+
+    def test_a_never_loaded_file_makes_the_share_incomplete(self):
+        # One covered file and one that no test loads: never "100 %".
+        self.assertEqual(tool.cell(10, 10, 1, 95), 'incomplete: 1 file never loaded; loaded files 100.0 % (10/10)')
 
     def test_numbers_never_fail_the_run(self):
         with tempfile.TemporaryDirectory() as folder:

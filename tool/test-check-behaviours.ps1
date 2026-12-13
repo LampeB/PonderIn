@@ -211,12 +211,14 @@ $featureRows = @('## 1. Alpha') +
   "| G-02 | x | M | $defect (ticket V1-99) | $proof |" +
   "| G-03 | x | M | $untested | |"
 $featureCases = @(
-  @{ Name = 'feature below the target, not listed'; Below = @{}; Pass = $false; Expect = 'feature 2 \(Beta\): 2 / 3 = 66.7 %, below the 90 % target' },
+  @{ Name = 'feature below the target, not listed'; Below = @{}; Pass = $false; Expect = 'feature 2 \(Beta\): 2 / 3 = 66.6 %, below the 90 % target' },
   @{ Name = 'listed feature above its floor'; Below = @{ '2' = 60 }; Pass = $true },
-  @{ Name = 'listed feature below its floor'; Below = @{ '2' = 70 }; Pass = $false; Expect = 'feature 2 \(Beta\): 66.7 % fell below its floor of 70 %' },
+  @{ Name = 'listed feature below its floor'; Below = @{ '2' = 70 }; Pass = $false; Expect = 'feature 2 \(Beta\): 66.6 % fell below its floor of 70 %' },
   @{ Name = 'listed feature that reaches the target'; Below = @{ '1' = 80; '2' = 60 }; Pass = $false; Expect = 'feature 1 \(Alpha\): 90 % reaches the 90 % target' },
   @{ Name = 'listed feature without a section'; Below = @{ '2' = 60; '7' = 10 }; Pass = $false; Expect = 'feature 7: listed in \$BelowTarget but no such section' },
-  @{ Name = 'listed feature that counts nothing'; Below = @{ '2' = 60; '3' = 10 }; Extra = @('## 3. Gamma', "| H-01 | x | M | $pending (V2) | |"); Pass = $false; Expect = 'feature 3: listed in \$BelowTarget but counts no behaviour' }
+  @{ Name = 'listed feature that counts nothing'; Below = @{ '2' = 60; '3' = 10 }; Extra = @('## 3. Gamma', "| H-01 | x | M | $pending (V2) | |"); Pass = $false; Expect = 'feature 3: listed in \$BelowTarget but counts no behaviour' },
+  @{ Name = 'row under an unnumbered section'; Below = @{ '2' = 60 }; Extra = @('## Gamma', "| H-02 | x | M | $untested | |"); Pass = $false; Expect = 'H-02: row outside a numbered feature section' },
+  @{ Name = 'two sections for one feature'; Below = @{ '2' = 60 }; Extra = @('## 2. Beta again', "| H-03 | x | M | $verified | $proof |"); Pass = $false; Expect = 'feature 2 has two sections' }
 )
 foreach ($case in $featureCases) {
   $caseGate = New-Gate (Join-Path $root 'feature-gate.ps1') $case.Below
@@ -319,10 +321,15 @@ try {
     @{ Name = 'feature list unchanged'; Below = @{ '2' = 50 }; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $true },
     @{ Name = 'feature floor raised'; Below = @{ '2' = 60 }; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $true },
     @{ Name = 'feature floor lowered'; Below = @{ '2' = 40 }; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $false; Expect = 'feature 2: floor lowered from 50 % to 40 %' },
-    @{ Name = 'feature added to the list'; Below = @{ '2' = 50; '3' = 0 }; Rows = $withThird; Ceiling = 1; Pass = $false; Expect = 'feature 3: added to \$BelowTarget' }
+    @{ Name = 'feature added to the list'; Below = @{ '2' = 50; '3' = 0 }; Rows = $withThird; Ceiling = 1; Pass = $false; Expect = 'feature 3: added to \$BelowTarget' },
+    @{ Name = 'feature target lowered'; Below = @{ '2' = 50 }; Target = 60; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $false; Expect = 'feature target lowered from 90 % to 60 %' }
   )
   foreach ($case in $baseCases) {
     $caseGate = if ($case.Below) { New-Gate (Join-Path $root 'feature-gate.ps1') $case.Below } else { $gate }
+    if ($case.Target) {
+      (Get-Content -Raw -Encoding utf8 $caseGate) -replace '(?m)^\$FeatureTarget = \d+', "`$FeatureTarget = $($case.Target)" |
+        Set-Content -Encoding utf8 $caseGate
+    }
     $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base ([bool]$case.Latin1) $caseGate
     if ($result.Passed -ne $case.Pass) {
       $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"

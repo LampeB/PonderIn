@@ -294,9 +294,11 @@ applies to **each feature**: CI fails when a feature falls below it, except
 features 13 (hands-free), 19 (reminders) and 22 (bundled content), which
 need a real phone or a human proofreading and may not fall below their
 current rate; the line coverage of each feature's code is shown in the CI
-summary (`tool/feature_line_coverage.py`, not blocking yet). Two new known
-defects: V1-26 (review intervals across a clock change) and V1-27 (list page
-on a small screen with large text). The global 90 % target was reached in six PRs
+summary (`tool/feature_line_coverage.py`, not blocking yet). Three rows
+became recorded known defects: SRS-10 under the new ticket V1-26 (review
+intervals across a clock change), UI-09 under the new ticket V1-27 (list page
+and profile on a small screen with large text) and STAT-08 under V1-13
+(number and percentage formats). The global 90 % target was reached in six PRs
 by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "downgraded:" reason, and that an uncovered row leaves the count without a new "reclassified:" reason. A
 behaviour is proven at the lowest level; a higher test that repeats the same

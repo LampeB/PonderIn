@@ -194,6 +194,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   $lineNumber++
   if ($line -match '^##\s+(\d+)\.\s+(.+?)\s*$') {
     $feature = $Matches[1]
+    if ($featureTitles.Contains($feature)) { $errors.Add("line ${lineNumber}: feature $feature has two sections") }
     $featureTitles[$feature] = $Matches[2]
     continue
   }
@@ -232,6 +233,11 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   }
   $counts[$risk][$status]++
   $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell; Feature = $feature }
+  # Once the features begin, a row outside a numbered section would escape
+  # the per-feature target.
+  if ($featureTitles.Count -and -not $feature) {
+    $errors.Add("${id}: row outside a numbered feature section (``## n. Title``)")
+  }
   if ($status -in $device, $pending -and $statusCell -notmatch '\(.+\)') {
     $errors.Add("${id}: status $status needs a note in parentheses saying where it will be proved")
   }
@@ -355,7 +361,8 @@ foreach ($number in $featureTitles.Keys) {
     continue
   }
   $exact = 100 * $featureCoverage.Covered / $featureCoverage.Counted
-  $shown = [math]::Round($exact, 1)
+  # Rounded down: a rate just under the target never shows as the target.
+  $shown = [math]::Floor($exact * 10) / 10
   if ($BelowTarget.ContainsKey($number)) {
     $floor = [double]$BelowTarget[$number]
     $state = "below, floor $floor %"
@@ -414,6 +421,9 @@ if ($BaseRef) {
       if ($inList -and $baseLine -match "^\s*'(\d+)'\s*=\s*([\d.]+)") { $baseBelow[$Matches[1]] = [double]$Matches[2] }
     }
     $baseHasTarget = $baseScript -match '\$FeatureTarget\s*='
+    if ($baseScript -match '(?m)^\$FeatureTarget\s*=\s*([\d.]+)' -and $FeatureTarget -lt [double]$Matches[1]) {
+      $errors.Add("feature target lowered from $($Matches[1]) % to $FeatureTarget %; it may only rise")
+    }
     foreach ($number in $BelowTarget.Keys) {
       if ($baseHasTarget -and -not $baseBelow.ContainsKey($number)) {
         $errors.Add("feature ${number}: added to `$BelowTarget; a feature that met the target at base may not be excused")
