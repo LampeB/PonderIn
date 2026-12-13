@@ -1209,7 +1209,8 @@ class AiProfileTest(ReviewLevelHelpers):
                                  capture_output=True, text=True, check=True).stdout.split('\0')
         self.assertIn('tool/check_review_report.py', tracked)
         self.assertEqual(self.ai_folders_below_the_root(tracked), [],
-                         'add these folders to [ai] in tool/review-matrix.toml')
+                         'a deliberate tripwire: decide how the matrix covers these folders, '
+                         'then change tool/review-matrix.toml, its script and this test together')
 
     def test_the_windows_names_of_an_ai_path_count_too(self):
         # As CODEX_NAME in the launcher, which refuses such a pass without ai.

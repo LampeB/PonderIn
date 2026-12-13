@@ -99,8 +99,13 @@ class CodexReviewTest(unittest.TestCase):
         run('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', 'x')
         return run('rev-parse', 'HEAD')
 
-    def run_script(self, *args, script=SCRIPT, **env):
+    def run_script(self, *args, script=SCRIPT, fetched=True, **env):
         args = args or ('wt-x', self.head)
+        if fetched:
+            # As after the usage commands: origin/main already holds main, so
+            # the launcher's own fetch does not move it.
+            subprocess.run(['git', '-C', str(self.clone), 'fetch', '-q', 'origin',
+                            '+refs/heads/main:refs/remotes/origin/main'], check=True)
         result = subprocess.run(['bash', str(script), *args], cwd=self.clone, capture_output=True,
                                 text=True, env=dict(self.env, **env))
         return result.returncode, result.stdout + result.stderr
@@ -176,9 +181,20 @@ class CodexReviewTest(unittest.TestCase):
         git('config', '--unset-all', 'remote.origin.fetch')
         subprocess.run(['git', '-C', str(self.worktree), 'checkout', '-q', '--detach', self.head],
                        check=True)
-        code, output = self.run_script()
+        code, output = self.run_script(fetched=False)
+        self.assertEqual(code, 1)
+        self.assertIn('origin/main moved when fetched', output)
+        code, output = self.run_script(fetched=False)
         self.assertEqual(code, 1)
         self.assertIn('main changed .codex/', output)
+
+    def test_main_moved_by_the_fetch_is_refused(self):
+        # The launcher was read from origin/main; main moved on the remote
+        # since: its profiles may not be those this launcher knows.
+        moved = self.commit_in_worktree('notes.txt', 'later\n')
+        subprocess.run(['git', '-C', str(self.clone), 'update-ref', 'refs/heads/main', moved], check=True)
+        code, output = self.run_script('wt-x', moved, fetched=False)
+        self.assert_refused_without_report(output, code, 'origin/main moved when fetched')
 
     def test_output_folder_must_hold_only_the_instructions(self):
         (self.out / 'pr-code-quality-reviewer.md').write_text('old')

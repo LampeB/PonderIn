@@ -518,7 +518,10 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    what the new version would add is written by hand in the pass
    instructions until the merge (for the notes of one engine, PR 138: the
    `codex_notes` at the end of `instructions.txt`, the `claude_notes` after
-   the `developer_instructions` of each Claude sub-agent). The profiles of the pass always run together (5 to 7 minutes in all)
+   the `developer_instructions` of each Claude sub-agent). The launcher
+   fetches `main` again before reading the profiles: if that fetch moves
+   `origin/main`, the launcher and the profiles would come from two commits,
+   so it stops; fetch and run it again. The profiles of the pass always run together (5 to 7 minutes in all)
    and write their reports in `E:\tmp\review\wt-<name>-out\<profile>.md`. The
    script refuses to start if the reviewed folder is not new (files ignored by
    git included) or if the output folder contains anything other than

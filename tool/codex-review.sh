@@ -78,8 +78,14 @@ OUT="${REVIEW_ROOT}${BS}${N}-out"
 cd "$REVIEW_DIR/$N-out" || exit 1
 [ -s instructions.txt ] || { echo "instructions.txt missing or empty in $OUT" >&2; exit 1; }
 # Explicit destination: origin/main is updated even if the clone's fetch
-# refspec does not cover main.
+# refspec does not cover main. This script was read from origin/main just
+# before: if the fetch moves it, the profiles read below would not be those
+# of this script's commit (an older launcher would paste notes it does not
+# know). The pass stops; run the usage commands again.
+MAIN_BEFORE="$(git -C "$REPO" rev-parse --verify -q origin/main^{commit} < /dev/null)"
 git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main < /dev/null || exit 1
+[ "$(git -C "$REPO" rev-parse --verify -q origin/main^{commit} < /dev/null)" = "$MAIN_BEFORE" ] \
+  || { echo "origin/main moved when fetched: fetch it and read this script from it again, then rerun the pass" >&2; exit 1; }
 
 # From git 2.40, attributes come from the tip of origin/main, never from the
 # commit read (GIT_ATTR_SOURCE, also passed to the reviewers' git: Codex
