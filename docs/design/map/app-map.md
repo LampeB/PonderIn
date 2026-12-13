@@ -63,7 +63,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 |---|---|---|---|
 | Interaction language (dive, flashcards, popups, scroll) | [[interaction-language]] | 🟢 | partial V3 slice; generalisation and gaps documented in the note |
 | Multi-language (cross-cutting rules) | [[multi-language]] | 🟢 | — |
-| App name | [Ponderin working name](../../decisions/2026-11-23-ponder-working-name.md) | 🟢 | trademark, domain and store availability before external release |
+| App name | [PonderIn working name](../../decisions/2026-11-23-ponder-working-name.md) | 🟢 | trademark, domain and store availability before external release |
 | General menu (avatar) → Settings · subscription · avatar · sign-out | — | 🟢⚪ | (mocked up 2026-08-21) profile card + sections, avatar merged into the profile; v1 screens underneath not redesigned |
 
 Active sources: `../v3-card-trail.md` ·

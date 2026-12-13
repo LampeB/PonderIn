@@ -11,8 +11,6 @@ Publishing them does not license them as open source.
 - View and read the Materials on GitHub, and use GitHub's own features on
   this public repository, as GitHub's Terms of Service allow (for example,
   viewing the repository or forking it on GitHub).
-- Quote short excerpts when you discuss or review this project, with a
-  link back to this repository.
 
 ## What you may not do without written permission
 

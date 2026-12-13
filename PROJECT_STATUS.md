@@ -432,8 +432,9 @@ duplicates, commands and old results are kept in the registers of the
 
 - **PonderIn** is the app's internal working name, written with a capital I
   since 13 December 2026 (Thomas), like the repository. The documentation
-  uses it; the app's own texts (title, splash screen, translations) still say
-  "Ponderin" until a later PR. Availability of the brand, domain and stores is
+  uses it. Still "Ponderin" until a later PR: the app's own texts (title,
+  splash screen, translations), code identifiers, `AGENTS.md` and the agent
+  instructions; dated decision records keep the spelling of their date. Availability of the brand, domain and stores is
   still to check before any external release, and the `vocab_kr` identifiers
   stay stable for now. See the
   [decision](docs/decisions/2026-11-23-ponder-working-name.md).
