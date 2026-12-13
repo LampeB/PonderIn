@@ -690,8 +690,8 @@ scheduler are recording fakes.
   same day keeps it; a streak confirmed yesterday grows by one; after a
   missed day it shows 0, then 1; back online, the days are replayed and the
   simulated server (`FlowServer`) reaches the same figure; the app's study
-  day clock (`launchFlowApp(clock:)`) stays at the time the tests start, so
-  they may run across midnight
+  day clock (`launchFlowApp(clock:)`) stays at noon of the day the tests
+  start, so they may run across midnight
 - `offline_flow_test.dart`: without network, a V1 journey (home, a list and
   its words, a flashcard session to its summary) still tries the account
   server and font downloads, recorded by `flowRequests` without leaving the

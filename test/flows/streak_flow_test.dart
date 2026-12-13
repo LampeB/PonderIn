@@ -4,15 +4,18 @@
 // catches up when the days are replayed (decision of 4 December 2026,
 // docs/decisions/2026-12-04-offline-streak.md). The home screen shows it.
 //
-// The app reads the study day from a clock that stays at the time the tests
-// start: a session after midnight would otherwise count one more day.
+// The app reads the study day from a clock that stays at noon of the day the
+// tests start: a session after midnight would otherwise count one more day.
+// Noon, not the current time: the home screen re-reads the day at midnight,
+// and a clock stopped just before it would wake the screen again and again.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocab_kr/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
 void main() {
-  final now = DateTime.now();
+  final today = DateTime.now();
+  final now = DateTime(today.year, today.month, today.day, 12);
   DateTime clock() => now;
 
   /// Today's civil date plus [offset] days, as the app records it.
