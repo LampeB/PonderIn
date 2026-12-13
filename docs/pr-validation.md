@@ -510,11 +510,15 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    short names (`pc` Product/contract, `cq` Code quality, `ct`
    Correctness/tests, `sd` Security/delivery, `ai` AI
    instructions/configuration); without it, all five.
-   Single exception, bootstrapping: the PR that brings the launcher, while it
-   is not on `main`, takes the one of the reviewed commit
-   (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<name> <SHA>`),
-   as the [decision of 8 December](decisions/2026-12-08-two-clean-passes.md)
-   says. The profiles of the pass always run together (5 to 7 minutes in all)
+   There is no exception left: the PR that first brought the launcher ran
+   its own version while none was on `main`
+   ([decision of 8 December](decisions/2026-12-08-two-clean-passes.md)), and
+   the launcher has been on `main` since. A PR that changes the launcher, or
+   what it reads in the profiles, is reviewed with the launcher of `main`;
+   what the new version would add is written by hand in the pass
+   instructions until the merge (for the notes of one engine, PR 138: the
+   `codex_notes` at the end of `instructions.txt`, the `claude_notes` after
+   the `developer_instructions` of each Claude sub-agent). The profiles of the pass always run together (5 to 7 minutes in all)
    and write their reports in `E:\tmp\review\wt-<name>-out\<profile>.md`. The
    script refuses to start if the reviewed folder is not new (files ignored by
    git included) or if the output folder contains anything other than

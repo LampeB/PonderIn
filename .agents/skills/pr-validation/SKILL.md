@@ -70,9 +70,9 @@ Remote Control session on `E:\Projects`, already approved (procedure in
 "Codex from Thomas's PC" of the specification), always with the
 launcher of `origin/main`
 (`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha> <profiles>`,
-with a new worktree per pass; only the PR that brings the launcher, before it
-is on main, runs the version of the commit it reviews),
-never the one of the PR; each reviewer gets its own copy of the commit and
+with a new worktree per pass), never the one of the PR, even when the PR
+changes the launcher (what the new version would add goes in the pass
+instructions by hand until the merge); each reviewer gets its own copy of the commit and
 reads it in a read-only sandbox with no network, running nothing from the
 repository (no Flutter: CI runs the tests). A Codex pass whose launcher did not exit 0 does not count; run it again
 in full, never profile by profile, in new folders (`-r<k>`); one Codex pass at

@@ -6,10 +6,9 @@
 # the one of the PR under review):
 #   git fetch origin +refs/heads/main:refs/remotes/origin/main
 #   MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- <wt-name> <sha>
-# Bootstrap: until this launcher is on main, the PR that brings it runs the
-# version of the commit it reviews
-# (MSYS_NO_PATHCONV=1 git show <sha>:tool/codex-review.sh | bash -s -- ...),
-# as written in docs/decisions/2026-12-08-two-clean-passes.md.
+# No exception: the PR that first brought this launcher ran its own version
+# while none was on main (docs/decisions/2026-12-08-two-clean-passes.md); a
+# PR that changes it is reviewed with the one of main.
 # <sha> is the full id of the commit the pass reads (40 characters).
 # [profiles], optional: the profiles the PR needs, comma-separated short names
 # (pc, cq, ct, sd, ai), as printed by
