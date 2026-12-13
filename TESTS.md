@@ -135,7 +135,7 @@ resolved conversations, no force-push.
 
 CI checks what is deterministic. Reviewer agents look for judgement errors
 that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
-What the reviewers find, miss and get wrong, with figures:
+What the reviewers report and how the two engines differ, with figures:
 [AI review, measured](docs/ai-review-measured.md).
 
 | Reviewer | Looks for |

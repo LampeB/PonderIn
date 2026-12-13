@@ -1,9 +1,9 @@
 # AI review, measured
 
 In Ponderin, a pull request can merge without a human code review: independent
-AI reviewers read it, on two engines, Claude and Codex. So the reviewers
-need measuring like any other test tool: do they find real defects, do they
-cry wolf, and what does each engine miss?
+AI reviewers read it, on Claude and Codex (a very small one can need a single
+engine). So the reviewers need measuring like any other test tool: are their
+findings worth a stop, and do the two engines report the same things?
 
 This page gives the two counts made so far, their limits and what changed
 after them. It sets no rule: [PR validation](pr-validation.md) does.
@@ -44,7 +44,7 @@ More than half of the stops were too severe. The 48 fall into four families:
 | Wording of a document, or a document the pull request does not change | 8 |
 | Missing test for a branch that works | 4 |
 
-## Count 2: what does each engine miss?
+## Count 2: do both engines stop for the same things?
 
 **12 December 2026, PRs 116 to 129.** This count uses the review tables of the
 14 pull requests (63 passes). They all came after the classification rule that
@@ -57,7 +57,8 @@ answered count 1 (see [What changed](#what-changed)).
 | Suggestion | 14 | 319 |
 
 The same profile ran on both engines, on the same commit, 160 times. Here is
-how often each engine reported at least one Blocker or Important finding:
+how often each engine reported at least one Blocker or Important finding. It
+counts reports: nobody judged these findings one by one, as in count 1.
 
 | Case | Times |
 |---|---|
@@ -69,7 +70,8 @@ how often each engine reported at least one Blocker or Important finding:
 The 43 "Codex only" cases by profile: product 21, correctness 10, code quality
 9, security 3.
 
-**What Codex caught and Claude did not stop for**, with one example each:
+**What Codex stopped for and Claude did not**, with one example each, all fixed
+in the pull request:
 
 - a reference left to something deleted or renamed: the behaviour catalogue
   still cited a deleted test
@@ -83,7 +85,9 @@ The 43 "Codex only" cases by profile: product 21, correctness 10, code quality
   several of them through
   ([PR 119](https://github.com/LampeB/PonderIn/pull/119)).
 
-**What Claude caught and Codex did not stop for:**
+**What Claude stopped for and Codex did not.** The first two are the two
+"Claude only" cases; in the third, both engines stopped, for different
+reasons:
 
 - a shade of meaning in a translation: "no longer a target" was too strong,
   since the 90 % floor stays
@@ -91,8 +95,7 @@ The 43 "Codex only" cases by profile: product 21, correctness 10, code quality
 - a pointer to a section by its old name
   ([PR 122](https://github.com/LampeB/PonderIn/pull/122), pass 3);
 - a label that exists in the translation file but is not the one the screen
-  shows ([PR 127](https://github.com/LampeB/PonderIn/pull/127), pass 1, where
-  Codex stopped for other defects).
+  shows ([PR 127](https://github.com/LampeB/PonderIn/pull/127), pass 1).
 
 ## What changed
 
@@ -100,11 +103,11 @@ The 43 "Codex only" cases by profile: product 21, correctness 10, code quality
 |---|---|---|
 | 9 December | [How to classify](pr-validation.md#verdict-format): pull requests are written in good faith, a Blocker or an Important needs a concrete scenario checked in the code, and the four families above are Suggestions | answers count 1 |
 | 12 December | Notes per engine, added to the instructions of each pass. Claude: search the repository for every deleted or renamed name, compare every quoted value with its source, check every strong claim. Codex: compare a translation with the original, check which label the screen really shows | answers count 2; the notes are not in the repository yet |
-| 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | uses the same review tables (PRs 116 to 126) |
+| 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | based on the first of these review tables (PRs 116 to 126) |
 
 Above 50 changed lines, or in a sensitive area, both engines stay required:
-Codex reports most of the blocking findings, and Claude still stopped for a few
-defects that Codex let through.
+Codex reports most of the blocking findings, and Claude still reported a few
+that Codex did not.
 
 ## Limits
 
@@ -118,6 +121,11 @@ defects that Codex let through.
   misreading ([PR 123](https://github.com/LampeB/PonderIn/pull/123), pass 3).
 - **"Did not stop" is not "did not see".** An engine may have reported the same
   defect as a Suggestion; the table does not show it.
+- **The single engine for very small docs is a choice, not a result.**
+  Claude alone reads them, while 21 of the 43 "Codex only" cases are in the
+  product profile, the one that reads docs. The
+  [decision](decisions/2026-12-13-review-escalation-single-engine.md) accepts
+  that risk for 50 changed lines or fewer.
 - **One pull request weighs a lot.** 19 of the 43 "Codex only" cases come from
   [PR 119](https://github.com/LampeB/PonderIn/pull/119), a script that reads
   Dart code with patterns.
@@ -132,8 +140,8 @@ defects that Codex let through.
 The table at the top of each pull request from 116 to 129 gives, for each
 reviewer and each pass, the number of Blocker, Important and Suggestion
 findings. Adding them up gives the figures of count 2 (those tables still use
-the French names of the profiles). The reports behind count 1 are not public; only its result is
-given here.
+the French names of the profiles). The reports behind count 1 are not public;
+only its result is given here.
 
 The next count is planned after ten more merged pull requests. Each Blocker or
 Important finding is now noted with its engine, whether the other engine saw
