@@ -84,7 +84,7 @@ class CodexReviewTest(unittest.TestCase):
                         CODEX_LAUNCH_GAP='0')
 
     def remove_reviewer_worktrees(self):
-        for short in ('ct', 'pc', 'cq', 'sd'):
+        for short in ('ct', 'pc', 'cq', 'sd', 'ai'):
             shutil.rmtree(self.root / f'wt-x-{short}', ignore_errors=True)
         subprocess.run(['git', '-C', str(self.clone), 'worktree', 'prune'], check=True)
 
@@ -104,11 +104,11 @@ class CodexReviewTest(unittest.TestCase):
                                 text=True, env=dict(self.env, **env))
         return result.returncode, result.stdout + result.stderr
 
-    def test_clean_pass_exits_zero_with_four_reports(self):
+    def test_clean_pass_exits_zero_with_five_reports(self):
         code, output = self.run_script()
         self.assertEqual(code, 0, output)
-        self.assertIn('Codex pass OK: 4 reports', output)
-        self.assertEqual(len(list(self.out.glob('*.md'))), 4)
+        self.assertIn('Codex pass OK: 5 reports', output)
+        self.assertEqual(len(list(self.out.glob('*.md'))), 5)
 
     def test_safety_settings_are_checked_by_the_fakes(self):
         # Each setting dropped from a copy of the launcher fails the pass:
@@ -152,6 +152,7 @@ class CodexReviewTest(unittest.TestCase):
                          ['pr-correctness-tests-reviewer.md', 'pr-product-contract-reviewer.md'])
         self.assertFalse((self.root / 'wt-x-cq').exists())
         self.assertFalse((self.root / 'wt-x-sd').exists())
+        self.assertFalse((self.root / 'wt-x-ai').exists())
 
     def test_another_commit_is_refused(self):
         code, output = self.run_script('wt-x', '0' * 40)
@@ -265,7 +266,7 @@ class CodexReviewTest(unittest.TestCase):
                 shutil.rmtree(item) if item.is_dir() else item.unlink()
         self.remove_reviewer_worktrees()
 
-    def assert_copies_hold_main_codex(self, sha, shorts=('ct', 'pc', 'cq', 'sd')):
+    def assert_copies_hold_main_codex(self, sha, shorts=('ct', 'pc', 'cq', 'sd', 'ai')):
         # Each reviewer copy: the commit read, with the .codex/ of main only.
         main_codex = self.git_out(self.clone, 'ls-tree', '-r', 'origin/main', '--', '.codex')
         for short in shorts:
@@ -286,9 +287,9 @@ class CodexReviewTest(unittest.TestCase):
         sha = self.commit_in_worktree('.codex/agents/pr-code-quality-reviewer.toml', 'changed = 1\n')
         code, output = self.run_script('wt-x', sha)
         self.assertEqual(code, 0, output)
-        self.assertIn('Codex pass OK: 4 reports on ' + sha, output)
+        self.assertIn('Codex pass OK: 5 reports on ' + sha, output)
         self.assert_copies_hold_main_codex(sha)
-        for short in ('ct', 'pc', 'cq', 'sd'):
+        for short in ('ct', 'pc', 'cq', 'sd', 'ai'):
             copy = self.root / f'wt-x-{short}'
             self.assertFalse((copy / '.codex' / 'config.toml').exists())
             self.assertEqual((copy / 'notes.txt').read_text(), 'from the pr\n')
@@ -296,7 +297,7 @@ class CodexReviewTest(unittest.TestCase):
         self.assertIn('notify = ["calc"]', diff)
         self.assertIn('changed = 1', diff)
         prompts = list(self.out.glob('prompt-*.txt'))
-        self.assertEqual(len(prompts), 4)
+        self.assertEqual(len(prompts), 5)
         for prompt in prompts:
             text = prompt.read_text()
             self.assertIn('notify = ["calc"]', text)
@@ -379,21 +380,23 @@ class CodexReviewTest(unittest.TestCase):
         self.assert_copies_hold_main_codex(sha)
         self.assertTrue((self.root / 'wt-x-cq' / '.codex' / 'agents' / 'pr-code-quality-reviewer.toml').exists())
 
-    def test_codex_change_needs_the_security_profile(self):
+    def test_codex_change_needs_the_security_and_ai_profiles(self):
         sha = self.commit_in_worktree('.codex/agents/new.toml', 'x = 1\n')
-        code, output = self.run_script('wt-x', sha, 'ct,cq')
-        self.assert_refused_without_report(output, code, 'needs the sd profile')
-        self.assertFalse((self.root / 'wt-x-ct').exists())
-        code, output = self.run_script('wt-x', sha, 'ct,cq,sd')
+        for chosen in ('ct,cq', 'ct,cq,sd', 'ct,cq,ai'):
+            with self.subTest(chosen=chosen):
+                code, output = self.run_script('wt-x', sha, chosen)
+                self.assert_refused_without_report(output, code, 'needs the sd and ai profiles')
+                self.assertFalse((self.root / 'wt-x-ct').exists())
+        code, output = self.run_script('wt-x', sha, 'ct,cq,sd,ai')
         self.assertEqual(code, 0, output)
-        self.assert_copies_hold_main_codex(sha, ('ct', 'cq', 'sd'))
+        self.assert_copies_hold_main_codex(sha, ('ct', 'cq', 'sd', 'ai'))
 
     def test_pass_without_codex_change_reads_the_commit_itself(self):
         calls = self.tmp / 'calls.txt'
         code, output = self.run_script(CALLS=str(calls))
         self.assertEqual(code, 0, output)
         self.assertFalse((self.out / 'codex-changes.diff').exists())
-        for short in ('ct', 'pc', 'cq', 'sd'):
+        for short in ('ct', 'pc', 'cq', 'sd', 'ai'):
             self.assertEqual(self.git_out(self.root / f'wt-x-{short}', 'rev-parse', 'HEAD'), self.head)
         for prompt in self.out.glob('prompt-*.txt'):
             self.assertNotIn('DIFF DE .codex/', prompt.read_text())
@@ -429,7 +432,7 @@ class CodexReviewTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         lines = calls.read_text().splitlines()
         folders = [line.split()[0] for line in lines]
-        self.assertEqual(len(set(folders)), 4)
+        self.assertEqual(len(set(folders)), 5)
         self.assertNotIn(str(self.worktree), folders)
         for folder in folders:
             self.assertTrue(Path(folder).is_dir(), folder)
@@ -567,7 +570,7 @@ class CodexReviewTest(unittest.TestCase):
                                 input=SCRIPT.read_text(), capture_output=True, text=True,
                                 env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('Codex pass OK: 4 reports', result.stdout)
+        self.assertIn('Codex pass OK: 5 reports', result.stdout)
 
 if __name__ == '__main__':
     unittest.main()

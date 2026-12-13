@@ -10,7 +10,7 @@ together with all of them:
 
 - the review table header `Reviewer` and the profile row names
   (`Product/contract`, `Code quality`, `Correctness/tests`,
-  `Security/delivery`): read by `tool/check_review_report.py`;
+  `Security/delivery`, `AI instructions/configuration`): read by `tool/check_review_report.py`;
 - the report verdict line (`Final verdict: CLEAN` or `Final verdict: BLOCKED`):
   checked by `tool/codex-review.sh`;
 - the finding types (`Blocker`, `Important`, `Suggestion`): required by the
@@ -35,7 +35,7 @@ convergence status, the approval bot and the light path are removed. See
 [Merge conditions](#merge-conditions) and the
 [decision](decisions/2026-12-01-review-before-github.md).
 
-## The four reviewers
+## The five reviewers
 
 Each reviewer runs on the diff between the PR branch and `main`. It is
 read-only, starts without the author's context and returns a structured
@@ -47,6 +47,7 @@ report. It never modifies the branch.
 | Code quality, architecture and performance | Read the code itself like a senior maintainer, independently of the tests. | Duplication of an existing capability, wrong layer boundary, needless API or abstraction, incorrect Flutter lifecycle, avoidable rebuilds or I/O, costly synchronisation, readability or maintainability debt. |
 | Correctness and tests | Read the Flutter/Dart behaviour and the tests like an owner of the code. | Regression, edge case, side effect, persistence/synchronisation error, missing or fragile test. |
 | Security and delivery | Examine the external boundaries and the delivery path. | Secret, dangerous permissions or CI workflow, risky dependency, versioned generated artefact, configuration or build regression. |
+| AI instructions and configuration | Review what AI agents are told to do and allowed to do. Only for PRs that change it. | Instruction weakened, lost, ambiguous or contradictory, decision of Thomas dropped, reviewer that could be relaxed or skipped, configuration that gives too many rights (network, writes, commands), instructions that differ between Claude and Codex without a reason. |
 
 A reviewer whose speciality is not touched says so explicitly; it still checks
 that the diff does not cross a boundary that falls within its mission.
@@ -57,11 +58,14 @@ Thomas's decisions of
 [9 December](decisions/2026-12-09-review-by-changed-files.md) (the reviewers
 follow what the PR does; no code reviewer when there is no code to review),
 [12 December](decisions/2026-12-12-review-matrix-levels.md) (its size and
-the sensitive zones it touches count too) and
+the sensitive zones it touches count too),
 [13 December](decisions/2026-12-13-review-escalation-single-engine.md) (a
 single engine for very small PRs outside those zones, more reviewers after a
-Blocker). A **reviewer** is a profile on one engine, for example
-Product/contract on Claude: eight at most. The script of the `PR / Review report` check first
+Blocker) and
+[13 December again](decisions/2026-12-13-ai-instructions-reviewer.md) (a fifth
+profile for AI instructions). A **reviewer** is a profile on one engine, for example
+Product/contract on Claude: ten at most, eight when the PR changes no AI
+instruction. The script of the `PR / Review report` check first
 gives the whole PR one level:
 
 | | no sensitive zone | sensitive zone |
@@ -94,13 +98,24 @@ docs, app:
 
 From N1 up, each profile runs on Claude **and** on Codex. The PR requires the
 union of the reviewers of its files: at N0, a doc and a test together need
-Product/contract on Claude and Correctness/tests on Codex. Without a file
-list, or if GitHub does not give it in full, all eight reviewers are required.
+Product/contract on Claude and Correctness/tests on Codex. "All four" means
+Product/contract, Code quality, Correctness/tests and Security/delivery.
+Without a file list, or if GitHub does not give it in full, all ten reviewers
+are required.
+
+**AI instructions/configuration** is added to the table above, on both engines
+and at every level, as soon as the PR changes one file that tells AI agents
+what to do or what they may do: anything under `.codex/`, `.claude/` or
+`.agents/`, any `AGENTS.md` or `CLAUDE.md` (and their override forms,
+`AGENTS.override.md` and `CLAUDE.local.md`), this document, the review matrix or
+the Codex launcher (the `[ai]` list of the matrix file). Such a file is also
+in a sensitive zone, so the PR is at least N3.
 
 **Escalation.** Each pass that holds a Blocker, from either engine, raises the
 PR for the passes after it, to the next level that adds a reviewer for its
-files (docs go from N1 to N3, since N2 adds nothing). The top, **N5**, is the
-four profiles on both engines, whatever the files. Several Blockers in one
+files (docs go from N1 to N3, since N2 adds nothing). The top, **N5**, is all
+four profiles on both engines, whatever the files (and AI
+instructions/configuration if the PR needs it). Several Blockers in one
 pass count once, and an Important finding does not raise the PR. The check
 counts those passes in the review table: there is nothing to declare.
 
@@ -109,10 +124,10 @@ The rule lives in
 it and these tables ever differ, the matrix applies), read by the script next
 to it, so the check uses the matrix of `main`. If the matrix is missing or
 does not follow its format, the script prints a warning and requires all
-four profiles on both engines for every PR. A matrix that gives a single
+five profiles on both engines for every PR. A matrix that gives a single
 engine at another level than N0 is refused the same way. N5, and
-Security/delivery on both engines for any path under `.codex/`, are set in the
-script, whatever the matrix says.
+Security/delivery and AI instructions/configuration on both engines for any
+path under `.codex/`, are set in the script, whatever the matrix says.
 
 Before pass 1, the session writes the list
 (`git diff --name-only origin/main...HEAD`, plus the old names of renamed
@@ -121,7 +136,7 @@ files), counts the changed lines
 and runs the reviewers printed by
 `python3 tool/check_review_report.py --required-for <list> --lines <n>` (table
 rows; the level and its reason go to stderr); with `--short`, the same command
-gives the Codex profiles as short names (`pc,cq,ct,sd`), to pass as they are to
+gives the Codex profiles as short names (`pc,cq,ct,sd,ai`), to pass as they are to
 the Codex launcher. If it prints nothing, the PR needs no Codex reviewer: do
 not start the launcher. Do it again after each commit, adding
 `--blocker-passes <n>`, the number of passes so far that hold a Blocker: a PR
@@ -219,14 +234,14 @@ quality those tools cannot infer from the diff.
 A **pass** is atomic: the reviewers the PR requires (see
 [Required reviewers for a PR](#required-reviewers-for-a-pr)) examine **the
 same commit** in parallel (see "Codex and Claude review" below): one verdict
-per required reviewer, so **eight verdicts** at most. No fix is made before
+per required reviewer, so **ten verdicts** at most. No fix is made before
 all the verdicts of the pass are in. The orchestrator deduplicates the findings, then the author addresses all
 the Blocker and Important findings of the pass, whichever engine raised them, in a
 single change. The PR then moves to the next pass on its new commit.
 
 ```text
 PR commit
-  → independent verdicts (required reviewers, eight at most)
+  → independent verdicts (required reviewers, ten at most)
   → consolidation of everything reported
   → one single fix of all Blocker/Important findings
   → next pass on the new commit
@@ -403,12 +418,13 @@ check that the meaning of the reviewers' instructions does not change and
 that no security rule is dropped; the Claude reviewers read the branch as
 usual (they load no Codex configuration) and get the same request in the pass
 instructions (step 3). Such a PR always needs the
-Security/delivery profile: `check_review_report.py` requires it for any path
-under `.codex/`, and the script refuses a pass without `sd`. If it is `main`
+Security/delivery and AI instructions/configuration profiles:
+`check_review_report.py` requires them for any path under `.codex/`, and the
+script refuses a pass without `sd` and `ai`. If it is `main`
 that changed `.codex/` since the branch started, the script says so: update
 the branch from `main`, then review the new head.
 The script then creates one copy of the commit per reviewer (`wt-<name>-ct`,
-`-pc`, `-cq`, `-sd`): each Codex reviewer starts in its own. The `wt-<name>`
+`-pc`, `-cq`, `-sd`, `-ai`): each Codex reviewer starts in its own. The `wt-<name>`
 folder is only used for the checks. Before each reviewer and at the end, the
 script checks that each copy is clean, on the reviewed commit, with no new
 file under `.codex/` and, at the end, with no file written at all, even one
@@ -452,7 +468,8 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <SHA> [profiles]`,
    where `[profiles]` gives the profiles required on Codex as comma-separated
    short names (`pc` Product/contract, `cq` Code quality, `ct`
-   Correctness/tests, `sd` Security/delivery); without it, all four.
+   Correctness/tests, `sd` Security/delivery, `ai` AI
+   instructions/configuration); without it, all five.
    Single exception, bootstrapping: the PR that brings the launcher, while it
    is not on `main`, takes the one of the reviewed commit
    (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<name> <SHA>`),
@@ -480,7 +497,7 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
 6. a pass run again (script failed) starts from a new folder and a new output
    folder, named `wt-pr<number>-p<pass>-r<k>`. After the PR is merged or
    closed, remove its folders with `git worktree remove E:/tmp/review/wt-<name>`
-   (and `-ct`, `-pc`, `-cq`, `-sd`), then `git worktree prune`.
+   (and `-ct`, `-pc`, `-cq`, `-sd`, `-ai`), then `git worktree prune`.
 
 The Codex reviewers run nothing on this PC: CI runs the catalogue checks and
 the tests.
@@ -534,14 +551,20 @@ without this table filled in and allowing the merge.
 | Code quality (Claude) | 0,1,1 | 0,0,0 | 0,0,2 |
 | Correctness/tests (Claude) | 0,1,3 | 0,0,0 | 0,0,0 |
 | Security/delivery (Claude) | 0,0,1 | 0,0,0 | 0,0,0 |
+| AI instructions/configuration (Claude) | 0,0,1 | 0,0,0 | 0,0,0 |
 | Product/contract (Codex) | - | 0,0,0 | 0,0,0 |
 | Code quality (Codex) | - | 0,0,0 | 0,0,0 |
 | Correctness/tests (Codex) | - | 0,0,0 | 0,0,0 |
 | Security/delivery (Codex) | - | 0,0,0 | 0,0,0 |
+| AI instructions/configuration (Codex) | - | 0,0,0 | 0,0,0 |
 ```
+
+The example has the ten rows of a PR that needs every reviewer; a PR carries
+the rows `--required-for` prints.
 
 - **One row per profile and per engine**, named "Profile (Engine)":
   `Product/contract`, `Code quality`, `Correctness/tests`, `Security/delivery`,
+  `AI instructions/configuration`,
   followed by `(Claude)` or `(Codex)`. The rows of the reviewers the PR
   requires, after escalation, are always present; a row for a reviewer that is
   not required is allowed and checked like the others (a Blocker in it raises
@@ -724,7 +747,7 @@ graph and Dependabot alerts were enabled on 26 November 2026 through the
 GitHub API; the dependency comparison then became available. The check result
 is still to be re-checked on each final commit.
 
-The profiles of the four reviewers are versioned in `.codex/agents/` and the
+The profiles of the five reviewers are versioned in `.codex/agents/` and the
 orchestration skill in `.agents/skills/pr-validation/`. They never grant a
 merge themselves: the mandatory GitHub checks remain the only mechanical lock.
 
@@ -746,5 +769,6 @@ an eligible licence and the settings described in the
 - [Codex reviews PRs that change `.codex/`](decisions/2026-12-12-codex-review-of-codex-changes.md)
 - [Required reviewers by size and sensitive zone](decisions/2026-12-12-review-matrix-levels.md)
 - [More reviewers after a Blocker, a single engine for very small PRs](decisions/2026-12-13-review-escalation-single-engine.md)
+- [A reviewer for AI instructions and configuration](decisions/2026-12-13-ai-instructions-reviewer.md)
 - [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)

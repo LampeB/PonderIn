@@ -7,6 +7,12 @@ supersedes: [2026-11-30-codex-and-claude-review.md, 2026-12-09-review-by-changed
 
 # Decision — more reviewers after a Blocker, a single engine for very small PRs
 
+> **Partly superseded** the same day by the
+> [AI instructions reviewer decision](2026-12-13-ai-instructions-reviewer.md):
+> a fifth profile for PRs that change AI instructions or configuration, so ten
+> reviewers at most, and all ten when the matrix or the list of files is
+> missing. N0 to N5 do not change for the other PRs.
+
 ## Context
 
 Third PR of the dynamic review plan Thomas validated on 12 December, after the

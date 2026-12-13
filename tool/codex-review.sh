@@ -12,16 +12,16 @@
 # as written in docs/decisions/2026-12-08-two-clean-passes.md.
 # <sha> is the full id of the commit the pass reads (40 characters).
 # [profiles], optional: the profiles the PR needs, comma-separated short names
-# (pc, cq, ct, sd), as printed by
+# (pc, cq, ct, sd, ai), as printed by
 # `python3 tool/check_review_report.py --required-for <list of changed files>`
 # (Thomas, 9 December 2026: the reviewers follow what the PR changes); all
-# four by default. The profiles of a pass always run together: a Codex pass
+# five by default. The profiles of a pass always run together: a Codex pass
 # is never rebuilt profile by profile.
 #
 # Before: create a new worktree $REVIEW_ROOT\<wt-name> for this pass on the
 # commit to review (GIT_ATTR_SOURCE set to origin/main, no hooks, filters
 # emptied: the command of docs/pr-validation.md, step 2; one per pass, named wt-pr<number>-p<pass>; the script adds one copy per
-# reviewer, <wt-name>-ct, -pc, -cq and -sd), and write the pass instructions to
+# reviewer, <wt-name>-ct, -pc, -cq, -sd and -ai), and write the pass instructions to
 # $REVIEW_ROOT\<wt-name>-out\instructions.txt.
 #
 # No Flutter (Thomas, 9 December 2026: CI runs flutter analyze and flutter
@@ -36,7 +36,7 @@
 # A commit that changes .codex/ is reviewed too (Thomas, 12 December 2026):
 # the reviewers' copies are on a review commit that holds the .codex/ of
 # origin/main, the PR's .codex/ diff is in the prompt as text to review
-# (also written to codex-changes.diff), and the pass needs the sd profile.
+# (also written to codex-changes.diff), and the pass needs the sd and ai profiles.
 #
 # The script stops before running unless the worktree is fresh (no ignored
 # or untracked file) and the output folder holds only instructions.txt, and exits
@@ -53,17 +53,17 @@
 #   CODEX_LAUNCH_GAP  seconds between Codex starts (5; the tests set 0)
 set -u
 unset MSYS_NO_PATHCONV   # git.exe needs Git Bash to convert /e/... paths
-USAGE="usage: codex-review.sh <wt-name> <sha> [pc,cq,ct,sd]"
+USAGE="usage: codex-review.sh <wt-name> <sha> [pc,cq,ct,sd,ai]"
 [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { echo "$USAGE" >&2; exit 1; }
 N="$1"; SHA="$(printf '%s' "$2" | tr 'A-F' 'a-f')"
 # The full id, never a prefix: a short one could name another commit.
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "<sha> must be the full commit id (40 hex characters)" >&2; exit 1; }
 [[ "$N" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "<wt-name> must be a plain folder name" >&2; exit 1; }
-# Each short name once, from the known four.
-SELECTED="pc,cq,ct,sd"; [ "$#" -eq 2 ] || SELECTED="$3"
-[[ "$SELECTED" =~ ^(pc|cq|ct|sd)(,(pc|cq|ct|sd))*$ ]] \
+# Each short name once, from the known five.
+SELECTED="pc,cq,ct,sd,ai"; [ "$#" -eq 2 ] || SELECTED="$3"
+[[ "$SELECTED" =~ ^(pc|cq|ct|sd|ai)(,(pc|cq|ct|sd|ai))*$ ]] \
   && [ -z "$(printf '%s\n' "${SELECTED//,/$'\n'}" | sort | uniq -d)" ] \
-  || { echo "$USAGE: profiles are pc, cq, ct or sd, each once, comma-separated" >&2; exit 1; }
+  || { echo "$USAGE: profiles are pc, cq, ct, sd or ai, each once, comma-separated" >&2; exit 1; }
 BS='\'
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 REVIEW_ROOT="${REVIEW_ROOT:-E:\\tmp\\review}"
@@ -151,8 +151,11 @@ if [ "$rc" -eq 0 ]; then
   [ "$rc" -ne 2 ] || { echo "cannot compare $BEFORE with origin/main" >&2; exit 1; }
   [ "$rc" -eq 1 ] || { echo "main changed .codex/ since this branch started: update the branch from main, then review its new head" >&2; exit 1; }
   CODEX_PR=1
-  # A PR that changes .codex/ always needs the security profile.
-  case ",$SELECTED," in *,sd,*) ;; *) echo "the commit read changes .codex/: the pass needs the sd profile (security)" >&2; exit 1 ;; esac
+  # A PR that changes .codex/ always needs the security and the AI
+  # instructions profiles.
+  for p in sd ai; do
+    case ",$SELECTED," in *",$p,"*) ;; *) echo "the commit read changes .codex/: the pass needs the sd and ai profiles (security, AI instructions)" >&2; exit 1 ;; esac
+  done
 fi
 # Nothing under .codex/ beyond what the commit tracks, in every worktree of
 # the pass: checked before each reviewer starts and at the end.
@@ -175,11 +178,12 @@ LOCK="$REVIEW_DIR/.codex-review.lock"
 mkdir "$LOCK" 2>/dev/null || { echo "another Codex pass holds $REVIEW_ROOT\.codex-review.lock: wait for it (remove the folder only if no pass runs)" >&2; exit 1; }
 trap 'if [ -z "$(jobs -pr)" ]; then rm -rf "$LOCK"; else echo "reviewers still running: lock $REVIEW_ROOT\.codex-review.lock kept, remove it once they end" >&2; fi' EXIT
 
-ALL_PROFILES="pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer"
+ALL_PROFILES="pr-correctness-tests-reviewer pr-product-contract-reviewer pr-code-quality-reviewer pr-security-delivery-reviewer pr-ai-instructions-reviewer"
 # Each reviewer reads its own copy of the commit, $N-<short>, made by the
 # script and checked before it starts and at the end.
 short() { case "$1" in pr-correctness-tests-reviewer) echo ct ;; pr-product-contract-reviewer) echo pc ;;
-  pr-code-quality-reviewer) echo cq ;; pr-security-delivery-reviewer) echo sd ;; esac; }
+  pr-code-quality-reviewer) echo cq ;; pr-security-delivery-reviewer) echo sd ;;
+  pr-ai-instructions-reviewer) echo ai ;; esac; }
 # The profiles of this pass, in the usual order.
 PROFILES=""
 for p in $ALL_PROFILES; do

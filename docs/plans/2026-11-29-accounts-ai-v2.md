@@ -449,7 +449,7 @@ Gather a verified V2 candidate and documentation that clearly separates the capa
 - [ ] Physical Android acceptance test: V1 data kept, accounts/AI, cloud errors and local core; other platforms only if validated.
 - [ ] Budget/configuration and security checks actually verified; no subscription activated to complete V2.
 - [ ] Update PROJECT_STATUS, roadmap, contracts, tests and guides in the same commits as the batches; final consistency check.
-- [ ] CI and four targeted reviews converged on the final head, artefact/notices and rollback procedure linked.
+- [ ] CI and the required reviews converged on the final head, artefact/notices and rollback procedure linked.
 - [ ] Any distribution needs its own license/privacy checks and authorisation; no automatic publication.
 
 **Validation:** Checklist linked to the PRs/SHAs, artefact, decisions and proof; apply the normal protocol with at most 10 passes per PR.

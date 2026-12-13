@@ -10,10 +10,12 @@ blank lines and comments alone on their line may come before it:
     | Code quality (Claude) | 0,0,0 | 0,0,0 | 0,0,2 |
     | Correctness/tests (Claude) | 0,1,0 | 0,0,0 | 0,0,0 |
     | Security/delivery (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | AI instructions/configuration (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
     | Product/contract (Codex) | 0,1,0 | 0,0,0 | 0,0,0 |
     | Code quality (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
     | Correctness/tests (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
     | Security/delivery (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
+    | AI instructions/configuration (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
 
 One row per reviewer profile and engine (Claude and Codex), one column per
 pass named after the full id of the commit it read (40 hex characters,
@@ -34,8 +36,11 @@ code to review), its size and the sensitive zones it touches (Thomas,
 12 December 2026): both engines for each profile, except on very small PRs
 outside the sensitive zones, where one engine can be enough. Each pass of
 the table that holds a Blocker raises the PR to the next level that adds a
-reviewer, up to the four profiles on both engines. See review_steps() and tool/review-matrix.toml.
-Without the list of files, all eight reviewers; without the size, the PR
+reviewer, up to the four general profiles on both engines. A PR that changes
+what AI agents are told or allowed to do (the [ai] table of the matrix) also
+needs the fifth profile, AI instructions/configuration, on both engines at
+every level. See review_steps() and tool/review-matrix.toml.
+Without the list of files, all ten reviewers; without the size, the PR
 counts as large.
 
 Usage:
@@ -45,19 +50,19 @@ Usage:
                          [--blocker-passes <n>] [--short]
 --changed-files (or the REVIEW_CHANGED_FILES environment variable) names a
 file listing the paths the PR changes, one per line, renamed files under
-both names; missing or empty, all eight reviewers are required.
+both names; missing or empty, all ten reviewers are required.
 --lines gives the size of the PR, lines added plus lines deleted; without
 it, in GitHub Actions, the size is read from the pull_request event
 (GITHUB_EVENT_PATH). Missing, 0 or not a whole number, the PR counts as large.
 The level of the PR (N0 to N5) and its reason go to stderr.
 --required-for prints the required rows for such a list and exits 0; with
 --short, the comma-separated short names of the Codex profiles, which the
-Codex launcher takes (pc,cq,ct,sd), or nothing when Codex is not required.
+Codex launcher takes (pc,cq,ct,sd,ai), or nothing when Codex is not required.
 --blocker-passes gives the number of passes so far that hold a Blocker (the
 check itself counts them in the table).
 The reviewers each path needs come from tool/review-matrix.toml, read next to
 this script; if it is missing or invalid, a warning goes to stderr and all
-eight reviewers are required.
+ten reviewers are required.
 A cell "n/a" marks a reviewer not yet required at that pass (a later commit or
 a Blocker added it); it is refused in the last two passes.
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
@@ -83,6 +88,7 @@ PROFILES = {
     'quality': ('Code quality',),
     'correctness': ('Correctness/tests',),
     'security': ('Security/delivery',),
+    'ai': ('AI instructions/configuration',),
 }
 PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
 ENGINES = ('claude', 'codex')
@@ -91,17 +97,23 @@ MAX_PASSES = 10
 # Which reviewers a changed path needs (Thomas, 9 December 2026: the reviewers
 # follow what the PR does). The rule lives in tool/review-matrix.toml, next to
 # this script, so in CI it is the matrix of main. Missing or invalid, every
-# path needs all eight reviewers (fail closed).
+# path needs all ten reviewers (fail closed).
 Reviewer = tuple[str, str]  # (profile, engine)
 ALL_REVIEWERS: frozenset[Reviewer] = frozenset(itertools.product(PROFILES, ENGINES))
+# AI instructions/configuration is not a profile of a kind of file: it is added
+# to any PR that changes a path of the matrix's [ai] table, on both engines at
+# every level (Thomas, plan of 12 December 2026). The matrix cannot name it.
+AI_REVIEWERS: frozenset[Reviewer] = frozenset(('ai', engine) for engine in ENGINES)
+GENERAL_PROFILES = tuple(p for p in PROFILES if p != 'ai')
 MATRIX_PATH = Path(__file__).resolve().with_name('review-matrix.toml')
-MATRIX_VERSION = 3
+MATRIX_VERSION = 4
 # The level of a PR, from its size and the sensitive zones it touches. From
 # one level to the next, no kind of file loses a reviewer (parse_matrix).
 MATRIX_LEVELS = ('N0', 'N1', 'N2', 'N3', 'N4')
-# Above them, reached only by escalation: every reviewer, set here so that no
-# matrix can weaken it.
+# Above them, reached only by escalation: the four general profiles on both
+# engines, set here so that no matrix can weaken it.
 TOP_LEVEL = 'N5'
+TOP_REVIEWERS = ALL_REVIEWERS - AI_REVIEWERS
 # The only level where a kind can run on one engine (very small PRs outside
 # the sensitive zones); the script refuses `engines` at any other one.
 SINGLE_ENGINE_LEVEL = 'N0'
@@ -115,9 +127,11 @@ LEVEL_BY_SIZE_AND_ZONE = {  # (size, sensitive)
     ('large', True): 'N4',
 }
 # .codex/ (Codex's project configuration and the reviewer profiles): any PR
-# that changes it needs Security/delivery on both engines, whatever the matrix
-# gives (Thomas, 12 December 2026, with the Codex review of such PRs).
-SECURITY_PATHS = ('.codex',)
+# that changes it needs Security/delivery and AI instructions/configuration on
+# both engines, whatever the matrix gives (Thomas, 12 December 2026, with the
+# Codex review of such PRs).
+CODEX_PATHS = ('.codex',)
+CODEX_REVIEWERS = AI_REVIEWERS | {('security', engine) for engine in ENGINES}
 
 
 class MatrixError(ValueError):
@@ -142,6 +156,18 @@ class Matrix:
     very_small_up_to: int  # changed lines
     small_up_to: int
     sensitive: tuple[str, ...]  # prefixes
+    ai_folders: tuple[str, ...]  # each ends with "/"
+    ai_files: tuple[str, ...]  # whole paths
+    ai_file_names: tuple[str, ...]  # in any folder
+
+    def is_ai(self, folded: str) -> bool:
+        """Whether this path says what AI agents do or may do."""
+        folded = folded.rstrip('. ')  # Windows opens "AGENTS.md." as AGENTS.md
+        return (f'{folded}/'.startswith(self.ai_folders) or folded in self.ai_files
+                or folded.rsplit('/', 1)[-1] in self.ai_file_names)
+
+    def is_sensitive(self, folded: str) -> bool:
+        return folded.startswith(self.sensitive) or self.is_ai(folded)
 
     def reviewers_for(self, folded: str, level: str) -> frozenset[Reviewer]:
         kind = next((k for k in self.kinds if k.matches(folded)), None)
@@ -193,7 +219,7 @@ def _reviewers_by_level(raw: dict, where: str) -> dict[str, frozenset[Reviewer]]
     found = {}
     for level in MATRIX_LEVELS:
         found[level] = frozenset(itertools.product(
-            _names(profiles[level], f'{where}, profiles, {level}', 'profile', PROFILES),
+            _names(profiles[level], f'{where}, profiles, {level}', 'profile', GENERAL_PROFILES),
             _names(engines.get(level, list(ENGINES)), f'{where}, engines, {level}', 'engine', ENGINES)))
     for lower, higher in itertools.pairwise(MATRIX_LEVELS):
         lost = found[lower] - found[higher]
@@ -210,7 +236,7 @@ def _name(value, where: str) -> str:
 
 def parse_matrix(data: dict) -> Matrix:
     """Check the parsed TOML of the matrix; any doubt raises MatrixError."""
-    keys = {'version', 'size', 'sensitive', 'kind', 'default'}
+    keys = {'version', 'size', 'sensitive', 'ai', 'kind', 'default'}
     data = _table(data, 'matrix', keys, keys)
     if type(data['version']) is not int or data['version'] != MATRIX_VERSION:
         raise MatrixError(f'version must be {MATRIX_VERSION}')
@@ -224,6 +250,15 @@ def parse_matrix(data: dict) -> Matrix:
                          'sensitive, prefixes')
     if not sensitive:
         raise MatrixError('sensitive, prefixes must name at least one prefix')
+    ai_keys = {'folders', 'files', 'file_names'}
+    ai = {key: _strings(value, f'ai, {key}')
+          for key, value in _table(data['ai'], 'ai', ai_keys, ai_keys).items()}
+    if not all(ai.values()):
+        raise MatrixError('ai: folders, files and file_names must each name at least one entry')
+    if not all(folder.endswith('/') for folder in ai['folders']):
+        raise MatrixError('ai, folders must each end with "/"')
+    if any('/' in name for name in ai['file_names']):
+        raise MatrixError('ai, file_names must hold file names, without a folder')
     if not isinstance(data['kind'], list) or not data['kind']:
         raise MatrixError('kind must be a non-empty list of [[kind]] tables')
     kinds, names = [], set()
@@ -242,7 +277,8 @@ def parse_matrix(data: dict) -> Matrix:
         kinds.append(Kind(name, prefixes, suffixes, _reviewers_by_level(raw, where)))
     default = _table(data['default'], 'default', {'name', 'profiles', 'engines'}, {'name', 'profiles'})
     _name(default['name'], 'default')
-    return Matrix(tuple(kinds), _reviewers_by_level(default, 'default'), very_small, small, sensitive)
+    return Matrix(tuple(kinds), _reviewers_by_level(default, 'default'), very_small, small, sensitive,
+                  ai['folders'], ai['files'], ai['file_names'])
 
 
 def load_matrix(path: str | os.PathLike = MATRIX_PATH) -> Matrix:
@@ -270,7 +306,7 @@ def matrix_state() -> tuple[Matrix | None, str | None]:
 
 
 def default_matrix() -> Matrix | None:
-    """The matrix next to this script, or None (all eight reviewers) if invalid."""
+    """The matrix next to this script, or None (all ten reviewers) if invalid."""
     return matrix_state()[0]
 
 
@@ -282,9 +318,17 @@ def matrix_problem() -> str | None:
 _USE_DEFAULT = object()
 
 
+# Other names under which Windows opens the folders of AI instructions: trailing
+# dots or spaces, or the 8.3 short name (CODEX_NAME in codex-review.sh).
+AI_FOLDER_ALIAS = re.compile(r'(?:\.(codex|claude|agents)[. ]*|(codex|claude|agents)~[0-9]+)(?=/|$)')
+
+
 def fold_path(path: str) -> str:
-    """The form the matrix compares: lower case, "/" only, none in front."""
-    return path.strip().replace('\\', '/').lstrip('/').casefold()
+    """The form the matrix compares: lower case, "/" only, none in front, and
+    the usual name of an AI instructions folder written another way."""
+    folded = path.strip().replace('\\', '/').lstrip('/').casefold()
+    alias = AI_FOLDER_ALIAS.match(folded)
+    return f'.{alias[1] or alias[2]}{folded[alias.end():]}' if alias else folded
 
 
 def named_paths(paths: list[str] | None) -> list[str]:
@@ -300,7 +344,7 @@ def row_labels(reviewers) -> list[str]:
 def review_level(paths: list[str], lines: int | None, matrix: Matrix) -> tuple[str, str]:
     """The level of the whole PR before any Blocker, and why."""
     size = matrix.size_of(lines)
-    zone = next((p for p in paths if fold_path(p).startswith(matrix.sensitive)), None)
+    zone = next((p for p in paths if matrix.is_sensitive(fold_path(p))), None)
     reason = f'{size}, {lines} changed lines' if lines else (
         'unknown size, counted as large' if lines is None else
         '0 changed lines (binary or renamed files only), counted as large')
@@ -312,12 +356,14 @@ def reviewers_for_path(path: str, level: str, matrix=_USE_DEFAULT) -> frozenset[
     """The reviewers one path needs in a PR of this level."""
     if matrix is _USE_DEFAULT:
         matrix = default_matrix()
-    if matrix is None or level == TOP_LEVEL:
+    if matrix is None:
         return ALL_REVIEWERS
     folded = fold_path(path)
-    needed = matrix.reviewers_for(folded, level)
-    if folded.split('/', 1)[0] in SECURITY_PATHS:
-        return needed | {('security', engine) for engine in ENGINES}
+    needed = TOP_REVIEWERS if level == TOP_LEVEL else matrix.reviewers_for(folded, level)
+    if folded.split('/', 1)[0] in CODEX_PATHS:
+        needed |= CODEX_REVIEWERS
+    if matrix.is_ai(folded):
+        needed |= AI_REVIEWERS
     return needed
 
 
@@ -355,9 +401,9 @@ def describe_level(paths: list[str] | None, lines: int | None) -> str:
     """One line for the log: the level of the PR before any Blocker, and why."""
     matrix, paths = default_matrix(), named_paths(paths)
     if matrix is None:
-        return 'Review level: the review matrix is unusable: all four profiles, on Claude and Codex'
+        return 'Review level: the review matrix is unusable: all five profiles, on Claude and Codex'
     if not paths:
-        return 'Review level: no list of changed files: all four profiles, on Claude and Codex'
+        return 'Review level: no list of changed files: all five profiles, on Claude and Codex'
     level, reason = review_level(paths, lines, matrix)
     return f'Review level {level} ({reason})'
 
@@ -394,8 +440,9 @@ def read_paths(source: str | None) -> list[str] | None:
     try:
         with open(source, encoding='utf-8') as handle:
             return handle.read().splitlines()
-    except FileNotFoundError:
-        return None  # no list: all eight reviewers (fail closed)
+    except (OSError, UnicodeDecodeError):
+        return None  # no readable list: all ten reviewers (fail closed)
+
 
 # The full commit id, compared exactly: a prefix could name another commit.
 PASS_HEADER = re.compile(r'^P([1-9][0-9]*)\s*\(\s*`?([0-9a-f]{40})`?\s*\)$', re.IGNORECASE)
@@ -404,7 +451,7 @@ NOT_RUN = {'-', '—', '–'}
 # A reviewer not yet required at that pass (a later commit or a Blocker added
 # it): allowed in any row, before the last two passes only.
 NOT_REQUIRED = {'n/a'}
-SHORT_NAMES = {'product': 'pc', 'quality': 'cq', 'correctness': 'ct', 'security': 'sd'}
+SHORT_NAMES = {'product': 'pc', 'quality': 'cq', 'correctness': 'ct', 'security': 'sd', 'ai': 'ai'}
 ENGINE_IN_LABEL = re.compile(r'\(([^()]*)\)\s*$')
 
 
@@ -693,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
     problem = matrix_problem()
     if problem:
         print(f'::warning title=Review matrix::{escape_command_data(problem)}: '
-              'all four profiles are required, on Claude and Codex', file=sys.stderr)
+              'all five profiles are required, on Claude and Codex', file=sys.stderr)
     lines = (event_lines(os.environ.get('GITHUB_EVENT_PATH')) if args.lines is None
              else read_lines(args.lines))
     if args.required_for:

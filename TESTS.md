@@ -39,7 +39,7 @@ the same files. The dashboard shows the last published night, so it can lag
 | App line coverage | **91.2 %** (15,867 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
 | V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
 | Behaviour coverage | **91.5 %**: of the 284 behaviours already delivered, 260 are either verified (234) or a known defect recorded by a test (26); the 24 others do not count (14 partly verified, 3 untested, 7 provable only on a device) |
-| PR review | merge rule: up to 4 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 8 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
+| PR review | merge rule: up to 5 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 10 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
 
@@ -135,7 +135,7 @@ resolved conversations, no force-push.
   `PR / Review report` ([`review-report.yml`](.github/workflows/review-report.yml)),
   described in §4, with its current status.
 
-## 4. AI review loop: up to four independent agents
+## 4. AI review loop: up to five independent agents
 
 CI checks what is deterministic. Reviewer agents look for judgement errors
 that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
@@ -148,15 +148,18 @@ What the reviewers report and how the two engines differ, with figures:
 | Code quality, architecture and performance | duplication, wrong layer boundaries, needless abstractions, avoidable rebuilds or I/O |
 | Correctness and tests | regressions, edge cases, persistence bugs, missing or fragile tests |
 | Security and delivery | secrets, permissions, risky CI workflows or dependencies |
+| AI instructions and configuration | only for a PR that changes what AI agents are told or allowed to do: a rule weakened or lost, a reviewer relaxed, too many rights |
 
 Each profile the PR needs (by the files it changes, since 9 December:
 [decision](docs/decisions/2026-12-09-review-by-changed-files.md); also by its
 size and the sensitive zones it touches, since 12 December:
 [decision](docs/decisions/2026-12-12-review-matrix-levels.md)) runs on
-Claude and on Codex (at most eight reports per pass). Since 13 December, a PR
+Claude and on Codex (at most ten reports per pass). Since 13 December, a PR
 of 50 changed lines or fewer outside those zones needs a single engine per kind
 of file, and each pass with a Blocker adds reviewers to the next ones
-([decision](docs/decisions/2026-12-13-review-escalation-single-engine.md)). Since
+([decision](docs/decisions/2026-12-13-review-escalation-single-engine.md)), and
+a PR that changes AI instructions needs the fifth profile
+([decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md)). Since
 8 December, Codex runs on Thomas's PC through a Remote Control session
 ([decision](docs/decisions/2026-12-08-two-clean-passes.md)).
 
@@ -173,7 +176,7 @@ How the loop works:
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
    commit**, each with the verdicts of every reviewer the PR
-   requires (at most eight). A finding on the head is fixed in a new
+   requires (at most ten). A finding on the head is fixed in a new
    commit, not by running the reviewers again. A PR has one cycle, capped at
    10 passes; past that, the PR is closed and a human decides.
 
