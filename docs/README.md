@@ -1,4 +1,4 @@
-# Ponderin documentation
+# PonderIn documentation
 
 This folder is the project's active knowledge base. Every note must state an
 applicable decision, a checkable rule or a procedure that can be carried out;

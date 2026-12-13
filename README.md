@@ -1,19 +1,19 @@
-# Ponderin
+# PonderIn
 
 **Learn a language by speaking it, with an app that learns how you learn.**
 
-Ponderin is a mobile app (Flutter, Android first) for learning vocabulary and
+PonderIn is a mobile app (Flutter, Android first) for learning vocabulary and
 grammar. Its goal is a tutor that listens to you answer aloud, gets better at
 understanding your answers, and adapts lessons and exercises to the words you
 already know and to the points where you struggle.
 
-> **Where it stands.** Ponderin is a side project under active development,
+> **Where it stands.** PonderIn is a side project under active development,
 > built with AI agents. Delivery is staged: **V1** is a fully offline app with
 > no AI and no account; **V2** brings back accounts and AI features; **V3**
 > adds subscription tiers. Current status: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 > and the [release roadmap](docs/release-roadmap.md).
 
-## Why Ponderin
+## Why PonderIn
 
 - **Answer aloud, hands-free if you like.** A quiz card is read to you; you
   answer by voice and the next card follows, without touching the screen.
@@ -59,7 +59,7 @@ Screens from the current app, in English, rendered by the host test harness
 
 ## How it is built
 
-Ponderin is built mostly by AI agents (Claude Code and Codex). The human role
+PonderIn is built mostly by AI agents (Claude Code and Codex). The human role
 is to own the plan, the decisions and the quality bar; the process is designed
 so that a change can merge **without a human code review**, because the
 safeguards are mechanical and independent:

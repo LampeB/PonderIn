@@ -329,7 +329,7 @@ costs are still checked in the providers' dashboards, which are
 authoritative.
 
 Local Whisper is now integrated through `packages/ponderin_whisper`, a minimal
-bridge owned by Ponderin that calls the MIT submodule `whisper.cpp`. The
+bridge owned by PonderIn that calls the MIT submodule `whisper.cpp`. The
 historical GPL wrapper is no longer distributed. The `ggml-base.bin` model is
 downloaded from a pinned revision and checked by SHA-256; the MIT notices and
 the exact references are in `packages/ponderin_whisper/THIRD_PARTY_NOTICES.md`.

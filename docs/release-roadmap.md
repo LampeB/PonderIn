@@ -1,4 +1,4 @@
-# Ponderin — release roadmap
+# PonderIn — release roadmap
 
 **Decision of 28 November 2026**, with confirmation that FSRS is kept.
 This page describes the product target; it does not declare the decoupling

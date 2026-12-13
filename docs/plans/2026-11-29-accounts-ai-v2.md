@@ -1,4 +1,4 @@
-# Ponderin V2 delivery plan: accounts and AI
+# PonderIn V2 delivery plan: accounts and AI
 
 *Translated from French on 12 December 2026; the original is in the git
 history of this file.*

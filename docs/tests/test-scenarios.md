@@ -1,4 +1,4 @@
-# Test scenarios — Ponderin
+# Test scenarios — PonderIn
 
 > **Status: working catalogue, updated campaign by campaign.** Check its
 > date and state before using it as the truth on coverage;

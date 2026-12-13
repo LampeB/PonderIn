@@ -1,6 +1,6 @@
 # AI review, measured
 
-In Ponderin, a pull request can merge without a human code review: independent
+In PonderIn, a pull request can merge without a human code review: independent
 AI reviewers read it, on Claude and Codex (a very small one outside the
 sensitive areas can need a single engine). So the reviewers need measuring like
 any other test tool: are their findings worth a stop, and how often does each

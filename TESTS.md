@@ -1,6 +1,6 @@
-# Ponderin — test strategy
+# PonderIn — test strategy
 
-> **In short:** Ponderin is a Flutter app built with AI agents, under a
+> **In short:** PonderIn is a Flutter app built with AI agents, under a
 > strict test net. Two test pyramids (app and backend), a behaviour catalogue
 > checked in CI, a 90 % coverage floor, a merge rule based on review by 1 to 4
 > independent agent profiles depending on the files changed (checked in CI
@@ -13,7 +13,7 @@ This page is a summary for visitors. It sets no rule of its own: the
 [writing tests](docs/tests/writing-tests.md) and
 [PR validation](docs/pr-validation.md) are the reference if they differ.
 
-Ponderin is a side project in which most of the code is written by AI agents
+PonderIn is a side project in which most of the code is written by AI agents
 (Claude Code, Codex). The human role is to own the plan, the decisions and the
 quality bar. This page explains that quality bar: what is tested, how it is
 measured, how changes are meant to be reviewed (and how

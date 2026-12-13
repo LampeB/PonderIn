@@ -1,7 +1,7 @@
 # Local Whisper distribution — licence boundary
 
 Local Whisper on Android is integrated through `packages/ponderin_whisper`.
-This package is a minimal bridge specific to Ponderin, which links the MIT
+This package is a minimal bridge specific to PonderIn, which links the MIT
 submodule `ggml-org/whisper.cpp`. The old `whisper_flutter_new` wrapper,
 GPL-3.0, is forbidden in this repository and must never be reintroduced.
 
@@ -27,9 +27,10 @@ checks below.
 3. Check the licence again for any new native dependency or any model before
    integration; GPL/AGPL and any unknown licence are blocking without a
    written legal decision.
-4. Choose and add a licence for Ponderin's own code before any distribution:
-   the repository has none yet and this product/legal choice is deliberately
-   left open.
+4. Choose the licence under which the app itself is distributed. The
+   repository's own code is under [`LICENSE.md`](../../LICENSE.md) (source
+   available, all rights reserved, since 13 December 2026), which covers
+   reading the code, not distributing the app.
 5. Validate the iOS integration separately before promising local Whisper on
    that platform; the current bridge is Android-only.
 
