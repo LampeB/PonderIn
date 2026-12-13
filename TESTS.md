@@ -38,7 +38,7 @@ the same files. The dashboard shows the last published night, so it can lag
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | **91.2 %** (15,867 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
 | V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| Behaviour coverage | **91.5 %**: of the 284 behaviours already delivered, 260 are either verified (234) or a known defect recorded by a test (26); the 14 partly verified ones do not count |
+| Behaviour coverage | **91.5 %**: of the 284 behaviours already delivered, 260 are either verified (234) or a known defect recorded by a test (26); the 24 others do not count (14 partly verified, 3 untested, 7 provable only on a device) |
 | PR review | merge rule: up to 4 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 8 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
