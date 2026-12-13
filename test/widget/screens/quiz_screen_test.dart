@@ -751,6 +751,15 @@ class _PendingDeviceSpeech implements DeviceSpeech {
   }
 }
 
+/// The settings as the learner left them: a listening time already chosen.
+class _ChosenListenTime extends AudioSettingsNotifier {
+  _ChosenListenTime(this.seconds);
+  final int seconds;
+
+  @override
+  AudioSettings build() => AudioSettings(listenSeconds: seconds);
+}
+
 class _RestoringAudioSettings extends AudioSettingsNotifier {
   final restored = Completer<double>();
 
@@ -5102,6 +5111,47 @@ void main() {
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
+  });
+
+  // SETG-09: the listening time chosen in the settings is the time the
+  // microphone stays open for an answer.
+  group('hands-free listening time', () {
+    for (final seconds in [4, 12]) {
+      testWidgets('a listening time of $seconds s keeps the microphone open '
+          'that long', (tester) async {
+        final audio = _NoopAudio();
+        final voice = _VoiceHarness(promptAudio: audio);
+        SharedPreferences.setMockInitialValues({
+          'settings_stt_engine_mode': 'system',
+        });
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이'), ('chien', '개')],
+          voice: voice,
+          audioSettings: _ChosenListenTime(seconds),
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (var i = 0; i < 40 && voice.systemListens == 0; i++) {
+          await tick(tester);
+        }
+        expect(voice.systemListens, 1);
+        // The learner says nothing: the microphone is still open half a
+        // second before the chosen time…
+        for (var ms = 0; ms < seconds * 1000 - 500; ms += 100) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(voice.systemStops, 0);
+        // …and closed by half a second after it.
+        for (var ms = 0; ms < 1000; ms += 100) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(voice.systemStops, 1);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
   });
 
   group('hands-free controls while listening', () {

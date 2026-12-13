@@ -54,8 +54,9 @@ voice or flashcards.
 
 The pair picker offers the **six V1 directions**: FR→KO, EN→KO, KO→FR,
 KO→EN, FR→EN and EN→FR (since 29 November, `guidedLearningPairs`). Their
-content is still incomplete: fixed exercises, written lessons for every rule
-and Level 0 hangul without audio are not delivered yet; see the
+content is still incomplete: fixed exercises and written lessons for every
+rule are not all delivered yet (Level 0 hangul without audio is delivered:
+lots 10a and 10b, PR 67); see the
 [V1 content decision](docs/decisions/2026-11-29-v1-content-scope.md). The test
 `test/seed/v1_content_matrix_test.dart` measures the gap per direction (381
 gaps on 29 November, 42 after opening the six directions and adding the 56
@@ -285,9 +286,17 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-122 verified, 6 partial, 15 recorded known defects, **none without a test**, 2
-device only and 4 not delivered yet. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 260 / 284 = 91.5 % on 8 December (259 / 283 on 6 December), 90 % target reached in six PRs
+130 verified, 2 partial, 15 recorded known defects, **none without a test** and 2
+device only. **Coverage by behaviour**
+(✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+([plan "coverage by feature, E2E and golden"](docs/tests/behaviours.md#the-ci-check), PR 1) the 90 % target
+applies to **each feature**: CI fails when a feature falls below it, except
+features 13 (hands-free), 19 (reminders) and 22 (bundled content), which
+need a real phone or a human proofreading and may not fall below their
+current rate; the line coverage of each feature's code is shown in the CI
+summary (`tool/feature_line_coverage.py`, not blocking yet). Two new known
+defects: V1-26 (review intervals across a clock change) and V1-27 (list page
+on a small screen with large text). The global 90 % target was reached in six PRs
 by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "downgraded:" reason, and that an uncovered row leaves the count without a new "reclassified:" reason. A
 behaviour is proven at the lowest level; a higher test that repeats the same

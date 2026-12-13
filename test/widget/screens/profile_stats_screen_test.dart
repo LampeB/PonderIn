@@ -361,6 +361,49 @@ void main() {
           .join();
       expect(shown, streak);
     });
+
+    // STAT-08, known defect (V1-13): whatever the language, numbers are not
+    // grouped and percentages keep the French space. V1-13 inverts these
+    // expectations.
+    testWidgets('numbers stay ungrouped and percentages French in the $locale '
+        'interface', (tester) async {
+      final copy =
+          jsonDecode(
+                (await tester.runAsync(
+                  () =>
+                      rootBundle.loadString('assets/translations/$locale.json'),
+                ))!,
+              )
+              as Map<String, dynamic>;
+      final translations = Translations(copy);
+      Localization.load(
+        Locale(locale),
+        translations: translations,
+        fallbackTranslations: translations,
+      );
+      addTearDown(initTestLocalization);
+      await pumpScreen(
+        tester,
+        screen: const StatsScreen(),
+        overrides: [
+          currentUserProvider.overrideWithValue(_user()),
+          displayedStreakProvider.overrideWith((ref) => 5),
+          quizHistoryProvider.overrideWith(
+            (ref) async => [_session(correct: 1, total: 4)],
+          ),
+          statsTotalsProvider.overrideWith(
+            (ref) async => (sessions: 1, cards: 1500),
+          ),
+          masteredOverTimeProvider.overrideWith((ref) async => []),
+        ],
+      );
+      // No digit grouping ("1,500" in English and in Korean).
+      expect(find.text('1500'), findsOneWidget);
+      // The French space before the percent sign ("25%" in both languages).
+      await tester.scrollUntilVisible(find.text('25 %'), 200);
+      expect(find.text('25 %'), findsOneWidget);
+      expect(find.text('25%'), findsNothing);
+    });
   }
 
   // STAT-09 (V1-12, fixed): Back returns to the profile when Progress was

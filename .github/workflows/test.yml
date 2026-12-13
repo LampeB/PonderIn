@@ -71,6 +71,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: pwsh -NoProfile -File tool/check-behaviours.ps1
 
+      # Line coverage by feature (docs/tests/feature-code.toml): displayed in
+      # the job summary, not blocking yet (decision of 6 December 2026).
+      - name: Show line coverage by feature
+        if: ${{ !cancelled() }}
+        run: python3 tool/feature_line_coverage.py
+
       - name: Upload lcov report
         # Kept when the floor fails: that is when the report is needed.
         if: ${{ !cancelled() }}

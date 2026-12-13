@@ -3,9 +3,21 @@
 # them and accept the honest rows. Fixtures are written to a temporary folder.
 
 $ErrorActionPreference = 'Stop'
-$gate = Join-Path $PSScriptRoot 'check-behaviours.ps1'
+$realGate = Join-Path $PSScriptRoot 'check-behaviours.ps1'
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "behaviour-gate-$PID"
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'unit'), (Join-Path $root 'flows'), (Join-Path $root 'helpers') | Out-Null
+
+# A copy of the gate whose list of features below the target is the given one
+# (number -> floor), so the fixtures do not depend on the real catalogue's list.
+function New-Gate([string]$path, [hashtable]$below, [int]$ceiling = -1) {
+  $entries = @($below.GetEnumerator() | ForEach-Object { "  '$($_.Key)' = $($_.Value) # fixture" })
+  $script = (Get-Content -Raw -Encoding utf8 $realGate) -replace '(?ms)^\$BelowTarget = @\{.*?^\}', (@('$BelowTarget = @{') + $entries + '}' -join "`n")
+  if ($ceiling -ge 0) { $script = $script -replace '\[int\]\$MaxHighUntested = \d+', "[int]`$MaxHighUntested = $ceiling" }
+  if ($script -notmatch "(?m)^\`$BelowTarget = @\{") { throw "the gate copy lost its `$BelowTarget list" }
+  $script | Set-Content -Encoding utf8 $path
+  return $path
+}
+$gate = New-Gate (Join-Path $root 'gate.ps1') @{}
 
 @'
 void main() {
@@ -54,10 +66,10 @@ $partial = [char]::ConvertFromUtf32(0x1F7E1)
 $pending = [char]::ConvertFromUtf32(0x23F3)
 $header = "| ID | B | R | S | P |`n|---|---|---|---|---|"
 
-function Invoke-Gate([string[]]$rows) {
+function Invoke-Gate([string[]]$rows, [string]$withGate = $gate) {
   $catalogue = Join-Path $root 'catalogue.md'
   (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $catalogue
-  $output = & pwsh -NoProfile -File $gate -Catalogue $catalogue -TestRoot $root -MaxHighUntested 1 2>&1 | Out-String
+  $output = & pwsh -NoProfile -File $withGate -Catalogue $catalogue -TestRoot $root -MaxHighUntested 1 2>&1 | Out-String
   return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
 }
 
@@ -186,12 +198,42 @@ foreach ($case in $refused.GetEnumerator()) {
   }
 }
 
+# Coverage by feature: rows under a `## n. Title` heading belong to feature n.
+# Feature 1 meets the 90 % target (9 of 10, the not-yet-delivered row left
+# out); feature 2 is at 2 of 3 (66.7 %).
+$proof = "``unit/probe#an honest proof title``"
+$featureRows = @('## 1. Alpha') +
+  @(1..9 | ForEach-Object { "| F-0$_ | x | M | $verified | $proof |" }) +
+  "| F-10 | x | M | $untested | |" +
+  "| F-11 | x | M | $pending (V2) | |" +
+  '## 2. Beta' +
+  "| G-01 | x | M | $verified | $proof |" +
+  "| G-02 | x | M | $defect (ticket V1-99) | $proof |" +
+  "| G-03 | x | M | $untested | |"
+$featureCases = @(
+  @{ Name = 'feature below the target, not listed'; Below = @{}; Pass = $false; Expect = 'feature 2 \(Beta\): 2 / 3 = 66.7 %, below the 90 % target' },
+  @{ Name = 'listed feature above its floor'; Below = @{ '2' = 60 }; Pass = $true },
+  @{ Name = 'listed feature below its floor'; Below = @{ '2' = 70 }; Pass = $false; Expect = 'feature 2 \(Beta\): 66.7 % fell below its floor of 70 %' },
+  @{ Name = 'listed feature that reaches the target'; Below = @{ '1' = 80; '2' = 60 }; Pass = $false; Expect = 'feature 1 \(Alpha\): 90 % reaches the 90 % target' },
+  @{ Name = 'listed feature without a section'; Below = @{ '2' = 60; '7' = 10 }; Pass = $false; Expect = 'feature 7: listed in \$BelowTarget but no such section' },
+  @{ Name = 'listed feature that counts nothing'; Below = @{ '2' = 60; '3' = 10 }; Extra = @('## 3. Gamma', "| H-01 | x | M | $pending (V2) | |"); Pass = $false; Expect = 'feature 3: listed in \$BelowTarget but counts no behaviour' }
+)
+foreach ($case in $featureCases) {
+  $caseGate = New-Gate (Join-Path $root 'feature-gate.ps1') $case.Below
+  $result = Invoke-Gate ($accepted + $featureRows + @($case.Extra | Where-Object { $_ })) $caseGate
+  if ($result.Passed -ne $case.Pass) {
+    $failures += "feature target, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
+  }
+  if ($case.Expect -and $result.Output -notmatch $case.Expect) {
+    $failures += "feature target, $($case.Name): refused for another reason than '$($case.Expect)'`n$($result.Output)"
+  }
+}
+
 # Comparison with the base commit (-BaseRef), in a throwaway git repository
 # whose base holds the honest rows and a gate with a ceiling of 1.
 $repo = Join-Path $root 'repo'
 New-Item -ItemType Directory -Force -Path (Join-Path $repo 'tool'), (Join-Path $repo 'docs/tests') | Out-Null
-(Get-Content -Raw -Encoding utf8 $gate) -replace '\[int\]\$MaxHighUntested = \d+', '[int]$MaxHighUntested = 1' |
-  Set-Content -Encoding utf8 (Join-Path $repo 'tool/check-behaviours.ps1')
+New-Gate (Join-Path $repo 'tool/check-behaviours.ps1') @{ '2' = 50 } 1 | Out-Null
 $repoCatalogue = Join-Path $repo 'docs/tests/behaviours.md'
 (@($header) + $accepted) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
 Push-Location $repo
@@ -199,7 +241,7 @@ try {
   git init -q 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
-  function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow, [bool]$latin1) {
+  function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow, [bool]$latin1, [string]$withGate = $gate) {
     # A case with its own base row (it stands in for A-01) commits that base on
     # top, runs, then goes back to the honest base.
     $honestBase = git rev-parse HEAD
@@ -212,9 +254,9 @@ try {
       (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
       $output = if ($latin1) {
         # A console that does not decode UTF-8 (Git Bash on Windows).
-        & pwsh -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::Latin1; & '$gate' -Catalogue '$repoCatalogue' -TestRoot '$root' -MaxHighUntested $ceiling -BaseRef HEAD; exit `$LASTEXITCODE" 2>&1 | Out-String
+        & pwsh -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::Latin1; & '$withGate' -Catalogue '$repoCatalogue' -TestRoot '$root' -MaxHighUntested $ceiling -BaseRef HEAD; exit `$LASTEXITCODE" 2>&1 | Out-String
       } else {
-        & pwsh -NoProfile -File $gate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+        & pwsh -NoProfile -File $withGate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
       }
       return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
     } finally {
@@ -270,8 +312,18 @@ try {
     @{ Name = 'French base: fresh downgraded reason over a stale rétrogradé'; Base = "| A-01 | x | M | $verified (rétrogradé : old, proved since) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded: the proof takes a shortcut) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
     @{ Name = 'uncovered base row moved to not-yet-delivered with reclassified'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true }
   )
+  # The base gate excuses feature 2 with a floor of 50 %: the list may only
+  # shrink and a floor only rise.
+  $withThird = $accepted + $featureRows + '## 3. Gamma' + "| H-01 | x | M | $untested | |"
+  $baseCases += @(
+    @{ Name = 'feature list unchanged'; Below = @{ '2' = 50 }; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $true },
+    @{ Name = 'feature floor raised'; Below = @{ '2' = 60 }; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $true },
+    @{ Name = 'feature floor lowered'; Below = @{ '2' = 40 }; Rows = $accepted + $featureRows; Ceiling = 1; Pass = $false; Expect = 'feature 2: floor lowered from 50 % to 40 %' },
+    @{ Name = 'feature added to the list'; Below = @{ '2' = 50; '3' = 0 }; Rows = $withThird; Ceiling = 1; Pass = $false; Expect = 'feature 3: added to \$BelowTarget' }
+  )
   foreach ($case in $baseCases) {
-    $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base ([bool]$case.Latin1)
+    $caseGate = if ($case.Below) { New-Gate (Join-Path $root 'feature-gate.ps1') $case.Below } else { $gate }
+    $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base ([bool]$case.Latin1) $caseGate
     if ($result.Passed -ne $case.Pass) {
       $failures += "base comparison, $($case.Name): expected $(if ($case.Pass) { 'pass' } else { 'refusal' })`n$($result.Output)"
     }
@@ -288,4 +340,4 @@ if ($failures.Count -gt 0) {
   $failures | ForEach-Object { Write-Host "FAIL: $_" }
   throw "Behaviour gate self-test failed ($($failures.Count))."
 }
-Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses refused, $($baseCases.Count) base comparisons as expected."
+Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses refused, $($featureCases.Count) feature cases and $($baseCases.Count) base comparisons as expected."

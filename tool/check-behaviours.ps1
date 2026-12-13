@@ -16,6 +16,20 @@ param(
   [string]$BaseCatalogue = 'docs/tests/behaviours.md'
 )
 
+# Per-feature target (Thomas's decision of 6 December 2026): every feature of
+# the catalogue (a `## n. Title` section) has at least this share of its
+# counted behaviours covered. A global rate above the target hides nothing.
+$FeatureTarget = 90
+# Features still below the target, by section number, with the floor (in %)
+# their coverage may not go below. A feature leaves this list as soon as it
+# reaches the target, and the list may not grow nor a floor go down (checked
+# against the base on a pull request). Each entry says why it is below.
+$BelowTarget = @{
+  '13' = 88 # Hands-free: the three missing rows need a real phone (HF-23 a phone call, HF-24 a locked screen, HF-25 a Bluetooth headset); batch 4 tries HF-23 and HF-24 on the emulator
+  '19' = 81.25 # Reminders: the three missing rows (REM-14, REM-15, REM-16) are device-only; batch 4 proves REM-15 and REM-16 in E2E
+  '22' = 75 # Bundled content: CONT-04 needs a human proofreading of the content, no test can prove it
+}
+
 # Behaviour gate. Reads the V1 behaviour catalogue and checks that every
 # proof reference (`dir/file#fragment`, a path under test/ without the
 # _test.dart suffix and a literal piece of a test, testWidgets or group title)
@@ -173,8 +187,17 @@ foreach ($risk in $risks) {
 }
 
 $lineNumber = 0
+# The feature of a row: the number and title of the `## n. Title` section above it.
+$feature = $null
+$featureTitles = [ordered]@{}
 foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   $lineNumber++
+  if ($line -match '^##\s+(\d+)\.\s+(.+?)\s*$') {
+    $feature = $Matches[1]
+    $featureTitles[$feature] = $Matches[2]
+    continue
+  }
+  if ($line -match '^#{1,2}\s') { $feature = $null }
   $looksLikeRow = $line -match '^\s*(>\s*)*\|' -or $line -match '^\s*[A-Za-z]+-?\d+\s*\|'
   if (-not $looksLikeRow) { continue }
   if (-not $line.StartsWith('|')) {
@@ -208,7 +231,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     continue
   }
   $counts[$risk][$status]++
-  $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell }
+  $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell; Feature = $feature }
   if ($status -in $device, $pending -and $statusCell -notmatch '\(.+\)') {
     $errors.Add("${id}: status $status needs a note in parentheses saying where it will be proved")
   }
@@ -322,6 +345,37 @@ $summary = @("### Behaviours ($($seen.Count) in $Catalogue)", '') + $table + @(
   "Behaviour coverage: $($coverage.Covered) / $($coverage.Counted) = $rate % (verified or known defect; not-yet-delivered left out).",
   "High-risk behaviours without a test: $highUntested (ceiling $MaxHighUntested)."
 )
+# Coverage by feature, against the per-feature target.
+$featureTable = @('', "Coverage by feature (target $FeatureTarget %):", '', '| # | Feature | Covered | Rate | Target |', '|---|---|---|---|---|')
+foreach ($number in $featureTitles.Keys) {
+  $featureCoverage = Get-Coverage @($rows.Values | Where-Object { $_.Feature -eq $number } | ForEach-Object { $_.Note })
+  if (-not $featureCoverage.Counted) {
+    $featureTable += "| $number | $($featureTitles[$number]) | 0 / 0 | - | none counted |"
+    if ($BelowTarget.ContainsKey($number)) { $errors.Add("feature ${number}: listed in `$BelowTarget but counts no behaviour; remove it from the list") }
+    continue
+  }
+  $exact = 100 * $featureCoverage.Covered / $featureCoverage.Counted
+  $shown = [math]::Round($exact, 1)
+  if ($BelowTarget.ContainsKey($number)) {
+    $floor = [double]$BelowTarget[$number]
+    $state = "below, floor $floor %"
+    if ($exact -ge $FeatureTarget) {
+      $errors.Add("feature $number ($($featureTitles[$number])): $shown % reaches the $FeatureTarget % target; remove it from `$BelowTarget in tool/check-behaviours.ps1")
+    } elseif ($exact -lt $floor) {
+      $errors.Add("feature $number ($($featureTitles[$number])): $shown % fell below its floor of $floor %")
+    }
+  } else {
+    $state = if ($exact -ge $FeatureTarget) { 'met' } else { 'MISSED' }
+    if ($exact -lt $FeatureTarget) {
+      $errors.Add("feature $number ($($featureTitles[$number])): $($featureCoverage.Covered) / $($featureCoverage.Counted) = $shown %, below the $FeatureTarget % target")
+    }
+  }
+  $featureTable += "| $number | $($featureTitles[$number]) | $($featureCoverage.Covered) / $($featureCoverage.Counted) | $shown % | $state |"
+}
+foreach ($number in $BelowTarget.Keys) {
+  if (-not $featureTitles.Contains($number)) { $errors.Add("feature ${number}: listed in `$BelowTarget but no such section in $Catalogue") }
+}
+if ($featureTitles.Count) { $summary += $featureTable }
 $summary | ForEach-Object { Write-Host $_ }
 if ($env:GITHUB_STEP_SUMMARY) {
   $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
@@ -348,6 +402,24 @@ if ($BaseRef) {
     if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) {
       $baseRisk = if ($baseRiskOf.ContainsKey($cells[2])) { $baseRiskOf[$cells[2]] } else { $cells[2] }
       $baseById[$Matches[1]] = @{ Risk = $baseRisk; Status = $cells[3] }
+    }
+  }
+  # The list of features below the target may only shrink, and a floor only rise.
+  if ($hasBaseGate) {
+    $baseBelow = @{}
+    $inList = $false
+    foreach ($baseLine in $baseScript -split "`n") {
+      if ($baseLine -match '^\$BelowTarget\s*=\s*@\{') { $inList = $true; continue }
+      if ($inList -and $baseLine -match '^\}') { break }
+      if ($inList -and $baseLine -match "^\s*'(\d+)'\s*=\s*([\d.]+)") { $baseBelow[$Matches[1]] = [double]$Matches[2] }
+    }
+    $baseHasTarget = $baseScript -match '\$FeatureTarget\s*='
+    foreach ($number in $BelowTarget.Keys) {
+      if ($baseHasTarget -and -not $baseBelow.ContainsKey($number)) {
+        $errors.Add("feature ${number}: added to `$BelowTarget; a feature that met the target at base may not be excused")
+      } elseif ($baseBelow.ContainsKey($number) -and [double]$BelowTarget[$number] -lt $baseBelow[$number]) {
+        $errors.Add("feature ${number}: floor lowered from $($baseBelow[$number]) % to $($BelowTarget[$number]) %; a floor may only rise")
+      }
     }
   }
   # A High-risk behaviour may become untested, and raise the ceiling by one,
