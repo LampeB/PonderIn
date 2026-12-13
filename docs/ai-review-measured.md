@@ -106,8 +106,9 @@ the third, both engines stopped, for different reasons:
 | 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | based on the first of these review tables (PRs 116 to 126) |
 
 Above 50 changed lines, or in a sensitive area, both engines stay required:
-Codex reports most of the blocking findings, but twice Claude alone stopped the
-pull request.
+Codex reports most of the blocking findings, but not all: in passes 2 and 3 of
+PR 122, which only the product profile read, Claude reported an Important
+finding and Codex none.
 
 ## Limits
 
