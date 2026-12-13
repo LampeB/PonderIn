@@ -262,13 +262,18 @@ class FlowApp {
 
 /// Serves [replaced] (asset key → file content) in place of the bundled
 /// assets, as a new release of the app would ship them; every other asset is
-/// served as `flutter test` serves it. Set it before [launchFlowApp] or
+/// served as `flutter test` serves it. [added] (asset key → file) are served
+/// too and listed in the asset manifest, as assets the app does not bundle
+/// (the golden layer's fonts). Set it before [launchFlowApp] or
 /// [relaunchFlowApp], which start with an empty asset cache. The test's end
 /// restores the bundled assets.
-void serveFlowAssets(Map<String, String> replaced) {
+void serveFlowAssets(
+  Map<String, String> replaced, {
+  Map<String, File> added = const {},
+}) {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  void serve(Map<String, String> replaced) {
+  void serve(Map<String, String> replaced, Map<String, File> added) {
     final folder = Platform.environment['UNIT_TEST_ASSETS']!;
     final prefix = 'packages/${Platform.environment['APP_NAME']!}/';
     messenger.setMockMessageHandler('flutter/assets', (message) {
@@ -276,6 +281,23 @@ void serveFlowAssets(Map<String, String> replaced) {
       final Uint8List bytes;
       if (replaced[key] case final content?) {
         bytes = utf8.encode(content);
+      } else if (added[key] case final file?) {
+        bytes = file.readAsBytesSync();
+      } else if (key == 'AssetManifest.bin' && added.isNotEmpty) {
+        final bundled = File('$folder/$key').readAsBytesSync();
+        final manifest = Map<Object?, Object?>.of(
+          const StandardMessageCodec().decodeMessage(
+                bundled.buffer.asByteData(),
+              )
+              as Map<Object?, Object?>,
+        );
+        for (final asset in added.keys) {
+          manifest[asset] = [
+            {'asset': asset},
+          ];
+        }
+        final encoded = const StandardMessageCodec().encodeMessage(manifest)!;
+        return SynchronousFuture(encoded);
       } else {
         var asset = File('$folder/$key');
         if (!asset.existsSync() && key.startsWith(prefix)) {
@@ -289,8 +311,8 @@ void serveFlowAssets(Map<String, String> replaced) {
     });
   }
 
-  serve(replaced);
-  addTearDown(() => serve(const {}));
+  serve(replaced, added);
+  addTearDown(() => serve(const {}, const {}));
 }
 
 /// A database file that outlives one launch, removed after the test.

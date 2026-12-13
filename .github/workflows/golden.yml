@@ -1,0 +1,103 @@
+name: Golden captures
+
+# Layer G of docs/tests/writing-tests.md: every screen of the V1 journeys
+# (test/golden/) compared with its reference capture, at three screen sizes,
+# light and dark. Linux is the only reference: the captures are written by
+# this workflow started by hand with "update", never on a Windows or macOS
+# machine.
+#
+# - pull request: when it touches the app, its assets, the golden tests or
+#   their tools (other PRs report a skipped comparison);
+# - nightly on main;
+# - by hand: compare, or with "update" write the captures of the chosen
+#   branch and upload them as the `golden-captures` artifact, to commit after
+#   review. The workflow never pushes.
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '47 18 * * *' # 03:47 Asia/Seoul
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Write the captures instead of comparing them
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    name: ${{ github.event_name == 'pull_request' && 'PR / Golden captures' || github.event_name == 'schedule' && 'Nightly / Golden captures' || 'Manual / Golden captures' }}
+    if: github.event_name != 'schedule' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # A pull request's checkout is its merge commit: its first parent
+          # is main.
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Decide whether the captures can change
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^(lib/|assets/|test/golden/|test/helpers/|pubspec\.(yaml|lock)$|dart_test\.yaml$|\.github/workflows/golden\.yml$)' <<<"$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Golden captures skipped: no change to the app, its assets or the golden tests." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: steps.scope.outputs.run == 'true'
+        with:
+          flutter-version: 3.44.9
+          cache: true
+
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: flutter pub get
+
+      # The golden tests are skipped by a plain `flutter test` (dart_test.yaml):
+      # --run-skipped runs them, --tags keeps every other test out.
+      - name: Compare the captures
+        if: steps.scope.outputs.run == 'true' && !inputs.update
+        run: flutter test --tags golden --run-skipped test/golden
+
+      - name: Write the captures
+        if: steps.scope.outputs.run == 'true' && inputs.update
+        run: flutter test --tags golden --run-skipped --update-goldens test/golden
+
+      - name: Upload the written captures
+        if: steps.scope.outputs.run == 'true' && inputs.update
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-captures
+          path: test/golden/goldens/
+          retention-days: 7
+
+      # The reference, the new image and their difference, for each capture
+      # that changed.
+      - name: Upload the differences
+        if: failure() && steps.scope.outputs.run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-differences
+          path: test/golden/failures/
+          if-no-files-found: ignore
+          retention-days: 7

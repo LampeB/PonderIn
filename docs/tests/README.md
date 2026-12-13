@@ -30,7 +30,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
 | 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (active on the hosted test project since 5 December); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
-| 6 | Golden (`G`) — planned | `test/golden/` | nightly + on demand | every V1 journey screen, 3 sizes, light and dark (proposed; lot F starts with 5 captures) |
+| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 
@@ -78,7 +78,7 @@ its tests are `tool/test_test_report.py`.
 
 | Level | Platform | Source | Workflow, artifact |
 |---|---|---|---|
-| `unit` (`test/unit/`, `test/seed/`, root), `widget`, `data` (`test/integration/`), `flow`; `golden` (`test/golden/`) once that planned layer has tests | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
+| `unit` (`test/unit/`, `test/seed/`, root), `widget`, `data` (`test/integration/`), `flow`; `golden` (`test/golden/`, counted as skipped: only `golden.yml` runs them) | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
 | `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
@@ -270,8 +270,8 @@ shows:
   (another part of the outcome; "partie" until 12 December 2026) counts too, and one marked "revalidation"
   (the same check redone) never does. The counts by level
   are written under each bar, and each segment names its level and count on
-  hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
-  they cite `test/golden/` tests, and E2E, which lives in `patrol_test/`,
+  hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0, since
+  the nightly run skips the `test/golden/` tests (only `golden.yml` runs them), and E2E, which lives in `patrol_test/`,
   cannot be cited yet. A line-coverage measure needs a files → feature
   table first;
 - since the night before: new failures (tests that did not fail the night
@@ -731,6 +731,52 @@ scheduler are recording fakes.
   link; the social route still opens its screen, and a fourth own list opens
   the paywall (known defects, V1-04/V1-05/V1-06; word and AI quotas and deep
   links not covered yet)
+
+### `test/golden/` — Golden layer
+Reference captures of every screen of the V1 journeys, at three sizes, light
+and dark, driven by the flow app; how they are written, run and updated is in
+the [writing guide §5.1](writing-tests.md#51-golden-layer-testgolden). Each
+journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
+`dark`); its captures are in `test/golden/goldens/<screen>/`.
+
+- `lists_golden_test.dart`: a first launch (home, daily path, starter lists,
+  the lists menu with import), then a list the learner makes (empty, the add
+  dialog, its words, its menu with export, the session set-up)
+- `session_golden_test.dart`: a card session (question, answer, summary),
+  then the home screen with its streak and the progress tab; a written
+  session (question, right and wrong answer); a voice question; a hands-free
+  session paused
+- `review_golden_test.dart`: a starter list, then its cards due on the home
+  screen, the review modes of the daily path, and the home screen after a
+  relaunch
+- `lessons_golden_test.dart`: the lessons tab, a grammar lesson, the Hangul
+  course
+- `profile_golden_test.dart`: the profile, reminders, settings, the app
+  language picker and the home screen in English
+
+| Feature | Screens |
+|---|---|
+| 1. App upgrade, 2. Relaunch | `02-home-after-relaunch` |
+| 3. Startup and offline | `03-home-first-launch` |
+| 4. Home and daily path | `04-daily-path` |
+| 5. Lists | `05-lists`, `05-new-list` |
+| 6. Words | `06-add-word`, `06-list-words` |
+| 7. Import and export | `07-lists-menu`, `07-list-menu` |
+| 8. Preparing a session | `08-prepare-session` |
+| 9. Session | `09-summary` |
+| 10. Cards | `10-card-question`, `10-card-answer` |
+| 11. Write | `11-write-question`, `11-write-right`, `11-write-wrong` |
+| 12. Voice | `12-voice-question` |
+| 13. Hands-free | `13-hands-free-paused` |
+| 14. Spaced review | `14-home-cards-due`, `14-review-modes` |
+| 15. Streak | `15-home-streak` |
+| 16. Grammar | `16-lessons`, `16-lesson` |
+| 17. Hangul level 0 | `17-hangul-course` |
+| 18. Progress | `18-progress` |
+| 19. Reminders | `19-reminders` |
+| 20. Settings | `20-profile`, `20-settings` |
+| 21. Interface and language | `21-app-language`, `21-home-in-english` |
+| 22. Bundled content | `22-starter-list` |
 
 ---
 

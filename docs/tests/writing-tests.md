@@ -100,11 +100,12 @@ delivers the missing layers and measurements one PR at a time.
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#flow-layer) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
-| 6 | **Golden** (`G`) — *planned* | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | nightly + on demand for a PR that touches the UI or theme | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December; lot F of the behaviour plan starts with 5 captures, the extension is to discuss with it) | none yet |
+| 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 31 screens, 186 captures, every feature of the catalogue (§5.1) |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
 `tool/check-coverage.ps1`.
 
+The Golden layer is described in [§5.1](#51-golden-layer-testgolden).
 *Planned* layers do not exist yet. Flow tests launch the whole app through
 `test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
 [the tests README](README.md#flow-layer).
@@ -161,9 +162,8 @@ measured per folder of code. Test helpers in `_shared/` are named
 - **One V1 journey = one Flow test.** Only the most critical journeys also get a
   **Device E2E** test.
 - **Golden stays at the top.** It checks how screens look and never replaces a
-  Widget test. Once the Golden layer covers the V1 journey screens (an
-  extension of lot F of the behaviour plan, still to discuss), a new screen in
-  a V1 journey gets its captures in the same PR.
+  Widget test. A new screen in a V1 journey gets its captures in the same PR
+  (§5.1).
 - **Behaviours first.** The main measure is the
   [V1 behaviour catalogue](behaviours.md): one action, one observable result,
   at least one test. A test that proves a behaviour is cited in the catalogue's
@@ -467,6 +467,52 @@ Run host tests:
 ```bash
 LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test
 ```
+
+### 5.1 Golden layer (`test/golden/`)
+
+Each file drives V1 journeys with the flow app (`launchFlowApp`, the same
+steps as `test/flows/`) and compares the whole screen at each step with a
+reference PNG: `test/golden/goldens/<screen>/<size>_<theme>.png`. The screen
+name starts with the number of its feature in the
+[behaviour catalogue](behaviours.md) (`04-home`); a journey covers several
+features, as an E2E does. Helpers: `test/helpers/golden.dart`.
+
+- **Sizes and themes.** `goldenJourney` declares six tests per journey: small
+  phone 320 × 568, phone 393 × 852, tablet 800 × 1280 (logical pixels, device
+  pixel ratio 2), each in the light and the dark theme. Call it in a `group`
+  that names the journey: the catalogue cites `golden/<file>#<group title>`.
+- **Linux is the only reference.** A capture differs slightly from one system
+  to another. The captures are written on Linux with the pinned Flutter
+  version, by the "Golden captures" workflow started by hand with *update*
+  (artifact `golden-captures`, to review and commit), or on a Linux machine
+  with `flutter test --tags golden --run-skipped --update-goldens test/golden`.
+  Never on Windows or macOS.
+- **When they run.** A plain `flutter test` skips them (`dart_test.yaml`, tag
+  `golden`), so `test.yml`, `PR / Flutter quality` and the nightly dashboard
+  count them as skipped. `golden.yml` runs them: on a PR that touches `lib/`,
+  `assets/`, the golden tests, their helpers or the dependencies, every night
+  on main, and by hand. On a difference, the artifact `golden-differences`
+  holds the reference, the new image and their difference.
+- **Fonts.** The app downloads its fonts with `google_fonts`. The tests read
+  the same files from `test/golden/fonts/` (SIL Open Font License, see its
+  README) and fail if a font is still requested from the network. The
+  Material and Cupertino icon fonts are loaded too. A character a font lacks
+  falls back on Noto Sans KR, as a phone falls back on its system font: Hangul
+  shows in every style. Emoji (flags of the language picker) have no font in
+  the tests and show as boxes; any other box is a defect.
+- **Stable captures.** "Reduce motion" is on (the pond's endless ripples
+  stop), the text field loses its focus (no blinking cursor), and a capture
+  is taken once three images in a row are identical. What depends on the day
+  or on real time is fixed in the data before the capture: the starter lists
+  get one shared change time (their order otherwise depends on the second the
+  seeding crossed), and a finished session a fixed length and date. Random
+  screens (Hangul drills, grammar drills) are not captured.
+- **Tolerance.** A capture passes when at most 0.1 % of its pixels differ
+  (`test/golden/flutter_test_config.dart`): anti-aliasing noise only, a missing
+  word changes more.
+- **Updating.** An intended visual change: run the workflow with *update* on
+  the PR's branch, download the captures, check the differences in the PR
+  (GitHub shows them side by side) and commit them with the change.
 
 ---
 

@@ -97,3 +97,4 @@ patrol_test/test_bundle.dart
 
 # Private recorded voice, transcripts and local benchmark results
 /tool/stt_corpus/
+test/golden/failures/

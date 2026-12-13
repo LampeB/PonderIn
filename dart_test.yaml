@@ -1,0 +1,3 @@
+tags:
+  golden:
+    skip: "Golden capture: run with flutter test --tags golden --run-skipped"
