@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 import '../../patrol_test/helpers/reset_account.dart';
 

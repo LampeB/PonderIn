@@ -1,11 +1,11 @@
-// Layer F — App routes: the real router in PonderinApp keeps a signed-out
+// Layer F — App routes: the real router in PonderInApp keeps a signed-out
 // learner on the public screens and shows a page for an unknown address
 // instead of crashing; the system Back on a tab root still closes the app
 // (known defect, V1-25).
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 

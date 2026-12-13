@@ -4,7 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 

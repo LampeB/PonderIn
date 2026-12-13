@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 QuizCard _card(String id, {bool requeue = false}) => QuizCard(
   progress: VariantProgress(

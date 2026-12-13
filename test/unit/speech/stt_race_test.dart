@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
-import 'package:vocab_kr/services/speech/stt_engine_registry.dart';
-import 'package:vocab_kr/services/speech/stt_race.dart';
-import 'package:vocab_kr/services/speech/stt_race_status.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
+import 'package:ponderin/services/speech/stt_engine_registry.dart';
+import 'package:ponderin/services/speech/stt_race.dart';
+import 'package:ponderin/services/speech/stt_race_status.dart';
 
 /// A controllable engine: the test pushes hypotheses via [emit] and inspects
 /// [started]/[stopped].

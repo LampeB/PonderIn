@@ -22,11 +22,11 @@ check is a revalidation.
 
 1. **R1: convention, CI check and triage.**
    - In `docs/tests/behaviours.md`, a proof above the lowest
-     level carries, right after its reference, "(partie : what it proves on
-     top)" if it proves another part of the "then", or "(revalidation :
+     level carries, right after its reference, "(part: what it proves on
+     top)" if it proves another part of the "then", or "(revalidation:
      the same check, redone in the context of this level)" if it redoes the same check.
-     The keywords `partie` (part) and `revalidation` stay in French: the
-     script reads them.
+     The script reads these keywords; until 12 December 2026 they were
+     written in French (`partie :`, `revalidation :`).
    - `tool/check-behaviours.ps1` refuses a higher proof without a note, an empty
      note, a malformed one, one placed on the lowest level or one that does not
      directly follow its proof, a proof outside the pyramid folders, and a row whose
@@ -40,7 +40,7 @@ check is a revalidation.
 2. **R2: dashboard.** The page reads these notes: a revalidation is
    excluded from the measures because it is marked, and appears as
    "revalidation" in the Behaviours tab; a part counts, and appears
-   as "partie". The texts of the page that still say a higher test
+   as "part". The texts of the page that still say a higher test
    never counts (`tool/test_dashboard.py`) are revised in this lot. A test of the lowest level
    skipped one night leaves the behaviour at 0 that night (it does not move to
    the level above).

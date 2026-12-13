@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/incoming_link_dispatcher.dart';
+import 'package:ponderin/services/incoming_link_dispatcher.dart';
 
 void main() {
-  final initial = Uri.parse('vocabkr://import?token=first');
-  final warm = Uri.parse('vocabkr://import?token=second');
+  final initial = Uri.parse('ponderin://import?token=first');
+  final warm = Uri.parse('ponderin://import?token=second');
 
   for (final beforeLookup in [false, true]) {
     test(

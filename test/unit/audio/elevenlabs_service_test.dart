@@ -9,8 +9,8 @@ import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
-import 'package:vocab_kr/services/audio/audio_asset_path.dart';
-import 'package:vocab_kr/services/audio/elevenlabs_service.dart';
+import 'package:ponderin/services/audio/audio_asset_path.dart';
+import 'package:ponderin/services/audio/elevenlabs_service.dart';
 
 class _TestPathProvider extends PathProviderPlatform {
   _TestPathProvider(this.documentsPath);

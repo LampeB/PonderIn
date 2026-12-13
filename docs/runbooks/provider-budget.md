@@ -1,232 +1,230 @@
-# Budget des fournisseurs IA — bêta
+# AI provider budget — beta
 
-Cette procédure applique la décision de la note
-[STT et audio](../stt-improvement-plan.md) : un seul testeur, budget de
-**20 EUR/mois**, alerte à 12 EUR, restriction à 16 EUR et arrêt des appels
-cloud à 20 EUR.
+This procedure applies the decision of the
+[STT and audio](../stt-improvement-plan.md) note: a single tester, a budget of
+**EUR 20/month**, an alert at EUR 12, restriction at EUR 16 and cloud calls
+stopped at EUR 20.
 
-## Avant de tester
+## Before testing
 
-1. Dans chaque tableau de bord Anthropic, OpenAI et ElevenLabs, configurer une
-   alerte à 12 EUR équivalent et un plafond mensuel à 20 EUR lorsqu'il est
-   proposé. Les fournisseurs facturent parfois en USD : convertir ce seuil
-   prudemment et conserver une marge.
-2. Déployer les migrations `010_provider_quota_buckets.sql`,
-   `012_security_boundaries.sql` et `015_vocabulary_owner_namespace.sql`
-   avant les Edge Functions. Un contrôle de
-   quota indisponible interrompt la demande au fournisseur et renvoie `503`.
-   Entre 007 et 012, le bucket `vocab-audio` reste fermé aux rôles client.
-   Après 012, leurs droits de lecture suivent le manifeste et le propriétaire.
-   L'écriture dans le bucket reste réservée au rôle serveur, y compris en
-   présence d'une politique Storage permissive préexistante.
-   Sur un projet historique qui attend encore 012, appliquer d'abord la
-   version corrigée de 007. Suivre le [runbook d'activation](e2e-account.md#activation-supabase).
-   L'API de quotas n'est exécutable que par `service_role` : les fonctions
-   valident la session avec Auth, puis transmettent l'identité vérifiée au
-   serveur. Les seuils sont définis dans SQL, jamais dans le client.
-   Le bail de génération audio et les nouvelles règles Storage sont requis
-   avant le nouveau provisionnement.
-3. Vérifier qu'aucune clé fournisseur n'est présente dans `.env.json`, les
-   journaux ou l'application. Elles restent exclusivement dans les secrets
-   Supabase.
-4. Déployer le tombstone HTTP 410 de `elevenlabs-proxy` ou supprimer cette
-   fonction du projet hébergé. Le client actuel ne l'appelle plus ; conserver
-   son ancienne version déployée laisserait un contournement des quotas.
+1. In each Anthropic, OpenAI and ElevenLabs dashboard, set an alert at the
+   equivalent of EUR 12 and a monthly cap at EUR 20 when one is offered.
+   Providers sometimes bill in USD: convert this threshold cautiously and
+   keep a margin.
+2. Deploy the migrations `010_provider_quota_buckets.sql`,
+   `012_security_boundaries.sql` and `015_vocabulary_owner_namespace.sql`
+   before the Edge Functions. An unavailable quota check stops the request to
+   the provider and returns `503`.
+   Between 007 and 012, the `vocab-audio` bucket stays closed to client roles.
+   After 012, their read rights follow the manifest and the owner.
+   Writing to the bucket stays reserved for the server role, even when a
+   permissive Storage policy already exists.
+   On a historical project still waiting for 012, first apply the fixed
+   version of 007. Follow the [activation runbook](e2e-account.md#supabase-activation).
+   The quota API can only be executed by `service_role`: the functions check
+   the session with Auth, then pass the verified identity to the server. The
+   thresholds are defined in SQL, never in the client.
+   The audio generation lease and the new Storage rules are required before
+   the new provisioning.
+3. Check that no provider key is present in `.env.json`, the logs or the app.
+   They stay only in the Supabase secrets.
+4. Deploy the HTTP 410 tombstone of `elevenlabs-proxy` or delete that
+   function from the hosted project. The current client no longer calls it;
+   keeping its old deployed version would leave a way around the quotas.
 
-## Préparer et déployer les Edge Functions
+## Preparing and deploying the Edge Functions
 
-La CI et le déploiement utilisent Deno **2.9.6** et le même
-[verrou versionné](../../supabase/functions/deno.lock). Les imports fixent
-SupabaseJS à **2.119.2** et Anthropic à **1.14.0**, et le verrou fixe les
-versions et les empreintes de leurs dépendances transitives.
-[Verrouillage Deno](https://docs.deno.com/runtime/packages/#lockfile-and-reproducible-installs).
+CI and deployment use Deno **2.9.6** and the same
+[versioned lock](../../supabase/functions/deno.lock). The imports pin
+SupabaseJS to **2.119.2** and Anthropic to **1.14.0**, and the lock pins the
+versions and hashes of their transitive dependencies.
+[Deno locking](https://docs.deno.com/runtime/packages/#lockfile-and-reproducible-installs).
 
-Depuis la racine du dépôt, lancer `python3 tool/deploy-edge-functions.py`.
-Le script lit le [manifeste des fonctions déployables](../../supabase/functions/deployable-functions.json),
-vérifie les types, exécute les tests avec `--frozen`, prépare les bundles
-verrouillés et démarre leurs points d'entrée dans un test sans accès réseau
-ni résolution npm. Les bundles temporaires sont supprimés à la fin.
-[Bundling Deno](https://docs.deno.com/runtime/reference/bundling/).
+From the root of the repository, run `python3 tool/deploy-edge-functions.py`.
+The script reads the [manifest of deployable functions](../../supabase/functions/deployable-functions.json),
+checks the types, runs the tests with `--frozen`, prepares the locked bundles
+and starts their entry points in a test with no network access and no npm
+resolution. The temporary bundles are deleted at the end.
+[Deno bundling](https://docs.deno.com/runtime/reference/bundling/).
 
-Pour déployer, actualiser `origin/main` avec `git fetch origin main`, relever
-son SHA complet et vérifier la validation de ce commit sur GitHub. Préparer
-les migrations requises sur le projet ciblé et utiliser la CLI Supabase
-(version 3.4 ou ultérieure), authentifiée localement. Depuis un checkout
-propre du commit validé, lancer la commande suivante.
+To deploy, refresh `origin/main` with `git fetch origin main`, note its full
+SHA and check the validation of that commit on GitHub. Prepare the required
+migrations on the target project and use the Supabase CLI (version 3.4 or
+later), authenticated locally. From a clean checkout of the validated commit,
+run the following command.
 
 ```bash
-python3 tool/deploy-edge-functions.py --project-ref <ref-du-projet> --commit <sha-validé-origin-main>
+python3 tool/deploy-edge-functions.py --project-ref <project-ref> --commit <validated-origin-main-sha>
 ```
 
-Le script compare le SHA à la référence locale `origin/main`, puis extrait
-de ce commit le manifeste, les sources, le verrou et la sonde de démarrage.
-Il valide cette copie et transmet les bundles autonomes du manifeste à la
-CLI, qui demande confirmation pour le projet désigné. La vérification du
-résultat de la revue et de la CI sur GitHub appartient à l'opérateur.
-[Déploiement Supabase](https://supabase.com/docs/reference/cli/supabase-functions-deploy).
+The script compares the SHA with the local `origin/main` reference, then
+extracts from that commit the manifest, the sources, the lock and the startup
+probe. It validates that copy and passes the manifest's self-contained bundles
+to the CLI, which asks for confirmation for the named project. Checking the
+review result and CI on GitHub is the operator's job.
+[Supabase deployment](https://supabase.com/docs/reference/cli/supabase-functions-deploy).
 
-La configuration transmise à la CLI désactive `verify_jwt` uniquement pour
-`seed-audio-publish`. Un service peut ainsi s'authentifier avec sa clé
-`sb_secret_…` dans `apikey`. Le handler vérifie toujours les droits
-administrateur auprès de Supabase Auth avant toute publication.
-[En-têtes d'autorisation des Edge Functions](https://supabase.com/docs/guides/functions/auth-headers).
+The configuration passed to the CLI turns off `verify_jwt` only for
+`seed-audio-publish`. A service can then authenticate with its
+`sb_secret_…` key in `apikey`. The handler always checks the admin rights with
+Supabase Auth before any publication.
+[Edge Functions authorization headers](https://supabase.com/docs/guides/functions/auth-headers).
 
-Pour une mise à jour de dépendance, modifier les imports exacts, puis lancer
+For a dependency update, change the exact imports, then run
 `deno check --config supabase/functions/deno.json --frozen=false supabase/functions/*/index.ts`.
-Relire le diff du verrou et repasser le script sans projet avant de commiter.
+Review the lock diff and run the script again without a project before
+committing.
 
-## Frontières des contenus et des audios
+## Content and audio boundaries
 
-Les transports Edge qui portent une clé ou un contenu privé refusent les
-redirections HTTP à la frontière Fetch, y compris les transports des SDK
-Supabase et Anthropic. Une réponse 307/308 ne transmet donc ni clé personnalisée
-ni corps à une autre origine. Les tests utilisent uniquement des clés factices.
-La voix configurée est résolue par clé propre avant bail ou débit ; une langue
-générique inconnue garde le repli français, sans lire le prototype JavaScript.
-Les assistants à langues limitées refusent ces clés héritées avant quota.
+Edge transports that carry a key or private content refuse HTTP redirects at
+the Fetch boundary, including the transports of the Supabase and Anthropic
+SDKs. A 307/308 response therefore passes neither a custom key nor a body to
+another origin. The tests use only fake keys.
+The configured voice is resolved by own key before lease or charge; an unknown
+generic language keeps the French fallback, without reading the JavaScript
+prototype. Assistants limited to some languages refuse these inherited keys
+before quota.
 
-- Les appels client d'assistance et de transcription capturent leur session
-  et fixent son en-tête Authorization avant l'encodage asynchrone du SDK.
-  Un renouvellement garde le même compte ; un changement de session écarte
-  la réponse et les demandes restantes. Les benchmarks conservent cette
-  portée avant la lecture des fichiers et sur tout leur lot. Une demande
-  déjà remise au transport peut finir sous son identité d'origine ; elle
-  n'emprunte pas les identifiants du compte connecté entre-temps.
-- Les corps JSON des assistants sont lus en flux, avec un maximum de 32 Kio
-  et 5 secondes. Un mot facturé est limité à 256 caractères ; les contextes,
-  listes et règles ont aussi des bornes avant tout débit de quota.
-- L'assistant vocabulaire omet le thème de traduction quand il est absent.
-  Pour les suggestions, il échantillonne des paires issues des mêmes concepts
-  en deux lectures groupées de variantes. Le contexte transmis contient au
-  plus 80 paires et chaque côté tient dans 256 unités UTF-16. L'enveloppe
-  JSON entière respecte la limite de 32 Kio encodée en UTF-8.
-- Les appels IA et TTS ont un délai de 60 secondes sans retry automatique
-  Anthropic. Une réservation SQL exclusive de 90 secondes protège chaque clip
-  manquant. Le provisionnement ouvre un délai commun de 60 secondes avant
-  l'acquisition et l'applique à la nouvelle lecture du cache, au débit de
-  quota, au rendu, à l'envoi dans Storage et à l'attachement. À l'échéance,
-  les requêtes HTTP sont annulées. Une expiration du délai ou un résultat
-  incertain après le début du rendu conserve la réservation jusqu'à son
-  expiration.
-- Seule l'erreur d'objet `NoSuchKey` dans la réponse de métadonnées Storage
-  permet la génération. Une panne ou un `404` sans code d'objet renvoie
-  `503` avant le débit de quota ou l'appel TTS.
-  [Codes d'erreur Supabase Storage](https://supabase.com/docs/guides/storage/debugging/error-codes).
-- Pour un clip en cache comme pour une génération, le serveur attache le
-  chemin seulement à une variante toujours active dont le mot et la langue
-  correspondent au clip. Une édition ou une suppression concurrente renvoie
-  `409` sans chemin. Le résultat `ready` indique le chemin, le mot et la langue
-  de la variante confirmée.
-- Le provisionnement ne lit que les variantes actives du compte vérifié et
-  de ses listes et concepts actifs. Une variante absente, supprimée ou hors
-  de ce périmètre donne la même réponse `404` avant le cache, le quota et le
-  rendu.
-- Le provisionnement utilisateur écrit exclusivement sous `users/<UUID>/`.
-  Le champ `origin` d'une liste n'autorise jamais une publication sous `seed/`.
-  Même sous `service_role`, la réutilisation d'un seed exige la RPC de lecture
-  `seed_audio_is_published` de
-  [028](../../supabase/migrations/028_patrol_content_readiness.sql). Elle joint
-  manifeste et objet Storage **courant** sur chemin, id et version ; ni un
-  objet remplacé, ni une version archivée, ni un marqueur de suppression ne
-  suffit. Le publieur emploie la même définition. Un résultat faux poursuit
-  le cache privé puis le provisionnement sous `users/<UUID>/` ; un clip privé
-  valide évite le rendu. Une erreur de preuve renvoie 503 avant tout débit.
-  Elle n'autorise jamais une régénération seed automatique. Les anciennes
-  variantes déjà attachées gardent leur repli jusqu'au prochain provisionnement.
-  Seul `seed-audio-publish`, administrateur, publie le catalogue partagé.
-  Envoyer une clé moderne `sb_secret_…` dans `apikey`, ou un JWT historique
-  `service_role` dans `Authorization: Bearer …`. La fonction vérifie la clé
-  présentée sur la route d'administration Supabase Auth avant toute publication.
-  `tool/generate_seed_audio.mjs` envoie cette clé uniquement à l'origine HTTPS
-  configurée du projet et refuse les redirections.
-  [Authentification des routes administrateur Supabase](https://supabase.com/kb/troubleshooting/auth-error-401-unauthorized_missing_api_key-on-admin-endpoints-ac2afd).
-  La lecture partagée exige une entrée de `published_audio_assets` attestée
-  par l'identifiant **et la version physique** de l'objet Storage. La migration
-  [027](../../supabase/migrations/027_seed_audio_provenance.sql) conserve les
-  anciens objets et lignes de manifeste mais ne leur attribue aucune preuve.
-  Ils restent illisibles : republier un chemin présent ne suffit plus à le
-  déclarer sûr. Leur éventuelle restauration exige une intervention opérateur
-  délibérée sur des données approuvées, sans rendu payant automatique.
-  Le publieur utilise le même contrôle de présence Storage que le
-  provisionnement utilisateur. Une absence explicitement confirmée par
-  `NoSuchKey` permet le rendu ; une panne, un refus ou un `404` non qualifié
-  marque l'entrée du lot en échec, sans rendu payant ni publication de manifeste.
-  Les autres entrées du lot peuvent avancer. Un objet présent sans preuve
-  échoue avant tout appel payant. Pour un objet absent, le publieur conserve
-  un reçu privé lié au bail imprévisible avant l'upload immuable ; Storage
-  enregistre le même reçu dans les métadonnées de cet upload. Une RPC serveur
-  rapproche cette preuve et l'objet réel avant d'attester sa version. Un
-  upload dont l'ACK a été perdu est ainsi récupérable, même après expiration
-  du bail ; un ancien objet non vérifié n'est jamais adopté.
-  La migration 026 ajoute `acquire_seed_audio_generation`, réservée au rôle
-  serveur et aux chemins canoniques du catalogue. Elle partage le registre
-  atomique des réservations de 90 secondes sans ouvrir le namespace utilisateur.
-  Après acquisition, le publieur vérifie de nouveau Storage avant le rendu.
-  Son délai commun de 60 secondes couvre réservation, relecture, rendu,
-  upload et manifeste. Un travail payant incertain conserve sa réservation
-  jusqu'à expiration ; un appel concurrent échoue pour cette entrée sans
-  nouveau rendu. Après publication, une relance compte l'objet existant.
-- Storage vérifie le propriétaire dans le chemin privé généré côté serveur,
-  indépendamment du champ `audio_path` modifiable dans une variante. Les
-  audios publiés du catalogue restent lisibles aux utilisateurs authentifiés.
-  Sur l'appareil, les accès aux clips privés vérifient également le propriétaire
-  avant de consulter le disque ou les téléchargements en cours. Les noms du
-  cache seed **v3** écartent aussi les fichiers v2 avec empreinte valide. Un
-  téléchargement seed exige une version attestée du manifeste et la transmet
-  dans `cacheNonce` ; un serveur sans 027 laisse le repli TTS de l'appareil.
-  Le cache privé conserve sa version et sa garde de propriétaire. Installer
-  **027 avant le publieur, puis 028 avant l'Edge audio corrigé** : les anciens
-  chemins d'écriture du manifeste restent fermés, et le nouvel Edge dépend
-  de la RPC de lecture. Un serveur incomplet renvoie 503 sans rendu. Les clients encore en
-  v2 et les anciennes copies CDN demandent une validation distincte avant
-  diffusion ; aucun déploiement ou purge CDN n'est effectué par cette revue.
-  [Métadonnées atomiques de l'upload Storage](https://github.com/supabase/storage/blob/master/src/storage/uploader.ts) ·
-  [Comportement du cache CDN](https://supabase.com/docs/guides/storage/cdn/smart-cdn).
-- `review_events` limite les lectures, insertions, mises à jour et suppressions
-  au propriétaire. Les rôles client n'ont aucun privilège de troncature.
+- Client assistance and transcription calls capture their session and fix
+  its Authorization header before the SDK's asynchronous encoding.
+  A refresh keeps the same account; a session change discards the response
+  and the remaining requests. The benchmarks keep that scope before reading
+  the files and over their whole batch. A request already handed to the
+  transport can finish under its original identity; it does not borrow the
+  credentials of the account signed in meanwhile.
+- The assistants' JSON bodies are read as a stream, with a maximum of 32 KiB
+  and 5 seconds. A charged word is limited to 256 characters; contexts, lists
+  and rules also have bounds before any quota charge.
+- The vocabulary assistant leaves out the translation topic when it is
+  missing. For suggestions, it samples pairs from the same concepts in two
+  grouped reads of variants. The context sent contains at most 80 pairs and
+  each side fits in 256 UTF-16 units. The whole JSON envelope respects the
+  32 KiB limit encoded in UTF-8.
+- AI and TTS calls have a 60-second timeout with no automatic Anthropic retry.
+  An exclusive 90-second SQL reservation protects each missing clip.
+  Provisioning opens a shared 60-second deadline before the acquisition and
+  applies it to the new cache read, the quota charge, the rendering, the
+  upload to Storage and the attachment. At the deadline, the HTTP requests are
+  cancelled. A timeout or an uncertain result after rendering has started
+  keeps the reservation until it expires.
+- Only the `NoSuchKey` object error in the Storage metadata response allows
+  generation. An outage or a `404` without an object code returns `503`
+  before the quota charge or the TTS call.
+  [Supabase Storage error codes](https://supabase.com/docs/guides/storage/debugging/error-codes).
+- For a cached clip as for a generation, the server attaches the path only to
+  a still-active variant whose word and language match the clip. A concurrent
+  edit or deletion returns `409` without a path. The `ready` result gives the
+  path, word and language of the confirmed variant.
+- Provisioning reads only the active variants of the verified account and of
+  its active lists and concepts. A variant that is missing, deleted or outside
+  that scope gives the same `404` answer before the cache, the quota and the
+  rendering.
+- User provisioning writes only under `users/<UUID>/`.
+  A list's `origin` field never allows a publication under `seed/`.
+  Even under `service_role`, reusing a seed requires the read RPC
+  `seed_audio_is_published` of
+  [028](../../supabase/migrations/028_patrol_content_readiness.sql). It joins
+  the manifest and the **current** Storage object on path, id and version;
+  neither a replaced object, nor an archived version, nor a deletion marker is
+  enough. The publisher uses the same definition. A false result goes on to
+  the private cache, then to provisioning under `users/<UUID>/`; a valid
+  private clip avoids rendering. A proof error returns 503 before any charge.
+  It never allows an automatic seed regeneration. Old variants already
+  attached keep their fallback until the next provisioning.
+  Only `seed-audio-publish`, admin only, publishes the shared catalogue.
+  Send a modern `sb_secret_…` key in `apikey`, or a historical `service_role`
+  JWT in `Authorization: Bearer …`. The function checks the presented key on
+  the Supabase Auth admin route before any publication.
+  `tool/generate_seed_audio.mjs` sends that key only to the project's
+  configured HTTPS origin and refuses redirects.
+  [Authentication of Supabase admin routes](https://supabase.com/kb/troubleshooting/auth-error-401-unauthorized_missing_api_key-on-admin-endpoints-ac2afd).
+  Shared reads require a `published_audio_assets` entry attested by the
+  identifier **and the physical version** of the Storage object. Migration
+  [027](../../supabase/migrations/027_seed_audio_provenance.sql) keeps the old
+  objects and manifest rows but gives them no proof.
+  They stay unreadable: republishing an existing path is no longer enough to
+  declare it safe. Restoring them, if ever, requires a deliberate operator
+  action on approved data, with no automatic paid rendering.
+  The publisher uses the same Storage presence check as user provisioning.
+  An absence explicitly confirmed by `NoSuchKey` allows rendering; an outage,
+  a refusal or an unqualified `404` marks the batch entry as failed, with no
+  paid rendering and no manifest publication.
+  The other entries of the batch can go on. An object present without a proof
+  fails before any paid call. For a missing object, the publisher keeps a
+  private receipt tied to the unpredictable lease before the immutable upload;
+  Storage records the same receipt in the metadata of that upload. A server
+  RPC matches this proof with the real object before attesting its version.
+  An upload whose ACK was lost can thus be recovered, even after the lease has
+  expired; an old unchecked object is never adopted.
+  Migration 026 adds `acquire_seed_audio_generation`, reserved for the server
+  role and the catalogue's canonical paths. It shares the atomic register of
+  90-second reservations without opening the user namespace.
+  After acquisition, the publisher checks Storage again before rendering.
+  Its shared 60-second deadline covers reservation, re-read, rendering,
+  upload and manifest. Uncertain paid work keeps its reservation until it
+  expires; a concurrent call fails for that entry with no new rendering.
+  After publication, a rerun counts the existing object.
+- Storage checks the owner in the private path generated on the server side,
+  independently of the editable `audio_path` field of a variant. The
+  catalogue's published audio stays readable to authenticated users.
+  On the device, access to private clips also checks the owner before looking
+  at the disk or at downloads in progress. The names of the **v3** seed cache
+  also rule out v2 files with a valid hash. A seed download requires an
+  attested manifest version and passes it in `cacheNonce`; a server without
+  027 leaves the device's TTS fallback.
+  The private cache keeps its version and its owner guard. Install
+  **027 before the publisher, then 028 before the fixed audio Edge function**:
+  the old manifest write paths stay closed, and the new Edge function depends
+  on the read RPC. An incomplete server returns 503 without rendering. Clients
+  still on v2 and old CDN copies need a separate validation before release;
+  this review performs no deployment and no CDN purge.
+  [Atomic Storage upload metadata](https://github.com/supabase/storage/blob/master/src/storage/uploader.ts) ·
+  [CDN cache behaviour](https://supabase.com/docs/guides/storage/cdn/smart-cdn).
+- `review_events` limits reads, inserts, updates and deletes to the owner.
+  Client roles have no truncate privilege.
 
-## Pendant la bêta
+## During the beta
 
-- Les deux moteurs STT cloud partagent **300 requêtes par jour UTC** et
-  **80 par heure UTC**, ainsi qu'une seule requête simultanée par utilisateur.
-  Le bail serveur dure 90 secondes. Une fin avant appel fournisseur ou une
-  réponse fournisseur reçue intégralement libère le bail. Une erreur de
-  transport ou un délai dépassé après l'envoi laisse le bail expirer, le
-  fournisseur pouvant encore travailler. L'appel fournisseur est interrompu
-  côté proxy après 60 secondes et l'envoi du client est borné à 5 secondes.
-- Les captures acceptées sont du PCM16 mono 16 kHz (brut ElevenLabs ou WAV).
-  Le serveur vérifie leur format et les **30 secondes réelles** ; une simple
-  limite d'octets ne suffit pas pour un format compressé ou un autre débit.
-  Les proxys acceptent FR/EN/KO, comme la capacité annoncée par le moteur Scribe.
-  Langue, audio et consigne sont validés avant acquisition du permis STT :
-  une requête invalide ne consomme pas les compteurs communs et n'atteint pas
-  le fournisseur. Le contrôle d'objet ElevenLabs écarte aussi les noms hérités
-  du prototype JavaScript, qui ne sont pas des codes de langue.
-- Les deux proxys bornent `expected_word` à 256 caractères avant le débit de
-  quota ou l'appel au fournisseur. Le champ reste facultatif.
-- Les limites quotidiennes restantes sont : traduction 200, suggestions 25,
-  grammaire 20 et audio 500. Le provisionnement audio ne consomme le quota
-  qu'après un cache miss. Une requête refusée pour concurrence ou plafond STT
-  ne consomme aucun des deux compteurs STT.
+- The two cloud STT engines share **300 requests per UTC day** and
+  **80 per UTC hour**, and a single concurrent request per user.
+  The server lease lasts 90 seconds. An end before the provider call or a
+  provider response received in full releases the lease. A transport error or
+  a timeout after sending lets the lease expire, since the provider may still
+  be working. The provider call is cut on the proxy side after 60 seconds and
+  the client upload is limited to 5 seconds.
+- Accepted captures are mono 16 kHz PCM16 (raw ElevenLabs or WAV).
+  The server checks their format and the **real 30 seconds**; a plain byte
+  limit is not enough for a compressed format or another bit rate.
+  The proxies accept FR/EN/KO, like the capacity announced by the Scribe
+  engine. Language, audio and prompt are validated before the STT permit is
+  acquired: an invalid request does not use up the shared counters and does
+  not reach the provider. The ElevenLabs object check also rules out names
+  inherited from the JavaScript prototype, which are not language codes.
+- Both proxies limit `expected_word` to 256 characters before the quota
+  charge or the provider call. The field stays optional.
+- The remaining daily limits are: translation 200, suggestions 25,
+  grammar 20 and audio 500. Audio provisioning uses up quota only after a
+  cache miss. A request refused for concurrency or the STT cap uses up neither
+  of the two STT counters.
 
-- Relever hebdomadairement l'usage réel et garder les alertes actives.
-- À 16 EUR, désactiver les générateurs IA non essentiels ; Whisper local et la
-  reconnaissance du téléphone restent utilisables.
-- À 20 EUR, couper les clés ou le budget fournisseur jusqu'au mois suivant.
-  Ne pas hausser le plafond pour contourner l'alerte : documenter d'abord la
-  décision dans la note architecture.
+- Note the real usage every week and keep the alerts on.
+- At EUR 16, turn off the non-essential AI generators; local Whisper and the
+  phone's speech recognition stay usable.
+- At EUR 20, cut the provider keys or budget until the next month.
+  Do not raise the cap to get around the alert: first document the decision
+  in the architecture note.
 
-## Contrôles reproductibles
+## Reproducible checks
 
-La CI `PR / Provider boundaries` vérifie les fonctions, les
-frontières Auth/audio via les tests Deno et exécute
-`supabase/tests/provider_quota.sql` et les frontières multi-comptes dans
-`supabase/tests/security_boundaries.sql` sur un PostgreSQL jetable. Les tests SQL
-ne doivent jamais être lancés sur la base réelle. Les migrations ne sont pas
-déployées automatiquement par ce contrôle.
+The `PR / Provider boundaries` CI checks the functions and the Auth/audio
+boundaries through the Deno tests, and runs `supabase/tests/provider_quota.sql`
+and the multi-account boundaries in `supabase/tests/security_boundaries.sql` on
+a throwaway PostgreSQL. The SQL tests must never be run on the real database.
+This check does not deploy the migrations automatically.
 
-## Passage à plusieurs utilisateurs
+## Moving to several users
 
-Revoir les limites par utilisateur, le budget global et les coûts réels avant
-d'ouvrir les inscriptions. Les plafonds actuels sont volontairement adaptés à
-un unique testeur ; ils ne constituent pas une politique de production.
+Review the per-user limits, the global budget and the real costs before
+opening sign-ups. The current caps are deliberately suited to a single tester;
+they are not a production policy.

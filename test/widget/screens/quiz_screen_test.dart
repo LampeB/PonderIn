@@ -17,65 +17,65 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/constants/app_constants.dart';
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
-import 'package:vocab_kr/core/stt_simulator.dart';
-import 'package:vocab_kr/core/utils/answer_validator.dart';
-import 'package:vocab_kr/core/utils/list_mastery.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/local/daos/concept_dao.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
-import 'package:vocab_kr/domain/repositories/progress_repository.dart';
-import 'package:vocab_kr/domain/usecases/quiz/get_due_cards_usecase.dart';
-import 'package:vocab_kr/presentation/design/v3/v3_tokens.dart';
-import 'package:vocab_kr/presentation/design/v3/v3_card_stack.dart';
-import 'package:vocab_kr/presentation/navigation/shell_route_visibility.dart';
-import 'package:vocab_kr/presentation/providers/audio/audio_provider.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/streak_provider.dart';
-import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/audio_settings_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/stt_engine_mode_provider.dart';
-import 'package:vocab_kr/presentation/providers/speech/elevenlabs_speech_provider.dart';
-import 'package:vocab_kr/presentation/providers/speech/shared_pcm_capture_provider.dart';
-import 'package:vocab_kr/presentation/providers/speech/system_speech_recognition_provider.dart';
-import 'package:vocab_kr/presentation/providers/speech/whisper_speech_provider.dart';
-import 'package:vocab_kr/presentation/screens/quiz/quiz_screen.dart';
-import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
-import 'package:vocab_kr/presentation/screens/import/import_from_link_screen.dart';
-import 'package:vocab_kr/presentation/screens/lists/list_detail_screen.dart';
-import 'package:vocab_kr/presentation/widgets/mic_button.dart';
-import 'package:vocab_kr/presentation/widgets/study/study_feedback_flood.dart';
-import 'package:vocab_kr/presentation/widgets/study/stt_status_strip.dart';
-import 'package:vocab_kr/presentation/widgets/study/word_in_wave.dart';
-import 'package:vocab_kr/services/audio/audio_player_service.dart';
-import 'package:vocab_kr/services/audio/audio_ports.dart';
-import 'package:vocab_kr/services/audio/flutter_tts_service.dart';
-import 'package:vocab_kr/services/notifications/notification_service.dart';
-import 'package:vocab_kr/services/quiz_orchestration/audio_director.dart';
-import 'package:vocab_kr/services/quiz_orchestration/voice_turn_machine.dart';
-import 'package:vocab_kr/services/speech/elevenlabs_speech_service.dart';
-import 'package:vocab_kr/services/speech/pcm_microphone.dart';
-import 'package:vocab_kr/services/speech/shared_pcm_capture.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
-import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
+import 'package:ponderin/core/constants/app_constants.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/grammar/grammar_drill_generator.dart';
+import 'package:ponderin/core/stt_simulator.dart';
+import 'package:ponderin/core/utils/answer_validator.dart';
+import 'package:ponderin/core/utils/list_mastery.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/local/daos/concept_dao.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
+import 'package:ponderin/domain/repositories/progress_repository.dart';
+import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart';
+import 'package:ponderin/presentation/design/v3/v3_tokens.dart';
+import 'package:ponderin/presentation/design/v3/v3_card_stack.dart';
+import 'package:ponderin/presentation/navigation/shell_route_visibility.dart';
+import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
+import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
+import 'package:ponderin/presentation/providers/settings/stt_engine_mode_provider.dart';
+import 'package:ponderin/presentation/providers/speech/elevenlabs_speech_provider.dart';
+import 'package:ponderin/presentation/providers/speech/shared_pcm_capture_provider.dart';
+import 'package:ponderin/presentation/providers/speech/system_speech_recognition_provider.dart';
+import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
+import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
+import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
+import 'package:ponderin/presentation/screens/import/import_from_link_screen.dart';
+import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
+import 'package:ponderin/presentation/widgets/mic_button.dart';
+import 'package:ponderin/presentation/widgets/study/study_feedback_flood.dart';
+import 'package:ponderin/presentation/widgets/study/stt_status_strip.dart';
+import 'package:ponderin/presentation/widgets/study/word_in_wave.dart';
+import 'package:ponderin/services/audio/audio_player_service.dart';
+import 'package:ponderin/services/audio/audio_ports.dart';
+import 'package:ponderin/services/audio/flutter_tts_service.dart';
+import 'package:ponderin/services/notifications/notification_service.dart';
+import 'package:ponderin/services/quiz_orchestration/audio_director.dart';
+import 'package:ponderin/services/quiz_orchestration/voice_turn_machine.dart';
+import 'package:ponderin/services/speech/elevenlabs_speech_service.dart';
+import 'package:ponderin/services/speech/pcm_microphone.dart';
+import 'package:ponderin/services/speech/shared_pcm_capture.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
-import 'package:vocab_kr/data/seed/declared_answers.dart';
+import 'package:ponderin/data/seed/declared_answers.dart';
 
 /// Quiz screen end-to-end at the widget level: flashcard flip + self-grade
 /// through to the summary, and the typing mode verdict flow. Runs against a
@@ -404,7 +404,7 @@ class _VoiceHarness {
     SttSimulator.mode = '';
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const phone = MethodChannel('vocab_kr/pcm_speech');
+    const phone = MethodChannel('ponderin/pcm_speech');
     const connectivity = MethodChannel(
       'dev.fluttercommunity.plus/connectivity',
     );
@@ -457,7 +457,7 @@ class _VoiceHarness {
     });
   }
 
-  static const _speech = MethodChannel('vocab_kr/system_speech');
+  static const _speech = MethodChannel('ponderin/system_speech');
   static const _permissionsChannel = MethodChannel(
     'plugin.csdcorp.com/speech_to_text',
   );
@@ -3403,7 +3403,7 @@ void main() {
   testWidgets('Repeat waits for mobile TTS release after native refusal', (
     tester,
   ) async {
-    const channel = MethodChannel('vocab_kr/device_speech');
+    const channel = MethodChannel('ponderin/device_speech');
     final messenger = tester.binding.defaultBinaryMessenger;
     final playback = <Completer<int>>[];
     final confirmed = Completer<int>();
@@ -3485,7 +3485,7 @@ void main() {
     testWidgets('Repeat joins current native stop before switching playback '
         '(starts with clip: $startsWithClip)', (tester) async {
       const clipPath = '/cache/prompt.mp3';
-      const tts = MethodChannel('vocab_kr/device_speech');
+      const tts = MethodChannel('ponderin/device_speech');
       const player = MethodChannel('xyz.luan/audioplayers');
       final messenger = tester.binding.defaultBinaryMessenger;
       // The package caches a global Future. Give each widget's fake clock its

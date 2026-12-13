@@ -5,8 +5,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:vocab_kr/core/utils/stt_debug_log.dart';
-import 'package:vocab_kr/services/speech/stt_corpus_recorder.dart';
+import 'package:ponderin/core/utils/stt_debug_log.dart';
+import 'package:ponderin/services/speech/stt_corpus_recorder.dart';
 
 class _FakeRecorder implements CorpusAudioRecorder {
   bool permission = true;
@@ -88,7 +88,7 @@ void main() {
           addTearDown(() => parent.delete(recursive: true));
           final corpus = Directory(p.join(parent.path, 'stt_corpus'));
           if (existing) await corpus.create();
-          const channel = MethodChannel('vocab_kr/stt_diagnostics_storage');
+          const channel = MethodChannel('ponderin/stt_diagnostics_storage');
           final messenger = tester.binding.defaultBinaryMessenger;
           final attempted = Completer<void>();
           final confirmed = Completer<void>();
@@ -139,7 +139,7 @@ void main() {
         addTearDown(() => parent.delete(recursive: true));
         final logs = await Directory(p.join(parent.path, 'stt_logs')).create();
         await File(p.join(logs.path, 'stt_old.log')).writeAsString('old');
-        const channel = MethodChannel('vocab_kr/stt_diagnostics_storage');
+        const channel = MethodChannel('ponderin/stt_diagnostics_storage');
         final messenger = tester.binding.defaultBinaryMessenger;
         final attempted = Completer<void>();
         final confirmed = Completer<String>();
@@ -176,7 +176,7 @@ void main() {
         final manifest = File(p.join(corpus.path, 'manifest.json'));
         final original = jsonEncode([sample().toJson()]);
         await manifest.writeAsString(original);
-        const channel = MethodChannel('vocab_kr/stt_diagnostics_storage');
+        const channel = MethodChannel('ponderin/stt_diagnostics_storage');
         final messenger = tester.binding.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(channel, (call) async {
           if (call.arguments == 'stt_logs') return null;

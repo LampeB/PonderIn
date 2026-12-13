@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/config/test_tools.dart';
+import 'package:ponderin/core/config/test_tools.dart';
 
 void main() {
   test('the staging relay rule matches tool/recette_env.py', () {

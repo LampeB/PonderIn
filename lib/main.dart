@@ -56,7 +56,7 @@ Future<void> main() async {
   await EasyLocalization.ensureInitialized();
 
   runApp(
-    PonderinLocalization(
+    PonderInLocalization(
       startLocale: _kTestLocale.isEmpty ? null : Locale(_kTestLocale),
       child: ProviderScope(
         overrides: [
@@ -64,7 +64,7 @@ Future<void> main() async {
             NotificationService.instance,
           ),
         ],
-        child: const PonderinApp(),
+        child: const PonderInApp(),
       ),
     ),
   );

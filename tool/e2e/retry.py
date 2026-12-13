@@ -4,7 +4,9 @@ A suite is retried once only when its first attempt failed without any Dart
 scenario failing: the Gradle build failed (Maven Central answering 429), the
 last scenario never started (Patrol counts one test fewer and says
 `Failed: 0`), or the attempt hung until its timeout. A scenario that fails on
-an assertion is never retried: that failure is the result.
+an assertion is never retried, even when the attempt then hangs: that
+failure is the result. Any other failure without a failed scenario (a Dart
+compile error, say) is retried too: it costs one attempt and hides nothing.
 
   python3 tool/e2e/retry.py <attempt log> <exit status>
 
@@ -17,6 +19,9 @@ from pathlib import Path
 
 ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 DART_FAILED = re.compile(r'Failed:\s*([0-9]+)')
+# Patrol prints `❌ <scenario>` as soon as a scenario fails, before its final
+# summary: an attempt that then hangs or crashes has this line and no summary.
+SCENARIO_FAILED = re.compile(r'❌\s*(?!Failed:)\S', re.M)
 TIMED_OUT = (124, 137)  # `timeout`, then its --kill-after SIGKILL
 
 
@@ -26,7 +31,7 @@ def reason(log: str, status: int) -> str | None:
         return None
     text = ANSI.sub('', log)
     failed = [int(n) for n in DART_FAILED.findall(text)]
-    if any(failed):
+    if any(failed) or SCENARIO_FAILED.search(text):
         return None
     if status in TIMED_OUT:
         return 'attempt stopped by its timeout'

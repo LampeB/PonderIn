@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
 
 /// Subscription tier parsing + the hasAccess gate that isPremiumProvider leans
 /// on. Pure enum logic.

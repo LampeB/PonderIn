@@ -12,16 +12,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/local/daos/progress_dao.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
-import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/local/daos/progress_dao.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
+import 'package:ponderin/domain/entities/vocabulary_list.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 
 import '../../helpers/pump_screen.dart';
 

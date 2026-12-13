@@ -1,7 +1,7 @@
 // HOME-07: « Reprendre » takes the list studied last; lists never studied
 // keep the repository order (last edited first) after them.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_history_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 
 void main() {
   List<String> order(List<String>? recent) =>

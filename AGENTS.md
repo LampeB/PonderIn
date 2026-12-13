@@ -1,4 +1,4 @@
-# Ponderin — operating instructions for agents
+# PonderIn — operating instructions for agents
 
 ## Documentation is the contract
 

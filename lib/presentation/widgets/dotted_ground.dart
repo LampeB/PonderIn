@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 
-/// The Ponderin brand watermark — a subtle dot grid that sits behind all content
+/// The PonderIn brand watermark — a subtle dot grid that sits behind all content
 /// on every screen. It is purely decorative (IgnorePointer).
 ///
 /// Usage: wrap any Scaffold body or Stack with this as the first child.

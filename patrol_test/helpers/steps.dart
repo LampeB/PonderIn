@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:patrol/patrol.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/stt_simulator.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/seed/starter_seeder.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/test_tools/test_tools_providers.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/stt_simulator.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/seed/starter_seeder.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/test_tools/test_tools_providers.dart';
 import 'test_helpers.dart';
 
 /// Shared Patrol config for the whole E2E suite.

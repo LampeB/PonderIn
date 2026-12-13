@@ -1,36 +1,36 @@
-# Test de niveau / examen de palier / placement
+# Level test / tier exam / placement
 
-**Statut : 🟢 existence décidée · 🟠 contenu proposé**
+**Status: 🟢 existence decided · 🟠 content proposed**
 
-## Décidé (utilisateur, 2026-08-13)
-- Libellés à l'écran : « Test du niveau N » (Niveau 1-6, jamais A1-C2
-  — voir [[parcours-home]])
+## Decided (user, 2026-08-13)
+- On-screen labels: "Level N test" (Level 1-6, never A1-C2
+  — see [[course-home]])
 
-## Décidé (utilisateur, 2026-08-06/07)
-- Pour démarrer un niveau au-delà du courant, il faut RÉUSSIR un test
-  prouvant la maîtrise des niveaux précédents
-- Examen de maîtrise en fin de palier (ferme le niveau après les groupes)
+## Decided (user, 2026-08-06/07)
+- To start a level beyond the current one, you must PASS a test
+  proving mastery of the previous levels
+- Mastery exam at the end of a tier (closes the level after the groups)
 
-## Proposé — pas encore vetté (Claude)
-- Session mixte notée : vocab (deux sens) + grammaire
-  (Reconnaître/Construire), ~20-30 items, pas de feedback par item
-- Seuil ~85 % ; échec → bilan calme par domaine + étapes Renforcer,
-  repassable à volonté
-- Sert aussi de placement (onboarding « J'ai des bases », niveaux
-  verrouillés « Je connais déjà ? »)
-- Identité visuelle neutre (ni clay ni teal) — sobre, pas effrayant
-- Débloqué quand tous les groupes du niveau sont ✓
+## Proposed — not yet vetted (Claude)
+- Mixed graded session: vocab (both directions) + grammar
+  (Recognise/Build), ~20-30 items, no per-item feedback
+- Threshold ~85 %; failure → calm summary per domain + Reinforce steps,
+  retakeable at will
+- Also serves as placement (onboarding "I know the basics", locked
+  levels "Already know this?")
+- Neutral visual identity (neither clay nor teal) — sober, not scary
+- Unlocked when all the level's groups are ✓
 
-## Réglages par défaut (délégué à Claude, 2026-08-13 — révisables)
-- Seuil 85 % · ~24 items (moitié vocab deux sens, moitié leçons),
-  une seule assise
-- Repassable à volonté, sans cooldown
-- Placement réussi : niveaux sautés marqués ACQUIS, vocab NON injecté
-  en FSRS — les mots entrent au fil des rencontres (révisions,
-  pratique libre) ; le plus simple, révisable si les données montrent
-  des trous
+## Default settings (delegated to Claude, 2026-08-13 — revisable)
+- Threshold 85 % · ~24 items (half vocab in both directions, half lessons),
+  a single sitting
+- Retakeable at will, no cooldown
+- Placement passed: skipped levels marked ACQUIRED, vocab NOT injected
+  into FSRS — words come in as they are met (reviews,
+  free practice); the simplest option, revisable if the data shows
+  gaps
 
-## À trancher 🔴
-- (rien — défauts posés, à ajuster aux données)
+## To decide 🔴
+- (nothing — defaults set, to adjust to the data)
 
-Liens : [[parcours-home]] · [[grammar-flow]] · [[onboarding]]
+Links: [[course-home]] · [[grammar-flow]] · [[onboarding]]

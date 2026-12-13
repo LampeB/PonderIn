@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
 
 void main() {
   test('parses authored lesson pages and their contextual example copy', () {

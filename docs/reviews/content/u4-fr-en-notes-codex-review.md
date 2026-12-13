@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u4-fr-en-notes (lot 8)
 
 - Unité : notes pédagogiques des couches fr (72 entrées, en + ko) et en (49 entrées, fr + ko).

@@ -17,7 +17,7 @@ rm -f "$retry_note"
 # Kill a stuck child after a grace period so the runner cannot hang indefinitely.
 attempt() {
   local status=0
-  timeout --kill-after=30s 25m patrol test --target "$target" --dart-define-from-file=.env.json \
+  timeout --kill-after=30s 22m patrol test --target "$target" --dart-define-from-file=.env.json \
     2>&1 | tee "$logs/patrol-attempt-$1.log" || status=${PIPESTATUS[0]}
   return "$status"
 }
@@ -40,6 +40,9 @@ if ! why=$(python3 tool/e2e/retry.py "$logs/patrol-attempt-1.log" "$status"); th
   exit "$status"
 fi
 echo "::warning title=E2E retried::$target: $why; second and last attempt."
+# The second attempt's device logs start empty: the first one's are kept.
+adb logcat -c > /dev/null 2>&1 || true
+adb shell rm -rf /sdcard/Android/media/androidx.test.orchestrator > /dev/null 2>&1 || true
 # Keep the first attempt's reports apart: only the second one is the result.
 mkdir -p build/e2e-first-attempt
 for folder in build/app/reports/androidTests build/app/outputs/androidTest-results; do

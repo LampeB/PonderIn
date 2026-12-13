@@ -1,82 +1,82 @@
-# Langage d'interaction — plonger, réviser, approfondir
+# Interaction language — dive, review, go deeper
 
-**Statut : 🟢 décidé (utilisateur, 2026-09-11)** · règle transverse de
-navigation, de leçon et de quiz.
+**Status: 🟢 decided (user, 2026-09-11)** · cross-cutting rule for
+navigation, lessons and quizzes.
 
-> **État d'implémentation (2026-11-27).** La slice V3 applique la pile/flip/
-> swipe aux flashcards et utilise `DiveInPage` pour le chemin quotidien et le
-> lecteur de grammaire. La règle n'est pas encore généralisée : certaines routes
-> V3 ouvrent encore normalement. Le plateau et le chemin signalent le scroll,
-> les piles décoratives hors quiz sont retirées et le verdict peut défiler
-> avec le texte agrandi. Voir
-> [`../v3-sentier-de-cartes.md`](../v3-sentier-de-cartes.md).
+> **Implementation state (2026-11-27).** The V3 slice applies the stack/flip/
+> swipe to flashcards and uses `DiveInPage` for the daily path and the
+> grammar reader. The rule is not generalised yet: some V3
+> routes still open normally. The plateau and the path signal scrolling,
+> decorative stacks outside the quiz are removed and the verdict can scroll
+> with enlarged text. See
+> [`../v3-card-trail.md`](../v3-card-trail.md).
 
-Ce document définit la métaphore à employer selon l'intention de l'action.
-Elle évite d'utiliser la carte comme décoration générique : une carte ne
-représente une pile physique que lorsqu'on révise réellement des flashcards.
+This document defines the metaphor to use depending on the intent of the action.
+It avoids using the card as generic decoration: a card only
+represents a physical stack when flashcards are really being reviewed.
 
-## Décidé (utilisateur, 2026-09-11)
+## Decided (user, 2026-09-11)
 
-### 1. Ouvrir un écran = plonger dans l'élément
+### 1. Opening a screen = diving into the element
 
-- Pour la navigation courante — ouvrir une liste, un niveau, une fiche,
-  les réglages, le setup d'un quiz ou une autre destination — la transition
-  donne l'impression de **plonger dans l'élément touché**.
-- L'élément source se développe et devient l'écran de destination ; le retour
-  fait le mouvement inverse vers la source réelle.
-- Ces destinations ne sont pas des cartes empilées ou inclinées. Leur mise en
-  page reste une surface d'application normale, adaptée au contenu.
-- La transition sert à établir la continuité spatiale, pas à retarder l'action :
-  elle doit rester brève, interruptible, et être remplacée par un fondu simple
-  si `prefers-reduced-motion` est actif.
+- For everyday navigation — opening a list, a level, a sheet,
+  the settings, a quiz setup or another destination — the transition
+  gives the impression of **diving into the touched element**.
+- The source element expands and becomes the destination screen; going back
+  makes the reverse movement towards the real source.
+- These destinations are not stacked or tilted cards. Their
+  layout stays a normal app surface, suited to the content.
+- The transition serves to establish spatial continuity, not to delay the action:
+  it must stay brief, interruptible, and be replaced by a simple fade
+  if `prefers-reduced-motion` is active.
 
-**Fondation V0/V3.** `DiveInPage` traduit ce principe en transition
-Flutter courte et réversible ; elle accepte un point d'origine approximatif et
-respecte la réduction des animations. La première migration est l'ouverture du
-Parcours du jour ; le lecteur de grammaire l'utilise aussi. Les autres routes
-seront migrées avec leurs flux, pas par un changement global aveugle.
+**V0/V3 foundation.** `DiveInPage` turns this principle into a short,
+reversible Flutter transition; it accepts an approximate origin point and
+respects reduced motion. The first migration is the opening of
+Today's path; the grammar reader uses it too. The other routes
+will be migrated with their flows, not by a blind global change.
 
-### 2. Réviser un quiz = dépiler des flashcards
+### 2. Reviewing a quiz = popping flashcards
 
-- La pile de cartes légèrement inclinées est réservée aux **quiz et révisions
-  de vocabulaire**, où elle représente littéralement les flashcards à traiter.
-- Une seule carte est active ; les tranches des suivantes rendent visible ce
-  qu'il reste. Après une réponse, la carte quitte la pile puis la suivante
-  devient active.
-- Cette métaphore ne s'étend pas au setup, aux listes, au parcours, aux
-  réglages ou aux écrans d'ouverture de session.
+- The stack of slightly tilted cards is reserved for **vocabulary quizzes and
+  reviews**, where it literally represents the flashcards to work through.
+- Only one card is active; the edges of the next ones make visible what
+  is left. After an answer, the card leaves the stack then the next one
+  becomes active.
+- This metaphor does not extend to setup, lists, the course,
+  settings or session-opening screens.
 
-### 3. Approfondir un exemple de leçon = ouvrir une carte contextuelle
+### 3. Going deeper into a lesson example = opening a contextual card
 
-- Une leçon est une surface de lecture, pas une pile. Un exemple, un mot ou
-  une règle peut toutefois être cliquable.
-- Cette action ouvre une **carte-popup contextuelle** qui apporte l'information
-  complémentaire sans faire perdre la position dans la leçon : détail de
-  l'exemple, variante, traduction, explication ou audio.
-- À la fermeture, la leçon réapparaît exactement au même point. La popup a un
-  bouton fermer explicite, se ferme avec Échap, rend le focus au déclencheur
-  et ne doit pas contenir une pile de navigation.
+- A lesson is a reading surface, not a stack. An example, a word or
+  a rule can however be clickable.
+- This action opens a **contextual popup card** that brings the extra
+  information without losing the position in the lesson: detail of
+  the example, variant, translation, explanation or audio.
+- On closing, the lesson reappears at exactly the same point. The popup has an
+  explicit close button, closes with Escape, gives focus back to the trigger
+  and must not contain a navigation stack.
 
-### 4. Scroll = rare mais toujours annoncé
+### 4. Scrolling = rare but always announced
 
-- Le scroll est réduit autant que possible, sans être interdit. Il est admis
-  lorsqu'il conserve un contenu lisible et évite de le découper artificiellement
-  (leçon longue, liste, réglages, détail riche).
-- Lorsqu'une surface est scrollable, cet état doit être perceptible sans essai :
-  contenu qui se prolonge sous le bord, chevron vers le bas, ou libellé bref
-  selon le contexte. Le seul bord coupé ne doit pas masquer une action primaire.
-- Les contenus courts et les étapes d'un quiz restent entièrement visibles
-  autant que possible. Une taille de texte système augmentée doit pouvoir
-  introduire un scroll plutôt que couper ou réduire le texte.
+- Scrolling is reduced as much as possible, without being forbidden. It is allowed
+  when it keeps content readable and avoids splitting it artificially
+  (long lesson, list, settings, rich detail).
+- When a surface is scrollable, this state must be noticeable without trying:
+  content that continues under the edge, a downward chevron, or a short label
+  depending on the context. A cut edge alone must not hide a primary action.
+- Short content and quiz steps stay fully visible
+  as much as possible. An enlarged system text size must be able to
+  introduce scrolling rather than cut or shrink the text.
 
-## Raccourci de décision
+## Decision shortcut
 
-| Intention utilisateur | Traitement visuel |
+| User intent | Visual treatment |
 | --- | --- |
-| Aller vers une destination | plongée / zoom depuis l'élément touché |
-| Répondre à une série de mots | pile de flashcards à dépiler |
-| Lire plus sur un élément de leçon | carte-popup contextuelle |
-| Lire un contenu réellement long | scroll visible et signalé |
+| Go to a destination | dive / zoom from the touched element |
+| Answer a series of words | stack of flashcards to pop |
+| Read more about a lesson element | contextual popup card |
+| Read really long content | visible, signalled scrolling |
 
-Liens : [[navigation]] · [[quiz-canvas]] · [[lesson-viewer]] ·
-[[pratique-libre]]
+Links: [[navigation]] · [[quiz-canvas]] · [[lesson-viewer]] ·
+[[free-practice]]

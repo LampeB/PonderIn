@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/widgets/v3_pond.dart' as plateau;
-import 'package:vocab_kr/presentation/design/v3/v3_pond.dart' as review;
+import 'package:ponderin/presentation/widgets/v3_pond.dart' as plateau;
+import 'package:ponderin/presentation/design/v3/v3_pond.dart' as review;
 
 void main() {
   for (final study in [false, true]) {

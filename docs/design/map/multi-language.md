@@ -1,138 +1,138 @@
-# Multi-langue (règles transverses)
+# Multi-language (cross-cutting rules)
 
-**Statut : 🟢 décidé**
+**Status: 🟢 decided**
 
-## Décidé (utilisateur, 2026-08-13) — le sélecteur d'en-tête montre la PAIRE
-- Le chip d'en-tête doit afficher la paire (« FR ↔ ES »), jamais la
-  langue cible seule (« Espagnol ») — la langue de base varie d'une
-  langue étudiée à l'autre pour un même utilisateur (ex. il apprend
-  l'espagnol depuis le français mais le coréen depuis l'anglais),
-  l'afficher évite de supposer une base fixe
-- (2026-08-13, suite) Le chip d'en-tête EST le seul sélecteur de
-  langue — les chips de filtre par paire proposés pour l'onglet
-  Vocabulaire sont abandonnés (redondants). Tap sur le chip → feuille
-  « Tes langues » : switch entre langues déjà démarrées (série et
-  niveau par langue, cohérent avec [[daily-chain]]) **et** démarrer
-  une nouvelle langue depuis la même feuille
-- (2026-08-13, suite) Démarrer une langue = DEUX étapes explicites,
-  jamais une base supposée : 1) choisir la langue à ÉTUDIER (cible),
-  2) choisir depuis quelle langue on l'apprend (base — langue des
-  explications/leçons). Renforce la décision ci-dessus (pas de base
-  fixe) au moment précis où elle compte le plus : la création
-- La paire du formulaire de liste libre est mémorisée séparément. Créer une
-  liste FR→ES la rend étudiable immédiatement sans remplacer la paire active
-  du plateau, du chemin ou des leçons ; seul le sélecteur d'en-tête change
-  ce contexte guidé. Sans préférence de création, le formulaire reprend la
-  paire active de l'en-tête.
-- (Thomas, 2026-12-06) Mes listes montre les listes de toutes les paires, sans
-  filtre sur la paire de l'en-tête ; chaque carte affiche sa paire
-  (« FR → KO »). Une liste libre ou importée hors des six paires guidées reste
-  ainsi trouvable (comportement LIST-13).
+## Decided (user, 2026-08-13) — the header picker shows the PAIR
+- The header chip must show the pair ("FR ↔ ES"), never the
+  target language alone ("Spanish") — the base language varies from one
+  studied language to another for the same user (e.g. they learn
+  Spanish from French but Korean from English);
+  showing it avoids assuming a fixed base
+- (2026-08-13, continued) The header chip IS the only language
+  picker — the per-pair filter chips proposed for the Vocabulary
+  tab are dropped (redundant). Tap on the chip → "Your
+  languages" sheet: switch between languages already started (streak and
+  level per language, consistent with [[daily-chain]]) **and** start
+  a new language from the same sheet
+- (2026-08-13, continued) Starting a language = TWO explicit steps,
+  never an assumed base: 1) choose the language to STUDY (target),
+  2) choose which language you learn it from (base — the language of
+  explanations/lessons). Reinforces the decision above (no fixed
+  base) at the exact moment where it matters most: creation
+- The pair of the free list form is remembered separately. Creating an
+  FR→ES list makes it studyable immediately without replacing the active pair
+  of the plateau, the path or the lessons; only the header picker changes
+  this guided context. Without a creation preference, the form takes the
+  active header pair.
+- (Thomas, 2026-12-06) My lists shows the lists of all pairs, without
+  filtering on the header pair; each card shows its pair
+  ("FR → KO"). A free or imported list outside the six guided pairs thus
+  stays findable (behaviour LIST-13).
 
-## Décidé (utilisateur, 2026-07-22, livré en partie)
-- Toute feature doit marcher pour TOUTES les paires étudiables — rien de
-  coréen-only par accident
-- Chaque langue affichée dans sa propre langue (autonymes) dans les
-  sélecteurs
-- Paires en/it/de/es livrées (v1.1) : listes par paire, voix par langue,
-  validation de réponse par langue (élisions françaises, ligatures…)
+## Decided (user, 2026-07-22, partly delivered)
+- Every feature must work for ALL studyable pairs — nothing
+  Korean-only by accident
+- Each language shown in its own language (autonyms) in the
+  pickers
+- en/it/de/es pairs delivered (v1.1): lists per pair, voice per language,
+  answer validation per language (French elisions, ligatures…)
 
-## Décidé (utilisateur, 2026-08-08) — contenu par défaut multi-langue
-- Catalogue de seed en N-par-langue, PAS N×M par paire :
-  `assets/seed/vocab/registry.json` (listes + concepts, agnostique) +
-  une couche par langue (`vocab/lang/<code>.json` : mots, exemples, notes,
-  tags de genre). Toute paire ordonnée est composée au seeding
-  (StarterSeeder, dédup par `seed_id`, jamais par nom)
-- Vocabulaire par défaut livré pour les 6 langues (fr/en/it/de/es/ko) ;
-  contenu en/it/de/es généré par LLM, revue native à planifier
+## Decided (user, 2026-08-08) — multi-language default content
+- Seed catalogue as N-per-language, NOT N×M per pair:
+  `assets/seed/vocab/registry.json` (lists + concepts, agnostic) +
+  one layer per language (`vocab/lang/<code>.json`: words, examples, notes,
+  gender tags). Any ordered pair is composed at seeding
+  (StarterSeeder, dedup by `seed_id`, never by name)
+- Default vocabulary delivered for the 6 languages (fr/en/it/de/es/ko);
+  en/it/de/es content generated by LLM, native review to schedule
   (`docs/seed-content-authoring.md`)
-- Grammaire : curricula pour les 6 langues (choix utilisateur — pas
-  seulement le coréen) ; format par langue cible
-  (`assets/seed/grammar/<lang>/rules.json`), textes en cartes de locales
-  (fr+en minimum), moteur générique (mécaniques article / conjugaison par
-  personne / négation par patron / pluriel + modules par langue,
-  vérifiés par test_vectors). Pilote espagnol validé puis it/fr/en/de
-- Page grammaire d'une langue sans curriculum → placeholder
-  `grammar.no_curriculum` (les listes marchent quand même)
+- Grammar: curricula for the 6 languages (user choice — not
+  only Korean); format per target language
+  (`assets/seed/grammar/<lang>/rules.json`), texts in locale cards
+  (fr+en minimum), generic engine (article / per-person conjugation
+  / pattern negation / plural mechanics + per-language modules,
+  checked by test_vectors). Spanish pilot validated, then it/fr/en/de
+- Grammar page of a language without a curriculum → placeholder
+  `grammar.no_curriculum` (lists still work)
 
-## Décidé (utilisateur, 2026-08-13) — complexité par langue
-- **Niveau 0** optionnel par langue : cours d'écriture avant le vocab
-  (coréen : hangul) — absent pour les langues latines
-- L'équilibre des TYPES de leçons varie par langue (grammaire ·
-  conjugaison · écriture · prononciation) : le coréen aura beaucoup de
-  prononciation (sons qui mutent selon la phrase), l'espagnol beaucoup
-  de conjugaison — le curriculum de chaque langue choisit son mix,
-  l'UI dit juste « leçons »
-- RÈGLE DES STANDARDS (2026-08-13) : quand un choix de standard
-  s'impose (romanisation, translittération, format…), on prend
-  toujours **le plus récent ou le plus largement répandu** — pour le
-  coréen : la romanisation révisée (RR)
-- Les SYSTÈMES propres à une langue sont des leçons comme les autres :
-  compteurs et double système de nombres coréens (base 10 000),
-  genres allemands… — portés par des mécaniques pluggables du moteur
-  (voir [[grammar-flow]])
+## Decided (user, 2026-08-13) — complexity per language
+- Optional **Level 0** per language: a script course before vocab
+  (Korean: hangul) — absent for Latin-script languages
+- The balance of lesson TYPES varies per language (grammar ·
+  conjugation · script · pronunciation): Korean will have a lot of
+  pronunciation (sounds that change with the sentence), Spanish a lot
+  of conjugation — each language's curriculum picks its mix,
+  the UI just says "lessons"
+- STANDARDS RULE (2026-08-13): when a standard has to be
+  chosen (romanisation, transliteration, format…), always take
+  **the most recent or the most widespread** — for
+  Korean: the revised romanisation (RR)
+- Language-specific SYSTEMS are lessons like any other:
+  counters and the Korean double number system (base 10,000),
+  German genders… — carried by pluggable engine mechanics
+  (see [[grammar-flow]])
 
-## Décidé — périmètre linguistique de la V0 (2026-09-12)
+## Decided — V0 language scope (2026-09-12)
 
-La V0 démontre le multi-langue avec un périmètre pédagogique intentionnel,
-et non toutes les combinaisons que le modèle de données pourrait composer.
+V0 demonstrates multi-language with an intentional teaching scope,
+not every combination the data model could compose.
 
-- **Interfaces livrées et vérifiées** : français, anglais et coréen.
-- **Paires d'étude proposées** : français → coréen, anglais → coréen,
-  coréen → français.
-- La préférence de ce contexte guidé est enregistrée en une valeur atomique,
-  validée contre ces mêmes choix d'en-tête. Les deux anciennes clés sont
-  migrées uniquement si elles forment une paire proposée complète ; une
-  écriture historique interrompue (par exemple KO→KO) revient à FR→KO et ne
-  déclenche pas de seeding pour une paire invalide. Une sélection pendant la
-  restauration l'emporte ; les sélections concurrentes sont persistées dans
-  l'ordre. La préférence du formulaire de liste libre reste distincte.
-- **Public de la première bêta** : en priorité les élèves coréophones de
-  français ; coréen → français est donc le parcours à valider en premier sur
-  des apprenants réels.
-- Le français → coréen reste un parcours principal ; anglais → coréen prouve
-  que les parcours ne dépendent pas du français.
-- Les autres langues et paires restent compatibles avec l'architecture, mais
-  ne sont ni mises en avant ni promises comme expérience V0 complète.
+- **Delivered and verified interfaces**: French, English and Korean.
+- **Offered study pairs**: French → Korean, English → Korean,
+  Korean → French.
+- The preference for this guided context is stored as one atomic value,
+  validated against these same header choices. The two old keys are
+  migrated only if they form a complete offered pair; an
+  interrupted historical write (for example KO→KO) falls back to FR→KO and does not
+  trigger seeding for an invalid pair. A selection made during
+  restoration wins; concurrent selections are persisted in
+  order. The free list form preference stays separate.
+- **First beta audience**: first of all Korean-speaking students of
+  French; Korean → French is therefore the flow to validate first with
+  real learners.
+- French → Korean remains a main flow; English → Korean proves
+  that the flows do not depend on French.
+- The other languages and pairs remain compatible with the architecture, but
+  are neither highlighted nor promised as a complete V0 experience.
 
-Conséquences d'exécution :
+Delivery consequences:
 
-1. Une interface coréenne complète est un critère de livraison, au même titre
-   que les interfaces fr/en. Les nouvelles clés doivent exister dans les trois
+1. A complete Korean interface is a delivery criterion, just like
+   the fr/en interfaces. New keys must exist in all three
    locales.
-2. Une paire ne peut être affichée comme prête que si ses explications,
-   exemples et écrans d'erreur existent dans la langue de base. Pour
-   coréen → français, les cartes pédagogiques coréennes sont donc requises ;
-   le repli anglais ne convient pas à la bêta.
-3. Toute unité de contenu V0 doit être relue par la professeure avant d'être
-   montrée à ses élèves, particulièrement registre, progression et consignes
-   en coréen.
+2. A pair can only be shown as ready if its explanations,
+   examples and error screens exist in the base language. For
+   Korean → French, the Korean teaching cards are therefore required;
+   the English fallback is not suitable for the beta.
+3. Every V0 content unit must be reviewed by the teacher before being
+   shown to her students, especially register, progression and instructions
+   in Korean.
 
-## Décidé — périmètre linguistique de la V1 (utilisateur, 2026-11-29)
+## Decided — V1 language scope (user, 2026-11-29)
 
-Remplace la liste des paires proposées ci-dessus pour la V1. Voir la
-[décision de contenu V1](../../decisions/2026-11-29-v1-content-scope.md).
+Replaces the list of offered pairs above for V1. See the
+[V1 content decision](../../decisions/2026-11-29-v1-content-scope.md).
 
-- **Six directions V1** : FR→KO, EN→KO, KO→FR, KO→EN, FR→EN et EN→FR,
-  toutes conditions de sortie. Interfaces fr, en et ko inchangées. Le
-  sélecteur d'en-tête (V3 et ancien accueil) et la préférence par défaut
-  utilisent cette seule liste `guidedLearningPairs` ; les feuilles de choix
-  défilent si les six options dépassent l'écran.
-- La règle 2 ci-dessus s'applique à chaque direction : KO→EN exige les
-  textes coréens des règles anglaises ; le repli anglais reste refusé pour
-  une base coréenne.
-- La règle 3 (relecture par la professeure) est remplacée pour la V1 par une
-  relecture croisée Codex + Claude adossée aux référentiels (Institut Sejong
-  pour le coréen, CECRL A1 pour le français et l'anglais) et enregistrée par
-  unité. Un passage humain sur le coréen reste souhaitable, sans être une
-  condition de sortie.
+- **Six V1 directions**: FR→KO, EN→KO, KO→FR, KO→EN, FR→EN and EN→FR,
+  all exit criteria. fr, en and ko interfaces unchanged. The
+  header picker (V3 and old home screen) and the default preference
+  use this single `guidedLearningPairs` list; the choice sheets
+  scroll if the six options overflow the screen.
+- Rule 2 above applies to each direction: KO→EN requires the
+  Korean texts of the English rules; the English fallback remains refused for
+  a Korean base.
+- Rule 3 (review by the teacher) is replaced for V1 by a
+  Codex + Claude cross-review backed by reference frameworks (King Sejong Institute
+  for Korean, CEFR A1 for French and English) and recorded per
+  unit. A human pass on the Korean remains desirable, without being an
+  exit criterion.
 
-## Proposé — pas encore vetté (Claude)
-- Tagging systématique par paire (drapeaux) sur toute donnée scopée
-- Scripts via le resolver existant (Hangul → Noto Sans KR, à étendre)
+## Proposed — not yet vetted (Claude)
+- Systematic per-pair tagging (flags) on all scoped data
+- Scripts through the existing resolver (Hangul → Noto Sans KR, to extend)
 
-## À trancher 🔴
-- Rien de structurel — la vigilance est dans l'exécution (chaque nouvelle
-  note de cette carte doit dire sa story multi-langue)
+## To decide 🔴
+- Nothing structural — vigilance lies in execution (each new
+  note of this map must state its multi-language story)
 
-Liens : [[parcours-home]] · [[lesson-viewer]] · [[familles]]
+Links: [[course-home]] · [[lesson-viewer]] · [[word-families]]

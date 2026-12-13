@@ -110,7 +110,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'Ponderin',
+                          'PonderIn',
                           style: AppTextStyles.serif(
                             29,
                             FontWeight.w400,

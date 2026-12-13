@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/stt/near_miss_prompts.dart';
+import 'package:ponderin/core/stt/near_miss_prompts.dart';
 
 void main() {
   test('Korean session: each target once plus its near misses', () {

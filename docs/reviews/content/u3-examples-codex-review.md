@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture croisée du contenu pédagogique
 
 Relecture des commits `c7d223f` et `a70dedd` : 56 concepts et leurs six phrases alignées (fr, en, ko, de, es, it).

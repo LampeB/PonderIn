@@ -29,6 +29,12 @@ DART_FAILURE = """📝 Total: 4
 \x1b[31m❌ Failed: 1\x1b[0m
 """
 
+# A scenario red on its assertion, then the next one hangs: Patrol never prints its summary.
+SCENARIO_THEN_HANG = """\x1b[A\x1b[K✅ Quiz — Voice all-correct → 100% \x1b[90m(/quiz_test.dart)\x1b[0m (22s)
+\x1b[A\x1b[K\x1b[31m❌ Quiz — Voice all-wrong → 0%\x1b[0m \x1b[90m(/quiz_test.dart)\x1b[0m (31s)
+🧪 quiz_test Quiz — Hands-free auto → 100%
+"""
+
 
 class Reason(unittest.TestCase):
     def test_infrastructure_failures_are_retried(self):
@@ -42,6 +48,9 @@ class Reason(unittest.TestCase):
 
     def test_a_failed_scenario_or_a_pass_is_never_retried(self):
         self.assertIsNone(retry.reason(DART_FAILURE, 1))
+        # a scenario red on an assertion, then a hang: no summary, still no retry
+        self.assertIsNone(retry.reason(SCENARIO_THEN_HANG, 124))
+        self.assertIsNone(retry.reason(SCENARIO_THEN_HANG, 1))
         self.assertIsNone(retry.reason(DART_FAILURE + MAVEN_429, 124))
         self.assertIsNone(retry.reason(LAST_NEVER_STARTED, 0))
 

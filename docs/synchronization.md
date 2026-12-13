@@ -1,391 +1,377 @@
-# Synchronisation locale et distante
+# Local and remote synchronization
 
-L'application utilise SQLite comme source de lecture et les colonnes
-`isSynced = false` comme file durable des écritures sortantes.
+The app uses SQLite as the read source and the `isSynced = false` columns as
+the durable queue of outgoing writes.
 
-## Écritures
+## Writes
 
-- Le bilan transmet le compte et le jour civil de fin de session à
-  `record_study_day`. PostgreSQL verrouille le profil du compte, enregistre
-  chaque jour une seule fois et fusionne les jours adjacents en intervalles.
-  Une journée arrivée plus tard peut compléter une série sans faire reculer
-  la date la plus récente. Le record ne diminue pas. La migration 022 reprend
-  la série existante à partir de sa dernière date et de sa longueur.
-  La suppression du profil, y compris lors d'un reset Patrol, efface ces
-  intervalles.
-  Le bilan écrit dans une même transaction SQLite l'historique et le jour civil
-  capturé pour le compte. La fin du quiz, la connexion et le retour du réseau
-  relancent les jours en attente. Seul l'accusé de `record_study_day` clôt une
-  date ; une réponse perdue est rejouable et plusieurs quiz du même jour
-  partagent une seule entrée. Les lignes confirmées restent dédupliquées.
-  La migration SQLite 14 conserve l'historique ancien sans déduire un jour civil
-  d'un timestamp dont le fuseau d'origine n'a pas été conservé.
-  Un échec de transaction locale conserve le bilan affiché mais ne marque pas
-  le jour étudié, ne supprime pas son rappel et n'envoie pas de RPC pour une
-  persistance non confirmée. La réponse distante n'enrichit que le compte actif.
-- La série affichée (accueil, profil, statistiques) se calcule sur l'appareil
-  ([décision du 4 décembre 2026](decisions/2026-12-04-offline-streak.md)) : la
-  chaîne du profil telle que le serveur l'a confirmée en dernier, prolongée
-  par les jours d'étude locaux, envoyés ou non. Elle reste affichée tant que
-  son dernier jour est aujourd'hui ou hier, puis vaut 0. Le jour courant est
-  relu à minuit et au retour au premier plan. Le serveur reste
-  l'enregistrement partagé : les jours lui sont rejoués comme ci-dessus.
-  Principe général : calculer en local, puis synchroniser avec le serveur.
-  À la restauration des rappels, la présence du jour civil courant est lue pour
-  ce compte dans SQLite, y compris les dates acquittées. Un ancien timestamp
-  de séance n'est pas converti dans le fuseau courant pour affirmer qu'un jour
-  a été étudié. L'historique antérieur à SQLite 14 reste disponible ; seule une
-  date civile confirmée localement ou dans le profil peut supprimer ce rappel.
+- The session summary passes the account and the civil day the session ended
+  to `record_study_day`. PostgreSQL locks the account's profile, records each
+  day only once and merges adjacent days into intervals.
+  A day that arrives later can complete a streak without moving back the most
+  recent date. The record never goes down. Migration 022 carries over the
+  existing streak from its last date and its length.
+  Deleting the profile, including during a Patrol reset, deletes these
+  intervals.
+  The summary writes the history and the civil day captured for the account in
+  one SQLite transaction. The end of the quiz, sign-in and the network coming
+  back retry the pending days. Only the acknowledgement of `record_study_day`
+  closes a date; a lost response can be replayed and several quizzes on the
+  same day share a single entry. Confirmed rows stay deduplicated.
+  SQLite migration 14 keeps the old history without deriving a civil day from
+  a timestamp whose original time zone was not kept.
+  A failed local transaction keeps the summary shown but does not mark the day
+  as studied, does not remove its reminder and sends no RPC for an unconfirmed
+  write. The remote response only enriches the active account.
+- The streak shown (home, profile, statistics) is computed on the device
+  ([decision of 4 December 2026](decisions/2026-12-04-offline-streak.md)): the
+  profile's chain as the server last confirmed it, extended by the local study
+  days, sent or not. It stays shown as long as its last day is today or
+  yesterday, then becomes 0. The current day is read again at midnight and
+  when the app comes back to the foreground. The server stays the shared
+  record: the days are replayed to it as above.
+  General principle: compute locally, then sync with the server.
+  When reminders are restored, whether the current civil day is present is
+  read for this account in SQLite, including acknowledged dates. An old
+  session timestamp is not converted into the current time zone to claim that
+  a day was studied. The history from before SQLite 14 stays available; only a
+  civil date confirmed locally or in the profile can remove that reminder.
 
-- Les repositories écrivent localement. `PushSync` est le seul responsable
-  des envois de listes, concepts, variantes, progression et événements.
-- Le drain cherche d'abord les lignes en attente, puis leurs parents, avec
-  des index dédiés au statut et au compte. SQLite 15 installe les mêmes index
-  sur base neuve et après migration, conserve les index chronologiques et
-  remplace seulement les anciens index de statut devenus redondants. Une note
-  en attente ne rescane pas tout l'historique acquitté ni tous les enfants de
-  listes synchronisées. Les retenues de partage historique restent appliquées.
-  Leur vérification part des variantes des progressions/événements en attente
-  puis résout leurs parents par clé ; l'identité de liste portée par un
-  événement constitue aussi une retenue indépendante, même sans variante locale.
-- Le shell déclenche un envoi après modification locale (regroupement de
-  300 ms) lorsque le réseau est disponible, à la connexion et au retour du
-  réseau. Une panne de transport interrompt la passe courante et laisse les
-  écritures en attente. Un déclenchement reçu pendant cette passe ouvre
-  une nouvelle passe après l'échec. Un refus attaché à une ligne laisse
-  les autres écritures avancer. Les dates envoyées au serveur sont explicites en UTC.
-- Un envoi PostgREST dispose de 15 secondes, y compris les lectures nécessaires
-  à son accusé canonique. L'expiration conserve la version locale en file et
-  libère les appelants qui attendent l'envoi de la liste pour la partager.
-- La migration PostgreSQL 016 vérifie l'ordre des écritures de chaque
-  installation pour une liste, un concept, une variante, une progression ou
-  un événement. SQLite attribue le numéro durable après avoir vérifié que
-  la version envoyée est toujours la version en file. PostgreSQL refuse un
-  ancien numéro dans la même transaction que l'écriture, même après une
-  modification par un autre appareil. Le client exige le protocole 016 pour
-  toute mutation, y compris une modification d'import. Quand une copie
-  importée existe déjà et que ses champs sont revenus à leur valeur de base,
-  l'accusé confirme la ligne canonique en validant le nouveau numéro. Un
-  renommage antérieur dont la requête a expiré ne peut plus s'appliquer et
-  les champs modifiés sur un autre appareil restent intacts.
-- Le déclencheur écoute les mutations locales validées par SQLite pour le
-  compte actif. Une nouvelle édition d'une ligne déjà en attente réveille
-  la file. Les accusés, les restaurations et les mutations des autres comptes
-  ne déclenchent aucun envoi. Les colonnes `isSynced` conservent l'arriéré
-  après redémarrage et jusqu'au retour du réseau.
-- Les envois de production sont filtrés par utilisateur connecté, y compris
-  les concepts et variantes reliés à leurs listes. Les recherches de token de
-  partage et de progression sont également isolées par compte.
-- La migration PostgreSQL 015 qualifie les identifiants de listes, concepts et
-  variantes par propriétaire. Les clés parentes, les accusés, la visibilité
-  publique et l'attachement audio utilisent ce même propriétaire. Elle
-  conserve les identifiants déjà enregistrés et étend la clé de progression
-  à l'identité du propriétaire de la variante. Elle accompagne la version du
-  client et de la fonction audio qui transmettent ces clés.
-- Si deux comptes partagent le même fichier SQLite et reçoivent un même
-  identifiant distant, SQLite attribue un identifiant local distinct au
-  second compte. La correspondance persiste pour le pull, les écrits,
-  la progression, les événements et l'audio.
-  La réservation examine uniquement les clés candidates, groupées pour les
-  imports et le seeding ; le cache complet d'un autre compte n'est pas chargé.
-- La file envoie chaque liste avant ses concepts et variantes, puis envoie
-  la progression et les événements. Après l'accusé d'une variante, le
-  provisionnement audio s'exécute en arrière-plan, à raison d'une requête à
-  la fois et de 256 variantes distinctes en attente. Un échec ou une file
-  audio pleine laisse la synthèse de l'appareil disponible. SQLite adopte le
-  chemin canonique si la variante, son mot, sa langue et ses parents sont
-  encore valides. La demande utilise la session du propriétaire capturé
-  à la mise en file. Un changement de compte invalide la réponse et
-  empêche les demandes restantes de partir sous le nouveau compte.
-  La portée capture la session lors de la mise en file, pas seulement son
-  identifiant de compte. A→B→A ne réactive ni une ancienne demande ni son
-  adoption SQLite ; un renouvellement dans la même session reste valide.
-  Un chemin qui correspond exactement à la référence canonique du catalogue
-  n'ouvre pas de demande de rendu. Une orthographe éditée doit disposer de
-  son propre chemin utilisateur ; l'absence d'un clip garde le secours TTS.
-  Le changement de chemin ne déclenche aucun nouvel envoi.
-- L'accusé de réception ne marque une ligne synchronisée que si tous ses
-  champs correspondent toujours à la version envoyée. Une modification
-  pendant un envoi reste donc en attente. Les détails de liste et les mots
-  ouverts suivent les changements canoniques dans SQLite. Les accusés qui
-  changent uniquement le statut sortant ne relancent pas leurs lectures.
-- La migration PostgreSQL 014 protège les suppressions sur les écritures
-  ordinaires et sur les imports. Une liste, un concept ou une variante
-  supprimés conservent leur suppression. Le serveur verrouille les parents
-  pendant l'écriture d'un enfant et renvoie la suppression canonique si un
-  appareil tente d'éditer une branche supprimée. L'app applique l'accusé à
-  la branche locale et retire la progression masquée dans la même transaction.
-  Le client supprime le vocabulaire via ces tombstones. La suppression
-  physique est réservée au serveur. À partir de la migration 020, elle
-  retire définitivement l'identité de la liste, du concept ou de la variante
-  pour ce propriétaire. PostgreSQL refuse aussi un envoi concurrent avec
-  la purge. La file lit le tombstone canonique après ce refus et l'applique
-  dans SQLite avec les mêmes règles que les autres accusés de suppression.
-- Un partage envoie la liste ciblée et vérifie l'accusé de son token et de
-  tous ses mots avant d'ouvrir le partage système. Un envoi global en cours
-  partage le même travail pour cette liste. Les autres listes, la progression,
-  les événements et l'audio n'interviennent pas dans cette attente. Les copies
-  importées restent privées jusqu'à leur propre publication.
-  Le compte, le repository et la session sont capturés avant les attentes.
-  Une déconnexion ou un changement de session annule l'ouverture du partage
-  système, même si le même compte s'est reconnecté avant la fin de l'envoi.
-  Un simple enrichissement du profil de la session courante ne l'annule pas.
-  L'export JSON applique la même garde avant son ouverture dans le partage
-  système ; chaque préparation dispose de son dossier temporaire séparé.
-  Le partage natif reçoit aussi l'ancre valide du contrôle déclencheur,
-  réévaluée après préparation. Un refus natif, dont le popover iPad, reste
-  récupérable après publication ; il ne retire pas les données déjà validées.
-  Une erreur SQLite pendant la préparation, l'envoi ciblé ou la vérification
-  finale retourne également un échec récupérable. Elle conserve les écritures
-  et accusés déjà validés et n'ouvre pas le partage natif ; une relance reprend
-  depuis cette file durable.
-- La provenance d'import (`imported_from_share_token`) est distincte du jeton
-  public unique. Elle est écrite atomiquement avec la copie et sert à la
-  déduplication par compte. Les nouveaux imports utilisent un UUIDv5 dérivé
-  du compte et du token. Les UUIDv5 des enfants dérivent de leurs identifiants
-  source et de leur parent importé. Si l'utilisateur réimporte après une
-  suppression locale, il obtient une nouvelle génération. Si plusieurs copies
-  existent déjà, la recherche retrouve la plus ancienne encore active et
-  départage les dates identiques par identifiant. Chaque copie et ses éditions
-  restent disponibles.
-- SQLite 13 conserve les jetons historiques ambigus dans une retenue durable.
-  Il reprend aussi les jetons que SQLite 11 ou le serveur avaient rangés en
-  provenance sur des listes historiques. Les imports modernes conservent leur
-  provenance, y compris avec un alias SQLite pour leur UUIDv5 distant. Une
-  publication historique est reconnue sur une liste publique active si le
-  propriétaire, l'identifiant distant et le jeton correspondent. La même
-  preuve sur une autre identité établit la provenance de la copie, y compris
-  pour deux listes du même compte. Le pull peut confirmer une publication et
-  la file ou l'ouverture du lien peut compléter le rapprochement.
-  Les changements locaux restent prioritaires, notamment les changements de
-  visibilité et les nouvelles publications explicites. Après rapprochement,
-  une édition en attente est appliquée par champ pour protéger les autres
-  métadonnées distantes. Hors ligne, sur erreur ou sans preuve, le jeton reste
-  en retenue et la branche reste disponible localement. Une modification
-  explicite du partage ou une suppression peut être envoyée. Si le lien a
-  déjà été écrasé sur le serveur et que sa source a disparu, sa nature reste
-  indéterminée.
-  La confirmation du jeton identifie la liste ; elle n'établit pas l'origine
-  de tous ses écarts de métadonnées. Avant une édition, SQLite conserve la
-  version locale de référence et calcule le patch depuis les champs modifiés.
-  Les écarts historiques sans base fiable restent visibles et conservés sur
-  l'appareil, y compris après accusé, récupération ou redémarrage, sans être
-  envoyés comme des modifications certaines. Une édition ultérieure de ces
-  champs peut être envoyée. Une base d'édition déjà connue n'est pas remplacée
-  par la dernière réponse réseau lors de la confirmation du jeton.
-- La migration locale 12 conserve une base durable pour chaque création issue
-  d'un lien. Si la ligne existe déjà sur le serveur, l'envoi applique
-  uniquement les champs modifiés par l'utilisateur. L'accusé reprend la
-  version distante et réapplique dans la même transaction les changements
-  locaux survenus en cours de requête. Ces changements restent en attente et
-  sont renvoyés par champ après une panne ou un redémarrage. Une suppression
-  distante confirmée retire la branche locale et sa progression.
-- Une progression est identifiée par `(user_id, variant_id, direction)` : les
-  nouvelles cartes utilisent un UUID déterministe et l'envoi distant fait un
-  upsert sur cette clé métier. La récupération préserve une édition locale en
-  attente et ne crée pas un doublon lorsqu'un autre appareil a un ancien UUID.
-  Une nouvelle référence doit viser une variante active dans une branche
-  possédée ou visible. Les références historiques inchangées restent
-  modifiables.
-- Dans le schéma des défis, une nouvelle référence doit viser une liste
-  active visible par la personne qui écrit. Les mises à jour de résultat
-  restent permises lorsque les participants et la référence sont inchangés.
-- Une liste visible aux amis exige une amitié confirmée. Le serveur enregistre
-  l'expéditeur de la demande, puis seul son destinataire peut l'accepter.
-  La migration 024 fait hériter les concepts et variantes actifs de la visibilité
-  de leur liste, avec la clé propriétaire dans chaque relation. Le retrait du
-  consentement ferme les lectures suivantes. Aucun tombstone de la branche
-  n'est visible aux tiers ; le propriétaire conserve ses lectures de
-  synchronisation. Ce partage de lecture n'accorde pas de droit d'écriture.
-  L'acceptation et l'ajout de l'amitié se font dans une même transaction.
-  Les amitiés historiques restent visibles dans la liste sociale. Une nouvelle
-  demande acceptée est nécessaire pour leur donner accès aux listes d'amis.
-- Chaque note calcule FSRS à partir de la progression courante, dans la
-  transaction qui enregistre la réponse. Deux passages de la même carte
-  incrémentent les compteurs et appliquent les transitions successives, même
-  si le quiz a chargé les deux cartes en même temps. Le retour du quiz
-  utilise l'intervalle réellement enregistré. Pour une première note, la
-  réservation d'un alias vérifie uniquement la clé primaire candidate.
-  La rétention est calculée avec l'instant de notation fourni. En rappel,
-  la nouvelle stabilité conserve la stabilité acquise et son gain, y compris
-  pour des réponses correctes répétées le même jour. Le facteur de court terme
-  et les paramètres existants ne changent pas. Le calcul de rappel suit
-  [la formule de référence](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm/9f693608f651bf27d742082f868e27c5e12dafe0).
-  Une ancienne stabilité nulle reste traitée par la garde existante au prochain
-  calcul, sans réinitialiser les compteurs ou l'historique. Cette reprise ne
-  reconstruit pas une stabilité déjà perdue faute d'historique approprié.
-  Les créations de listes capturent aussi leur seeder et leur session avant
-  écriture. Une réussite déjà enregistrée reste dans son compte ; elle ne
-  déclenche pas de seeding, préférence ou fermeture de dialogue dans une
-  session suivante. Les imports gardent cette portée pendant le sélecteur
-  de fichier et sa lecture. Une modale recouverte attend de redevenir courante.
+- Repositories write locally. `PushSync` alone is responsible for sending
+  lists, concepts, variants, progress and events.
+- The drain first looks for pending rows, then their parents, with indexes
+  dedicated to the status and the account. SQLite 15 installs the same indexes
+  on a new database and after migration, keeps the chronological indexes and
+  only replaces the old status indexes that became redundant. A pending grade
+  does not rescan the whole acknowledged history or all the children of synced
+  lists. The holds on historical sharing still apply.
+  Their check starts from the variants of the pending progress/events, then
+  resolves their parents by key; the list identity carried by an event is also
+  an independent hold, even without a local variant.
+- The shell starts a push after a local change (300 ms batching) when the
+  network is available, at sign-in and when the network comes back. A
+  transport failure stops the current pass and leaves the writes pending. A
+  trigger received during that pass opens a new pass after the failure. A
+  refusal attached to one row lets the other writes go on. Dates sent to the
+  server are explicitly in UTC.
+- A PostgREST push has 15 seconds, including the reads needed for its
+  canonical acknowledgement. The timeout keeps the local version in the queue
+  and releases the callers waiting for the list to be sent so they can share
+  it.
+- PostgreSQL migration 016 checks the order of each installation's writes for
+  a list, a concept, a variant, a progress row or an event. SQLite assigns the
+  durable number after checking that the version sent is still the version in
+  the queue. PostgreSQL refuses an old number in the same transaction as the
+  write, even after a change made by another device. The client requires the
+  016 protocol for every mutation, including an import change. When an
+  imported copy already exists and its fields have gone back to their base
+  value, the acknowledgement confirms the canonical row by validating the new
+  number. An earlier rename whose request timed out can no longer apply, and
+  the fields changed on another device stay intact.
+- The trigger listens to the local mutations committed by SQLite for the
+  active account. A new edit of a row already pending wakes the queue.
+  Acknowledgements, restores and other accounts' mutations start no push. The
+  `isSynced` columns keep the backlog after a restart and until the network
+  comes back.
+- Production pushes are filtered by the signed-in user, including the concepts
+  and variants tied to their lists. Share-token and progress lookups are also
+  isolated per account.
+- PostgreSQL migration 015 qualifies the IDs of lists, concepts and variants by
+  owner. Parent keys, acknowledgements, public visibility and audio attachment
+  use that same owner. It keeps the IDs already recorded and extends the
+  progress key to the identity of the variant's owner. It goes with the
+  version of the client and of the audio function that send these keys.
+- If two accounts share the same SQLite file and receive the same remote ID,
+  SQLite assigns a distinct local ID to the second account. The mapping
+  persists for pull, writes, progress, events and audio.
+  The reservation only looks at the candidate keys, grouped for imports and
+  seeding; another account's full cache is not loaded.
+- The queue sends each list before its concepts and variants, then sends the
+  progress and the events. After a variant's acknowledgement, audio
+  provisioning runs in the background, one request at a time and with 256
+  distinct variants waiting at most. A failure or a full audio queue leaves the
+  device's speech synthesis available. SQLite adopts the canonical path if the
+  variant, its word, its language and its parents are still valid. The
+  request uses the session of the owner captured when it was queued. An
+  account change invalidates the response and stops the remaining requests
+  from leaving under the new account.
+  The scope captures the session at queue time, not only its account ID.
+  A→B→A reactivates neither an old request nor its SQLite adoption; a refresh
+  within the same session stays valid.
+  A path that exactly matches the catalogue's canonical reference does not
+  open a rendering request. An edited spelling must have its own user path;
+  a missing clip keeps the TTS fallback.
+  Changing the path starts no new push.
+- The acknowledgement marks a row as synced only if all its fields still match
+  the version sent. A change made during a push therefore stays pending. List
+  details and open words follow canonical changes in SQLite.
+  Acknowledgements that only change the outgoing status do not restart their
+  reads.
+- PostgreSQL migration 014 protects deletions on ordinary writes and on
+  imports. A deleted list, concept or variant stays deleted. The server locks
+  the parents while a child is written and returns the canonical deletion if
+  a device tries to edit a deleted branch. The app applies the
+  acknowledgement to the local branch and removes the hidden progress in the
+  same transaction.
+  The client deletes vocabulary through these tombstones. Physical deletion is
+  reserved for the server. From migration 020 on, it permanently removes the
+  identity of the list, concept or variant for that owner. PostgreSQL also
+  refuses a push concurrent with the purge. The queue reads the canonical
+  tombstone after that refusal and applies it in SQLite with the same rules as
+  the other deletion acknowledgements.
+- A share sends the targeted list and checks the acknowledgement of its token
+  and of all its words before opening the system share sheet. A global push in
+  progress shares the same work for that list. Other lists, progress, events
+  and audio play no part in that wait. Imported copies stay private until
+  their own publication.
+  The account, the repository and the session are captured before the waits.
+  A sign-out or a session change cancels opening the system share sheet, even
+  if the same account signed in again before the push ended.
+  A mere enrichment of the current session's profile does not cancel it.
+  The JSON export applies the same guard before opening the system share
+  sheet; each preparation has its own temporary folder.
+  The native share sheet also receives the valid anchor of the triggering
+  control, re-evaluated after preparation. A native refusal, including the
+  iPad popover, stays recoverable after publication; it does not remove data
+  already committed.
+  A SQLite error during preparation, the targeted push or the final check also
+  returns a recoverable failure. It keeps the writes and acknowledgements
+  already committed and does not open the native share sheet; a retry resumes
+  from this durable queue.
+- The import provenance (`imported_from_share_token`) is distinct from the
+  unique public token. It is written atomically with the copy and is used for
+  deduplication per account. New imports use a UUIDv5 derived from the
+  account and the token. The children's UUIDv5s derive from their source IDs
+  and their imported parent. If the user imports again after a local
+  deletion, they get a new generation. If several copies already exist, the
+  lookup finds the oldest one still active and breaks ties on identical dates
+  by ID. Each copy and its edits stay available.
+- SQLite 13 keeps ambiguous historical tokens in a durable hold.
+  It also picks up the tokens that SQLite 11 or the server had stored as
+  provenance on historical lists. Modern imports keep their provenance,
+  including with a SQLite alias for their remote UUIDv5. A historical
+  publication is recognised on an active public list if the owner, the remote
+  ID and the token match. The same proof on another identity establishes the
+  copy's provenance, including for two lists of the same account. The pull can
+  confirm a publication, and the queue or opening the link can complete the
+  matching.
+  Local changes keep priority, especially visibility changes and new explicit
+  publications. After matching, a pending edit is applied field by field to
+  protect the other remote metadata. Offline, on error or without proof, the
+  token stays on hold and the branch stays available locally. An explicit
+  sharing change or a deletion can be sent. If the link has already been
+  overwritten on the server and its source has disappeared, its nature stays
+  undetermined.
+  Confirming the token identifies the list; it does not establish the origin
+  of all its metadata differences. Before an edit, SQLite keeps the local
+  reference version and computes the patch from the changed fields.
+  Historical differences without a reliable base stay visible and kept on the
+  device, including after acknowledgement, recovery or restart, without being
+  sent as certain changes. A later edit of those fields can be sent. An edit
+  base already known is not replaced by the latest network response when the
+  token is confirmed.
+- Local migration 12 keeps a durable base for every creation that comes from a
+  link. If the row already exists on the server, the push applies only the
+  fields the user changed. The acknowledgement takes the remote version and
+  reapplies, in the same transaction, the local changes made during the
+  request. These changes stay pending and are sent again field by field after
+  an outage or a restart. A confirmed remote deletion removes the local branch
+  and its progress.
+- A progress row is identified by `(user_id, variant_id, direction)`: new
+  cards use a deterministic UUID and the remote push upserts on this business
+  key. Recovery keeps a pending local edit and does not create a duplicate
+  when another device has an old UUID.
+  A new reference must point to an active variant in an owned or visible
+  branch. Unchanged historical references can still be modified.
+- In the challenges schema, a new reference must point to an active list
+  visible to the person writing. Result updates stay allowed when the
+  participants and the reference are unchanged.
+- A list visible to friends requires a confirmed friendship. The server
+  records the sender of the request, then only its recipient can accept it.
+  Migration 024 makes active concepts and variants inherit the visibility of
+  their list, with the owner key in each relation. Withdrawing consent closes
+  the following reads. No tombstone of the branch is visible to third parties;
+  the owner keeps their sync reads. This read sharing grants no write right.
+  Accepting and adding the friendship happen in one transaction.
+  Historical friendships stay visible in the social list. A new accepted
+  request is needed to give them access to friends' lists.
+- Each grade computes FSRS from the current progress, in the transaction that
+  records the answer. Two passes of the same card increment the counters and
+  apply the successive transitions, even if the quiz loaded both cards at the
+  same time. The quiz feedback uses the interval actually recorded. For a
+  first grade, reserving an alias checks only the candidate primary key.
+  Retention is computed with the grading instant provided. On recall, the new
+  stability keeps the stability already gained and its gain, including for
+  correct answers repeated on the same day. The short-term factor and the
+  existing parameters do not change. The recall computation follows
+  [the reference formula](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm/9f693608f651bf27d742082f868e27c5e12dafe0).
+  An old zero stability is still handled by the existing guard at the next
+  computation, without resetting the counters or the history. This catch-up
+  does not rebuild a stability already lost for lack of a suitable history.
+  List creations also capture their seeder and their session before writing.
+  A success already recorded stays in its account; it does not trigger
+  seeding, a preference or closing a dialog in a later session. Imports keep
+  this scope during the file picker and its read. A covered modal waits until
+  it is current again.
 
-## Récupération distante
+## Remote recovery
 
-- Une métadonnée locale non synchronisée n'est pas remplacée par une copie
-  distante vivante. Les autres enfants continuent cependant à être restaurés.
-- SQLite 16 conserve une horloge monotone et la dernière révision par identité
-  locale et branche, sans historique par événement. Les triggers incluent
-  écritures, ACK, suppressions et anciennes/nouvelles ascendances dans leur
-  transaction ; un rollback n'avance pas les marqueurs validés. Ces marqueurs
-  ne publient aucune notification sortante ou UI.
-  Le pull capture un repère avant les lectures de données distantes, puis
-  charge uniquement les identités du payload et les révisions concernées.
-  Dans la transaction d'application, les révisions ciblées sont lues avant
-  toute écriture du lot, pour ne pas confondre ses propres mises à jour avec
-  une édition intervenue pendant l'I/O. Il préserve aussi un ACK arrivé seul
-  après la capture et une progression dont la variante n'est pas encore locale.
-  Une suppression distante attend
-  un autre pull si une ligne de la branche affectée a changé entre-temps. La
-  tentative reste incomplète tant que cette suppression est reportée.
-- Une suppression distante de liste invalide ses concepts et variantes et
-  retire la progression locale associée. Une progression distante ancienne
-  ne doit pas faire réapparaître des cartes supprimées. La suppression locale
-  d'un concept retire sa progression dans la transaction de suppression et
-  conserve son tombstone dans la file sortante.
-- Le nombre de mots suit les concepts actifs après une restauration ou
-  l'accusé d'un concept supprimé. Ce recalcul libère la place dans le quota
-  local et préserve les métadonnées qui attendent leur propre envoi. Si la
-  récupération des concepts échoue, une liste déjà locale garde son compteur.
-- Après la restauration du contenu, une requête jointe identifie les variantes
-  encore actives. Les progressions identiques sont ignorées et les autres
-  mises à jour sont regroupées dans la transaction du pull. Si une
-  progression arrive avant sa variante, SQLite la conserve avec le curseur
-  et la réévalue après le contenu des phases suivantes, y compris après
-  redémarrage. Le repère `readRevision` accompagne ces progressions en attente ;
-  les anciens checkpoints `localAtRead` restent interprétables et protégés.
-- L'authentification, y compris une connexion depuis l'écran d'accueil,
-  déclenche la récupération puis le seeding idempotent avant le plateau.
-  Les appelants d'une même session partagent la récupération en cours. Un
-  enrichissement du profil conserve la même tentative. Une récupération
-  incomplète conserve les données reçues et reste en attente de nouvelle
-  tentative. Le seeding local et l'ouverture du plateau restent disponibles
-  hors ligne. Un budget de 15 secondes couvre toute la lecture distante.
-  Une panne de transport ou une expiration arrête les prochaines lectures
-  et conserve les pages déjà reçues. SQLite enregistre le curseur avec les
-  pages appliquées pour que la reprise avance après un délai ou un
-  redémarrage. La migration PostgreSQL 017 numérote les changements validés
-  par compte. Si le numéro a avancé depuis le début du parcours, SQLite
-  poursuit avec des fenêtres paginées de listes modifiées, de leurs contenus
-  et de progressions modifiées. Le curseur et les bornes de rattrapage
-  persistent entre les tentatives. Une suppression ou une insertion derrière
-  le curseur d'identifiants rejoint ainsi la restauration. L'inventaire
-  initial et les fenêtres de rattrapage incluent les tombstones des listes,
-  concepts et variantes purgés. Les traces conservent les identifiants et
-  le lien parent nécessaire à la synchronisation. L'inventaire permet aussi
-  de retirer une purge déjà validée d'un cache sans curseur compatible.
-  La migration 020 ajoute ces garanties et l'inventaire aux installations
-  ayant appliqué la version historique de 017, en conservant leurs données
-  et les purges de listes déjà journalisées. Le journal des purges de
-  concepts et de variantes commence à l'installation de 020.
-  Le rapprochement
-  des starters attend la fin de la couverture et la confirmation de son
-  dernier numéro. Au retour du réseau, le shell relance la récupération en
-  attente avant d'envoyer les modifications locales.
-  Un retour réseau
-  pendant un pull est retenu et ouvre une tentative si le pull échoue.
-  En cas d'indisponibilité du profil distant, une session déjà signée fournit
-  l'identité locale pour le seeding et l'ouverture du plateau. Un profil reçu
-  plus tard enrichit la session si elle est toujours active. Après un
-  changement de compte ou une déconnexion, une ancienne réponse de profil
-  ne peut plus restaurer l'identité précédente.
-  Les deux chemins de fin d'authentification partagent leur même chargement
-  initial ; un rafraîchissement explicite garde sa requête distincte. Une
-  réponse plus ancienne ne remplace pas le dernier profil du repository ou
-  une écriture plus récente dans cette session.
-  Un renouvellement de jeton ou une mise à jour Auth réussis déclenchent une
-  relecture neuve sans changer l'identité de session ; une panne transitoire
-  de renouvellement conserve le profil enrichi et n'ouvre pas cette lecture.
-  Une inscription acceptée sans session établie ne déclenche pas le bootstrap :
-  le formulaire reste ouvert et indique FR/EN/KO qu'il faut confirmer l'e-mail.
-  Le statut RevenueCat est invalidé dès la transition d'identité, avant
-  publication du nouveau profil. Une réponse native n'accorde des droits que
-  pour la session applicative capturée et le compte confirmé du SDK. Les
-  associations et opérations d'achat/restauration sont sérialisées ; un
-  callback sans compte sert de signal de relecture, jamais de preuve de droits.
-  A→B→A ne réactive pas une ancienne réponse. Le niveau accordé dans le profil
-  Supabase courant garde son rôle de source d'accès ; `TEST_MODE` n'appelle
-  pas un SDK d'achat non configuré. Les essais Store sandbox restent à faire.
-  Une association native échouée peut être reprise sur le même jeton par un
-  signal Auth, une opération explicite ou le retour réseau déjà observé par
-  le shell. Les appels simultanés partagent une tentative, sans boucle ni
-  minuterie. Un signal pendant une opération est retenu pour une relecture
-  coalescée après celle-ci ; les échos de cette relecture sont absorbés.
-- Un lien ouvert au démarrage peut importer dès la restauration d'une session
-  locale signée, même si le profil distant est encore en cours de chargement.
-  Le repository exige un identifiant de compte avant toute création ou import.
-  La route capture aussi cette session et la revérifie au retour de l'import
-  puis à la consommation d'un résultat différé derrière une autre route.
-  Après changement de session, elle n'ouvre pas l'identifiant importé sous le
-  nouveau compte ; elle propose une sortie récupérable sans annuler la copie
-  déjà validée pour le compte d'origine.
-- Les créations de listes starter partagent une exécution en cours par
-  compte et paire ordonnée. La session observe la paire dès sa restauration,
-  y compris au démarrage par lien partagé et lors d'un changement dans
-  l'en-tête. Un import échoué ne positionne pas le marqueur de complétion.
-- Les nouvelles listes starter utilisent l'identité du compte, de la paire
-  et du catalogue. Le complément utilise les mêmes identifiants de concepts
-  et de variantes que l'import. Il tient compte des suppressions déjà
-  enregistrées, y compris pour une langue dont tous les mots ont été supprimés.
-  La migration 023 garde l'identité catalogue minimale des nouvelles purges
-  starter dans l'inventaire, les fenêtres de rattrapage et les accusés. Elle
-  garde l'origine, la paire et le seed ID d'une liste, le seed ID d'un
-  concept et la langue d'une variante. Un nouveau cache reconnaît ainsi
-  ces suppressions même lorsque leurs UUID historiques sont aléatoires.
-  Les anciennes traces restent protégées par UUID. Pour une trace déjà
-  réduite à l'UUID et au parent, les clés catalogue effacées sont
-  irrécupérables depuis le journal.
-  Une liste distante reçue sans son contenu complet attend la récupération
-  de ses concepts avant le complément du catalogue.
-  Les brouillons créés avant la première restauration restent étudiables sur
-  l'appareil. La file vérifie leur retenue dans la transaction qui sélectionne
-  la progression et les événements à envoyer. Une identité starter confirmée
-  se conserve dans SQLite. Une modification hors ligne de cette liste ou
-  d'une carte ne la remet pas en brouillon après un redémarrage.
-- Au retour du réseau, le brouillon adopte les identifiants d'une liste
-  starter existante, y compris les anciens UUID aléatoires. La transaction
-  reprend les champs explicitement modifiés et rattache les révisions et les
-  événements aux variantes reconnues. Les détails de liste et les quiz
-  déjà ouverts suivent les identifiants adoptés. Les ajouts et éditions
-  valident la destination active et résolvent les anciens identifiants
-  dans leur transaction. Un événement dont les références ont changé repasse
-  en attente et seul un accusé pour ses champs courants clôt son envoi.
-  Un brouillon en conflit d'identité ou avec deux
-  historiques FSRS pour la même carte reste disponible localement avec ses
-  données et reste hors de la file sortante, même si ses identifiants sont
-  déjà les mêmes que sur le serveur. Le même traitement préserve les anciens
-  brouillons dont l'état initial est inconnu.
+- Unsynced local metadata is not replaced by a live remote copy. The other
+  children keep being restored, though.
+- SQLite 16 keeps a monotonic clock and the last revision per local identity
+  and branch, with no per-event history. The triggers include writes, ACKs,
+  deletions and old/new ancestries in their transaction; a rollback does not
+  advance committed markers. These markers publish no outgoing or UI
+  notification.
+  The pull captures a marker before the remote data reads, then loads only the
+  identities of the payload and the revisions concerned.
+  In the apply transaction, the targeted revisions are read before any write of
+  the batch, so that its own updates are not mistaken for an edit made during
+  the I/O. It also keeps an ACK that arrived on its own after the capture and
+  a progress row whose variant is not local yet.
+  A remote deletion waits for another pull if a row of the affected branch
+  changed in the meantime. The attempt stays incomplete as long as that
+  deletion is postponed.
+- A remote list deletion invalidates its concepts and variants and removes the
+  associated local progress. Old remote progress must not bring deleted cards
+  back. Deleting a concept locally removes its progress in the deletion
+  transaction and keeps its tombstone in the outgoing queue.
+- The word count follows the active concepts after a restore or the
+  acknowledgement of a deleted concept. This recount frees room in the local
+  quota and keeps the metadata waiting for its own push. If recovering the
+  concepts fails, a list already local keeps its counter.
+- After the content is restored, a joined query identifies the variants still
+  active. Identical progress rows are ignored and the other updates are
+  grouped in the pull's transaction. If a progress row arrives before its
+  variant, SQLite keeps it with the cursor and re-evaluates it after the
+  content of the following phases, including after a restart. The
+  `readRevision` marker goes with these pending progress rows; the old
+  `localAtRead` checkpoints stay readable and protected.
+- Authentication, including a sign-in from the welcome screen, triggers
+  recovery, then idempotent seeding, before the board.
+  Callers in the same session share the recovery in progress. A profile
+  enrichment keeps the same attempt. An incomplete recovery keeps the data
+  received and stays waiting for a new attempt. Local seeding and opening the
+  board stay available offline. A 15-second budget covers the whole remote
+  read. A transport failure or a timeout stops the next reads and keeps the
+  pages already received. SQLite records the cursor with the applied pages so
+  that the retry moves forward after a delay or a restart. PostgreSQL
+  migration 017 numbers the committed changes per account. If the number has
+  moved since the start of the walk, SQLite goes on with paginated windows of
+  changed lists, their contents and changed progress. The cursor and the
+  catch-up bounds persist between attempts. A deletion or an insertion behind
+  the ID cursor thus joins the restore. The initial inventory and the catch-up
+  windows include the tombstones of purged lists, concepts and variants. The
+  traces keep the IDs and the parent link needed for sync. The inventory also
+  allows removing an already committed purge from a cache without a
+  compatible cursor.
+  Migration 020 adds these guarantees and the inventory to installations that
+  applied the historical version of 017, keeping their data and the list
+  purges already logged. The log of concept and variant purges starts when 020
+  is installed.
+  Matching the starters waits for the end of the coverage and the
+  confirmation of its last number. When the network comes back, the shell
+  restarts the pending recovery before sending local changes.
+  The network coming back during a pull is remembered and opens an attempt if
+  the pull fails.
+  If the remote profile is unavailable, an already signed session provides the
+  local identity for seeding and opening the board. A profile received later
+  enriches the session if it is still active. After an account change or a
+  sign-out, an old profile response can no longer restore the previous
+  identity.
+  The two end-of-authentication paths share the same initial load; an
+  explicit refresh keeps its own request. An older response does not replace
+  the repository's last profile or a more recent write in that session.
+  A successful token refresh or Auth update triggers a fresh read without
+  changing the session identity; a transient refresh failure keeps the
+  enriched profile and does not open that read.
+  A sign-up accepted without an established session does not trigger the
+  bootstrap: the form stays open and says, in FR/EN/KO, that the email must be
+  confirmed.
+  The RevenueCat status is invalidated at the identity transition, before the
+  new profile is published. A native response grants entitlements only for the
+  captured app session and the account confirmed by the SDK. Purchase/restore
+  associations and operations are serialised; a callback without an account
+  is a signal to read again, never proof of entitlements.
+  A→B→A does not reactivate an old response. The tier granted in the current
+  Supabase profile keeps its role as the source of access; `TEST_MODE` does
+  not call an unconfigured purchase SDK. Store sandbox trials are still to do.
+  A failed native association can be resumed on the same token by an Auth
+  signal, an explicit operation or the network return already seen by the
+  shell. Simultaneous calls share one attempt, with no loop and no timer. A
+  signal during an operation is remembered for a coalesced read after it; the
+  echoes of that read are absorbed.
+- A link opened at startup can import as soon as a signed local session is
+  restored, even if the remote profile is still loading.
+  The repository requires an account ID before any creation or import.
+  The route also captures that session and checks it again when the import
+  returns, then when a deferred result behind another route is consumed.
+  After a session change, it does not open the imported ID under the new
+  account; it offers a recoverable way out without cancelling the copy already
+  committed for the original account.
+- Starter list creations share one run in progress per account and ordered
+  pair. The session watches the pair as soon as it is restored, including at a
+  startup from a shared link and on a change in the header. A failed import
+  does not set the completion marker.
+- New starter lists use the identity of the account, the pair and the
+  catalogue. The top-up uses the same concept and variant IDs as the import.
+  It takes into account the deletions already recorded, including for a
+  language whose words were all deleted.
+  Migration 023 keeps the minimal catalogue identity of new starter purges in
+  the inventory, the catch-up windows and the acknowledgements. It keeps the
+  origin, pair and seed ID of a list, the seed ID of a concept and the
+  language of a variant. A new cache thus recognises these deletions even when
+  their historical UUIDs are random.
+  Old traces stay protected by UUID. For a trace already reduced to the UUID
+  and the parent, the deleted catalogue keys cannot be recovered from the log.
+  A remote list received without its full content waits for its concepts to
+  be recovered before the catalogue top-up.
+  Drafts created before the first restore stay studyable on the device. The
+  queue checks their hold in the transaction that selects the progress and
+  events to send. A confirmed starter identity is kept in SQLite. An offline
+  change to that list or to a card does not turn it back into a draft after a
+  restart.
+- When the network comes back, the draft adopts the IDs of an existing starter
+  list, including old random UUIDs. The transaction takes over the explicitly
+  changed fields and reattaches the reviews and events to the recognised
+  variants. List details and quizzes already open follow the adopted IDs.
+  Additions and edits validate the active destination and resolve the old IDs
+  in their transaction. An event whose references changed goes back to
+  pending, and only an acknowledgement for its current fields closes its push.
+  A draft with an identity conflict, or with two FSRS histories for the same
+  card, stays available locally with its data and stays out of the outgoing
+  queue, even if its IDs are already the same as on the server. The same
+  handling protects old drafts whose initial state is unknown.
 
-## Paires de langues
+## Language pairs
 
-Les exports JSON et les liens partagés préservent `langA` et `langB`, ainsi que
-les tags de contexte et l'exemple de chaque variante. Le chemin
-quotidien recommande uniquement une liste de la paire active ; sans liste
-correspondante, il propose d'en préparer une.
-L'export lit les mots par la même jointure groupée que le détail, dans une
-transaction unique ; son ordre historique aux positions égales est conservé.
-Le chargement d'une séance laisse sa sélection jouable en SQL, avec limite
-sur chaque étape due/nouvelle/planifiée ; il ne matérialise pas tous les IDs
-dans une clause `IN`. Les statistiques, resets et suppressions par liste
-suivent aussi leurs parents en SQL, y compris pour de grandes listes.
-Les compteurs et les sessions intelligentes utilisent la paire **ordonnée**
-de la liste et excluent les concepts/listes supprimés. Un compteur ouvert
-réévalue l'heure au moins une fois par minute et arrête son écoute quand le
-dernier abonné ferme le compteur de la paire. Les exercices observent une
-projection dédupliquée des états pédagogiques et du vocabulaire ; un accusé de
-synchronisation sans changement pédagogique ne recharge pas leur pool.
-Une session de cartes dues dans les deux sens complète son plafond depuis
-le sens disponible. La variante principale fournit ensemble le mot prononcé
-et son extrait audio. Les autres variantes restent acceptées.
-La disponibilité de pratique suit la source, la paire et le sens choisi.
-Le compteur et le chargeur utilisent les mêmes critères de carte jouable,
-avec une variante de réponse active. La feuille distribue les cartes annoncées
-une fois chacune et complète, si nécessaire, depuis l'autre sens ou depuis
-les cartes déjà planifiées de la liste sélectionnée. Le configurateur de
-liste conserve ses répétitions lorsqu'il complète un paquet court.
-Si la dernière carte disparaît avant le chargement, le quiz affiche un état
-vide récupérable.
+JSON exports and shared links keep `langA` and `langB`, as well as the context
+tags and the example of each variant. The daily path recommends only a list of
+the active pair; without a matching list, it offers to prepare one.
+The export reads the words through the same grouped join as the details, in a
+single transaction; its historical order at equal positions is kept.
+Loading a session leaves its selection playable in SQL, with a limit on each
+due/new/scheduled step; it does not materialise all the IDs in an `IN` clause.
+Statistics, resets and deletions per list also follow their parents in SQL,
+including for large lists.
+Counters and smart sessions use the list's **ordered** pair and exclude
+deleted concepts/lists. An open counter re-evaluates the time at least once a
+minute and stops listening when the last subscriber closes the pair's counter.
+Exercises watch a deduplicated projection of the learning states and the
+vocabulary; a sync acknowledgement with no learning change does not reload
+their pool.
+A session of due cards in both directions fills its cap from the available
+direction. The main variant provides both the spoken word and its audio clip.
+The other variants stay accepted.
+Practice availability follows the source, the pair and the chosen direction.
+The counter and the loader use the same criteria for a playable card, with an
+active answer variant. The sheet deals the announced cards once each and
+fills up, if needed, from the other direction or from the already scheduled
+cards of the selected list. The list configurator keeps its repetitions when
+it fills up a short deck.
+If the last card disappears before loading, the quiz shows a recoverable
+empty state.
 
-Les tests d'intégration de récupération, d'envoi et d'export/import servent de
-preuves exécutables. La validation sur deux appareils reste nécessaire avant
-une ouverture bêta.
+The integration tests for recovery, push and export/import serve as
+executable proofs. Validation on two devices is still needed before a beta
+opening.

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
-import 'package:vocab_kr/data/models/variant_progress_dto.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/data/models/variant_progress_dto.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
 
 VariantProgress _makeProgress({
   QuizDirection direction = QuizDirection.frToKo,

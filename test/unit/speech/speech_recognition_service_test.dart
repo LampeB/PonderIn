@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/speech/speech_recognition_service.dart';
-import 'package:vocab_kr/services/speech/system_stt_engine.dart';
+import 'package:ponderin/services/speech/speech_recognition_service.dart';
+import 'package:ponderin/services/speech/system_stt_engine.dart';
 
 class _FakeRecognizer implements SystemSpeechRecognizer {
   bool initializeResult = true;
@@ -285,7 +285,7 @@ void main() {
     (tester) async {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      const system = MethodChannel('vocab_kr/system_speech');
+      const system = MethodChannel('ponderin/system_speech');
       const speech = MethodChannel('plugin.csdcorp.com/speech_to_text');
       var installed = false;
       final listenOptions = <Map<Object?, Object?>>[];

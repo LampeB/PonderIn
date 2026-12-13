@@ -1,9 +1,9 @@
-# Configuration du vault Obsidian
+# Obsidian vault setup
 
-Ouvrir la **racine de ce dépôt** dans Obsidian, pas une copie de `docs/`.
-Ainsi les notes, le code et Git partagent la même source de vérité.
+Open the **root of this repository** in Obsidian, not a copy of `docs/`.
+That way the notes, the code and Git share the same source of truth.
 
-- Commencer par [`../docs/knowledge-base/00-Accueil.md`](../docs/knowledge-base/00-Accueil.md).
-- Ne pas versionner `workspace.json`, qui dépend de l'ordinateur.
-- Les nouvelles décisions vivent dans `docs/decisions/`, avec un lien depuis le
-  document canonique concerné.
+- Start with [`../docs/knowledge-base/00-Home.md`](../docs/knowledge-base/00-Home.md).
+- Do not commit `workspace.json`, which depends on the computer.
+- New decisions live in `docs/decisions/`, with a link from the canonical
+  document they concern.

@@ -1,4 +1,4 @@
-# Writing tests in Ponderin
+# Writing tests in PonderIn
 
 > **Audience:** a developer *or an LLM agent* that turns a feature spec (Notion
 > ticket, design doc) + the codebase into runnable tests. This is the *how-to*.
@@ -15,7 +15,7 @@
 
 ## 1. The test pyramids
 
-Ponderin has **two pyramids**: one for the Flutter app and one for the
+PonderIn has **two pyramids**: one for the Flutter app and one for the
 backend (Supabase: migrations, row-level security, SQL functions, Edge
 functions). Each pyramid goes from the cheapest layer at the bottom to the
 heaviest at the top. Decide the **lowest layer that can prove the behaviour**:
@@ -154,7 +154,8 @@ measured per folder of code. Test helpers in `_shared/` are named
   at least one test. A test that proves a behaviour is cited in the catalogue's
   Proof column (`dir/file#title fragment`); change the row's status in the
   same PR. A proof above the behaviour's lowest pyramid level says what it adds
-  right after its reference, "(partie : …)" or "(revalidation : …)" (see
+  right after its reference, "(part: …)" or "(revalidation: …)" (French "(partie : …)" and
+  "(revalidation : …)" until 12 December 2026; see
   "Level" in the catalogue). `tool/check-behaviours.ps1` checks every citation in CI.
 - **Coverage floor.** Layers U, W, D and F count toward one global line-coverage
   floor, measured without generated code (`*.g.dart`, `*.freezed.dart`) and

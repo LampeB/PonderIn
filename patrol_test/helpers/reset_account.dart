@@ -1,8 +1,8 @@
 import 'scenario_account.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:vocab_kr/core/config/app_config.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:ponderin/core/config/app_config.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 /// Runs before app.main(), so no sync or provider can repopulate cleared data.
 /// Only the server-side administrator allowlist authorizes the destructive RPC.

@@ -5,12 +5,12 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/streak.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/sync/study_day_sync.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/utils/streak.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/sync/study_day_sync.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
 
 final _first = DateTime.utc(2026, 10, 25);
 final _second = DateTime.utc(2026, 10, 26);

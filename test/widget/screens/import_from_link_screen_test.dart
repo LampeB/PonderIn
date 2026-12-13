@@ -6,25 +6,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/navigation/auth_redirect.dart';
-import 'package:vocab_kr/presentation/widgets/session_bootstrap.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
-import 'package:vocab_kr/presentation/screens/import/import_from_link_screen.dart';
-import 'package:vocab_kr/presentation/screens/lists/list_detail_screen.dart';
-import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/navigation/auth_redirect.dart';
+import 'package:ponderin/presentation/widgets/session_bootstrap.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/screens/import/import_from_link_screen.dart';
+import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
+import 'package:ponderin/presentation/screens/lists/lists_screen.dart';
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
 
-/// Deep-link import screen (vocabkr://import?token=…): a valid token imports
+/// Deep-link import screen (ponderin://import?token=…): a valid token imports
 /// the shared list and opens it; an unknown token shows the not-found message
 /// and falls back to /lists. (The OS-intent → route wiring itself can't run
 /// in CI — this covers everything from the screen down.)

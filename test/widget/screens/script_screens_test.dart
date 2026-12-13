@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/script/hangul_syllables.dart';
-import 'package:vocab_kr/core/script/script_exercise_generator.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/domain/entities/script_course.dart';
-import 'package:vocab_kr/presentation/providers/script/script_provider.dart';
-import 'package:vocab_kr/presentation/screens/script/script_course_screen.dart';
-import 'package:vocab_kr/presentation/screens/script/script_practice_screen.dart';
+import 'package:ponderin/core/script/hangul_syllables.dart';
+import 'package:ponderin/core/script/script_exercise_generator.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/domain/entities/script_course.dart';
+import 'package:ponderin/presentation/providers/script/script_provider.dart';
+import 'package:ponderin/presentation/screens/script/script_course_screen.dart';
+import 'package:ponderin/presentation/screens/script/script_practice_screen.dart';
 
 import '../../helpers/pump_screen.dart';
 

@@ -28,7 +28,7 @@ It deliberately does **not** yet fulfil this document's definition of done:
 | Physical-device validation of all three pairs and sync | **Not delivered** |
 
 Use [PROJECT_STATUS.md](../PROJECT_STATUS.md) and
-[V3 — Sentier de cartes](design/v3-sentier-de-cartes.md) for the current code
+[V3 — Card trail](design/v3-card-trail.md) for the current code
 status. The rest of this document remains the product target, not a claim of
 delivery.
 

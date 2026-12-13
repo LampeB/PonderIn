@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Passe 2 stricte : ko
 
 | # | Concept (id) | Phrase ko | Verdict | Commentaire | Correction proposée |

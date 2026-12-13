@@ -16,21 +16,21 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/core/languages.dart';
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/data/seed/starter_seeder.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/create_list_pair_provider.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
-import 'package:vocab_kr/presentation/screens/lists/lists_screen.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/core/languages.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/data/seed/starter_seeder.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/vocabulary_list.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
+import 'package:ponderin/presentation/providers/settings/create_list_pair_provider.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/screens/lists/lists_screen.dart';
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
 
@@ -748,7 +748,7 @@ void main() {
         () => Directory.systemTemp.createTemp('lists-import-'),
       ))!;
       addTearDown(() => folder.deleteSync(recursive: true));
-      final big = File('${folder.path}/big_vocabkr.json');
+      final big = File('${folder.path}/big_ponderin.json');
       await tester.runAsync(
         () => big.writeAsBytes(
           List.filled(ListActionsNotifier.maxImportFileBytes + 1, 32),

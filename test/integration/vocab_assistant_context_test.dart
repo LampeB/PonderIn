@@ -9,15 +9,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthClientOptions, SupabaseClient;
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/network/authenticated_edge_session.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/remote/vocab_assistant_datasource.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/network/authenticated_edge_session.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/remote/vocab_assistant_datasource.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 
 import '../helpers/fake_remote.dart';
 

@@ -2,7 +2,7 @@
 // finishes a flashcard session with mistakes, reads the result, and finds the
 // session and its score in the Progress history.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 

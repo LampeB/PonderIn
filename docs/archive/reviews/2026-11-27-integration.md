@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Revue d'intégration — lot du 27 novembre 2026
 
 Commit examiné : `ec6fc5cff77b787f187b5353de8ef3ee1135c707`.

@@ -39,7 +39,7 @@ class FlutterTtsService implements AudioService, DeviceSpeech {
   }) : _mobileChannel =
            mobileChannel ??
            (!kIsWeb && (Platform.isAndroid || Platform.isIOS)
-               ? const MethodChannel('vocab_kr/device_speech')
+               ? const MethodChannel('ponderin/device_speech')
                : null);
 
   final double speechRate;

@@ -1,5 +1,5 @@
 [general]
-app_id = "com.vocabkr.vocab_kr.debug"
+app_id = "com.lampeb.ponderin.debug"
 
 [android]
-package_name = "com.vocabkr.vocab_kr.debug"
+package_name = "com.lampeb.ponderin.debug"

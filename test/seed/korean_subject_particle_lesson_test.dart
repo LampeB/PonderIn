@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/grammar/grammar_drill_generator.dart';
-import 'package:vocab_kr/core/utils/answer_validator.dart';
-import 'package:vocab_kr/data/seed/seed_catalog.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/core/grammar/grammar_drill_generator.dart';
+import 'package:ponderin/core/utils/answer_validator.dart';
+import 'package:ponderin/data/seed/seed_catalog.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

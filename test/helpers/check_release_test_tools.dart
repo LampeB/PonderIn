@@ -1,4 +1,4 @@
-import 'package:vocab_kr/core/config/test_tools.dart';
+import 'package:ponderin/core/config/test_tools.dart';
 
 /// Compiled in product mode by CI (pr-validation.yml) with EXPECT_TEST_TOOLS
 /// set to what the build's defines must give: off without TEST_TOOLS, off

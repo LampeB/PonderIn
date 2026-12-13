@@ -1,33 +1,33 @@
-# Porte de préchargement
+# Preload gate
 
-**Statut : 🟢 décidé**
+**Status: 🟢 decided**
 
-## Implémentation V3 — 2026-09-29
+## V3 implementation — 2026-09-29
 
-`SplashScreen` attend la restauration de l'authentification puis, pour un
-utilisateur connecté, `seedStarterListsProvider` avant d'ouvrir l'accueil. Le
-contrat « ne pas naviguer avant l'état réel » est donc livré. Le visuel ne
-reflète pas encore chaque sous-étape réelle et le retry/hors-ligne explicite
-reste à concevoir.
+`SplashScreen` waits for authentication to be restored then, for a
+signed-in user, for `seedStarterListsProvider` before opening the home screen. The
+"do not navigate before the real state" contract is therefore delivered. The visual does
+not yet reflect each real sub-step, and explicit retry/offline
+is still to design.
 
-**2026-10-02 — l'écran ne doit jamais paraître figé** (retour utilisateur :
-« rien ne bouge donc on dirait que c'est freeze »). La barre de progression est
-indéterminée (plus de 62 % fixe, on ne connaît pas l'avancement réel) et le
-squelette du plateau « respire » (opacité 0,55 ↔ 1, ~1,1 s).
+**2026-10-02 — the screen must never look frozen** (user feedback:
+"nothing moves so it looks like it's frozen"). The progress bar is
+indeterminate (no more fixed 62 %, the real progress is unknown) and the
+plateau skeleton "breathes" (opacity 0.55 ↔ 1, ~1.1 s).
 
-## Décidé (utilisateur, 2026-07 puis reconfirmé 2026-08-06)
-- Écran dédié AVANT l'accueil, qui ne disparaît que quand le chargement
-  est entièrement terminé — l'accueil arrive complet, jamais de listes qui
-  se réordonnent sous les yeux
+## Decided (user, 2026-07 then reconfirmed 2026-08-06)
+- Dedicated screen BEFORE the home screen, which only disappears when loading
+  is fully finished — the home screen arrives complete, never lists that
+  reorder before your eyes
 
-## Proposé — pas encore vetté (Claude)
-- Visuel : motif waveform + ligne de statut progressive
-  (« Synchronisation… » → « Préparation de ton chemin… »), pas de spinner brut
-  — **maquetté 2026-08-21** dans le playground (fond sombre dégradé,
-  ondes animées, 3 lignes de statut qui s'enchaînent, transition vers
-  l'accueil une fois « chargé »)
-- >8 s → bouton réessayer ; hors-ligne → données en cache + bandeau
-  *(non maquetté — pas de simulation d'échec/hors-ligne dans la démo)*
-- Reprises chaudes : pas de porte
+## Proposed — not yet vetted (Claude)
+- Visual: waveform pattern + progressive status line
+  ("Synchronising…" → "Preparing your path…"), no bare spinner
+  — **mocked up 2026-08-21** in the playground (dark gradient background,
+  animated waves, 3 status lines in sequence, transition to
+  the home screen once "loaded")
+- >8 s → retry button; offline → cached data + banner
+  *(not mocked up — no failure/offline simulation in the demo)*
+- Warm resumes: no gate
 
-Liens : [[parcours-home]]
+Links: [[course-home]]

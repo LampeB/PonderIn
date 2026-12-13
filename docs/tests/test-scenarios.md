@@ -1,4 +1,4 @@
-# Test scenarios — Ponderin
+# Test scenarios — PonderIn
 
 > **Status: working catalogue, updated campaign by campaign.** Check its
 > date and state before using it as the truth on coverage;
@@ -354,7 +354,7 @@ accuracy**, and **per-card verdict** assertions.
 
 | # | Scenario | Status |
 |---|----------|--------|
-| 4.8.1 | Open `vocabkr://import?token=…` (seed a known token via fake remote) → Import screen → list added and visible in Lists | 🔧 deep-link launch helper + `then.listExists(name)` |
+| 4.8.1 | Open `ponderin://import?token=…` (seed a known token via fake remote) → Import screen → list added and visible in Lists | 🔧 deep-link launch helper + `then.listExists(name)` |
 
 ### 4.9 End-to-end user flows — `user_flows_test.dart` ✅ IMPLEMENTED
 Full journeys driven **entirely through the real UI** (no provider seeding),

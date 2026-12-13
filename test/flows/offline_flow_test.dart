@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/src/google_fonts_family_with_variant.dart';
 // ignore: implementation_imports
 import 'package:google_fonts/src/google_fonts_variant.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/languages.dart';
+import 'package:ponderin/core/languages.dart';
 import '../../helpers/pump_screen.dart' show initTestLocalization;
 
 /// The content-language registry — the single seam the generic-language-pairs

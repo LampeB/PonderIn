@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart' show PlayerState;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/audio/audio_player_service.dart';
-import 'package:vocab_kr/services/audio/audio_ports.dart';
-import 'package:vocab_kr/services/audio/flutter_tts_service.dart';
-import 'package:vocab_kr/services/audio/native_playback_player.dart';
-import 'package:vocab_kr/services/quiz_orchestration/audio_director.dart';
+import 'package:ponderin/services/audio/audio_player_service.dart';
+import 'package:ponderin/services/audio/audio_ports.dart';
+import 'package:ponderin/services/audio/flutter_tts_service.dart';
+import 'package:ponderin/services/audio/native_playback_player.dart';
+import 'package:ponderin/services/quiz_orchestration/audio_director.dart';
 
 class _FakeCache implements AudioAssetCache {
   _FakeCache({this.path});
@@ -306,7 +306,7 @@ void main() {
       const global = MethodChannel('xyz.luan/audioplayers.global');
       const globalEvents = MethodChannel('xyz.luan/audioplayers.global/events');
       const player = MethodChannel('xyz.luan/audioplayers');
-      const tts = MethodChannel('vocab_kr/device_speech');
+      const tts = MethodChannel('ponderin/device_speech');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       final events = <String, MethodChannel>{};

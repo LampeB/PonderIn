@@ -66,18 +66,18 @@ $accepted = @(
   "| A-02 | x | M | $verified | ``unit/probe#keeps working without lists`` |",
   "| A-03 | x | M | $verified | ``unit/probe#a title that is split across two lines`` |",
   "| A-04 | x | M | $verified | ``unit/probe#a torn-off body test title`` |",
-  "| A-05 | x | E | $untested | |"
+  "| A-05 | x | H | $untested | |"
 )
 # Honest proofs on several pyramid levels: the one above the lowest says what it adds, or that it redoes the same check.
 $acceptedLevels = @(
-  "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
+  "| A-06 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation: the real screens) |",
   "| A-07 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` |",
-  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation$([char]0x00A0): the real screens), ``unit/probe#an honest proof title`` |",
-  "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |",
-  "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen shows it) |",
-  "| A-12 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` (partie : the real query) |",
-  "| A-13 | x | M | $verified | ``golden/probe_golden#a golden capture of the screen`` (revalidation : the capture)<br>``seed/probe_seed#a seed file that holds the rule`` |",
-  "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (partie$([char]0x00A0): the screen) |"
+  "| A-08 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation:$([char]0x00A0)the real screens), ``unit/probe#an honest proof title`` |",
+  "| A-09 | x | M | $verified | ``root_probe#a test at the root of the test folder``<br>``flows/probe_flow#a flow that goes through`` (revalidation: the real screens) |",
+  "| A-10 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: the screen shows it) |",
+  "| A-12 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` (part: the real query) |",
+  "| A-13 | x | M | $verified | ``golden/probe_golden#a golden capture of the screen`` (revalidation: the capture)<br>``seed/probe_seed#a seed file that holds the rule`` |",
+  "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (part:$([char]0x00A0)the screen) |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -93,42 +93,47 @@ $refused = [ordered]@{
   'untested with proof' = "| R-11 | x | M | $untested | ``unit/probe#an honest proof title`` |"
   'device without note' = "| R-12 | x | M | $device | |"
   'partial without note' = "| R-13 | x | M | $partial | ``unit/probe#an honest proof title`` |"
-  'indented row' = "  | R-14 | x | E | $untested | |"
-  'quoted row' = "> | R-15 | x | E | $untested | |"
-  'row without leading bar' = "R-16 | x | E | $untested | |"
-  'bad ID' = "| R17 | x | E | $untested | |"
-  'ceiling exceeded' = "| R-18 | x | E | $untested | |"
+  'indented row' = "  | R-14 | x | H | $untested | |"
+  'quoted row' = "> | R-15 | x | H | $untested | |"
+  'row without leading bar' = "R-16 | x | H | $untested | |"
+  'bad ID' = "| R17 | x | H | $untested | |"
+  'ceiling exceeded' = "| R-18 | x | H | $untested | |"
   'library @TestOn' = "| R-19 | x | M | $verified | ``unit/platform_only#a test limited to the browser`` |"
   'parent folder in path' = "| R-20 | x | M | $verified | ``unit/../unit/probe#an honest proof title`` |"
   'backslash in path' = "| R-21 | x | M | $verified | ``unit\probe#an honest proof title`` |"
   'higher proof without a note' = "| R-22 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` |"
   'higher proof first, comma separated' = "| R-23 | x | M | $verified | ``flows/probe_flow#a flow that goes through``, ``unit/probe#an honest proof title`` |"
-  'revalidation note without a reason' = "| R-24 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidation :) |"
-  'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (revalidation : x) |"
-  'only revalidations' = "| R-26 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation : y) |"
-  'note on the next proof only' = "| R-27 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``unit/probe#an honest proof title`` (revalidation : z) |"
-  'part note without a reason' = "| R-29 | x | M | $verified | ``unit/probe#an honest proof title`` (partie :) |"
-  'part on the lowest level' = "| R-30 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (partie : x) |"
-  'capitalised note' = "| R-31 | x | M | $verified | ``unit/probe#an honest proof title`` (Revalidation : x) |"
-  'orphan note under the lowest proof' = "| R-34 | x | M | $verified | ``unit/probe#an honest proof title``<br>(revalidation : x) |"
+  'revalidation note without a reason' = "| R-24 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidation:) |"
+  'revalidation on the lowest level' = "| R-25 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (revalidation: x) |"
+  'only revalidations' = "| R-26 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation: y) |"
+  'note on the next proof only' = "| R-27 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``unit/probe#an honest proof title`` (revalidation: z) |"
+  'part note without a reason' = "| R-29 | x | M | $verified | ``unit/probe#an honest proof title`` (part:) |"
+  'part on the lowest level' = "| R-30 | x | M | $verified | ``unit/probe#an honest proof title``<br>``unit/probe#keeps working without lists`` (part: x) |"
+  'capitalised note' = "| R-31 | x | M | $verified | ``unit/probe#an honest proof title`` (Revalidation: x) |"
+  'orphan note under the lowest proof' = "| R-34 | x | M | $verified | ``unit/probe#an honest proof title``<br>(revalidation: x) |"
   'data proof above a widget' = "| R-35 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` |"
-  'orphan note after a comma' = "| R-36 | x | M | $verified | ``unit/probe#an honest proof title``, (revalidation : x) |"
-  'orphan note identical to an attached one' = "| R-37 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation : r)<br>``unit/probe#an honest proof title``<br>(revalidation : r) |"
-  'parenthesis inside a reason' = "| R-38 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the rule (V1-09) applied) |"
-  'note before the first proof' = "| R-39 | x | M | $verified | (revalidation : x) ``unit/probe#an honest proof title`` |"
-  'separator inside a reason' = "| R-40 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : x <br> y) |"
-  'misspelt note on the lowest proof' = "| R-41 | x | M | $verified | ``unit/probe#an honest proof title`` (partiee : typo) |"
-  'plural note' = "| R-33 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidations : x) |"
-  'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation : x) |"
-  'reason made of a space entity' = "| R-42 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &nbsp;) |"
-  'reason made of spaces and entities' = "| R-43 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : &#160; &NBSP;) |"
-  'reason made of a numeric space entity' = "| R-45 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &#8194;&#8203;) |"
-  'reason made of punctuation' = "| R-46 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : - …) |"
-  'reason made of a zero-width space' = "| R-47 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : $([char]0x200B)) |"
-  'reason made of named space entities' = "| R-48 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : &Tab;&NewLine;&NonBreakingSpace;&#x200B;) |"
-  'reason made of a Hangul filler' = "| R-49 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : $([char]0x3164)$([char]0x115F)) |"
-  'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : x <BR> y) |"
+  'orphan note after a comma' = "| R-36 | x | M | $verified | ``unit/probe#an honest proof title``, (revalidation: x) |"
+  'orphan note identical to an attached one' = "| R-37 | x | M | $verified | ``flows/probe_flow#a flow that goes through`` (revalidation: r)<br>``unit/probe#an honest proof title``<br>(revalidation: r) |"
+  'parenthesis inside a reason' = "| R-38 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: the rule (V1-09) applied) |"
+  'note before the first proof' = "| R-39 | x | M | $verified | (revalidation: x) ``unit/probe#an honest proof title`` |"
+  'separator inside a reason' = "| R-40 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: x <br> y) |"
+  'misspelt note on the lowest proof' = "| R-41 | x | M | $verified | ``unit/probe#an honest proof title`` (partt: typo) |"
+  'plural note' = "| R-33 | x | M | $verified | ``unit/probe#an honest proof title`` (revalidations: x) |"
+  'note after the separator' = "| R-32 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through``<br>(revalidation: x) |"
+  'reason made of a space entity' = "| R-42 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: &nbsp;) |"
+  'reason made of spaces and entities' = "| R-43 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation: &#160; &NBSP;) |"
+  'reason made of a numeric space entity' = "| R-45 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: &#8194;&#8203;) |"
+  'reason made of punctuation' = "| R-46 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: - …) |"
+  'reason made of a zero-width space' = "| R-47 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: $([char]0x200B)) |"
+  'reason made of named space entities' = "| R-48 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: &Tab;&NewLine;&NonBreakingSpace;&#x200B;) |"
+  'reason made of a Hangul filler' = "| R-49 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: $([char]0x3164)$([char]0x115F)) |"
+  'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: x <BR> y) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
+  # The French words of before 12 December are refused in the catalogue being checked.
+  'French part note' = "| R-50 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen) |"
+  'French revalidation spacing' = "| R-53 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |"
+  'French risk letter E' = "| R-51 | x | E | $untested | |"
+  'French risk letter F' = "| R-52 | x | F | $untested | |"
 }
 # The rule each level case must trip, so a case cannot pass on another refusal.
 $expectedMessage = @{
@@ -160,6 +165,10 @@ $expectedMessage = @{
   'reason made of punctuation' = 'malformed note'
   'reason made of a zero-width space' = 'malformed note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
+  'French part note' = 'malformed note'
+  'French revalidation spacing' = 'malformed note'
+  'French risk letter E' = 'unknown risk'
+  'French risk letter F' = 'unknown risk'
 }
 
 $failures = @()
@@ -215,40 +224,51 @@ try {
   $honest = $accepted[0..3]
   $baseCases = @(
     @{ Name = 'unchanged rows'; Rows = $accepted; Ceiling = 1; Pass = $true },
-    @{ Name = 'base E untested removed'; Rows = $honest; Ceiling = 0; Pass = $false },
-    @{ Name = 'base E untested moved to M without note'; Rows = $honest + "| A-05 | x | M | $untested | |"; Ceiling = 0; Pass = $false },
-    @{ Name = 'base E untested moved to M with reclassé'; Rows = $honest + "| A-05 | x | M | $untested (reclassé : test) | |"; Ceiling = 0; Pass = $true },
-    @{ Name = 'base E untested proven'; Rows = $honest + "| A-05 | x | E | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 0; Pass = $true },
-    @{ Name = 'ceiling kept above the real count'; Rows = $honest + "| A-05 | x | E | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'new E untested raises the ceiling silently'; Rows = $accepted + "| B-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
-    @{ Name = 'new E untested noted ajouté'; Rows = $accepted + "| B-01 | x | E | $untested (ajouté : test) | |"; Ceiling = 2; Pass = $true },
-    @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested | |"; Ceiling = 2; Pass = $false },
-    @{ Name = 'existing row downgraded noted rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : test) | |"; Ceiling = 2; Pass = $true },
-    @{ Name = 'coverage drops: verified row now partial'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'coverage drops under a console that does not decode UTF-8'; Latin1 = $true; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'base H untested removed'; Rows = $honest; Ceiling = 0; Pass = $false },
+    @{ Name = 'base H untested moved to M without note'; Rows = $honest + "| A-05 | x | M | $untested | |"; Ceiling = 0; Pass = $false },
+    @{ Name = 'base H untested moved to M with reclassified'; Rows = $honest + "| A-05 | x | M | $untested (reclassified: test) | |"; Ceiling = 0; Pass = $true },
+    @{ Name = 'base H untested proven'; Rows = $honest + "| A-05 | x | H | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 0; Pass = $true },
+    @{ Name = 'ceiling kept above the real count'; Rows = $honest + "| A-05 | x | H | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'new H untested raises the ceiling silently'; Rows = $accepted + "| B-01 | x | H | $untested | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'new H untested noted added'; Rows = $accepted + "| B-01 | x | H | $untested (added: test) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'existing row downgraded without note'; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'existing row downgraded noted downgraded'; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: test) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'coverage drops: verified row now partial'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'coverage drops under a console that does not decode UTF-8'; Latin1 = $true; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'unchanged rows under a console that does not decode UTF-8'; Latin1 = $true; Rows = $accepted; Ceiling = 1; Pass = $true },
-    @{ Name = 'coverage drops with rétrogradé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'coverage drops with downgraded'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded: test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
     @{ Name = 'coverage drops: verified row removed'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
-    @{ Name = 'loss hidden by rétrogradé on a row untested at base'; Expect = 'covered at base, removed'; Rows = @($accepted[1..3]) + "| A-05 | x | E | $untested (rétrogradé : ancien) | |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'loss hidden by rétrogradé on a new row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (rétrogradé : neuf) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'loss hidden by a gain elsewhere'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by downgraded on a row untested at base'; Expect = 'covered at base, removed'; Rows = @($accepted[1..3]) + "| A-05 | x | H | $untested (downgraded: old) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by downgraded on a new row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-02 | x | M | $partial (downgraded: new) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'loss hidden by a gain elsewhere'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |" + "| B-03 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'covered row removed, replaced by a new covered row'; Expect = 'covered at base, removed'; Rows = @($accepted[1..4]) + "| B-04 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'verified row now a known defect stays covered'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $defect (ticket V1-99) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
-    @{ Name = 'rétrogradé with a non-breaking space'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé$([char]0x00A0): test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
-    @{ Name = 'stale rétrogradé note from base excuses nothing'; Expect = 'covered at base, now'; Base = "| A-01 | x | M | $verified (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'fresh rétrogradé reason over a stale base note'; Base = "| A-01 | x | M | $verified (rétrogradé : ancien, prouvé depuis) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé : la preuve passe par un raccourci) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
-    @{ Name = 'rétrogradé with an empty reason'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (rétrogradé :) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'non rétrogradé is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'uncovered base row removed shrinks the list'; Expect = 'counted in the coverage at base, removed'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
-    @{ Name = 'uncovered base row moved to not-yet-delivered'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending | |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'stale reclassé note from base excuses nothing'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (reclassé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : vieux) | |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'stale rétrogradé note raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : vieux) | |"; Ceiling = 2; Pass = $false },
-    @{ Name = 'fresh rétrogradé raises the ceiling by one'; Base = "| A-01 | x | E | $partial (rétrogradé : vieux) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | E | $untested (rétrogradé : la preuve ne prouve rien) | |"; Ceiling = 2; Pass = $true },
-    @{ Name = 'non-rétrogradé with a hyphen is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non-rétrogradé : test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'covered row moved to not-yet-delivered with only rétrogradé'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (rétrogradé : test) | |"; Ceiling = 1; Pass = $false },
-    @{ Name = 'covered row moved to not-yet-delivered with reclassé'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true },
-    @{ Name = 'negated ajouté raises the ceiling'; Expect = 'the ceiling rose'; Rows = $accepted + "| B-05 | x | E | $untested (pas ajouté : test) | |"; Ceiling = 2; Pass = $false },
-    @{ Name = 'uncovered base row moved to not-yet-delivered with reclassé'; Base = "| A-01 | x | M | $partial (manque : test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassé : repoussé en V2) | |"; Ceiling = 1; Pass = $true }
+    @{ Name = 'downgraded with a non-breaking space'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded$([char]0x00A0): test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'stale downgraded note from base excuses nothing'; Expect = 'covered at base, now'; Base = "| A-01 | x | M | $verified (downgraded: old, proved since) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded: old, proved since) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'fresh downgraded reason over a stale base note'; Base = "| A-01 | x | M | $verified (downgraded: old, proved since) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded: the proof takes a shortcut) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'downgraded with an empty reason'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded:) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'not downgraded is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (not downgraded: test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'uncovered base row removed shrinks the list'; Expect = 'counted in the coverage at base, removed'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]); Ceiling = 1; Pass = $false },
+    @{ Name = 'uncovered base row moved to not-yet-delivered'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'stale reclassified note from base excuses nothing'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (reclassified: stale) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: stale) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'stale downgraded note raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | H | $partial (downgraded: stale) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: stale) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'fresh downgraded raises the ceiling by one'; Base = "| A-01 | x | H | $partial (downgraded: stale) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: the proof proves nothing) | |"; Ceiling = 2; Pass = $true },
+    @{ Name = 'non-downgraded with a hyphen is not a downgrade note'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (non-downgraded: test) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row moved to not-yet-delivered with only downgraded'; Expect = 'covered at base, now'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (downgraded: test) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'covered row moved to not-yet-delivered with reclassified'; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'a word ending in no does not negate reclassified'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (casino reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'downgraded on a row with no proof at base raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | M | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: it matters more) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'downgraded on a not-shipped row at base raises the ceiling'; Expect = 'the ceiling rose'; Base = "| A-01 | x | L | $pending (V2) | |"; Rows = @($accepted[1..4]) + "| A-01 | x | H | $untested (downgraded: shipped after all) | |"; Ceiling = 2; Pass = $false },
+    @{ Name = 'negated added raises the ceiling'; Expect = 'the ceiling rose'; Rows = $accepted + "| B-05 | x | H | $untested (not added: test) | |"; Ceiling = 2; Pass = $false },
+    # A base written with the French words of before 12 December: they are read on the base only.
+    @{ Name = 'French base: E untested moved to M without note'; Expect = 'High-risk untested at base'; Base = "| A-01 | x | E | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $untested | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'French base: E untested moved to M with reclassified'; Base = "| A-01 | x | E | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $untested (reclassified: test) | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'French base: E untested renamed H, unchanged'; Base = "| A-01 | x | E | $untested | |"; Rows = @($accepted[1..3]) + "| A-05 | x | H | $verified | ``unit/probe#an honest proof title`` |" + "| A-01 | x | H | $untested | |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'French note in the checked catalogue counts for nothing'; Expect = 'High-risk untested at base'; Base = "| A-01 | x | E | $untested | |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $untested (reclassé : test) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'French base: stale rétrogradé reason renamed downgraded'; Expect = 'covered at base, now'; Base = "| A-01 | x | M | $verified (rétrogradé : old, proved since) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded: old, proved since) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'French base: stale reclassé reason renamed reclassified'; Expect = 'counted in the coverage at base, now'; Base = "| A-01 | x | M | $partial (reclassé : stale) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: stale) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'French base: fresh downgraded reason over a stale rétrogradé'; Base = "| A-01 | x | M | $verified (rétrogradé : old, proved since) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $partial (downgraded: the proof takes a shortcut) | ``unit/probe#an honest proof title`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'uncovered base row moved to not-yet-delivered with reclassified'; Base = "| A-01 | x | M | $partial (missing: test) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| A-01 | x | M | $pending (reclassified: moved to V2) | |"; Ceiling = 1; Pass = $true }
   )
   foreach ($case in $baseCases) {
     $result = Invoke-BaseGate $case.Rows $case.Ceiling $case.Base ([bool]$case.Latin1)

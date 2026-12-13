@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/theme/app_colors.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
-import 'package:vocab_kr/presentation/widgets/mic_button.dart';
+import 'package:ponderin/core/theme/app_colors.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/widgets/mic_button.dart';
 
 void main() {
   Future<void> pumpMic(

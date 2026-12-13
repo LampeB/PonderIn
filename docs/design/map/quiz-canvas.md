@@ -1,42 +1,42 @@
-# Quiz canvas, voix, cloze & mots difficiles
+# Quiz canvas, voice, cloze & difficult words
 
-**Statut : ⚪ canvas établi (v1) · 🟠 ajouts proposés** ·
-mémoire : `VoiceTurnMachine` / `AudioDirector` / `SttRace` — tout changement
-voix passe par ces seams.
+**Status: ⚪ canvas established (v1) · 🟠 additions proposed** ·
+memory: `VoiceTurnMachine` / `AudioDirector` / `SttRace` — every voice
+change goes through these seams.
 
-## Décidé (utilisateur)
-- Le canvas v1 (barre de progression, gros mot, waveform, modes
-  Voix/Mains libres/Écrit/Cartes) fonctionne — conservé
-- Features retenues (2026-07-22) : cloze (#3) et leeches (#4)
-- (2026-08-08) Mode Cartes : après le flip, **swipe droite/gauche** =
-  « je savais / je ne savais pas », persisté en FSRS (good/again) —
-  les cartes ne sont plus une impasse SRS (avant : rien n'était noté)
+## Decided (user)
+- The v1 canvas (progress bar, big word, waveform, modes
+  Voice/Hands-free/Written/Cards) works — kept
+- Features kept (2026-07-22): cloze (#3) and leeches (#4)
+- (2026-08-08) Cards mode: after the flip, **swipe right/left** =
+  "I knew it / I didn't know it", persisted in FSRS (good/again) —
+  cards are no longer an SRS dead end (before: nothing was graded)
 
-## Proposé — pas encore vetté (Claude)
-- Layout carte cloze : phrase à trou (chip ou saisie) sur le même canvas
-- Chip « Famille » sur la révélation de réponse (entrée vers [[familles]])
-- Théming teal des surfaces Réviser (vs clay Apprendre)
-- Leeches : lapses ≥3 ou précision <50 % sur 10 → source « Mots
-  difficiles » + étapes Renforcer
-- Résumé de session : bloc « et ensuite » vers le chemin
+## Proposed — not yet vetted (Claude)
+- Cloze card layout: gapped sentence (chip or typing) on the same canvas
+- "Family" chip on the answer reveal (entry to [[word-families]])
+- Teal theming of the Review surfaces (vs clay for Learn)
+- Leeches: lapses ≥3 or accuracy <50 % over 10 → "Difficult
+  words" source + Reinforce steps
+- Session summary: "what's next" block towards the path
 
-## Confirmé (utilisateur, 2026-08-21)
-- Ce qui EST maquetté (flashcard avec flip + swipe, écrit) est bon tel
-  quel — pas de retouche demandée en repassant sur l'écran
+## Confirmed (user, 2026-08-21)
+- What IS mocked up (flashcard with flip + swipe, written) is good as
+  it is — no change requested when going over the screen again
 
-## Décidé (utilisateur, 2026-09-11) — la pile est une métaphore de révision
-- Les quiz et révisions de vocabulaire sont le **seul** contexte qui utilise
-  une pile de flashcards légèrement inclinées : les cartes visibles derrière
-  montrent le travail restant, puis la carte active est dépilée après la
-  réponse.
-- La pile ne se propage pas aux écrans de setup, de sélection de mode ou de
-  navigation vers le quiz ; ceux-ci suivent la transition de plongée définie
-  dans [[interaction-language]].
+## Decided (user, 2026-09-11) — the stack is a review metaphor
+- Vocabulary quizzes and reviews are the **only** context that uses
+  a stack of slightly tilted flashcards: the cards visible behind
+  show the work left, then the active card is popped after the
+  answer.
+- The stack does not spread to the setup, mode selection or
+  navigation screens leading to the quiz; those follow the dive transition defined
+  in [[interaction-language]].
 
-## À trancher 🔴
-- Cloze, mode voix et leeches n'ont jamais été réellement maquettés
-  (seuls flashcard/écrit le sont) — le layout cloze précis ; d'où
-  viennent les phrases avant que les leçons existent ; la définition
-  leech (seuils) à valider
+## To decide 🔴
+- Cloze, voice mode and leeches were never really mocked up
+  (only flashcard/written are) — the exact cloze layout; where
+  sentences come from before lessons exist; the leech
+  definition (thresholds) to validate
 
-Liens : [[daily-chain]] · [[pratique-libre]] · [[grammar-drills]] · [[interaction-language]]
+Links: [[daily-chain]] · [[free-practice]] · [[grammar-drills]] · [[interaction-language]]

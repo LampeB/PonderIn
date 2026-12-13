@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Relecture Codex — u7-fr-lessons (lot 7b)
 
 - Unité : `lesson_pages` et quick-checks fixes de `fr-present-er`, `fr-negation-ne-pas` et `fr-plural-s` (base en, ko).

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Patrol target — a single _test.dart file for a quick run; default runs 9 suites with up to 3 parallel jobs'
+        description: 'Patrol target — a single _test.dart file for a quick run; default runs 10 suites with up to 3 parallel jobs'
         default: 'all'
         required: false
 
@@ -55,7 +55,7 @@ jobs:
     env:
       E2E_TARGET: ${{ matrix.target }}
     # Independent budget per suite, including setup, a cold Android build and
-    # the single retry of tool/e2e/run.sh (two attempts of 25 min at most).
+    # the single retry of tool/e2e/run.sh (two attempts of 22 min at most).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

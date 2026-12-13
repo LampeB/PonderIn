@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/stt/near_miss_prompts.dart';
-import 'package:vocab_kr/presentation/screens/settings/near_miss_session_screen.dart';
-import 'package:vocab_kr/services/speech/stt_corpus_recorder.dart';
+import 'package:ponderin/core/stt/near_miss_prompts.dart';
+import 'package:ponderin/presentation/screens/settings/near_miss_session_screen.dart';
+import 'package:ponderin/services/speech/stt_corpus_recorder.dart';
 
 class _FakeAudio implements CorpusAudioRecorder {
   String? path;

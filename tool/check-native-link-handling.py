@@ -14,11 +14,11 @@ def check_android(path):
         raise ValueError(f'{path}: application missing')
     handlers = []
     for activity in list(application.findall('activity')) + list(application.findall('activity-alias')):
-        if any(data.get(ANDROID + 'scheme') == 'vocabkr'
+        if any(data.get(ANDROID + 'scheme') == 'ponderin'
                for intent in activity.findall('intent-filter') for data in intent.findall('data')):
             handlers.append(activity)
     if not handlers:
-        raise ValueError(f'{path}: vocabkr intent handler missing')
+        raise ValueError(f'{path}: ponderin intent handler missing')
     for handler in handlers:
         flags = [entry.get(ANDROID + 'value') for entry in handler.findall('meta-data')
                  if entry.get(ANDROID + 'name') == 'flutter_deeplinking_enabled']
@@ -31,9 +31,9 @@ def check_ios(path):
         info = plistlib.load(stream)
     if info.get('FlutterDeepLinkingEnabled') is not False:
         raise ValueError(f'{path}: embedding deep links must be disabled')
-    if not any('vocabkr' in entry.get('CFBundleURLSchemes', [])
+    if not any('ponderin' in entry.get('CFBundleURLSchemes', [])
                for entry in info.get('CFBundleURLTypes', [])):
-        raise ValueError(f'{path}: vocabkr URL scheme missing')
+        raise ValueError(f'{path}: ponderin URL scheme missing')
 
 
 def main():

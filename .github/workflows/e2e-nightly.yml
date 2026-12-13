@@ -20,7 +20,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        # No target input: the branch workflow defaults to all nine suites.
+        # No target input: the branch workflow defaults to all ten suites.
         run: gh workflow run e2e.yml --ref main
 
   # A skipped nightly run used to look like a quiet night. This job turns it

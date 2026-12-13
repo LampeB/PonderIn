@@ -1,17 +1,17 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/friendship.dart';
-import 'package:vocab_kr/domain/entities/leaderboard_entry.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
-import 'package:vocab_kr/domain/repositories/social_repository.dart';
-import 'package:vocab_kr/data/datasources/remote/social_remote_datasource.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/social/social_provider.dart';
-import 'package:vocab_kr/presentation/screens/social/social_screen.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/friendship.dart';
+import 'package:ponderin/domain/entities/leaderboard_entry.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/domain/repositories/social_repository.dart';
+import 'package:ponderin/data/datasources/remote/social_remote_datasource.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/social/social_provider.dart';
+import 'package:ponderin/presentation/screens/social/social_screen.dart';
 import '../../helpers/pump_screen.dart';
 
 /// Social screen against a fake SocialRepository: friends list, pending

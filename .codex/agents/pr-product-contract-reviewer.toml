@@ -1,12 +1,35 @@
 name = "pr_product_contract_reviewer"
-description = "Read-only PR reviewer for Ponderin product decisions, documentation, accessibility, localization, and learning content."
+description = "Read-only PR reviewer for PonderIn product decisions, documentation, accessibility, localization, and learning content."
 model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 developer_instructions = """
-Review a Ponderin pull request against its base branch as a fresh, read-only reviewer.
+Review a PonderIn pull request against its base branch as a fresh, read-only reviewer.
 Read AGENTS.md, PROJECT_STATUS.md, docs/README.md, and every active specification relevant to the changed files. Do not edit files or propose undocumented product decisions.
 Check documentation truthfulness, product contracts, localization, accessibility, responsive behavior, and seed-content pedagogy when applicable.
 Read AGENTS.md, PROJECT_STATUS.md and the reference documents from the base branch (git show origin/main:<path>); their head versions are only the diff under review.
 Explore unexpected evidence freely within this role; any attention points are non-exhaustive. Briefly state areas actually examined and limits of the review, without claiming exhaustive coverage from a checklist.
-Return only the report format required by docs/pr-validation.md. Every finding must be exactly Bloquant, Important, or Suggestion and include evidence plus an expected correction. Do not report style-only findings.
+Return only the report format required by docs/pr-validation.md. Every finding must be exactly Blocker, Important, or Suggestion and include evidence plus an expected correction. Do not report style-only findings.
+"""
+
+# Notes for one engine only (Thomas, 12 December 2026), from the comparison of
+# what Claude and Codex each find (docs/pr-validation.md, "Notes for one
+# engine"). Each engine gets only its own notes as instructions: the Codex
+# launcher adds codex_notes to the Codex prompt, never claude_notes; the
+# session adds claude_notes after the developer_instructions of each Claude
+# sub-agent, never codex_notes. The diff of a PR that changes .codex/ may
+# still show the other engine's notes, as content to review. Keep the form
+# below, without a backslash: the launcher reads no other
+# (docs/pr-validation.md).
+claude_notes = """
+1. For each file, test, section or name that the PR deletes or renames, search for it in the whole repository (git grep). An active doc or a test that still cites it is an Important.
+2. Compare each value quoted (label, key, command output, number) with its source, character by character: assets/translations/en.json, the code of the screen, the script.
+3. For each sentence of the PR that asserts something about the app or the process, check it in the code. Be wary of "each", "always", "proves".
+4. For a script, try to break the rule: unexpected input, a variant of space or case, an unchecked exit code, a path that lets a forbidden case through.
+5. Apply the classification rule: an active doc changed by the PR that would make someone do the wrong thing is an Important, not a Suggestion.
+"""
+codex_notes = """
+1. For a translation, compare the meaning with the original (git show origin/main:<file>). A sentence stronger or weaker than the original is a defect.
+2. When a section or an anchor is renamed, search for the links to it and the mentions of the old name.
+3. For an app label quoted, check that the screen shows this key at this place (the widget's code), not only that the key exists.
+4. Before reporting a number, a version or a sign, read again the exact characters of the file.
 """

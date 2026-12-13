@@ -56,7 +56,7 @@ server.
 - Tests: `test/flows/streak_flow_test.dart`, `test/unit/social/streak_test.dart`,
   `test/unit/providers/displayed_streak_provider_test.dart`.
 - Specifications: [synchronisation](../synchronization.md),
-  [V3 card trail](../design/v3-sentier-de-cartes.md).
+  [V3 card trail](../design/v3-card-trail.md).
 - Catalogue: STRK-01 to STRK-04, QUIZ-14, LIFE-05 in
   [`docs/tests/behaviours.md`](../tests/behaviours.md).
 - Plan: step 13 of [`docs/plans/2026-12-02-tests-by-behaviour.md`](../plans/2026-12-02-tests-by-behaviour.md).

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/script/hangul_syllables.dart';
+import 'package:ponderin/core/script/hangul_syllables.dart';
 
 void main() {
   test('a syllable splits into its letters and builds back', () {

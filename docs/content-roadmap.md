@@ -59,17 +59,17 @@ usable from first contact through review for all three pairs:
 
 - Start from `starter-greetings` (18 concepts). Its example backfill is
   integrated in all six layers; it is not teacher-approved or lesson-ready yet.
-- **En cours de relecture native (2026-09-12)** : les 18 exemples de
-  starter-greetings sont désormais présents et alignés dans les six couches
-  de langue. Les formulations KO/DE/ES/IT ajoutées doivent être validées par
-  l'enseignante avant la bêta.
+- **In native review (2026-09-12)**: the 18 examples of
+  starter-greetings are now present and aligned in the six language
+  layers. The added KO/DE/ES/IT wordings must be approved by the teacher
+  before the beta.
 - Add authored introductory `lesson_pages` in **fr, en, and ko**. Korean
   teaching text already exists on the four French A1 rule cards, but this
   does not replace the reviewed, sequenced V0 lesson pages.
-- **En cours de relecture native (2026-09-12)** : les quatre cartes A1 de
-  grammaire française ont désormais leurs titres, descriptions, explications
-  et exemples de travail en coréen. L'enseignante doit valider ces formulations
-  avant de les montrer à la bêta coréen → français.
+- **In native review (2026-09-12)**: the four French A1 grammar cards
+  now have their titles, descriptions, explanations and worked examples in
+  Korean. The teacher must approve these wordings before showing them to the
+  Korean → French beta.
 - Have the Korean-base French unit and the Korean copy reviewed by the
   teacher before beta use. Record review status in the content change.
 
@@ -141,11 +141,11 @@ Each unit = one agent run, one reviewable diff, gate green
 
 ### U6 — Audit latin A1 cluster prerequisites (pure JSON)
 
-> **Obsolète dans sa forme d'origine (2026-08-09)** : le déverrouillage
-> par CLUSTERS (ordre libre dans le groupe, voir
-> `design/map/grammar-flow.md`) supprime l'échelonnement un-par-un.
-> U6 devient : vérifier que les prérequis du cluster A1 latin pointent
-> sur les bonnes listes — diff minime, plus de staging par règle.
+> **Obsolete in its original form (2026-08-09)**: unlocking by CLUSTERS
+> (free order inside the group, see `design/map/grammar-flow.md`) removes the
+> one-by-one staging. U6 becomes: check that the prerequisites of the latin
+> A1 cluster point to the right lists — a tiny diff, no more staging per
+> rule.
 - Verify each cluster against the exact prerequisites and eligible words
   already taught. Do not introduce a rule-by-rule sequence or replace the
   prerequisites uniformly across languages. The 2026-11-27 decision for
@@ -156,7 +156,7 @@ Each unit = one agent run, one reviewable diff, gate green
 ### U7 — Lesson texts (schema available; reviewed writing remains open)
 - **Input**: rule/group ids for a language × level.
 - **Output**: short lesson pages (locale cards) per the lesson-viewer
-  design — « moins un quiz, plus une leçon ».
+  design — "less of a quiz, more of a lesson".
 - P3's optional `lesson_pages` slot is delivered. U7 can author one reviewed
   unit now; teacher/native review and the V0 scope above still apply.
 
@@ -166,25 +166,24 @@ Each unit = one agent run, one reviewable diff, gate green
   awaiting native review; do not regenerate those translations as missing.
   U8 adds only missing locale maps in other rules/curricula. Missing de/es/it/ja/ko
   teaching text uses the en fallback. One run per added locale.
-- À faire (décision de Thomas du 4 décembre 2026) : les règles de
-  `assets/seed/grammar/ko/rules.json` n'ont pas de titres coréens, donc
-  l'onglet Grammaire de l'interface coréenne les montre en anglais. C'est du
-  contenu à compléter dans un lot U8 (locale `ko`), pas un défaut de l'app.
+- To do (Thomas's decision of 4 December 2026): the rules in
+  `assets/seed/grammar/ko/rules.json` have no Korean titles, so the Grammar
+  tab of the Korean interface shows them in English. This is content to
+  complete in a U8 batch (`ko` locale), not an app defect.
 
-### U10 — Cours d'écriture Niveau 0 (nouveau, 2026-08-13)
-- Les niveaux s'affichent « Niveau 1-6 » (les tags internes restent
-  CEFR `a1…c2` — P1/P2 inchangés, mapping d'affichage seul). Les
-  « règles de grammaire » deviennent des **leçons typées** (grammaire ·
-  conjugaison · écriture · prononciation — liste OUVERTE : compteurs,
-  systèmes de nombres, honorifiques…) — champ `type` à ajouter au
-  schéma des rules avec P1/P2. Un système nouveau = une mécanique
-  moteur nouvelle (code ticket) + données, pas un changement de schéma.
-- **U10** : le cours d'écriture d'une langue à script (Niveau 0) —
-  premier cas : le hangul coréen. Flux décidé (2026-08-13, voir
-  `design/map/niveau-0.md`) : reconnaissance romanisation↔hangeul et
-  audio↔hangeul, jamo → syllabes → mots, chrono plus tard. Contenu =
-  clusters de jamo + syllabes/mots d'entraînement (données pures une
-  fois les mécaniques `script` posées — code ticket d'abord).
+### U10 — Level 0 writing course (new, 2026-08-13)
+- Levels are shown as "Level 1-6" (the internal tags stay CEFR
+  `a1…c2` — P1/P2 unchanged, display mapping only). "Grammar rules"
+  become **typed lessons** (grammar · conjugation · writing ·
+  pronunciation — an OPEN list: counters, number systems, honorifics…) —
+  a `type` field to add to the rules schema with P1/P2. A new system = a new
+  engine mechanic (code ticket) + data, not a schema change.
+- **U10**: the writing course of a language with its own script (Level 0) —
+  first case: Korean hangul. Flow decided (2026-08-13, see
+  `design/map/niveau-0.md`): recognition romanisation↔hangul and
+  audio↔hangul, jamo → syllables → words, timer later. Content =
+  jamo clusters + practice syllables/words (pure data once the `script`
+  mechanics are in place — code ticket first).
 
 ### U9 — Native review pass
 - en/it/de/es layers are LLM-drafted (`tool/seed/generate_layers.py`,

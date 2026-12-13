@@ -1,3 +1,5 @@
+> Historical record, kept in French.
+
 # Réponse de l'auteur à la passe 2 stricte (Claude, 2026-11-29)
 
 Passe 2 de Codex, une langue par passe : ko 50/6/0, fr 42/14/0, en 53/1/2, de 53/2/1, es 53/3/0, it 56/0/0 (OK / Mineur / À corriger).

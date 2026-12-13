@@ -1,6 +1,6 @@
-# Ponderin — test strategy
+# PonderIn — test strategy
 
-> **In short:** Ponderin is a Flutter app built with AI agents, under a
+> **In short:** PonderIn is a Flutter app built with AI agents, under a
 > strict test net. Two test pyramids (app and backend), a behaviour catalogue
 > checked in CI, a 90 % coverage floor, a merge rule based on review by 1 to 4
 > independent agent profiles depending on the files changed (checked in CI
@@ -13,7 +13,7 @@ This page is a summary for visitors. It sets no rule of its own: the
 [writing tests](docs/tests/writing-tests.md) and
 [PR validation](docs/pr-validation.md) are the reference if they differ.
 
-Ponderin is a side project in which most of the code is written by AI agents
+PonderIn is a side project in which most of the code is written by AI agents
 (Claude Code, Codex). The human role is to own the plan, the decisions and the
 quality bar. This page explains that quality bar: what is tested, how it is
 measured, how changes are meant to be reviewed (and how
@@ -24,18 +24,22 @@ consistently that was done) and where the results are published.
 
 ## At a glance
 
-Test counts from the CI run of 9 December 2026 on `main` (commit `f1a182b`;
-the next commit, `358a718`, changes no test), catalogue figures from `main`
-on 5 December. The dashboard shows the last published night, so it can lag
+Figures of 13 December 2026 on `main` (commit `043d82e`): Flutter tests,
+line coverage and behaviours from its
+[CI run](https://github.com/LampeB/PonderIn/actions/runs/49053539428), Deno
+tests from the validation of
+[PR #134](https://github.com/LampeB/PonderIn/pull/134), whose last commit has
+the same files. The dashboard shows the last published night, so it can lag
 `main` by a day.
 
 | | |
 |---|---|
 | Flutter and Deno tests per run | 2,065: 836 unit, 580 widget, 480 data, 61 flow (Flutter, host), 108 server (Deno); 12 Flutter tests skipped |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
-| App line coverage | CI fails below **90 %** (generated code excluded) |
-| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
-| PR review | merge rule: up to 4 independent AI reviewer profiles, read-only, chosen by the files the PR changes, on Claude and Codex (at most 8 verdicts per pass), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
+| App line coverage | **91.2 %** (15,867 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
+| V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
+| Behaviour coverage | **91.5 %**: of the 284 behaviours already delivered, 260 are either verified (234) or a known defect recorded by a test (26); the 24 others do not count (14 partly verified, 3 untested, 7 provable only on a device) |
+| PR review | merge rule: up to 5 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 10 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
 
@@ -88,12 +92,14 @@ device only, not delivered) and references to the tests that prove it.
 - each cited test must exist and be active (not skipped);
 - a verified row needs a proof, an untested row must not claim one;
 - a proof above the behaviour's lowest pyramid level says what it adds:
-  "(partie : …)" for another part of the outcome (it counts), or
-  "(revalidation : …)" for the same check redone higher (it does not count);
+  "(part: …)" for another part of the outcome (it counts), or
+  "(revalidation: …)" for the same check redone higher (it does not count)
+  (until 12 December 2026 these notes were French, "(partie : …)" and
+  "(revalidation : …)"; the risk letters, formerly E/M/F, are H/M/L);
 - the number of **high-risk** behaviours marked untested (❌) has a ceiling.
-  Each new proof lowers it; it may rise by one only for a row noted "ajouté :"
-  (added: newly found) or "rétrogradé :" (downgraded: a proof that proved
-  nothing), visible in
+  Each new proof lowers it; it may rise by one only for a row noted "added:"
+  (newly found) or "downgraded:" (a proof that proved
+  nothing), formerly "ajouté :" and "rétrogradé :", visible in
   review. It reached **0** on 5 December 2026. "Not marked
   untested" is not "fully proven": partial rows and known defects are listed
   in §6.
@@ -129,10 +135,12 @@ resolved conversations, no force-push.
   `PR / Review report` ([`review-report.yml`](.github/workflows/review-report.yml)),
   described in §4, with its current status.
 
-## 4. AI review loop: up to four independent agents
+## 4. AI review loop: up to five independent agents
 
 CI checks what is deterministic. Reviewer agents look for judgement errors
 that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
+What the reviewers report and how the two engines differ, with figures:
+[AI review, measured](docs/ai-review-measured.md).
 
 | Reviewer | Looks for |
 |---|---|
@@ -140,10 +148,18 @@ that CI cannot express. Full spec: [PR validation](docs/pr-validation.md).
 | Code quality, architecture and performance | duplication, wrong layer boundaries, needless abstractions, avoidable rebuilds or I/O |
 | Correctness and tests | regressions, edge cases, persistence bugs, missing or fragile tests |
 | Security and delivery | secrets, permissions, risky CI workflows or dependencies |
+| AI instructions and configuration | only for a PR that changes what AI agents are told or allowed to do: a rule weakened or lost, a reviewer relaxed, too many rights |
 
 Each profile the PR needs (by the files it changes, since 9 December:
-[decision](docs/decisions/2026-12-09-review-by-changed-files.md)) runs on
-Claude and on Codex (at most eight reports per pass). Since
+[decision](docs/decisions/2026-12-09-review-by-changed-files.md); also by its
+size and the sensitive zones it touches, since 12 December:
+[decision](docs/decisions/2026-12-12-review-matrix-levels.md)) runs on
+Claude and on Codex (at most ten reports per pass). Since 13 December, a PR
+of 50 changed lines or fewer outside those zones needs a single engine per kind
+of file, and each pass with a Blocker adds reviewers to the next ones
+([decision](docs/decisions/2026-12-13-review-escalation-single-engine.md)), and
+a PR that changes AI instructions needs the fifth profile
+([decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md)). Since
 8 December, Codex runs on Thomas's PC through a Remote Control session
 ([decision](docs/decisions/2026-12-08-two-clean-passes.md)).
 
@@ -153,14 +169,14 @@ How the loop works:
    against `main` and is instructed not to change the branch (Claude:
    read-only by instruction, with a sub-agent type without write tools when
    one exists; Codex: read-only sandbox without network).
-2. Each finding is typed Blocking (`Bloquant`), Important or Suggestion;
-   each reviewer ends with a verdict, clean (`PROPRE`) or blocked (`BLOQUÉ`). Blocking and Important
+2. Each finding is typed Blocker, Important or Suggestion; each reviewer
+   ends with a verdict, `CLEAN` or `BLOCKED`. Blocker and Important
    findings stop the merge.
 3. All findings of a pass are merged, then fixed in one commit.
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
-   commit**, each with the verdicts of every profile the changed files
-   require, on Claude and Codex (at most eight). A finding on the head is fixed in a new
+   commit**, each with the verdicts of every reviewer the PR
+   requires (at most ten). A finding on the head is fixed in a new
    commit, not by running the reviewers again. A PR has one cycle, capped at
    10 passes; past that, the PR is closed and a human decides.
 
@@ -169,21 +185,19 @@ The PR body records the reviewed commit, each pass and each verdict, as in
 only). From the merge of the gate on 5 December
 ([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
 carry a review table: one row per reviewer profile and engine (Claude and
-Codex), one column per pass, and `X,Y,Z` counts (Blocking, Important,
+Codex), one column per pass, and `X,Y,Z` counts (Blocker, Important,
 Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless, since 8 December, the last two columns are consecutive passes on the
-PR head with the verdicts of every required profile on both engines and no
-Blocking or Important finding
-([decision](docs/decisions/2026-12-08-two-clean-passes.md); required
-profiles by changed files since 9 December,
-[decision](docs/decisions/2026-12-09-review-by-changed-files.md)). It runs `main`'s script, but a PR can edit the workflow file that
+PR head with the verdicts of every required reviewer (see above) and no
+Blocker or Important finding
+([decision](docs/decisions/2026-12-08-two-clean-passes.md)). It runs `main`'s script, but a PR can edit the workflow file that
 calls it ([trigger decision](docs/decisions/2026-12-05-review-table-pull-request.md)),
 so workflow changes are reviewed. It is a required check of `main`
 (seen on 8 December). It checks the
 report, not that the agents ran. Every PR merged from
 [#96](https://github.com/LampeB/PonderIn/pull/96) to
-[#119](https://github.com/LampeB/PonderIn/pull/119) (9 December) carries its
+[#134](https://github.com/LampeB/PonderIn/pull/134) (13 December) carries its
 review table. Before this check, the loop was only a rule kept by the session
 preparing the PR, and more than a third of the 40 PRs merged up to
 5 December had no recorded pass in their body. The profiles live in
@@ -219,11 +233,11 @@ The strategy is written down before it is complete. Open items:
   demand, and the nightly run stays gated until the offline V1 suite lands.
   iOS E2E is not in CI yet.
 - Golden and contract layers are planned, not built.
-- Behaviour catalogue on 5 December 2026: of 148 high-risk behaviours, 71 are
-  verified, 56 partly verified, 15 have a known defect recorded by a test
-  (14 of them tied to a planned V1 lot), 4 are not delivered yet and 2 are device only.
-  35 of 122 medium-risk and 5 of 21 low-risk behaviours are untested. The CI
-  summary of each run shows the current table by risk.
+- Behaviour catalogue on 13 December 2026: of 149 high-risk behaviours, 122 are
+  verified, 6 partly verified, 15 have a known defect recorded by a test,
+  4 are not delivered yet and 2 are device only. 3 of 122 medium-risk and none
+  of 21 low-risk behaviours are untested. The CI summary of each run shows the
+  current table by risk.
 
 ## Read next
 

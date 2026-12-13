@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
 
 /// FSRS is the spaced-repetition engine behind every progress/stats number.
 /// It's pure and takes `now` as a parameter, so its state machine and intervals

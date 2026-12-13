@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
-import 'package:vocab_kr/presentation/screens/paywall/paywall_screen.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/screens/paywall/paywall_screen.dart';
 import '../../helpers/pump_screen.dart';
 
 /// Paywall screen: static content + how it renders each offerings state

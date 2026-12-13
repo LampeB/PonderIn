@@ -10,14 +10,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/theme/app_theme.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart';
-import 'package:vocab_kr/presentation/screens/home/daily_path_screen.dart';
-import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
+import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
+import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 
 import '../../helpers/pump_screen.dart';
 

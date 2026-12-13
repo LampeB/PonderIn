@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
-import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
-import 'package:vocab_kr/services/speech/whisper_stt_engine.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
+import 'package:ponderin/services/speech/whisper_stt_engine.dart';
 
 class _FakeWhisperCapture implements WhisperSpeechCapture {
   _FakeWhisperCapture({this.ready = true, this.startResult = true});

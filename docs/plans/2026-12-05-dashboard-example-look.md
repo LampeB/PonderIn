@@ -10,7 +10,7 @@ Health": HTML, `dashboard.css`, `themes.css`, `dashboard.js`, `board.js`,
 [`tool/test_dashboard.py`](../../tool/test_dashboard.py) must get closer to
 it. He judges the result of each lot before the next.
 
-One PR at a time, reviewed by four reviewers. The page is in English ("English"
+One PR at a time, reviewed as [`docs/pr-validation.md`](../pr-validation.md) requires. The page is in English ("English"
 lot below), it stays readable without JavaScript, the E2E failure messages are never
 published. The app code is not touched.
 
@@ -45,8 +45,9 @@ international job offers, so all its text moves to English (header, tiles,
 tabs, blocks, settings, notes, numbers and dates in the English style,
 customisation script). The names of the features and behaviours come
 from the catalogue `docs/tests/behaviours.md` and stayed in French, marked
-`lang="fr"` (the catalogue was translated into English on 9 December 2026; the
-`lang="fr"` marking is left to the tooling translation batch). A test checks that no French word remains elsewhere. The following
+`lang="fr"`, until the catalogue was translated into English on 9 December
+2026; the `lang="fr"` marking was removed on 12 December 2026. A test checks
+that no French word remains on the page, the catalogue's texts included. The following
 lots write their text in English. **Delivered.**
 
 **"Stacked bar" lot**, after the "English" lot — requested and approved by

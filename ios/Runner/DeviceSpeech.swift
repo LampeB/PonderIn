@@ -30,7 +30,7 @@ final class DeviceSpeech: NSObject, AVSpeechSynthesizerDelegate {
   private var configuredVoice: (locale: String, voice: AVSpeechSynthesisVoice)?
 
   init(messenger: FlutterBinaryMessenger) {
-    channel = FlutterMethodChannel(name: "vocab_kr/device_speech", binaryMessenger: messenger)
+    channel = FlutterMethodChannel(name: "ponderin/device_speech", binaryMessenger: messenger)
     super.init()
     synthesizer.delegate = self
     channel.setMethodCallHandler { [weak self] call, reply in

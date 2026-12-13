@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/widgets/study/stt_status_strip.dart';
-import 'package:vocab_kr/services/speech/stt_race_status.dart';
+import 'package:ponderin/presentation/widgets/study/stt_status_strip.dart';
+import 'package:ponderin/services/speech/stt_race_status.dart';
 
 const _labels = SttStatusLabels(
   engineName: _name,

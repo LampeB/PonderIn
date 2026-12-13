@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/audio/audio_player_service.dart';
-import 'package:vocab_kr/services/audio/audio_ports.dart';
-import 'package:vocab_kr/services/audio/flutter_tts_service.dart';
+import 'package:ponderin/services/audio/audio_player_service.dart';
+import 'package:ponderin/services/audio/audio_ports.dart';
+import 'package:ponderin/services/audio/flutter_tts_service.dart';
 
 const _channel = MethodChannel('flutter_tts');
-const _mobileChannel = MethodChannel('vocab_kr/device_speech');
+const _mobileChannel = MethodChannel('ponderin/device_speech');
 
 class _NativeSpeechSlot {
   final spoken = <(String, String)>[];

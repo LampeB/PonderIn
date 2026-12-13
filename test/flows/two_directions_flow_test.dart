@@ -5,8 +5,8 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -26,19 +26,26 @@ void main() {
     expect(fr.lessons, isNot(ko.lessons), reason: 'lessons tell them apart');
 
     // A day later, every French → Korean card is due, and only four of the
-    // Korean → French ones, so that the two counts differ.
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    // Korean → French ones, so that the two counts differ. The other six,
+    // dated tomorrow by their practice, move far ahead: they would fall due
+    // too if the test ran across midnight.
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    final farAhead = now.add(const Duration(days: 30));
     final koDue = (ko.cards.toList()..sort()).take(4).toSet();
-    final due = {...fr.cards, ...koDue};
+    final dates = {
+      for (final card in ko.cards) card: farAhead,
+      for (final card in {...fr.cards, ...koDue}) card: yesterday,
+    };
     await whileFlowSettles(
       tester,
       app.db.transaction(() async {
         for (final row
             in await app.db.select(app.db.variantProgressTable).get()) {
-          if (due.contains(_key(row))) {
+          if (dates[_key(row)] case final date?) {
             await app.db
                 .update(app.db.variantProgressTable)
-                .replace(row.copyWith(nextReview: Value(yesterday)));
+                .replace(row.copyWith(nextReview: Value(date)));
           }
         }
       }),
@@ -75,6 +82,13 @@ void main() {
       other: ko,
     );
     expect(await _reviewDue(tester, app), fr.cards);
+    // Known a second time, the reviewed cards wait two days or more: they
+    // are not due again either if the test runs across midnight.
+    for (final row in await app.db.select(app.db.variantProgressTable).get()) {
+      if (dates[_key(row)] == yesterday) {
+        expect(row.scheduledDays, greaterThan(1), reason: _key(row));
+      }
+    }
     await _expectHome(
       tester,
       'ko',

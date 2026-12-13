@@ -103,7 +103,8 @@ Report format (`schema` 1): the run (`run_url`, `workflow`, `commit` and
 `server`: `tests`, `passed`, `failed`, `skipped`, `duration_ms`, the sum
 of the test times, and `average_ms`) and `tests` (`key`, `level`, `platform`,
 `file`, `name`, `status` among `passed`, `failed`, `skipped`, `duration_ms`,
-and `message`, cut to 2000 characters plus an ellipsis, for a failure only). The key
+and `message`, cut to 2000 characters plus an ellipsis, for a failure only;
+`retried` for the tests of a retried E2E suite, see below). The key
 `file|name|platform` never contains a run id, so a test can be followed from
 one run to the next. A file that does not compile counts as one failed test
 named `loading <file>`. A runner that wrote no readable result (Deno type
@@ -135,8 +136,8 @@ run and commit of each input, since they may come from different runs.
 one static HTML page, readable without JavaScript (tabs are CSS, charts are
 inline SVG with a tooltip per night), light or dark with the system by
 default, with a theme picker when JavaScript runs. The page is in English, for an
-international audience; the catalogue's feature and behaviour names stay as
-[behaviours.md](behaviours.md) writes them, marked `lang="fr"`. Its
+international audience; the catalogue's feature and behaviour names are shown as
+[behaviours.md](behaviours.md) writes them, in English. Its
 tests are `tool/test_test_dashboard.py`. It takes the look of the dashboard
 Thomas provided ([example plan](../plans/2026-12-05-dashboard-example-look.md)):
 its stylesheets verbatim (`tool/test_dashboard_example.css`,
@@ -197,7 +198,8 @@ their title follows them:
   behaviour, every view counts a behaviour only through a test at its lowest
   pyramid level, and a test higher up counts nowhere for now; from lot R2 of
   the [revalidations plan](../plans/2026-12-07-revalidations.md), a higher
-  test marked "partie" (another part of the outcome) counts too, and one
+  test marked "part" (another part of the outcome; French "partie" until
+  12 December 2026) counts too, and one
   marked "revalidation" (the same check redone) never does;
 - **List**: new failures and recovered tests together, new failures,
   recovered tests, flaky tests (at least 2, 3 or 4 flips), chronic failures
@@ -263,8 +265,8 @@ shows:
   behaviour counts once, in the lowest level that tests it (by level or
   platform, a row counts a behaviour only through a test at its lowest level).
   Until lot R2 of the [revalidations plan](../plans/2026-12-07-revalidations.md),
-  the page counts no higher test; from R2, a higher test marked "partie"
-  (another part of the outcome) counts too, and one marked "revalidation"
+  the page counts no higher test; from R2, a higher test marked "part"
+  (another part of the outcome; "partie" until 12 December 2026) counts too, and one marked "revalidation"
   (the same check redone) never does. The counts by level
   are written under each bar, and each segment names its level and count on
   hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0 until
@@ -391,7 +393,7 @@ with `fail-fast: false`. A suite whose first attempt fails without any failed
 Dart scenario (Gradle build, instrumentation process crash, hang) is retried
 once in the same job and, green on that attempt, is marked flaky (see the
 [runbook](../runbooks/e2e-account.md)). Each job has a 60-minute budget, each
-Patrol attempt 25 minutes and each scenario a 3-minute timeout.
+Patrol attempt 22 minutes and each scenario a 3-minute timeout.
 Every scenario uses `isolatedPatrolTest`: a verified server/local reset before
 app startup, followed by its explicit `given.*` fixtures. Each scenario reuses its own permanent
 account, with server-side enrollment binding it to its stable scenario ID.
@@ -591,7 +593,7 @@ Progress/FSRS layer over in-memory DB.
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
 ### `test/flows/` — Flow layer (61 tests)
-The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
+The real `PonderInApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
 copy of that file taken in the middle of a write, as after an OS kill), real
@@ -647,7 +649,9 @@ scheduler are recording fakes.
   the app is opened again on the same database after 30 days and after the
   clock is set back; a card known today is not due the same day, then from the
   start of the day of its date, before its exact time, the home screen counts
-  it and the daily review proposes it; after 30 days away
+  it and the daily review proposes it (that test waits for the next day when
+  midnight is less than two minutes away, since the due cards are read
+  against the system clock); after 30 days away
   every card is due and the review runs to its summary; with the phone clock
   set two days back, a new review schedules no card in the past
 - `list_delete_flow_test.dart`: cancelling a list deletion removes nothing;
@@ -659,10 +663,12 @@ scheduler are recording fakes.
   in a typed session record one answer and skip no card
 - `two_directions_flow_test.dart`: French → Korean and Korean → French are
   each studied once from their daily path, which opens the list their home
-  screen names; once ten cards of one and four of the other are due, the
-  home screen of each direction shows its own path (current list, lessons
-  left) and its own count, never the other's, its daily review asks those
-  cards and no other, and switching back finds the first direction's path
+  screen names; once ten cards of one and four of the other are due (the six
+  other Korean → French cards are dated far ahead, and a reviewed card waits
+  two days or more, so the test may run across midnight), the home screen
+  of each direction shows its own path (current list, lessons left) and its
+  own count, never the other's, its daily review asks those cards and no
+  other, and switching back finds the first direction's path
   and count unchanged
 - `killed_app_flow_test.dart`: an import and a list deletion are recorded
   write by write; whichever write the app is killed after, the list is
@@ -685,12 +691,14 @@ scheduler are recording fakes.
   strings of `fr.json` that the language translates differently, anywhere
   in a painted text, tooltip or screen-reader label, at each scroll
   position) and no overflow; the flow app's languages and French fallback
-  are those PonderinLocalization ships
+  are those PonderInLocalization ships
 - `streak_flow_test.dart`: the streak on the home screen is computed on the
   device: offline, a first session starts it at 1 and a second session the
   same day keeps it; a streak confirmed yesterday grows by one; after a
   missed day it shows 0, then 1; back online, the days are replayed and the
-  simulated server (`FlowServer`) reaches the same figure
+  simulated server (`FlowServer`) reaches the same figure; the app's study
+  day clock (`launchFlowApp(clock:)`) stays at noon of the day the tests
+  start, so they may run across midnight
 - `offline_flow_test.dart`: without network, a V1 journey (home, a list and
   its words, a flashcard session to its summary) still tries the account
   server and font downloads, recorded by `flowRequests` without leaving the
