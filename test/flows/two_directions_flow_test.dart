@@ -33,16 +33,20 @@ void main() {
     final yesterday = now.subtract(const Duration(days: 1));
     final farAhead = now.add(const Duration(days: 30));
     final koDue = (ko.cards.toList()..sort()).take(4).toSet();
-    final due = {...fr.cards, ...koDue};
+    final dates = {
+      for (final card in ko.cards) card: farAhead,
+      for (final card in {...fr.cards, ...koDue}) card: yesterday,
+    };
     await whileFlowSettles(
       tester,
       app.db.transaction(() async {
         for (final row
             in await app.db.select(app.db.variantProgressTable).get()) {
-          final date = due.contains(_key(row)) ? yesterday : farAhead;
-          await app.db
-              .update(app.db.variantProgressTable)
-              .replace(row.copyWith(nextReview: Value(date)));
+          if (dates[_key(row)] case final date?) {
+            await app.db
+                .update(app.db.variantProgressTable)
+                .replace(row.copyWith(nextReview: Value(date)));
+          }
         }
       }),
     );
