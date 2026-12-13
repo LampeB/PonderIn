@@ -387,7 +387,10 @@ note that has not helped for two comparisons is removed. Both are read on
 `origin/main`, never on the PR:
 
 - the session gives each Claude sub-agent the `developer_instructions`, then
-  the `claude_notes`, both without rewording (Python 3.11 or later):
+  the `claude_notes`, both without rewording (Python 3.11 or later; fetch
+  `main` first, as the launcher does:
+  `git fetch origin +refs/heads/main:refs/remotes/origin/main`; under Git Bash
+  for Windows, prefix `git show` with `MSYS_NO_PATHCONV=1`):
   `git show origin/main:.codex/agents/<profile>.toml | python3 -c 'import sys, tomllib; t = tomllib.load(sys.stdin.buffer); print(t["developer_instructions"]); print(t["claude_notes"])'`;
 - the Codex launcher removes both fields from the profile it puts in the
   prompt and adds the `codex_notes` after the pass instructions.
@@ -398,7 +401,10 @@ escape). The other multi-line values of the profile also open with a line
 `<key> = """` and close with a line `"""`, so that their text is never read as
 a field. The launcher reads only these forms and stops the pass otherwise: a
 note field missing, given twice or written another way, a table, or any
-other triple quote.
+other triple quote. The launcher that reads the notes and the profiles that
+hold them reached `main` in the same PR: a launcher taken from a branch and
+run against an older `main` stops on the profiles of `main`, as it should
+(the launcher is always taken from `origin/main`).
 
 <a id="codex-depuis-le-pc-de-thomas"></a>
 

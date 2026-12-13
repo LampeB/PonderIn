@@ -1186,16 +1186,18 @@ class AiProfileTest(ReviewLevelHelpers):
 
     @staticmethod
     def ai_folders_below_the_root(paths):
-        """The paths that hold a .codex/, .claude/ or .agents/ folder (any
-        Windows name of one) below the root of the repository."""
+        """The paths that hold or are a .codex, .claude or .agents entry (any
+        Windows name of one) below the root of the repository. The last part
+        counts too: git lists a submodule or a link as one path."""
         return [path for path in paths
-                if any(gate.AI_FOLDER_ALIAS.fullmatch(part.casefold()) for part in path.split('/')[1:-1])]
+                if any(gate.AI_FOLDER_ALIAS.fullmatch(part.casefold()) for part in path.split('/')[1:])]
 
     def test_the_nested_folder_check_can_fail(self):
         self.assertEqual(
             self.ai_folders_below_the_root(['lib/.claude/x', 'packages/a/.CODEX./b/c', 'tool/agents~1/x',
-                                            '.claude/x', 'docs/a.claude/x', 'lib/claude/x', 'a/.codex']),
-            ['lib/.claude/x', 'packages/a/.CODEX./b/c', 'tool/agents~1/x'])
+                                            'packages/.claude', '.claude/x', '.codex', 'docs/a.claude/x',
+                                            'lib/claude/x', 'lib/x.codex']),
+            ['lib/.claude/x', 'packages/a/.CODEX./b/c', 'tool/agents~1/x', 'packages/.claude'])
 
     def test_no_ai_folder_lies_below_the_root(self):
         # The matrix lists .codex/, .claude/ and .agents/ at the root only
