@@ -42,7 +42,7 @@ More than half of these findings should not have blocked. The 48 fall into four 
 |---|---|
 | Assumes a pull request author who tries to fool the checks (hidden HTML, invisible characters, rewritten workflow) | 26 |
 | Hardening without a realistic scenario | 10 |
-| Wording of a document, or a document the pull request does not change | 8 |
+| Wording that leads to no wrong action, or a document the pull request does not change | 8 |
 | Missing test for a branch that works | 4 |
 
 ## Count 2: do both engines stop for the same things?
@@ -123,8 +123,8 @@ finding and Codex none.
 - **"Did not stop" is not "did not see".** An engine may have reported the same
   defect as a Suggestion; the table does not show it.
 - **The single engine for very small docs is a choice, not a result.**
-  Claude alone reads them, while 21 of the 43 "Codex only" cases are in the
-  product profile, the one that reads docs. The
+  Claude alone reads them, while 10 of the 43 "Codex only" cases come from PRs
+  121 to 126, docs that only the product profile read. The
   [decision](decisions/2026-12-13-review-escalation-single-engine.md) accepts
   that risk for 50 changed lines or fewer.
 - **One pull request weighs a lot.** 19 of the 43 "Codex only" cases come from
@@ -140,9 +140,10 @@ finding and Codex none.
 
 The table at the top of each pull request from 116 to 129 gives, for each
 reviewer and each pass, the number of Blocker, Important and Suggestion
-findings. Adding them up gives the figures of count 2 (those tables still use
-the French names of the profiles). The reports behind count 1 are not public;
-only its result is given here.
+findings. Adding them up gives the figures of count 2. Cells without a figure
+are left out: `n/a` (reviewer not needed yet) in PR 118 and `—` (Codex not run)
+in PR 122, pass 5. Those tables still use the French names of the profiles. The
+reports behind count 1 are not public; only its result is given here.
 
 The next count is planned after ten more merged pull requests. Each Blocker or
 Important finding is now noted with its engine, whether the other engine saw
