@@ -642,7 +642,9 @@ scheduler are recording fakes.
   the app is opened again on the same database after 30 days and after the
   clock is set back; a card known today is not due the same day, then from the
   start of the day of its date, before its exact time, the home screen counts
-  it and the daily review proposes it; after 30 days away
+  it and the daily review proposes it (that test waits for the next day when
+  midnight is less than two minutes away, since the due cards are read
+  against the system clock); after 30 days away
   every card is due and the review runs to its summary; with the phone clock
   set two days back, a new review schedules no card in the past
 - `list_delete_flow_test.dart`: cancelling a list deletion removes nothing;
@@ -687,7 +689,9 @@ scheduler are recording fakes.
   device: offline, a first session starts it at 1 and a second session the
   same day keeps it; a streak confirmed yesterday grows by one; after a
   missed day it shows 0, then 1; back online, the days are replayed and the
-  simulated server (`FlowServer`) reaches the same figure
+  simulated server (`FlowServer`) reaches the same figure; the app's study
+  day clock (`launchFlowApp(clock:)`) stays at noon of the day the tests
+  start, so they may run across midnight
 - `offline_flow_test.dart`: without network, a V1 journey (home, a list and
   its words, a flashcard session to its summary) still tries the account
   server and font downloads, recorded by `flowRequests` without leaving the
