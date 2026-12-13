@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/providers/quiz/session_assembly.dart';
+import 'package:ponderin/presentation/providers/quiz/session_assembly.dart';
 
 /// Pure list mechanics behind QuizNotifier.loadCards: the per-direction fetch
 /// split, FR/KO interleaving with the cap, and cyclic padding to the limit.

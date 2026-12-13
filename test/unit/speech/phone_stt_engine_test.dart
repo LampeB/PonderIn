@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/phone_pcm_recognizer.dart';
-import 'package:vocab_kr/services/speech/phone_stt_engine.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/phone_pcm_recognizer.dart';
+import 'package:ponderin/services/speech/phone_stt_engine.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
 
 class _FakeRecognizer implements PhonePcmRecognizer {
   bool supported = true;
@@ -143,7 +143,7 @@ void main() {
   });
 
   group('MethodChannelPhonePcmRecognizer', () {
-    const channel = MethodChannel('vocab_kr/pcm_speech');
+    const channel = MethodChannel('ponderin/pcm_speech');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     tearDown(() => messenger.setMockMethodCallHandler(channel, null));

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/data/datasources/remote/social_mappers.dart';
-import 'package:vocab_kr/domain/entities/leaderboard_entry.dart';
+import 'package:ponderin/data/datasources/remote/social_mappers.dart';
+import 'package:ponderin/domain/entities/leaderboard_entry.dart';
 
 /// Leaderboard rows arrive already sorted; the mapper's job is to assign 1-based
 /// ranks and null-fill missing fields. Pure → host-testable.

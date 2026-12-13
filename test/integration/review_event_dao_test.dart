@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 /// The review-event log (stats observability): insert → drain-by-unsynced →
 /// mark-synced is the outbound queue the PushSync drain relies on.

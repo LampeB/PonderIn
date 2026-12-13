@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/languages.dart';
-import 'package:vocab_kr/core/utils/pcm_segmenter.dart';
-import 'package:vocab_kr/services/speech/elevenlabs_stt_engine.dart';
-import 'package:vocab_kr/services/speech/stt_engine.dart';
+import 'package:ponderin/core/languages.dart';
+import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/services/speech/elevenlabs_stt_engine.dart';
+import 'package:ponderin/services/speech/stt_engine.dart';
 
 class _FakeCapture implements CloudSpeechCapture {
   bool startResult = true;

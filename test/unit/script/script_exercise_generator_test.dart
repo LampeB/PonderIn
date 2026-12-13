@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/script/script_exercise_generator.dart';
-import 'package:vocab_kr/domain/entities/script_course.dart';
+import 'package:ponderin/core/script/script_exercise_generator.dart';
+import 'package:ponderin/domain/entities/script_course.dart';
 
 ScriptItem _i(String g, String rr) => ScriptItem(glyph: g, romanization: rr);
 

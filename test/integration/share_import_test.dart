@@ -5,12 +5,12 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/data/sync/push_sync.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/remote/vocabulary_remote_datasource.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/data/sync/push_sync.dart';
 import '../helpers/fake_remote.dart';
 
 const _kUserId = 'test-user-share';
@@ -208,7 +208,7 @@ void main() {
   tearDown(() => db.close());
 
   group('generateShareLink', () {
-    test('creates a token and returns a vocabkr://import link', () async {
+    test('creates a token and returns a ponderin://import link', () async {
       final repo = repoWith(FakeRemote());
       final list = (await repo.importFromJson({
         'list': {'name': 'My List', 'concepts': []},
@@ -218,7 +218,7 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       final link = result.valueOrNull!;
-      expect(link, startsWith('vocabkr://import?token='));
+      expect(link, startsWith('ponderin://import?token='));
 
       final token = Uri.parse(link).queryParameters['token']!;
       final byToken = await db.vocabularyListDao.getByShareToken(token);

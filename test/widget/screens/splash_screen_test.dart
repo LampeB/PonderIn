@@ -4,14 +4,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vocab_kr/presentation/navigation/auth_redirect.dart';
+import 'package:ponderin/presentation/navigation/auth_redirect.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/screens/onboarding/splash_screen.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/screens/onboarding/splash_screen.dart';
 
 import '../../helpers/pump_screen.dart';
 
@@ -48,7 +48,7 @@ void main() {
     tester.view.physicalSize = const Size(1704, 960);
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);
-    expect(find.text('Ponderin'), findsOneWidget);
+    expect(find.text('PonderIn'), findsOneWidget);
     await unmountScreen(tester);
     auth.complete(null);
     await tester.pump();

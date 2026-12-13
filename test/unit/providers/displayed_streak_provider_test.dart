@@ -2,12 +2,12 @@ import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/streak_provider.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
 
 void main() {
   testWidgets('a screen left open across midnight counts the new day', (

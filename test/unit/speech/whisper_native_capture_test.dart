@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:ponderin_whisper/ponderin_whisper.dart';
-import 'package:vocab_kr/services/speech/pcm_microphone.dart';
-import 'package:vocab_kr/services/speech/whisper_speech_service.dart';
+import 'package:ponderin/services/speech/pcm_microphone.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
 
 class _TestPaths extends PathProviderPlatform {
   _TestPaths(this.directory);
@@ -27,8 +27,8 @@ class _UnusedMicrophone implements PcmMicrophone {
   void dispose() {}
 }
 
-class _PendingWhisper extends PonderinWhisper {
-  _PendingWhisper() : super(model: PonderinWhisperModel.base);
+class _PendingWhisper extends PonderInWhisper {
+  _PendingWhisper() : super(model: PonderInWhisperModel.base);
   final started = Completer<File>();
   final result = Completer<String>();
 

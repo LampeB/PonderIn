@@ -4,7 +4,7 @@ part of 'speech_recognition_service.dart';
 /// accepts the command. The platform's separate release event confirms that
 /// this exact session has torn down its capture.
 class _NativeSystemSpeechRecognizer implements SystemSpeechRecognizer {
-  static const _channel = MethodChannel('vocab_kr/system_speech');
+  static const _channel = MethodChannel('ponderin/system_speech');
   static int _nextSessionId = 0;
   final _permissions = stt.SpeechToText();
   _NativeSpeechSession? _session;

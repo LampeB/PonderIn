@@ -1,4 +1,4 @@
-package com.vocabkr.vocab_kr
+package com.lampeb.ponderin
 
 import android.content.Context
 import android.os.Looper
@@ -28,7 +28,7 @@ private class Probe : AutoCloseable {
 
     init {
         TextToSpeech.instances.clear()
-        check(messenger.channel.name == "vocab_kr/device_speech")
+        check(messenger.channel.name == "ponderin/device_speech")
     }
 
     fun tick(ms: Long = 0) = main.advanceBy(ms)

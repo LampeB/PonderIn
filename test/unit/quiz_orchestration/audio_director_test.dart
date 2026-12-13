@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart' show PlayerState;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/audio/audio_player_service.dart';
-import 'package:vocab_kr/services/audio/sound_effects_service.dart';
-import 'package:vocab_kr/services/quiz_orchestration/audio_director.dart';
+import 'package:ponderin/services/audio/audio_player_service.dart';
+import 'package:ponderin/services/audio/sound_effects_service.dart';
+import 'package:ponderin/services/quiz_orchestration/audio_director.dart';
 
 /// AudioDirector owns "when is the audio channel free" (refactor step 1).
 /// These pin the semantics extracted from the three historical polling loops.

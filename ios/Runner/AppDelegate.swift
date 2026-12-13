@@ -13,12 +13,12 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
-    if let registrar = registrar(forPlugin: "VocabKrNativeBridge") {
+    if let registrar = registrar(forPlugin: "PonderInNativeBridge") {
       systemSpeech = SystemSpeechCapture(messenger: registrar.messenger())
       deviceSpeech = DeviceSpeech(messenger: registrar.messenger())
       SttDiagnosticStorage.register(messenger: registrar.messenger())
       FlutterMethodChannel(
-        name: "vocab_kr/device_time_zone",
+        name: "ponderin/device_time_zone",
         binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in
         if call.method == "get" {
@@ -46,7 +46,7 @@ private enum SttDiagnosticStorage {
       }
     }
     FlutterMethodChannel(
-      name: "vocab_kr/stt_diagnostics_storage", binaryMessenger: messenger
+      name: "ponderin/stt_diagnostics_storage", binaryMessenger: messenger
     ).setMethodCallHandler { call, result in
       guard call.method == "prepare" else {
         result(FlutterMethodNotImplemented)
@@ -120,7 +120,7 @@ private class SystemSpeechCapture {
   private var active: Session?
 
   init(messenger: FlutterBinaryMessenger) {
-    channel = FlutterMethodChannel(name: "vocab_kr/system_speech", binaryMessenger: messenger)
+    channel = FlutterMethodChannel(name: "ponderin/system_speech", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else {
         result(FlutterMethodNotImplemented)
@@ -192,7 +192,7 @@ private class SystemSpeechCapture {
     let input = session.engine.inputNode
     let format = input.outputFormat(forBus: 0)
     guard format.channelCount > 0, format.sampleRate > 0 else {
-      throw NSError(domain: "VocabKrSystemSpeechCapture", code: 1)
+      throw NSError(domain: "PonderInSystemSpeechCapture", code: 1)
     }
     input.installTap(onBus: 0, bufferSize: 1024, format: format) {
       [request = session.request] buffer, _ in

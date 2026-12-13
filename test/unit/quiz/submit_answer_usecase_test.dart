@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/domain/repositories/progress_repository.dart';
-import 'package:vocab_kr/domain/usecases/quiz/submit_answer_usecase.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/domain/repositories/progress_repository.dart';
+import 'package:ponderin/domain/usecases/quiz/submit_answer_usecase.dart';
 
 // ---------------------------------------------------------------------------
 // Minimal fake — supplies the stored row and captures the rated replacement.

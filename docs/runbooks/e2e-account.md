@@ -312,7 +312,7 @@ and through `adb exec-out run-as` for the internal corpus of the debug build.
 [Android backup and transfer rules](https://developer.android.com/identity/data/autobackup).
 
 ```bash
-pkg=com.vocabkr.vocab_kr.debug
+pkg=com.lampeb.ponderin.debug
 mkdir -p tool/stt_corpus
 extract_dir=$(mktemp -d tool/stt_corpus/extraction.XXXXXX)
 adb pull "/sdcard/Android/data/$pkg/files/stt_logs" "$extract_dir/"

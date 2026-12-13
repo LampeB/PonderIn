@@ -586,7 +586,7 @@ Progress/FSRS layer over in-memory DB.
 - bidirectional progress isolation: separate rows per direction, no cross-contamination
 
 ### `test/flows/` — Flow layer (61 tests)
-The real `PonderinApp` on the host, launched by `test/helpers/flow_app.dart`:
+The real `PonderInApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
 copy of that file taken in the middle of a write, as after an OS kill), real
@@ -684,7 +684,7 @@ scheduler are recording fakes.
   strings of `fr.json` that the language translates differently, anywhere
   in a painted text, tooltip or screen-reader label, at each scroll
   position) and no overflow; the flow app's languages and French fallback
-  are those PonderinLocalization ships
+  are those PonderInLocalization ships
 - `streak_flow_test.dart`: the streak on the home screen is computed on the
   device: offline, a first session starts it at 1 and a second session the
   same day keeps it; a streak confirmed yesterday grows by one; after a

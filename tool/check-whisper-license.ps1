@@ -27,7 +27,7 @@ if ($pubspec -match 'whisper_flutter_new') {
   throw 'pubspec.yaml must not depend on the GPL whisper_flutter_new wrapper.'
 }
 if ($pubspec -notmatch 'ponderin_whisper:\s*\r?\n\s*path: packages/ponderin_whisper') {
-  throw 'pubspec.yaml must use the controlled Ponderin Whisper bridge.'
+  throw 'pubspec.yaml must use the controlled PonderIn Whisper bridge.'
 }
 
 Write-Host 'Whisper license boundary passed.'

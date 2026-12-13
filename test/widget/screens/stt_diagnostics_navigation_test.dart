@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/app.dart';
+import 'package:ponderin/app.dart';
 
 void main() {
   testWidgets('both diagnostic deep links require explicit debug opt-in', (

@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/presentation/screens/notifications/notification_settings_screen.dart';
-import 'package:vocab_kr/services/notifications/notification_service.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/presentation/screens/notifications/notification_settings_screen.dart';
+import 'package:ponderin/services/notifications/notification_service.dart';
 import '../../helpers/pump_screen.dart';
 
 /// Notification settings screen driving the REAL notifier (mocked prefs) with

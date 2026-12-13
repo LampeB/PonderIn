@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/answer_validator.dart';
+import 'package:ponderin/core/utils/answer_validator.dart';
 
 /// AnswerValidator drives every typing/voice verdict. Coverage found the
 /// STT-oriented passes untested: the multi-word transcript pass and the two

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/services/quiz_orchestration/voice_turn_machine.dart';
+import 'package:ponderin/services/quiz_orchestration/voice_turn_machine.dart';
 
 /// VoiceTurnMachine (refactor step 3): every phase transition, and each field
 /// incident from the on-device logs pinned as a named regression test.

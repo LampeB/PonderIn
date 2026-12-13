@@ -9,13 +9,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
-import 'package:vocab_kr/data/seed/seed_catalog.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/default_pair_provider.dart';
-import 'package:vocab_kr/presentation/screens/grammar/grammar_screen.dart';
-import 'package:vocab_kr/presentation/screens/grammar/grammar_lesson_screen.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
+import 'package:ponderin/data/seed/seed_catalog.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
+import 'package:ponderin/presentation/screens/grammar/grammar_screen.dart';
+import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart';
 import '../../helpers/pump_screen.dart';
 
 /// Grammar hub: every lesson with its unlock/mastery progress — locked rules

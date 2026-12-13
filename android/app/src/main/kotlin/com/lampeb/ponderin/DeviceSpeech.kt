@@ -1,4 +1,4 @@
-package com.vocabkr.vocab_kr
+package com.lampeb.ponderin
 
 import android.content.Context
 import android.content.Intent
@@ -29,7 +29,7 @@ internal class DeviceSpeech(context: Context, messenger: BinaryMessenger) {
     }
 
     private val context = context.applicationContext
-    private val channel = MethodChannel(messenger, "vocab_kr/device_speech")
+    private val channel = MethodChannel(messenger, "ponderin/device_speech")
     private val main = Handler(Looper.getMainLooper())
     private val engines = mutableMapOf<String?, Engine>()
     private var preparing: Opening? = null

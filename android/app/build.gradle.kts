@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vocabkr.vocab_kr"
+    namespace = "com.lampeb.ponderin"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,13 +21,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.vocabkr.vocab_kr"
+        applicationId = "com.lampeb.ponderin"
         minSdk = flutter.minSdkVersion  // Patrol requires >= 23
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Flutter creates profile before the application's build-type DSL.
-        manifestPlaceholders["appLabel"] = "Ponderin"
+        manifestPlaceholders["appLabel"] = "PonderIn"
         testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
@@ -44,7 +44,7 @@ android {
             // without uninstalling either. Note: separate app = separate
             // local data (fresh login); patrol.toml carries the .debug id.
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Ponderin Dev"
+            manifestPlaceholders["appLabel"] = "PonderIn Dev"
         }
         release {
             // TODO: Add your own signing config for the release build.

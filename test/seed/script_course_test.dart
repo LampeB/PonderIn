@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
-import 'package:vocab_kr/core/script/hangul_syllables.dart';
-import 'package:vocab_kr/domain/entities/script_course.dart';
+import 'package:ponderin/core/script/hangul_syllables.dart';
+import 'package:ponderin/domain/entities/script_course.dart';
 
 /// Content gate of the Niveau 0 hangul course (assets/seed/script/ko.json).
 void main() {

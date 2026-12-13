@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:vocab_kr/core/utils/streak.dart';
+import 'package:ponderin/core/utils/streak.dart';
 
 /// Daily-streak day-boundary rules (extracted from the social datasource's
 /// updateStreak). Pure → host-testable without Supabase.

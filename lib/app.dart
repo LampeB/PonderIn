@@ -114,14 +114,14 @@ class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
   ) => child;
 }
 
-class PonderinApp extends ConsumerStatefulWidget {
-  const PonderinApp({super.key});
+class PonderInApp extends ConsumerStatefulWidget {
+  const PonderInApp({super.key});
 
   @override
-  ConsumerState<PonderinApp> createState() => _PonderinAppState();
+  ConsumerState<PonderInApp> createState() => _PonderInAppState();
 }
 
-class _PonderinAppState extends ConsumerState<PonderinApp> {
+class _PonderInAppState extends ConsumerState<PonderInApp> {
   late final GoRouter _router;
   late final _AuthChangeNotifier _authNotifier;
   late final AppLinks _appLinks;
@@ -148,13 +148,13 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
 
   void _handleLink(Uri? uri, {bool coldStart = false}) {
     if (!mounted || uri == null) return;
-    // Supabase auth callback: vocabkr://auth/callback?...
-    if (!kIsWeb && uri.scheme == 'vocabkr' && uri.host == 'auth') {
+    // Supabase auth callback: ponderin://auth/callback?...
+    if (!kIsWeb && uri.scheme == 'ponderin' && uri.host == 'auth') {
       unawaited(_completeAuthLink(uri));
       return;
     }
-    // Shared list import: vocabkr://import?token=...
-    if (uri.scheme == 'vocabkr' && uri.host == 'import') {
+    // Shared list import: ponderin://import?token=...
+    if (uri.scheme == 'ponderin' && uri.host == 'import') {
       final token = uri.queryParameters['token'];
       if (token != null && token.isNotEmpty) {
         final location = Uri(
@@ -310,7 +310,7 @@ class _PonderinAppState extends ConsumerState<PonderinApp> {
     );
     return SessionBootstrap(
       child: MaterialApp.router(
-        title: 'Ponderin',
+        title: 'PonderIn',
         theme: _kTestMode
             ? AppTheme.light.copyWith(pageTransitionsTheme: noTransitions)
             : AppTheme.light,

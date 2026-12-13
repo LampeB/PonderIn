@@ -8,8 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/presentation/widgets/app_shell.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/widgets/app_shell.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
 

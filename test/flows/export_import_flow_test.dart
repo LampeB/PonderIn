@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -87,7 +87,7 @@ void main() {
     expect(shared.map((call) => call.method), ['shareFiles']);
     final paths = (shared.single.arguments as Map)['paths'] as List;
     final file = File(paths.single as String);
-    expect(file.path, endsWith('_vocabkr.json'));
+    expect(file.path, endsWith('_ponderin.json'));
     expect((shared.single.arguments as Map)['mimeTypes'], ['application/json']);
 
     // IO-05 and IO-06: importing that very file from the lists menu gives a
@@ -131,7 +131,7 @@ void main() {
       () => Directory.systemTemp.createTemp('flow-import-'),
     ))!;
     addTearDown(() => folder.deleteSync(recursive: true));
-    final empty = File('${folder.path}/empty_vocabkr.json');
+    final empty = File('${folder.path}/empty_ponderin.json');
     final foreign = File('${folder.path}/contacts.json');
     await tester.runAsync(() async {
       await empty.writeAsString('');

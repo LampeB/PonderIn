@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/presentation/providers/settings/audio_settings_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/settings_provider.dart';
+import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
+import 'package:ponderin/presentation/providers/settings/settings_provider.dart';
 
 /// Settings persistence & state. Pure host-side unit tests (SharedPreferences
 /// mocked), so they're fast and immune to emulator flakiness.

@@ -1,4 +1,4 @@
-package com.vocabkr.vocab_kr
+package com.lampeb.ponderin
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,8 +10,8 @@ import java.io.File
  * DEBUG BUILDS ONLY — benchmarks [PcmSpeechRecognizer] on a WAV file without
  * any UI, so the corpus in tool/stt_corpus can be replayed from adb:
  *
- *   adb shell am broadcast -n com.vocabkr.vocab_kr.debug/com.vocabkr.vocab_kr.DebugRecognizeReceiver \
- *     --es path /sdcard/Android/data/com.vocabkr.vocab_kr.debug/files/corpus/x.wav --es locale fr-FR
+ *   adb shell am broadcast -n com.lampeb.ponderin.debug/com.lampeb.ponderin.DebugRecognizeReceiver \
+ *     --es path /sdcard/Android/data/com.lampeb.ponderin.debug/files/corpus/x.wav --es locale fr-FR
  *
  * The result is logged under the "PCMREC" tag.
  */

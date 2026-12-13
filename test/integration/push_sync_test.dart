@@ -13,22 +13,22 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
-import 'package:vocab_kr/core/errors/app_exception.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/datasources/remote/vocabulary_remote_datasource.dart';
-import 'package:vocab_kr/data/models/variant_progress_dto.dart';
-import 'package:vocab_kr/data/repositories/progress_repository_impl.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/data/sync/push_sync.dart';
-import 'package:vocab_kr/data/sync/vocabulary_write_order.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/domain/repositories/auth_repository.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/services/audio/audio_asset_path.dart';
+import 'package:ponderin/core/errors/app_exception.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/remote/vocabulary_remote_datasource.dart';
+import 'package:ponderin/data/models/variant_progress_dto.dart';
+import 'package:ponderin/data/repositories/progress_repository_impl.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/data/sync/push_sync.dart';
+import 'package:ponderin/data/sync/vocabulary_write_order.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/domain/repositories/auth_repository.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/services/audio/audio_asset_path.dart';
 import '../helpers/fake_remote.dart';
 
 /// Outbound sync: the isSynced flags are the queue. Rows written while the
@@ -661,8 +661,8 @@ void main() {
             final call = calls.single;
             expect(call.method, 'share');
             expect(call.arguments, {
-              'text': 'vocabkr://import?token=${row.shareToken}',
-              'subject': '${list.name} — Ponderin',
+              'text': 'ponderin://import?token=${row.shareToken}',
+              'subject': '${list.name} — PonderIn',
               'originX': 10.0,
               'originY': 20.0,
               'originWidth': 30.0,
@@ -727,7 +727,7 @@ void main() {
       expect((calls.single.arguments as Map)['text'], result.valueOrNull);
       expect(
         result.valueOrNull,
-        'vocabkr://import?token=${(await dao.getById(list.id))!.shareToken}',
+        'ponderin://import?token=${(await dao.getById(list.id))!.shareToken}',
       );
     });
   }

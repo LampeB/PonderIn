@@ -4,12 +4,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 import '../helpers/flow_app.dart';
 

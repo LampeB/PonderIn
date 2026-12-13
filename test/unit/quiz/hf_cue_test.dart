@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/screens/quiz/hf_cue.dart';
-import 'package:vocab_kr/services/speech/stt_race_status.dart';
+import 'package:ponderin/presentation/screens/quiz/hf_cue.dart';
+import 'package:ponderin/services/speech/stt_race_status.dart';
 
 HfCue _cue({
   bool paused = false,

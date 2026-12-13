@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ponderin</string>
+	<string>PonderIn</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>vocab_kr</string>
+	<string>PonderIn</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -42,9 +42,9 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Ponderin uses the microphone to hear your spoken answers during voice and hands-free quizzes.</string>
+	<string>PonderIn uses the microphone to hear your spoken answers during voice and hands-free quizzes.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Ponderin uses speech recognition to check your spoken answers against the vocabulary you are learning.</string>
+	<string>PonderIn uses speech recognition to check your spoken answers against the vocabulary you are learning.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
@@ -57,10 +57,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>vocabkr</string>
+			<string>ponderin</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>vocabkr</string>
+				<string>ponderin</string>
 			</array>
 		</dict>
 	</array>

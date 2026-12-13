@@ -1,3 +1,6 @@
 # Fake JWT of a dashboard test (tool/test_test_dashboard.py, test_public_messages),
 # written as one literal in this commit, assembled from pieces since.
 ac353c725028bd5026f476d78089f3bb2553fa5e:tool/test_test_dashboard.py:generic-api-key:142
+# Fake share token of a widget test (authenticated_reminders_test.dart), flagged
+# once its link scheme became ponderin:// in this commit (PR 141).
+56e32045297d1c91ce6f5938b26fb6576ab4681f:test/widget/screens/authenticated_reminders_test.dart:generic-api-key:395

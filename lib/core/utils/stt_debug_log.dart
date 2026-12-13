@@ -17,7 +17,7 @@ const _kTestMode = bool.fromEnvironment('TEST_MODE');
 ///
 /// Android: `/sdcard/Android/data/<pkg>/files/stt_logs/stt_<start-time>.log`
 /// — pullable over adb without root:
-///   adb pull /sdcard/Android/data/com.vocabkr.vocab_kr/files/stt_logs
+///   adb pull /sdcard/Android/data/com.lampeb.ponderin/files/stt_logs
 ///
 /// Debug-only and enabled explicitly by STT_DIAGNOSTICS. One file per app
 /// launch, the 5 most recent kept. Persistence is a no-op in TEST_MODE

@@ -5,15 +5,15 @@ import 'dart:async';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/data/repositories/progress_repository_impl.dart';
-import 'package:vocab_kr/data/repositories/vocabulary_repository_impl.dart';
-import 'package:vocab_kr/domain/entities/concept.dart';
-import 'package:vocab_kr/domain/entities/variant_progress.dart';
-import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
-import 'package:vocab_kr/domain/usecases/quiz/submit_answer_usecase.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/repositories/progress_repository_impl.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/domain/entities/concept.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
+import 'package:ponderin/domain/entities/vocabulary_list.dart';
+import 'package:ponderin/domain/usecases/quiz/submit_answer_usecase.dart';
 
 import '../helpers/fake_remote.dart';
 

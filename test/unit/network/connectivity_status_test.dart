@@ -1,6 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/network/connectivity_status.dart';
+import 'package:ponderin/core/network/connectivity_status.dart';
 
 /// Offline detection is the rule that drives the "you're offline" banner. It's
 /// multi-transport aware (connectivity_plus reports a list), so the edge cases

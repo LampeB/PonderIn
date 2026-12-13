@@ -1,4 +1,4 @@
-# Notices de tiers — Ponderin Whisper
+# Notices de tiers — PonderIn Whisper
 
 ## `whisper.cpp`
 

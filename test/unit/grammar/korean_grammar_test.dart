@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
-import 'package:vocab_kr/core/grammar/grammar_language_module.dart';
-import 'package:vocab_kr/core/grammar/korean/korean_morphology.dart';
-import 'package:vocab_kr/core/utils/answer_validator.dart';
-import 'package:vocab_kr/domain/entities/grammar_rule.dart';
+import 'package:ponderin/core/grammar/grammar_language_module.dart';
+import 'package:ponderin/core/grammar/korean/korean_morphology.dart';
+import 'package:ponderin/core/utils/answer_validator.dart';
+import 'package:ponderin/domain/entities/grammar_rule.dart';
 
 /// The Korean grammar engine, proven against the REAL rule content: every
 /// test vector in assets/seed/grammar/ko/rules.json (author-reviewed, ~70 of

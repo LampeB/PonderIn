@@ -55,7 +55,7 @@ class NotificationService {
   }
 
   Future<tz.TZDateTime> _nowForScheduling() async {
-    const channel = MethodChannel('vocab_kr/device_time_zone');
+    const channel = MethodChannel('ponderin/device_time_zone');
     var location = tz.local;
     try {
       final name = await channel.invokeMethod<String>('get');

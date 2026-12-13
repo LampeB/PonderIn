@@ -9,27 +9,27 @@ import 'package:path_provider/path_provider.dart';
 
 import 'src/verified_model_store.dart';
 
-enum PonderinWhisperModel {
+enum PonderInWhisperModel {
   base(
     'ggml-base.bin',
     'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin',
     '2f62d18b50c3f3feafbf990eec23a93d319660b1efbdd3fff55e52b7cde2e374',
   );
 
-  const PonderinWhisperModel(this.fileName, this.downloadUrl, this.sha256);
+  const PonderInWhisperModel(this.fileName, this.downloadUrl, this.sha256);
 
   final String fileName;
   final String downloadUrl;
   final String sha256;
 }
 
-/// A small Flutter-facing boundary for Ponderin's native `whisper.cpp` bridge.
+/// A small Flutter-facing boundary for PonderIn's native `whisper.cpp` bridge.
 /// It deliberately exposes only the operations the app needs: an integrity
 /// checked model download and a single WAV transcription.
-class PonderinWhisper {
-  PonderinWhisper({required this.model});
+class PonderInWhisper {
+  PonderInWhisper({required this.model});
 
-  final PonderinWhisperModel model;
+  final PonderInWhisperModel model;
   String? _modelPath;
   Future<void>? _preparing;
 
@@ -39,7 +39,7 @@ class PonderinWhisper {
     if (!isSupported) {
       return Future.error(
         UnsupportedError(
-          'Ponderin Whisper currently ships an Android bridge only',
+          'PonderIn Whisper currently ships an Android bridge only',
         ),
       );
     }
@@ -72,7 +72,7 @@ class PonderinWhisper {
     // its mutex, while model loading and inference cannot block the UI.
     final modelPath = _modelPath!;
     return Isolate.run(
-      () => _PonderinWhisperBindings.open().transcribe(
+      () => _PonderInWhisperBindings.open().transcribe(
         modelPath: modelPath,
         audioPath: audioPath,
         language: language,
@@ -82,17 +82,17 @@ class PonderinWhisper {
   }
 }
 
-class _PonderinWhisperBindings {
-  _PonderinWhisperBindings._(this._transcribe, this._free, this._lastError);
+class _PonderInWhisperBindings {
+  _PonderInWhisperBindings._(this._transcribe, this._free, this._lastError);
 
-  factory _PonderinWhisperBindings.open() {
+  factory _PonderInWhisperBindings.open() {
     if (!Platform.isAndroid) {
       throw UnsupportedError(
-        'Ponderin Whisper currently ships an Android bridge only',
+        'PonderIn Whisper currently ships an Android bridge only',
       );
     }
     final library = DynamicLibrary.open('libponderin_whisper.so');
-    return _PonderinWhisperBindings._(
+    return _PonderInWhisperBindings._(
       library.lookupFunction<
         Pointer<Utf8> Function(
           Pointer<Utf8>,

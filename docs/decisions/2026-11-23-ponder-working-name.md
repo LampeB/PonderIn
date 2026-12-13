@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-23
 owners:
   - Thomas
@@ -7,6 +7,9 @@ supersedes: []
 ---
 
 # Decision — Ponderin is the working name
+
+> Superseded on 13 December 2026 by
+> [PonderIn everywhere, technical identifiers included](2026-12-13-ponderin-name-and-ids.md).
 
 ## Context
 

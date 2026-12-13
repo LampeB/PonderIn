@@ -19,7 +19,7 @@ Future<Directory?> prepareSttDiagnosticsDirectory(
   SttDiagnosticsFolder folder,
 ) async {
   if (defaultTargetPlatform == TargetPlatform.iOS) {
-    const channel = MethodChannel('vocab_kr/stt_diagnostics_storage');
+    const channel = MethodChannel('ponderin/stt_diagnostics_storage');
     try {
       final path = await channel.invokeMethod<Object?>(
         'prepare',

@@ -5,9 +5,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/presentation/providers/audio/audio_provider.dart';
-import 'package:vocab_kr/services/audio/audio_player_service.dart';
-import 'package:vocab_kr/presentation/providers/settings/audio_settings_provider.dart';
+import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
+import 'package:ponderin/services/audio/audio_player_service.dart';
+import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

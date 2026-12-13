@@ -5,16 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vocab_kr/app.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/vocabulary_list.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/settings/dev_grammar_unlock_provider.dart';
-import 'package:vocab_kr/presentation/providers/test_tools/test_tools_providers.dart';
-import 'package:vocab_kr/presentation/screens/test_tools/test_tools_screen.dart';
-import 'package:vocab_kr/services/test_tools/mark_list_known.dart';
-import 'package:vocab_kr/services/test_tools/reset_progress.dart';
+import 'package:ponderin/app.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/vocabulary_list.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/settings/dev_grammar_unlock_provider.dart';
+import 'package:ponderin/presentation/providers/test_tools/test_tools_providers.dart';
+import 'package:ponderin/presentation/screens/test_tools/test_tools_screen.dart';
+import 'package:ponderin/services/test_tools/mark_list_known.dart';
+import 'package:ponderin/services/test_tools/reset_progress.dart';
 
 /// The hidden admin screen of the test builds (docs/test-tools.md). Flutter
 /// tests run in debug mode, where test tools are on; the product-mode denial

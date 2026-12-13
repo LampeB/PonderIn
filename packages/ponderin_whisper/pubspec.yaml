@@ -1,5 +1,5 @@
 name: ponderin_whisper
-description: Ponderin's minimal on-device Whisper bridge, backed by MIT-licensed whisper.cpp.
+description: PonderIn's minimal on-device Whisper bridge, backed by MIT-licensed whisper.cpp.
 publish_to: none
 version: 0.1.0
 

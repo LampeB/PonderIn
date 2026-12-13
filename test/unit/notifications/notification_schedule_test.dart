@@ -11,20 +11,20 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/services/notifications/notification_schedule.dart';
-import 'package:vocab_kr/services/notifications/notification_service.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/services/notifications/notification_schedule.dart';
+import 'package:ponderin/services/notifications/notification_service.dart';
 
 Future<NotificationService> _mockNotifications(
   WidgetTester tester, {
   required FutureOr<String> Function() timeZone,
   required FutureOr<Object?> Function(MethodCall) onNotification,
 }) async {
-  const zone = MethodChannel('vocab_kr/device_time_zone');
+  const zone = MethodChannel('ponderin/device_time_zone');
   const notifications = MethodChannel(
     'dexterous.com/flutter/local_notifications',
   );

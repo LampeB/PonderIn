@@ -40,7 +40,7 @@ App labels below are given by their English value; the key is in
 | `AudioDirector` | Serialises TTS, clips, earcons and handing over the microphone. |
 | `SttRace` | Coordinates the engines' hypotheses, rejects stale callbacks and accepts the first validated answer. Exposes the live state (`SttRaceStatus`). |
 | `SharedPcmCapture` | The PCM decoders transcribe the same capture (user decision 2026-10-02). The exclusive system recognizer opens its own microphone when it is selected. |
-| `PhoneSttEngine` / `PcmSpeechRecognizer.kt` | Phone recognition applied to OUR recording (Android 13+ `EXTRA_AUDIO_SOURCE`, channel `vocab_kr/pcm_speech`). |
+| `PhoneSttEngine` / `PcmSpeechRecognizer.kt` | Phone recognition applied to OUR recording (Android 13+ `EXTRA_AUDIO_SOURCE`, channel `ponderin/pcm_speech`). |
 | `SttStatusStrip` | Shows the learner whether they are being listened to, heard, or whether each engine is sending/analysing/failing. |
 | `hf_cue.dart` | Visible hands-free sequence: reading → 3·2·1 → beep "Listening" (`quiz.stt_listening`) + a draining bar (duration set in the settings). |
 | `answer_validator.dart` | Compares the hypothesis with the expected word and its variants, including Korean normalisations. |
@@ -126,7 +126,7 @@ The confirmed stop also ends the Dart wait for an interrupted synthesis, even
 if the native engine no longer answers the play command. A late response from
 that synthesis leaves the activity of the next playback intact.
 A refused stop keeps the activity of the playbacks still in progress.
-On Android and iOS, the `vocab_kr/device_speech` channel checks the result of
+On Android and iOS, the `ponderin/device_speech` channel checks the result of
 the stop with `TextToSpeech` or `AVSpeechSynthesizer`. The player is released
 only when no playback is active, or after an accepted stop and a terminal
 event of the synthesis concerned. A refusal or a missing terminal event keeps

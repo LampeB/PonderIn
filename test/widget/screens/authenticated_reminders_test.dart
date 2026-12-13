@@ -13,22 +13,22 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
-import 'package:vocab_kr/app.dart';
-import 'package:vocab_kr/core/errors/failure.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
-import 'package:vocab_kr/data/datasources/local/app_database.dart';
-import 'package:vocab_kr/domain/entities/app_user.dart';
-import 'package:vocab_kr/domain/entities/subscription_type.dart';
-import 'package:vocab_kr/presentation/providers/auth/auth_provider.dart';
-import 'package:vocab_kr/presentation/providers/grammar/grammar_provider.dart';
-import 'package:vocab_kr/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:vocab_kr/presentation/providers/notifications/notification_provider.dart';
-import 'package:vocab_kr/presentation/providers/purchases/purchase_provider.dart';
-import 'package:vocab_kr/presentation/screens/home/v3_home_screen.dart';
-import 'package:vocab_kr/presentation/screens/onboarding/auth_screen.dart';
-import 'package:vocab_kr/presentation/screens/onboarding/welcome_screen.dart';
-import 'package:vocab_kr/presentation/widgets/app_shell.dart';
-import 'package:vocab_kr/services/notifications/notification_service.dart';
+import 'package:ponderin/app.dart';
+import 'package:ponderin/core/errors/failure.dart';
+import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/domain/entities/app_user.dart';
+import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/screens/onboarding/auth_screen.dart';
+import 'package:ponderin/presentation/screens/onboarding/welcome_screen.dart';
+import 'package:ponderin/presentation/widgets/app_shell.dart';
+import 'package:ponderin/services/notifications/notification_service.dart';
 
 import '../../helpers/pump_screen.dart';
 import '../../helpers/fake_remote.dart';
@@ -179,7 +179,7 @@ Future<void> _pumpApp(
             (ref) => Stream.value([ConnectivityResult.wifi]),
           ),
         ],
-        child: const PonderinApp(),
+        child: const PonderInApp(),
       ),
     ),
   );
@@ -247,7 +247,7 @@ void main() {
   testWidgets('a cold PKCE callback and its native replay exchange once', (
     tester,
   ) async {
-    const link = 'vocabkr://auth/callback?code=cold-code';
+    const link = 'ponderin://auth/callback?code=cold-code';
     final reply = Completer<void>();
     final exchanges = <Object?>[];
     await _pumpApp(
@@ -353,14 +353,14 @@ void main() {
       expect(pending, findsOneWidget);
       expect(sb.Supabase.instance.client.auth.currentUser, isNull);
 
-      await _deliverLink(tester, 'vocabkr://auth/callback?code=rejected');
+      await _deliverLink(tester, 'ponderin://auth/callback?code=rejected');
       await _pumpUntil(tester, () => exchanges.isNotEmpty);
       await tester.pump();
       expect(exchanges, ['rejected']);
       expect(pending, findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await _deliverLink(tester, 'vocabkr://auth/callback?code=confirmed');
+      await _deliverLink(tester, 'ponderin://auth/callback?code=confirmed');
       await _expectHome(tester);
       expect(exchanges, ['rejected', 'confirmed']);
       expect(tester.takeException(), isNull);
@@ -392,7 +392,7 @@ void main() {
     // app_links is the single platform delivery path under that configuration.
     await _deliverLink(
       tester,
-      'vocabkr://import?token=4d279315af664fb8ad9247fe81bee698',
+      'ponderin://import?token=4d279315af664fb8ad9247fe81bee698',
     );
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -440,7 +440,7 @@ void main() {
       expect(reminders.daily, [(17, 35, 'fr')]);
       expect(reminders.warnings, [(6, 'fr')]);
 
-      final app = tester.element(find.byType(PonderinApp));
+      final app = tester.element(find.byType(PonderInApp));
       final changing = app.setLocale(const Locale('ko'));
       await _pumpUntil(tester, () => reminders.warnings.length == 2);
       expect(reminders.daily, [(17, 35, 'fr'), (17, 35, 'ko')]);

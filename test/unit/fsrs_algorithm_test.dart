@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
 
 void main() {
   final now = DateTime(2025, 6, 1);
@@ -47,8 +47,16 @@ void main() {
     test('difficulty stays in [1, 10] for all ratings', () {
       for (final rating in FsrsRating.values) {
         final next = AppFsrs.schedule(newCard, rating, now);
-        expect(next.difficulty, greaterThanOrEqualTo(1.0), reason: 'rating=$rating');
-        expect(next.difficulty, lessThanOrEqualTo(10.0), reason: 'rating=$rating');
+        expect(
+          next.difficulty,
+          greaterThanOrEqualTo(1.0),
+          reason: 'rating=$rating',
+        );
+        expect(
+          next.difficulty,
+          lessThanOrEqualTo(10.0),
+          reason: 'rating=$rating',
+        );
       }
     });
   });

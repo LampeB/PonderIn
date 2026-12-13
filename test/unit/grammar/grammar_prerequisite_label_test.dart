@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/presentation/widgets/grammar_prerequisite_label.dart';
+import 'package:ponderin/presentation/widgets/grammar_prerequisite_label.dart';
 
 void main() {
   const catalog = {'food': 'seed.list.food'};

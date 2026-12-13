@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vocab_kr/core/widget_keys.dart';
+import 'package:ponderin/core/widget_keys.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -35,8 +35,8 @@ void main() {
       () => Directory.systemTemp.createTemp('flow-import-'),
     ))!;
     addTearDown(() => folder.deleteSync(recursive: true));
-    final good = File('${folder.path}/au_marche_vocabkr.json');
-    final damaged = File('${folder.path}/damaged_vocabkr.json');
+    final good = File('${folder.path}/au_marche_ponderin.json');
+    final damaged = File('${folder.path}/damaged_ponderin.json');
     await tester.runAsync(() async {
       await good.writeAsString(
         jsonEncode({

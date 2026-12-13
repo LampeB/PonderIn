@@ -62,7 +62,7 @@ flutter run --dart-define-from-file=.env.json
 flutter build apk --release --dart-define-from-file=.env.json
 ```
 
-Debug builds use the application id `com.vocabkr.vocab_kr.debug`
+Debug builds use the application id `com.lampeb.ponderin.debug`
 (suffix), so a debug and a release install can coexist on one phone.
 
 ## Tests
