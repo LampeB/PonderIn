@@ -29,8 +29,10 @@
 #
 # Each profile's instructions are read from the tip of origin/main (never
 # the PR under review), copied next to its report and put in the prompt. The
-# profile's claude_notes stay out of the prompt and its codex_notes come
-# after the pass instructions (docs/pr-validation.md, "Notes for one engine").
+# profile's claude_notes stay out of its instructions and its codex_notes
+# come after the pass instructions; the diff of a PR that changes .codex/ may
+# still show claude_notes, as content to review (docs/pr-validation.md,
+# "Notes for one engine").
 # The reviewers run in parallel; each writes <profile>.md in the output folder,
 # and timings.csv records start, end, duration, tokens and verdict.
 #
@@ -207,7 +209,8 @@ for p in $PROFILES; do
   MSYS_NO_PATHCONV=1 git -C "$REPO" show "origin/main:.codex/agents/$p.toml" > "$p/profile.toml" && [ -s "$p/profile.toml" ] \
     || { echo "$p: no profile on origin/main" >&2; exit 1; }
   # Its notes for one engine: codex_notes go to the prompt after the pass
-  # instructions, claude_notes never do (written for the Claude sub-agents).
+  # instructions, claude_notes never do as instructions (written for the
+  # Claude sub-agents; the diff of a PR that changes .codex/ may show them).
   # Each field is a top-level key, "" or a line `<field> = """`, the notes,
   # and a line `"""`. The other multi-line values (developer_instructions)
   # must also open with `<key> = """` alone and close with `"""` alone: their

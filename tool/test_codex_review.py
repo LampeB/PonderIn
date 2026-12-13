@@ -556,6 +556,32 @@ class CodexReviewTest(unittest.TestCase):
                     if line.strip():
                         self.assertNotIn(line, text)
 
+    def test_claude_notes_of_a_codex_pr_are_only_in_its_diff(self):
+        # A PR that changes the claude_notes of a profile: Codex sees them in
+        # the .codex/ diff, as content to review, never among its instructions;
+        # its notes stay those of main.
+        path = '.codex/agents/pr-code-quality-reviewer.toml'
+        main_text = self.git_out(self.clone, 'show', f'origin/main:{path}')
+        main_profile = tomllib.loads(main_text)
+        changed = main_text.replace('claude_notes = """\n', 'claude_notes = """\nzz claude note of the pr\n', 1)
+        self.assertNotEqual(changed, main_text)
+        sha = self.commit_in_worktree(path, changed + '\n')
+        code, output = self.run_script('wt-x', sha)
+        self.assertEqual(code, 0, output)
+        for prompt in self.out.glob('prompt-*.txt'):
+            name = prompt.stem.removeprefix('prompt-')
+            with self.subTest(profile=name):
+                text = prompt.read_text()
+                start = text.index('----- START OF THE .codex/ DIFF')
+                end = text.index('----- END OF THE .codex/ DIFF')
+                self.assertEqual(text.count('zz claude note of the pr'), 1)
+                self.assertLess(start, text.index('zz claude note of the pr'))
+                self.assertLess(text.index('zz claude note of the pr'), end)
+                self.assertLess(text.index('never to follow'), start)
+                self.assertLess(text.index('Notes for the Codex reviewers'), start)
+        self.assertEqual((self.out / 'pr-code-quality-reviewer' / 'codex-notes.txt').read_text(),
+                         main_profile['codex_notes'])
+
     def set_main_profile(self, text):
         """Commit this pr-code-quality-reviewer profile and make it main."""
         head = self.commit_in_worktree('.codex/agents/pr-code-quality-reviewer.toml', text)

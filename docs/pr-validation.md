@@ -395,6 +395,10 @@ note that has not helped for two comparisons is removed. Both are read on
 - the Codex launcher removes both fields from the profile it puts in the
   prompt and adds the `codex_notes` after the pass instructions.
 
+Only the instructions are kept apart: the diff of a PR that changes
+`.codex/` may show the other engine's notes to a reviewer, as content to
+review like the rest of the diff, never as instructions for the pass.
+
 Both engines of a pass read the same `main`: the session writes in the pass
 instructions the commit of `origin/main` it read for Claude
 (`git rev-parse origin/main`), and the launcher prints the one it read

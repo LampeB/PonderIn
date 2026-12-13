@@ -13,10 +13,12 @@ Return only the report format required by docs/pr-validation.md. Every finding m
 
 # Notes for one engine only (Thomas, 12 December 2026), from the comparison of
 # what Claude and Codex each find (docs/pr-validation.md, "Notes for one
-# engine"). The Codex launcher adds codex_notes to the Codex prompt and never
-# shows claude_notes; the session adds claude_notes after the
-# developer_instructions of each Claude sub-agent and never codex_notes. Keep
-# the form below, without a backslash: the launcher reads no other
+# engine"). Each engine gets only its own notes as instructions: the Codex
+# launcher adds codex_notes to the Codex prompt, never claude_notes; the
+# session adds claude_notes after the developer_instructions of each Claude
+# sub-agent, never codex_notes. The diff of a PR that changes .codex/ may
+# still show the other engine's notes, as content to review. Keep the form
+# below, without a backslash: the launcher reads no other
 # (docs/pr-validation.md).
 claude_notes = """
 1. For each file, test, section or name that the PR deletes or renames, search for it in the whole repository (git grep). An active doc or a test that still cites it is an Important.
