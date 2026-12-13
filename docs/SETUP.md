@@ -1,6 +1,6 @@
-# Ponderin — setup and house rules
+# PonderIn — setup and house rules
 
-How to build, run and test Ponderin, where things are in the repository and
+How to build, run and test PonderIn, where things are in the repository and
 the rules every change follows. The product overview is in the
 [README](../README.md).
 

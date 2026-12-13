@@ -1,4 +1,4 @@
-# Ponderin — current status
+# PonderIn — current status
 
 **Updated: 13 December 2026**
 
@@ -48,7 +48,7 @@ V3.
 
 ## The product in one sentence
 
-Ponderin is a Flutter app for learning vocabulary and grammar, offline first,
+PonderIn is a Flutter app for learning vocabulary and grammar, offline first,
 with FSRS spaced repetition, free lists, an optional guided path and review by
 voice or flashcards.
 
@@ -430,11 +430,17 @@ duplicates, commands and old results are kept in the registers of the
 
 ## Documentation and governance
 
-- **Ponderin** is the app's internal working name. The visible renaming can
-  move forward during development; availability of the brand, domain and
-  stores is still to check before any external release, and the `vocab_kr`
-  identifiers stay stable for now. See the
+- **PonderIn** is the app's internal working name, written with a capital I
+  since 13 December 2026 (Thomas), like the repository. The documentation
+  uses it. Still "Ponderin" until a later PR: the app's own texts (title,
+  splash screen, translations), code identifiers, `AGENTS.md` and the agent
+  instructions; dated decision records keep the spelling of their date. Availability of the brand, domain and stores is
+  still to check before any external release, and the `vocab_kr` identifiers
+  stay stable for now. See the
   [decision](docs/decisions/2026-11-23-ponder-working-name.md).
+- **License** (13 December 2026): [`LICENSE.md`](LICENSE.md), source
+  available, all rights reserved. Anyone may read the code; copying, reuse and
+  republication need Thomas's written permission.
 - The name chosen for the GitHub repository is **PonderIn** (user decision of
   26 November). The remote operation follows the merge of the integration into
   `main` and does not change the Flutter technical identifiers.

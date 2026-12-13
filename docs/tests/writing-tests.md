@@ -1,4 +1,4 @@
-# Writing tests in Ponderin
+# Writing tests in PonderIn
 
 > **Audience:** a developer *or an LLM agent* that turns a feature spec (Notion
 > ticket, design doc) + the codebase into runnable tests. This is the *how-to*.
@@ -15,7 +15,7 @@
 
 ## 1. The test pyramids
 
-Ponderin has **two pyramids**: one for the Flutter app and one for the
+PonderIn has **two pyramids**: one for the Flutter app and one for the
 backend (Supabase: migrations, row-level security, SQL functions, Edge
 functions). Each pyramid goes from the cheapest layer at the bottom to the
 heaviest at the top. Decide the **lowest layer that can prove the behaviour**:

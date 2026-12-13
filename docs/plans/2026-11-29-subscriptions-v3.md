@@ -1,4 +1,4 @@
-# Ponderin V3 delivery plan: subscriptions
+# PonderIn V3 delivery plan: subscriptions
 
 *Translated from French on 12 December 2026; the original is in the git
 history of this file.*

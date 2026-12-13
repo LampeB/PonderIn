@@ -24,7 +24,7 @@ tags:
 - Tilted card stacks are reserved for quiz flashcards. Navigation outside the
   quiz dives into the chosen item.
 - Friends and subscription are out of the V0 scope.
-- **Ponderin** is the internal working name; technical identifiers stay
+- **PonderIn** is the internal working name; technical identifiers stay
   `vocab_kr` until the public name is approved. See the
   [dedicated decision](../decisions/2026-11-23-ponder-working-name.md).
 

@@ -4,7 +4,7 @@ tags:
   - entrypoint
 ---
 
-# Ponderin — knowledge base
+# PonderIn — knowledge base
 
 This page is the project's Obsidian entry point. The vault is the root of the
 Git repository, so the Markdown files stay reviewed, versioned and usable
