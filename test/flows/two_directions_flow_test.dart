@@ -82,6 +82,13 @@ void main() {
       other: ko,
     );
     expect(await _reviewDue(tester, app), fr.cards);
+    // Known a second time, the reviewed cards wait two days or more: they
+    // are not due again either if the test runs across midnight.
+    for (final row in await app.db.select(app.db.variantProgressTable).get()) {
+      if (dates[_key(row)] == yesterday) {
+        expect(row.scheduledDays, greaterThan(1), reason: _key(row));
+      }
+    }
     await _expectHome(
       tester,
       'ko',

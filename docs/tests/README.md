@@ -655,10 +655,11 @@ scheduler are recording fakes.
 - `two_directions_flow_test.dart`: French → Korean and Korean → French are
   each studied once from their daily path, which opens the list their home
   screen names; once ten cards of one and four of the other are due (the six
-  others are dated far ahead, so the test may run across midnight), the
-  home screen of each direction shows its own path (current list, lessons
-  left) and its own count, never the other's, its daily review asks those
-  cards and no other, and switching back finds the first direction's path
+  other Korean → French cards are dated far ahead, and a reviewed card waits
+  two days or more, so the test may run across midnight), the home screen
+  of each direction shows its own path (current list, lessons left) and its
+  own count, never the other's, its daily review asks those cards and no
+  other, and switching back finds the first direction's path
   and count unchanged
 - `killed_app_flow_test.dart`: an import and a list deletion are recorded
   write by write; whichever write the app is killed after, the list is
