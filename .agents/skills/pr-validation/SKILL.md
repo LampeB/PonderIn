@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to four profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate Ponderin pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
@@ -46,7 +46,7 @@ files), count the lines added plus deleted (command in the specification) and
 run `python3 tool/check_review_report.py --required-for <list> --lines <n>`;
 it prints the rows the check will require, and the level of the PR on stderr.
 Launch exactly those reviewers, and pass the output of the same command with
-`--short` (the Codex profiles, `pc,cq,ct,sd`) as the third argument of the
+`--short` (the Codex profiles, `pc,cq,ct,sd,ai`) as the third argument of the
 Codex launcher; if it prints nothing, do not start the launcher. Re-check after
 each commit, with `--blocker-passes <n>` (the passes so far that hold a
 Blocker): each of them raises the PR to the next level that adds a reviewer,
@@ -99,6 +99,8 @@ required reviewer, on its engine (see above), among these profiles:
 - `pr_code_quality_reviewer`
 - `pr_correctness_tests_reviewer`
 - `pr_security_delivery_reviewer`
+- `pr_ai_instructions_reviewer`, for a PR that changes what AI agents are told
+  or allowed to do (`[ai]` list of `tool/review-matrix.toml`)
 
 Collect all verdicts of the pass before changing code. Preserve the required finding type:
 `Blocker`, `Important` or `Suggestion`. Deduplicate equivalent findings but

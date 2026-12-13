@@ -6,11 +6,13 @@
 # Read by tool/check_review_report.py, always from main: the
 # `PR / Review report` check checks out main, so a PR cannot lower its own
 # requirements. If this file is missing or does not follow the format below,
-# the script requires all four profiles on both engines for every PR (fail
+# the script requires all five profiles on both engines for every PR (fail
 # closed).
 #
 # Profiles: product (Product/contract), quality (Code quality),
-# correctness (Correctness/tests), security (Security/delivery).
+# correctness (Correctness/tests), security (Security/delivery). The fifth
+# one, AI instructions/configuration, follows the [ai] table below: no kind can
+# name it.
 # Engines: claude, codex. Every level runs its profiles on both, except N0
 # when the kind says otherwise: `engines.N0 = ["codex"]` runs them on Codex
 # alone. The script refuses an `engines` line for any other level.
@@ -23,7 +25,7 @@
 #   | large      | N2                | N4             |
 #
 # Each pass that holds a Blocker then raises the PR to the next level that
-# adds a reviewer, up to N5: all four profiles on both engines, set in the
+# adds a reviewer, up to N5: these four profiles on both engines, set in the
 # script and not here.
 #
 # Each [[kind]] and [default] give their profiles at each level; from N0 to
@@ -35,10 +37,10 @@
 # starts with one of `prefixes` or ends with one of `suffixes`. A path that
 # matches no kind takes [default] (app code, data, configuration). A PR needs
 # the union of the reviewers of all its paths, at the level of the PR.
-# Whatever this file says, any path under .codex/ also needs security on both
-# engines (set in the script).
+# Whatever this file says, any path under .codex/ also needs security and AI
+# instructions/configuration on both engines (set in the script).
 
-version = 3
+version = 4
 
 [size]
 # Lines added plus lines deleted in the whole PR, as GitHub counts them. Up
@@ -70,10 +72,25 @@ prefixes = [
   "tool/build_release.ps1", "tool/deploy-edge-functions.py",
   # what would block every other PR
   ".github/", ".codex/", ".agents/", ".claude/",
-  "tool/check_review_report.py", "tool/codex-review.sh", "tool/check-",
+  "tool/check_review_report.py", "tool/test_check_review_report.py",
+  "tool/codex-review.sh", "tool/check-",
   "tool/review-matrix.toml", "docs/pr-validation.md", "docs/decisions/",
   "AGENTS.md",
 ]
+
+# What tells AI agents what to do, or what they may do: instructions, skills,
+# reviewer profiles and rules, configuration (Thomas, plan of 12 December
+# 2026). One changed path that starts with one of `prefixes`, or whose file
+# name is one of `file_names` in any folder, adds the AI
+# instructions/configuration profile on both engines, at every level. Such a
+# path is also a sensitive zone, listed above or not.
+[ai]
+prefixes = [
+  ".codex/", ".claude/", ".agents/",
+  # how the reviewers classify, who reviews, and what Codex is told
+  "docs/pr-validation.md", "tool/review-matrix.toml", "tool/codex-review.sh",
+]
+file_names = ["AGENTS.md", "CLAUDE.md"]
 
 [[kind]]
 name = "tools"  # tools and CI

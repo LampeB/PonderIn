@@ -453,7 +453,7 @@ duplicates, commands and old results are kept in the registers of the
   [`docs/runbooks/documentation-and-commits.md`](docs/runbooks/documentation-and-commits.md).
 - The PR validation protocol is decided: four independent agent reviewers
   must converge before the merge, without replacing CI.
-  The skill, the four profiles, the hook and CI are in place; the Dependency
+  The skill, the reviewer profiles, the hook and CI are in place; the Dependency
   Graph and Dependabot alerts were turned on on 26 November (the dependency
   comparison now answers). GitHub's protection of `main` requires eight CI
   checks, an up-to-date branch, signed commits and resolved conversations,
@@ -485,8 +485,12 @@ duplicates, commands and old results are kept in the registers of the
   needs a single engine per kind of file (level N0: Claude for docs, Codex for
   the rest), and each pass with a Blocker raises the PR to the next level that
   adds a reviewer, up to the four profiles on both engines (N5); see the
-  [decision](docs/decisions/2026-12-13-review-escalation-single-engine.md). A
-  profile for AI instructions and notes per engine are planned, not delivered.
+  [decision](docs/decisions/2026-12-13-review-escalation-single-engine.md).
+  Since 13 December too, a PR that changes AI instructions or configuration
+  (`.codex/`, `.claude/`, `.agents/`, `AGENTS.md`, the review rules) also needs
+  a fifth profile, AI instructions/configuration, on both engines; see the
+  [decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md). Notes per
+  engine are planned, not delivered.
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).
@@ -519,7 +523,7 @@ duplicates, commands and old results are kept in the registers of the
   since 13 December).
   A pass = the reviewers required by the PR's files, size, sensitive zones and
   earlier Blockers (since 9, 12 and 13 December), in parallel on
-  the same SHA (eight verdicts at most, consolidated before any fix;
+  the same SHA (ten verdicts at most, consolidated before any fix;
   iterations `2k-1` and `2k`, so 10 passes at most, a single cycle per PR
   since 9 December). Since 8 December, a cloud Claude session runs Codex on
   Thomas's PC, and a PR merges only after two clean passes in a row on its
@@ -530,7 +534,8 @@ duplicates, commands and old results are kept in the registers of the
   [the one of 13 December](docs/decisions/2026-12-13-review-escalation-single-engine.md) and
   [`docs/pr-validation.md`](docs/pr-validation.md). Since 12 December, a PR
   that changes `.codex/` is reviewed by Codex too, in a copy that holds the
-  `.codex/` of `main`, with the Security/delivery profile always required;
+  `.codex/` of `main`, with the Security/delivery profile always required (and, since
+  13 December, AI instructions/configuration);
   see [the decision of 12 December](docs/decisions/2026-12-12-codex-review-of-codex-changes.md).
 - Cleanup before V1 (T2): the test documentation has a single entry point,
   [`docs/tests/README.md`](docs/tests/README.md), which brings together

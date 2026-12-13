@@ -81,8 +81,8 @@ safeguards are mechanical and independent:
   already delivered are verified or have a known defect recorded by a test;
   some are still untested or provable only on a device, but CI allows no
   high-risk behaviour marked untested.
-- **Review by independent agents.** Up to four reviewer profiles (product,
-  code quality, correctness, security), chosen by the files the pull request
+- **Review by independent agents.** Up to five reviewer profiles (product,
+  code quality, correctness, security, AI instructions), chosen by the files the pull request
   changes, its size and the sensitive areas it touches, read the diff without
   the author's context, on both Claude and Codex (one of them can be enough
   for a very small change outside those areas). A pull request merges only

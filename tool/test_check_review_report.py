@@ -41,13 +41,18 @@ def table(rows, passes=None):
     return '\n'.join(lines)
 
 
-LABELS = ['Product/contract', 'Code quality', 'Correctness/tests', 'Security/delivery']
+LABELS = ['Product/contract', 'Code quality', 'Correctness/tests', 'Security/delivery',
+          'AI instructions/configuration']
 
 
 def claude_rows(last=('0,0,1', '0,0,0', '0,0,0', '0,0,0'), first=('1,2,0', '0,0,0', '0,1,3', '0,0,0'),
                 before=('0,0,2', '0,0,0', '0,0,0', '0,0,0')):
-    """Claude rows over three passes: P1, then the two passes before the merge."""
-    return [(f'{label} (Claude)', [a, b, c]) for label, a, b, c in zip(LABELS, first, before, last)]
+    """Claude rows over three passes: P1, then the two passes before the merge.
+
+    The cells are those of the four general profiles; the AI one is clean.
+    """
+    cells = [*zip(first, before, last), ('0,0,0',) * 3]
+    return [(f'{label} (Claude)', list(row)) for label, row in zip(LABELS, cells, strict=True)]
 
 
 def codex_rows(cells):
@@ -121,10 +126,11 @@ class ReviewTableTest(unittest.TestCase):
         self.assertEqual(errors(body), [])
 
     def test_missing_profile_row_fails(self):
-        body = table(claude_rows()[:3])
-        self.assertIn('missing row: Security/delivery (Claude)', errors(body))
+        found = errors(table(claude_rows()[:3]))
+        self.assertIn('missing row: Security/delivery (Claude)', found)
+        self.assertIn('missing row: AI instructions/configuration (Claude)', found)
 
-    def test_codex_rows_need_all_four_profiles(self):
+    def test_codex_rows_need_every_profile(self):
         rows = claude_rows() + [('Product/contract (Codex)', ['0,0,0'] * 3)]
         found = errors(table(rows))
         self.assertIn('missing row: Code quality (Codex)', found)
@@ -135,7 +141,7 @@ class ReviewTableTest(unittest.TestCase):
         self.assertEqual(errors(table(claude_rows() + codex)), [])
 
     def test_claude_only_table_fails(self):
-        # The table allowed before 8 December: four Claude rows, no Codex row.
+        # Claude rows only, as allowed before 8 December.
         header = '| Reviewer | P1 (' + OLD + ') | P2 (' + HEAD + ') | P3 (' + HEAD + ') |'
         lines = [header, '|---|---|---|---|'] + [f'| {label} | {" | ".join(cells)} |' for label, cells in claude_rows()]
         found = errors('\n'.join(lines))
@@ -520,14 +526,14 @@ class RequiredProfilesTest(unittest.TestCase):
             '.codex/agents/x.toml': {'quality', 'correctness', 'security'},
             'test/widget/a_test.dart': {'quality', 'correctness'},
             'patrol_test/a_test.dart': {'quality', 'correctness'},
-            'lib/main.dart': set(gate.PROFILES),
-            'pubspec.yaml': set(gate.PROFILES),
-            'supabase/migrations/1.sql': set(gate.PROFILES),
-            'assets/seed/x.json': set(gate.PROFILES),
+            'lib/main.dart': OLD_ALL,
+            'pubspec.yaml': OLD_ALL,
+            'supabase/migrations/1.sql': OLD_ALL,
+            'assets/seed/x.json': OLD_ALL,
         }
         for path, expected in cases.items():
             with self.subTest(path=path):
-                self.assertEqual(gate.reviewers_for_path(path, 'N2'), both(*expected))
+                self.assertEqual(gate.reviewers_for_path(path, 'N2') - gate.AI_REVIEWERS, both(*expected))
 
     def test_codex_always_needs_security(self):
         # Even if the matrix rule of its prefix changed, any path under
@@ -545,16 +551,16 @@ class RequiredProfilesTest(unittest.TestCase):
         self.assertEqual(required(['docs/a.md', 'test/a_test.dart']),
                          both('product', 'quality', 'correctness'))
 
-    def test_no_list_or_empty_list_needs_all_four(self):
+    def test_no_list_or_empty_list_needs_all_five(self):
         self.assertEqual(gate.review_steps(None), gate.FULL_REVIEW)
         self.assertEqual(gate.review_steps(['', '  '], 1), gate.FULL_REVIEW)
-        self.assertEqual(gate.FULL_REVIEW[0][1], both(*OLD_ALL))
+        self.assertEqual(gate.FULL_REVIEW[0][1], both(*OLD_ALL, 'ai'))
 
     def test_docs_only_pr_needs_only_the_product_rows(self):
         body = table(only(claude_rows(), ['Product/contract'])
                      + only(codex_rows(['0,0,0'] * 3), ['Product/contract']))
         self.assertEqual(gate.check(body, HEAD, steps('product')).errors, [])
-        # Without the list of files, all eight rows stay required.
+        # Without the list of files, all ten rows stay required.
         self.assertTrue(any('missing row' in e for e in errors(body)))
 
     def test_required_row_missing_fails(self):
@@ -611,11 +617,16 @@ class RequiredProfilesTest(unittest.TestCase):
             gate.main(['--required-for', docs, '--short'])
         self.assertEqual(out.getvalue().strip(), 'pc')
 
-    def test_missing_list_file_needs_all_four(self):
+    def test_missing_or_unreadable_list_file_needs_all_five(self):
         self.assertIsNone(gate.read_paths('/nonexistent/changed-files.txt'))
+        self.assertIsNone(gate.read_paths(str(Path(__file__).parent)))  # a folder
+        listing = files('docs/a.md')
+        self.addCleanup(os.unlink, listing)
+        Path(listing).write_bytes(b'docs/\xff.md\n')
+        self.assertIsNone(gate.read_paths(listing))
 
     def test_profile_added_by_a_later_commit_is_not_applicable_before(self):
-        # P1 read docs only; a later commit touched tool/, adding three profiles.
+        # P1 read docs only; a later commit added the other profiles.
         rows = [(f'{label} (Claude)', ['0,0,0' if label == 'Product/contract' else 'n/a', '0,0,1', '0,0,0'])
                 for label in LABELS]
         rows += [(f'{label} (Codex)', ['0,0,0' if label == 'Product/contract' else 'N/A', '0,0,0', '0,0,0'])
@@ -687,9 +698,10 @@ def at_every_level(profiles):
 def matrix_data(tools=('quality', 'correctness', 'security')):
     """A valid parsed matrix, like tool/review-matrix.toml."""
     return {
-        'version': 3,
+        'version': 4,
         'size': {'very_small_up_to': 50, 'small_up_to': 300},
         'sensitive': {'prefixes': ['lib/main.dart', '.github/']},
+        'ai': {'prefixes': ['.claude/'], 'file_names': ['CLAUDE.md']},
         'kind': [
             {'name': 'tools', 'prefixes': list(OLD_PROCESS), 'profiles': at_every_level(tools)},
             {'name': 'tests', 'prefixes': list(OLD_TESTS), 'profiles': at_every_level(['quality', 'correctness'])},
@@ -727,7 +739,9 @@ class ReviewMatrixTest(unittest.TestCase):
         self.assertEqual(gate.MATRIX_PATH.parent, Path(gate.__file__).resolve().parent)
 
     def without_zones(self):
-        return dataclasses.replace(gate.default_matrix(), sensitive=NO_ZONE)
+        """The matrix without its sensitive zones, AI paths included."""
+        return dataclasses.replace(gate.default_matrix(), sensitive=NO_ZONE,
+                                   ai_prefixes=NO_ZONE, ai_file_names=NO_ZONE)
 
     def test_each_kind_needs_the_same_profiles_as_before_at_n2(self):
         expected = {
@@ -739,7 +753,7 @@ class ReviewMatrixTest(unittest.TestCase):
         for kind, paths in SAMPLE_PATHS.items():
             for path in paths:
                 with self.subTest(kind=kind, path=path):
-                    found = gate.reviewers_for_path(path, 'N2')
+                    found = gate.reviewers_for_path(path, 'N2') - gate.AI_REVIEWERS
                     self.assertEqual(found, both(*old_profiles_for_path(path)))
                     if path.strip().casefold().startswith('.codex'):
                         self.assertLessEqual(both(*expected[kind], 'security'), found)
@@ -752,13 +766,13 @@ class ReviewMatrixTest(unittest.TestCase):
         for size in range(1, len(firsts) + 1):
             for mix in itertools.combinations(firsts, size):
                 with self.subTest(mix=mix):
-                    self.assertEqual(required(list(mix), 301, matrix=matrix),
+                    self.assertEqual(required(list(mix), 301, matrix=matrix) - gate.AI_REVIEWERS,
                                      both(*old_required_profiles(list(mix))))
         for left, right in itertools.product(ALL_SAMPLES, repeat=2):
             with self.subTest(mix=(left, right)):
-                self.assertEqual(required([left, right], 301, matrix=matrix),
+                self.assertEqual(required([left, right], 301, matrix=matrix) - gate.AI_REVIEWERS,
                                  both(*old_required_profiles([left, right])))
-        self.assertEqual(required(ALL_SAMPLES, 301, matrix=matrix), both(*OLD_ALL))
+        self.assertEqual(required(ALL_SAMPLES, 301, matrix=matrix) - gate.AI_REVIEWERS, both(*OLD_ALL))
 
     def test_a_large_or_sensitive_pr_never_needs_fewer_profiles_than_before(self):
         matrix = gate.default_matrix()
@@ -770,12 +784,12 @@ class ReviewMatrixTest(unittest.TestCase):
                     self.assertLessEqual(both(*old_required_profiles([left, right])),
                                          required([left, right], lines))
 
-    def test_broken_matrices_need_all_four(self):
+    def test_broken_matrices_need_all_five(self):
         good = matrix_data()
         broken = {
             'no version': {k: v for k, v in good.items() if k != 'version'},
-            'version 2': {**good, 'version': 2},
-            'version as text': {**good, 'version': '3'},
+            'version 3': {**good, 'version': 3},
+            'version as text': {**good, 'version': '4'},
             'version true': {**good, 'version': True},
             'no kind': {k: v for k, v in good.items() if k != 'kind'},
             'empty kind list': {**good, 'kind': []},
@@ -817,6 +831,15 @@ class ReviewMatrixTest(unittest.TestCase):
             'empty sensitive list': {**good, 'sensitive': {'prefixes': []}},
             'blank sensitive prefix': {**good, 'sensitive': {'prefixes': [' ']}},
             'sensitive suffixes': {**good, 'sensitive': {'prefixes': ['lib/'], 'suffixes': ['.md']}},
+            'no ai table': {k: v for k, v in good.items() if k != 'ai'},
+            'ai not a table': {**good, 'ai': ['.claude/']},
+            'no ai prefixes': {**good, 'ai': {'file_names': ['CLAUDE.md']}},
+            'empty ai prefixes': {**good, 'ai': {**good['ai'], 'prefixes': []}},
+            'no ai file names': {**good, 'ai': {'prefixes': ['.claude/']}},
+            'empty ai file names': {**good, 'ai': {**good['ai'], 'file_names': []}},
+            'ai file name with a folder': {**good, 'ai': {**good['ai'], 'file_names': ['docs/CLAUDE.md']}},
+            'unknown ai key': {**good, 'ai': {**good['ai'], 'suffixes': ['.toml']}},
+            'ai profile in a kind': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level(['quality', 'ai'])}]},
             'level missing': {**good, 'default': {'name': 'app', 'profiles': {
                 level: sorted(OLD_ALL) for level in ('N0', 'N1', 'N2', 'N3')}}},
             'unknown level': {**good, 'default': {'name': 'app', 'profiles': {
@@ -846,10 +869,10 @@ class ReviewMatrixTest(unittest.TestCase):
                 with self.assertRaises(gate.MatrixError):
                     gate.parse_matrix(data)
 
-    def test_missing_unreadable_or_wrong_matrix_file_needs_all_four(self):
+    def test_missing_unreadable_or_wrong_matrix_file_needs_all_five(self):
         texts = {
             'not TOML': 'version = = 1\n',
-            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 3', 'version = 9'),
+            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 4', 'version = 9'),
             'docs only for everything': gate.MATRIX_PATH.read_text(encoding='utf-8').replace(
                 'prefixes = ["docs/"]', 'prefixes = ["/"]'),
             'the matrix of before (version 1)': 'version = 1\n[[kind]]\nname = "docs"\nprefixes = ["docs/"]\n'
@@ -874,10 +897,10 @@ class ReviewMatrixTest(unittest.TestCase):
                 out, err = io.StringIO(), io.StringIO()
                 with redirect_stdout(out), redirect_stderr(err):
                     self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
-                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd,ai')
                 self.assertIn('::warning title=Review matrix::', err.getvalue())
 
-    def test_no_tomllib_or_unreadable_file_needs_all_four(self):
+    def test_no_tomllib_or_unreadable_file_needs_all_five(self):
         real_import = __import__
 
         def no_tomllib(name, *args, **kwargs):
@@ -901,7 +924,7 @@ class ReviewMatrixTest(unittest.TestCase):
                 out, err = io.StringIO(), io.StringIO()
                 with redirect_stdout(out), redirect_stderr(err):
                     self.assertEqual(gate.main(['--required-for', listing, '--short']), 0)
-                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd')
+                self.assertEqual(out.getvalue().strip(), 'pc,cq,ct,sd,ai')
                 self.assertIn('::warning title=Review matrix::', err.getvalue())
 
     def test_a_docs_only_table_fails_when_the_matrix_is_broken(self):
@@ -975,7 +998,8 @@ class ReviewLevelTest(ReviewLevelHelpers):
              'tool/build_release.ps1', 'tool/deploy-edge-functions.py', '.github/workflows/x.yml',
              '.codex/config.toml', '.agents/skills/x/SKILL.md', '.claude/settings.json',
              'tool/check_review_report.py', 'tool/codex-review.sh', 'tool/check-pr-policy.ps1',
-             'tool/review-matrix.toml', 'docs/pr-validation.md', 'docs/decisions/x.md', 'AGENTS.md']
+             'tool/test_check_review_report.py', 'tool/review-matrix.toml', 'docs/pr-validation.md',
+             'docs/decisions/x.md', 'AGENTS.md']
 
     def level(self, paths, lines):
         return gate.review_level(paths, lines, gate.default_matrix())[0]
@@ -985,7 +1009,7 @@ class ReviewLevelTest(ReviewLevelHelpers):
             for level, expected in cells.items():
                 with self.subTest(kind=kind, level=level):
                     self.assertEqual(self.short(gate.reviewers_for_path(self.PLAIN[kind], level)), expected)
-            self.assertEqual(gate.reviewers_for_path(self.PLAIN[kind], 'N5'), gate.ALL_REVIEWERS)
+            self.assertEqual(self.short(gate.reviewers_for_path(self.PLAIN[kind], 'N5')), 'pc,cq,ct,sd')
 
     def test_size_and_zone_give_the_level(self):
         for path in self.PLAIN.values():
@@ -1025,7 +1049,7 @@ class ReviewLevelTest(ReviewLevelHelpers):
     def test_neighbours_of_the_zones_are_not_sensitive(self):
         for path in ('lib/presentation/screens/a.dart', 'lib/services/notifications/x.dart',
                      'lib/core/theme/x.dart', 'assets/seed/x.json', 'docs/product/decisions/x.md',
-                     'docs/AGENTS.md', 'tool/test_check_pr_policy.py', 'test/lib/data/x_test.dart'):
+                     'docs/AGENTS.md.txt', 'docs/about-claude.md', 'tool/test_check_pr_policy.py', 'test/lib/data/x_test.dart'):
             with self.subTest(path=path):
                 self.assertEqual(self.level([path], 1), 'N0')
 
@@ -1112,10 +1136,88 @@ class ReviewLevelTest(ReviewLevelHelpers):
             self.assertIsNone(gate.event_lines(source))
 
     def test_no_level_without_files_or_matrix(self):
-        self.assertIn('no list of changed files: all four', gate.describe_level(None, 1))
+        self.assertIn('no list of changed files: all five', gate.describe_level(None, 1))
         with mock.patch.object(gate, 'matrix_state', return_value=(None, 'broken')):
-            self.assertIn('matrix is unusable: all four', gate.describe_level(['docs/a.md'], 1))
+            self.assertIn('matrix is unusable: all five', gate.describe_level(['docs/a.md'], 1))
             self.assertEqual(gate.review_steps(['docs/a.md'], 1), gate.FULL_REVIEW)
+
+
+class AiProfileTest(ReviewLevelHelpers):
+    """Thomas, plan of 12 December 2026: a fifth profile for what AI agents read."""
+
+    AI_PATHS = ['.codex/agents/x.toml', '.claude/settings.json', '.claude/skills/x/SKILL.md',
+                '.agents/skills/x/SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'packages/a/AGENTS.md',
+                'lib/CLAUDE.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh']
+
+    def test_an_ai_path_adds_the_profile_on_both_engines_at_every_level(self):
+        for path in self.AI_PATHS:
+            for written in (path, '/' + path, path.upper(), path.replace('/', '\\'), f' {path} '):
+                for level in gate.LEVELS:
+                    with self.subTest(path=written, level=level):
+                        self.assertLessEqual(gate.AI_REVIEWERS, gate.reviewers_for_path(written, level))
+
+    def test_an_ai_path_is_sensitive_even_if_the_zones_do_not_list_it(self):
+        matrix = dataclasses.replace(gate.default_matrix(), sensitive=NO_ZONE)
+        for path in self.AI_PATHS:
+            with self.subTest(path=path):
+                self.assertEqual(gate.review_level([path], 1, matrix)[0], 'N3')
+                self.assertEqual(gate.review_level([path], 301, matrix)[0], 'N4')
+
+    def test_codex_needs_it_whatever_the_matrix_says(self):
+        matrix = dataclasses.replace(gate.default_matrix(), ai_prefixes=NO_ZONE, ai_file_names=NO_ZONE)
+        for level in gate.LEVELS:
+            found = gate.reviewers_for_path('.codex/agents/x.toml', level, matrix)
+            self.assertLessEqual(gate.AI_REVIEWERS | both('security'), found)
+            self.assertFalse(gate.AI_REVIEWERS & gate.reviewers_for_path('CLAUDE.md', level, matrix))
+
+    def test_every_ai_entry_of_the_matrix_is_tried(self):
+        matrix = gate.default_matrix()
+        folded = [path.casefold() for path in self.AI_PATHS]
+        for prefix in matrix.ai_prefixes:
+            self.assertTrue(any(path.startswith(prefix) for path in folded), prefix)
+        for name in matrix.ai_file_names:
+            self.assertTrue(any(path.rsplit('/', 1)[-1] == name for path in folded), name)
+
+    def test_the_other_paths_never_need_it(self):
+        others = [*self.PLAIN.values(), 'docs/decisions/x.md', '.github/workflows/x.yml', 'lib/main.dart',
+                  'tool/check_review_report.py', 'docs/about-claude.md', 'AGENTS.md.bak']
+        for path in others:
+            for level in gate.LEVELS:
+                with self.subTest(path=path, level=level):
+                    self.assertFalse(gate.AI_REVIEWERS & gate.reviewers_for_path(path, level))
+
+    def test_one_ai_path_is_enough_for_the_whole_pr(self):
+        cases = [
+            (['AGENTS.md'], 1, 'pc,sd,ai'),
+            (['docs/a.md', 'lib/CLAUDE.md'], 301, 'pc,ct,sd,ai'),
+            (['docs/pr-validation.md'], 1, 'pc,sd,ai'),
+            (['tool/codex-review.sh'], 1, 'pc,cq,ct,sd,ai'),
+            (['test/a_test.dart', '.claude/settings.json'], 1, 'pc,cq,ct,sd,ai'),
+        ]
+        for paths, lines, expected in cases:
+            with self.subTest(paths=paths):
+                self.assertEqual(self.short(required(paths, lines)), expected)
+
+    def test_the_check_wants_both_rows(self):
+        wanted = ['Product/contract', 'Security/delivery', 'AI instructions/configuration']
+        body = table(only(claude_rows(first=('0,0,0',) * 4), wanted) + only(codex_rows(['0,0,0'] * 3), wanted))
+        listing = files('AGENTS.md')
+        self.addCleanup(os.unlink, listing)
+        args = ['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing, '--lines', '4']
+        with mock.patch.dict(os.environ, {'X_BODY': body}):
+            self.assertEqual(self.run_main(args)[0], 0)
+        body = '\n'.join(line for line in body.split('\n') if 'configuration (Codex)' not in line)
+        with mock.patch.dict(os.environ, {'X_BODY': body}):
+            code, out, _ = self.run_main(args)
+        self.assertEqual(code, 1)
+        self.assertIn('missing row: AI instructions/configuration (Codex)', out)
+
+    def test_the_short_name_goes_to_the_launcher(self):
+        listing = files('AGENTS.md')
+        self.addCleanup(os.unlink, listing)
+        self.assertEqual(self.run_main(['--required-for', listing, '--lines', '4', '--short'])[1].strip(), 'pc,sd,ai')
+        launcher = Path(gate.__file__).with_name('codex-review.sh').read_text(encoding='utf-8')
+        self.assertIn(f'SELECTED="{",".join(gate.SHORT_NAMES.values())}"', launcher)
 
 
 class EscalationTest(ReviewLevelHelpers):
@@ -1124,7 +1226,7 @@ class EscalationTest(ReviewLevelHelpers):
     def ladder(self, paths, lines):
         return [(level, self.short(needed)) for level, needed in gate.review_steps(paths, lines)]
 
-    def test_each_step_adds_a_reviewer_up_to_all_eight(self):
+    def test_each_step_adds_a_reviewer_up_to_the_four_profiles(self):
         plain = self.PLAIN
         expected = {
             'docs': [('N0', 'pc claude'), ('N1', 'pc'), ('N3', 'pc,sd'), ('N4', 'pc,ct,sd'), ('N5', 'pc,cq,ct,sd')],
@@ -1141,7 +1243,7 @@ class EscalationTest(ReviewLevelHelpers):
         self.assertEqual(self.ladder(['docs/decisions/x.md'], 1), expected['docs'][2:])
         self.assertEqual(self.ladder(['lib/main.dart'], 301), [('N4', 'pc,cq,ct,sd')])
 
-    def test_every_mix_climbs_to_all_eight_without_losing_anyone(self):
+    def test_every_mix_climbs_to_the_top_without_losing_anyone(self):
         paths = [*self.PLAIN.values(), 'docs/decisions/x.md', '.codex/config.toml']
         for size in range(1, len(paths) + 1):
             for mix in itertools.combinations(paths, size):
@@ -1149,7 +1251,8 @@ class EscalationTest(ReviewLevelHelpers):
                     with self.subTest(mix=mix, lines=lines):
                         found = [needed for _, needed in gate.review_steps(list(mix), lines)]
                         self.assertTrue(all(a < b for a, b in itertools.pairwise(found)))
-                        self.assertEqual(found[-1], gate.ALL_REVIEWERS)
+                        self.assertEqual(found[-1], gate.ALL_REVIEWERS if '.codex/config.toml' in mix
+                                         else gate.TOP_REVIEWERS)
 
     def test_steps_stop_at_the_top(self):
         ladder = gate.review_steps(['docs/a.md'], 1)

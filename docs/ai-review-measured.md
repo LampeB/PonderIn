@@ -14,8 +14,8 @@ after them. It sets no rule: [PR validation](pr-validation.md) does.
 1. Reviewers start without the author's context and read the diff against
    `main`; they are not allowed to change the branch.
 2. The files, the size, the sensitive areas and the earlier Blockers of the
-   pull request decide which of the four profiles read it (product, code
-   quality, correctness, security), and on which engines.
+   pull request decide which of the five profiles read it (product, code
+   quality, correctness, security, AI instructions), and on which engines.
 3. Each finding is a Blocker, an Important or a Suggestion. The first two stop
    the merge.
 4. Blocker and Important findings are fixed in a new commit, and the review
