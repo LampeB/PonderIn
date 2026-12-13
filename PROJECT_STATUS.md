@@ -437,7 +437,7 @@ duplicates, commands and old results are kept in the registers of the
   platform channels `ponderin/…`. Kept on purpose: the local database name
   `vocab_kr_db`, the E2E account marker `vocabkr`, the RevenueCat product ids,
   applied migrations, and dated decision records, which keep the spelling of
-  their date. After this change, Supabase must list
+  their date (full list in the decision). After this change, Supabase must list
   `ponderin://auth/callback` among its redirect URLs. Availability of the
   brand, domain and stores is still to check before any external release. See
   the [decision](docs/decisions/2026-12-13-ponderin-name-and-ids.md).
@@ -566,8 +566,10 @@ duplicates, commands and old results are kept in the registers of the
   texts (`.codex` agent profiles, the PR validation skill, the header comment
   of migration 000, the User-Agent of the E2E script, the description in
   `pubspec.yaml`). The technical identifiers (`vocab_kr`,
-  `com.lampeb.ponderin`, `ponderin://`) do not change, following the
-  [decision of 23 November](docs/decisions/2026-11-23-ponder-working-name.md).
+  `com.vocabkr.vocab_kr`, `vocabkr://`) did not change then, following the
+  [decision of 23 November](docs/decisions/2026-11-23-ponder-working-name.md);
+  that decision was superseded on 13 December 2026, when they became PonderIn
+  ([decision](docs/decisions/2026-12-13-ponderin-name-and-ids.md)).
 - Cleanup before V1 (T7): the `seed-content` skill has a single editable
   source, `.agents/skills/seed-content/SKILL.md`. The copy in `.claude/skills`
   stays a real file (Git symbolic links are not followed on a Windows

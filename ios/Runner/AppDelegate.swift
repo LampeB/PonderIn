@@ -13,7 +13,7 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
-    if let registrar = registrar(forPlugin: "VocabKrNativeBridge") {
+    if let registrar = registrar(forPlugin: "PonderInNativeBridge") {
       systemSpeech = SystemSpeechCapture(messenger: registrar.messenger())
       deviceSpeech = DeviceSpeech(messenger: registrar.messenger())
       SttDiagnosticStorage.register(messenger: registrar.messenger())
@@ -192,7 +192,7 @@ private class SystemSpeechCapture {
     let input = session.engine.inputNode
     let format = input.outputFormat(forBus: 0)
     guard format.channelCount > 0, format.sampleRate > 0 else {
-      throw NSError(domain: "VocabKrSystemSpeechCapture", code: 1)
+      throw NSError(domain: "PonderInSystemSpeechCapture", code: 1)
     }
     input.installTap(onBus: 0, bufferSize: 1024, format: format) {
       [request = session.request] buffer, _ in
