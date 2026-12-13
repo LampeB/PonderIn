@@ -30,7 +30,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
 | 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (active on the hosted test project since 5 December); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
-| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
+| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 

@@ -100,7 +100,7 @@ delivers the missing layers and measurements one PR at a time.
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#flow-layer) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
-| 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 31 screens, 186 captures, every feature of the catalogue (§5.1) |
+| 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 31 screens, 186 captures, every feature of the catalogue; dialogs not captured yet (§5.1) |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
 `tool/check-coverage.ps1`.
@@ -476,6 +476,13 @@ reference PNG: `test/golden/goldens/<screen>/<size>_<theme>.png`. The screen
 name starts with the number of its feature in the
 [behaviour catalogue](behaviours.md) (`04-home`); a journey covers several
 features, as an E2E does. Helpers: `test/helpers/golden.dart`.
+
+- **Not captured yet: dialogs.** The captures show the full screens and
+  three menus or sheets (`07-lists-menu`, `07-list-menu`, `14-review-modes`).
+  The other dialogs and confirmations (create, rename or delete a list,
+  edit or delete a word, the settings and profile confirmations) have no
+  capture: a visual regression there is not caught. The journeys that open
+  them are the place to add them.
 
 - **Sizes and themes.** `goldenJourney` declares six tests per journey: small
   phone 320 × 568, phone 393 × 852, tablet 800 × 1280 (logical pixels, device
