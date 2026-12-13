@@ -88,7 +88,7 @@ records its defect with its ticket); ⏳ rows are left out of the count, 🟡,
 ([plan of 6 December](../plans/2026-12-06-behaviour-coverage-90.md)).
 
 The target applies **to each feature** (each `## n.` section below), not only
-to the whole catalogue (Thomas's decision of 6 December 2026). The script
+to the whole catalogue ([Thomas's decision of 6 December 2026](../decisions/2026-12-06-coverage-by-feature.md)). The script
 writes the table by feature in the CI summary and fails when a feature is
 below 90 %, unless it is listed in `$BelowTarget` at the top of the script.
 That list holds the features that cannot reach 90 % on the host yet, each
@@ -99,7 +99,9 @@ listed feature may not fall below its floor, and must leave the list as soon
 as it reaches 90 %. Once the first numbered section begins, a row outside
 one is refused, as is a feature number given to two sections. On a PR, the
 list may not grow, a floor may not go down and the 90 % target may not be
-lowered against the base. The line coverage of each feature's code is printed
+lowered against the base. Merging or removing a feature section is not
+checked by the script: review checks it, and the rows of a removed section
+keep their coverage rules above. The line coverage of each feature's code is printed
 next to it by `tool/feature_line_coverage.py`, from
 [`feature-code.toml`](feature-code.toml) (displayed, not blocking yet; see
 [writing tests](writing-tests.md#11-coverage-rules)).

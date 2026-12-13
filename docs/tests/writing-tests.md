@@ -62,7 +62,7 @@ delivers the missing layers and measurements one PR at a time.
   its target gets a floor equal to the target. *To measure* means CI
   does not report that number yet. For the app, this rule applies per
   feature (next point); for the backend, per layer.
-- **App targets are per feature** (Thomas's decision of 6 December 2026; it
+- **App targets are per feature** ([Thomas's decision of 6 December 2026](../decisions/2026-12-06-coverage-by-feature.md); it
   adds to the global 90 % line floor, which stays, and replaces his decision
   of 5 December to keep that global floor alone). Each
   feature of the [behaviour catalogue](behaviours.md) (a `## n.` section)

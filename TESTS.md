@@ -34,7 +34,7 @@ the same files. The dashboard shows the last published night, so it can lag
 
 | | |
 |---|---|
-| Flutter and Deno tests per run | 2,065: 836 unit, 580 widget, 480 data, 61 flow (Flutter, host), 108 server (Deno); 12 Flutter tests skipped |
+| Flutter and Deno tests per run | 2,065 (run of PR #134, before the tests of PR #143): 836 unit, 580 widget, 480 data, 61 flow (Flutter, host), 108 server (Deno); 12 Flutter tests skipped |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
 | App line coverage | **91.3 %** (15,889 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
 | V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |

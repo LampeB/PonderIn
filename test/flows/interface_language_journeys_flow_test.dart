@@ -48,11 +48,13 @@ void main() {
   testWidgets('on a small screen with doubled text, a list page leaves no '
       'room for its words', (tester) async {
     await launchFlowApp(tester);
+    // The list is made on the default screen: on the small one, the list of
+    // lists may show the new list below the fold, unbuilt.
+    await openNewFlowList(tester, 'Au marché');
+    await addFlowWord(tester, 'pomme', '사과');
     tester.view.physicalSize = const Size(960, 1704); // 320 × 568 at 3x
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await openNewFlowList(tester, 'Au marché');
-    await addFlowWord(tester, 'pomme', '사과');
     await settleFlow(tester);
     final words = tester.state<ScrollableState>(
       find
@@ -75,7 +77,7 @@ void main() {
   // V1-27 empties the expected list.
   testWidgets('on a small screen with doubled text, only the profile '
       'overflows among the other V1 screens', (tester) async {
-    var screen = 'home';
+    var screen = 'first launch';
     final overflowing = <String>{};
     final report = FlutterError.onError;
     FlutterError.onError = (details) {
@@ -103,15 +105,16 @@ Future<void> _smallScreenWalk(
   void Function(String) at,
 ) async {
   await launchFlowApp(tester, preferences: {'dev_grammar_unlock': true});
+  // The list is made on the default screen (see the test above), then the
+  // screen shrinks: from here on, every screen is on the small one.
+  await openNewFlowList(tester, 'Au marché');
+  await addFlowWord(tester, 'pomme', '사과');
   tester.view.physicalSize = const Size(960, 1704); // 320 × 568 at 3x
   tester.platformDispatcher.textScaleFactorTestValue = 2;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await settleFlow(tester);
 
-  at('lists, a new list');
-  await openNewFlowList(tester, 'Au marché');
-  await addFlowWord(tester, 'pomme', '사과');
+  at('list page');
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
   at('session set-up');
@@ -154,6 +157,12 @@ Future<void> _smallScreenWalk(
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
   }
 
+  at('home');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+  at('lists');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
   at('statistics');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));

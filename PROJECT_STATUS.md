@@ -263,7 +263,8 @@ without a note (101 parts, 0 revalidations; 11 proofs removed: 2 duplicates,
 Since 2 December, the docs have **two pyramids**: the app (six levels) and the
 Supabase backend (six levels, from B1 "server logic" to B6 "E2E with
 accounts"), with a target per level (none below 90 %, lists aimed at
-100 %). CI applies the app's global 90 % floor and, since batch S1
+100 %). CI applies the app's global 90 % floor (and, since 13 December, 90 % of
+behaviours covered in each feature, see below) and, since batch S1
 (3 December), the Deno floors: B1 at 97.2 % and B2 at 94.7 % (90 % floor,
 each function included), the 4 critical server files at 100 % (95 % floor) and
 the B2 list at 7/7: six Edge functions tested with accepted and refused access
@@ -277,8 +278,9 @@ above the 90 % floor. Since batch S2c, on the PRs that touch the backend and
 every night, it starts the real Supabase stack locally and checks there the
 account journeys, the audio bucket, the 7 Edge functions and the sensitive
 rules through the REST API. Contract tests are **planned, not delivered**
-(batch S2d; no floor per app folder, Thomas keeps the global threshold on
-5 December, [plan "tests by behaviour"](docs/plans/2026-12-02-tests-by-behaviour.md)): see the
+(batch S2d; no floor per app folder, Thomas kept the global threshold on
+5 December, [plan "tests by behaviour"](docs/plans/2026-12-02-tests-by-behaviour.md), replaced on
+6 December by [targets per feature](docs/decisions/2026-12-06-coverage-by-feature.md)): see the
 [front + back plan](docs/plans/2026-12-02-test-pyramid-front-back.md), narrowed
 to the backend on 3 December, and the [backend inventory](docs/tests/backend-inventory.md),
 which details the state of the B2 and B3 lists.
@@ -289,7 +291,7 @@ Since 2 December, the main measure is the
 130 verified, 2 partial, 15 recorded known defects, **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
-([plan "coverage by feature, E2E and golden"](docs/tests/behaviours.md#the-ci-check), PR 1) the 90 % target
+([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it, except
 features 13 (hands-free), 19 (reminders) and 22 (bundled content), which
 need a real phone or a human proofreading and may not fall below their
