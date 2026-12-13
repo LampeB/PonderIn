@@ -26,8 +26,12 @@ void main() {
     expect(fr.lessons, isNot(ko.lessons), reason: 'lessons tell them apart');
 
     // A day later, every French → Korean card is due, and only four of the
-    // Korean → French ones, so that the two counts differ.
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    // Korean → French ones, so that the two counts differ. The other six,
+    // dated tomorrow by their practice, move far ahead: they would fall due
+    // too if the test ran across midnight.
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    final farAhead = now.add(const Duration(days: 30));
     final koDue = (ko.cards.toList()..sort()).take(4).toSet();
     final due = {...fr.cards, ...koDue};
     await whileFlowSettles(
@@ -35,11 +39,10 @@ void main() {
       app.db.transaction(() async {
         for (final row
             in await app.db.select(app.db.variantProgressTable).get()) {
-          if (due.contains(_key(row))) {
-            await app.db
-                .update(app.db.variantProgressTable)
-                .replace(row.copyWith(nextReview: Value(yesterday)));
-          }
+          final date = due.contains(_key(row)) ? yesterday : farAhead;
+          await app.db
+              .update(app.db.variantProgressTable)
+              .replace(row.copyWith(nextReview: Value(date)));
         }
       }),
     );
