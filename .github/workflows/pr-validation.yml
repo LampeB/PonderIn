@@ -50,6 +50,11 @@ jobs:
           python3 -m unittest discover -s tool -p 'test_check_empty_tests.py'
           python3 tool/check_empty_tests.py
 
+      # The map of each feature's code (docs/tests/feature-code.toml) names
+      # real files and every feature of the catalogue.
+      - name: Test the line coverage by feature
+        run: python3 -m unittest discover -s tool -p 'test_feature_line_coverage.py'
+
       - name: Enforce Whisper license boundary
         run: pwsh -NoProfile -File tool/check-whisper-license.ps1
 
@@ -96,6 +101,12 @@ jobs:
 
       - name: Enforce coverage floor
         run: pwsh -NoProfile -File tool/check-coverage.ps1
+
+      # Line coverage by feature (docs/tests/feature-code.toml): displayed in
+      # the job summary, not blocking yet (decision of 6 December 2026).
+      - name: Show line coverage by feature
+        if: ${{ !cancelled() }}
+        run: python3 tool/feature_line_coverage.py
 
       # Test report of the app levels (docs/tests/README.md).
       # always(): a job stopped by its timeout still reports its broken run.

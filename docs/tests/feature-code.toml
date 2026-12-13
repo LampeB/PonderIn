@@ -1,0 +1,162 @@
+# Code of each feature of the behaviour catalogue (docs/tests/behaviours.md,
+# `## n. Title` sections), for the line coverage by feature that
+# tool/feature_line_coverage.py prints in the CI summary.
+#
+# Thomas's decision of 6 December 2026: the lines of a feature are covered at
+# 95 % or more for its logic (lib/core, lib/domain) and at 90 % or more for
+# its screens (lib/presentation, lib/app.dart, lib/main.dart) and its data
+# (lib/data). lib/services keeps its 90 % of docs/tests/writing-tests.md.
+# Displayed only for now; blocking once the gaps are closed.
+#
+# Each key is a feature number; its value lists glob patterns of lib/ files
+# (`**` crosses folders). A file may belong to several features: a screen
+# shared by every study mode counts for each of them. Generated code
+# (*.g.dart, *.freezed.dart) and the Drift table declarations
+# (lib/data/datasources/local/tables/) are left out, as in
+# tool/check-coverage.ps1. Files that no feature lists are reported as
+# "outside the V1 features" (accounts, sharing, purchases, test tools...).
+
+[features]
+1 = [  # Data: app upgrade
+  "lib/data/datasources/local/app_database.dart",
+  "lib/data/seed/starter_draft_reconciliation.dart",
+  "lib/data/seed/starter_identity.dart",
+]
+2 = [  # Data: relaunch and interruption
+  "lib/data/datasources/local/daos/quiz_session_dao.dart",
+  "lib/presentation/widgets/session_bootstrap.dart",
+  "lib/data/sync/progress_write_gate.dart",
+]
+3 = [  # Startup and offline
+  "lib/main.dart",
+  "lib/app.dart",
+  "lib/presentation/screens/onboarding/splash_screen.dart",
+  "lib/core/network/connectivity_status.dart",
+  "lib/data/seed/starter_seeder.dart",
+]
+4 = [  # Home and daily path
+  "lib/presentation/screens/home/**",
+  "lib/presentation/design/v3/v3_pond.dart",
+  "lib/presentation/design/v3/v3_tokens.dart",
+  "lib/presentation/widgets/v3_pond.dart",
+  "lib/presentation/widgets/dotted_ground.dart",
+  "lib/presentation/widgets/free_practice_sheet.dart",
+  "lib/presentation/widgets/list_preview_sheet.dart",
+  "lib/presentation/widgets/app_shell.dart",
+  "lib/presentation/providers/quiz/quiz_availability_provider.dart",
+]
+5 = [  # Lists
+  "lib/presentation/screens/lists/lists_screen.dart",
+  "lib/presentation/providers/lists/vocabulary_provider.dart",
+  "lib/data/datasources/local/daos/vocabulary_list_dao.dart",
+  "lib/data/repositories/vocabulary_repository_impl.dart",
+  "lib/domain/repositories/vocabulary_repository.dart",
+  "lib/domain/entities/vocabulary_list.dart",
+  "lib/core/utils/list_mastery.dart",
+]
+6 = [  # Words
+  "lib/presentation/screens/lists/list_detail_screen.dart",
+  "lib/data/datasources/local/daos/concept_dao.dart",
+  "lib/domain/entities/concept.dart",
+  "lib/domain/entities/word_variant.dart",
+]
+7 = [  # Import and export
+  "lib/domain/usecases/lists/import_export_usecase.dart",
+  "lib/presentation/screens/import/**",
+]
+8 = [  # Preparing a session
+  "lib/presentation/screens/quiz/start_session_screen.dart",
+  "lib/presentation/providers/quiz/session_assembly.dart",
+  "lib/domain/usecases/quiz/get_due_cards_usecase.dart",
+]
+9 = [  # Session: common to all modes
+  "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/providers/quiz/quiz_provider.dart",
+  "lib/presentation/widgets/study/**",
+  "lib/presentation/widgets/quiz_mode_label.dart",
+  "lib/presentation/design/v3/v3_study_scaffold.dart",
+  "lib/domain/entities/quiz_session.dart",
+  "lib/domain/usecases/quiz/submit_answer_usecase.dart",
+  "lib/services/audio/**",
+  "lib/presentation/providers/audio/**",
+]
+10 = [  # Cards mode
+  "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/design/v3/v3_card_stack.dart",
+]
+11 = [  # Write mode
+  "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/core/utils/answer_validator.dart",
+  "lib/core/utils/french_phonetics.dart",
+  "lib/core/utils/hangul_decomposer.dart",
+]
+12 = [  # Voice mode
+  "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/widgets/mic_button.dart",
+  "lib/presentation/widgets/vk_waveform.dart",
+  "lib/presentation/providers/speech/**",
+  "lib/services/speech/**",
+  "lib/core/stt/**",
+  "lib/core/utils/pcm_segmenter.dart",
+  "lib/services/quiz_orchestration/voice_turn_machine.dart",
+  "lib/services/quiz_orchestration/unsure_miss.dart",
+]
+13 = [  # Hands-free mode
+  "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/screens/quiz/hf_cue.dart",
+  "lib/services/quiz_orchestration/**",
+]
+14 = [  # Spaced review over time
+  "lib/core/utils/fsrs_algorithm.dart",
+  "lib/core/utils/due_day.dart",
+  "lib/data/datasources/local/daos/progress_dao.dart",
+  "lib/data/datasources/local/daos/review_event_dao.dart",
+  "lib/data/repositories/progress_repository_impl.dart",
+  "lib/domain/repositories/progress_repository.dart",
+  "lib/domain/entities/variant_progress.dart",
+]
+15 = [  # Streak
+  "lib/core/utils/streak.dart",
+  "lib/presentation/providers/quiz/streak_provider.dart",
+  "lib/presentation/providers/quiz/study_day_sync_provider.dart",
+  "lib/data/sync/study_day_sync.dart",
+]
+16 = [  # Grammar lessons
+  "lib/core/grammar/**",
+  "lib/presentation/screens/grammar/**",
+  "lib/presentation/providers/grammar/**",
+  "lib/presentation/widgets/grammar_prerequisite_label.dart",
+  "lib/data/datasources/local/daos/grammar_progress_dao.dart",
+  "lib/domain/entities/grammar_rule.dart",
+]
+17 = [  # Hangul level 0
+  "lib/core/script/**",
+  "lib/presentation/screens/script/**",
+  "lib/presentation/providers/script/**",
+  "lib/domain/entities/script_course.dart",
+]
+18 = [  # Progress and statistics
+  "lib/presentation/screens/stats/**",
+  "lib/presentation/screens/profile/**",
+  "lib/presentation/providers/quiz/quiz_history_provider.dart",
+]
+19 = [  # Reminders
+  "lib/services/notifications/**",
+  "lib/presentation/providers/notifications/**",
+  "lib/presentation/screens/notifications/**",
+]
+20 = [  # Settings
+  "lib/presentation/screens/settings/settings_screen.dart",
+  "lib/presentation/providers/settings/**",
+]
+21 = [  # Interface, language and accessibility
+  "lib/core/ponderin_localization.dart",
+  "lib/core/languages.dart",
+  "lib/core/theme/**",
+  "lib/presentation/widgets/scroll_affordance.dart",
+  "lib/presentation/widgets/frosted_box.dart",
+]
+22 = [  # Bundled content
+  "lib/data/seed/seed_catalog.dart",
+  "lib/data/seed/declared_answers.dart",
+]

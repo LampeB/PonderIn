@@ -784,7 +784,8 @@ Future<void> addFlowWord(
   await tester.enterText(byFlowKey(WidgetKeys.addWordFr), french);
   await tester.enterText(byFlowKey(WidgetKeys.addWordKo), korean);
   await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
-  await pumpUntilFound(tester, find.text(korean));
+  // On a small screen with large text, the new word can sit below the fold.
+  await pumpUntilFound(tester, find.text(korean, skipOffstage: false));
 }
 
 /// Answers the native file picker with the next queued path.

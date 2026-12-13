@@ -87,6 +87,25 @@ records its defect with its ticket); ⏳ rows are left out of the count, 🟡,
 ❌ and 📵 rows are not covered. Target: 90 %
 ([plan of 6 December](../plans/2026-12-06-behaviour-coverage-90.md)).
 
+The target applies **to each feature** (each `## n.` section below), not only
+to the whole catalogue ([Thomas's decision of 6 December 2026](../decisions/2026-12-06-coverage-by-feature.md)). The script
+writes the table by feature in the CI summary and fails when a feature is
+below 90 %, unless it is listed in `$BelowTarget` at the top of the script.
+That list holds the features that cannot reach 90 % on the host yet, each
+with a floor (its current rate) and the reason: today 13 (hands-free: HF-23,
+HF-24 and HF-25 need a real phone), 19 (reminders: REM-14 to REM-16 are
+device-only) and 22 (bundled content: CONT-04 is a human proofreading). A
+listed feature may not fall below its floor, and must leave the list as soon
+as it reaches 90 %. Once the first numbered section begins, a row outside
+one is refused, as is a feature number given to two sections. On a PR, the
+list may not grow, a floor may not go down and the 90 % target may not be
+lowered against the base. Merging or removing a feature section is not
+checked by the script: review checks it, and the rows of a removed section
+keep their coverage rules above. The line coverage of each feature's code is printed
+next to it by `tool/feature_line_coverage.py`, from
+[`feature-code.toml`](feature-code.toml) (displayed, not blocking yet; see
+[writing tests](writing-tests.md#11-coverage-rules)).
+
 On a PR, it also compares with the base (and fails if the base cannot be found):
 a row covered (✅ or 🐞) at base stays in the catalogue and stays
 covered, unless its note gives a new "downgraded: <reason>" (the reason
@@ -110,7 +129,9 @@ writes the table by risk in the CI summary: that is where the
 up-to-date figures are.
 
 `tool/test-check-behaviours.ps1` replays in CI, before the check, each of
-the workarounds found in review: each must be refused.
+the workarounds found in review: each must be refused. It also checks the
+per-feature rules (a feature below the target, a listed feature below its
+floor or at the target, a list that grows or a floor that goes down).
 
 What the script does not see: whether a cited test really checks the whole
 written outcome, or whether a row moves from ✅ to 🐞 (both stay covered).
@@ -130,7 +151,7 @@ That a covered row stops being covered, it does see (see above).
 | UPG-06 | Old database with grammar progress → upgrade → same rule mastery | H | ✅ | `integration/database_upgrade#an upgraded database keeps grammar rule mastery` |
 | UPG-07 | Old database → upgrade → no starter list seeded twice | H | ✅ | `integration/database_upgrade#starter lists seeded before an upgrade are not seeded twice` |
 | UPG-08 | Migration that fails midway → relaunch → the original database is intact | H | ✅ | `integration/database_upgrade#an upgrade that fails midway leaves the old database intact`<br>`integration/database_upgrade#an app killed right after the upgrade commits still opens` |
-| UPG-09 | Settings saved by an old version → upgrade → same settings | M | ❌ |  |
+| UPG-09 | Settings saved by an old version → upgrade → same settings | M | ✅ (every setting of the Settings and Notifications screens, the default pair in its oldest two-key form, read back by the real providers; the interface language, saved by `easy_localization` under its own `locale` key, is not in that test: the journeys flow starts from a saved `locale` and finds the whole interface in that language, through the flow app's localisation set up as in `PonderInLocalization`) | `integration/settings_upgrade#settings saved by an older version are the same`<br>`flows/interface_language_journeys_flow#from the first launch leaves no French interface` (part: the saved interface language restored at launch) |
 
 ## 2. Data: relaunch and interruption
 
@@ -391,7 +412,7 @@ That a covered row stops being covered, it does see (see above).
 | SRS-07 | A lapse after several "good" → grade "again" → the interval restarts short | H | ✅ | `integration/progress_repository#an Again grade after several Good ones restarts with a short` |
 | SRS-08 | 30 days away → reopen → all overdue cards are due, without error | H | ✅ | `flows/spaced_review_flow#after 30 days away every card is due` |
 | SRS-09 | More due cards than the session size → review → session capped, the rest waits | M | ✅ | `integration/quiz_load_cards#both directions fill a due-only limit` |
-| SRS-10 | Daylight saving change (summer / winter) → the next day → the scheduled cards are due | M | 🟡 (elapsed time in the calculation; no time change simulated) | `unit/quiz/fsrs_algorithm#recall uses elapsed time` |
+| SRS-10 | Daylight saving change (summer / winter) → the next day → the scheduled cards are due | M | 🐞 (V1-26: a "good" grade adds 24 hours, not one calendar day; graded after 23:00 the evening before summer time, a card comes back a day late, and graded between midnight and 01:00 on winter time day, it is due the same day; at midday both days are right) | `unit/quiz/clock_change#graded late the evening before summer time`<br>`unit/quiz/clock_change#graded just after midnight on winter time day`<br>`unit/quiz/clock_change#around the clock changes, a card graded at midday` |
 | SRS-11 | Time zone change → reopen → no lost card and no absurd date | M | ❌ |  |
 | SRS-12 | Phone clock set back → reopen → no negative scheduling | M | ✅ | `flows/spaced_review_flow#with the phone clock set two days back` |
 | SRS-13 | Word in review for 21 days → calculation → mastered | M | ✅ | `unit/quiz/fsrs_algorithm#review + >= 21 scheduled days → mastered` |
@@ -435,11 +456,11 @@ That a covered row stops being covered, it does see (see above).
 
 | ID | Given → when → then | R | Status | Proof |
 |---|---|---|---|---|
-| HAN-01 | Direction towards Korean → open → Level 0 is offered | H | ⏳ (Level 0 not shipped yet) |  |
-| HAN-02 | Level 0 → exercise → no audio required | H | ⏳ (Level 0 not shipped yet) |  |
-| HAN-03 | Recognition exercise → right answer → accepted | H | ⏳ (Level 0 not shipped yet) |  |
-| HAN-04 | Recognition exercise → wrong answer → refused, right one shown | H | ⏳ (Level 0 not shipped yet) |  |
-| HAN-05 | Level 0 finished → progress → saved | M | ⏳ (Level 0 not shipped yet) |  |
+| HAN-01 | Direction towards Korean → open → Level 0 is offered | H | ✅ (reclassified: Level 0 shipped with its content, lot 10b, PR 67; offered first in the Lessons tab when the learner learns Korean) | `widget/screens/grammar_screen#the Korean hub offers the optional Niveau 0 first`<br>`flows/interface_language_journeys_flow#from the first launch leaves no French interface` (revalidation: the entry opens the course in English and Korean) |
+| HAN-02 | Level 0 → exercise → no audio required | H | ✅ (reclassified: Level 0 shipped, PR 67) | `widget/screens/script_screens#a practice needs no audio: no sound service` |
+| HAN-03 | Recognition exercise → right answer → accepted | H | ✅ (reclassified: Level 0 shipped, PR 67) | `widget/screens/script_screens#a practice answered right ends with a full score` |
+| HAN-04 | Recognition exercise → wrong answer → refused, right one shown | H | ✅ (reclassified: Level 0 shipped, PR 67) | `widget/screens/script_screens#a wrong pick shows the answer and a word its meaning` |
+| HAN-05 | Level 0 finished → progress → saved | M | ✅ (reclassified: Level 0 shipped, PR 67; the best score of each group is kept and shown on the course) | `widget/screens/script_screens#a practice answered right ends with a full score, kept` |
 
 ## 18. Progress and statistics
 
@@ -452,7 +473,7 @@ That a covered row stops being covered, it does see (see above).
 | STAT-05 | A session → history → list, score, direction, number of cards | M | ✅ | `integration/quiz_session_history#completed quiz survives` (part: the session read back after reopening the real database)<br>`widget/screens/quiz_screen#a finished session is recorded with its mode and direction`<br>`widget/screens/profile_stats_screen#a history row shows the list, the mode, the direction`<br>`flows/quiz_history_flow#a session with mistakes shows its score` (part: the session finished on screen appears with its list and its score on the Progress screen) |
 | STAT-06 | No session → history → `stats.sessions_empty` ("No sessions yet.\nStart a quiz!") | L | ✅ | `widget/screens/profile_stats_screen#an empty history says there is no session yet` |
 | STAT-07 | Words mastered over time → chart → right points | L | ✅ (points from before 6 December keep their doubled count, Thomas's decision of 6 December) | `integration/quiz_session_history#completed quiz survives` (part: the session read back after reopening the real database)<br>`integration/quiz_session_dao#the mastered chart points are the recorded counts` (part: the points of the real query)<br>`widget/screens/profile_stats_screen#the mastered chart draws one point per session` |
-| STAT-08 | Interface in English or Korean → dates and numbers → format of that language (V1-13) | M | 🟡 (streak and dates checked; numbers not formatted ("1500") and percentage in the French style ("25 %") whatever the language) | `widget/screens/profile_stats_screen#the streak and dates follow the ` |
+| STAT-08 | Interface in English or Korean → dates and numbers → format of that language (V1-13) | M | 🐞 (V1-13: streak and dates follow the language; numbers are not grouped ("1500") and percentages keep the French space ("25 %") whatever the language) | `widget/screens/profile_stats_screen#the streak and dates follow the `<br>`widget/screens/profile_stats_screen#numbers stay ungrouped and percentages French in the ` |
 | STAT-09 | Progress opened from the profile → Back → profile; from the tab → stays in the tab (V1-12) | L | ✅ | `widget/screens/profile_stats_screen#opened from the profile returns to the profile`<br>`widget/screens/profile_stats_screen#opened as a tab has no Back and stays` |
 | STAT-10 | A list → Reset progress → its cards become new again | M | ✅ | `integration/list_stats#progress so its words are new again` |
 | STAT-11 | List reset → other lists → progress intact | M | ✅ | `integration/list_stats#does not touch another list` |
@@ -484,13 +505,13 @@ That a covered row stops being covered, it does see (see above).
 |---|---|---|---|---|
 | SETG-01 | Dark theme → choose → the whole app is dark | L | ✅ | `flows/settings_flow#the dark theme and the English language` (part: the whole app dark, not only Settings)<br>`widget/screens/settings_screen#tapping the dark theme pill` |
 | SETG-02 | System theme → choose → follows the phone | L | ✅ | `flows/settings_flow#the dark theme and the English language` |
-| SETG-03 | English language → choose → the whole interface in English | H | 🟡 (main screens (each tab, daily path, a list and its words) and a card session up to the summary, displayed texts, tooltips and screen-reader labels; only the absence of French is checked, not the presence of the chosen language; not covered: hands-free, write and voice modes, grammar lesson, import and export, first launch and its preparation, statistics with sessions, profile sub-screens (reminder, subscription), editing or deleting a word, dialogs and transient messages) | `flows/interface_language_flow#English chosen in the settings leaves no French`<br>`flows/settings_flow#the dark theme and the English language` |
-| SETG-04 | Korean language → choose → the whole interface in Korean | H | 🟡 (main screens (each tab, daily path, a list and its words) and a card session up to the summary, displayed texts, tooltips and screen-reader labels; only the absence of French is checked, not the presence of the chosen language: in Korean, the Grammar tab shows three rule titles in English (Korean titles missing from `assets/seed/grammar/ko/rules.json`, fallback to English; content to complete, Thomas's decision of 4 December); not covered: hands-free, write and voice modes, grammar lesson, import and export, first launch and its preparation, statistics with sessions, profile sub-screens (reminder, subscription), editing or deleting a word, dialogs and transient messages) | `flows/interface_language_flow#Korean chosen in the settings leaves no French` |
+| SETG-03 | English language → choose → the whole interface in English | H | ✅ (every V1 journey, from the first launch and its preparation: each tab, daily path, a list, its words and their edit and delete dialogs, the four modes to their summaries, statistics with sessions, reminder settings, a grammar lesson, Level 0, export and import with their message; displayed texts, tooltips and screen-reader labels; no French left on each screen, and some text of the chosen language on it (the tab bar alone can give it); texts written in the code are UI-02; the subscription screen is not V1) | `flows/interface_language_flow#English chosen in the settings leaves no French`<br>`flows/settings_flow#the dark theme and the English language`<br>`flows/interface_language_journeys_flow#from the first launch leaves no French interface` |
+| SETG-04 | Korean language → choose → the whole interface in Korean | H | ✅ (every V1 journey, from the first launch and its preparation: each tab, daily path, a list, its words and their edit and delete dialogs, the four modes to their summaries, statistics with sessions, reminder settings, a grammar lesson, Level 0, export and import with their message; displayed texts, tooltips and screen-reader labels; no French left and no overflow on each screen, and some text of the chosen language on it (the tab bar alone can give it); texts written in the code are UI-02; the subscription screen is not V1. Grammar rule titles are content: three are still in English in Korean (`assets/seed/grammar/ko/rules.json`, to complete, Thomas's decision of 4 December)) | `flows/interface_language_flow#Korean chosen in the settings leaves no French`<br>`flows/interface_language_journeys_flow#from the first launch leaves no French interface` |
 | SETG-05 | Language chosen → relaunch → language kept | H | ✅ | `flows/relaunch_flow#the theme, language, voice speed, reminder and direction` |
 | SETG-06 | Slow speech rate → read a word → read more slowly | M | ✅ | `widget/screens/settings_screen#selecting the fast speech option persists rate 1.1` (part: the choice made on screen is saved)<br>`unit/audio/audio_provider#the player reading words uses the chosen speech rate`<br>`unit/audio/flutter_tts_service#mobile release keeps queued requests fenced`<br>`unit/audio/audio_player_service#premium playback uses a cached Storage clip at the chosen` |
 | SETG-07 | Pitch → read a word → pitch applied | L | 🟡 (the device voice receives the pitch; recordings keep their own) | `unit/settings/settings_provider#setPitch updates + persists`<br>`unit/audio/audio_provider#the player reading words uses the chosen speech rate`<br>`unit/audio/flutter_tts_service#mobile release keeps queued requests fenced` |
 | SETG-08 | Voice tolerance → answer → tolerance applied | M | ✅ | `widget/screens/settings_screen#stores the voice threshold` (part: the setting chosen on screen is saved)<br>`unit/core/answer_validator#drivingThreshold is tunable`<br>`widget/screens/quiz_screen#near-miss spoken answer under` (part: the tolerance applied during the session) |
-| SETG-09 | Listening time of N s → listen → listening lasts N s | M | 🟡 (bounds of the setting; the listening duration is not checked) | `unit/settings/settings_provider#values are clamped to 3–15 seconds` |
+| SETG-09 | Listening time of N s → listen → listening lasts N s | M | ✅ (4 s and 12 s: the microphone of a hands-free turn is still open half a second before the chosen time and closed half a second after it) | `unit/settings/settings_provider#values are clamped to 3–15 seconds`<br>`widget/screens/quiz_screen#keeps the microphone open` (part: the microphone of a session stays open that long) |
 | SETG-10 | Voice engine → choose → that engine is used | M | ✅ | `widget/screens/settings_screen#choosing the System engine stores it`<br>`widget/screens/quiz_screen#near-miss spoken answer under`<br>`widget/screens/quiz_screen#System starts without consulting the connectivity`<br>`widget/screens/quiz_screen#a rejected connectivity channel lets Course continue` |
 | SETG-11 | V1 → open the settings → no account, subscription or sign-out section (V1-06) | H | 🐞 (the settings still show `settings.section_account` ("ACCOUNT"), `settings.section_subscription` ("SUBSCRIPTION") with `settings.upgrade_button` ("Upgrade"), and `settings.signout` ("Sign out"); to reverse with V1-06) | `flows/v1_scope_flow#the V1 settings still show the account, subscription and` |
 
@@ -500,13 +521,13 @@ That a covered row stops being covered, it does see (see above).
 |---|---|---|---|---|
 | UI-01 | Translation files → compare → fr, en, ko have the same keys | H | ✅ | `seed/v1_content_matrix#fr, en and ko interfaces carry the same translation keys` |
 | UI-02 | V1 screens → automatic analysis → no hard-coded displayed text | H | 🐞 (two known hard-coded texts) | `flows/navigation_flow#an unknown address shows the not-found page`<br>`flows/import_list_flow#damaged one is refused` |
-| UI-03 | Each V1 journey → in English → no French text | H | 🟡 (main screens (each tab, daily path, a list and its words) and a card session up to the summary, displayed texts, tooltips and screen-reader labels; only the absence of French is checked, not the presence of the chosen language; not covered: hands-free, write and voice modes, grammar lesson, import and export, first launch and its preparation, statistics with sessions, profile sub-screens (reminder, subscription), editing or deleting a word, dialogs and transient messages) | `flows/interface_language_flow#English chosen in the settings leaves no French` |
-| UI-04 | Each V1 journey → in Korean → no French text and no overflow | H | 🟡 (main screens (each tab, daily path, a list and its words) and a card session up to the summary, displayed texts, tooltips and screen-reader labels; only the absence of French is checked, not the presence of the chosen language; not covered: hands-free, write and voice modes, grammar lesson, import and export, first launch and its preparation, statistics with sessions, profile sub-screens (reminder, subscription), editing or deleting a word, dialogs and transient messages) | `flows/interface_language_flow#Korean chosen in the settings leaves no French` |
+| UI-03 | Each V1 journey → in English → no French text | H | ✅ (every V1 journey, from the first launch and its preparation: each tab, daily path, a list, its words and their edit and delete dialogs, the four modes to their summaries, statistics with sessions, reminder settings, a grammar lesson, Level 0, export and import with their message; displayed texts, tooltips and screen-reader labels; no French left on each screen, and some text of the chosen language on it (the tab bar alone can give it); texts written in the code are UI-02; the subscription screen is not V1) | `flows/interface_language_flow#English chosen in the settings leaves no French`<br>`flows/interface_language_journeys_flow#from the first launch leaves no French interface` |
+| UI-04 | Each V1 journey → in Korean → no French text and no overflow | H | ✅ (every V1 journey, from the first launch and its preparation: each tab, daily path, a list, its words and their edit and delete dialogs, the four modes to their summaries, statistics with sessions, reminder settings, a grammar lesson, Level 0, export and import with their message; displayed texts, tooltips and screen-reader labels; no French left and no overflow on each screen, and some text of the chosen language on it (the tab bar alone can give it); texts written in the code are UI-02; the subscription screen is not V1. Grammar rule titles are content: three are still in English in Korean (`assets/seed/grammar/ko/rules.json`, to complete, Thomas's decision of 4 December)) | `flows/interface_language_flow#Korean chosen in the settings leaves no French`<br>`flows/interface_language_journeys_flow#from the first launch leaves no French interface` |
 | UI-05 | Each button of the V1 screens → screen reader → an understandable name (V1-11) | M | 🐞 (each tab still has buttons without a name for the screen reader; V1-11) | `flows/accessibility_flow#the main tabs still miss screen-reader names` |
 | UI-06 | Each button of the V1 screens → measure → touch target ≥ 48 dp (V1-11) | M | 🐞 (the home screen avatar and the lessons' progress bars are smaller than 48 dp; V1-11) | `flows/accessibility_flow#the main tabs still miss screen-reader names` |
 | UI-07 | Texts in light and dark → measure → enough contrast (V1-11) | M | 🐞 (two texts, in Lists and Profile, are just under the required contrast, in the light theme; dark is not measured; V1-11) | `flows/accessibility_flow#the main tabs still miss screen-reader names` |
 | UI-08 | Library → keyboard only → everything is reachable (V1-11) | M | 🟡 (word rows only) | `widget/screens/list_detail_screen#word row edit and delete are usable by keyboard` |
-| UI-09 | V1 screens → small screen and text ×2 → no overflow | M | 🟡 (daily path only) | `widget/screens/daily_path_screen#small screen and large text keep the path usable` |
+| UI-09 | V1 screens → small screen and text ×2 → no overflow | M | 🐞 (V1-27: on a 320 × 568 screen with doubled text, a list page gives its words no room at all, the list is 0 pixels tall, and the profile overflows; home, the daily path, statistics, reminders, settings, lessons, a grammar lesson, Level 0, the set-up of a session, a write question and its summary fit; the cards, voice and hands-free session screens and import are not walked yet) | `widget/screens/daily_path_screen#small screen and large text keep the path usable`<br>`flows/interface_language_journeys_flow#on a small screen with doubled text, a list page leaves no` (part: a list page on a small screen)<br>`flows/interface_language_journeys_flow#only the profile overflows among the other V1 screens` (part: the other V1 screens on a small screen) |
 | UI-10 | Outside a session → Android back button → logical back, no surprise exit | M | 🐞 (system Back on a tab root closes the app; the library's Back button does go back to the daily path, according to the widget test "library Back returns to the daily path", which passes; V1-25) | `flows/navigation_flow#system Back on a tab root closes the app` |
 | UI-11 | Unknown address → open → translated page (V1-06) | L | 🐞 (V1-06) | `flows/navigation_flow#an unknown address shows the not-found page` |
 | UI-12 | Key screens → screenshot → identical to the reference | M | ⏳ (lot F rendering tests) |  |

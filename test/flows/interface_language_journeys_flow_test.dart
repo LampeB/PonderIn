@@ -1,0 +1,488 @@
+// Layer F — Every V1 journey in English, then in Korean (SETG-03, SETG-04,
+// UI-03, UI-04). interface_language_flow_test.dart switches the language in
+// the settings and goes through the main screens; this file starts in the
+// chosen language (the phone's choice, saved before the first launch) and
+// goes through the journeys that walk does not: the preparation of the first
+// launch, editing and deleting a word and their dialogs, the write, voice and
+// hands-free modes to their summaries, statistics with sessions, the
+// reminder settings, a grammar lesson, the Korean Level 0, export and import
+// with their messages, and the actions of a list. The subscription screen
+// is not a V1 journey (V1-05).
+//
+// Two last tests go through the V1 screens on a small phone with the text
+// size doubled (UI-09): a list page is unusable there (defect V1-27), the
+// other screens show no overflow.
+//
+// On each screen: no French interface text, and at least one text of the
+// chosen language (test/helpers/interface_language.dart), at each position
+// of its vertical lists; an overflow is a Flutter error, which fails the
+// test.
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:ponderin/core/stt_simulator.dart';
+import 'package:ponderin/core/widget_keys.dart';
+
+import '../helpers/flow_app.dart';
+import '../helpers/interface_language.dart';
+
+const _ruleId = 'particules-sujet-objet-i-ga-eul-reul';
+
+void main() {
+  for (final language in ['en', 'ko']) {
+    testWidgets(
+      'every V1 journey in $language from the first launch leaves '
+      'no French interface text',
+      (tester) => _journeys(tester, language),
+    );
+  }
+  // UI-09, known defect (V1-27): on a small phone (320 × 568) with the
+  // system text size doubled, the page of a list gives its words no room at
+  // all. The app bar, the offline banner and the page's bottom bar (study
+  // and edit buttons, taller with the doubled text) take the whole height of
+  // the screen: the body, a single scroll view holding the list's heading
+  // and its words, is 0 pixels tall (no overflow is reported, it just
+  // shrinks), so dragging it reveals nothing. V1-27 inverts this test.
+  testWidgets('on a small screen with doubled text, a list page leaves no '
+      'room for its words', (tester) async {
+    await launchFlowApp(tester);
+    // The list is made on the default screen: on the small one, the list of
+    // lists may show the new list below the fold, unbuilt.
+    await openNewFlowList(tester, 'Au marché');
+    await addFlowWord(tester, 'pomme', '사과');
+    tester.view.physicalSize = const Size(960, 1704); // 320 × 568 at 3x
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await settleFlow(tester);
+    final body = find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenListDetail),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final words = tester.state<ScrollableState>(body);
+    expect(words.position.maxScrollExtent, greaterThan(0));
+    expect(words.position.viewportDimension, 0);
+    expect(tester.getSize(body).height, 0);
+    // What the learner does: drag the page up, again and again. The word
+    // never shows, and nothing on screen answers a tap on it.
+    for (var i = 0; i < 5; i++) {
+      await tester.dragFrom(
+        tester.getCenter(byFlowKey(WidgetKeys.screenListDetail)),
+        const Offset(0, -300),
+      );
+      await settleFlow(tester);
+      expect(find.text('사과'), findsNothing);
+    }
+    expect(find.text('사과').hitTestable(), findsNothing);
+    await closeFlowApp(tester);
+  });
+  // UI-09, the other V1 screens on the same small phone with doubled text:
+  // each tab, the reminders, the settings, a grammar lesson, the Korean
+  // Level 0, the set-up of a session and a write session to its summary.
+  // Overflows are recorded by screen instead of failing at the first one:
+  // the profile overflows (known defect V1-27), every other screen fits.
+  // V1-27 empties the expected list.
+  testWidgets('on a small screen with doubled text, only the profile '
+      'overflows among the other V1 screens', (tester) async {
+    var screen = 'first launch';
+    final overflowing = <String>{};
+    final report = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.exceptionAsString().contains('overflowed')) {
+        overflowing.add(screen);
+      } else {
+        report?.call(details);
+      }
+    };
+    try {
+      await _smallScreenWalk(tester, (name) => screen = name);
+    } finally {
+      FlutterError.onError = report;
+    }
+    expect(screen, 'end', reason: 'the walk reached its last screen');
+    expect(overflowing, {'profile'});
+    await closeFlowApp(tester);
+  });
+}
+
+/// Goes through the V1 screens other than a list page; [at] names the screen
+/// on display.
+Future<void> _smallScreenWalk(
+  WidgetTester tester,
+  void Function(String) at,
+) async {
+  await launchFlowApp(tester, preferences: {'dev_grammar_unlock': true});
+  // The list is made on the default screen (see the test above), then the
+  // screen shrinks: from here on, every screen is on the small one.
+  await openNewFlowList(tester, 'Au marché');
+  await addFlowWord(tester, 'pomme', '사과');
+  tester.view.physicalSize = const Size(960, 1704); // 320 × 568 at 3x
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await settleFlow(tester);
+
+  at('list page');
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
+  at('session set-up');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+  await tester.scrollUntilVisible(
+    byFlowKey(WidgetKeys.startQuizType('typing')),
+    200,
+    scrollable: find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenStartSession),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.startQuizType('typing')));
+  // The French interface of this walk: the direction chip by its label.
+  await tapFlow(tester, find.text('Les deux sens'));
+  final count = byFlowKey(WidgetKeys.startCount(10));
+  if (count.evaluate().isNotEmpty) await tapFlow(tester, count);
+  at('write question');
+  await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
+  while (byFlowKey(WidgetKeys.ecrireInput).evaluate().isNotEmpty) {
+    await tester.enterText(
+      byFlowKey(WidgetKeys.ecrireInput),
+      _answerFor(tester),
+    );
+    await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
+    await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
+  }
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  at('summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+  await settleFlow(tester);
+  if (byFlowKey(WidgetKeys.screenStartSession).evaluate().isNotEmpty) {
+    await tester.binding.handlePopRoute();
+    await settleFlow(tester);
+  }
+  if (byFlowKey(WidgetKeys.screenListDetail).evaluate().isNotEmpty) {
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+  }
+
+  at('home');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+  at('lists');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+  at('statistics');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+  at('profile');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+  await settleFlow(tester);
+  at('reminders');
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+  at('profile');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  at('settings');
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+  at('profile');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+
+  at('lessons');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+  at('Level 0');
+  // The entry card is taller than the room left by the doubled text: tap
+  // its title, which is on screen.
+  await tapFlow(
+    tester,
+    find
+        .descendant(
+          of: byFlowKey(WidgetKeys.grammarScriptEntry),
+          matching: find.byType(Text),
+        )
+        .first,
+  );
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
+  at('lessons');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  at('grammar lesson');
+  await tester.scrollUntilVisible(
+    byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
+    300,
+    scrollable: find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenGrammar),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
+  at('lessons');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+
+  // The list page itself is V1-27's first test: only its menu is used here.
+  at('end');
+}
+
+Future<void> _journeys(WidgetTester tester, String language) async {
+  final french = FrenchInterface(language);
+  String t(String key) => interfaceText(language, key);
+  final folder = (await tester.runAsync(
+    () => Directory.systemTemp.createTemp('flow-language-'),
+  ))!;
+  addTearDown(() => folder.deleteSync(recursive: true));
+  final paths = PathProviderPlatform.instance;
+  PathProviderPlatform.instance = _TempPath(folder.path);
+  addTearDown(() => PathProviderPlatform.instance = paths);
+  final picker = FlowFilePicker();
+  FilePicker.platform = picker;
+  final shared = <MethodCall>[];
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const share = MethodChannel('dev.fluttercommunity.plus/share');
+  messenger.setMockMethodCallHandler(share, (call) async {
+    shared.add(call);
+    return '';
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(share, null));
+  addTearDown(() => SttSimulator.mode = '');
+
+  // The first launch and its preparation, in the language chosen before it.
+  await launchFlowApp(
+    tester,
+    preferences: {'locale': language, 'dev_grammar_unlock': true},
+  );
+  await pumpUntilFound(
+    tester,
+    find.text(t('v3.preparing')),
+    what: 'the preparation of the first launch',
+  );
+  await french.expectNone(tester, 'preparation of the first launch');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+  await settleFlow(tester);
+  await french.expectNone(tester, 'home after the first launch');
+
+  // A new list, a word edited and a word whose deletion is cancelled.
+  await openNewFlowList(tester, 'Market');
+  await addFlowWord(tester, 'pomme', '사과');
+  await addFlowWord(tester, 'poire', '배');
+  await french.expectNone(tester, 'list with words');
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+  await french.expectNone(tester, 'list menu');
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+  await french.expectNone(tester, 'list in edit mode');
+  await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
+  await french.expectNone(tester, 'edit word dialog');
+  await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
+  await tapFlow(tester, byFlowKey(WidgetKeys.conceptDeleteIcon('poire')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.deleteWordConfirm));
+  await french.expectNone(tester, 'delete word dialog');
+  await tapFlow(tester, find.text(t('common.cancel')));
+  await tapFlow(tester, find.text(t('list_detail.action_done')));
+
+  // The write mode: a wrong answer, then right ones, to the summary.
+  await _configure(tester, french, 'typing');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
+  await french.expectNone(tester, 'write question');
+  var wrong = true;
+  while (byFlowKey(WidgetKeys.ecrireInput).evaluate().isNotEmpty) {
+    await tester.enterText(
+      byFlowKey(WidgetKeys.ecrireInput),
+      wrong ? 'xyz' : _answerFor(tester),
+    );
+    await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
+    await french.expectNone(tester, wrong ? 'wrong answer' : 'right answer');
+    wrong = false;
+    await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
+  }
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  await french.expectNone(tester, 'write summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+
+  // The voice mode, answered by the speech simulator, to its summary.
+  SttSimulator.mode = SttSimulator.correct;
+  await _configure(tester, french, 'voice');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.micButton));
+  await french.expectNone(tester, 'voice question');
+  for (var i = 0; i < 20; i++) {
+    if (byFlowKey(WidgetKeys.summary).evaluate().isNotEmpty) break;
+    if (byFlowKey(WidgetKeys.feedbackContinue).evaluate().isNotEmpty) {
+      await french.expectNone(tester, 'voice verdict');
+      await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
+    } else if (byFlowKey(WidgetKeys.micButton).evaluate().isNotEmpty) {
+      await tapFlow(tester, byFlowKey(WidgetKeys.micButton));
+    } else {
+      await settleFlow(tester);
+    }
+  }
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  await french.expectNone(tester, 'voice summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+
+  // The hands-free mode, to its summary without a touch.
+  await _configure(tester, french, 'handsFree');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
+  await french.expectNone(tester, 'hands-free session');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
+  await french.expectNone(tester, 'hands-free summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+  SttSimulator.mode = '';
+  if (byFlowKey(WidgetKeys.screenStartSession).evaluate().isNotEmpty) {
+    await tester.binding.handlePopRoute();
+    await settleFlow(tester);
+  }
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+
+  // Export from the list page, then import the file from the lists menu.
+  await tapFlow(tester, find.byTooltip(t('list_detail.tooltip_export')));
+  for (var i = 0; i < 100 && shared.isEmpty; i++) {
+    await settleFlow(tester, rounds: 1);
+  }
+  expect(shared, hasLength(1));
+  await french.expectNone(tester, 'after the export');
+  final exported = ((shared.single.arguments as Map)['paths'] as List).single;
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+  picker.paths.add(exported as String);
+  final listsMenu = find.descendant(
+    of: find.byType(AppBar),
+    matching: find.byIcon(Icons.more_vert),
+  );
+  await tapFlow(tester, listsMenu);
+  await french.expectNone(tester, 'lists menu');
+  await tapFlow(tester, find.text(t('lists.menu_import')));
+  await pumpUntilFound(
+    tester,
+    find.byType(SnackBar),
+    what: 'the import message',
+  );
+  await french.expectNone(tester, 'import message');
+  await tester.pump(const Duration(seconds: 5));
+  await settleFlow(tester);
+
+  // The actions of a list, shown by a long press.
+  await tester.longPress(find.text('Market').first);
+  await settleFlow(tester);
+  await french.expectNone(tester, 'list actions');
+
+  // Statistics with sessions, and the reminder settings.
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+  await settleFlow(tester);
+  await french.expectNone(tester, 'statistics with sessions');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+  await french.expectNone(tester, 'reminder settings');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+
+  // A grammar lesson (all lessons unlocked by the test tools' switch). A
+  // lesson explains in the language the learner speaks: switch to English →
+  // Korean, so that its text is not French learning content.
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.homePairPicker));
+  await french.expectNone(tester, 'pair picker');
+  await tapFlow(tester, byFlowKey(WidgetKeys.homePair('en', 'ko')));
+  await settleFlow(tester);
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+  await tapFlow(tester, byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
+  await settleFlow(tester);
+  await french.expectNone(tester, 'grammar lesson');
+  final next = find.byIcon(Icons.arrow_forward_rounded);
+  for (
+    var page = 0;
+    page < 12 && byFlowKey(WidgetKeys.grammarLessonPractice).evaluate().isEmpty;
+    page++
+  ) {
+    await tapFlow(tester, next.first);
+    await french.expectNone(tester, 'grammar lesson page ${page + 2}');
+  }
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+
+  // The Korean Level 0, offered to a learner of Korean.
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+  await tester.scrollUntilVisible(
+    byFlowKey(WidgetKeys.grammarScriptEntry),
+    -300,
+    scrollable: find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenGrammar),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.grammarScriptEntry));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
+  await settleFlow(tester);
+  await french.expectNone(tester, 'Level 0 course');
+  await closeFlowApp(tester);
+}
+
+/// Opens "Configure a session" from the open list's menu and starts [mode]
+/// on every card, both directions.
+Future<void> _configure(
+  WidgetTester tester,
+  FrenchInterface french,
+  String mode,
+) async {
+  // A summary closes back to the set-up screen: leave it for the list.
+  await settleFlow(tester);
+  if (byFlowKey(WidgetKeys.screenStartSession).evaluate().isNotEmpty) {
+    await tester.binding.handlePopRoute();
+    await settleFlow(tester);
+  }
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+  await tapFlow(tester, byFlowKey(WidgetKeys.startQuizType(mode)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.startDirection('both')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.startCount(10)));
+  await french.expectNone(tester, 'configure a $mode session');
+  await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+}
+
+/// The word the write mode expects for the card on screen.
+String _answerFor(WidgetTester tester) {
+  final prompt = find
+      .byType(Text)
+      .evaluate()
+      .map((element) => (element.widget as Text).data)
+      .whereType<String>()
+      .firstWhere(_pairs.containsKey);
+  return _pairs[prompt]!;
+}
+
+const _pairs = {
+  'pomme verte': '사과',
+  'pomme': '사과',
+  'poire': '배',
+  '사과': 'pomme',
+  '배': 'poire',
+};
+
+class _TempPath extends PathProviderPlatform {
+  _TempPath(this.path);
+  final String path;
+
+  @override
+  Future<String?> getTemporaryPath() async => path;
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
+}

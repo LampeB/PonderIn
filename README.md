@@ -72,13 +72,14 @@ safeguards are mechanical and independent:
   tests (Patrol) run on demand.
 - **Test coverage as a gate.** Two test pyramids, app and backend: 2,065
   Flutter and Deno tests per run, plus SQL tests, a local Supabase stack and
-  device E2E tests. App line coverage is **91.2 %** (both figures from
+  device E2E tests. App line coverage is **91.3 %** (both figures from
   13 December 2026); CI fails below **90 %**.
 - **Tests measured by behaviour.** A catalogue of 292 user-visible V1
   behaviours ([`docs/tests/behaviours.md`](docs/tests/behaviours.md), 13
   December 2026), each with a risk level and, when tested, the tests that
-  prove it, is checked on every pull request. **91.5 %** of the behaviours
-  already delivered are verified or have a known defect recorded by a test;
+  prove it, is checked on every pull request. **94.8 %** of the behaviours
+  already delivered are verified or have a known defect recorded by a test,
+  and CI requires 90 % in each feature (three features listed with a floor);
   some are still untested or provable only on a device, but CI allows no
   high-risk behaviour marked untested.
 - **Review by independent agents.** Up to five reviewer profiles (product,

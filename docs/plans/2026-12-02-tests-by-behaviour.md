@@ -140,7 +140,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
    WORD-07 is proved on a distant rewrite; an old form one typo
    away stays accepted, by the intended tolerance of the check.
 4. **Hangul Level 0**: HAN-01 to HAN-05 stay ⏳; their tests come with
-   the feature.
+   the feature. *Done on 13 December: Level 0 shipped with PR 67,
+   HAN-01 to HAN-05 are proven.*
 5. **Spaced review over several days**: SRS-03, SRS-04, SRS-08, SRS-11,
    SRS-12, with a controlled clock. Done on 4 December
    (`test/flows/spaced_review_flow_test.dart`): the app reads the time everywhere
@@ -344,7 +345,9 @@ None for now.
 ## Thomas's decisions of 5 December
 
 - **No per-folder floor for the app**: the threshold stays global, 90 % of the
-  lines of the whole app, enforced by CI.
+  lines of the whole app, enforced by CI. *Replaced on 6 December by
+  [targets per feature](../decisions/2026-12-06-coverage-by-feature.md); the
+  global floor stays.*
 - **Batch for the fixes of WORD-08 and WORD-04**: the progress of an edited
   word (WORD-08) goes to batch V1-08, which carries the durability of
   progress; normalising words on save (WORD-04) is

@@ -8,6 +8,7 @@ import 'package:ponderin/core/script/hangul_syllables.dart';
 import 'package:ponderin/core/script/script_exercise_generator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/domain/entities/script_course.dart';
+import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
 import 'package:ponderin/presentation/providers/script/script_provider.dart';
 import 'package:ponderin/presentation/screens/script/script_course_screen.dart';
 import 'package:ponderin/presentation/screens/script/script_practice_screen.dart';
@@ -163,6 +164,47 @@ void main() {
       verdict.data,
       startsWith('script.wrong'.tr(namedArgs: {'answer': e.answer})),
     );
+  });
+
+  // HAN-02: Level 0 works without audio: no sound service is even created
+  // and no exercise offers to listen.
+  testWidgets('a practice needs no audio: no sound service, nothing to play', (
+    tester,
+  ) async {
+    // A seed whose session opens on a multiple choice.
+    final seed = [for (var i = 0; i < 50; i++) i].firstWhere(
+      (i) => !ScriptExerciseGenerator.forCluster(
+        _course,
+        'vowels',
+        seed: i,
+      ).first.isAssemble,
+    );
+    final first = ScriptExerciseGenerator.forCluster(
+      _course,
+      'vowels',
+      seed: seed,
+    ).first;
+    await pumpScreen(
+      tester,
+      screen: ScriptPracticeScreen(lang: 'ko', clusterId: 'vowels', seed: seed),
+      overrides: overrides,
+    );
+    final providers = ProviderScope.containerOf(
+      tester.element(find.byType(ScriptPracticeScreen)),
+    );
+    expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+    final right = first.choices.indexOf(first.answer);
+    await tester.tap(find.byKey(ValueKey(WidgetKeys.scriptChoice(right))));
+    await tester.pump();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey(WidgetKeys.scriptVerdict)))
+          .data,
+      startsWith('script.correct'.tr()),
+    );
+    expect(providers.exists(audioPlayerServiceProvider), isFalse);
+    expect(providers.exists(audioDirectorProvider), isFalse);
   });
 
   testWidgets('a rebuild mid-session keeps the drawn exercises', (
