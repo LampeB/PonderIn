@@ -24,17 +24,21 @@ consistently that was done) and where the results are published.
 
 ## At a glance
 
-Test counts from the CI run of 9 December 2026 on `main` (commit `f1a182b`;
-the next commit, `358a718`, changes no test), catalogue figures from `main`
-on 5 December. The dashboard shows the last published night, so it can lag
+Figures of 13 December 2026 on `main` (commit `043d82e`): Flutter tests,
+line coverage and behaviours from its
+[CI run](https://github.com/LampeB/PonderIn/actions/runs/49053539428), Deno
+tests from the validation of
+[PR #134](https://github.com/LampeB/PonderIn/pull/134), whose last commit has
+the same files. The dashboard shows the last published night, so it can lag
 `main` by a day.
 
 | | |
 |---|---|
 | Flutter and Deno tests per run | 2,065: 836 unit, 580 widget, 480 data, 61 flow (Flutter, host), 108 server (Deno); 12 Flutter tests skipped |
 | Plus, on every PR | SQL tests on the database schema, row-level security and migrations; a local Supabase stack for backend changes |
-| App line coverage | CI fails below **90 %** (generated code excluded) |
-| V1 behaviour catalogue | 291 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
+| App line coverage | **91.2 %** (15,867 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
+| V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
+| Behaviour coverage | **91.5 %**: of the 284 behaviours already delivered, 260 are either verified (234) or a known defect recorded by a test (26); the 14 partly verified ones do not count |
 | PR review | merge rule: up to 4 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 8 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
@@ -190,7 +194,7 @@ so workflow changes are reviewed. It is a required check of `main`
 (seen on 8 December). It checks the
 report, not that the agents ran. Every PR merged from
 [#96](https://github.com/LampeB/PonderIn/pull/96) to
-[#119](https://github.com/LampeB/PonderIn/pull/119) (9 December) carries its
+[#134](https://github.com/LampeB/PonderIn/pull/134) (13 December) carries its
 review table. Before this check, the loop was only a rule kept by the session
 preparing the PR, and more than a third of the 40 PRs merged up to
 5 December had no recorded pass in their body. The profiles live in
@@ -226,11 +230,11 @@ The strategy is written down before it is complete. Open items:
   demand, and the nightly run stays gated until the offline V1 suite lands.
   iOS E2E is not in CI yet.
 - Golden and contract layers are planned, not built.
-- Behaviour catalogue on 5 December 2026: of 148 high-risk behaviours, 71 are
-  verified, 56 partly verified, 15 have a known defect recorded by a test
-  (14 of them tied to a planned V1 lot), 4 are not delivered yet and 2 are device only.
-  35 of 122 medium-risk and 5 of 21 low-risk behaviours are untested. The CI
-  summary of each run shows the current table by risk.
+- Behaviour catalogue on 13 December 2026: of 149 high-risk behaviours, 122 are
+  verified, 6 partly verified, 15 have a known defect recorded by a test,
+  4 are not delivered yet and 2 are device only. 3 of 122 medium-risk and none
+  of 21 low-risk behaviours are untested. The CI summary of each run shows the
+  current table by risk.
 
 ## Read next
 
