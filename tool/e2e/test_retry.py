@@ -29,9 +29,13 @@ DART_FAILURE = """📝 Total: 4
 \x1b[31m❌ Failed: 1\x1b[0m
 """
 
-# A scenario red on its assertion, then the next one hangs: Patrol never prints its summary.
+# The app's own prints carry `❌` too; they are no failed scenario.
+APP_LOG_THEN_CRASH = """I/flutter: [VAL] ❌ INCORRECT
+""" + LAST_NEVER_STARTED
+# A scenario red on its assertion (line format of a real Patrol 4.4.0 run of
+# 5 December 2026), then the next one hangs: Patrol never prints its summary.
 SCENARIO_THEN_HANG = """\x1b[A\x1b[K✅ Quiz — Voice all-correct → 100% \x1b[90m(/quiz_test.dart)\x1b[0m (22s)
-\x1b[A\x1b[K\x1b[31m❌ Quiz — Voice all-wrong → 0%\x1b[0m \x1b[90m(/quiz_test.dart)\x1b[0m (31s)
+\x1b[A\x1b[K❌ Quiz — Voice all-wrong → 0% \x1b[90m(/quiz_test.dart)\x1b[0m \x1b[90m(31s)\x1b[0m
 🧪 quiz_test Quiz — Hands-free auto → 100%
 """
 
@@ -45,6 +49,8 @@ class Reason(unittest.TestCase):
         self.assertEqual(retry.reason('✅ a scenario', 124), 'attempt stopped by its timeout')
         self.assertEqual(retry.reason('', 137), 'attempt stopped by its timeout')
         self.assertEqual(retry.reason('', 1), 'the run failed before any scenario result')
+        self.assertEqual(retry.reason(APP_LOG_THEN_CRASH, 1),
+                         'Patrol reported no failed scenario but the run failed')
 
     def test_a_failed_scenario_or_a_pass_is_never_retried(self):
         self.assertIsNone(retry.reason(DART_FAILURE, 1))

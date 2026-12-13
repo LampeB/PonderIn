@@ -19,9 +19,11 @@ from pathlib import Path
 
 ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 DART_FAILED = re.compile(r'Failed:\s*([0-9]+)')
-# Patrol prints `❌ <scenario>` as soon as a scenario fails, before its final
-# summary: an attempt that then hangs or crashes has this line and no summary.
-SCENARIO_FAILED = re.compile(r'❌\s*(?!Failed:)\S', re.M)
+# Patrol prints `❌ <scenario> (/<suite>_test.dart) (<time>)` as soon as a
+# scenario fails, before its final summary: an attempt that then hangs or
+# crashes has this line and no summary. Anchored on that format, so that a
+# `❌` printed by the app itself never counts.
+SCENARIO_FAILED = re.compile(r'^\s*❌ .+ \(/[\w/.-]+_test\.dart\)', re.M)
 TIMED_OUT = (124, 137)  # `timeout`, then its --kill-after SIGKILL
 
 

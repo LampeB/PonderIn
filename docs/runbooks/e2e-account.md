@@ -248,7 +248,7 @@ flaky list); the first attempt's reports stay in
 device logcat and the test orchestrator files go to
 `e2e-reports/build/e2e-device/`. The Gradle cache (`setup-java`,
 `cache: gradle`) keeps the ten suites from downloading every dependency again;
-it is written by the first job of a cold run, so the first suites of a run
+it is saved by the first job of a cold run that succeeds, so the first suites of a run
 after a change of the Gradle files can still meet a 429, which the retry
 covers. The timeout is **3 minutes per scenario**, **22 minutes per Patrol
 attempt** (build included, forced stop after a 30-second grace period) and

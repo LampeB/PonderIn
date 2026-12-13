@@ -120,10 +120,10 @@ jobs:
         env:
           JOB_INDEX: ${{ strategy.job-index }}
           OUTCOME: ${{ steps.patrol.outcome }}
-        # A retried suite's first attempt is kept apart and never counted.
+        # A retried suite's first attempt and the device logs are kept apart and never counted.
         run: |
-          mapfile -t reports < <(find e2e-reports -path e2e-reports/build/e2e-first-attempt -prune \
-            -o -name 'TEST-*.xml' -print 2>/dev/null)
+          mapfile -t reports < <(find e2e-reports \( -path e2e-reports/build/e2e-first-attempt \
+            -o -path e2e-reports/build/e2e-device \) -prune -o -name 'TEST-*.xml' -print 2>/dev/null)
           retried=$(cat "$RUNNER_TEMP/e2e-retry.txt" 2>/dev/null || true)
           python3 tool/test_report.py junit "${reports[@]}" --level e2e --platform android --expect-results \
             --runner-outcome "$OUTCOME" --retried "$retried" \
