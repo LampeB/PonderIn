@@ -86,13 +86,15 @@ safeguards are mechanical and independent:
   the author's context, on both Claude and Codex (one of them can be enough
   for a very small change outside those areas). A pull request merges only
   after two clean passes in a row on the same commit, recorded in a review
-  table that a CI check reads.
+  table that a CI check reads. The reviewers are measured too:
+  [what they find, miss and get wrong](docs/ai-review-measured.md).
 
 | | |
 |---|---|
 | Test strategy | [`TESTS.md`](TESTS.md) |
 | Live test dashboard | <https://lampeb.github.io/PonderIn/tests/> |
 | Pull request review process | [`docs/pr-validation.md`](docs/pr-validation.md) |
+| AI review, measured | [`docs/ai-review-measured.md`](docs/ai-review-measured.md) |
 | Decision log | [`docs/decisions/`](docs/decisions/README.md) |
 
 **Stack:** Flutter/Dart · Riverpod · go_router · Drift (SQLite) · FSRS ·
