@@ -29,7 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: golden-${{ github.event.pull_request.number || github.ref }}
+  # The event name keeps a nightly run from cancelling a manual update run.
+  group: golden-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -90,6 +91,8 @@ jobs:
         if: always() && steps.compare.outcome != 'skipped'
         env:
           OUTCOME: ${{ steps.compare.outcome }}
+          # The PR head, not the temporary merge commit (docs/tests/README.md).
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 tool/test_report.py flutter "$RUNNER_TEMP/golden-tests.json" \
             --runner-outcome "$OUTCOME" -o test-reports/golden.json

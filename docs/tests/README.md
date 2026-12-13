@@ -80,6 +80,7 @@ its tests are `tool/test_test_report.py`.
 |---|---|---|---|
 | `unit` (`test/unit/`, `test/seed/`, root), `widget`, `data` (`test/integration/`), `flow`; `golden` (`test/golden/`, counted as skipped: only `golden.yml` runs them) | `host` | `flutter test --file-reporter json:…` | `test.yml` and `pr-validation.yml`, `test-report-flutter` |
 | `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
+| `golden` (`test/golden/`) | `host` | `flutter test --tags golden --run-skipped --file-reporter json:…` | `golden.yml`, `test-report-golden` |
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 
 The `e2e` reports come from today's Patrol suites, which depend on Supabase

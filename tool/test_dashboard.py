@@ -50,7 +50,8 @@ LEVEL_NAMES = {
 }
 # Kept in step with docs/tests/README.md, “Test report”.
 NOT_MEASURED = ('Not measured yet: the database (B3), local Supabase (B4) and the iOS E2E '
-                '(see docs/tests/README.md). Golden and contract (B5): planned levels, no test yet.')
+                '(see docs/tests/README.md). Golden: its runs are in the separate test-report-golden '
+                'report, not read here yet. Contract (B5): planned level, no test yet.')
 PLATFORM_NAMES = {'host': 'host', 'deno': 'Deno', 'android': 'Android', 'ios': 'iOS'}
 NO_FEATURE = 'No feature'   # the feature of a behaviour above every `## n.` heading
 STATUS_CHAR = {'passed': 'P', 'failed': 'F', 'skipped': 'S'}
@@ -212,7 +213,8 @@ BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least on
                    'proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or failed; a skipped test '
                    'does not count). One bar per row: a behaviour counts once, in the lowest level of the pyramid '
                    'that tests it (tested by a unit and an integration test, it counts in Unit). Golden stays at 0 '
-                   'until the proofs cite a test of <code>test/golden/</code>. E2E stays at 0: the proofs only cite tests of '
+                   'while the dashboard does not read the <code>test-report-golden</code> report: the nightly '
+                   'flutter run only skips those tests. E2E stays at 0: the proofs only cite tests of '
                    '<code>test/</code>, and the E2E lives in <code>patrol_test/</code>. Integration = the pyramid’s '
                    '“Data” level (<code>test/integration/</code>). A line-coverage measure will come once a '
                    'files → feature table exists.')

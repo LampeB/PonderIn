@@ -193,8 +193,8 @@ final Set<String> _loadingTexts = () {
       if (value is Map<String, dynamic>) {
         walk(value, name);
       } else if (value is String &&
-          (key.endsWith('_loading') || key.contains('.loading_')) &&
-          !key.contains('error')) {
+          (name.endsWith('_loading') || name.contains('.loading_')) &&
+          !name.contains('error')) {
         texts.add(value);
       }
     }
