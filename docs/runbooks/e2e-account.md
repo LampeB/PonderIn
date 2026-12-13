@@ -234,10 +234,22 @@ patrol test --target patrol_test/quiz_test.dart \
 La CI crée **dix jobs indépendants**, un par suite, avec **trois jobs maximum
 simultanément** (`max-parallel: 3`, `fail-fast: false`). GitHub démarre une suite
 en attente dès qu'un créneau se libère. Chaque job possède son propre émulateur.
-Une seule tentative est effectuée ; les jobs en échec peuvent être relancés
-explicitement. Le timeout est de **3 minutes par scénario**, **35 minutes pour
-la commande Patrol** (compilation comprise, arrêt forcé après 30 secondes de
-grâce) et **40 minutes par job** (installation et émulateur compris).
+Une suite dont la première tentative échoue **sans qu'aucun scénario Dart
+n'échoue** est relancée **une seule fois** dans le même job
+(`tool/e2e/run.sh`, décision dans `tool/e2e/retry.py`) : build Gradle en échec
+(Maven Central répond 429), processus d'instrumentation planté au lancement
+d'un scénario (« Test instrumentation process crashed », Patrol compte un test
+de moins et affiche `Failed: 0`), ou blocage jusqu'au timeout. Un scénario qui
+échoue sur une assertion n'est jamais relancé. Une suite verte à la seconde
+tentative est marquée instable (`retried` dans son rapport, bandeau « flaky
+suite(s) » sur le tableau de bord) ; les rapports de la première tentative
+restent dans `e2e-reports/build/e2e-first-attempt/`, et, après chaque tentative
+en échec, le logcat de l'appareil et les fichiers de l'orchestrateur de test
+dans `e2e-reports/build/e2e-device/`. Le cache Gradle (`setup-java`,
+`cache: gradle`) évite que les dix suites retéléchargent toutes les dépendances.
+Le timeout est de **3 minutes par scénario**, **25 minutes par tentative
+Patrol** (compilation comprise, arrêt forcé après 30 secondes de grâce) et
+**60 minutes par job** (installation, émulateur et seconde tentative compris).
 Le choix manuel d'un fichier ne crée qu'un job E2E. Le catalogue des dix suites
 CI est dans `tool/e2e/matrix.py` ; ajouter toute nouvelle suite à cette liste.
 Le verrou reste au niveau du workflow entier pour empêcher deux runs d'utiliser
