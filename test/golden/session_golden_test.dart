@@ -2,10 +2,12 @@
 // the streak it starts: a list of two words studied with cards, by writing,
 // by voice and hands free, captured at three sizes in the light and the dark
 // theme (features 9, 10, 11, 12, 13, 15 and 18).
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/golden.dart';
@@ -18,16 +20,16 @@ void main() {
       final app = await _launchOnTwoWords(camera);
       await tapFlow(tester, find.text('Pratique libre'));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
-      await camera.shot('10-card-question');
+      await camera.shot('10-card-question', ready: find.text('pomme'));
       await tester.tap(byFlowKey(WidgetKeys.cartesCard));
       await tester.pump(const Duration(milliseconds: 600));
-      await camera.shot('10-card-answer');
+      await camera.shot('10-card-answer', ready: find.text('사과'));
       await tester.tap(byFlowKey(WidgetKeys.gradeKnew));
       await settleFlow(tester, rounds: 4);
       await answerFlashcards(tester, miss: (shown) => shown == 0);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
       await _fixSessionTimes(camera, app);
-      await camera.shot('09-summary');
+      await camera.shot('09-summary', ready: find.text('9 / 10 corrects'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
       await settleFlow(tester);
@@ -36,11 +38,14 @@ void main() {
       }
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-      await camera.shot('15-home-streak');
+      await camera.shot('15-home-streak', ready: find.text('Au marché'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
-      await camera.shot('18-progress');
+      await camera.shot(
+        '18-progress',
+        ready: find.text('Au marché', skipOffstage: false),
+      );
     });
   });
 
@@ -55,16 +60,25 @@ void main() {
         byFlowKey(WidgetKeys.ecrireInput),
         _answerFor(tester),
       );
-      await camera.shot('11-write-question');
+      await camera.shot(
+        '11-write-question',
+        ready: byFlowKey(WidgetKeys.ecrireInput),
+      );
       await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.feedbackCorrect));
-      await camera.shot('11-write-right');
+      await camera.shot(
+        '11-write-right',
+        ready: byFlowKey(WidgetKeys.feedbackCorrect),
+      );
       await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
       await tester.enterText(byFlowKey(WidgetKeys.ecrireInput), 'banane');
       await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.feedbackWrong));
-      await camera.shot('11-write-wrong');
+      await camera.shot(
+        '11-write-wrong',
+        ready: byFlowKey(WidgetKeys.feedbackWrong),
+      );
     });
   });
 
@@ -76,7 +90,10 @@ void main() {
       addTearDown(() => SttSimulator.mode = '');
       await _startMode(camera, 'voice');
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.micButton));
-      await camera.shot('12-voice-question');
+      await camera.shot(
+        '12-voice-question',
+        ready: byFlowKey(WidgetKeys.micButton),
+      );
     });
   });
 
@@ -92,7 +109,10 @@ void main() {
       await tester.tap(byFlowKey(WidgetKeys.hfPause));
       await settleFlow(tester);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfResume));
-      await camera.shot('13-hands-free-paused');
+      await camera.shot(
+        '13-hands-free-paused',
+        ready: byFlowKey(WidgetKeys.hfResume),
+      );
     });
   });
 }
@@ -142,13 +162,16 @@ Future<void> _startMode(GoldenCamera camera, String mode) async {
 Future<void> _fixSessionTimes(GoldenCamera camera, FlowApp app) async {
   await whileFlowSettles(
     camera.tester,
-    app.db.customUpdate(
-      // 15 January 2026, 10:00 UTC: the same day in every time zone of
-      // the runners. Drift stores a date as seconds since 1970.
-      'UPDATE quiz_sessions SET duration_seconds = 75, '
-      'completed_at = 1768471200',
-      updates: {app.db.quizSessionsTable},
-    ),
+    app.db
+        .update(app.db.quizSessionsTable)
+        .write(
+          QuizSessionsTableCompanion(
+            durationSeconds: const Value(75),
+            // 15 January 2026, 10:00 on the machine's clock: the same day
+            // whatever its time zone.
+            completedAt: Value(DateTime(2026, 1, 15, 10)),
+          ),
+        ),
   );
 }
 

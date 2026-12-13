@@ -21,7 +21,10 @@ void main() {
       await tapFlow(tester, find.text('Salutations & politesse'));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
       // The starter content in French and Hangul, as it ships with the app.
-      await camera.shot('22-starter-list');
+      await camera.shot(
+        '22-starter-list',
+        ready: find.text('Salutations & politesse'),
+      );
       await tapFlow(tester, find.text('Pratique libre'));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
       await answerFlashcards(tester);
@@ -38,16 +41,26 @@ void main() {
       );
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-      await camera.shot('14-home-cards-due');
+      await camera.shot(
+        '14-home-cards-due',
+        ready: find.textContaining('10 cartes'),
+      );
 
       await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
       await pumpUntilFound(tester, find.text('Choisir le mode'));
       await tapFlow(tester, find.text('Choisir le mode'));
       await pumpUntilFound(tester, find.text('Comment veux-tu réviser ?'));
-      await camera.shot('14-review-modes');
+      await camera.shot(
+        '14-review-modes',
+        ready: find.text('Comment veux-tu réviser ?'),
+        loadingBehind: true,
+      );
 
       app = await camera.relaunch(app);
-      await camera.shot('02-home-after-relaunch');
+      await camera.shot(
+        '02-home-after-relaunch',
+        ready: find.textContaining('10 cartes'),
+      );
     });
   });
 }

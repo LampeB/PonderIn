@@ -14,17 +14,26 @@ void main() {
     goldenJourney((camera) async {
       final tester = camera.tester;
       await camera.launch();
-      await camera.shot('03-home-first-launch');
+      await camera.shot(
+        '03-home-first-launch',
+        ready: find.text('Salutations & politesse'),
+      );
 
       await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenDailyPath));
-      await camera.shot('04-daily-path');
+      await camera.shot(
+        '04-daily-path',
+        ready: find.text('Aucune révision à échéance'),
+      );
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
 
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-      await camera.shot('05-lists');
+      await camera.shot(
+        '05-lists',
+        ready: find.text('Salutations & politesse'),
+      );
 
       // Import and export of every list (feature 7) start from this menu.
       await tapFlow(
@@ -35,7 +44,7 @@ void main() {
         ),
       );
       await pumpUntilFound(tester, find.text('Importer'));
-      await camera.shot('07-lists-menu');
+      await camera.shot('07-lists-menu', ready: find.text('Importer'));
     });
   });
 
@@ -46,23 +55,26 @@ void main() {
       await camera.launch(resized: false);
       await openNewFlowList(tester, 'Au marché');
       camera.resize();
-      await camera.shot('05-new-list');
+      await camera.shot(
+        '05-new-list',
+        ready: find.textContaining('Aucun mot pour'),
+      );
 
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
       await tester.enterText(byFlowKey(WidgetKeys.addWordFr), 'pomme');
       await tester.enterText(byFlowKey(WidgetKeys.addWordKo), '사과');
-      await camera.shot('06-add-word');
+      await camera.shot('06-add-word', ready: byFlowKey(WidgetKeys.addWordKo));
       await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
       await pumpUntilFound(tester, find.text('사과', skipOffstage: false));
       await addFlowWord(tester, 'poire', '배');
-      await camera.shot('06-list-words');
+      await camera.shot('06-list-words', ready: find.text('배'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-      await camera.shot('07-list-menu');
+      await camera.shot('07-list-menu', ready: find.text('Exporter'));
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
-      await camera.shot('08-prepare-session');
+      await camera.shot('08-prepare-session', ready: find.text('Au marché'));
     });
   });
 }

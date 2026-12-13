@@ -20,7 +20,10 @@ void main() {
       await camera.launch(preferences: {'dev_grammar_unlock': true});
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
-      await camera.shot('16-lessons');
+      await camera.shot(
+        '16-lessons',
+        ready: byFlowKey(WidgetKeys.grammarScriptEntry),
+      );
 
       await tester.scrollUntilVisible(
         byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
@@ -37,7 +40,10 @@ void main() {
         byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
       );
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
-      await camera.shot('16-lesson');
+      await camera.shot(
+        '16-lesson',
+        ready: find.textContaining('Les particules de sujet'),
+      );
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
 
@@ -61,7 +67,10 @@ void main() {
             .first,
       );
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
-      await camera.shot('17-hangul-course');
+      await camera.shot(
+        '17-hangul-course',
+        ready: find.text('Voyelles de base'),
+      );
     });
   });
 }

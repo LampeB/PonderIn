@@ -8,6 +8,7 @@ name: Golden captures
 #
 # - pull request: when it touches the app, its assets, the golden tests or
 #   their tools (other PRs report a skipped comparison);
+#   each comparison writes its test report (artifact `test-report-golden`);
 # - nightly on main;
 # - by hand: compare, or with "update" write the captures of the chosen
 #   branch and upload them as the `golden-captures` artifact, to commit after
@@ -76,8 +77,31 @@ jobs:
       # The golden tests are skipped by a plain `flutter test` (dart_test.yaml):
       # --run-skipped runs them, --tags keeps every other test out.
       - name: Compare the captures
+        id: compare
         if: steps.scope.outputs.run == 'true' && !inputs.update
-        run: flutter test --tags golden --run-skipped test/golden
+        run: |
+          flutter test --tags golden --run-skipped \
+            --file-reporter "json:$RUNNER_TEMP/golden-tests.json" test/golden
+
+      # Test report of the Golden level (docs/tests/README.md): the plain
+      # `flutter test` of the other workflows only counts these tests as
+      # skipped. always(): a timed-out comparison still reports its run.
+      - name: Write the golden test report
+        if: always() && steps.compare.outcome != 'skipped'
+        env:
+          OUTCOME: ${{ steps.compare.outcome }}
+        run: |
+          python3 tool/test_report.py flutter "$RUNNER_TEMP/golden-tests.json" \
+            --runner-outcome "$OUTCOME" -o test-reports/golden.json
+
+      - name: Upload the golden test report
+        if: always() && steps.compare.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report-golden
+          path: test-reports/golden.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Write the captures
         if: steps.scope.outputs.run == 'true' && inputs.update

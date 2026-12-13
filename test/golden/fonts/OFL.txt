@@ -1,12 +1,13 @@
 The fonts in this folder are licensed under the SIL Open Font License,
-Version 1.1 (text below). Their copyright notices:
+Version 1.1 (text below). Their copyright notices, as each font file states
+them (name ID 0):
 
-- figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
-- spacegrotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
-- spacemono: Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
-- dmserifdisplay: Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC.
-- notosanskr: Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
-- notoserifkr: Copyright 2012 Google Inc. All Rights Reserved.
+- Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+- Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+- Space Mono: Copyright 2016 Google Inc. All Rights Reserved.
+- DM Serif Display: Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.
+- Noto Sans KR: (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+- Noto Serif KR: (c) 2017-2023 Adobe (http://www.adobe.com/).
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

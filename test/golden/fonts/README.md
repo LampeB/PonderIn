@@ -28,6 +28,11 @@ and `test/` on 13 December 2026, and 日本語 (the Japanese name in the languag
 picker). The full files weigh 6 to 14 MB each. A character outside this set
 shows as a box in a capture: add it to the subset and say so in the PR.
 
+Under the OFL these four subsets are Modified Versions. They keep their
+original names (Noto Sans KR, Noto Serif KR), which do not use the Reserved
+Font Name 'Source', and their copyright and licence notices; they are used
+by the tests only and do not ship with the app.
+
 A missing font fails the capture: `GoldenCamera.shot` checks that no font
 was requested from the network.
 

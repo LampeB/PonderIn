@@ -16,17 +16,17 @@ void main() {
       await camera.launch();
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-      await camera.shot('20-profile');
+      await camera.shot('20-profile', ready: find.text('Learner'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
-      await camera.shot('19-reminders');
+      await camera.shot('19-reminders', ready: find.text("Rappel d'étude"));
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
 
       await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-      await camera.shot('20-settings');
+      await camera.shot('20-settings', ready: find.text('Paramètres'));
 
       await tester.scrollUntilVisible(
         find.text("Langue de l'application"),
@@ -40,13 +40,16 @@ void main() {
       );
       await tapFlow(tester, find.text("Langue de l'application"));
       await pumpUntilFound(tester, find.text('English'));
-      await camera.shot('21-app-language');
+      await camera.shot('21-app-language', ready: find.text('English'));
       await tapFlow(tester, find.text('English'));
       await tester.tapAt(const Offset(8, 8));
       await settleFlow(tester);
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-      await camera.shot('21-home-in-english');
+      await camera.shot(
+        '21-home-in-english',
+        ready: find.text('Salutations & politesse'),
+      );
     });
   });
 }

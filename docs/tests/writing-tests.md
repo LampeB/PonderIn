@@ -491,8 +491,16 @@ features, as an E2E does. Helpers: `test/helpers/golden.dart`.
   `golden`), so `test.yml`, `PR / Flutter quality` and the nightly dashboard
   count them as skipped. `golden.yml` runs them: on a PR that touches `lib/`,
   `assets/`, the golden tests, their helpers or the dependencies, every night
-  on main, and by hand. On a difference, the artifact `golden-differences`
-  holds the reference, the new image and their difference.
+  on main, and by hand. Each comparison writes its own test report (artifact
+  `test-report-golden`, level `golden`); the nightly dashboard does not read
+  it yet, so there a behaviour proved only by a golden test (UI-12) shows as
+  not run. On a difference, the artifact `golden-differences` holds the
+  reference, the new image and their difference.
+- **Revalidations.** The catalogue cites a golden test as the proof of a
+  behaviour whose lowest level is the capture itself (UI-12). Elsewhere a
+  golden test redoes, on screen, a check made lower down: it is cited with
+  `(revalidation: …)` and stays out of the metrics (SETG-01, HOME-11,
+  QUIZ-10, HAN-01).
 - **Fonts.** The app downloads its fonts with `google_fonts`. The tests read
   the same files from `test/golden/fonts/` (SIL Open Font License, see its
   README) and fail if a font is still requested from the network. The
@@ -501,15 +509,24 @@ features, as an E2E does. Helpers: `test/helpers/golden.dart`.
   shows in every style. Emoji (flags of the language picker) have no font in
   the tests and show as boxes; any other box is a defect.
 - **Stable captures.** "Reduce motion" is on (the pond's endless ripples
-  stop), the text field loses its focus (no blinking cursor), and a capture
-  is taken once three images in a row are identical. What depends on the day
+  stop), the text field loses its focus (no blinking cursor). Each `shot`
+  names what its screen shows once loaded (`ready`: a list name, a count);
+  the capture waits for it and for every loading text and spinner of the app
+  to go, then for three identical images in a row. Under a sheet, the daily
+  path shows its loading text on purpose (it stops reading its due cards
+  while covered): that capture says `loadingBehind`. What depends on the day
   or on real time is fixed in the data before the capture: the starter lists
   get one shared change time (their order otherwise depends on the second the
-  seeding crossed), and a finished session a fixed length and date. Random
+  seeding crossed), and a finished session a fixed length and a fixed local
+  date (the same day in any time zone). Random
   screens (Hangul drills, grammar drills) are not captured.
 - **Tolerance.** A capture passes when at most 0.1 % of its pixels differ
-  (`test/golden/flutter_test_config.dart`): anti-aliasing noise only, a missing
-  word changes more.
+  (`test/golden/flutter_test_config.dart`): from about 730 pixels on the
+  small phone to 4,100 on the tablet. That absorbs anti-aliasing noise; a
+  change smaller than that (one short word, one glyph) can pass, so a
+  capture complements the Widget tests of the screen and never replaces
+  them. The verdict screens of the Write mode fill the screen with one
+  colour in both themes: their light and dark captures are the same.
 - **Updating.** An intended visual change: run the workflow with *update* on
   the PR's branch, download the captures, check the differences in the PR
   (GitHub shows them side by side) and commit them with the change.

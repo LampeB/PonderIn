@@ -3,8 +3,8 @@
 // from test/golden/fonts/ instead of downloaded, captured at three screen
 // sizes in the light and the dark theme.
 //
-// Linux is the only reference: the captures are written on Linux (CI or the
-// manual "Update golden captures" workflow), and the golden tests run only
+// Linux is the only reference: the captures are written on Linux (the
+// "Golden captures" workflow started by hand with "update", or a Linux machine), and the golden tests run only
 // when asked for (`flutter test --tags golden`), see dart_test.yaml.
 import 'dart:convert';
 import 'dart:io';
@@ -108,14 +108,25 @@ class GoldenCamera {
 
   /// Compares the whole screen with the capture
   /// `test/golden/goldens/<screen>/<size>_<theme>.png`, once the app is
-  /// settled and its fonts are loaded. [screen] starts with the number of
-  /// its feature in the behaviour catalogue (docs/tests/behaviours.md), as
-  /// `04-home`.
-  Future<void> shot(String screen) async {
+  /// ready and settled and its fonts are loaded. [screen] starts with the
+  /// number of its feature in the behaviour catalogue
+  /// (docs/tests/behaviours.md), as `04-home`. [ready] finds what the
+  /// screen shows once its data is loaded (a list name, a count): the
+  /// capture waits for it, and for every loading text and spinner to go.
+  /// [loadingBehind]: the screen under a sheet or dialog shows a loading
+  /// text on purpose (the daily path stops reading its due cards while
+  /// another route covers it), so loading texts do not hold the capture;
+  /// [ready] still does.
+  Future<void> shot(
+    String screen, {
+    required Finder ready,
+    bool loadingBehind = false,
+  }) async {
+    await pumpUntilFound(tester, ready, what: '$screen ready: $ready');
     // A blinking text cursor never settles: the capture shows the field
     // with what is typed, without the focus.
     FocusManager.instance.primaryFocus?.unfocus();
-    await _settle(screen);
+    await _settle(screen, ready, loadingBehind);
     final downloads = [
       for (final request in flowRequests)
         if (request.host == 'fonts.gstatic.com') request,
@@ -131,17 +142,29 @@ class GoldenCamera {
     );
   }
 
-  /// Waits until the screen stops changing: the app's real work (Drift,
-  /// asset loads, fonts) ends after a varying number of frames, so three
-  /// identical images in a row mark the end, not a fixed number of pumps.
-  Future<void> _settle(String screen) async {
+  /// Waits until the screen is ready and stops changing: [ready] still
+  /// found, no loading text or spinner of the app on screen, and three
+  /// identical images in a row (the app's real work, Drift, asset loads and
+  /// fonts, ends after a varying number of frames).
+  Future<void> _settle(String screen, Finder ready, bool loadingBehind) async {
     final root = find.byType(EasyLocalization);
+    final loading = find.byWidgetPredicate(
+      (widget) =>
+          (widget is ProgressIndicator && widget.value == null) ||
+          (widget is Text && _loadingTexts.contains(widget.data)),
+    );
     List<int>? previous;
     var same = 0;
-    for (var round = 0; round < 20; round++) {
-      await settleFlow(tester, rounds: 2);
+    for (var round = 0; round < 40; round++) {
+      await settleFlow(tester, rounds: 3);
       await tester.runAsync(GoogleFonts.pendingFonts);
       await tester.pump();
+      if (ready.evaluate().isEmpty ||
+          (!loadingBehind && loading.evaluate().isNotEmpty)) {
+        previous = null;
+        same = 0;
+        continue;
+      }
       final pixels = await tester.runAsync(() async {
         final image = await captureImage(root.evaluate().single);
         final data = await image.toByteData();
@@ -152,9 +175,38 @@ class GoldenCamera {
       if (same == 2) return;
       previous = pixels;
     }
-    fail('$screen still changes after 20 rounds: an endless animation?');
+    fail(
+      '$screen never settled in 40 rounds: still loading, $ready gone, or '
+      'an endless animation',
+    );
   }
 }
+
+/// The app's loading texts in every interface language (translation keys
+/// ending in `_loading` or holding `.loading_`, error texts left out): a
+/// capture never shows one.
+final Set<String> _loadingTexts = () {
+  final texts = <String>{};
+  void walk(Map<String, dynamic> node, String path) {
+    for (final MapEntry(:key, :value) in node.entries) {
+      final name = path.isEmpty ? key : '$path.$key';
+      if (value is Map<String, dynamic>) {
+        walk(value, name);
+      } else if (value is String &&
+          (key.endsWith('_loading') || key.contains('.loading_')) &&
+          !key.contains('error')) {
+        texts.add(value);
+      }
+    }
+  }
+
+  for (final file in Directory('assets/translations').listSync()) {
+    if (file is File && file.path.endsWith('.json')) {
+      walk(jsonDecode(file.readAsStringSync()) as Map<String, dynamic>, '');
+    }
+  }
+  return texts;
+}();
 
 /// The font files of test/golden/fonts/, served as assets of the app: the
 /// google_fonts package finds them by their file name, as it would find
