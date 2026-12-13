@@ -106,7 +106,7 @@ the third, both engines stopped, for different reasons:
 | Date | Change | Link with the counts |
 |---|---|---|
 | 9 December | [How to classify](pr-validation.md#verdict-format): pull requests are written in good faith, a Blocker or an Important needs a concrete scenario checked in the code, and the four families above are Suggestions | answers count 1 |
-| 12 December | Notes per engine, added to the instructions of each pass. Claude: search the repository for every deleted or renamed name, compare every quoted value with its source, check every strong claim. Codex: compare a translation with the original, check which label the screen really shows | answers count 2; the notes are not in the repository yet |
+| 12 December | Notes per engine, added to the instructions of each pass. Claude: search the repository for every deleted or renamed name, compare every quoted value with its source, check every strong claim. Codex: compare a translation with the original, check which label the screen really shows | answers count 2; in the profiles since 13 December ([decision](decisions/2026-12-13-notes-for-one-engine.md)) |
 | 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | based on the first of these review tables (PRs 116 to 126) |
 
 Above 50 changed lines, or in a sensitive area, both engines stay required.

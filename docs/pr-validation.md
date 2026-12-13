@@ -107,8 +107,12 @@ are required.
 and at every level, as soon as the PR changes one file that tells AI agents
 what to do or what they may do: anything under `.codex/`, `.claude/` or
 `.agents/`, any `AGENTS.md` or `CLAUDE.md` (and their override forms,
-`AGENTS.override.md` and `CLAUDE.local.md`), this document, the review matrix or
-the Codex launcher (the `[ai]` list of the matrix file). Such a file is also
+`AGENTS.override.md` and `CLAUDE.local.md`), any `.mcp.json` (the MCP servers
+Claude Code may start), this document, the review matrix or
+the Codex launcher (the `[ai]` list of the matrix file). Only the `.codex/`,
+`.claude/` and `.agents/` folders at the root count: none lies deeper today,
+and a test of `tool/test_check_review_report.py` fails as soon as one does, so
+that the matrix is extended first. Such a file is also
 in a sensitive zone, so the PR is at least N3.
 
 **Escalation.** Each pass that holds a Blocker, from either engine, raises the
@@ -339,8 +343,10 @@ PR no. 2 was merged under its exception decision.
   see "Numbering" above). The Claude instances are fresh instances, one per
   profile required on Claude, started on the **Sonnet** model (decision of 9 December;
   the session that writes the code keeps its own model), each receiving,
-  without rewording, the profile's `developer_instructions` read on the
-  **base commit** (never the PR's). No code changes between the two engines,
+  without rewording, the profile's `developer_instructions` followed by its
+  `claude_notes`, both read on the tip of **`origin/main`** (never the PR's),
+  as the Codex launcher does (see
+  [Notes for one engine](#notes-for-one-engine)). No code changes between the two engines,
   and the instances of the pass are distinct.
 - **Orchestrator prerequisite.** The Claude part needs a session able to start
   Claude sub-agents (a Claude Code session). A Codex session cannot: it hands
@@ -368,6 +374,49 @@ PR no. 2 was merged under its exception decision.
   the row gives the profile and the engine, the `P<k>` column the commit read
   and the iteration (`2k-1` for Codex, `2k` for Claude).
 
+### Notes for one engine
+
+Each reviewer profile of `.codex/agents/` has two fields besides its
+`developer_instructions`: `claude_notes`, for its Claude reviewer only, and
+`codex_notes`, for its Codex reviewer only
+([decision of 13 December](decisions/2026-12-13-notes-for-one-engine.md)).
+They hold what one engine tends to miss and the other finds, from the
+comparison of the two engines every 10 merged PRs or once a month; the first
+ones come from the comparison of 12 December. Thomas validates each change; a
+note that has not helped for two comparisons is removed. Both are read on
+`origin/main`, never on the PR:
+
+- the session gives each Claude sub-agent the `developer_instructions`, then
+  the `claude_notes`, both without rewording (Python 3.11 or later; fetch
+  `main` first, as the launcher does:
+  `git fetch origin +refs/heads/main:refs/remotes/origin/main`; under Git Bash
+  for Windows, prefix `git show` with `MSYS_NO_PATHCONV=1`):
+  `git show origin/main:.codex/agents/<profile>.toml | python3 -c 'import sys, tomllib; t = tomllib.load(sys.stdin.buffer); print(t["developer_instructions"]); print(t["claude_notes"])'`;
+- the Codex launcher removes both fields from the profile it puts in the
+  prompt and adds the `codex_notes` after the pass instructions.
+
+Only the instructions are kept apart: the diff of a PR that changes
+`.codex/` may show the other engine's notes to a reviewer, as content to
+review like the rest of the diff, never as instructions for the pass.
+
+Both engines of a pass read the same `main`: the session writes in the pass
+instructions the commit of `origin/main` it read for Claude
+(`git rev-parse origin/main`), and the launcher prints the one it read
+("profiles of origin/main <SHA>"). If they differ, `main` moved during the
+pass: the pass does not count, and it is run again on both engines.
+
+Each field is a top-level key, either `""` or a line `<field> = """`, the
+notes, and a line `"""`, without a backslash (TOML would read it as an
+escape). CRLF line ends are read as LF; a bare carriage return, invalid in
+TOML, stops the pass. The other multi-line values of the profile also open with a line
+`<key> = """` and close with a line `"""`, so that their text is never read as
+a field. The launcher reads only these forms and stops the pass otherwise: a
+note field missing, given twice or written another way, a table, or any
+other triple quote. The launcher that reads the notes and the profiles that
+hold them reached `main` in the same PR: a launcher taken from a branch and
+run against an older `main` stops on the profiles of `main`, as it should
+(the launcher is always taken from `origin/main`).
+
 <a id="codex-depuis-le-pc-de-thomas"></a>
 
 ### Codex from Thomas's PC
@@ -380,7 +429,9 @@ repository are reviewed, never a fork. The launch script,
 [`tool/codex-review.sh`](../tool/codex-review.sh), is versioned: it reads the
 `.codex/agents/*.toml` profiles at the tip of `origin/main` (never the branch
 under review; an up-to-date branch has the same profiles as its base, the
-script checks it) and puts them in the prompt. The script itself is always
+script checks it) and puts them in the prompt, without their `claude_notes`,
+and with their `codex_notes` after the pass instructions (see
+[Notes for one engine](#notes-for-one-engine)). The script itself is always
 taken from `origin/main`, never from the branch under review. **Codex reviews
 without running anything** (Thomas's decision of 9 December): read-only
 sandbox (`-s read-only`, no writes and no network; Codex itself writes the
@@ -470,11 +521,18 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    short names (`pc` Product/contract, `cq` Code quality, `ct`
    Correctness/tests, `sd` Security/delivery, `ai` AI
    instructions/configuration); without it, all five.
-   Single exception, bootstrapping: the PR that brings the launcher, while it
-   is not on `main`, takes the one of the reviewed commit
-   (`MSYS_NO_PATHCONV=1 git show <SHA>:tool/codex-review.sh | bash -s -- wt-<name> <SHA>`),
-   as the [decision of 8 December](decisions/2026-12-08-two-clean-passes.md)
-   says. The profiles of the pass always run together (5 to 7 minutes in all)
+   There is no exception left: the PR that first brought the launcher ran
+   its own version while none was on `main`
+   ([decision of 8 December](decisions/2026-12-08-two-clean-passes.md)), and
+   the launcher has been on `main` since. A PR that changes the launcher, or
+   what it reads in the profiles, is reviewed with the launcher of `main`;
+   what the new version would add is written by hand in the pass
+   instructions until the merge (for the notes of one engine, PR 138: the
+   `codex_notes` at the end of `instructions.txt`, the `claude_notes` after
+   the `developer_instructions` of each Claude sub-agent). The launcher
+   fetches `main` again before reading the profiles: if that fetch moves
+   `origin/main`, the launcher and the profiles would come from two commits,
+   so it stops; fetch and run it again. The profiles of the pass always run together (5 to 7 minutes in all)
    and write their reports in `E:\tmp\review\wt-<name>-out\<profile>.md`. The
    script refuses to start if the reviewed folder is not new (files ignored by
    git included) or if the output folder contains anything other than
@@ -764,11 +822,12 @@ an eligible licence and the settings described in the
 - [Review before GitHub](decisions/2026-12-01-review-before-github.md)
 - [Review table checked by CI](decisions/2026-12-05-review-table-gate.md)
 - [Review table check on `pull_request`](decisions/2026-12-05-review-table-pull-request.md)
-- [Two clean passes in a row out of 8, checked by the script](decisions/2026-12-08-two-clean-passes.md)
+- [Two clean passes in a row, checked by the script](decisions/2026-12-08-two-clean-passes.md)
 - [Lighter review: reviewers by the PR's files, short reports, Claude on Sonnet](decisions/2026-12-09-review-by-changed-files.md)
 - [Codex reviews PRs that change `.codex/`](decisions/2026-12-12-codex-review-of-codex-changes.md)
 - [Required reviewers by size and sensitive zone](decisions/2026-12-12-review-matrix-levels.md)
 - [More reviewers after a Blocker, a single engine for very small PRs](decisions/2026-12-13-review-escalation-single-engine.md)
 - [A reviewer for AI instructions and configuration](decisions/2026-12-13-ai-instructions-reviewer.md)
+- [Notes for one engine in the reviewer profiles](decisions/2026-12-13-notes-for-one-engine.md)
 - [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)
