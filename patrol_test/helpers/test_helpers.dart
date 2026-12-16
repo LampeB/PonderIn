@@ -19,7 +19,8 @@ String get kTestUsername => _account.username;
 bool _scenarioStarted = false;
 
 /// All E2E scenarios must use this wrapper. Android Test Orchestrator must
-/// provide a fresh process for each scenario (clearPackageData=true).
+/// provide a fresh process for each scenario; [resetTestAccount] then resets
+/// the data the previous scenario left (the system no longer wipes it).
 void isolatedPatrolTest(
   String description,
   Future<void> Function(PatrolIntegrationTester) body, {
@@ -124,8 +125,8 @@ Future<void> launchAndSignIn(PatrolIntegrationTester $) async {
 /// placed FIRST in the suite. It absorbs the cold ART JIT cost (30-35 min on
 /// Samsung S22 in debug mode) so every subsequent test runs on warm JIT code.
 ///
-/// The ART JIT code cache is stored outside `/data/data/<package>/` and therefore
-/// survives the clearPackageData call that follows this test.
+/// The ART JIT code cache is stored outside the directories that
+/// [resetTestAccount] empties, so it survives into the next scenarios.
 Future<void> warmupJitCache(PatrolIntegrationTester $) async {
   unawaited(app.main());
   final deadline = DateTime.now().add(const Duration(minutes: 36));

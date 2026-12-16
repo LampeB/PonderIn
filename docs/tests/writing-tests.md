@@ -361,8 +361,9 @@ When a spec needs something the steps don't cover:
 
 - **Locale**: the emulator boots in English. Anything matching French text needs
   `TEST_LOCALE=fr`. Prefer keys to dodge this entirely.
-- **Fresh process**: Android Test Orchestrator and `clearPackageData=true`
-  isolate each scenario. `isolatedPatrolTest` rejects process reuse. The scenario's own
+- **Fresh process**: Android Test Orchestrator gives each scenario a new
+  process, without wiping the app data; `isolatedPatrolTest` resets the
+  database, preferences, app folders and notifications instead. `isolatedPatrolTest` rejects process reuse. The scenario's own
   dedicated account is authenticated afresh; do not supply `TEST_SESSION`.
 - **Padding**: a session pads a short list up to the card limit by repeating, so a
   one-word list still yields N cards. Keep N small in CI (`TEST_CARD_LIMIT`).
@@ -391,7 +392,8 @@ Pass an explicit stable `scenarioId` to `isolatedPatrolTest` and register it in
 must not change this ID. Run provisioning to add credentials for a new scenario.
 Duplicate accounts and missing credentials fail validation; there is no shared fallback.
 `isolatedPatrolTest` performs an authorized transactional server reset and a
-verified SQLite/preferences reset **before app startup**. Any preparation error
+verified reset of SQLite, preferences, app folders and scheduled
+notifications **before app startup**. Any preparation error
 fails the scenario. `given.*` then constructs and checks the requested state.
 Teardown is best-effort and does not replace preparation.
 

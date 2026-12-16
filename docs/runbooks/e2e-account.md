@@ -140,15 +140,22 @@ Before `app.main()`, the helper:
    signs in and checks the UUID and email;
 2. calls `reset_e2e_account(p_scenario_id)` and checks the identity, scenario,
    username and the `empty-free-v1` baseline;
-3. empties the SQLite tables and the local preferences in a transaction;
-4. starts the app, then the `given.*` steps build the preconditions.
+3. empties the SQLite tables in a transaction, then the local preferences;
+4. empties the app's own folders (documents except the database, support,
+   cache, app-specific external folder) and cancels the scheduled
+   notifications;
+5. starts the app, then the `given.*` steps build the preconditions.
 
 The server checks the account/scenario mapping under a lock. The
 `e2e_private.accounts` list has RLS on with no client policy and its rights
 removed. The function without an argument is private; the client cannot target
 another UUID. An error cancels the reset and fails only the scenario concerned.
 The other suites go on even after a failure. Android processes are renewed by
-Test Orchestrator with `clearPackageData=true`. App startup uses the usual
+Test Orchestrator, without `clearPackageData`: the system wipe of the app data
+between scenarios could get the next process killed ("Destroy timeout of
+remove-task", nights of 14 to 16 December 2026), so the helper resets that
+data itself (steps 3 and 4). A new kind of local storage must be added to that
+reset and its tests. App startup uses the usual
 Supabase initialisation and each scenario signs in with its dedicated account.
 The Patrol helper refuses the `TEST_SESSION` define.
 Migration 012 extends the transaction lock to the relation and content tables

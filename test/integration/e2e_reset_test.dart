@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 
 import '../../patrol_test/helpers/reset_account.dart';
@@ -85,4 +88,67 @@ void main() {
     }
     expect(await db.quizSessionDao.pendingStudyDays('test'), ['2026-11-27']);
   });
+
+  group('local file reset', () {
+    late Directory root;
+    late PathProviderPlatform previous;
+    Directory dir(String name) => Directory('${root.path}/$name');
+    setUp(() {
+      root = Directory.systemTemp.createTempSync('e2e_reset_');
+      for (final name in ['documents', 'support', 'cache']) {
+        dir(name).createSync();
+      }
+      previous = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _Paths(root.path);
+    });
+    tearDown(() {
+      PathProviderPlatform.instance = previous;
+      if (root.existsSync()) root.deleteSync(recursive: true);
+    });
+
+    test('empties the app folders but keeps the database files', () async {
+      final db = '${AppDatabase.storageName}.sqlite';
+      File('${dir('documents').path}/$db').writeAsStringSync('db');
+      File('${dir('documents').path}/$db-wal').writeAsStringSync('wal');
+      File('${dir('documents').path}/audio_cache/clip.mp3')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('clip');
+      File('${dir('support').path}/ponderin-whisper/model.bin')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('model');
+      File('${dir('cache').path}/whisper_clip.m4a').writeAsStringSync('clip');
+      final outside = File('${root.path}/outside.txt')
+        ..writeAsStringSync('not ours');
+      Link('${dir('cache').path}/link').createSync(outside.path);
+
+      await resetLocalFiles();
+      await resetLocalFiles();
+
+      List<String> names(String name) =>
+          dir(name).listSync().map((e) => e.uri.pathSegments.last).toList()
+            ..sort();
+      expect(names('documents'), [db, '$db-wal']);
+      expect(names('support'), isEmpty);
+      expect(names('cache'), isEmpty);
+      // A link is removed, never followed.
+      expect(outside.readAsStringSync(), 'not ours');
+    });
+
+    test('a missing directory is already empty', () async {
+      dir('cache').deleteSync();
+      await clearDirectoryContents(dir('cache'));
+      expect(dir('cache').existsSync(), isFalse);
+    });
+  });
+}
+
+class _Paths extends PathProviderPlatform {
+  _Paths(this.root);
+  final String root;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => '$root/documents';
+  @override
+  Future<String?> getApplicationSupportPath() async => '$root/support';
+  @override
+  Future<String?> getTemporaryPath() async => '$root/cache';
 }
