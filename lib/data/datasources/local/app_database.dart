@@ -43,6 +43,10 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  /// drift_flutter stores the database as `<storageName>.sqlite` (plus its
+  /// journal files) in the application documents directory.
+  static const storageName = 'vocab_kr_db';
+
   AppDatabase.forTesting(super.e);
 
   static String _outboundMutationKey(String userId) => 'outbound:$userId';
@@ -247,6 +251,6 @@ class AppDatabase extends _$AppDatabase {
   }
 
   static QueryExecutor _openConnection() {
-    return driftDatabase(name: 'vocab_kr_db');
+    return driftDatabase(name: storageName);
   }
 }

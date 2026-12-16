@@ -397,7 +397,8 @@ once in the same job and, green on that attempt, is marked flaky (see the
 [runbook](../runbooks/e2e-account.md)). Each job has a 60-minute budget, each
 Patrol attempt 22 minutes and each scenario a 3-minute timeout.
 Every scenario uses `isolatedPatrolTest`: a verified server/local reset before
-app startup, followed by its explicit `given.*` fixtures. Each scenario reuses its own permanent
+app startup (database, preferences, app folders, notifications: Android no
+longer wipes the app data between scenarios), followed by its explicit `given.*` fixtures. Each scenario reuses its own permanent
 account, with server-side enrollment binding it to its stable scenario ID.
 The catalog includes 36 scenarios, including legacy targets. See the
 [activation and isolation runbook](../runbooks/e2e-account.md).
