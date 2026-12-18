@@ -602,10 +602,10 @@ The real `PonderInApp` on the host, launched by `test/helpers/flow_app.dart`:
 in-memory Drift database (or a database file, when a test relaunches the app
 with `relaunchFlowApp`; with a `FlowCrashRecorder`, the relaunch can open a
 copy of that file taken in the middle of a write, as after an OS kill), real
-bundled seed content, no network. Supabase gets
-a local fake HTTP client and a restored session, because the app still routes
-on a signed-in account until V1-03/V1-04; device voice and the OS reminder
-scheduler are recording fakes.
+bundled seed content, no network. Since V1-04 the app runs with no account:
+Supabase is never initialised, and each launch opens on a local profile
+(`launchFlowApp` writes one, or a `seed` hook prepares the database before the
+app starts); device voice and the OS reminder scheduler are recording fakes.
 
 - `first_launch_flow_test.dart`: first launch seeds the French → Korean
   starter lists offline; for each of the six V1 directions, choosing it seeds
@@ -633,8 +633,8 @@ scheduler are recording fakes.
   opened again on the same database file and saved preferences; a new list, its words, a finished
   session and its review dates are back; starter lists are not seeded again,
   an edited starter word and a deleted starter list stay so; the chosen
-  theme, app language, voice speed, reminder and direction are kept; after a relaunch without network, the streak the server
-  confirmed is lost (known defect, V1-03/V1-04)
+  theme, app language, voice speed, reminder and direction are kept; a
+  4-day streak is still 4 days after a relaunch (local study days)
 - `hands_free_flow_test.dart`: with cards due, the daily path's mode sheet
   starts the review in the chosen mode (hands free, voice, typing, cards); a
   hands-free review runs to its summary without a touch, with the speech
@@ -708,31 +708,35 @@ scheduler are recording fakes.
   200 %, a list page gives its words no room and the profile overflows (known
   defect V1-27), the other V1 screens fit
 - `streak_flow_test.dart`: the streak on the home screen is computed on the
-  device: offline, a first session starts it at 1 and a second session the
-  same day keeps it; a streak confirmed yesterday grows by one; after a
-  missed day it shows 0, then 1; back online, the days are replayed and the
-  simulated server (`FlowServer`) reaches the same figure; the app's study
-  day clock (`launchFlowApp(clock:)`) stays at noon of the day the tests
-  start, so they may run across midnight
+  device from the local study days of the local profile (no server chain in
+  V1): a first session starts it at 1 and a second session the same day
+  keeps it; four days studied up to yesterday grow to five; after a missed
+  day it shows 0, then 1; the app's study day clock
+  (`launchFlowApp(clock:)`) stays at noon of the day the tests start, so
+  they may run across midnight
 - `offline_flow_test.dart`: without network, a V1 journey (home, a list and
-  its words, a flashcard session to its summary) still tries the account
-  server and font downloads, recorded by `flowRequests` without leaving the
-  host; no interface font ships with the app, the Hangul one included
-  (known defects, V1-04/V1-07); the offline banner still speaks of
+  its words, a flashcard session to its summary) sends no request to an
+  account server; only font downloads remain, recorded by `flowRequests`
+  without leaving the host; no interface font ships with the app, the Hangul
+  one included (known defect, V1-07); the offline banner still speaks of
   synchronisation on home and the lists (known defect, V1-06)
 - `accessibility_flow_test.dart`: Flutter's screen-reader name, tap size and
   text contrast guidelines on each main tab, light theme; every tab still
   fails at least one (known defects, V1-11)
-- `navigation_flow_test.dart`: the app router keeps a signed-out learner on
-  Welcome and shows a page for an unknown address; the system Back on a tab
+- `navigation_flow_test.dart`: with no account, the sign-in screens are
+  never shown and every screen opens; an unknown address shows a page; the system Back on a tab
   root closes the app (known defect, V1-25)
-- `v1_scope_flow_test.dart`: screens outside V1 still visible: a first launch
-  without an account opens on Welcome, the settings keep the account,
+- `v1_scope_flow_test.dart`: a first launch without an account opens on the
+  home screen with a new local profile; screens outside V1 still visible: the
+  settings keep the account,
   subscription and sign-out sections, and the profile, the add-word dialog, a
   list's menu and the lists screen offer sign-out, Premium, AI and a share
   link; the social route still opens its screen, and a fourth own list opens
-  the paywall (known defects, V1-04/V1-05/V1-06; word and AI quotas and deep
+  the paywall (known defects, V1-05/V1-06; word and AI quotas and deep
   links not covered yet)
+- `local_profile_flow_test.dart`: a first V1 launch on a database with two
+  former accounts takes over the most recent one; the other owner's lists
+  stay hidden (even by address) and its rows are unchanged
 
 ### `test/golden/` — Golden layer
 Reference captures of every screen of the V1 journeys, at three sizes, light

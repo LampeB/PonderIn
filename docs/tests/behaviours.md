@@ -143,7 +143,7 @@ That a covered row stops being covered, it does see (see above).
 
 | ID | Given → when → then | R | Status | Proof |
 |---|---|---|---|---|
-| UPG-01 | Database of each released version (1, 2, 10 to 15) → the updated app opens → no error, database at version 16 | H | ✅ (3 to 9 only existed on the multi-language branch squashed into 931913d, never released: Thomas's decision of 3 December) | `integration/database_upgrade#an old database opens at the current schema` |
+| UPG-01 | Database of each released version (1, 2, 10 to 16) → the updated app opens → no error, database at version 17 | H | ✅ (3 to 9 only existed on the multi-language branch squashed into 931913d, never released: Thomas's decision of 3 December) | `integration/database_upgrade#an old database opens at the current schema`<br>`integration/database_upgrade#a version 17 file opened by an older build keeps every row` |
 | UPG-02 | Old database with lists → upgrade → same lists, same names, same pair | H | ✅ | `integration/database_upgrade#an upgraded database keeps its lists, names and pair` |
 | UPG-03 | Old database with words and variants → upgrade → same words, same variants | H | ✅ | `integration/database_upgrade#an upgraded database keeps its words and variants` |
 | UPG-04 | Old database with FSRS progress → upgrade → same review dates and same states | H | ✅ | `integration/database_upgrade#an upgraded database keeps review dates and FSRS states` |

@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -225,6 +226,16 @@ void main() {
       expect(c.read(localOwnerIdProvider), profile.id);
     });
 
+    // supabase_flutter 2.x stores its session under this key
+    // (sb-<first label of the host>-auth-token); an SDK upgrade that changes
+    // it would silently skip the last-session rule.
+    test('the session key is the one supabase_flutter writes', () {
+      expect(
+        lastSessionStorageKey('https://abcd.supabase.co'),
+        'sb-abcd-auth-token',
+      );
+    });
+
     test('takes over the owner of the session supabase_flutter left on the '
         'device, without Supabase', () async {
       await _ownerRows(db, 'account-a', at: _newer);
@@ -251,14 +262,22 @@ void main() {
       expect((await c.read(localProfileProvider.future)).id, 'account-b');
     });
 
-    test('an unreadable stored session counts as none', () async {
+    test('an unreadable stored session counts as none, and its content '
+        'never reaches the log', () async {
+      // A session cut in the middle of a write still holds its token.
       SharedPreferences.setMockInitialValues({
-        lastSessionStorageKey('https://abcd.supabase.co'): 'not json',
+        lastSessionStorageKey('https://abcd.supabase.co'):
+            '{"access_token": "secret-token-value", "user": {"id": "acc',
       });
+      final logged = <String?>[];
+      final previous = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logged.add(message);
+      addTearDown(() => debugPrint = previous);
       expect(
         await readLastSessionOwner(supabaseUrl: 'https://abcd.supabase.co'),
         isNull,
       );
+      expect(logged, ['local profile: last session unreadable']);
     });
   });
 }

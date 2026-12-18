@@ -16,7 +16,7 @@ void main() {
       await camera.launch();
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-      await camera.shot('20-profile', ready: find.text('Learner'));
+      await camera.shot('20-profile', ready: find.text('Meilleure série'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));

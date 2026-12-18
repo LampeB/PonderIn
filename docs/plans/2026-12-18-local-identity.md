@@ -198,7 +198,8 @@ counts of step 1 are still written to the log, without content.
   from what supabase_flutter left in SharedPreferences
   (`sb-<project>-auth-token`), without initialising Supabase. Precision on
   decision 2: that session's owner is taken over only if it owns rows in the
-  database; otherwise the most recent activity decides (ties: the smaller id).
+  database (any row of the inventoried tables, soft-deleted ones included:
+  they stay with their owner either way); otherwise the most recent activity decides (ties: the smaller id).
   An empty owner value is never taken over. The counts and the shortened
   owner ids are written to the log at the first launch; the test-tools screen
   shows the profile's shortened id and its source.

@@ -30,8 +30,10 @@ Future<String?> readLastSessionOwner({
     final user = session['user'];
     final id = user is Map ? user['id'] : null;
     return id is String && id.isNotEmpty ? id : null;
-  } catch (error) {
-    debugPrint('local profile: last session unreadable ($error)');
+  } catch (_) {
+    // A fixed message: the stored value, and a parser error quoting it, can
+    // hold the session's access token.
+    debugPrint('local profile: last session unreadable');
     return null;
   }
 }
