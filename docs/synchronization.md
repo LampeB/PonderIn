@@ -30,6 +30,9 @@ the durable queue of outgoing writes.
   yesterday, then becomes 0. The current day is read again at midnight and
   when the app comes back to the foreground. The server stays the shared
   record: the days are replayed to it as above.
+  In V1 (no account), the streak counts only the local study days
+  ([local identity specification](plans/2026-12-18-local-identity.md),
+  decision 3).
   General principle: compute locally, then sync with the server.
   When reminders are restored, whether the current civil day is present is
   read for this account in SQLite, including acknowledged dates. An old

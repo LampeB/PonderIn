@@ -41,7 +41,7 @@ and describe the batches to carry out and the decisions still open.
 | Topic | Document |
 | --- | --- |
 | Scope of the V1 offline, V2 accounts/AI and V3 subscriptions releases | [release-roadmap.md](release-roadmap.md) |
-| V1 batches, dependencies, open decisions and acceptance criteria | [V1 delivery plan](plans/2026-11-29-offline-v1.md) |
+| V1 batches, dependencies, open decisions and acceptance criteria | [V1 delivery plan](plans/2026-11-29-offline-v1.md) · [local identity and data takeover (V1-02)](plans/2026-12-18-local-identity.md) |
 | Return of accounts and AI, sync/voice options and cost | [V2 delivery plan](plans/2026-11-29-accounts-ai-v2.md) |
 | Offers, entitlements, purchases, quotas and sandbox acceptance testing | [V3 delivery plan](plans/2026-11-29-subscriptions-v3.md) |
 | Tests measured by behaviour, CI check and upcoming batches | [Tests by behaviour plan](plans/2026-12-02-tests-by-behaviour.md) · [90 % of behaviours covered](plans/2026-12-06-behaviour-coverage-90.md) · [revalidations](plans/2026-12-07-revalidations.md) · [pyramid, batches 0 to 3](plans/2026-11-30-test-pyramid.md) |
