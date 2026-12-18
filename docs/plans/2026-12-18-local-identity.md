@@ -216,6 +216,7 @@ counts of step 1 are still written to the log, without content.
   account (`test/helpers/flow_app.dart`).
 
 - **Left for V1-05 and V1-06.** Screens that still read the account show it
-  empty: the profile header shows "?" and "@", the settings' account card has
-  no name (golden captures `20-profile` and `20-settings`), and the account,
+  empty: the home avatar and the profile header show "?" (and "@" for the
+  user name), the settings' account card has no name (golden captures
+  `21-home-in-english`, `20-profile` and `20-settings`), and the account,
   subscription, sign-out, AI and share-link entries are still offered.

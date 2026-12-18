@@ -77,4 +77,24 @@ void main() {
     expect(variant?.word, isNot('chien'));
     expect((await db.conceptDao.getById(conceptId))?.isDeleted, isFalse);
   });
+
+  test('a progress row of the local profile on a dormant owner\'s word does '
+      'not make that list studied', () async {
+    // An old crossed state: the taken-over owner reviewed a word of a list
+    // that belongs to another owner.
+    await db.customStatement(
+      'INSERT INTO variant_progress (id, user_id, variant_id, direction, '
+      "created_at, updated_at) VALUES ('crossed', 'local-profile', ?, "
+      "'fr>ko', 0, 0)",
+      [variantId],
+    );
+    expect(
+      await db.progressDao.watchStudiedListIds('local-profile').first,
+      isEmpty,
+    );
+    expect(
+      await db.progressDao.watchStudiedListIds('dormant-owner').first,
+      isEmpty,
+    );
+  });
 }
