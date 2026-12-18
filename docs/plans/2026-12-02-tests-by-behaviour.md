@@ -271,7 +271,10 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     profile and `record_study_day` (V1-04) and downloads the fonts. No
     interface font ships with the app, Hangul included: only the
     icon font does (V1-07). The Hangul glyphs will be checked by
-    the lot F screenshots, once the fonts are bundled.
+    the lot F screenshots, once the fonts are bundled. **Update of 18
+    December:** V1-04 removed the account server and V1-07 ships the fonts
+    (`assets/google_fonts/`); the journey sends no request and the
+    screenshots use the shipped files.
 15. **Whisper engine**: VOICE-13, VOICE-14. Done on 5 December on
     the computer and not on a device
     (`test/widget/screens/quiz_screen_test.dart`), two known defects

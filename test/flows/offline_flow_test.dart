@@ -109,6 +109,12 @@ void main() {
     // OFF-07: the Korean word's family ships with the app, so a phone
     // without a Korean system font still draws its glyphs.
     expect(hangul, isNotEmpty);
+    expect(
+      hangul,
+      everyElement(
+        anyOf(startsWith('NotoSansKR_'), startsWith('NotoSerifKR_')),
+      ),
+    );
     expect(hangul.difference(bundled), isEmpty);
     expect(requests, isEmpty);
   });

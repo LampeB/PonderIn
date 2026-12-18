@@ -180,18 +180,13 @@ class FlowApp {
 
 /// Serves [replaced] (asset key → file content) in place of the bundled
 /// assets, as a new release of the app would ship them; every other asset is
-/// served as `flutter test` serves it. [added] (asset key → file) are served
-/// too and listed in the asset manifest, as assets the app does not bundle
-/// (the golden layer's fonts). Set it before [launchFlowApp] or
+/// served as `flutter test` serves it. Set it before [launchFlowApp] or
 /// [relaunchFlowApp], which start with an empty asset cache. The test's end
 /// restores the bundled assets.
-void serveFlowAssets(
-  Map<String, String> replaced, {
-  Map<String, File> added = const {},
-}) {
+void serveFlowAssets(Map<String, String> replaced) {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  void serve(Map<String, String> replaced, Map<String, File> added) {
+  void serve(Map<String, String> replaced) {
     final folder = Platform.environment['UNIT_TEST_ASSETS']!;
     final prefix = 'packages/${Platform.environment['APP_NAME']!}/';
     messenger.setMockMessageHandler('flutter/assets', (message) {
@@ -199,23 +194,6 @@ void serveFlowAssets(
       final Uint8List bytes;
       if (replaced[key] case final content?) {
         bytes = utf8.encode(content);
-      } else if (added[key] case final file?) {
-        bytes = file.readAsBytesSync();
-      } else if (key == 'AssetManifest.bin' && added.isNotEmpty) {
-        final bundled = File('$folder/$key').readAsBytesSync();
-        final manifest = Map<Object?, Object?>.of(
-          const StandardMessageCodec().decodeMessage(
-                bundled.buffer.asByteData(),
-              )
-              as Map<Object?, Object?>,
-        );
-        for (final asset in added.keys) {
-          manifest[asset] = [
-            {'asset': asset},
-          ];
-        }
-        final encoded = const StandardMessageCodec().encodeMessage(manifest)!;
-        return SynchronousFuture(encoded);
       } else {
         var asset = File('$folder/$key');
         if (!asset.existsSync() && key.startsWith(prefix)) {
@@ -229,8 +207,8 @@ void serveFlowAssets(
     });
   }
 
-  serve(replaced, added);
-  addTearDown(() => serve(const {}, const {}));
+  serve(replaced);
+  addTearDown(() => serve(const {}));
 }
 
 /// A database file that outlives one launch, removed after the test.
@@ -566,9 +544,10 @@ Future<FlowApp> relaunchFlowApp(
 /// Lets Drift, asset loads and short animations finish: real async work
 /// runs outside the fake clock, so alternate both for [rounds]. Then waits
 /// for the fonts the screen started to load (the bundled ones, V1-07) and
-/// lays the screen out again with them, so a measure never depends on how
-/// fast the machine loaded a font. A download held by the flow app never
-/// ends: after 5 seconds the screen stays with the fonts it has.
+/// lays the screen out again with them, so a measure does not depend on how
+/// fast the machine loaded a font. A font still loading after 5 seconds (a
+/// download the flow app holds: a font missing from assets/google_fonts/)
+/// fails the test.
 Future<void> settleFlow(WidgetTester tester, {int rounds = 6}) async {
   for (var i = 0; i < rounds; i++) {
     await tester.runAsync(
@@ -579,7 +558,10 @@ Future<void> settleFlow(WidgetTester tester, {int rounds = 6}) async {
   await tester.runAsync(
     () => GoogleFonts.pendingFonts().timeout(
       const Duration(seconds: 5),
-      onTimeout: () => const [],
+      onTimeout: () => fail(
+        'a font still loads after 5 s: is a google_fonts weight missing '
+        'from assets/google_fonts/? Requests: $flowRequests',
+      ),
     ),
   );
   await tester.pump();

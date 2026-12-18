@@ -37,6 +37,10 @@ Future<void> main() async {
   }
 
   if (!_initialized) {
+    // V1 shows every interface font with no network (V1-07): they ship in
+    // the app's assets and are never downloaded.
+    await configureBundledFonts();
+
     // V1 opens with no account and no network (V1-04): Supabase and
     // RevenueCat are only started when accounts exist (V2).
     if (AppConfig.accountsEnabled) {
@@ -46,10 +50,6 @@ Future<void> main() async {
         authOptions: appAuthClientOptions,
       );
     }
-
-    // V1 shows every interface font with no network (V1-07): they ship in
-    // the app's assets and are never downloaded.
-    await configureBundledFonts();
 
     await NotificationService.instance.init();
 

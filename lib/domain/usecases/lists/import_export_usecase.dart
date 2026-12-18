@@ -22,6 +22,5 @@ class GenerateShareLinkUseCase {
   const GenerateShareLinkUseCase(this._repo);
   final VocabularyRepository _repo;
 
-  Future<Result<String>> call(String listId) =>
-      _repo.generateShareLink(listId);
+  Future<Result<String>> call(String listId) => _repo.generateShareLink(listId);
 }

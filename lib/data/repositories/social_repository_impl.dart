@@ -49,8 +49,7 @@ class SocialRepositoryImpl implements SocialRepository {
     required String toUserId,
     required String listId,
     int daysToComplete = 7,
-  }) async =>
-      const Failure(UnknownException('Challenges coming soon'));
+  }) async => const Failure(UnknownException('Challenges coming soon'));
 
   @override
   Future<Result<void>> acceptChallenge(String challengeId) async =>
@@ -62,8 +61,9 @@ class SocialRepositoryImpl implements SocialRepository {
 
   @override
   Future<Result<void>> submitChallengeScore(
-          String challengeId, int score) async =>
-      const Failure(UnknownException('Challenges coming soon'));
+    String challengeId,
+    int score,
+  ) async => const Failure(UnknownException('Challenges coming soon'));
 
   // ─── Leaderboard ─────────────────────────────────────────────────────────────
 
@@ -72,8 +72,7 @@ class SocialRepositoryImpl implements SocialRepository {
     required LeaderboardPeriod period,
     bool friendsOnly = false,
     int limit = 100,
-  }) =>
-      _remote.getLeaderboard(period: period, limit: limit);
+  }) => _remote.getLeaderboard(period: period, limit: limit);
 
   @override
   Future<Result<LeaderboardEntry?>> getMyRank(LeaderboardPeriod period) =>

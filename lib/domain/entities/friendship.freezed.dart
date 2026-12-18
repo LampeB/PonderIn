@@ -12,7 +12,8 @@ part of 'friendship.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 FriendRequest _$FriendRequestFromJson(Map<String, dynamic> json) {
   return _FriendRequest.fromJson(json);
@@ -39,15 +40,17 @@ mixin _$FriendRequest {
 /// @nodoc
 abstract class $FriendRequestCopyWith<$Res> {
   factory $FriendRequestCopyWith(
-          FriendRequest value, $Res Function(FriendRequest) then) =
-      _$FriendRequestCopyWithImpl<$Res, FriendRequest>;
+    FriendRequest value,
+    $Res Function(FriendRequest) then,
+  ) = _$FriendRequestCopyWithImpl<$Res, FriendRequest>;
   @useResult
-  $Res call(
-      {String id,
-      String fromUserId,
-      String toUserId,
-      FriendRequestStatus status,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String fromUserId,
+    String toUserId,
+    FriendRequestStatus status,
+    DateTime createdAt,
+  });
 }
 
 /// @nodoc
@@ -71,28 +74,31 @@ class _$FriendRequestCopyWithImpl<$Res, $Val extends FriendRequest>
     Object? status = null,
     Object? createdAt = null,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      fromUserId: null == fromUserId
-          ? _value.fromUserId
-          : fromUserId // ignore: cast_nullable_to_non_nullable
-              as String,
-      toUserId: null == toUserId
-          ? _value.toUserId
-          : toUserId // ignore: cast_nullable_to_non_nullable
-              as String,
-      status: null == status
-          ? _value.status
-          : status // ignore: cast_nullable_to_non_nullable
-              as FriendRequestStatus,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            fromUserId: null == fromUserId
+                ? _value.fromUserId
+                : fromUserId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            toUserId: null == toUserId
+                ? _value.toUserId
+                : toUserId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as FriendRequestStatus,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 }
 
@@ -100,16 +106,18 @@ class _$FriendRequestCopyWithImpl<$Res, $Val extends FriendRequest>
 abstract class _$$FriendRequestImplCopyWith<$Res>
     implements $FriendRequestCopyWith<$Res> {
   factory _$$FriendRequestImplCopyWith(
-          _$FriendRequestImpl value, $Res Function(_$FriendRequestImpl) then) =
-      __$$FriendRequestImplCopyWithImpl<$Res>;
+    _$FriendRequestImpl value,
+    $Res Function(_$FriendRequestImpl) then,
+  ) = __$$FriendRequestImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String fromUserId,
-      String toUserId,
-      FriendRequestStatus status,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String fromUserId,
+    String toUserId,
+    FriendRequestStatus status,
+    DateTime createdAt,
+  });
 }
 
 /// @nodoc
@@ -117,8 +125,9 @@ class __$$FriendRequestImplCopyWithImpl<$Res>
     extends _$FriendRequestCopyWithImpl<$Res, _$FriendRequestImpl>
     implements _$$FriendRequestImplCopyWith<$Res> {
   __$$FriendRequestImplCopyWithImpl(
-      _$FriendRequestImpl _value, $Res Function(_$FriendRequestImpl) _then)
-      : super(_value, _then);
+    _$FriendRequestImpl _value,
+    $Res Function(_$FriendRequestImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of FriendRequest
   /// with the given fields replaced by the non-null parameter values.
@@ -131,40 +140,43 @@ class __$$FriendRequestImplCopyWithImpl<$Res>
     Object? status = null,
     Object? createdAt = null,
   }) {
-    return _then(_$FriendRequestImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      fromUserId: null == fromUserId
-          ? _value.fromUserId
-          : fromUserId // ignore: cast_nullable_to_non_nullable
-              as String,
-      toUserId: null == toUserId
-          ? _value.toUserId
-          : toUserId // ignore: cast_nullable_to_non_nullable
-              as String,
-      status: null == status
-          ? _value.status
-          : status // ignore: cast_nullable_to_non_nullable
-              as FriendRequestStatus,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$FriendRequestImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        fromUserId: null == fromUserId
+            ? _value.fromUserId
+            : fromUserId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        toUserId: null == toUserId
+            ? _value.toUserId
+            : toUserId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as FriendRequestStatus,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$FriendRequestImpl implements _FriendRequest {
-  const _$FriendRequestImpl(
-      {required this.id,
-      required this.fromUserId,
-      required this.toUserId,
-      this.status = FriendRequestStatus.pending,
-      required this.createdAt});
+  const _$FriendRequestImpl({
+    required this.id,
+    required this.fromUserId,
+    required this.toUserId,
+    this.status = FriendRequestStatus.pending,
+    required this.createdAt,
+  });
 
   factory _$FriendRequestImpl.fromJson(Map<String, dynamic> json) =>
       _$$FriendRequestImplFromJson(json);
@@ -216,19 +228,18 @@ class _$FriendRequestImpl implements _FriendRequest {
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$FriendRequestImplToJson(
-      this,
-    );
+    return _$$FriendRequestImplToJson(this);
   }
 }
 
 abstract class _FriendRequest implements FriendRequest {
-  const factory _FriendRequest(
-      {required final String id,
-      required final String fromUserId,
-      required final String toUserId,
-      final FriendRequestStatus status,
-      required final DateTime createdAt}) = _$FriendRequestImpl;
+  const factory _FriendRequest({
+    required final String id,
+    required final String fromUserId,
+    required final String toUserId,
+    final FriendRequestStatus status,
+    required final DateTime createdAt,
+  }) = _$FriendRequestImpl;
 
   factory _FriendRequest.fromJson(Map<String, dynamic> json) =
       _$FriendRequestImpl.fromJson;
@@ -277,15 +288,17 @@ mixin _$Friendship {
 /// @nodoc
 abstract class $FriendshipCopyWith<$Res> {
   factory $FriendshipCopyWith(
-          Friendship value, $Res Function(Friendship) then) =
-      _$FriendshipCopyWithImpl<$Res, Friendship>;
+    Friendship value,
+    $Res Function(Friendship) then,
+  ) = _$FriendshipCopyWithImpl<$Res, Friendship>;
   @useResult
-  $Res call(
-      {String id,
-      String userAId,
-      String userBId,
-      AppUserSummary friend,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String userAId,
+    String userBId,
+    AppUserSummary friend,
+    DateTime createdAt,
+  });
 
   $AppUserSummaryCopyWith<$Res> get friend;
 }
@@ -311,28 +324,31 @@ class _$FriendshipCopyWithImpl<$Res, $Val extends Friendship>
     Object? friend = null,
     Object? createdAt = null,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      userAId: null == userAId
-          ? _value.userAId
-          : userAId // ignore: cast_nullable_to_non_nullable
-              as String,
-      userBId: null == userBId
-          ? _value.userBId
-          : userBId // ignore: cast_nullable_to_non_nullable
-              as String,
-      friend: null == friend
-          ? _value.friend
-          : friend // ignore: cast_nullable_to_non_nullable
-              as AppUserSummary,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            userAId: null == userAId
+                ? _value.userAId
+                : userAId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            userBId: null == userBId
+                ? _value.userBId
+                : userBId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            friend: null == friend
+                ? _value.friend
+                : friend // ignore: cast_nullable_to_non_nullable
+                      as AppUserSummary,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 
   /// Create a copy of Friendship
@@ -350,16 +366,18 @@ class _$FriendshipCopyWithImpl<$Res, $Val extends Friendship>
 abstract class _$$FriendshipImplCopyWith<$Res>
     implements $FriendshipCopyWith<$Res> {
   factory _$$FriendshipImplCopyWith(
-          _$FriendshipImpl value, $Res Function(_$FriendshipImpl) then) =
-      __$$FriendshipImplCopyWithImpl<$Res>;
+    _$FriendshipImpl value,
+    $Res Function(_$FriendshipImpl) then,
+  ) = __$$FriendshipImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String userAId,
-      String userBId,
-      AppUserSummary friend,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String userAId,
+    String userBId,
+    AppUserSummary friend,
+    DateTime createdAt,
+  });
 
   @override
   $AppUserSummaryCopyWith<$Res> get friend;
@@ -370,8 +388,9 @@ class __$$FriendshipImplCopyWithImpl<$Res>
     extends _$FriendshipCopyWithImpl<$Res, _$FriendshipImpl>
     implements _$$FriendshipImplCopyWith<$Res> {
   __$$FriendshipImplCopyWithImpl(
-      _$FriendshipImpl _value, $Res Function(_$FriendshipImpl) _then)
-      : super(_value, _then);
+    _$FriendshipImpl _value,
+    $Res Function(_$FriendshipImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of Friendship
   /// with the given fields replaced by the non-null parameter values.
@@ -384,40 +403,43 @@ class __$$FriendshipImplCopyWithImpl<$Res>
     Object? friend = null,
     Object? createdAt = null,
   }) {
-    return _then(_$FriendshipImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      userAId: null == userAId
-          ? _value.userAId
-          : userAId // ignore: cast_nullable_to_non_nullable
-              as String,
-      userBId: null == userBId
-          ? _value.userBId
-          : userBId // ignore: cast_nullable_to_non_nullable
-              as String,
-      friend: null == friend
-          ? _value.friend
-          : friend // ignore: cast_nullable_to_non_nullable
-              as AppUserSummary,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$FriendshipImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        userAId: null == userAId
+            ? _value.userAId
+            : userAId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        userBId: null == userBId
+            ? _value.userBId
+            : userBId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        friend: null == friend
+            ? _value.friend
+            : friend // ignore: cast_nullable_to_non_nullable
+                  as AppUserSummary,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$FriendshipImpl implements _Friendship {
-  const _$FriendshipImpl(
-      {required this.id,
-      required this.userAId,
-      required this.userBId,
-      required this.friend,
-      required this.createdAt});
+  const _$FriendshipImpl({
+    required this.id,
+    required this.userAId,
+    required this.userBId,
+    required this.friend,
+    required this.createdAt,
+  });
 
   factory _$FriendshipImpl.fromJson(Map<String, dynamic> json) =>
       _$$FriendshipImplFromJson(json);
@@ -466,19 +488,18 @@ class _$FriendshipImpl implements _Friendship {
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$FriendshipImplToJson(
-      this,
-    );
+    return _$$FriendshipImplToJson(this);
   }
 }
 
 abstract class _Friendship implements Friendship {
-  const factory _Friendship(
-      {required final String id,
-      required final String userAId,
-      required final String userBId,
-      required final AppUserSummary friend,
-      required final DateTime createdAt}) = _$FriendshipImpl;
+  const factory _Friendship({
+    required final String id,
+    required final String userAId,
+    required final String userBId,
+    required final AppUserSummary friend,
+    required final DateTime createdAt,
+  }) = _$FriendshipImpl;
 
   factory _Friendship.fromJson(Map<String, dynamic> json) =
       _$FriendshipImpl.fromJson;
@@ -528,16 +549,18 @@ mixin _$AppUserSummary {
 /// @nodoc
 abstract class $AppUserSummaryCopyWith<$Res> {
   factory $AppUserSummaryCopyWith(
-          AppUserSummary value, $Res Function(AppUserSummary) then) =
-      _$AppUserSummaryCopyWithImpl<$Res, AppUserSummary>;
+    AppUserSummary value,
+    $Res Function(AppUserSummary) then,
+  ) = _$AppUserSummaryCopyWithImpl<$Res, AppUserSummary>;
   @useResult
-  $Res call(
-      {String id,
-      String username,
-      String? displayName,
-      String? avatarUrl,
-      int currentStreak,
-      int totalWordsMastered});
+  $Res call({
+    String id,
+    String username,
+    String? displayName,
+    String? avatarUrl,
+    int currentStreak,
+    int totalWordsMastered,
+  });
 }
 
 /// @nodoc
@@ -562,50 +585,55 @@ class _$AppUserSummaryCopyWithImpl<$Res, $Val extends AppUserSummary>
     Object? currentStreak = null,
     Object? totalWordsMastered = null,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      username: null == username
-          ? _value.username
-          : username // ignore: cast_nullable_to_non_nullable
-              as String,
-      displayName: freezed == displayName
-          ? _value.displayName
-          : displayName // ignore: cast_nullable_to_non_nullable
-              as String?,
-      avatarUrl: freezed == avatarUrl
-          ? _value.avatarUrl
-          : avatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-      currentStreak: null == currentStreak
-          ? _value.currentStreak
-          : currentStreak // ignore: cast_nullable_to_non_nullable
-              as int,
-      totalWordsMastered: null == totalWordsMastered
-          ? _value.totalWordsMastered
-          : totalWordsMastered // ignore: cast_nullable_to_non_nullable
-              as int,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            username: null == username
+                ? _value.username
+                : username // ignore: cast_nullable_to_non_nullable
+                      as String,
+            displayName: freezed == displayName
+                ? _value.displayName
+                : displayName // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            avatarUrl: freezed == avatarUrl
+                ? _value.avatarUrl
+                : avatarUrl // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            currentStreak: null == currentStreak
+                ? _value.currentStreak
+                : currentStreak // ignore: cast_nullable_to_non_nullable
+                      as int,
+            totalWordsMastered: null == totalWordsMastered
+                ? _value.totalWordsMastered
+                : totalWordsMastered // ignore: cast_nullable_to_non_nullable
+                      as int,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$AppUserSummaryImplCopyWith<$Res>
     implements $AppUserSummaryCopyWith<$Res> {
-  factory _$$AppUserSummaryImplCopyWith(_$AppUserSummaryImpl value,
-          $Res Function(_$AppUserSummaryImpl) then) =
-      __$$AppUserSummaryImplCopyWithImpl<$Res>;
+  factory _$$AppUserSummaryImplCopyWith(
+    _$AppUserSummaryImpl value,
+    $Res Function(_$AppUserSummaryImpl) then,
+  ) = __$$AppUserSummaryImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String username,
-      String? displayName,
-      String? avatarUrl,
-      int currentStreak,
-      int totalWordsMastered});
+  $Res call({
+    String id,
+    String username,
+    String? displayName,
+    String? avatarUrl,
+    int currentStreak,
+    int totalWordsMastered,
+  });
 }
 
 /// @nodoc
@@ -613,8 +641,9 @@ class __$$AppUserSummaryImplCopyWithImpl<$Res>
     extends _$AppUserSummaryCopyWithImpl<$Res, _$AppUserSummaryImpl>
     implements _$$AppUserSummaryImplCopyWith<$Res> {
   __$$AppUserSummaryImplCopyWithImpl(
-      _$AppUserSummaryImpl _value, $Res Function(_$AppUserSummaryImpl) _then)
-      : super(_value, _then);
+    _$AppUserSummaryImpl _value,
+    $Res Function(_$AppUserSummaryImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of AppUserSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -628,45 +657,48 @@ class __$$AppUserSummaryImplCopyWithImpl<$Res>
     Object? currentStreak = null,
     Object? totalWordsMastered = null,
   }) {
-    return _then(_$AppUserSummaryImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      username: null == username
-          ? _value.username
-          : username // ignore: cast_nullable_to_non_nullable
-              as String,
-      displayName: freezed == displayName
-          ? _value.displayName
-          : displayName // ignore: cast_nullable_to_non_nullable
-              as String?,
-      avatarUrl: freezed == avatarUrl
-          ? _value.avatarUrl
-          : avatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-      currentStreak: null == currentStreak
-          ? _value.currentStreak
-          : currentStreak // ignore: cast_nullable_to_non_nullable
-              as int,
-      totalWordsMastered: null == totalWordsMastered
-          ? _value.totalWordsMastered
-          : totalWordsMastered // ignore: cast_nullable_to_non_nullable
-              as int,
-    ));
+    return _then(
+      _$AppUserSummaryImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        username: null == username
+            ? _value.username
+            : username // ignore: cast_nullable_to_non_nullable
+                  as String,
+        displayName: freezed == displayName
+            ? _value.displayName
+            : displayName // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        avatarUrl: freezed == avatarUrl
+            ? _value.avatarUrl
+            : avatarUrl // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        currentStreak: null == currentStreak
+            ? _value.currentStreak
+            : currentStreak // ignore: cast_nullable_to_non_nullable
+                  as int,
+        totalWordsMastered: null == totalWordsMastered
+            ? _value.totalWordsMastered
+            : totalWordsMastered // ignore: cast_nullable_to_non_nullable
+                  as int,
+      ),
+    );
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$AppUserSummaryImpl implements _AppUserSummary {
-  const _$AppUserSummaryImpl(
-      {required this.id,
-      required this.username,
-      this.displayName,
-      this.avatarUrl,
-      this.currentStreak = 0,
-      this.totalWordsMastered = 0});
+  const _$AppUserSummaryImpl({
+    required this.id,
+    required this.username,
+    this.displayName,
+    this.avatarUrl,
+    this.currentStreak = 0,
+    this.totalWordsMastered = 0,
+  });
 
   factory _$AppUserSummaryImpl.fromJson(Map<String, dynamic> json) =>
       _$$AppUserSummaryImplFromJson(json);
@@ -711,8 +743,15 @@ class _$AppUserSummaryImpl implements _AppUserSummary {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, username, displayName,
-      avatarUrl, currentStreak, totalWordsMastered);
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    username,
+    displayName,
+    avatarUrl,
+    currentStreak,
+    totalWordsMastered,
+  );
 
   /// Create a copy of AppUserSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -721,24 +760,25 @@ class _$AppUserSummaryImpl implements _AppUserSummary {
   @pragma('vm:prefer-inline')
   _$$AppUserSummaryImplCopyWith<_$AppUserSummaryImpl> get copyWith =>
       __$$AppUserSummaryImplCopyWithImpl<_$AppUserSummaryImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$AppUserSummaryImplToJson(
-      this,
-    );
+    return _$$AppUserSummaryImplToJson(this);
   }
 }
 
 abstract class _AppUserSummary implements AppUserSummary {
-  const factory _AppUserSummary(
-      {required final String id,
-      required final String username,
-      final String? displayName,
-      final String? avatarUrl,
-      final int currentStreak,
-      final int totalWordsMastered}) = _$AppUserSummaryImpl;
+  const factory _AppUserSummary({
+    required final String id,
+    required final String username,
+    final String? displayName,
+    final String? avatarUrl,
+    final int currentStreak,
+    final int totalWordsMastered,
+  }) = _$AppUserSummaryImpl;
 
   factory _AppUserSummary.fromJson(Map<String, dynamic> json) =
       _$AppUserSummaryImpl.fromJson;

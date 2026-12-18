@@ -28,6 +28,20 @@ void main() {
     );
   });
 
+  test('loads the bundled Korean font as the Hangul fallback', () async {
+    final bundle = _RecordingBundle();
+    final logged = <String>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
+    try {
+      await configureBundledFonts(bundle: bundle);
+    } finally {
+      debugPrint = print;
+    }
+    expect(bundle.loaded, contains(hangulFallbackFont));
+    expect(logged.where((line) => line.startsWith('[fonts]')), isEmpty);
+  });
+
   test('a missing Hangul fallback never stops the app from starting', () async {
     await expectLater(configureBundledFonts(bundle: _EmptyBundle()), completes);
     expect(GoogleFonts.config.allowRuntimeFetching, isFalse);
@@ -38,7 +52,7 @@ void main() {
       rootBundle,
     )).listAssets();
     // The weights the interface draws (the flow tests' font requests of
-    // 13 December 2026, see assets/google_fonts/README.md).
+    // 13 December 2026, see docs/design/bundled-fonts.md).
     const used = [
       'Figtree-Regular', 'Figtree-Medium', 'Figtree-SemiBold', //
       'Figtree-Bold', 'Figtree-ExtraBold', 'SpaceGrotesk-Regular',
@@ -59,6 +73,17 @@ void main() {
       unorderedEquals([...used.map((f) => '$f.ttf'), 'OFL.txt']),
     );
   });
+}
+
+/// The app's assets, recording each file loaded.
+class _RecordingBundle extends CachingAssetBundle {
+  final loaded = <String>[];
+
+  @override
+  Future<ByteData> load(String key) {
+    loaded.add(key);
+    return rootBundle.load(key);
+  }
 }
 
 class _EmptyBundle extends CachingAssetBundle {
