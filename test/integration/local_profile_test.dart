@@ -162,6 +162,15 @@ void main() {
     expect((await _ensure(db, lastSession: 'account-c')).id, 'account-b');
   });
 
+  test(
+    'two owners last active at the same moment: the smaller id wins',
+    () async {
+      await _ownerRows(db, 'account-b', at: _newer);
+      await _ownerRows(db, 'account-a', at: _newer);
+      expect((await _ensure(db)).id, 'account-a');
+    },
+  );
+
   test('rows written without an owner never become the profile', () async {
     await _ownerRows(db, '', at: _newer);
     final profile = await _ensure(db);

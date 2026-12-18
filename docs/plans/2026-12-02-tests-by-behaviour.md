@@ -253,7 +253,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     ([ADR](../decisions/2026-12-04-offline-streak.md)). A single calculation
     (`displayedStreakProvider`) serves the home screen, the profile and the
     statistics; the Flow tool simulates the server (`FlowServer`), cut off then
-    reached again during the journey. Visible change: after a missed day,
+    reached again during the journey (superseded on 18 December by V1-04: no
+    account in V1, `FlowServer` removed, streak from local days only). Visible change: after a missed day,
     the displayed streak drops to 0 instead of keeping the server's old
     figure. LIFE-05 stays a known defect: the server profile is not
     kept on the device (V1-03). Mutations caught: home screen that reads the

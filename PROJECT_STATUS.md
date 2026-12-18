@@ -114,13 +114,15 @@ for other languages.
 ### Test tools
 
 - Hidden admin screen of debug and acceptance-testing builds (batches 1 to 3,
-  complete): two-finger long press on the Settings page, once signed in. It
-  shows the environment (server, commit, account), the "Grammaire : tout
+  complete): two-finger long press on the Settings page, once the local
+  profile is ready. It shows the environment (server, commit, local profile),
+  the "Grammaire : tout
   débloquer" (grammar: unlock everything) switch (moved from Settings, also
   active in acceptance-testing builds), "Marquer connue" (mark as known) for
-  each list, which prepares an account for grammar exercises (same service as
+  each list, which prepares a profile for grammar exercises (same service as
   Patrol), and "Remettre à zéro" (reset), which after confirmation deletes the
-  account's word progress, on the phone and on the server. These test-tool
+  local profile's word progress, on the phone only since V1-04 (no account; on
+  the phone and on the server when accounts come back in V2). These test-tool
   labels are hard-coded in French for now. The gate stays closed in production
   builds, which CI checks. See [test tools](docs/test-tools.md).
 
@@ -226,7 +228,10 @@ Test dashboard ([plan of 4 December](docs/plans/2026-12-04-test-dashboard.md)):
 batch 1 delivered, each test job for the app, the Edge functions and Android
 E2E writes a JSON report per level (`test-report-*` artifacts, see
 [Test report](docs/tests/README.md#test-report)). The Android Patrol suites
-count as the app's E2E (Thomas's decision of 5 December). B3 and B4 are not
+count as the app's E2E (Thomas's decision of 5 December). Since V1-04 (no
+account) they are not valid: they still sign in and seed a Supabase test
+account, so a manual or nightly run fails until V1-18 adapts them to the
+local profile. B3 and B4 are not
 measured yet (separate thread); iOS E2E has no run in CI. Batch 2 delivered:
 `tool/test_dashboard.py` writes the page (pyramid, coverage by behaviour,
 failures, flaky tests, archive). Batch 3 delivered: every night on `main`,

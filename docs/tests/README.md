@@ -365,6 +365,12 @@ an emulator.
 
 ## E2E tests — Patrol (real device)
 
+> **Not valid since V1-04 (18 December 2026).** The app has no account: the
+> sign-in scenarios (`auth_*`) cannot reach the sign-in screens, and the
+> helpers that sign in and seed a Supabase test account no longer reach the
+> data the app reads (it belongs to the local profile). A manual or nightly
+> run fails until V1-18 adapts the suites to the local profile.
+
 Scenarios are written as readable **given / when / then** steps from a shared
 step library (`patrol_test/helpers/steps.dart`), selecting widgets by stable keys
 (`lib/core/widget_keys.dart`) rather than localized text. STT is mocked via

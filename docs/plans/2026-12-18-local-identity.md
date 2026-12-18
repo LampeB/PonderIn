@@ -1,9 +1,9 @@
 # Local identity and takeover of existing data (V1-02)
 
 **Status:** accepted; Thomas chose the three options recommended in
-[Decisions of Thomas](#decisions-of-thomas) on 18 December 2026. The data
-set of a real install is still confirmed on the device before V1-03 migrates
-it.
+[Decisions of Thomas](#decisions-of-thomas) on 18 December 2026. Every
+install, Thomas's device included, is taken over by the fixed rule of
+decision 2, with no confirmation step (Thomas, 18 December).
 **Ticket:** V1-02 of the [offline V1 plan](2026-11-29-offline-v1.md).
 **Unblocks:** V1-03 (identity and migration), then V1-04 (startup without Auth).
 **Code read:** `main` at `0a7c20e`. No application code is changed by this page.
@@ -158,7 +158,7 @@ On first launch of a V1 build, when `local_profile` is empty, the migration:
 The page proposed the technical model; the user data choice belongs to Thomas
 (offline V1 plan, "Decisions to obtain"). On 18 December 2026 Thomas chose
 the recommended option of each question: adoption; the last signed-in
-session, otherwise the most recent activity; and a V1 streak from the local
+session when its owner owns rows, otherwise the most recent activity; and a V1 streak from the local
 study days only.
 
 1. **Identity model.** Chosen: *adoption* (the profile takes the chosen
@@ -168,8 +168,9 @@ study days only.
    ids), is longer to recover after a failure, and makes the V2
    link always need a re-own step.
 2. **Which existing set is taken over.** Chosen: the owner of the last
-   signed-in session if its id is still stored on the device; otherwise the
-   owner with the most recent activity (the case after a sign-out, which
+   signed-in session if its id is still stored on the device and that owner
+   owns rows in the database; otherwise the owner with the most recent
+   activity (ties: the smaller id; an empty owner value never) (the case after a sign-out, which
    removes the stored session). The others stay dormant and can be
    offered in V2. Alternative: ask the user on first launch when several owners
    exist, which adds a V1 screen about accounts that V1 does not have.
