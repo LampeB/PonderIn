@@ -18,6 +18,12 @@ the progress come from the server (LIFE-05). This page fixes who owns local
 data in V1, what a reset clears, and which existing data a current install
 keeps.
 
+**Who is affected.** No one outside the project has used the app, and V1 has
+never shipped (Thomas, 18 December 2026). The only existing data are
+Thomas's own installs and test accounts. The takeover below keeps them, as
+the [release roadmap](../release-roadmap.md) asks, and the risks it names
+(lost streak, wrong set chosen) concern only those installs.
+
 ## Inventory of the Auth dependencies
 
 | Area | Today | Tie to Auth |
@@ -71,8 +77,8 @@ keeps.
   replaces the server chain of the
   [offline streak decision](../decisions/2026-12-04-offline-streak.md), which
   comes back with V2 accounts (decision 3 below). A taken-over user whose streak was only
-  confirmed by the server can see it shrink once, at the first V1 launch;
-  after that it stays the same across relaunches (LIFE-05).
+  confirmed by the server can see it shrink once, at the first V1 launch (only
+  Thomas's own installs can be in that case); after that it stays the same across relaunches (LIFE-05).
 - **"Reset progress"** (test tools) keeps its current scope, confirmed by
   Thomas on 6 December: the word progress (`variant_progress`) of the local
   profile only. Lists, review history, study days, grammar progress and
