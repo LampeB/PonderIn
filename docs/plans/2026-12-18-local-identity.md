@@ -26,7 +26,7 @@ keeps.
 | Router | `lib/app.dart` redirects on `Supabase.instance.client.auth.currentUser`. | No session means the sign-in screen. |
 | Current owner | `currentUserProvider` (`auth_provider.dart`) reads `authStateProvider`; about 20 files read it. | Every owner below comes from it. |
 | SQLite owners | One database for the device (`driftDatabase(name: storageName)`, schema 16). `vocabulary_lists.owner_id`; `user_id` in `variant_progress`, `review_events`, `quiz_sessions`, `grammar_progress` (row id `<userId>\|<ruleId>`), `quiz_study_days`. Concepts and variants belong to their list. | Owner value is the Supabase user id. |
-| Other owner-keyed ids | `shared_import_bootstrap` row ids embed the owner (`starter-alias:<kind>:<ownerId>:<id>`, `vocabulary_list_dao.dart`); the drift update key `outbound:<userId>` (`app_database.dart`). | Owner value is the Supabase user id. |
+| Owner-keyed metadata | `shared_import_bootstrap` holds, under ids that embed the owner, the starter aliases (`starter-alias:<kind>:<ownerId>:<id>`, `vocabulary_list_dao.dart`), the wire-id mappings (`vocabulary-wire-ids:<owner>`, `data/sync/vocabulary_sync_ids.dart`) and the snapshots of shared imports waiting for their first upload; `pull_last_mutation` keeps the pull state per `owner_id` (`pull_mutations.dart`); the drift update key `outbound:<userId>` (`app_database.dart`). | Owner value is the Supabase user id. |
 | Owner filters | Several DAO reads take a nullable owner where null means every owner (for example `VocabularyListDao.watchById`, `getUnsyncedLists`, `getPendingListIds`, and the same pattern in `ConceptDao`). | Isolation between owners is not guaranteed by every query. |
 | Sign-out | Rows of the account stay in the database; nothing is wiped. | A device can hold rows of several owners. |
 | Seeding | `seedStarterListsProvider` waits for a user id and for the pull sync; flag `seeded_starter_v3_<userId>_<pair>` in SharedPreferences. | No user, no starter lists. |
@@ -80,6 +80,13 @@ keeps.
   never touched. A wider reset would be a new product decision.
 - V1 has no "delete account" and no sign-out. A full local wipe is the system
   "clear data" of the app; no V1 screen offers it.
+- **Owner-keyed metadata** (starter aliases, wire-id mappings, shared-import
+  snapshots, pull state) follows its owner like the data rows: the adopted
+  owner's entries stay in place and keep working, since the owner value does
+  not change; other owners' entries are dormant like their rows. None is
+  deleted, rewritten or treated as ownerless by the migration, so a rollback
+  finds them unchanged and V2 can use the wire-id mappings and pull state to
+  link the adopted profile to its account.
 - Pending sync flags (`is_synced = 0`) are kept as they are. V1 never pushes or
   pulls; V2 decides what to do with them.
 
@@ -108,7 +115,8 @@ On first launch of a V1 build, when `local_profile` is empty, the migration:
 - **Rollback:** since no data row is changed, rolling back means deleting the
   `local_profile` row. The schema change (a new table) is additive. An older
   build ignores the table and still finds every row of every owner.
-- **No loss:** no data row of any owner is deleted by the migration.
+- **No loss:** no data row and no owner-keyed metadata entry of any owner is
+  deleted or rewritten by the migration.
 
 ## Boundary with V2 accounts
 
