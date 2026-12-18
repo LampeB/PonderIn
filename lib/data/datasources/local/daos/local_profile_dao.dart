@@ -154,6 +154,15 @@ class LocalProfileDao extends DatabaseAccessor<AppDatabase>
 
     Future<List<QueryRow>> rows(String sql) => customSelect(sql).get();
 
+    // Drift stores DateTime columns as Unix seconds (INTEGER); a raw MAX()
+    // returns that integer, decoded here explicitly.
+    DateTime? instant(QueryRow row, String column) {
+      final seconds = row.readNullable<int>(column);
+      return seconds == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    }
+
     for (final row in await rows(
       'SELECT owner_id AS owner, origin, '
       'SUM(CASE WHEN is_deleted = 0 THEN 1 ELSE 0 END) AS live, '
@@ -161,7 +170,7 @@ class LocalProfileDao extends DatabaseAccessor<AppDatabase>
       'FROM vocabulary_lists GROUP BY owner_id, origin',
     )) {
       final owner = row.read<String>('owner');
-      active(owner, row.readNullable<DateTime>('at'));
+      active(owner, instant(row, 'at'));
       final live = row.read<int>('live');
       if (live > 0) {
         (lists[owner] ??= {})[row.read<String>('origin')] = live;
@@ -174,6 +183,21 @@ class LocalProfileDao extends DatabaseAccessor<AppDatabase>
     )) {
       words[row.read<String>('owner')] = row.read<int>('n');
     }
+    // Editing a word only touches its concept or variant row: their dates
+    // count for the owner of their list, deleted rows included.
+    for (final row in await rows(
+      'SELECT l.owner_id AS owner, MAX(c.updated_at) AS at FROM concepts c '
+      'JOIN vocabulary_lists l ON l.id = c.list_id GROUP BY l.owner_id',
+    )) {
+      active(row.read<String>('owner'), instant(row, 'at'));
+    }
+    for (final row in await rows(
+      'SELECT l.owner_id AS owner, MAX(w.updated_at) AS at '
+      'FROM word_variants w JOIN concepts c ON c.id = w.concept_id '
+      'JOIN vocabulary_lists l ON l.id = c.list_id GROUP BY l.owner_id',
+    )) {
+      active(row.read<String>('owner'), instant(row, 'at'));
+    }
     for (final (table, at, counts) in [
       ('variant_progress', 'updated_at', progress),
       ('review_events', 'created_at', reviews),
@@ -185,7 +209,7 @@ class LocalProfileDao extends DatabaseAccessor<AppDatabase>
         'FROM $table GROUP BY user_id',
       )) {
         final owner = row.read<String>('owner');
-        active(owner, row.readNullable<DateTime>('at'));
+        active(owner, instant(row, 'at'));
         counts?[owner] = row.read<int>('n');
       }
     }

@@ -200,7 +200,10 @@ counts of step 1 are still written to the log, without content.
   (`sb-<project>-auth-token`), without initialising Supabase. Precision on
   decision 2: that session's owner is taken over only if it owns rows in the
   database (any row of the inventoried tables, soft-deleted ones included:
-  they stay with their owner either way); otherwise the most recent activity decides (ties: the smaller id).
+  they stay with their owner either way); otherwise the most recent activity
+  decides (ties: the smaller id). The activity is the latest date among the
+  owner's lists, words and their variants (a word edit touches only those),
+  progress, reviews, sessions, grammar rows and study days.
   An empty owner value is never taken over. The counts and the shortened
   owner ids are written to the log at the first launch; the test-tools screen
   shows the profile's shortened id and its source.

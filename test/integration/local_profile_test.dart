@@ -162,6 +162,27 @@ void main() {
     expect((await _ensure(db, lastSession: 'account-c')).id, 'account-b');
   });
 
+  test('a word edited last counts as the most recent activity', () async {
+    await _ownerRows(db, 'account-a', at: _older);
+    await _ownerRows(db, 'account-b', at: _newer);
+    // Editing a word only touches its variant row (or its concept row).
+    await db.customStatement(
+      'UPDATE word_variants SET updated_at = ? WHERE id = ?',
+      [_newer + 60, 'variant-account-a'],
+    );
+    expect((await _ensure(db)).id, 'account-a');
+    await db.customStatement('DELETE FROM local_profile');
+    await db.customStatement(
+      'UPDATE word_variants SET updated_at = ? WHERE id = ?',
+      [_older, 'variant-account-a'],
+    );
+    await db.customStatement(
+      'UPDATE concepts SET updated_at = ? WHERE id = ?',
+      [_newer + 60, 'concept-account-a'],
+    );
+    expect((await _ensure(db)).id, 'account-a');
+  });
+
   test(
     'two owners last active at the same moment: the smaller id wins',
     () async {
