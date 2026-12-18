@@ -603,7 +603,8 @@ duplicates, commands and old results are kept in the registers of the
 
 ## Recommended priorities
 
-1. Specify the local identity and the carry-over of data, then decouple
+1. Specify the local identity and the carry-over of data (proposed in
+   [docs/plans/2026-12-18-local-identity.md](docs/plans/2026-12-18-local-identity.md)), then decouple
    startup, seeding and progress from accounts and remote services.
 2. Isolate the postponed journeys and dependencies; bundle the resources and
    check a first opening that is really without network.
