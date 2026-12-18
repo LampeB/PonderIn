@@ -1,8 +1,9 @@
 # Local identity and takeover of existing data (V1-02)
 
-**Status:** proposed; the two product choices in
-[Decisions for Thomas](#decisions-for-thomas) are confirmed by Thomas before
-V1-03 migrates a real install.
+**Status:** accepted; Thomas chose the two options recommended in
+[Decisions of Thomas](#decisions-of-thomas) on 18 December 2026. The data
+set of a real install is still confirmed on the device before V1-03 migrates
+it.
 **Ticket:** V1-02 of the [offline V1 plan](2026-11-29-offline-v1.md).
 **Unblocks:** V1-03 (identity and migration), then V1-04 (startup without Auth).
 **Code read:** `main` at `0a7c20e`. No application code is changed by this page.
@@ -129,18 +130,20 @@ On first launch of a V1 build, when `local_profile` is empty, the migration:
 | Second launch | Profile exists | Nothing migrated again; the same data is shown. |
 | Signed out before V1 | Rows remain from the last account | Same as "one former account" or "several owners". |
 
-## Decisions for Thomas
+## Decisions of Thomas
 
-The page proposes the technical model; the user data choice belongs to Thomas
-(offline V1 plan, "Decisions to obtain").
+The page proposed the technical model; the user data choice belongs to Thomas
+(offline V1 plan, "Decisions to obtain"). On 18 December 2026 Thomas chose
+the recommended option of each question: adoption, and the last signed-in
+session, otherwise the most recent activity.
 
-1. **Identity model.** Recommended: *adoption* (the profile takes the chosen
+1. **Identity model.** Chosen: *adoption* (the profile takes the chosen
    owner id; no data rewrite). Alternative: a new UUID for everyone and a
    transactional rewrite of every owner column and grammar row id. The rewrite
    touches every table (and the owner part of the `shared_import_bootstrap`
    ids), is longer to recover after a failure, and makes the V2
    link always need a re-own step.
-2. **Which existing set is taken over.** Recommended: the owner of the last
+2. **Which existing set is taken over.** Chosen: the owner of the last
    signed-in session if its id is still stored on the device; otherwise the
    owner with the most recent activity (the case after a sign-out, which
    removes the stored session). The others stay dormant and can be

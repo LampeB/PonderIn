@@ -82,7 +82,7 @@ to an account without starting from zero.
 
 ## Items to scope before their implementation batches
 
-- Local identity model and carry-over of existing data: proposed in the
+- Local identity model and carry-over of existing data: decided in the
   [local identity specification](plans/2026-12-18-local-identity.md).
 - Exportable local backup including progress: recommended, but format,
   restore and scope are still to be specified. The existing vocabulary export
