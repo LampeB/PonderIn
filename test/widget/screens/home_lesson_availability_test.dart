@@ -18,12 +18,12 @@ import 'package:ponderin/data/datasources/local/daos/progress_dao.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/grammar_rule.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 typedef _Mastery = Map<String, ({int shown, int correct, bool mastered})>;
 
@@ -150,7 +150,7 @@ void main() {
         tester,
         screen: _home,
         overrides: [
-          currentUserProvider.overrideWithValue(_learner('u')),
+          ...signedInAs(_learner('u')),
           myListsProvider.overrideWith((_) => Stream.value([list])),
           dueCountForPairProvider.overrideWith((_, _) => Stream.value(13)),
           grammarRulesProvider.overrideWith((_, _) {
@@ -309,7 +309,7 @@ void main() {
         screen: _home,
         settle: false,
         overrides: [
-          currentUserProvider.overrideWith((ref) => ref.watch(account)),
+          ...signedInFrom(account),
           appDatabaseProvider.overrideWithValue(db),
           progressDaoProvider.overrideWithValue(eligibility),
           myListsProvider.overrideWith((_) => Stream.value([])),

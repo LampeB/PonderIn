@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/config/app_config.dart';
+
 import '../../core/network/authenticated_edge_session.dart';
 import '../../core/utils/pcm_segmenter.dart';
 import '../../core/utils/stt_debug_log.dart';
@@ -30,6 +32,8 @@ class _SupabaseCloudTranscriber implements CloudTranscriber {
     required String langCode,
     required String expectedWord,
   }) async {
+    // The proxy lives on the account server: V1 has none, so no request.
+    if (!AppConfig.accountsEnabled) return null;
     final response = await invokeAuthenticatedEdgeFunction(
       Supabase.instance.client,
       'elevenlabs-stt-proxy',

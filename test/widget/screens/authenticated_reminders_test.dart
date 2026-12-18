@@ -20,6 +20,7 @@ import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
@@ -49,10 +50,6 @@ class _Profile extends AuthNotifier {
 
   @override
   Future<AppUser?> build() => ready.future;
-
-  void studiedToday(DateTime day) {
-    state = AsyncData(state.requireValue!.copyWith(lastStudyDate: day));
-  }
 }
 
 class _Reminders implements NotificationService {
@@ -99,6 +96,7 @@ Future<void> _pumpApp(
   String? initialLink,
   String? pkceVerifier,
   DateTime? reminderToday,
+  List<String> learnerStudyDays = const [],
 }) async {
   useFallbackFontsForContrast();
   tester.view.devicePixelRatio = 3;
@@ -151,6 +149,20 @@ Future<void> _pumpApp(
   addTearDown(sb.Supabase.instance.dispose);
   final db = AppDatabase.forTesting(NativeDatabase.memory());
   addTearDown(db.close);
+  // The study days kept on the device: since V1-04 the streak to protect
+  // comes from them only, not from the server profile.
+  await tester.runAsync(() async {
+    for (final day in learnerStudyDays) {
+      await db
+          .into(db.quizStudyDaysTable)
+          .insert(
+            QuizStudyDaysTableCompanion.insert(
+              userId: 'learner',
+              studyDate: day,
+            ),
+          );
+    }
+  });
   await tester.pumpWidget(
     EasyLocalization(
       supportedLocales: const [Locale('fr'), Locale('ko')],
@@ -161,6 +173,12 @@ Future<void> _pumpApp(
       saveLocale: false,
       child: ProviderScope(
         overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
+          // The local owner follows the account, as for an adopted profile.
+          localOwnerIdProvider.overrideWith(
+            (ref) => ref.watch(currentUserProvider)?.id,
+          ),
           appDatabaseProvider.overrideWithValue(db),
           if (vocabularyRemote != null)
             vocabularyRemoteProvider.overrideWithValue(vocabularyRemote),
@@ -421,6 +439,7 @@ void main() {
         reminders: reminders,
         profile: profile,
         reminderToday: today,
+        learnerStudyDays: [for (var day = 22; day <= 27; day++) '2026-11-$day'],
       );
       expect(reminders.daily, isEmpty);
       expect(reminders.warnings, isEmpty);
@@ -448,7 +467,10 @@ void main() {
       await changing;
 
       final cancelledBeforeStudy = reminders.cancelledWarnings;
-      profile.studiedToday(today);
+      // A session recorded today (the quiz marks the local study day).
+      ProviderScope.containerOf(
+        app,
+      ).read(localStudyDayProvider('learner').notifier).state = today;
       await _pumpUntil(
         tester,
         () => reminders.cancelledWarnings > cancelledBeforeStudy,

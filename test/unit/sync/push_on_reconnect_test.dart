@@ -19,6 +19,7 @@ import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
 import '../../helpers/fake_remote.dart';
+import '../../helpers/local_owner.dart';
 
 class _CountingPushSync implements PushSync {
   int calls = 0;
@@ -74,8 +75,10 @@ void main() {
     final sync = _CountingPushSync();
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
         appDatabaseProvider.overrideWithValue(db),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'u',
             email: 'u@test',
@@ -150,8 +153,10 @@ void main() {
           );
       final container = ProviderContainer(
         overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'active',
               email: 'active@test',
@@ -217,9 +222,11 @@ void main() {
       final current = StateProvider<AppUser?>((_) => _user('u'));
       final container = ProviderContainer(
         overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
           appDatabaseProvider.overrideWithValue(db),
           vocabularyRemoteProvider.overrideWithValue(remote),
-          currentUserProvider.overrideWith((ref) => ref.watch(current)),
+          ...signedInFrom(current),
         ],
       );
       addTearDown(db.close);
@@ -252,9 +259,11 @@ void main() {
       final sync = _CountingPushSync();
       final container = ProviderContainer(
         overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
           appDatabaseProvider.overrideWithValue(db),
           vocabularyRemoteProvider.overrideWithValue(remote),
-          currentUserProvider.overrideWithValue(_user('u')),
+          ...signedInAs(_user('u')),
           connectivityStreamProvider.overrideWith((ref) => network.stream),
           pushSyncProvider.overrideWithValue(sync),
         ],
@@ -303,8 +312,10 @@ void main() {
       var restores = 0;
       final container = ProviderContainer(
         overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user('u')),
+          ...signedInAs(_user('u')),
           connectivityStreamProvider.overrideWith((ref) => network.stream),
           outboundMutationsProvider.overrideWith((ref) => writes.stream),
           pushSyncProvider.overrideWithValue(sync),
@@ -385,9 +396,11 @@ void main() {
     final sync = _CountingPushSync();
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(remote),
-        currentUserProvider.overrideWithValue(_user('u')),
+        ...signedInAs(_user('u')),
         connectivityStreamProvider.overrideWith((ref) => network.stream),
         pushSyncProvider.overrideWithValue(sync),
       ],

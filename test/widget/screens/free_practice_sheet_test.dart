@@ -23,7 +23,6 @@ import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/domain/entities/concept.dart';
@@ -31,6 +30,7 @@ import 'package:ponderin/domain/entities/word_variant.dart';
 import 'package:ponderin/presentation/widgets/free_practice_sheet.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/fake_remote.dart';
+import '../../helpers/local_owner.dart';
 
 class _AvailabilityDao implements ProgressDao {
   final dueRequests = <(String, String, String, List<QuizDirection>)>[];
@@ -328,7 +328,7 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             vocabularyRepositoryProvider.overrideWithValue(repo),
-            currentUserProvider.overrideWithValue(
+            ...signedInAs(
               AppUser(
                 id: 'u',
                 email: 'u@example.test',
@@ -405,7 +405,7 @@ void main() {
           overrides: [
             myListsProvider.overrideWith((ref) => Stream.value([])),
             studiedListIdsProvider.overrideWith((ref) => Stream.value({})),
-            currentUserProvider.overrideWithValue(
+            ...signedInAs(
               AppUser(
                 id: 'u',
                 email: 'u@example.test',

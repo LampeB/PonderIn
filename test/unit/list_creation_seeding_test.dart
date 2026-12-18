@@ -13,6 +13,7 @@ import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/domain/repositories/vocabulary_repository.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 
 class _Repo implements VocabularyRepository {
@@ -126,6 +127,11 @@ void main() {
     addTearDown(auth.close);
     final container = ProviderContainer(
       overrides: [
+        // Account session rules: accounts on, local owner = signed-in learner.
+        accountsEnabledProvider.overrideWithValue(true),
+        localOwnerIdProvider.overrideWith(
+          (ref) => ref.watch(currentUserProvider)?.id,
+        ),
         authRepositoryProvider.overrideWithValue(auth),
         vocabularyRepositoryProvider.overrideWith(
           (ref) => repos[ref.watch(currentUserProvider)?.id]!,

@@ -3,7 +3,7 @@ import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../domain/entities/quiz_session.dart';
 import 'quiz_provider.dart';
-import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart' show appDatabaseProvider;
 
 // ── DAO provider ──────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ final quizSessionDaoProvider = Provider<QuizSessionDao>(
 
 final statsTotalsProvider =
     FutureProvider.autoDispose<({int sessions, int cards})>((ref) async {
-      final userId = ref.watch(currentUserProvider)?.id ?? '';
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
       if (userId.isEmpty) return (sessions: 0, cards: 0);
       return ref.read(quizSessionDaoProvider).getTotals(userId);
     });
@@ -26,7 +26,7 @@ final statsTotalsProvider =
 /// List ids by most recent session, for « Reprendre » on the home screen.
 final recentlyStudiedListIdsProvider = StreamProvider.autoDispose<List<String>>(
   (ref) {
-    final userId = ref.watch(currentUserProvider)?.id ?? '';
+    final userId = ref.watch(localOwnerIdProvider) ?? '';
     if (userId.isEmpty) return Stream.value(const []);
     return ref
         .watch(quizSessionDaoProvider)
@@ -58,7 +58,7 @@ List<T> orderByRecentStudy<T>(
 final quizHistoryProvider = FutureProvider.autoDispose<List<QuizSession>>((
   ref,
 ) async {
-  final userId = ref.watch(currentUserProvider)?.id ?? '';
+  final userId = ref.watch(localOwnerIdProvider) ?? '';
   if (userId.isEmpty) return [];
   final rows = await ref.read(quizSessionDaoProvider).getSessionsByUser(userId);
   return rows.map(_rowToSession).toList();
@@ -68,7 +68,7 @@ final quizHistoryProvider = FutureProvider.autoDispose<List<QuizSession>>((
 
 final masteredOverTimeProvider =
     FutureProvider.autoDispose<List<(DateTime, int)>>((ref) async {
-      final userId = ref.watch(currentUserProvider)?.id ?? '';
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
       if (userId.isEmpty) return [];
       final rows = await ref
           .read(quizSessionDaoProvider)

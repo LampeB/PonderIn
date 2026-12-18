@@ -6,12 +6,12 @@ import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 void main() {
   setUpAll(initTestLocalization);
@@ -50,7 +50,7 @@ void main() {
       tester,
       screen: const V3HomeScreen(),
       overrides: [
-        currentUserProvider.overrideWithValue(learner),
+        ...signedInAs(learner),
         myListsProvider.overrideWith((ref) => Stream.value([prerequisite])),
         dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
         grammarRulesProvider.overrideWith((_, _) async => const []),

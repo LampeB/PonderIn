@@ -6054,6 +6054,335 @@ class SharedImportBootstrapTableCompanion
   }
 }
 
+class $LocalProfileTableTable extends LocalProfileTable
+    with TableInfo<$LocalProfileTableTable, LocalProfileTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalProfileTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _linkedAccountIdMeta = const VerificationMeta(
+    'linkedAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedAccountId = GeneratedColumn<String>(
+    'linked_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    source,
+    linkedAccountId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_profile';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalProfileTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('linked_account_id')) {
+      context.handle(
+        _linkedAccountIdMeta,
+        linkedAccountId.isAcceptableOrUnknown(
+          data['linked_account_id']!,
+          _linkedAccountIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalProfileTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalProfileTableData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      linkedAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_account_id'],
+      ),
+    );
+  }
+
+  @override
+  $LocalProfileTableTable createAlias(String alias) {
+    return $LocalProfileTableTable(attachedDatabase, alias);
+  }
+}
+
+class LocalProfileTableData extends DataClass
+    implements Insertable<LocalProfileTableData> {
+  /// The owner value written in `owner_id` and every `user_id` column.
+  final String id;
+  final DateTime createdAt;
+
+  /// `new` (random id created on this install) or `taken_over` (the id of
+  /// the existing owner adopted at the first V1 launch).
+  final String source;
+
+  /// The V2 account this profile is linked to. Always null in V1.
+  final String? linkedAccountId;
+  const LocalProfileTableData({
+    required this.id,
+    required this.createdAt,
+    required this.source,
+    this.linkedAccountId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || linkedAccountId != null) {
+      map['linked_account_id'] = Variable<String>(linkedAccountId);
+    }
+    return map;
+  }
+
+  LocalProfileTableCompanion toCompanion(bool nullToAbsent) {
+    return LocalProfileTableCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      source: Value(source),
+      linkedAccountId: linkedAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedAccountId),
+    );
+  }
+
+  factory LocalProfileTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalProfileTableData(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      source: serializer.fromJson<String>(json['source']),
+      linkedAccountId: serializer.fromJson<String?>(json['linkedAccountId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'source': serializer.toJson<String>(source),
+      'linkedAccountId': serializer.toJson<String?>(linkedAccountId),
+    };
+  }
+
+  LocalProfileTableData copyWith({
+    String? id,
+    DateTime? createdAt,
+    String? source,
+    Value<String?> linkedAccountId = const Value.absent(),
+  }) => LocalProfileTableData(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    source: source ?? this.source,
+    linkedAccountId: linkedAccountId.present
+        ? linkedAccountId.value
+        : this.linkedAccountId,
+  );
+  LocalProfileTableData copyWithCompanion(LocalProfileTableCompanion data) {
+    return LocalProfileTableData(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      source: data.source.present ? data.source.value : this.source,
+      linkedAccountId: data.linkedAccountId.present
+          ? data.linkedAccountId.value
+          : this.linkedAccountId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalProfileTableData(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('source: $source, ')
+          ..write('linkedAccountId: $linkedAccountId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, createdAt, source, linkedAccountId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalProfileTableData &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.source == this.source &&
+          other.linkedAccountId == this.linkedAccountId);
+}
+
+class LocalProfileTableCompanion
+    extends UpdateCompanion<LocalProfileTableData> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<String> source;
+  final Value<String?> linkedAccountId;
+  final Value<int> rowid;
+  const LocalProfileTableCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.source = const Value.absent(),
+    this.linkedAccountId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalProfileTableCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required String source,
+    this.linkedAccountId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       source = Value(source);
+  static Insertable<LocalProfileTableData> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<String>? source,
+    Expression<String>? linkedAccountId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (source != null) 'source': source,
+      if (linkedAccountId != null) 'linked_account_id': linkedAccountId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalProfileTableCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<String>? source,
+    Value<String?>? linkedAccountId,
+    Value<int>? rowid,
+  }) {
+    return LocalProfileTableCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      source: source ?? this.source,
+      linkedAccountId: linkedAccountId ?? this.linkedAccountId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (linkedAccountId.present) {
+      map['linked_account_id'] = Variable<String>(linkedAccountId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalProfileTableCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('source: $source, ')
+          ..write('linkedAccountId: $linkedAccountId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6074,6 +6403,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ReviewEventsTableTable(this);
   late final $SharedImportBootstrapTableTable sharedImportBootstrapTable =
       $SharedImportBootstrapTableTable(this);
+  late final $LocalProfileTableTable localProfileTable =
+      $LocalProfileTableTable(this);
   late final VocabularyListDao vocabularyListDao = VocabularyListDao(
     this as AppDatabase,
   );
@@ -6086,6 +6417,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this as AppDatabase,
   );
   late final ReviewEventDao reviewEventDao = ReviewEventDao(
+    this as AppDatabase,
+  );
+  late final LocalProfileDao localProfileDao = LocalProfileDao(
     this as AppDatabase,
   );
   @override
@@ -6102,6 +6436,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     grammarProgressTable,
     reviewEventsTable,
     sharedImportBootstrapTable,
+    localProfileTable,
   ];
 }
 
@@ -9812,6 +10147,202 @@ typedef $$SharedImportBootstrapTableTableProcessedTableManager =
       SharedImportBootstrapTableData,
       PrefetchHooks Function()
     >;
+typedef $$LocalProfileTableTableCreateCompanionBuilder =
+    LocalProfileTableCompanion Function({
+      required String id,
+      required DateTime createdAt,
+      required String source,
+      Value<String?> linkedAccountId,
+      Value<int> rowid,
+    });
+typedef $$LocalProfileTableTableUpdateCompanionBuilder =
+    LocalProfileTableCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<String> source,
+      Value<String?> linkedAccountId,
+      Value<int> rowid,
+    });
+
+class $$LocalProfileTableTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalProfileTableTable> {
+  $$LocalProfileTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedAccountId => $composableBuilder(
+    column: $table.linkedAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalProfileTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalProfileTableTable> {
+  $$LocalProfileTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedAccountId => $composableBuilder(
+    column: $table.linkedAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalProfileTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalProfileTableTable> {
+  $$LocalProfileTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedAccountId => $composableBuilder(
+    column: $table.linkedAccountId,
+    builder: (column) => column,
+  );
+}
+
+class $$LocalProfileTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalProfileTableTable,
+          LocalProfileTableData,
+          $$LocalProfileTableTableFilterComposer,
+          $$LocalProfileTableTableOrderingComposer,
+          $$LocalProfileTableTableAnnotationComposer,
+          $$LocalProfileTableTableCreateCompanionBuilder,
+          $$LocalProfileTableTableUpdateCompanionBuilder,
+          (
+            LocalProfileTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $LocalProfileTableTable,
+              LocalProfileTableData
+            >,
+          ),
+          LocalProfileTableData,
+          PrefetchHooks Function()
+        > {
+  $$LocalProfileTableTableTableManager(
+    _$AppDatabase db,
+    $LocalProfileTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalProfileTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalProfileTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalProfileTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> linkedAccountId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalProfileTableCompanion(
+                id: id,
+                createdAt: createdAt,
+                source: source,
+                linkedAccountId: linkedAccountId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required String source,
+                Value<String?> linkedAccountId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalProfileTableCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                source: source,
+                linkedAccountId: linkedAccountId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalProfileTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalProfileTableTable,
+      LocalProfileTableData,
+      $$LocalProfileTableTableFilterComposer,
+      $$LocalProfileTableTableOrderingComposer,
+      $$LocalProfileTableTableAnnotationComposer,
+      $$LocalProfileTableTableCreateCompanionBuilder,
+      $$LocalProfileTableTableUpdateCompanionBuilder,
+      (
+        LocalProfileTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $LocalProfileTableTable,
+          LocalProfileTableData
+        >,
+      ),
+      LocalProfileTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9838,4 +10369,6 @@ class $AppDatabaseManager {
         _db,
         _db.sharedImportBootstrapTable,
       );
+  $$LocalProfileTableTableTableManager get localProfileTable =>
+      $$LocalProfileTableTableTableManager(_db, _db.localProfileTable);
 }

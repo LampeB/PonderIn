@@ -17,9 +17,14 @@ stays in V1 with the phone's voice and recognition and on-device Whisper
 ([decision of 30 November](docs/decisions/2026-11-30-v1-hands-free-quiz.md), batch V1-23). V2 brings back accounts
 and AI; V3 adds subscription tiers. The return of social is not decided.
 
-**This decoupling is not implemented yet.** The code delivered below is still
-the code audited on main, with its Auth, cloud, voice and purchase
-dependencies. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+**The decoupling has started (V1-03 and V1-04, 18 December).** The app opens
+with no account: it no longer initialises Supabase nor configures RevenueCat
+(`AppConfig.accountsEnabled` is off), and every list and progress row belongs
+to a local profile created on the device (table `local_profile`, schema 17),
+which takes over the data of an install that had an account
+([local identity](docs/plans/2026-12-18-local-identity.md)). The postponed
+screens and dependencies (account, subscription, AI, share link, cloud voice)
+are still in the code until V1-05 and V1-06. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -109,13 +114,15 @@ for other languages.
 ### Test tools
 
 - Hidden admin screen of debug and acceptance-testing builds (batches 1 to 3,
-  complete): two-finger long press on the Settings page, once signed in. It
-  shows the environment (server, commit, account), the "Grammaire : tout
+  complete): two-finger long press on the Settings page, once the local
+  profile is ready. It shows the environment (server, commit, local profile),
+  the "Grammaire : tout
   débloquer" (grammar: unlock everything) switch (moved from Settings, also
   active in acceptance-testing builds), "Marquer connue" (mark as known) for
-  each list, which prepares an account for grammar exercises (same service as
+  each list, which prepares a profile for grammar exercises (same service as
   Patrol), and "Remettre à zéro" (reset), which after confirmation deletes the
-  account's word progress, on the phone and on the server. These test-tool
+  local profile's word progress, on the phone only since V1-04 (no account; on
+  the phone and on the server when accounts come back in V2). These test-tool
   labels are hard-coded in French for now. The gate stays closed in production
   builds, which CI checks. See [test tools](docs/test-tools.md).
 
@@ -210,7 +217,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, on a simulated signed-in account to adapt with V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **planned, not delivered**:
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **planned, not delivered**:
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes
@@ -221,7 +228,10 @@ Test dashboard ([plan of 4 December](docs/plans/2026-12-04-test-dashboard.md)):
 batch 1 delivered, each test job for the app, the Edge functions and Android
 E2E writes a JSON report per level (`test-report-*` artifacts, see
 [Test report](docs/tests/README.md#test-report)). The Android Patrol suites
-count as the app's E2E (Thomas's decision of 5 December). B3 and B4 are not
+count as the app's E2E (Thomas's decision of 5 December). Since V1-04 (no
+account) they are not valid: they still sign in and seed a Supabase test
+account, so a manual or nightly run fails until V1-18 adapts them to the
+local profile. B3 and B4 are not
 measured yet (separate thread); iOS E2E has no run in CI. Batch 2 delivered:
 `tool/test_dashboard.py` writes the page (pyramid, coverage by behaviour,
 failures, flaky tests, archive). Batch 3 delivered: every night on `main`,
@@ -314,10 +324,11 @@ by "added:" or "downgraded:". Since 9 December,
 check that is always true
 ([decision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). An
 edited word keeps the progress of its old form, against Thomas's rule
-(recorded defect, WORD-08, fix in batch V1-08). The screens outside V1
-(sign-in at first launch, account, subscription, AI, share link) are still
-visible, and the 4th list created opens the subscription offer
-(recorded defects, OFF-02, OFF-12, SETG-11, V1-04 to V1-06). On Android, the
+(recorded defect, WORD-08, fix in batch V1-08). The first launch
+opens on the home screen with no account to create (OFF-02, V1-04). The other
+screens outside V1 (account, subscription, AI, share link) are still visible,
+and the 4th list created opens the subscription offer (recorded defects,
+OFF-12, SETG-11, V1-05 and V1-06). On Android, the
 Race voice setting, the default one, asks for the 142 MB Whisper model as soon
 as listening starts, without consent (recorded defect, VOICE-13 and VOICE-14,
 V1-23). A hands-free session goes all the way to the summary without touching
@@ -325,9 +336,8 @@ the screen, proven with real listening and the System engine (HF-01,
 6 December; the Race setting keeps the V1-23 defect), and each mode chosen on
 the daily path starts the review in that mode. A real app restart (same
 database file, same preferences) keeps lists, words, sessions, review dates,
-edited or deleted starter lists and language; after a restart without
-network, the part of the streak confirmed by the server is lost (recorded
-defect, V1-03 and V1-04). An edited word shows its new form in the next
+edited or deleted starter lists, language and the streak (LIFE-05, V1-03 and
+V1-04: the streak counts the study days kept on the device). An edited word shows its new form in the next
 session and its old form is refused; a deleted word leaves the reviews and the
 home count. A word pasted in decomposed form is kept as is and the same word
 typed normally is refused in the quiz (recorded defect). A learned card comes
@@ -336,8 +346,9 @@ away all cards are due, and a phone clock set back schedules no card in the
 past. An exported list goes to the share sheet and is imported again with the
 same pair and the same words; an empty file or one from another app is refused
 without creating anything, with a raw English message (recorded defect,
-V1-10). Each database version present in `main` (1, 2, 10 to 15) is tested on
-upgrade with the learner's data; an upgrade stopped halfway now leaves the old
+V1-10). Each database version present in `main` (1, 2, 10 to 16) is tested on
+upgrade with the learner's data, and a version 17 file opened by an older
+build keeps every row; an upgrade stopped halfway now leaves the old
 database intact (transaction, 3 December). The app killed during an import or
 a list deletion leaves the list whole or absent, never half done, and cards
 graded before a hard stop or a "Quit" stay graded. A starter word rewritten or
@@ -347,14 +358,14 @@ a new version of the content does not reach an installation already served
 changes the flag key by hand; content version never read). In English as in
 Korean, the main screens and a card session show no French interface text
 (text shown, tooltips, screen reader) and nothing overflows; the dialogs and
-the other review modes are not walked through. The streak shown is computed on
-the device since 4 December
-([ADR](docs/decisions/2026-12-04-offline-streak.md)): a session counts right
-away, offline too (first streak, next day, two sessions on the same day,
-missed day), and the server reaches the same figure when the days are replayed
-to it. Without network, a V1 journey still tries the account's server
-(profile, streak) and the font download: no interface font, hangul included,
-ships with the app (recorded defects, V1-04 and V1-07).
+the other review modes are not walked through. The streak shown is computed on the
+device from the local study days only since V1-04 (decision 3 of the
+[local identity](docs/plans/2026-12-18-local-identity.md), which replaces in V1
+the server chain of the [ADR of 4 December](docs/decisions/2026-12-04-offline-streak.md)):
+a session counts right away (first streak, next day, two sessions on the same
+day, missed day). A V1 journey no longer calls an account server, but still
+downloads its fonts: no interface font, hangul included, ships with the app
+(recorded defect, OFF-05, V1-07).
 
 The required CI includes the tests on push, Flutter quality, provider
 boundaries, secrets, dependencies, workflow security and the Android/iOS
@@ -603,9 +614,9 @@ duplicates, commands and old results are kept in the registers of the
 
 ## Recommended priorities
 
-1. Specify the local identity and the carry-over of data (decided in
-   [docs/plans/2026-12-18-local-identity.md](docs/plans/2026-12-18-local-identity.md)), then decouple
-   startup, seeding and progress from accounts and remote services.
+1. ~~Specify the local identity and decouple startup, seeding and progress
+   from accounts~~ (V1-02, V1-03, V1-04 delivered on 18 December,
+   [local identity](docs/plans/2026-12-18-local-identity.md)).
 2. Isolate the postponed journeys and dependencies; bundle the resources and
    check a first opening that is really without network.
 3. Fix the V1 findings on FSRS saving, grading, local import, navigation,

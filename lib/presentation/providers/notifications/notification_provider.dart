@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/notifications/notification_service.dart';
 import '../../../core/utils/streak.dart';
-import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart' show appDatabaseProvider;
 
 // ─── Settings model ───────────────────────────────────────────────────────────
@@ -164,22 +164,17 @@ final localStudyDayProvider = StateProvider.family<DateTime?, String>(
 bool _isToday(DateTime? day, DateTime now) =>
     day?.year == now.year && day?.month == now.month && day?.day == now.day;
 
-/// Restores and localizes reminders across the signed-in routes.
+/// Restores and localizes reminders for the local profile.
 final authenticatedRemindersProvider = FutureProvider.autoDispose
     .family<void, Locale>((ref, locale) async {
-      final profile = ref.watch(
-        currentUserProvider.select(
-          (user) => user == null
-              ? null
-              : (user.id, user.currentStreak, user.lastStudyDate),
-        ),
-      );
+      // The local profile owns the study days; V1 keeps no server chain, so
+      // the streak to protect comes from the local days only (LIFE-05).
+      final accountId = ref.watch(localOwnerIdProvider);
       final service = ref.read(notificationServiceProvider);
-      if (profile == null) {
+      if (accountId == null) {
         await service.cancelStreakWarning();
         return;
       }
-      final (accountId, streakDays, lastStudyDate) = profile;
       final locallyStudied = ref.watch(localStudyDayProvider(accountId));
       var active = true;
       ref.onDispose(() => active = false);
@@ -204,8 +199,7 @@ final authenticatedRemindersProvider = FutureProvider.autoDispose
         await service.cancelStreakWarning();
         return;
       }
-      if (!ref.read(notificationSettingsProvider).streakWarningEnabled ||
-          _isToday(lastStudyDate, now)) {
+      if (!ref.read(notificationSettingsProvider).streakWarningEnabled) {
         await service.cancelStreakWarning();
         return;
       }
@@ -222,8 +216,7 @@ final authenticatedRemindersProvider = FutureProvider.autoDispose
       if (!active) return;
       final protectedDays = streakToProtect(
         today: now,
-        currentStreak: streakDays,
-        lastStudyDate: lastStudyDate,
+        currentStreak: 0,
         localStudyRun: localRun,
       );
       if (protectedDays == 0) {

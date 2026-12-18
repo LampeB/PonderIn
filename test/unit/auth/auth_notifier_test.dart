@@ -92,7 +92,11 @@ void main() {
   setUp(() {
     repo = _FakeAuthRepo();
     container = ProviderContainer(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
+        authRepositoryProvider.overrideWithValue(repo),
+      ],
     );
     addTearDown(container.dispose);
     addTearDown(repo.authChanges.close);
@@ -354,7 +358,11 @@ void main() {
       final pending = Completer<Result<AppUser>>();
       repo.loadProfile = () => pending.future;
       final isolated = ProviderContainer(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       isolated.read(authStateProvider);
       expect(repo.authChanges.hasListener, isTrue);

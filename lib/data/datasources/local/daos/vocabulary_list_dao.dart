@@ -29,6 +29,51 @@ class VocabularyListDao extends DatabaseAccessor<AppDatabase>
     vocabularyListsTable,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  /// The list [id] only if [ownerId] owns it: the rows of another owner (a
+  /// dormant one in V1, docs/plans/2026-12-18-local-identity.md) are never
+  /// read.
+  Future<VocabularyListsTableData?> getOwnedById(String id, String ownerId) =>
+      (select(vocabularyListsTable)
+            ..where((t) => t.id.equals(id) & t.ownerId.equals(ownerId)))
+          .getSingleOrNull();
+
+  /// The concept [id] only if its list belongs to [ownerId].
+  Future<ConceptsTableData?> getOwnedConcept(String id, String ownerId) async {
+    final query =
+        select(conceptsTable).join([
+          innerJoin(
+            vocabularyListsTable,
+            vocabularyListsTable.id.equalsExp(conceptsTable.listId),
+          ),
+        ])..where(
+          conceptsTable.id.equals(id) &
+              vocabularyListsTable.ownerId.equals(ownerId),
+        );
+    return (await query.getSingleOrNull())?.readTable(conceptsTable);
+  }
+
+  /// The variant [id] only if its concept's list belongs to [ownerId].
+  Future<WordVariantsTableData?> getOwnedVariant(
+    String id,
+    String ownerId,
+  ) async {
+    final query =
+        select(wordVariantsTable).join([
+          innerJoin(
+            conceptsTable,
+            conceptsTable.id.equalsExp(wordVariantsTable.conceptId),
+          ),
+          innerJoin(
+            vocabularyListsTable,
+            vocabularyListsTable.id.equalsExp(conceptsTable.listId),
+          ),
+        ])..where(
+          wordVariantsTable.id.equals(id) &
+              vocabularyListsTable.ownerId.equals(ownerId),
+        );
+    return (await query.getSingleOrNull())?.readTable(wordVariantsTable);
+  }
+
   Stream<VocabularyListsTableData?> watchById(String id, {String? ownerId}) {
     final query = select(vocabularyListsTable);
     if (ownerId == null) {

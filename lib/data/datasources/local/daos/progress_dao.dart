@@ -185,7 +185,8 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     return customSelect(
       '''
       SELECT l.id AS list_id FROM vocabulary_lists l
-      WHERE EXISTS (SELECT 1 FROM variant_progress p WHERE p.user_id = ?)
+      WHERE l.owner_id = ?
+        AND EXISTS (SELECT 1 FROM variant_progress p WHERE p.user_id = ?)
         AND EXISTS (
           SELECT 1 FROM concepts c
           CROSS JOIN word_variants w ON w.concept_id = c.id
@@ -193,7 +194,9 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
           WHERE c.list_id = l.id AND p.user_id = ?
         )
       ''',
-      variables: [Variable(userId), Variable(userId)],
+      // Only the owner's lists: another owner's (dormant in V1) are never
+      // read, even through a progress row left on one of its variants.
+      variables: [Variable(userId), Variable(userId), Variable(userId)],
       readsFrom: {
         variantProgressTable,
         wordVariantsTable,

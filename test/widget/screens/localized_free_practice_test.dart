@@ -8,12 +8,12 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/ponderin_localization.dart';
 import 'package:ponderin/core/theme/app_theme.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 import 'package:ponderin/presentation/widgets/free_practice_sheet.dart';
+import '../../helpers/local_owner.dart';
 
 void main() {
   testWidgets(
@@ -52,7 +52,7 @@ void main() {
           startLocale: const Locale('ja'),
           child: ProviderScope(
             overrides: [
-              currentUserProvider.overrideWithValue(null),
+              ...signedInAs(null),
               myListsProvider.overrideWith((ref) => Stream.value([])),
               studiedListIdsProvider.overrideWith((ref) => Stream.value({})),
               dueCountForPairProvider.overrideWith(

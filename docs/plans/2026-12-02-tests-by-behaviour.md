@@ -101,7 +101,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
    file-based database (`relaunchFlowApp`, with the saved preferences). Done on
    3 December: everything is verified except LIFE-05, recorded as a known defect. Without
    network, the displayed streak drops to 0, because it only comes from the server
-   profile; the fix belongs to V1-03 and V1-04 (local identity). The
+   profile; the fix belongs to V1-03 and V1-04 (local identity). Fixed on
+   18 December by V1-03 and V1-04: LIFE-05 passes (local study days). The
    relaunch is a clean shutdown: a hard kill (LIFE-10 to LIFE-12)
    will need another variant. Debt: the test finds the menu of a list
    card through the name of a private class, closes the language choice with a
@@ -253,10 +254,12 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     ([ADR](../decisions/2026-12-04-offline-streak.md)). A single calculation
     (`displayedStreakProvider`) serves the home screen, the profile and the
     statistics; the Flow tool simulates the server (`FlowServer`), cut off then
-    reached again during the journey. Visible change: after a missed day,
+    reached again during the journey (superseded on 18 December by V1-04: no
+    account in V1, `FlowServer` removed, streak from local days only). Visible change: after a missed day,
     the displayed streak drops to 0 instead of keeping the server's old
     figure. LIFE-05 stays a known defect: the server profile is not
-    kept on the device (V1-03). Mutations caught: home screen that reads the
+    kept on the device (V1-03); fixed on 18 December by V1-03 and V1-04.
+    Mutations caught: home screen that reads the
     server profile, server chain ignored.
 14. **Fonts and network**: OFF-05, OFF-06, OFF-07. Done on 4 December
     (`test/flows/offline_flow_test.dart`), three known defects. The Flow tool
@@ -282,7 +285,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
 16. **Out-of-V1 screens still visible**: OFF-02, OFF-12, SETG-11. Done on
     5 December (`test/flows/v1_scope_flow_test.dart`), three known defects
     that will be reversed with V1-04, V1-05 and V1-06: without an account, the first
-    launch opens on the sign-in screen; the settings keep
+    launch opens on the sign-in screen (reversed on 18 December by V1-04: it
+    opens on the home screen with a local profile); the settings keep
     COMPTE, ABONNEMENT and "Se déconnecter"; the profile, the add-word dialog,
     a list's menu and the list of lists offer
     sign-out, Premium, AI and the share link; social no longer has a tab

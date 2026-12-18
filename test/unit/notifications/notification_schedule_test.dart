@@ -13,11 +13,11 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
 import 'package:ponderin/services/notifications/notification_schedule.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
+import '../../helpers/local_owner.dart';
 
 Future<NotificationService> _mockNotifications(
   WidgetTester tester, {
@@ -177,7 +177,22 @@ void main() {
         final zone = _zoneBeforeCutoff();
         final civilNow = tz.TZDateTime.now(tz.getLocation(zone));
         await tester.runAsync(() async {
-          await db.customSelect('SELECT 1').getSingle();
+          // V1: the streak to protect is the run of local study days.
+          for (var back = 1; back <= 4; back++) {
+            final day = DateTime(
+              civilNow.year,
+              civilNow.month,
+              civilNow.day - back,
+            );
+            await db
+                .into(db.quizStudyDaysTable)
+                .insert(
+                  QuizStudyDaysTableCompanion.insert(
+                    userId: 'learner',
+                    studyDate: day.toIso8601String().split('T').first,
+                  ),
+                );
+          }
         });
         final zoneReply = Completer<String>();
         var lookup = false;
@@ -217,7 +232,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
-            currentUserProvider.overrideWith((ref) => ref.watch(profile)),
+            ...signedInFrom(profile),
             notificationServiceProvider.overrideWithValue(service),
             notificationClockProvider.overrideWithValue(() => civilNow),
           ],

@@ -4,6 +4,7 @@ import '../../../data/datasources/remote/test_tools_remote.dart';
 import '../../../services/test_tools/mark_list_known.dart';
 import '../../../services/test_tools/reset_progress.dart';
 import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart';
 import '../quiz/quiz_provider.dart';
 
@@ -13,13 +14,19 @@ import '../quiz/quiz_provider.dart';
 final markListKnownProvider = Provider<MarkListKnown>(
   (ref) => MarkListKnown(
     ref.watch(progressRepositoryProvider),
-    ref.watch(currentUserProvider)?.id ?? '',
+    ref.watch(localOwnerIdProvider) ?? '',
   ),
 );
 
+/// Resets the word progress of the local profile. In V1, with no account
+/// (AppConfig.accountsEnabled), the reset is local only: no server delete and
+/// no pull (docs/plans/2026-12-18-local-identity.md, scope of resets).
 final resetProgressProvider = Provider<ResetProgress>((ref) {
-  final userId = ref.watch(currentUserProvider)?.id;
-  final remote = TestToolsRemote(ref.watch(supabaseClientProvider));
+  final userId = ref.watch(localOwnerIdProvider);
+  final accounts = ref.watch(accountsEnabledProvider);
+  final remote = accounts
+      ? TestToolsRemote(ref.watch(supabaseClientProvider))
+      : null;
   final progress = ref.watch(progressDaoProvider);
   final push = ref.watch(pushSyncProvider);
   final vocabulary = ref.watch(vocabularyRepositoryProvider);
@@ -27,13 +34,14 @@ final resetProgressProvider = Provider<ResetProgress>((ref) {
   return ResetProgress(
     // No push and no local progress write while the reset runs.
     pauseSync: (body) => push.whilePaused(() => writes.closedDuring(body)),
-    awaitPull: vocabulary.syncFromRemote,
+    awaitPull: accounts ? vocabulary.syncFromRemote : () async {},
     deleteRemote: () async {
-      if (userId == null) throw StateError('No signed-in account.');
+      if (remote == null) return;
+      if (userId == null) throw StateError('No local profile.');
       await remote.deleteAllProgress(userId);
     },
     deleteLocal: () async {
-      if (userId == null) throw StateError('No signed-in account.');
+      if (userId == null) throw StateError('No local profile.');
       return progress.deleteAllProgress(userId: userId);
     },
   );

@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
+import '../../helpers/local_owner.dart';
 
 void main() {
   testWidgets('a screen left open across midnight counts the new day', (
@@ -20,8 +20,6 @@ void main() {
       id: 'learner',
       email: 'learner@example.test',
       username: 'learner',
-      currentStreak: 4,
-      lastStudyDate: DateTime(2026, 12, 3),
       createdAt: DateTime(2026),
     );
 
@@ -45,11 +43,20 @@ void main() {
       }
     }
 
+    // V1: the streak is the run of local study days (four up to yesterday).
+    for (final day in [
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+    ]) {
+      await study(day);
+    }
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(user),
+          ...signedInAs(user),
           notificationClockProvider.overrideWithValue(() => now),
         ],
         child: Consumer(

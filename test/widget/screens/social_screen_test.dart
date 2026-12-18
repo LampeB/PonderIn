@@ -9,10 +9,10 @@ import 'package:ponderin/domain/entities/leaderboard_entry.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/repositories/social_repository.dart';
 import 'package:ponderin/data/datasources/remote/social_remote_datasource.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/social/social_provider.dart';
 import 'package:ponderin/presentation/screens/social/social_screen.dart';
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 /// Social screen against a fake SocialRepository: friends list, pending
 /// request accept flow, and the leaderboard tab with rank display.
@@ -123,7 +123,7 @@ void main() {
       overrides: [
         socialRepositoryProvider.overrideWithValue(repo),
         socialRemoteDataSourceProvider.overrideWithValue(_FakeSocialRemote()),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'me',
             email: 't@t.fr',

@@ -36,17 +36,21 @@ Future<void> main() async {
   }
 
   if (!_initialized) {
-    await Supabase.initialize(
-      url: AppConfig.supabaseUrl,
-      publishableKey: AppConfig.supabaseAnonKey,
-      authOptions: appAuthClientOptions,
-    );
+    // V1 opens with no account and no network (V1-04): Supabase and
+    // RevenueCat are only started when accounts exist (V2).
+    if (AppConfig.accountsEnabled) {
+      await Supabase.initialize(
+        url: AppConfig.supabaseUrl,
+        publishableKey: AppConfig.supabaseAnonKey,
+        authOptions: appAuthClientOptions,
+      );
+    }
 
     await NotificationService.instance.init();
 
     // RevenueCat makes network requests that prevent pumpAndSettle() from
     // settling in tests — skip it entirely when TEST_MODE is set.
-    if (!_kTestMode) {
+    if (AppConfig.accountsEnabled && !_kTestMode) {
       await PurchaseService.instance.configure(AppConfig.revenueCatApiKey);
     }
 

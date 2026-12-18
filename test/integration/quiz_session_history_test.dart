@@ -38,6 +38,7 @@ import 'package:ponderin/presentation/widgets/app_shell.dart';
 import 'package:ponderin/services/audio/audio_player_service.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
 import '../helpers/fake_remote.dart';
+import '../helpers/local_owner.dart';
 
 final _quiz = quizProvider(Object());
 
@@ -224,7 +225,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(remote),
         audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'u',
             email: 'u@example.com',
@@ -383,7 +384,7 @@ void main() {
             vocabularyRemoteProvider.overrideWithValue(remote),
             progressDaoProvider.overrideWithValue(progressDao),
             audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
-            currentUserProvider.overrideWithValue(user),
+            ...signedInAs(user),
             authRepositoryProvider.overrideWithValue(auth),
             authStateProvider.overrideWith(_FakeAuthNotifier.new),
             notificationServiceProvider.overrideWithValue(_FakeNotifService()),
@@ -444,7 +445,7 @@ void main() {
         final reopened = ProviderContainer(
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
-            currentUserProvider.overrideWithValue(user),
+            ...signedInAs(user),
             notificationServiceProvider.overrideWithValue(reminders),
             authRepositoryProvider.overrideWithValue(auth),
             authStateProvider.overrideWith(_FakeAuthNotifier.new),
@@ -540,7 +541,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           vocabularyRemoteProvider.overrideWithValue(remote),
-          currentUserProvider.overrideWithValue(user),
+          ...signedInAs(user),
           audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
           authRepositoryProvider.overrideWithValue(auth),
           authStateProvider.overrideWith(_FakeAuthNotifier.new),
@@ -603,7 +604,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(remote),
-        currentUserProvider.overrideWithValue(user),
+        ...signedInAs(user),
         audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
         authRepositoryProvider.overrideWithValue(
           _FakeAuthRepo()..currentUser = user,

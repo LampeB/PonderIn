@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
+import '../../helpers/local_owner.dart';
 
 class _Reminders implements NotificationService {
   final warnings = <(int, String?)>[];
@@ -59,7 +59,7 @@ void main() {
         overrides: [
           notificationServiceProvider.overrideWithValue(reminders),
           notificationClockProvider.overrideWithValue(() => monday),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'u',
               email: '',
@@ -106,7 +106,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         notificationServiceProvider.overrideWithValue(reminders),
         notificationClockProvider.overrideWithValue(() => monday),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'u',
             email: '',
@@ -175,13 +175,20 @@ void main() {
 
   // REM-06 and REM-13: a streak not studied today arms its warning, in the
   // interface language (the service sets it for 20:00 and writes its text,
-  // notification_schedule_test).
+  // notification_schedule_test). In V1 the streak is the run of local study
+  // days of the local profile (decision 3 of the local identity page).
   test('a streak not studied today arms its warning in each language', () {
     return runScenario((
       label: '',
-      last: sunday,
-      streak: 5,
-      dates: const <String>[],
+      last: null,
+      streak: 0,
+      dates: const [
+        '2026-11-25',
+        '2026-11-26',
+        '2026-11-27',
+        '2026-11-28',
+        '2026-11-29',
+      ],
       ack: false,
       expected: 5,
     ));
@@ -199,9 +206,9 @@ void main() {
     ));
     await runScenario((
       label: '',
-      last: friday,
-      streak: 5,
-      dates: const <String>[],
+      last: null,
+      streak: 0,
+      dates: const ['2026-11-26', '2026-11-27'],
       ack: false,
       expected: 0,
     ));
@@ -209,58 +216,50 @@ void main() {
 
   for (final scenario in [
     (
-      label: 'local weekend extends a remote chain with the same end',
+      label: 'a server streak is ignored without local days (V1)',
       last: sunday,
-      streak: 1,
-      dates: ['2026-11-28', '2026-11-29'],
-      ack: true,
-      expected: 2,
-    ),
-    (
-      label: 'active remote chain',
-      last: sunday,
-      streak: 5,
-      dates: <String>[],
-      ack: false,
-      expected: 5,
-    ),
-    (
-      label: 'expired Friday chain',
-      last: friday,
       streak: 5,
       dates: <String>[],
       ack: false,
       expected: 0,
     ),
     (
-      label: 'pending weekend bridges profile',
+      label: 'a local weekend run is protected',
+      last: null,
+      streak: 0,
+      dates: ['2026-11-28', '2026-11-29'],
+      ack: false,
+      expected: 2,
+    ),
+    (
+      label: 'synced days count like pending ones',
+      last: null,
+      streak: 0,
+      dates: ['2026-11-28', '2026-11-29'],
+      ack: true,
+      expected: 2,
+    ),
+    (
+      label: 'a stale server chain does not lengthen the local run',
       last: friday,
       streak: 5,
       dates: ['2026-11-28', '2026-11-29'],
       ack: false,
-      expected: 7,
-    ),
-    (
-      label: 'acknowledged weekend still bridges stale profile',
-      last: friday,
-      streak: 5,
-      dates: ['2026-11-28', '2026-11-29'],
-      ack: true,
-      expected: 7,
+      expected: 2,
     ),
     (
       label: 'missing Saturday starts a new chain',
-      last: friday,
-      streak: 5,
-      dates: ['2026-11-29'],
+      last: null,
+      streak: 0,
+      dates: ['2026-11-26', '2026-11-27', '2026-11-29'],
       ack: false,
       expected: 1,
     ),
     (
       label: 'today already studied',
-      last: sunday,
-      streak: 5,
-      dates: ['2026-11-30'],
+      last: null,
+      streak: 0,
+      dates: ['2026-11-29', '2026-11-30'],
       ack: false,
       expected: 0,
     ),

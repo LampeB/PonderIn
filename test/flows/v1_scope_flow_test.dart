@@ -1,8 +1,8 @@
-// Layer F — Screens outside V1 that are still visible (OFF-02, OFF-12,
-// SETG-11). V1 has no account, no social features, no subscription, no AI
-// and no share link (V1-04, V1-05, V1-06). These lots are not delivered yet,
-// so every test here records the current behaviour as a known defect: when
-// a lot ships, its test is inverted to assert the screen or entry is gone.
+// Layer F — Screens outside V1 (OFF-02, OFF-12, SETG-11). V1 has no account,
+// no social features, no subscription, no AI and no share link (V1-04,
+// V1-05, V1-06). OFF-02 is fixed (V1-04). The other lots are not delivered
+// yet, so their tests record the current behaviour as a known defect: when a
+// lot ships, its test is inverted to assert the screen or entry is gone.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Variable;
@@ -13,15 +13,35 @@ import 'package:ponderin/core/widget_keys.dart';
 import '../helpers/flow_app.dart';
 
 void main() {
-  // OFF-02 (V1-04): the target is a first launch that opens on the home
-  // screen with no account to create.
-  testWidgets('a first launch without an account opens on the Welcome sign-in '
-      'screen (known defect)', (tester) async {
-    await launchFlowApp(tester, signedIn: false);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenWelcome));
-    expect(byFlowKey(WidgetKeys.screenHome), findsNothing);
-    expect(find.text('Commencer gratuitement'), findsOneWidget);
-    expect(find.text("J'ai déjà un compte"), findsOneWidget);
+  // OFF-02 (V1-04): a first launch opens on the home screen with no account
+  // to create and no sign-in screen. The local profile is created on the
+  // device and owns the starter lists (V1-03).
+  testWidgets('a first launch without an account opens on the home screen, '
+      'with a new local profile', (tester) async {
+    final app = await launchFlowApp(tester, profileId: null);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(byFlowKey(WidgetKeys.screenWelcome), findsNothing);
+    expect(find.text('Commencer gratuitement'), findsNothing);
+    expect(find.text("J'ai déjà un compte"), findsNothing);
+    await settleFlow(tester);
+
+    final profile = (await app.db.localProfileDao.current())!;
+    expect(profile.source, 'new');
+    expect(profile.linkedAccountId, isNull);
+    expect(
+      profile.id,
+      matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-')),
+    );
+    final owners = await app.db
+        .customSelect('SELECT DISTINCT owner_id FROM vocabulary_lists')
+        .map((row) => row.read<String>('owner_id'))
+        .get();
+    expect(owners, [profile.id]);
+
+    // An old link to the sign-in screens lands on the home screen too.
+    GoRouter.of(tester.element(byFlowKey(WidgetKeys.screenHome))).go('/auth');
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(byFlowKey(WidgetKeys.screenWelcome), findsNothing);
     await closeFlowApp(tester);
   });
 

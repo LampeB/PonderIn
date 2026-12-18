@@ -16,10 +16,10 @@ import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/data/datasources/remote/vocab_assistant_datasource.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 
 import '../helpers/fake_remote.dart';
+import '../helpers/local_owner.dart';
 
 Map<String, dynamic> _sessionData(String id, {int version = 1}) {
   String encode(Object value) =>
@@ -241,7 +241,7 @@ void main() {
       final providers = ProviderContainer(
         overrides: [
           vocabularyRepositoryProvider.overrideWithValue(repo),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'u',
               email: '',

@@ -9,8 +9,8 @@ import 'package:ponderin/domain/entities/concept.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/repositories/vocabulary_repository.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import '../helpers/local_owner.dart';
 
 final _now = DateTime(2026, 7, 2);
 
@@ -91,7 +91,7 @@ Future<(ProviderContainer, _FakeRepo)> _harness({
     overrides: [
       isPremiumProvider.overrideWithValue(premium),
       vocabularyRepositoryProvider.overrideWithValue(repo),
-      currentUserProvider.overrideWithValue(
+      ...signedInAs(
         AppUser(id: 'u', email: '', username: 'u', createdAt: _now),
       ),
       starterSeederProvider.overrideWithValue(_NoopSeeder()),
@@ -143,7 +143,7 @@ void main() {
         overrides: [
           isPremiumProvider.overrideWithValue(false),
           vocabularyRepositoryProvider.overrideWithValue(repo),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(id: 'u', email: '', username: 'u', createdAt: _now),
           ),
           starterSeederProvider.overrideWithValue(_NoopSeeder()),

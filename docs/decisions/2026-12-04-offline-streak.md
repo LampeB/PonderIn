@@ -50,6 +50,10 @@ server.
 - Remaining limit: the server profile is not kept on the device. After a
   restart without network, only the local part of the chain counts, until the
   local identity (V1-03, V1-04).
+- Update of 18 December (V1-03, V1-04): V1 has no account, so the streak comes
+  from the local study days only, with no server chain (decision 3 of the
+  [local identity](../plans/2026-12-18-local-identity.md)); V2 brings the
+  server chain back.
 
 ## References
 

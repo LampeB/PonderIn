@@ -26,7 +26,7 @@ import '../../../core/utils/stt_debug_log.dart';
 import '../audio/audio_provider.dart';
 import '../../../services/quiz_orchestration/audio_director.dart';
 import '../lists/vocabulary_provider.dart';
-import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import 'study_day_sync_provider.dart';
 import '../../../services/audio/audio_player_service.dart';
 import '../grammar/grammar_provider.dart';
@@ -273,7 +273,7 @@ const _kTestMode = bool.fromEnvironment('TEST_MODE');
 // ─── Providers ────────────────────────────────────────────────────────────────
 
 final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
-  final userId = ref.watch(currentUserProvider)?.id ?? '';
+  final userId = ref.watch(localOwnerIdProvider) ?? '';
   return ProgressRepositoryImpl(
     ref.watch(progressDaoProvider),
     ref.watch(conceptDaoProvider),
@@ -316,7 +316,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
   bool get _ownsSession =>
       _alive &&
       _lastArgs != null &&
-      _sessionUserId == ref.read(currentUserProvider)?.id;
+      _sessionUserId == ref.read(localOwnerIdProvider);
   bool get _canPlay => _ownsSession && _foreground && !_paused;
   ({int index, bool correct})? _pendingAutoAdvance;
   // Eagerly mirrored in the state setter so build() can restore it after a
@@ -339,7 +339,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _alive = true; // rebuild ≠ disposal
     _audio = ref.watch(audioPlayerServiceProvider);
     _director = ref.watch(audioDirectorProvider);
-    final accountId = currentUserProvider.select((user) => user?.id);
+    final accountId = localOwnerIdProvider;
     final invalidated = _accountChange(ref.read(accountId));
     if (invalidated != null) _preserved = invalidated;
     ref.listen(accountId, (_, next) {
@@ -376,7 +376,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
   bool _isCurrentSession(int epoch) => _ownsSession && _sessionEpoch == epoch;
 
   Future<void> loadCards(QuizArgs args, {String? promptLocale}) async {
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final loading = _newSessionState(args: args, userId: userId);
     final epoch = _sessionEpoch;
     state = loading;
@@ -1082,7 +1082,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       vocabulary,
     );
     if (!recorded) return;
-    if (studySync.isActiveAccount(userId)) {
+    if (isLocalOwner(ref, userId)) {
       final previousDay = localStudyDay.state;
       if (previousDay == null || studyDate.isAfter(previousDay)) {
         localStudyDay.state = studyDate;
@@ -1094,6 +1094,9 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
           }),
         );
       }
+    }
+    // Replaying the day to the server needs an account: never in V1.
+    if (studySync.isActiveAccount(userId)) {
       unawaited(studySync.pushPending(userId));
     }
     if (_isCurrentSession(epoch)) unawaited(_maybeRequestReview(epoch));

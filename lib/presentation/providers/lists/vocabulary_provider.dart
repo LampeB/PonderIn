@@ -28,6 +28,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/app_exception.dart';
 import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../settings/default_pair_provider.dart';
 import '../purchases/purchase_provider.dart';
 import '../../../data/seed/declared_answers.dart';
@@ -55,13 +56,17 @@ final progressDaoProvider = Provider<ProgressDao>(
   (ref) => ref.watch(appDatabaseProvider).progressDao,
 );
 
+/// The account server's data source. Its client is resolved only when a
+/// request is made: V1 builds the repository without an account server
+/// (AppConfig.accountsEnabled), and never calls it.
 final vocabularyRemoteProvider = Provider<VocabularyRemoteDataSource>(
-  (ref) => VocabularyRemoteDataSource(ref.watch(supabaseClientProvider)),
+  (ref) => VocabularyRemoteDataSource.deferred(
+    () => ref.read(supabaseClientProvider),
+  ),
 );
 
 final vocabularyRepositoryProvider = Provider<VocabularyRepository>((ref) {
-  final userId =
-      ref.watch(currentUserProvider.select((user) => user?.id)) ?? '';
+  final userId = ref.watch(localOwnerIdProvider) ?? '';
   return VocabularyRepositoryImpl(
     ref.watch(vocabularyListDaoProvider),
     ref.watch(conceptDaoProvider),
@@ -90,7 +95,7 @@ final listWordsProvider = StreamProvider.autoDispose
 
 // Streams the number of cards due for review today.
 final dueCountProvider = StreamProvider<int>((ref) {
-  final userId = ref.watch(currentUserProvider)?.id ?? '';
+  final userId = ref.watch(localOwnerIdProvider) ?? '';
   if (userId.isEmpty) return Stream.value(0);
   return ref.watch(progressDaoProvider).watchDueCount(userId);
 });
@@ -100,8 +105,7 @@ final dueCountProvider = StreamProvider<int>((ref) {
 /// A STREAM over the local DB so the split fills in live when the login sync
 /// delivers progress rows on a fresh device (field report 2026-07-19).
 final studiedListIdsProvider = StreamProvider.autoDispose<Set<String>>((ref) {
-  final userId =
-      ref.watch(currentUserProvider.select((user) => user?.id)) ?? '';
+  final userId = ref.watch(localOwnerIdProvider) ?? '';
   if (userId.isEmpty) return Stream.value(<String>{});
   return ref.watch(progressDaoProvider).watchStudiedListIds(userId);
 });
@@ -111,8 +115,7 @@ final studiedListIdsProvider = StreamProvider.autoDispose<Set<String>>((ref) {
 /// every language's due cards. Streamed for the same fresh-device reason.
 final dueCountForPairProvider = StreamProvider.autoDispose
     .family<int, (String, String)>((ref, pair) {
-      final userId =
-          ref.watch(currentUserProvider.select((user) => user?.id)) ?? '';
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
       if (userId.isEmpty) return Stream.value(0);
       return ref
           .watch(progressDaoProvider)
@@ -127,6 +130,7 @@ const _kTestMode = bool.fromEnvironment('TEST_MODE');
 // can queue hundreds of Drift writes that block quiz card loading.
 final syncOnLoginProvider = FutureProvider<void>((ref) async {
   if (_kTestMode) return;
+  // Sync belongs to an account: V1 has none, so nothing is pulled.
   final userId = ref.watch(currentUserProvider.select((user) => user?.id));
   if (userId == null || userId.isEmpty) return;
   await ref.watch(vocabularyRepositoryProvider).syncFromRemote();
@@ -140,7 +144,7 @@ final starterSeederProvider = Provider<StarterSeeder>(
     repo: ref.watch(vocabularyRepositoryProvider),
     listDao: ref.watch(vocabularyListDaoProvider),
     conceptDao: ref.watch(conceptDaoProvider),
-    userId: ref.watch(currentUserProvider.select((user) => user?.id)) ?? '',
+    userId: ref.watch(localOwnerIdProvider) ?? '',
     uiLocale: Intl.defaultLocale,
   ),
 );
@@ -156,13 +160,11 @@ final starterSeederProvider = Provider<StarterSeeder>(
 /// Skipped in TEST_MODE — E2E owns its own data.
 final seedStarterListsProvider = FutureProvider<void>((ref) async {
   if (_kTestMode) return;
-  final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+  final userId = ref.watch(localOwnerIdProvider);
   if (userId == null || userId.isEmpty) return;
   ref.watch(defaultPairProvider);
   final pairRestored = ref.read(defaultPairProvider.notifier).restored;
   final seeder = ref.watch(starterSeederProvider);
-  final identity = ref.read(authSessionIdentityProvider);
-  final token = identity.token;
   var active = true;
   ref.onDispose(() => active = false);
   // A remote pull improves an existing account, but must not prevent a new
@@ -174,7 +176,7 @@ final seedStarterListsProvider = FutureProvider<void>((ref) async {
   }
 
   await pairRestored;
-  if (!active || !identity.matches(token, userId)) return;
+  if (!active || !isLocalOwner(ref, userId)) return;
   final pair = ref.read(defaultPairProvider);
   await seeder.ensureSeededForPair(pair.$1, pair.$2);
 });
@@ -208,13 +210,17 @@ class ListActionsNotifier extends Notifier<void> {
 
   VocabularyRepository get _repo => ref.read(vocabularyRepositoryProvider);
 
+  /// Work started for the local profile [userId] stays valid while that
+  /// profile and the repository built for it are current. With accounts
+  /// (V2), a sign-out or an account switch in the meantime also ends it.
   bool Function() _captureSession(String? userId, VocabularyRepository repo) {
-    final sessionIdentity = ref.read(authSessionIdentityProvider);
-    final token = sessionIdentity.token;
+    final identity = ref.read(accountsEnabledProvider)
+        ? ref.read(authSessionIdentityProvider)
+        : null;
+    final token = identity?.token;
     return () =>
-        userId != null &&
-        sessionIdentity.matches(token, userId) &&
-        ref.read(currentUserProvider)?.id == userId &&
+        isLocalOwner(ref, userId) &&
+        (identity == null || identity.matches(token!, userId!)) &&
         identical(repo, _repo);
   }
 
@@ -243,9 +249,11 @@ class ListActionsNotifier extends Notifier<void> {
       }
     }
     final repo = _repo;
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     if (userId == null || userId.isEmpty) {
-      return const Failure(AuthException('Sign in to save vocabulary'));
+      // The local profile is created before the home screen; nothing to
+      // save it under yet.
+      return const Failure(StorageException('The local profile is not ready'));
     }
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return const Failure(PermissionException());
@@ -287,7 +295,7 @@ class ListActionsNotifier extends Notifier<void> {
     String listId, {
     required (String, String) expectedPair,
   }) async {
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final repo = _repo;
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return null;
@@ -321,7 +329,7 @@ class ListActionsNotifier extends Notifier<void> {
     String? category,
   }) async {
     final repo = _repo;
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return const Failure(PermissionException());
     final Result<VocabularyList> listResult;
@@ -380,7 +388,7 @@ class ListActionsNotifier extends Notifier<void> {
     required Rect? Function() shareOrigin,
   }) async {
     const cancelled = PermissionException();
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final repo = _repo;
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return cancelled.message;
@@ -433,7 +441,7 @@ class ListActionsNotifier extends Notifier<void> {
   // Returns null if the user cancelled, Result<VocabularyList> otherwise.
   Future<Result<VocabularyList>?> importList() async {
     final repo = _repo;
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return const Failure(PermissionException());
     final FilePickerResult? picked;
@@ -479,7 +487,7 @@ class ListActionsNotifier extends Notifier<void> {
     String listName, {
     required Rect? Function() shareOrigin,
   }) async {
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final repo = _repo;
     final isCurrent = _captureSession(userId, repo);
     if (!isCurrent()) return const Failure(PermissionException());
@@ -542,7 +550,7 @@ class ListActionsNotifier extends Notifier<void> {
   ({Future<Result<VocabularyList>> result, bool Function() isCurrent})
   importFromLink(String token) {
     final repo = _repo;
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     final isCurrent = _captureSession(userId, repo);
     Future<Result<VocabularyList>> run() async {
       if (!isCurrent()) return const Failure(PermissionException());

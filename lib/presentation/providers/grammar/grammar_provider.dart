@@ -14,7 +14,7 @@ import '../../../core/utils/list_mastery.dart';
 import '../../../data/datasources/local/daos/progress_dao.dart';
 import '../../../data/seed/seed_catalog.dart';
 import '../../../domain/entities/grammar_rule.dart';
-import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart';
 import '../settings/dev_grammar_unlock_provider.dart';
 
@@ -82,7 +82,7 @@ final grammarModuleProvider =
 /// unlocks the rules), with its category.
 final drillWordsProvider = StreamProvider.autoDispose
     .family<List<DrillWord>, String>((ref, targetLang) {
-      final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+      final userId = ref.watch(localOwnerIdProvider);
       if (userId == null || userId.isEmpty) return Stream.value(const []);
       final words = ref
           .watch(progressDaoProvider)
@@ -123,7 +123,7 @@ final grammarProgressProvider =
     StreamProvider.autoDispose<
       Map<String, ({int shown, int correct, bool mastered})>
     >((ref) {
-      final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+      final userId = ref.watch(localOwnerIdProvider);
       if (userId == null || userId.isEmpty) return Stream.value(const {});
       final progress = ref
           .watch(appDatabaseProvider)
@@ -239,7 +239,7 @@ bool grammarPrerequisitesAreKnown(
 
 final grammarPrerequisitesProvider = StreamProvider.autoDispose
     .family<GrammarPrerequisites, String>((ref, targetLang) {
-      final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+      final userId = ref.watch(localOwnerIdProvider);
       if (userId == null || userId.isEmpty) {
         return Stream.value((
           progress: const {},

@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/streak.dart';
-import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart';
 import '../notifications/notification_provider.dart';
 
@@ -23,7 +23,7 @@ final currentStudyDayProvider = Provider.autoDispose<DateTime>((ref) {
   return civilDate(now);
 });
 
-/// The latest run of study days recorded on this device for an account, up
+/// The latest run of study days recorded on this device for an owner, up
 /// to a day, updated as sessions are recorded (offline too).
 final _localStudyRunProvider = StreamProvider.autoDispose
     .family<({DateTime first, DateTime last})?, (String, DateTime)>(
@@ -33,28 +33,23 @@ final _localStudyRunProvider = StreamProvider.autoDispose
           .watchLatestStudyDayRun(key.$1, key.$2),
     );
 
-/// The streak shown to the learner, computed on the device: the profile's
-/// chain as the server last confirmed it, extended by the study days
-/// recorded locally and not necessarily replayed yet. Decision of 4 December
-/// 2026 (docs/decisions/2026-12-04-offline-streak.md).
+/// The streak shown to the learner, computed on the device from the study
+/// days recorded locally for the local profile, and only from them: V1 keeps
+/// no server chain (decision 3 of Thomas, 18 December 2026,
+/// docs/plans/2026-12-18-local-identity.md; the server chain of the
+/// [offline streak decision](docs/decisions/2026-12-04-offline-streak.md)
+/// comes back with V2 accounts). The same days give the same streak after a
+/// relaunch, with or without network (LIFE-05).
 final displayedStreakProvider = Provider.autoDispose<int>((ref) {
-  final profile = ref.watch(
-    currentUserProvider.select(
-      (user) => user == null
-          ? null
-          : (user.id, user.currentStreak, user.lastStudyDate),
-    ),
-  );
-  if (profile == null) return 0;
-  final (userId, currentStreak, lastStudyDate) = profile;
+  final ownerId = ref.watch(localOwnerIdProvider);
+  if (ownerId == null) return 0;
   final today = ref.watch(currentStudyDayProvider);
   final localRun = ref
-      .watch(_localStudyRunProvider((userId, today)))
+      .watch(_localStudyRunProvider((ownerId, today)))
       .valueOrNull;
   return displayedStreak(
     today: today,
-    currentStreak: currentStreak,
-    lastStudyDate: lastStudyDate,
+    currentStreak: 0,
     localStudyRun: localRun,
   );
 });

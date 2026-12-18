@@ -1,15 +1,17 @@
-// Layer F — Streak: the streak shown is computed on the device, from the
-// profile's chain as the server last confirmed it and the study days
-// recorded locally, so a session counts at once, offline too. The server
-// catches up when the days are replayed (decision of 4 December 2026,
-// docs/decisions/2026-12-04-offline-streak.md). The home screen shows it.
+// Layer F — Streak: the streak shown is computed on the device from the
+// study days recorded locally for the local profile, and only from them: V1
+// keeps no server chain (decision 3 of Thomas, 18 December 2026,
+// docs/plans/2026-12-18-local-identity.md). A session counts at once, with no
+// network. The home screen shows it.
 //
 // The app reads the study day from a clock that stays at noon of the day the
 // tests start: a session after midnight would otherwise count one more day.
 // Noon, not the current time: the home screen re-reads the day at midnight,
 // and a clock stopped just before it would wake the screen again and again.
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -25,57 +27,52 @@ void main() {
     now.day + offset,
   ).toIso8601String().substring(0, 10);
 
-  testWidgets('offline, a first session starts a 1-day streak and a second '
-      'session the same day keeps it at 1', (tester) async {
-    final server = FlowServer()..reachable = false;
-    await launchFlowApp(tester, server: server, clock: clock);
+  /// Records the local profile's study days [from] to [to] (offsets).
+  Future<void> Function(AppDatabase) studied(int from, int to) => (db) async {
+    for (var offset = from; offset <= to; offset++) {
+      await db
+          .into(db.quizStudyDaysTable)
+          .insert(
+            QuizStudyDaysTableCompanion.insert(
+              userId: flowUserId,
+              studyDate: day(offset),
+              isSynced: const Value(false),
+            ),
+          );
+    }
+  };
+
+  testWidgets('a first session starts a 1-day streak and a second session '
+      'the same day keeps it at 1', (tester) async {
+    final app = await launchFlowApp(tester, clock: clock);
     await _expectHomeStreak(tester, 0);
 
     await _study(tester, firstTime: true);
     await _expectHomeStreak(tester, 1);
     await _study(tester);
     await _expectHomeStreak(tester, 1);
-
-    // Back online, the next session replays the day once.
-    server.reachable = true;
-    await _study(tester);
-    await _waitForServer(tester, server, 1);
-    expect(server.studyDays, [day(0)]);
-    await _expectHomeStreak(tester, 1);
+    expect(await app.db.select(app.db.quizStudyDaysTable).get(), [
+      isA<QuizStudyDaysTableData>().having((d) => d.studyDate, 'day', day(0)),
+    ]);
     await closeFlowApp(tester);
   });
 
-  testWidgets('a streak confirmed yesterday grows by one with a session '
-      'today, offline, and the server agrees after the sync', (tester) async {
-    final server = FlowServer(currentStreak: 4, lastStudyDate: day(-1));
-    await launchFlowApp(tester, server: server, clock: clock);
+  testWidgets('four days studied up to yesterday grow to five with a '
+      'session today', (tester) async {
+    await launchFlowApp(tester, clock: clock, seed: studied(-4, -1));
     await _expectHomeStreak(tester, 4);
 
-    server.reachable = false;
     await _study(tester, firstTime: true);
-    await _expectHomeStreak(tester, 5);
-
-    server.reachable = true;
-    await _study(tester);
-    await _waitForServer(tester, server, 5);
     await _expectHomeStreak(tester, 5);
     await closeFlowApp(tester);
   });
 
-  testWidgets('after a missed day the streak is lost, and a session offline '
+  testWidgets('after a missed day the streak is lost, and a session '
       'restarts it at 1', (tester) async {
-    final server = FlowServer(currentStreak: 4, lastStudyDate: day(-3));
-    await launchFlowApp(tester, server: server, clock: clock);
+    await launchFlowApp(tester, clock: clock, seed: studied(-6, -3));
     await _expectHomeStreak(tester, 0);
 
-    server.reachable = false;
     await _study(tester, firstTime: true);
-    await _expectHomeStreak(tester, 1);
-
-    server.reachable = true;
-    await _study(tester);
-    await _waitForServer(tester, server, 1);
-    expect(server.profile['last_study_date'], day(0));
     await _expectHomeStreak(tester, 1);
     await closeFlowApp(tester);
   });
@@ -111,16 +108,4 @@ Future<void> _study(WidgetTester tester, {bool firstTime = false}) async {
 Future<void> _expectHomeStreak(WidgetTester tester, int days) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await pumpUntilFound(tester, find.text(days == 1 ? '1 JOUR' : '$days JOURS'));
-}
-
-/// The replay runs after the session: wait for the server's streak.
-Future<void> _waitForServer(
-  WidgetTester tester,
-  FlowServer server,
-  int streak,
-) async {
-  for (var i = 0; i < 50 && server.currentStreak != streak; i++) {
-    await settleFlow(tester);
-  }
-  expect(server.currentStreak, streak);
 }

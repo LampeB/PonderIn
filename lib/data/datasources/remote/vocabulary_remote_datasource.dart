@@ -54,11 +54,25 @@ class VocabularyNetworkBudget {
 
 class VocabularyRemoteDataSource {
   VocabularyRemoteDataSource(
-    this._client, {
+    SupabaseClient client, {
+    Duration pageTimeout = const Duration(seconds: 15),
+    Duration writeTimeout = const Duration(seconds: 15),
+  }) : this.deferred(
+         () => client,
+         pageTimeout: pageTimeout,
+         writeTimeout: writeTimeout,
+       );
+
+  /// Resolves the client only when a request is made, so the data source can
+  /// exist without an account server (V1 never calls it).
+  VocabularyRemoteDataSource.deferred(
+    this._resolveClient, {
     this._pageTimeout = const Duration(seconds: 15),
     this._writeTimeout = const Duration(seconds: 15),
   });
-  final SupabaseClient _client;
+
+  final SupabaseClient Function() _resolveClient;
+  SupabaseClient get _client => _resolveClient();
   final Duration _pageTimeout;
   final Duration _writeTimeout;
 

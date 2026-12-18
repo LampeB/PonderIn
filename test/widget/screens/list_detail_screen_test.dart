@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/widget_keys.dart';
@@ -376,6 +377,12 @@ void main() {
     auth = _DetailAuthRepository();
     addTearDown(auth.close);
     final overrides = [
+      // These tests drive account features (assistant, import), so accounts
+      // stay on and the local owner follows the signed-in learner.
+      accountsEnabledProvider.overrideWithValue(true),
+      localOwnerIdProvider.overrideWith(
+        (ref) => ref.watch(currentUserProvider)?.id,
+      ),
       authRepositoryProvider.overrideWithValue(auth),
       vocabularyRepositoryProvider.overrideWith(
         (ref) => ref.watch(activeRepository) ?? repo,

@@ -1536,8 +1536,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       _userId,
       id,
     );
-    final row = await _listDao.getById(canonicalId);
-    if (row == null || row.ownerId != _userId || row.isDeleted) return null;
+    final row = await _listDao.getOwnedById(canonicalId, _userId);
+    if (row == null || row.isDeleted) return null;
     return row;
   }
 
@@ -1582,12 +1582,10 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }
 
   Future<ConceptsTableData> _requireActiveConcept(String id) async {
-    final row = await _conceptDao.getById(id);
+    final row = await _listDao.getOwnedConcept(id, _userId);
     if (row != null && !row.isDeleted) {
-      final list = await _listDao.getById(row.listId);
-      if (list != null && list.ownerId == _userId && !list.isDeleted) {
-        return row;
-      }
+      final list = await _listDao.getOwnedById(row.listId, _userId);
+      if (list != null && !list.isDeleted) return row;
     }
     throw const NotFoundException('Concept not found');
   }
@@ -1598,7 +1596,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       _userId,
       id,
     );
-    final row = await _conceptDao.getVariantById(canonicalId);
+    final row = await _listDao.getOwnedVariant(canonicalId, _userId);
     if (row == null || row.isDeleted) {
       throw const NotFoundException('Variant not found');
     }

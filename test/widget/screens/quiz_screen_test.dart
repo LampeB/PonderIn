@@ -76,6 +76,7 @@ import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
 import 'package:ponderin/data/seed/declared_answers.dart';
+import '../../helpers/local_owner.dart';
 
 /// Quiz screen end-to-end at the widget level: flashcard flip + self-grade
 /// through to the summary, and the typing mode verdict flow. Runs against a
@@ -869,6 +870,7 @@ void main() {
     Map<String, String> seedIds = const {},
     QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
     DateTime Function()? clock,
+    List<DateTime> studyDays = const [],
   }) async {
     assert(
       direction != QuizDirectionChoice.both,
@@ -883,6 +885,16 @@ void main() {
     await tester.runAsync(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
+      for (final day in studyDays) {
+        await db
+            .into(db.quizStudyDaysTable)
+            .insert(
+              QuizStudyDaysTableCompanion.insert(
+                userId: 'u',
+                studyDate: day.toIso8601String().split('T').first,
+              ),
+            );
+      }
       final repo = VocabularyRepositoryImpl(
         db.vocabularyListDao,
         db.conceptDao,
@@ -1058,10 +1070,7 @@ void main() {
         if (sttMode != null) sttEngineModeProvider.overrideWith(() => sttMode),
         if (machineFactory != null)
           voiceTurnMachineFactoryProvider.overrideWithValue(machineFactory),
-        if (account == null)
-          currentUserProvider.overrideWithValue(null)
-        else
-          currentUserProvider.overrideWith((ref) => ref.watch(account)),
+        if (account == null) ...signedInAs(null) else ...signedInFrom(account),
         authRepositoryProvider.overrideWithValue(authRepo ?? _FakeAuthRepo()),
         authStateProvider.overrideWith(_FakeAuthNotifier.new),
         notificationServiceProvider.overrideWithValue(
@@ -4148,6 +4157,8 @@ void main() {
     );
   }
 
+  // V1: the streak is the run of local study days of the local profile
+  // (decision 3 of the local identity page); no server chain is read.
   testWidgets(
     'offline quiz completion keeps the streak warning off after restart',
     (tester) async {
@@ -4155,21 +4166,21 @@ void main() {
         id: 'u',
         email: 'u@example.test',
         username: 'u',
-        currentStreak: 6,
-        lastStudyDate: DateTime.now().subtract(const Duration(days: 1)),
         createdAt: _now,
       );
       final user = StateProvider<AppUser?>((_) => learner);
-      final update = Completer<void>();
-      final auth = _FakeAuthRepo()..pendingStreak = update.future;
       final reminders = _FakeNotifService();
+      final today = DateTime.now();
       await pump(
         tester,
         mode: QuizMode.flashcard,
         words: [('chat', '고양이')],
         account: user,
-        authRepo: auth,
         reminders: reminders,
+        studyDays: [
+          for (var back = 1; back <= 6; back++)
+            DateTime(today.year, today.month, today.day - back),
+        ],
       );
       expect(reminders.scheduledStreaks, [6]);
       expect(reminders.warningArmed, isTrue);
@@ -4177,27 +4188,19 @@ void main() {
       await tick(tester, times: 2);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
       await tick(tester, times: 3);
-      expect(auth.streakUpdates, 1);
-      expect(update.isCompleted, isFalse);
       expect(reminders.cancelledStreaks, greaterThan(0));
       expect(reminders.warningArmed, isFalse);
       expect(
         await db.quizSessionDao.getSessionsByUser(learner.id),
         hasLength(1),
       );
-      final providers = ProviderScope.containerOf(
-        tester.element(find.byType(QuizScreen)),
-      );
-      providers.read(user.notifier).state = learner.copyWith(currentStreak: 7);
-      await tester.pump();
-      expect(reminders.scheduledStreaks, [6]);
       await unmountScreen(tester);
 
       final afterRestart = _FakeNotifService();
       final restarted = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWith((ref) => ref.watch(user)),
+          ...signedInFrom(user),
           notificationServiceProvider.overrideWithValue(afterRestart),
         ],
       );
@@ -4205,17 +4208,9 @@ void main() {
       final restored = authenticatedRemindersProvider(const Locale('ko'));
       restarted.listen(restored, (_, _) {});
       await restarted.read(restored.future);
-      expect(update.isCompleted, isFalse);
       expect(afterRestart.cancelledStreaks, 1);
       expect(afterRestart.warningArmed, isFalse);
       expect(afterRestart.scheduledStreaks, isEmpty);
-
-      restarted.read(user.notifier).state = learner.copyWith(id: 'other');
-      await tester.pump(const Duration(milliseconds: 1));
-      await restarted.read(restored.future);
-      expect(afterRestart.scheduledStreaks, [6]);
-      update.complete();
-      await tester.pump();
     },
   );
 
@@ -5878,8 +5873,6 @@ void main() {
           id: 'u',
           email: 'u@example.com',
           username: 'u',
-          currentStreak: 3,
-          lastStudyDate: day,
           createdAt: _now,
         ),
       );
@@ -5889,6 +5882,12 @@ void main() {
         words: [('chat', '고양이'), ('chien', '개')],
         account: learner,
         clock: () => now,
+        // V1: three local study days up to [day] (no server chain).
+        studyDays: [
+          day.subtract(const Duration(days: 2)),
+          day.subtract(const Duration(days: 1)),
+          day,
+        ],
       );
       final providers = ProviderScope.containerOf(
         tester.element(find.byType(QuizScreen)),

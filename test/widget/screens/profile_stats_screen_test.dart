@@ -16,7 +16,6 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/quiz_session.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
@@ -27,6 +26,7 @@ import 'package:ponderin/presentation/widgets/frosted_box.dart';
 import 'package:ponderin/presentation/screens/profile/profile_screen.dart';
 import 'package:ponderin/presentation/screens/stats/stats_screen.dart';
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 /// Profile screen (identity, premium badge, nav tiles) and stats screen
 /// (session history + mastered-over-time from canned providers).
@@ -89,7 +89,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             _user(
               sub: premium ? SubscriptionType.premium : SubscriptionType.free,
             ),
@@ -142,7 +142,7 @@ void main() {
         tester,
         screen: const StatsScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           quizHistoryProvider.overrideWith((ref) async => sessions),
           statsTotalsProvider.overrideWith(
             (ref) async =>
@@ -258,7 +258,7 @@ void main() {
         tester,
         screen: const StatsScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           quizHistoryProvider.overrideWith(
             (ref) async => [_session(total: 4), _session(id: 's2', total: 6)],
           ),
@@ -322,7 +322,7 @@ void main() {
         tester,
         screen: const StatsScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           displayedStreakProvider.overrideWith((ref) => 5),
           quizHistoryProvider.overrideWith((ref) async => [_session()]),
           statsTotalsProvider.overrideWith(
@@ -343,7 +343,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user(longest: 5)),
+          ...signedInAs(_user(longest: 5)),
           isPremiumProvider.overrideWithValue(false),
           displayedStreakProvider.overrideWith((ref) => 5),
         ],
@@ -386,7 +386,7 @@ void main() {
         tester,
         screen: const StatsScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           displayedStreakProvider.overrideWith((ref) => 5),
           quizHistoryProvider.overrideWith(
             (ref) async => [_session(correct: 1, total: 4)],
@@ -410,7 +410,7 @@ void main() {
   // pushed from it; as a root tab there is no Back to fail.
   group('Back from Progress', () {
     List<Override> overrides() => [
-      currentUserProvider.overrideWithValue(_user()),
+      ...signedInAs(_user()),
       isPremiumProvider.overrideWithValue(false),
       quizHistoryProvider.overrideWith((ref) async => const []),
       masteredOverTimeProvider.overrideWith((ref) async => []),
@@ -474,7 +474,7 @@ void main() {
         settle: false,
         screen: const V3HomeScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user(streak: 2)),
+          ...signedInAs(_user(streak: 2)),
           streakOf,
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
@@ -493,7 +493,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user(streak: 2)),
+          ...signedInAs(_user(streak: 2)),
           isPremiumProvider.overrideWithValue(false),
           streakOf,
         ],
@@ -507,7 +507,7 @@ void main() {
         tester,
         screen: const StatsScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user(streak: 2)),
+          ...signedInAs(_user(streak: 2)),
           streakOf,
           quizHistoryProvider.overrideWith((ref) async => const []),
           masteredOverTimeProvider.overrideWith((ref) async => const []),
@@ -528,7 +528,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
-          currentUserProvider.overrideWithValue(_user(longest: longest)),
+          ...signedInAs(_user(longest: longest)),
           isPremiumProvider.overrideWithValue(false),
           displayedStreakProvider.overrideWith((ref) => current),
         ],

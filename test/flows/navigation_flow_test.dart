@@ -1,5 +1,5 @@
-// Layer F — App routes: the real router in PonderInApp keeps a signed-out
-// learner on the public screens and shows a page for an unknown address
+// Layer F — App routes: the real router in PonderInApp never shows the
+// sign-in screens in V1 (no account) and shows a page for an unknown address
 // instead of crashing; the system Back on a tab root still closes the app
 // (known defect, V1-25).
 import 'package:flutter/services.dart';
@@ -13,15 +13,17 @@ GoRouter _router(WidgetTester tester, String screenKey) =>
     GoRouter.of(tester.element(byFlowKey(screenKey)));
 
 void main() {
-  testWidgets('a signed-out learner lands on Welcome and cannot open a '
-      'private screen', (tester) async {
-    await launchFlowApp(tester, signedIn: false);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenWelcome));
+  testWidgets('with no account, the sign-in screens are never shown and '
+      'every screen opens', (tester) async {
+    await launchFlowApp(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 
-    _router(tester, WidgetKeys.screenWelcome).go('/stats');
-    await settleFlow(tester);
-    expect(byFlowKey(WidgetKeys.screenStats), findsNothing);
-    expect(byFlowKey(WidgetKeys.screenWelcome), findsOneWidget);
+    _router(tester, WidgetKeys.screenHome).go('/welcome');
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(byFlowKey(WidgetKeys.screenWelcome), findsNothing);
+
+    _router(tester, WidgetKeys.screenHome).go('/stats');
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     await closeFlowApp(tester);
   });
 

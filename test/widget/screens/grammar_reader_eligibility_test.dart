@@ -17,7 +17,6 @@ import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart';
@@ -27,6 +26,7 @@ import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
 
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart' show unmountScreen;
+import '../../helpers/local_owner.dart';
 
 const _topic = 'particule-theme-eun-neun';
 const _prerequisite = 'starter-greetings';
@@ -97,7 +97,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
-          currentUserProvider.overrideWithValue(learner),
+          ...signedInAs(learner),
         ],
       );
       addTearDown(providers.dispose);

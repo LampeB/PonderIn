@@ -1,9 +1,8 @@
 // Shared launcher for the Flow layer (test/flows/): the real PonderInApp on
 // the host, with an in-memory Drift database (or a database file, when a test
-// relaunches the app with relaunchFlowApp) and no network. Supabase is
-// initialised against a local fake HTTP client and a restored local session,
-// because the current app still routes on a signed-in account (V1-03/V1-04
-// will replace that with a local identity).
+// relaunches the app with relaunchFlowApp) and no network. As in V1, there is
+// no account: Supabase is never initialised, and the data belong to the local
+// profile (V1-03, V1-04).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -28,9 +27,9 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: implementation_imports
 import 'package:google_fonts/src/google_fonts_base.dart' as google_fonts;
 import 'package:http/http.dart' as http;
+import 'package:ponderin/data/datasources/local/daos/local_profile_dao.dart';
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:ponderin/app.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -44,7 +43,8 @@ import 'package:ponderin/services/notifications/notification_service.dart';
 import 'fake_remote.dart';
 import 'pump_screen.dart';
 
-/// The learner restored by every flow.
+/// The local profile of every flow's install, unless a flow launches a
+/// first install (`profileId: null`), where the app creates its own.
 const flowUserId = 'flow-learner';
 
 /// The interface languages of the app, as `PonderInLocalization` lists them.
@@ -145,50 +145,9 @@ class _SilentAudioGlobal extends GlobalAudioplayersPlatformInterface {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-http.Response _json(http.Request request, Object data) => http.Response(
-  jsonEncode(data),
-  200,
-  request: request,
-  headers: {
-    'content-type': 'application/json',
-    'x-supabase-api-version': '2024-01-01',
-  },
-);
-
-/// Answers the few Supabase reads made at start-up with a fresh profile
-/// (plus [profile]'s fields) and empty tables; any other request gets an
-/// empty answer. Without [network], every request fails as on a phone with
-/// no connection. Nothing leaves the host.
-http.Client _offlineSupabase(
-  Map<String, Object?> profile,
-  bool network, [
-  FlowServer? server,
-]) => MockClient((request) async {
-  flowRequests.add(request.url);
-  if (!network || server?.reachable == false) {
-    throw http.ClientException('no network', request.url);
-  }
-  if (request.url.path == '/rest/v1/profiles') {
-    return _json(request, [
-      {
-        'id': flowUserId,
-        'username': 'Learner',
-        ...profile,
-        ...?server?.profile,
-      },
-    ]);
-  }
-  if (server != null && request.url.path == '/rest/v1/rpc/record_study_day') {
-    final params = jsonDecode(request.body) as Map<String, dynamic>;
-    server.recordStudyDay(params['p_study_date'] as String);
-    return http.Response('', 204, request: request);
-  }
-  return _json(request, []);
-});
-
 /// The requests the app tried to send since the launch through Dart HTTP
-/// clients: to the account's server, for a font (each launch forgets the
-/// fonts google_fonts already loaded), or through a `dart:io` HTTP client,
+/// clients: for a font (each launch forgets the fonts google_fonts already
+/// loaded), or through a `dart:io` HTTP client,
 /// recorded once as `dart-io:http-client` when the client is created, so a
 /// client created by an earlier launch and kept is not seen again. Native
 /// SDKs (platform channels) are not seen. Nothing leaves the host.
@@ -204,48 +163,6 @@ class _RecordingHttpOverrides extends HttpOverrides {
     flowRequests.add(Uri.parse('dart-io:http-client'));
     return _inner?.createHttpClient(context) ?? super.createHttpClient(context);
   }
-}
-
-/// The account's server, for flows that follow what it records: its profile
-/// (the streak fields), whether the phone can reach it, and the study days
-/// replayed to it. `record_study_day` updates the profile as the server's
-/// function does for days in order (`supabase/migrations/022_study_days.sql`).
-class FlowServer {
-  FlowServer({int currentStreak = 0, String? lastStudyDate})
-    : profile = {
-        'current_streak': currentStreak,
-        'last_study_date': lastStudyDate,
-      };
-
-  final Map<String, Object?> profile;
-  bool reachable = true;
-  final studyDays = <String>[];
-
-  int get currentStreak => profile['current_streak']! as int;
-
-  void recordStudyDay(String day) {
-    studyDays.add(day);
-    final last = profile['last_study_date'] as String?;
-    if (last == day) return;
-    if (last != null && day.compareTo(last) < 0) {
-      throw UnsupportedError('FlowServer models study days in order only');
-    }
-    final yesterday = DateTime.parse(
-      '${day}T00:00:00Z',
-    ).subtract(const Duration(days: 1)).toIso8601String().substring(0, 10);
-    profile['current_streak'] = last == yesterday ? currentStreak + 1 : 1;
-    profile['last_study_date'] = day;
-  }
-}
-
-/// Whether the current launch's Supabase is still up: a relaunch disposes it
-/// early, and disposing twice throws.
-bool _supabaseLive = false;
-
-Future<void> _disposeSupabase() async {
-  if (!_supabaseLive) return;
-  _supabaseLive = false;
-  await sb.Supabase.instance.dispose();
 }
 
 /// A launched app: its database and the reminder recorder.
@@ -479,23 +396,21 @@ Future<T> readFlowSnapshot<T>(
         }))
         as T;
 
-/// Launches the whole app on a phone-sized view, in French, signed in as
-/// [flowUserId] unless [signedIn] is false. [preferences] seeds
-/// SharedPreferences (e.g. saved reminder settings). [databaseFile] keeps
-/// the database on disk instead of in memory, so [relaunchFlowApp] can
-/// reopen it. [profile] adds fields to the server profile; without
-/// [network], the server cannot be reached. A [server] follows the streak
-/// and can be cut off and reached again during the flow. A [clock] replaces
-/// the one the app reads for the study day and the streak (not the one of
-/// review dates, which is the system's).
+/// Launches the whole app on a phone-sized view, in French, with no account
+/// and no network. The install's local profile is [profileId] when the
+/// database has none yet; with `profileId: null`, the app creates its own, as
+/// on a first install (or takes over the rows already in [databaseFile]).
+/// [preferences] seeds SharedPreferences (e.g. saved reminder settings).
+/// [databaseFile] keeps the database on disk instead of in memory, so
+/// [relaunchFlowApp] can reopen it. A [clock] replaces the one the app reads
+/// for the study day and the streak (not the one of review dates, which is
+/// the system's). [seed] writes rows in the database before the app starts.
 Future<FlowApp> launchFlowApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
-  bool signedIn = true,
+  String? profileId = flowUserId,
+  Future<void> Function(AppDatabase db)? seed,
   File? databaseFile,
-  Map<String, Object?> profile = const {},
-  bool network = true,
-  FlowServer? server,
   FlowCrashRecorder? crashRecorder,
   DateTime Function()? clock,
 }) async {
@@ -555,28 +470,7 @@ Future<FlowApp> launchFlowApp(
               )
               as Map<String, dynamic>;
     }
-    await sb.Supabase.initialize(
-      url: 'https://offline.example.test',
-      publishableKey: 'flow-test',
-      httpClient: _offlineSupabase(profile, network, server),
-      authOptions: appAuthClientOptions.copyWith(
-        autoRefreshToken: false,
-        localStorage: const sb.EmptyLocalStorage(),
-      ),
-    );
-    if (signedIn) {
-      await sb.Supabase.instance.client.auth.setInitialSession(
-        jsonEncode({
-          'access_token': 'flow-session',
-          'refresh_token': 'flow-refresh',
-          'token_type': 'bearer',
-          'user': {'id': flowUserId, 'created_at': '2026-01-01T00:00:00Z'},
-        }),
-      );
-    }
   });
-  _supabaseLive = true;
-  addTearDown(_disposeSupabase);
 
   final executor = databaseFile == null
       ? NativeDatabase.memory()
@@ -585,6 +479,21 @@ Future<FlowApp> launchFlowApp(
     crashRecorder == null ? executor : executor.interceptWith(crashRecorder),
   );
   addTearDown(db.close);
+  if (profileId != null) {
+    await tester.runAsync(() async {
+      if (await db.localProfileDao.current() != null) return;
+      await db
+          .into(db.localProfileTable)
+          .insert(
+            LocalProfileTableData(
+              id: profileId,
+              createdAt: DateTime(2026),
+              source: LocalProfileSource.created.value,
+            ),
+          );
+    });
+  }
+  if (seed != null) await tester.runAsync(() => seed(db));
   final reminders = FlowReminders();
   final audio = FlowAudio();
   await tester.pumpWidget(
@@ -626,12 +535,11 @@ Future<FlowApp> launchFlowApp(
 /// For a kill, pass a [killedAt] snapshot of a [FlowCrashRecorder]: the new
 /// launch opens that copy of the database instead, so nothing written after
 /// it, closing included, survives. (Saved preferences are still read at
-/// closing time.) [profile] and [network] apply to the new launch.
+/// closing time.) The new launch writes no profile: the app reads the one
+/// the file holds, or creates it as a first V1 launch would.
 Future<FlowApp> relaunchFlowApp(
   WidgetTester tester,
   FlowApp app, {
-  Map<String, Object?> profile = const {},
-  bool network = true,
   FlowSnapshot? killedAt,
 }) async {
   final file = killedAt?.file ?? app.databaseFile;
@@ -643,15 +551,13 @@ Future<FlowApp> relaunchFlowApp(
     final prefs = await SharedPreferences.getInstance();
     final values = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
     await app.db.close();
-    await _disposeSupabase();
     return values;
   });
   return launchFlowApp(
     tester,
     preferences: saved!,
     databaseFile: file,
-    profile: profile,
-    network: network,
+    profileId: null,
   );
 }
 

@@ -12,7 +12,6 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
@@ -20,6 +19,7 @@ import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
 import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 void main() {
   setUpAll(initTestLocalization);
@@ -37,7 +37,7 @@ void main() {
             child: home ? const V3HomeScreen() : const DailyPathScreen(),
           ),
           overrides: [
-            currentUserProvider.overrideWithValue(null),
+            ...signedInAs(null),
             myListsProvider.overrideWith(
               (ref) => Stream.error(StateError('lists unavailable')),
             ),
@@ -114,7 +114,7 @@ void main() {
               child: home ? const V3HomeScreen() : const DailyPathScreen(),
             ),
             overrides: [
-              currentUserProvider.overrideWithValue(null),
+              ...signedInAs(null),
               myListsProvider.overrideWith((ref) {
                 final controller = StreamController<List<VocabularyList>>();
                 streams.add(controller);

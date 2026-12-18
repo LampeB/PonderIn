@@ -17,7 +17,6 @@ import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/entities/grammar_rule.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
@@ -30,6 +29,7 @@ import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
 import 'package:ponderin/presentation/design/v3/v3_card_stack.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
+import '../../helpers/local_owner.dart';
 
 /// Start-session screen: a language-first accordion. Pick the language, then a
 /// list (split into currently-studying / not-yet-studied), then mode /
@@ -379,7 +379,7 @@ void main() {
       tester,
       screen: const TickerMode(enabled: false, child: V3HomeScreen()),
       overrides: [
-        currentUserProvider.overrideWithValue(null),
+        ...signedInAs(null),
         myListsProvider.overrideWith(
           (ref) => Stream.value([_list('l1', 'Animaux')]),
         ),

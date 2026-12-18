@@ -1,12 +1,14 @@
 # Local identity and takeover of existing data (V1-02)
 
 **Status:** accepted; Thomas chose the three options recommended in
-[Decisions of Thomas](#decisions-of-thomas) on 18 December 2026. The data
-set of a real install is still confirmed on the device before V1-03 migrates
-it.
+[Decisions of Thomas](#decisions-of-thomas) on 18 December 2026. Every
+install, Thomas's device included, is taken over by the fixed rule of
+decision 2, with no confirmation step (Thomas, 18 December).
 **Ticket:** V1-02 of the [offline V1 plan](2026-11-29-offline-v1.md).
 **Unblocks:** V1-03 (identity and migration), then V1-04 (startup without Auth).
 **Code read:** `main` at `0a7c20e`. No application code is changed by this page.
+**Implemented:** V1-03 and V1-04, 18 December 2026; see
+[Implementation](#implementation-v1-03-and-v1-04).
 
 ## Why
 
@@ -156,7 +158,7 @@ On first launch of a V1 build, when `local_profile` is empty, the migration:
 The page proposed the technical model; the user data choice belongs to Thomas
 (offline V1 plan, "Decisions to obtain"). On 18 December 2026 Thomas chose
 the recommended option of each question: adoption; the last signed-in
-session, otherwise the most recent activity; and a V1 streak from the local
+session when its owner owns rows, otherwise the most recent activity; and a V1 streak from the local
 study days only.
 
 1. **Identity model.** Chosen: *adoption* (the profile takes the chosen
@@ -166,8 +168,9 @@ study days only.
    ids), is longer to recover after a failure, and makes the V2
    link always need a re-own step.
 2. **Which existing set is taken over.** Chosen: the owner of the last
-   signed-in session if its id is still stored on the device; otherwise the
-   owner with the most recent activity (the case after a sign-out, which
+   signed-in session if its id is still stored on the device and that owner
+   owns rows in the database; otherwise the owner with the most recent
+   activity (ties: the smaller id; an empty owner value never) (the case after a sign-out, which
    removes the stored session). The others stay dormant and can be
    offered in V2. Alternative: ask the user on first launch when several owners
    exist, which adds a V1 screen about accounts that V1 does not have.
@@ -179,7 +182,44 @@ study days only.
    Alternative: a step before V1 stores the server chain on the device so
    that V1 extends it, at the cost of more code and one more ticket.
 
-Before V1-03 runs on a real install, the counts of step 1 are taken on
-Thomas's device (test-tools screen, counts only) and Thomas confirms the set.
-Any other install that receives V1 is taken over by the fixed rule of
-decision 2, with no confirmation step.
+Every install that receives V1, Thomas's device included, is taken over by
+the fixed rule of decision 2, with no confirmation step (Thomas, 18
+December: the fixed rule is enough, nobody has used the app yet). The
+counts of step 1 are still written to the log, without content.
+
+## Implementation (V1-03 and V1-04)
+
+- **Table and migration.** `local_profile` (`lib/data/datasources/local/tables/local_profile_table.dart`)
+  arrives with schema 17, created with `CREATE TABLE IF NOT EXISTS`. An older
+  build that opens a version 17 file runs no step, sets the version back to 16
+  and keeps every row and the profile; the next V1 launch upgrades again and
+  finds the same profile (`test/integration/database_upgrade_test.dart`).
+- **Takeover.** `LocalProfileDao.ensureProfile` runs the inventory, the
+  choice and the insert in one transaction. The last signed-in session is read
+  from what supabase_flutter left in SharedPreferences
+  (`sb-<project>-auth-token`), without initialising Supabase. Precision on
+  decision 2: that session's owner is taken over only if it owns rows in the
+  database (any row of the inventoried tables, soft-deleted ones included:
+  they stay with their owner either way); otherwise the most recent activity
+  decides (ties: the smaller id). The activity is the latest date among the
+  owner's lists, words and their variants (a word edit touches only those),
+  progress, reviews, sessions, grammar rows and study days.
+  An empty owner value is never taken over. The counts and the shortened
+  owner ids are written to the log at the first launch; the test-tools screen
+  shows the profile's shortened id and its source.
+- **Consumers.** `localOwnerIdProvider` gives the owner to the lists, words,
+  progress, sessions, grammar, statistics, seeding, streak, reminders and test
+  tools. The account (`currentUserProvider`) is always null in V1
+  (`AppConfig.accountsEnabled` off): sync, profile requests,
+  `record_study_day`, RevenueCat and server audio never start.
+- **Tests.** The six scenarios above are in
+  `test/integration/local_profile_test.dart` (new install, one owner, several
+  owners, interrupted first launch, second launch; "signed out before V1" is
+  the several-owners case without a stored session). The flows run with no
+  account (`test/helpers/flow_app.dart`).
+
+- **Left for V1-05 and V1-06.** Screens that still read the account show it
+  empty: the home avatar and the profile header show "?" (and "@" for the
+  user name), the settings' account card has no name (golden captures
+  `21-home-in-english`, `20-profile` and `20-settings`), and the account,
+  subscription, sign-out, AI and share-link entries are still offered.
