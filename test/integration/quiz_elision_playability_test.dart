@@ -8,7 +8,6 @@ import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
@@ -16,6 +15,7 @@ import 'package:ponderin/services/audio/audio_player_service.dart';
 
 import '../helpers/fake_remote.dart';
 import '../helpers/pump_screen.dart';
+import '../helpers/local_owner.dart';
 
 class _SilentAudio implements AudioPlayerService {
   @override
@@ -59,7 +59,7 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
-            currentUserProvider.overrideWithValue(
+            ...signedInAs(
               AppUser(
                 id: 'u',
                 email: '',

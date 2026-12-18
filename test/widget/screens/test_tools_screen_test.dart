@@ -6,15 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/app.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/settings/dev_grammar_unlock_provider.dart';
 import 'package:ponderin/presentation/providers/test_tools/test_tools_providers.dart';
 import 'package:ponderin/presentation/screens/test_tools/test_tools_screen.dart';
 import 'package:ponderin/services/test_tools/mark_list_known.dart';
 import 'package:ponderin/services/test_tools/reset_progress.dart';
+import '../../helpers/local_owner.dart';
 
 /// The hidden admin screen of the test builds (docs/test-tools.md). Flutter
 /// tests run in debug mode, where test tools are on; the product-mode denial
@@ -69,12 +71,19 @@ void main() {
     addTearDown(router.dispose);
     final container = ProviderContainer(
       overrides: [
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'user-1',
             email: 'qa@example.com',
             username: 'qa',
             createdAt: DateTime(2026),
+          ),
+        ),
+        localProfileProvider.overrideWith(
+          (ref) async => LocalProfileTableData(
+            id: 'user-1',
+            createdAt: DateTime(2026),
+            source: 'taken_over',
           ),
         ),
         myListsProvider.overrideWith((ref) => Stream.value(lists)),
@@ -114,7 +123,7 @@ void main() {
 
     await holdTwoFingers(tester);
     expect(find.byType(TestToolsScreen), findsOneWidget);
-    expect(find.text('qa@example.com\nuser-1'), findsOneWidget);
+    expect(find.text('user-1 (taken_over)'), findsOneWidget);
 
     // Already open: the gesture does not stack a second copy.
     await holdTwoFingers(tester);

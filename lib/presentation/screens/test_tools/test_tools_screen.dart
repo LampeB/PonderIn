@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/config/test_tools.dart';
-import '../../providers/auth/auth_provider.dart';
+import '../../../data/datasources/local/daos/local_profile_dao.dart'
+    show shortOwnerId;
+import '../../providers/profile/local_profile_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/settings/dev_grammar_unlock_provider.dart';
 import '../../providers/test_tools/test_tools_providers.dart';
@@ -13,8 +15,8 @@ import '../../../domain/entities/vocabulary_list.dart';
 /// Hidden admin screen of the test builds (docs/test-tools.md), opened by a
 /// two-finger long press on the Settings page. It cannot be left while one of
 /// its tools writes progress, so no quiz can run meanwhile. Test-only tooling: deliberately not
-/// localized. Everything it does goes through the signed-in account's own
-/// session and RLS; the app holds no admin key.
+/// localized. Everything it does applies to the local profile; the app holds
+/// no admin key.
 class TestToolsScreen extends ConsumerWidget {
   const TestToolsScreen({super.key});
 
@@ -22,7 +24,7 @@ class TestToolsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProvider);
+    final profile = ref.watch(localProfileProvider).valueOrNull;
     final server = Uri.tryParse(AppConfig.supabaseUrl)?.host;
     return PopScope(
       canPop: !ref.watch(testToolsBusyProvider),
@@ -38,9 +40,12 @@ class TestToolsScreen extends ConsumerWidget {
             ),
             _Info('Commit', buildCommit.isEmpty ? 'inconnu' : buildCommit),
             const _Info('Build', kDebugMode ? 'debug' : 'release (recette)'),
+            // The owner id shortened, as the local identity page asks.
             _Info(
-              'Compte',
-              user == null ? 'non connecté' : '${user.email}\n${user.id}',
+              'Profil local',
+              profile == null
+                  ? 'en préparation'
+                  : '${shortOwnerId(profile.id)} (${profile.source})',
             ),
             const Divider(),
             const _Header('Grammaire'),
@@ -76,7 +81,7 @@ class TestToolsScreen extends ConsumerWidget {
                 ),
             const Divider(),
             const _Header('Progression'),
-            if (user != null) const _ResetProgressTile(),
+            if (profile != null) const _ResetProgressTile(),
           ],
         ),
       ),
@@ -85,7 +90,7 @@ class TestToolsScreen extends ConsumerWidget {
 }
 
 /// One list with its « Marquer connue » action: every word goes to review,
-/// 21 days, 3 reps, for the signed-in account (MarkListKnown).
+/// 21 days, 3 reps, for the local profile (MarkListKnown).
 class _ListRow extends ConsumerStatefulWidget {
   const _ListRow(this.list, {super.key});
 
@@ -139,7 +144,7 @@ class _ListRowState extends ConsumerState<_ListRow> {
 }
 
 /// « Remettre à zéro » : after a confirmation, deletes the word progress of
-/// the signed-in account on the server and on this device (ResetProgress).
+/// the local profile on this device (ResetProgress; V1 has no server).
 class _ResetProgressTile extends ConsumerStatefulWidget {
   const _ResetProgressTile();
 
@@ -156,8 +161,8 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
       builder: (context) => AlertDialog(
         title: const Text('Remettre la progression à zéro ?'),
         content: const Text(
-          'Tous les mots de ce compte redeviennent nouveaux, sur ce téléphone '
-          'et sur le serveur. Les leçons de grammaire pas encore réussies '
+          'Tous les mots du profil local redeviennent nouveaux sur ce '
+          'téléphone. Les leçons de grammaire pas encore réussies '
           'se reverrouillent ; celles déjà réussies restent ouvertes. '
           "Les listes, l'historique des révisions et la série de jours sont "
           'conservés. '
@@ -201,7 +206,7 @@ class _ResetProgressTileState extends ConsumerState<_ResetProgressTile> {
   @override
   Widget build(BuildContext context) => ListTile(
     title: const Text('Progression des mots'),
-    subtitle: const Text('Téléphone et serveur, pour ce compte'),
+    subtitle: const Text('Ce téléphone, pour le profil local'),
     trailing: _busy
         ? const SizedBox.square(
             dimension: 24,

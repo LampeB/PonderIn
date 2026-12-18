@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/profile/local_profile_provider.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/v3_colors.dart';
 import '../../../domain/entities/app_user.dart';
@@ -15,8 +16,8 @@ import '../../widgets/scroll_affordance.dart';
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key, this.authTimeout});
 
-  /// Falls back to the restored local session when the profile is unavailable;
-  /// only an anonymous learner goes to Welcome.
+  /// With accounts (V2), falls back to the restored local session when the
+  /// profile is unavailable; only an anonymous learner goes to Welcome.
   final Duration? authTimeout;
 
   @override
@@ -53,6 +54,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _navigate() async {
+    if (!ref.read(accountsEnabledProvider)) return _openLocalProfile();
     // Do not route on a timer: the destination needs a resolved auth state and,
     // for a signed-in learner, its local starter curriculum. This also keeps
     // first launch usable when the remote sync is temporarily unavailable.
@@ -69,18 +71,35 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     // Session arrival can also precede the profile event after an anonymous
     // notifier resolved. Use that identity instead of looping through Welcome.
     user ??= ref.read(authStateProvider.notifier).useLocalSession();
-    if (user != null) {
-      try {
-        await ref
-            .read(seedStarterListsProvider.future)
-            .timeout(const Duration(seconds: 20));
-      } catch (_) {
-        // A failed bootstrap keeps its retry flag unset; existing local
-        // lists remain usable rather than leaving the learner on a spinner.
-      }
-    }
-    if (!mounted) return;
+    if (user != null) await _seedStarterLists();
     if (mounted) context.go(user != null ? '/home' : '/welcome');
+  }
+
+  /// V1, no account (V1-04): the local profile is read or created on the
+  /// device, the starter lists are seeded for it, then the home screen
+  /// opens. No sign-in screen, no network.
+  Future<void> _openLocalProfile() async {
+    try {
+      await ref.read(localProfileProvider.future);
+      if (!mounted) return;
+      await _seedStarterLists();
+    } catch (error) {
+      // A message and "Try again" come with V1-24; the home screen still
+      // opens rather than leaving the learner on a spinner.
+      debugPrint('local profile unavailable: $error');
+    }
+    if (mounted) context.go('/home');
+  }
+
+  Future<void> _seedStarterLists() async {
+    try {
+      await ref
+          .read(seedStarterListsProvider.future)
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      // A failed bootstrap keeps its retry flag unset; existing local
+      // lists remain usable rather than leaving the learner on a spinner.
+    }
   }
 
   @override

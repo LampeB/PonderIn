@@ -2,14 +2,13 @@
 // speaks of no synchronisation, and the interface and Hangul fonts come with
 // the app.
 //
-// Known defects, recorded and not fixed here (V1-04, V1-07): the app still
-// calls the account's server at start-up and after a session, and every
-// interface font is a google_fonts family downloaded at first display, the
-// Korean one included; no font file ships with the app. Requests are
-// recorded by the flow app (`flowRequests`): nothing leaves the host. Only
-// Dart HTTP clients are seen (Supabase, google_fonts, `dart:io`): native
-// SDKs talk through platform channels, and `main()` (RevenueCat's
-// configuration) is not run by the flow app. The glyphs themselves are
+// Known defect, recorded and not fixed here (V1-07): every interface font is
+// a google_fonts family downloaded at first display, the Korean one
+// included; no font file ships with the app. The account server is gone
+// since V1-04. Requests are recorded by the flow app (`flowRequests`):
+// nothing leaves the host. Only Dart HTTP clients are seen (google_fonts,
+// `dart:io`): native SDKs talk through platform channels, and `main()` is
+// not run by the flow app. The glyphs themselves are
 // checked by the golden captures (lot F) once the fonts ship.
 import 'dart:convert';
 
@@ -25,32 +24,25 @@ import 'package:ponderin/core/widget_keys.dart';
 import '../helpers/flow_app.dart';
 
 void main() {
-  testWidgets('a V1 journey without network still sends requests to the '
-      'account server and for fonts (known defect)', (tester) async {
-    await launchFlowApp(tester, network: false);
+  testWidgets('a V1 journey without network sends no request to an account '
+      'server, only for fonts (known defect, V1-07)', (tester) async {
+    await launchFlowApp(tester);
     await _journey(tester, onScreen: (_) async {});
     final hosts = {for (final url in flowRequests) url.host};
-    final serverPaths = {
-      for (final url in flowRequests)
-        if (url.host == 'offline.example.test') url.path,
-    };
     await _close(tester);
 
-    // OFF-05, current behaviour. When V1-04 and V1-07 land, this test must
-    // expect no request at all: `expect(flowRequests, isEmpty)`. That alone
-    // will not prove the real start-up (`main()`: Supabase's own settings,
-    // RevenueCat), which the flow app does not run: check it with V1-04.
-    expect(hosts, {'offline.example.test', 'fonts.gstatic.com'});
-    expect(
-      serverPaths,
-      containsAll(['/rest/v1/profiles', '/rest/v1/rpc/record_study_day']),
-    );
+    // OFF-05: V1-04 removed the account server (no Supabase, no profile, no
+    // `record_study_day`). The fonts remain until V1-07; then this test must
+    // expect no request at all: `expect(flowRequests, isEmpty)`. Native
+    // SDKs are not seen here: `main()` no longer configures RevenueCat nor
+    // initialises Supabase when accounts are off (AppConfig.accountsEnabled).
+    expect(hosts, {'fonts.gstatic.com'});
   });
 
   testWidgets('without network the banner still speaks of synchronisation '
       '(known defect)', (tester) async {
     final seen = <Set<String>>[];
-    await launchFlowApp(tester, network: false);
+    await launchFlowApp(tester);
     await _journey(
       tester,
       onScreen: (tester) async {
@@ -78,7 +70,7 @@ void main() {
   testWidgets('the interface fonts do not ship with the app and are '
       'downloaded at first display (known defect)', (tester) async {
     final used = <String>{};
-    await launchFlowApp(tester, network: false);
+    await launchFlowApp(tester);
     await _journey(
       tester,
       onScreen: (tester) async => used.addAll(_fontFamilies(tester)),
@@ -109,7 +101,7 @@ void main() {
   testWidgets('the Hangul font does not ship with the app (known defect)', (
     tester,
   ) async {
-    await launchFlowApp(tester, network: false);
+    await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await openNewFlowList(tester, _list);
     await addFlowWord(tester, 'pomme', '사과');
@@ -155,8 +147,6 @@ Future<void> _journey(
 
 Future<void> _close(WidgetTester tester) async {
   await closeFlowApp(tester);
-  // The failed server requests leave timers behind: let them fire.
-  await tester.pump(const Duration(minutes: 5));
 }
 
 /// The font families of the painted texts on screen, or of those holding

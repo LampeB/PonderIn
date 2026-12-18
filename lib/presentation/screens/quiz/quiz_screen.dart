@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/audio/audio_provider.dart';
-import '../../providers/auth/auth_provider.dart';
+import '../../providers/profile/local_profile_provider.dart';
 import '../../../core/languages.dart';
 import '../../../core/network/connectivity_status.dart';
 import '../../../core/theme/app_colors.dart';
@@ -518,9 +518,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
     final token = ++_listenToken;
     _listenStartInFlight = token;
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     bool stale() =>
-        _turnStale(token, card) || ref.read(currentUserProvider)?.id != userId;
+        _turnStale(token, card) || ref.read(localOwnerIdProvider) != userId;
     try {
       _stopPreviousCardCapture();
       final stopped = await _stopTurnResources(
@@ -737,9 +737,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   }) async {
     final m = _turnMachine!;
     final turn = m.turn;
-    final userId = ref.read(currentUserProvider)?.id;
+    final userId = ref.read(localOwnerIdProvider);
     bool stale() =>
-        _turnStale(turn, card) || ref.read(currentUserProvider)?.id != userId;
+        _turnStale(turn, card) || ref.read(localOwnerIdProvider) != userId;
     if (stale()) return;
     try {
       await _runRaceAttempt(card, langCode, m, stale, rescue: rescue);
@@ -1126,7 +1126,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final quizState = ref.watch(_quiz);
     _sessionDirector = ref.watch(audioDirectorProvider);
 
-    ref.listen(currentUserProvider.select((user) => user?.id), (_, _) {
+    ref.listen(localOwnerIdProvider, (_, _) {
       if (!_quitting && _foregroundApplied) unawaited(_interruptTurn());
     });
     ref.listen<QuizState>(_quiz, (prev, next) {

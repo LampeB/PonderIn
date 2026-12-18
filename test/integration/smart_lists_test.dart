@@ -16,9 +16,9 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import '../helpers/fake_remote.dart';
+import '../helpers/local_owner.dart';
 
 /// Cross-list smart-list sources ("À réviser maintenant" / "En cours
 /// d'apprentissage"): due = started AND scheduled ≤ now, across lists;
@@ -264,7 +264,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWith((ref) => ref.watch(profile)),
+          ...signedInFrom(profile),
         ],
       );
       addTearDown(container.dispose);
@@ -523,7 +523,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           progressDaoProvider.overrideWithValue(dao),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: _kUserId,
               email: 'u@example.test',

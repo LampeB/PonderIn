@@ -24,6 +24,7 @@ import 'package:ponderin/data/seed/starter_seeder.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
 import 'package:ponderin/presentation/providers/settings/create_list_pair_provider.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -172,6 +173,7 @@ void main() {
             createdAt: DateTime(2026),
           );
         }),
+        localOwnerIdProvider.overrideWith((ref) => ref.watch(activeOwner)),
         vocabularyRepositoryProvider.overrideWith(
           (ref) => ref.watch(activeOwner) == 'u' ? repo : other,
         ),

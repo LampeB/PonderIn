@@ -21,7 +21,9 @@ final audioPlayerServiceProvider = Provider.autoDispose<AudioPlayerService>((
     ),
   );
   final service = AudioPlayerService(
-    usePremium: AppConfig.enableElevenLabsTTS,
+    // Server audio comes from the account server's Storage: not in V1,
+    // which speaks with the device voice and makes no request.
+    usePremium: AppConfig.enableElevenLabsTTS && AppConfig.accountsEnabled,
     speechRate: speechRate,
     pitch: pitch,
     assetCache: ref.watch(_audioAssetCacheProvider),

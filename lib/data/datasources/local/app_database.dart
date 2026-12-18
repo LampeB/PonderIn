@@ -9,6 +9,8 @@ import 'tables/grammar_progress_table.dart';
 import 'tables/quiz_sessions_table.dart';
 import 'tables/quiz_study_days_table.dart';
 import 'tables/shared_import_bootstrap_table.dart';
+import 'tables/local_profile_table.dart';
+import 'daos/local_profile_dao.dart';
 import 'daos/vocabulary_list_dao.dart';
 import 'daos/concept_dao.dart';
 import 'daos/progress_dao.dart';
@@ -30,6 +32,7 @@ part 'app_database.g.dart';
     GrammarProgressTable,
     ReviewEventsTable,
     SharedImportBootstrapTable,
+    LocalProfileTable,
   ],
   daos: [
     VocabularyListDao,
@@ -38,6 +41,7 @@ part 'app_database.g.dart';
     QuizSessionDao,
     GrammarProgressDao,
     ReviewEventDao,
+    LocalProfileDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -71,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
       });
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -198,6 +202,11 @@ class AppDatabase extends _$AppDatabase {
           );
         }
         if (from < 16) await PullMutations.install(this);
+        // The V1 local identity (V1-03). Additive: no data row changes.
+        // `CREATE TABLE IF NOT EXISTS`, so a file that an older build opened
+        // (version set back to 16, table and profile kept) upgrades again
+        // and keeps its profile.
+        if (from < 17) await m.createTable(localProfileTable);
         // Drift writes the new version only after this transaction commits:
         // an app killed in between would leave the new schema under the old
         // version, and every launch would replay the steps and fail. Commit

@@ -5,6 +5,7 @@ import '../../../data/datasources/remote/auth_remote_datasource.dart';
 import '../../../data/repositories/auth_repository_impl.dart';
 import '../../../domain/entities/app_user.dart';
 import '../../../domain/repositories/auth_repository.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/errors/failure.dart';
 import '../purchases/purchase_service_provider.dart';
 
@@ -13,9 +14,20 @@ import '../purchases/purchase_service_provider.dart';
 // E2E runner with an unconfigured SDK.
 const _kTestMode = bool.fromEnvironment('TEST_MODE');
 
-final supabaseClientProvider = Provider<SupabaseClient>(
-  (_) => Supabase.instance.client,
+/// Whether accounts exist in this build (AppConfig.accountsEnabled). Off in
+/// V1: Supabase is not initialised, no session is read, and the account is
+/// always null. Tests of the account code turn it on.
+final accountsEnabledProvider = Provider<bool>(
+  (_) => AppConfig.accountsEnabled,
 );
+
+final supabaseClientProvider = Provider<SupabaseClient>((ref) {
+  if (!ref.watch(accountsEnabledProvider)) {
+    // V1 never initialises Supabase: reaching the server is a bug.
+    throw StateError('No account server in this build (V1).');
+  }
+  return Supabase.instance.client;
+});
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>(
   (ref) => AuthRemoteDataSource(ref.watch(supabaseClientProvider)),
@@ -107,6 +119,8 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
 
   @override
   Future<AppUser?> build() async {
+    // No account in V1: no repository, no session, no profile request.
+    if (!ref.watch(accountsEnabledProvider)) return null;
     final repo = _repo = ref.watch(authRepositoryProvider);
     final profiles = repo is AuthProfileHydrator
         ? repo as AuthProfileHydrator
@@ -248,6 +262,7 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
   /// A slow profile request must not hide an already restored local session.
   /// The pending request may still enrich this identity when it completes.
   AppUser? useLocalSession() {
+    if (!ref.read(accountsEnabledProvider)) return null;
     final user = ref.read(authRepositoryProvider).currentUser;
     _publishSession(_sessionIdentity, user?.id);
     final resolved = state.valueOrNull;

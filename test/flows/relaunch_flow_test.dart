@@ -144,28 +144,40 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // Known defect (V1-03, V1-04): the streak is computed on the device from
-  // the server profile and the local study days, but the profile is not kept
-  // on the device, so a relaunch without network loses the 4 days the server
-  // confirmed. When the profile is kept, this test must expect '4 JOURS'.
-  testWidgets('a 4-day streak shows 0 after a relaunch without network '
-      '(known defect)', (tester) async {
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+  // LIFE-05 (V1-03, V1-04): the streak comes from the study days kept on the
+  // device for the local profile, so a relaunch, with no network as always
+  // in V1, shows the same streak.
+  testWidgets('a 4-day streak is still 4 days after a relaunch', (
+    tester,
+  ) async {
+    final now = DateTime.now();
     var app = await launchFlowApp(
       tester,
       databaseFile: flowDatabaseFile(),
-      profile: {'current_streak': 4, 'last_study_date': today},
+      seed: (db) async {
+        for (var offset = -3; offset <= 0; offset++) {
+          await db
+              .into(db.quizStudyDaysTable)
+              .insert(
+                QuizStudyDaysTableCompanion.insert(
+                  userId: flowUserId,
+                  studyDate: DateTime.utc(
+                    now.year,
+                    now.month,
+                    now.day + offset,
+                  ).toIso8601String().substring(0, 10),
+                ),
+              );
+        }
+      },
     );
     await pumpUntilFound(tester, find.text('4 JOURS'));
 
-    app = await relaunchFlowApp(tester, app, network: false);
+    app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-    await settleFlow(tester);
-    expect(find.text('0 JOURS'), findsOneWidget);
-    expect(find.text('4 JOURS'), findsNothing);
+    await pumpUntilFound(tester, find.text('4 JOURS'));
+    expect((await app.db.localProfileDao.current())!.id, flowUserId);
     await closeFlowApp(tester);
-    // The failed profile requests leave timers behind: let them fire.
-    await tester.pump(const Duration(minutes: 5));
   });
 
   // LIFE-06: the choices made in the app come back after a relaunch.

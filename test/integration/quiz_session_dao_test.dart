@@ -5,11 +5,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/data/datasources/local/daos/vocabulary_list_dao.dart';
+import '../helpers/local_owner.dart';
 
 QuizSessionsTableCompanion _session(
   String id, {
@@ -182,7 +182,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(id: 'u', email: '', username: 'u', createdAt: now),
           ),
         ],
@@ -233,7 +233,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(id: 'u', email: '', username: 'u', createdAt: now),
           ),
         ],
@@ -271,7 +271,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(id: 'u', email: '', username: 'u', createdAt: now),
         ),
       ],

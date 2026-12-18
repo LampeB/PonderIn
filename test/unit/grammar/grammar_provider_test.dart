@@ -19,10 +19,11 @@ import 'package:ponderin/domain/entities/grammar_rule.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import '../../helpers/fake_remote.dart';
+import '../../helpers/local_owner.dart';
 
 GrammarRule _rule(
   String id, {
@@ -169,7 +170,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
         ],
       );
       addTearDown(container.dispose);
@@ -185,8 +186,11 @@ void main() {
     },
   );
 
-  test('does not query local vocabulary for an anonymous learner', () async {
-    final container = ProviderContainer();
+  test('does not query local vocabulary before the local profile is '
+      'ready', () async {
+    final container = ProviderContainer(
+      overrides: [localOwnerIdProvider.overrideWithValue(null)],
+    );
     addTearDown(container.dispose);
 
     expect(await _observe(container, drillWordsProvider('ko').future), isEmpty);
@@ -228,7 +232,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           grammarRulesProvider.overrideWith(
             (ref, lang) async => [_rule('reactive', minKnownWords: 2)],
           ),
@@ -292,7 +296,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
         ],
       );
       addTearDown(container.dispose);
@@ -346,7 +350,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           grammarRulesProvider.overrideWith((ref, lang) async => [rule]),
           grammarModuleProvider.overrideWith(
             (ref, lang) async => const KoreanGrammarModule(),
@@ -419,7 +423,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           grammarProgressProvider.overrideWith((ref) => Stream.value({})),
         ],
       );
@@ -507,7 +511,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        currentUserProvider.overrideWithValue(_user()),
+        ...signedInAs(_user()),
         grammarRulesProvider.overrideWith(
           (ref, lang) async => [
             _rule('r', prerequisites: const ['list-a', 'list-b']),
@@ -625,7 +629,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           grammarRulesProvider.overrideWith((ref, lang) async => rules),
           grammarModuleProvider.overrideWith(
             (ref, lang) async => const KoreanGrammarModule(),
@@ -686,7 +690,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          currentUserProvider.overrideWithValue(_user()),
+          ...signedInAs(_user()),
           grammarRulesProvider.overrideWith(
             (ref, lang) async => [
               _rule('r', prerequisites: ['starter-greetings']),

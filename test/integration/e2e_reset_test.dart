@@ -47,6 +47,9 @@ void main() {
     await db.customStatement(
       "INSERT INTO review_events (id,user_id,variant_id,direction,mode,correct,rating,created_at) VALUES ('event','test','variant','fr>ko','typing',1,'good',0)",
     );
+    await db.customStatement(
+      "INSERT INTO local_profile (id,created_at,source) VALUES ('test',0,'new')",
+    );
     await db
         .into(db.sharedImportBootstrapTable)
         .insert(

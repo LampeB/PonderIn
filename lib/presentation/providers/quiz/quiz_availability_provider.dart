@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/datasources/local/daos/progress_dao.dart';
 import '../../../domain/entities/variant_progress.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart';
-import '../auth/auth_provider.dart';
+import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart';
 import 'quiz_provider.dart';
 
@@ -16,7 +16,7 @@ typedef QuizAvailabilityQuery = ({
 
 final quizAvailabilityProvider = StreamProvider.autoDispose
     .family<int, QuizAvailabilityQuery>((ref, query) {
-      final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+      final userId = ref.watch(localOwnerIdProvider);
       if (userId == null || userId.isEmpty) return Stream.value(0);
       final (langA, langB) = query.pair;
       final forward = QuizDirection(questionLang: langA, answerLang: langB);

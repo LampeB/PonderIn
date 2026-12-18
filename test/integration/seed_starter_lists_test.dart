@@ -20,7 +20,6 @@ import 'package:ponderin/data/seed/starter_seeder.dart';
 import 'package:ponderin/data/sync/push_sync.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import '../helpers/fake_remote.dart';
 import 'package:ponderin/core/errors/failure.dart';
@@ -28,6 +27,7 @@ import 'package:ponderin/core/errors/app_exception.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
+import '../helpers/local_owner.dart';
 
 class _HistoricalStarterRemote extends FakeRemote {
   bool offline = true;
@@ -155,7 +155,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(device ?? db),
         vocabularyRepositoryProvider.overrideWithValue(repository ?? repo),
-        currentUserProvider.overrideWithValue(_user(userId)),
+        ...signedInAs(_user(userId)),
         if (!restoreOnLogin) syncOnLoginProvider.overrideWith((ref) async {}),
       ],
     );

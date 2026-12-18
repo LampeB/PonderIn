@@ -18,11 +18,11 @@ import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/data/sync/push_sync.dart';
 import 'package:ponderin/data/sync/vocabulary_sync_ids.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
 import '../helpers/fake_remote.dart';
+import '../helpers/local_owner.dart';
 
 const _kUserId = 'test-user-sync';
 final _signedInUser = AppUser(
@@ -338,7 +338,7 @@ void main() {
           overrides: [
             vocabularyRepositoryProvider.overrideWithValue(repo),
             isPremiumProvider.overrideWithValue(false),
-            currentUserProvider.overrideWithValue(_signedInUser),
+            ...signedInAs(_signedInUser),
           ],
         );
         addTearDown(container.dispose);
@@ -842,7 +842,7 @@ void main() {
             vocabularyRepositoryProvider.overrideWithValue(repo),
             vocabularyRemoteProvider.overrideWithValue(remote),
             connectivityStreamProvider.overrideWith((ref) => network.stream),
-            currentUserProvider.overrideWithValue(_signedInUser),
+            ...signedInAs(_signedInUser),
           ],
         );
         addTearDown(network.close);

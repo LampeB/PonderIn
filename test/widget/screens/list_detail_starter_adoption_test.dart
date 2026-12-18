@@ -14,13 +14,13 @@ import 'package:ponderin/data/models/word_variant_dto.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/word_variant.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 class _StarterRemote extends FakeRemote {
   late Map<String, dynamic> list;
@@ -115,7 +115,7 @@ void main() {
       tester,
       screen: ListDetailScreen(listId: draftListId),
       overrides: [
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(id: 'u', email: '', username: 'u', createdAt: DateTime(2026)),
         ),
         vocabularyRepositoryProvider.overrideWithValue(repo),

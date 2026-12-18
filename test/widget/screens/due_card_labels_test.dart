@@ -15,7 +15,6 @@ import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
@@ -23,6 +22,7 @@ import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 void main() {
   for (final locale in ['fr', 'en', 'ko']) {
@@ -88,7 +88,7 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             vocabularyRepositoryProvider.overrideWithValue(repo),
-            currentUserProvider.overrideWithValue(
+            ...signedInAs(
               AppUser(
                 id: 'u',
                 email: 'u@example.test',

@@ -9,10 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/utils/streak.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
+import '../helpers/local_owner.dart';
 
 class _Reminders implements NotificationService {
   int cancelled = 0;
@@ -59,7 +59,7 @@ Future<_Reminders> _restoreReminders(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       notificationServiceProvider.overrideWithValue(reminders),
-      currentUserProvider.overrideWithValue(
+      ...signedInAs(
         AppUser(
           id: 'learner',
           email: 'fixture@example.test',
@@ -132,19 +132,21 @@ void main() {
   }
 
   test(
-    'a different account does not suppress the active account reminder',
+    'a different owner does not suppress the local profile reminder',
     () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final today = civilDate(DateTime.now());
+      final yesterday = today.subtract(const Duration(days: 1));
+      await db.quizSessionDao.insertSession(
+        _session(DateTime.now()).copyWith(id: const Value('yesterday')),
+        studyDate: yesterday,
+      );
       await db.quizSessionDao.insertSession(
         _session(DateTime.now()).copyWith(userId: const Value('other')),
         studyDate: today,
       );
-      final reminders = await _restoreReminders(
-        db,
-        remoteStudyDay: today.subtract(const Duration(days: 1)),
-      );
+      final reminders = await _restoreReminders(db);
       expect((reminders.cancelled, reminders.scheduled), (0, 1));
     },
   );
@@ -160,31 +162,20 @@ void main() {
     },
   );
 
-  for (final confirmedByProfile in [false, true]) {
-    test(
-      'legacy history needs a confirmed civil date (profile=$confirmedByProfile)',
-      () async {
-        final db = AppDatabase.forTesting(NativeDatabase.memory());
-        addTearDown(db.close);
-        final today = civilDate(DateTime.now());
-        // Legacy rows have no captured date; do not invent one from completedAt.
-        await db.into(db.quizSessionsTable).insert(_session(DateTime.now()));
-        final reminders = await _restoreReminders(
-          db,
-          remoteStudyDay: confirmedByProfile
-              ? today
-              : today.subtract(const Duration(days: 1)),
-        );
-        expect((
-          reminders.cancelled,
-          reminders.scheduled,
-        ), confirmedByProfile ? (1, 0) : (0, 1));
-        expect(await db.quizSessionDao.pendingStudyDays('learner'), isEmpty);
-        expect(
-          await db.quizSessionDao.getSessionsByUser('learner'),
-          hasLength(1),
-        );
-      },
+  // V1 keeps no server chain (decision 3 of the local identity page): a
+  // server study date does not turn legacy history into a streak.
+  test('legacy history with a server study date arms nothing (V1)', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final today = civilDate(DateTime.now());
+    // Legacy rows have no captured date; do not invent one from completedAt.
+    await db.into(db.quizSessionsTable).insert(_session(DateTime.now()));
+    final reminders = await _restoreReminders(
+      db,
+      remoteStudyDay: today.subtract(const Duration(days: 1)),
     );
-  }
+    expect((reminders.cancelled, reminders.scheduled), (1, 0));
+    expect(await db.quizSessionDao.pendingStudyDays('learner'), isEmpty);
+    expect(await db.quizSessionDao.getSessionsByUser('learner'), hasLength(1));
+  });
 }

@@ -166,7 +166,11 @@ void main() {
         };
         final repo = AuthRepositoryImpl(remote);
         final providers = ProviderContainer(
-          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            // These tests cover the account code (V2): accounts on.
+            accountsEnabledProvider.overrideWithValue(true),
+            authRepositoryProvider.overrideWithValue(repo),
+          ],
         );
         addTearDown(providers.dispose);
         await providers.read(authStateProvider.future);
@@ -209,7 +213,11 @@ void main() {
         final user = remote.currentUser!;
         final repo = AuthRepositoryImpl(remote);
         final providers = ProviderContainer(
-          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            // These tests cover the account code (V2): accounts on.
+            accountsEnabledProvider.overrideWithValue(true),
+            authRepositoryProvider.overrideWithValue(repo),
+          ],
         );
         addTearDown(providers.dispose);
         expect(

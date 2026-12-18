@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/navigation/auth_redirect.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
@@ -11,6 +12,7 @@ import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/screens/onboarding/splash_screen.dart';
 
 import '../../helpers/pump_screen.dart';
@@ -31,6 +33,12 @@ class _LocalSessionRepository implements AuthRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+final _profile = LocalProfileTableData(
+  id: 'user',
+  createdAt: DateTime(2026),
+  source: 'new',
+);
 
 void main() {
   setUpAll(initTestLocalization);
@@ -54,25 +62,17 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('waits for auth and starter content before opening home', (
-    tester,
-  ) async {
-    final auth = Completer<AppUser?>();
+  testWidgets('waits for the local profile and starter content before '
+      'opening home', (tester) async {
+    final profile = Completer<LocalProfileTableData>();
     final starterContent = Completer<void>();
-    final user = AppUser(
-      id: 'user',
-      email: 'user@example.com',
-      username: 'learner',
-      subscriptionType: SubscriptionType.free,
-      createdAt: DateTime(2026),
-    );
 
     await pumpScreen(
       tester,
       screen: const SplashScreen(),
       settle: false,
       overrides: [
-        authStateProvider.overrideWith(() => _DelayedAuthNotifier(auth.future)),
+        localProfileProvider.overrideWith((ref) => profile.future),
         seedStarterListsProvider.overrideWith((ref) => starterContent.future),
       ],
       routes: [
@@ -88,7 +88,7 @@ void main() {
     );
 
     expect(find.text('Home ready'), findsNothing);
-    auth.complete(user);
+    profile.complete(_profile);
     await tester.pump();
     expect(find.text('Home ready'), findsNothing);
     // OFF-08: while it prepares, the splash says what it is doing, and still
@@ -114,19 +114,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
-        authStateProvider.overrideWith(
-          () => _DelayedAuthNotifier(
-            Future.value(
-              AppUser(
-                id: 'user',
-                email: 'user@example.com',
-                username: 'learner',
-                subscriptionType: SubscriptionType.free,
-                createdAt: DateTime(2026),
-              ),
-            ),
-          ),
-        ),
+        localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith((ref) {
           seedTried = true;
           return Future<void>.error(StateError('seed failed'));
@@ -154,19 +142,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
-        authStateProvider.overrideWith(
-          () => _DelayedAuthNotifier(
-            Future.value(
-              AppUser(
-                id: 'user',
-                email: 'user@example.com',
-                username: 'learner',
-                subscriptionType: SubscriptionType.free,
-                createdAt: DateTime(2026),
-              ),
-            ),
-          ),
-        ),
+        localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith(
           (ref) => Completer<void>().future,
         ),
@@ -217,6 +193,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            accountsEnabledProvider.overrideWithValue(true),
             authStateProvider.overrideWith(
               () => _DelayedAuthNotifier(profile.future),
             ),
@@ -258,6 +235,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        accountsEnabledProvider.overrideWithValue(true),
         authStateProvider.overrideWith(() => _DelayedAuthNotifier(auth.future)),
         authRepositoryProvider.overrideWithValue(_LocalSessionRepository(null)),
       ],
@@ -290,6 +268,7 @@ void main() {
       screen: const SplashScreen(authTimeout: Duration(milliseconds: 10)),
       settle: false,
       overrides: [
+        accountsEnabledProvider.overrideWithValue(true),
         authStateProvider.overrideWith(
           () => _DelayedAuthNotifier(pendingAuth.future),
         ),
@@ -346,6 +325,7 @@ void main() {
         addTearDown(router.dispose);
         final container = ProviderContainer(
           overrides: [
+            accountsEnabledProvider.overrideWithValue(true),
             authRepositoryProvider.overrideWithValue(
               _LocalSessionRepository(user),
             ),

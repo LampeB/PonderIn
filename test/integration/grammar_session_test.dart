@@ -46,6 +46,7 @@ import 'package:ponderin/services/audio/audio_player_service.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
 import '../helpers/fake_remote.dart';
 import '../helpers/pump_screen.dart' show initTestLocalization;
+import '../helpers/local_owner.dart';
 
 final _quiz = quizProvider(Object());
 
@@ -288,7 +289,7 @@ void main() {
             ),
           ),
         if (account == null)
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'u',
               email: 't@t.fr',
@@ -298,7 +299,7 @@ void main() {
             ),
           )
         else
-          currentUserProvider.overrideWith((ref) => ref.watch(account)),
+          ...signedInFrom(account),
         audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
         authRepositoryProvider.overrideWithValue(_FakeAuthRepo()),
         authStateProvider.overrideWith(_FakeAuthNotifier.new),

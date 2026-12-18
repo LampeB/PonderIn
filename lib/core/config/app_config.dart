@@ -1,4 +1,11 @@
 class AppConfig {
+  /// Accounts, sync, subscriptions and server audio. Off in V1, which opens
+  /// with no account and no network (decision of 28 November 2026): the app
+  /// neither initialises Supabase nor configures RevenueCat, and every owner
+  /// of local data is the local profile (docs/plans/2026-12-18-local-identity.md).
+  /// V2 turns accounts back on.
+  static const accountsEnabled = false;
+
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://YOUR_PROJECT.supabase.co',

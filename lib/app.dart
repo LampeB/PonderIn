@@ -31,7 +31,8 @@ import 'presentation/screens/settings/stt_lab_screen.dart';
 import 'presentation/screens/stats/stats_screen.dart';
 import 'presentation/screens/test_tools/test_tools_screen.dart';
 import 'presentation/providers/auth/auth_provider.dart'
-    show authRemoteDataSourceProvider;
+    show accountsEnabledProvider, authRemoteDataSourceProvider;
+import 'presentation/providers/profile/local_profile_provider.dart';
 import 'presentation/providers/quiz/quiz_provider.dart' show QuizArgs;
 import 'presentation/providers/settings/settings_provider.dart';
 import 'presentation/navigation/dive_in_page.dart';
@@ -83,8 +84,8 @@ const testToolsEntryPath = '/settings';
 
 /// Wraps every screen with the gesture that opens the admin screen, and
 /// returns [child] unchanged when test tools are off. The gesture works only
-/// on [testToolsEntryPath], and does nothing while signed out: the route
-/// needs an account, and pushing it would only stack the redirect target.
+/// on [testToolsEntryPath], and does nothing without an owner (the local
+/// profile in V1, the account in V2): its tools act on that owner.
 @visibleForTesting
 Widget withTestToolsGesture(
   GoRouter router,
@@ -123,16 +124,21 @@ class PonderInApp extends ConsumerStatefulWidget {
 
 class _PonderInAppState extends ConsumerState<PonderInApp> {
   late final GoRouter _router;
-  late final _AuthChangeNotifier _authNotifier;
+  _AuthChangeNotifier? _authNotifier;
+  late final bool _accountsEnabled;
   late final AppLinks _appLinks;
   late final IncomingLinkDispatcher _linkDispatcher;
 
   @override
   void initState() {
     super.initState();
-    _authNotifier = _AuthChangeNotifier(
-      ref.read(authRemoteDataSourceProvider).authStateChanges,
-    );
+    _accountsEnabled = ref.read(accountsEnabledProvider);
+    // V1 has no account: nothing to listen to, and Supabase is never touched.
+    if (_accountsEnabled) {
+      _authNotifier = _AuthChangeNotifier(
+        ref.read(authRemoteDataSourceProvider).authStateChanges,
+      );
+    }
     _router = _buildRouter();
     _initDeepLinks();
   }
@@ -150,7 +156,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
     if (!mounted || uri == null) return;
     // Supabase auth callback: ponderin://auth/callback?...
     if (!kIsWeb && uri.scheme == 'ponderin' && uri.host == 'auth') {
-      unawaited(_completeAuthLink(uri));
+      if (_accountsEnabled) unawaited(_completeAuthLink(uri));
       return;
     }
     // Shared list import: ponderin://import?token=...
@@ -185,7 +191,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
   @override
   void dispose() {
     unawaited(_linkDispatcher.dispose());
-    _authNotifier.dispose();
+    _authNotifier?.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -193,11 +199,12 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
   GoRouter _buildRouter() => GoRouter(
     initialLocation: '/splash',
     refreshListenable: _authNotifier,
-    redirect: (context, state) {
-      final isSignedIn = Supabase.instance.client.auth.currentUser != null;
-      final loc = state.matchedLocation;
-      return authRedirect(isSignedIn: isSignedIn, location: loc);
-    },
+    redirect: (context, state) => authRedirect(
+      accountsEnabled: _accountsEnabled,
+      isSignedIn:
+          _accountsEnabled && Supabase.instance.client.auth.currentUser != null,
+      location: state.matchedLocation,
+    ),
     errorBuilder: (_, state) => Scaffold(
       appBar: AppBar(),
       body: Center(child: Text('Page not found: ${state.error}')),
@@ -322,7 +329,10 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
         builder: (_, child) => withTestToolsGesture(
           _router,
           child ?? const SizedBox(),
-          isSignedIn: () => Supabase.instance.client.auth.currentUser != null,
+          // The admin screen needs an owner: the local profile in V1.
+          isSignedIn: () => _accountsEnabled
+              ? Supabase.instance.client.auth.currentUser != null
+              : ref.read(localOwnerIdProvider) != null,
         ),
         debugShowCheckedModeBanner: false,
         localizationsDelegates: context.localizationDelegates,

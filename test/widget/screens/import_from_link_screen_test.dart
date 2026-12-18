@@ -14,6 +14,7 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/navigation/auth_redirect.dart';
 import 'package:ponderin/presentation/widgets/session_bootstrap.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
@@ -140,6 +141,12 @@ void main() {
               },
             ),
             overrides: [
+              // These tests cover the account code (V2): accounts on.
+              accountsEnabledProvider.overrideWithValue(true),
+              // The local owner follows the account, as for an adopted profile.
+              localOwnerIdProvider.overrideWith(
+                (ref) => ref.watch(currentUserProvider)?.id,
+              ),
               authRepositoryProvider.overrideWithValue(auth),
               vocabularyRepositoryProvider.overrideWith(
                 (ref) => repos[ref.watch(currentUserProvider)?.id]!,
@@ -239,6 +246,12 @@ void main() {
             },
           ),
           overrides: [
+            // These tests cover the account code (V2): accounts on.
+            accountsEnabledProvider.overrideWithValue(true),
+            // The local owner follows the account, as for an adopted profile.
+            localOwnerIdProvider.overrideWith(
+              (ref) => ref.watch(currentUserProvider)?.id,
+            ),
             authRepositoryProvider.overrideWithValue(
               _RestoredSessionRepository(),
             ),
@@ -334,6 +347,12 @@ void main() {
       tester,
       screen: ImportFromLinkScreen(token: token),
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
+        // The local owner follows the account, as for an adopted profile.
+        localOwnerIdProvider.overrideWith(
+          (ref) => ref.watch(currentUserProvider)?.id,
+        ),
         authRepositoryProvider.overrideWithValue(_RestoredSessionRepository()),
         vocabularyRepositoryProvider.overrideWithValue(repo),
         isPremiumProvider.overrideWithValue(true),
@@ -393,6 +412,12 @@ void main() {
     addTearDown(db.close);
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
+        // The local owner follows the account, as for an adopted profile.
+        localOwnerIdProvider.overrideWith(
+          (ref) => ref.watch(currentUserProvider)?.id,
+        ),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(_SharedListRemote()),
         authRepositoryProvider.overrideWithValue(
@@ -483,6 +508,12 @@ void main() {
     addTearDown(db.close);
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
+        // The local owner follows the account, as for an adopted profile.
+        localOwnerIdProvider.overrideWith(
+          (ref) => ref.watch(currentUserProvider)?.id,
+        ),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(_SharedListRemote()),
         authRepositoryProvider.overrideWithValue(_RestoredSessionRepository()),

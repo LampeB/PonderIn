@@ -104,6 +104,8 @@ class WhisperSttService {
     String langCode,
     String expectedWord,
   ) async {
+    // The proxy lives on the account server: V1 has none, so no request.
+    if (!AppConfig.accountsEnabled) return null;
     try {
       final base64Audio = base64Encode(audioBytes);
       final res = await http

@@ -27,9 +27,11 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/services/audio/audio_asset_path.dart';
 import '../helpers/fake_remote.dart';
+import '../helpers/local_owner.dart';
 
 /// Outbound sync: the isSynced flags are the queue. Rows written while the
 /// backend is down get pushed by the next drain, marked synced, and never
@@ -335,7 +337,7 @@ void main() {
         expect(
           (await database.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          16,
+          database.schemaVersion,
         );
         final eventIndexes = await database
             .customSelect("PRAGMA index_list('review_events')")
@@ -565,7 +567,13 @@ void main() {
     addTearDown(auth.close);
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
         authRepositoryProvider.overrideWithValue(auth),
+        // The local owner follows the account, as for an adopted profile.
+        localOwnerIdProvider.overrideWith(
+          (ref) => ref.watch(currentUserProvider)?.id,
+        ),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(remote),
       ],
@@ -1054,9 +1062,11 @@ void main() {
     final current = StateProvider<AppUser?>((_) => user);
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(remote),
-        currentUserProvider.overrideWith((ref) => ref.watch(current)),
+        ...signedInFrom(current),
       ],
     );
     addTearDown(container.dispose);

@@ -21,7 +21,6 @@ import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
 import 'package:ponderin/presentation/widgets/session_bootstrap.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
@@ -32,6 +31,7 @@ import 'package:ponderin/presentation/screens/lists/lists_screen.dart';
 import 'package:ponderin/presentation/navigation/shell_route_visibility.dart';
 
 import '../../helpers/pump_screen.dart';
+import '../../helpers/local_owner.dart';
 
 class _ControlledDueQueries implements ProgressDao {
   final requests = <(String, String, String)>[];
@@ -69,7 +69,7 @@ void main() {
       settle: false,
       screen: const V3HomeScreen(),
       overrides: [
-        currentUserProvider.overrideWithValue(null),
+        ...signedInAs(null),
         myListsProvider.overrideWith((ref) => Stream.value([])),
         dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
         grammarRulesProvider.overrideWith((_, _) async => const []),
@@ -97,7 +97,7 @@ void main() {
       child: V3HomeScreen(),
     ),
     overrides: [
-      currentUserProvider.overrideWithValue(null),
+      ...signedInAs(null),
       myListsProvider.overrideWith((ref) => Stream.value([])),
       dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
       grammarRulesProvider.overrideWith((_, _) async => const []),
@@ -144,7 +144,7 @@ void main() {
         child: V3HomeScreen(),
       ),
       overrides: [
-        currentUserProvider.overrideWithValue(null),
+        ...signedInAs(null),
         myListsProvider.overrideWith(
           (ref) => Stream.value([list('a', 'Animaux'), list('b', 'Cuisine')]),
         ),
@@ -197,7 +197,7 @@ void main() {
           child: home ? const V3HomeScreen() : const DailyPathScreen(),
         ),
         overrides: [
-          currentUserProvider.overrideWithValue(null),
+          ...signedInAs(null),
           // Edited last first, as the repository orders them.
           myListsProvider.overrideWith(
             (ref) => Stream.value([list('a', 'Animaux'), list('b', 'Cuisine')]),
@@ -241,7 +241,7 @@ void main() {
       settle: false,
       screen: const V3HomeScreen(),
       overrides: [
-        currentUserProvider.overrideWithValue(null),
+        ...signedInAs(null),
         myListsProvider.overrideWith((ref) => Stream.value([])),
         dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
         grammarRulesProvider.overrideWith((_, _) async => const []),
@@ -287,7 +287,7 @@ void main() {
       settle: false,
       screen: const V3HomeScreen(),
       overrides: [
-        currentUserProvider.overrideWithValue(null),
+        ...signedInAs(null),
         myListsProvider.overrideWith((ref) => Stream.value([])),
         dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
         grammarRulesProvider.overrideWith((_, _) async => const []),
@@ -347,7 +347,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'u',
               email: '',
@@ -413,7 +413,7 @@ void main() {
           screen: const V3HomeScreen(),
           settle: false,
           overrides: [
-            currentUserProvider.overrideWithValue(null),
+            ...signedInAs(null),
             myListsProvider.overrideWith(
               (ref) => unavailable
                   ? Stream.error(StateError('local list read failed'))
@@ -471,7 +471,7 @@ void main() {
         settle: false,
         screen: const SessionBootstrap(child: V3HomeScreen()),
         overrides: [
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'u',
               email: 'u@example.test',
@@ -509,7 +509,7 @@ void main() {
         settle: false,
         themeMode: mode,
         overrides: [
-          currentUserProvider.overrideWithValue(null),
+          ...signedInAs(null),
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
           grammarRulesProvider.overrideWith((_, _) async => const []),
@@ -582,7 +582,7 @@ void main() {
             ),
           ),
           overrides: [
-            currentUserProvider.overrideWithValue(
+            ...signedInAs(
               AppUser(
                 id: 'u',
                 email: 'u@example.test',
@@ -737,7 +737,7 @@ void main() {
           ),
         ),
         overrides: [
-          currentUserProvider.overrideWithValue(null),
+          ...signedInAs(null),
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(0)),
           grammarRulesProvider.overrideWith((_, _) async => const []),

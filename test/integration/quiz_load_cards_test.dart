@@ -19,13 +19,13 @@ import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/repositories/progress_repository.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/services/audio/audio_player_service.dart';
 import '../helpers/fake_remote.dart';
 import '../helpers/pump_screen.dart';
+import '../helpers/local_owner.dart';
 
 final _quiz = quizProvider(Object());
 
@@ -196,7 +196,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
         conceptDaoProvider.overrideWithValue(db.conceptDao),
-        currentUserProvider.overrideWithValue(null),
+        ...signedInAs(null),
         audioPlayerServiceProvider.overrideWithValue(audio = _NoopAudio()),
       ],
     );
@@ -221,7 +221,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'u',
             username: 'learner',
@@ -742,7 +742,7 @@ void main() {
           GetDueCardsUseCase(progressRepo),
         ),
         conceptDaoProvider.overrideWithValue(db.conceptDao),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'u',
             username: 'learner',
@@ -1002,7 +1002,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           vocabularyRemoteProvider.overrideWithValue(remote),
-          currentUserProvider.overrideWithValue(
+          ...signedInAs(
             AppUser(
               id: 'u',
               username: 'learner',
@@ -1159,7 +1159,7 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             vocabularyRemoteProvider.overrideWithValue(remote),
-            currentUserProvider.overrideWithValue(
+            ...signedInAs(
               AppUser(
                 id: 'u',
                 username: 'learner',

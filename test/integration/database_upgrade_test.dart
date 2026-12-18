@@ -16,12 +16,12 @@ import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 
 import '../helpers/fake_remote.dart';
+import '../helpers/local_owner.dart';
 
-const _shippedVersions = [1, 2, 10, 11, 12, 13, 14, 15];
+const _shippedVersions = [1, 2, 10, 11, 12, 13, 14, 15, 16];
 const _user = 'u1';
 
 // Unix seconds, as Drift stores DateTime columns.
@@ -44,6 +44,15 @@ class _AtVersion implements QueryExecutorUser {
     QueryExecutor executor,
     OpeningDetails details,
   ) async {}
+}
+
+/// An older build (schema 16) opening the file: Drift runs the same
+/// migration with `from` 17 and `to` 16, where no step applies.
+class _OlderBuild extends AppDatabase {
+  _OlderBuild(super.e) : super.forTesting();
+
+  @override
+  int get schemaVersion => 16;
 }
 
 /// The learner's data, written with every column of the current schema. Each
@@ -460,7 +469,7 @@ Future<void> _seedStarterLists(AppDatabase db) async {
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       vocabularyRepositoryProvider.overrideWithValue(repo),
-      currentUserProvider.overrideWithValue(_appUser()),
+      ...signedInAs(_appUser()),
       syncOnLoginProvider.overrideWith((ref) async {}),
     ],
   );
@@ -671,7 +680,7 @@ void main() {
       );
       // The state the kill must leave: the upgrade itself is committed.
       final killedState = await _snapshot(file);
-      expect(killedState['user_version'], 16);
+      expect(killedState['user_version'], 17);
       expect(
         (killedState['schema']! as List).any(
           (sql) => '$sql'.contains('"imported_from_share_token"'),
@@ -760,4 +769,45 @@ void main() {
       },
     );
   }
+
+  // V1-03: the local profile table (schema 17) is additive. An older build
+  // that opens a version 17 file keeps every row, the profile included, and
+  // the next V1 launch finds the same profile again.
+  test('a version 17 file opened by an older build keeps every row, and the '
+      'next V1 launch keeps its profile', () async {
+    final (file, before) = await _oldDatabase(16);
+    final upgraded = await _openUpgraded(file);
+    final profile = await upgraded.localProfileDao.ensureProfile(
+      lastSessionOwner: null,
+      newId: () => fail('the existing owner is taken over'),
+      now: DateTime(2026, 12, 18),
+    );
+    expect((profile.id, profile.source), (_user, 'taken_over'));
+    await upgraded.close();
+    final atVersion17 = await _snapshot(file);
+
+    final older = _OlderBuild(NativeDatabase(file));
+    await older.customSelect('SELECT 1').get();
+    expect(await _userVersion(older), 16);
+    await older.close();
+    final downgraded = await _snapshot(file);
+    expect(downgraded['schema'], atVersion17['schema']);
+    for (final key in atVersion17.keys.where((k) => k.startsWith('rows '))) {
+      expect(downgraded[key], atVersion17[key], reason: key);
+    }
+
+    final again = await _openUpgraded(file);
+    addTearDown(again.close);
+    expect(await _userVersion(again), again.schemaVersion);
+    expect(await _shape(again), currentShape);
+    final kept = await again.localProfileDao.ensureProfile(
+      lastSessionOwner: 'someone-else',
+      newId: () => fail('the profile already exists'),
+      now: DateTime(2027),
+    );
+    expect(kept, profile);
+    for (final table in before.keys) {
+      await _expectRowsKept(again, before[table]!, table);
+    }
+  });
 }

@@ -7,6 +7,8 @@ it.
 **Ticket:** V1-02 of the [offline V1 plan](2026-11-29-offline-v1.md).
 **Unblocks:** V1-03 (identity and migration), then V1-04 (startup without Auth).
 **Code read:** `main` at `0a7c20e`. No application code is changed by this page.
+**Implemented:** V1-03 and V1-04, 18 December 2026; see
+[Implementation](#implementation-v1-03-and-v1-04).
 
 ## Why
 
@@ -179,7 +181,35 @@ study days only.
    Alternative: a step before V1 stores the server chain on the device so
    that V1 extends it, at the cost of more code and one more ticket.
 
-Before V1-03 runs on a real install, the counts of step 1 are taken on
-Thomas's device (test-tools screen, counts only) and Thomas confirms the set.
-Any other install that receives V1 is taken over by the fixed rule of
-decision 2, with no confirmation step.
+Every install that receives V1, Thomas's device included, is taken over by
+the fixed rule of decision 2, with no confirmation step (Thomas, 18
+December: the fixed rule is enough, nobody has used the app yet). The
+counts of step 1 are still written to the log, without content.
+
+## Implementation (V1-03 and V1-04)
+
+- **Table and migration.** `local_profile` (`lib/data/datasources/local/tables/local_profile_table.dart`)
+  arrives with schema 17, created with `CREATE TABLE IF NOT EXISTS`. An older
+  build that opens a version 17 file runs no step, sets the version back to 16
+  and keeps every row and the profile; the next V1 launch upgrades again and
+  finds the same profile (`test/integration/database_upgrade_test.dart`).
+- **Takeover.** `LocalProfileDao.ensureProfile` runs the inventory, the
+  choice and the insert in one transaction. The last signed-in session is read
+  from what supabase_flutter left in SharedPreferences
+  (`sb-<project>-auth-token`), without initialising Supabase. Precision on
+  decision 2: that session's owner is taken over only if it owns rows in the
+  database; otherwise the most recent activity decides (ties: the smaller id).
+  An empty owner value is never taken over. The counts and the shortened
+  owner ids are written to the log at the first launch; the test-tools screen
+  shows the profile's shortened id and its source.
+- **Consumers.** `localOwnerIdProvider` gives the owner to the lists, words,
+  progress, sessions, grammar, statistics, seeding, streak, reminders and test
+  tools. The account (`currentUserProvider`) is always null in V1
+  (`AppConfig.accountsEnabled` off): sync, profile requests,
+  `record_study_day`, RevenueCat and server audio never start.
+- **Tests.** The six scenarios above are in
+  `test/integration/local_profile_test.dart` (new install, one owner, several
+  owners, interrupted first launch, second launch; "signed out before V1" is
+  the several-owners case without a stored session). The flows run with no
+  account (`test/helpers/flow_app.dart`).
+

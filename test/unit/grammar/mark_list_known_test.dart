@@ -13,11 +13,11 @@ import 'package:ponderin/services/test_tools/reset_progress.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/test_tools/test_tools_providers.dart';
 import '../../helpers/fake_remote.dart';
+import '../../helpers/local_owner.dart';
 
 /// Test tools « Marquer connue » (docs/test-tools.md), shared with the Patrol
 /// step theStarterListIsKnown: real seeded starter lists, real repositories,
@@ -33,7 +33,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
-        currentUserProvider.overrideWithValue(
+        ...signedInAs(
           AppUser(
             id: 'u',
             email: 'qa@example.com',

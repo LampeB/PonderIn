@@ -17,11 +17,13 @@ import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/domain/repositories/vocabulary_repository.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/study_day_sync_provider.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
 import 'package:ponderin/services/purchases/purchase_service.dart';
+import '../../helpers/local_owner.dart';
 
 /// The premium decision combines two sources: a RevenueCat entitlement OR a
 /// Supabase-granted tier (student / manual premium). This pins the OR.
@@ -237,6 +239,12 @@ Future<void> _until(bool Function() ready) async {
 ProviderContainer _container({CustomerInfo? info, AppUser? user}) {
   final c = ProviderContainer(
     overrides: [
+      // These tests cover the account code (V2): accounts on.
+      accountsEnabledProvider.overrideWithValue(true),
+      // The local owner follows the account, as for an adopted profile.
+      localOwnerIdProvider.overrideWith(
+        (ref) => ref.watch(currentUserProvider)?.id,
+      ),
       customerInfoProvider.overrideWith(
         (ref) => info == null || user == null
             ? const Stream.empty()
@@ -246,7 +254,7 @@ ProviderContainer _container({CustomerInfo? info, AppUser? user}) {
                 info: info,
               )),
       ),
-      currentUserProvider.overrideWithValue(user),
+      ...signedInAs(user),
     ],
   );
   addTearDown(c.dispose);
@@ -274,6 +282,12 @@ void main() {
     if (!testMode) await service.configure('fixture');
     final container = ProviderContainer(
       overrides: [
+        // These tests cover the account code (V2): accounts on.
+        accountsEnabledProvider.overrideWithValue(true),
+        // The local owner follows the account, as for an adopted profile.
+        localOwnerIdProvider.overrideWith(
+          (ref) => ref.watch(currentUserProvider)?.id,
+        ),
         authRepositoryProvider.overrideWithValue(auth),
         purchaseServiceProvider.overrideWithValue(service),
         myListsProvider.overrideWith(
@@ -388,6 +402,12 @@ void main() {
         native,
         auth,
         overrides: [
+          // These tests cover the account code (V2): accounts on.
+          accountsEnabledProvider.overrideWithValue(true),
+          // The local owner follows the account, as for an adopted profile.
+          localOwnerIdProvider.overrideWith(
+            (ref) => ref.watch(currentUserProvider)?.id,
+          ),
           connectivityStreamProvider.overrideWith((ref) => network.stream),
           outboundMutationsProvider.overrideWith((ref) => const Stream.empty()),
           syncOnLoginProvider.overrideWith((ref) async {}),
