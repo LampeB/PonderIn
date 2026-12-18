@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
 import 'core/ponderin_localization.dart';
+import 'core/theme/bundled_fonts.dart';
 import 'services/notifications/notification_service.dart';
 import 'services/purchases/purchase_service.dart';
 import 'presentation/providers/notifications/notification_provider.dart';
@@ -45,6 +46,10 @@ Future<void> main() async {
         authOptions: appAuthClientOptions,
       );
     }
+
+    // V1 shows every interface font with no network (V1-07): they ship in
+    // the app's assets and are never downloaded.
+    await configureBundledFonts();
 
     await NotificationService.instance.init();
 

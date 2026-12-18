@@ -4,8 +4,11 @@
 //
 // Known defects, recorded and not fixed here (V1-11): every tab has tappable
 // nodes without a screen-reader name, the home avatar and the lesson
-// progress bars are smaller than 48 dp, and two texts fall just under the
-// contrast ratio. When V1-11 lands, each tab must pass every guideline.
+// progress bars are smaller than 48 dp, and texts of Lists, Statistics and
+// Profile fall under the contrast ratio. When V1-11 lands, each tab must pass
+// every guideline. Measured with the fonts the app ships (V1-07): the small
+// thin capitals of Statistics ("MOTS MAÎTRISÉS", Space Mono 10 px) fail
+// there, not with the test font of `flutter test`.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 
@@ -40,7 +43,7 @@ void main() {
       'home': {'names', 'size'},
       'lists': {'names', 'contrast'},
       'grammar': {'names', 'size'},
-      'stats': {'names'},
+      'stats': {'names', 'contrast'},
       'profile': {'names', 'contrast'},
     });
   });

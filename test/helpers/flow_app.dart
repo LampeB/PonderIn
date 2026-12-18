@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 // ignore: implementation_imports
 import 'package:google_fonts/src/google_fonts_base.dart' as google_fonts;
 import 'package:http/http.dart' as http;
@@ -420,8 +421,9 @@ Future<FlowApp> launchFlowApp(
   google_fonts.clearCache();
   google_fonts.pendingFontFutures.clear();
   google_fonts.assetManifest = null;
-  // A font download is recorded, and never answered: the fallback font
-  // stays, as the contrast measures need.
+  // A font download is recorded, and never answered. Since V1-07 every font
+  // the app uses is found in its assets first (assets/google_fonts/), so a
+  // V1 journey records none: a recorded request is a font missing there.
   final fontClient = google_fonts.httpClient;
   google_fonts.httpClient = MockClient((request) {
     flowRequests.add(request.url);
@@ -562,7 +564,11 @@ Future<FlowApp> relaunchFlowApp(
 }
 
 /// Lets Drift, asset loads and short animations finish: real async work
-/// runs outside the fake clock, so alternate both for [rounds].
+/// runs outside the fake clock, so alternate both for [rounds]. Then waits
+/// for the fonts the screen started to load (the bundled ones, V1-07) and
+/// lays the screen out again with them, so a measure never depends on how
+/// fast the machine loaded a font. A download held by the flow app never
+/// ends: after 5 seconds the screen stays with the fonts it has.
 Future<void> settleFlow(WidgetTester tester, {int rounds = 6}) async {
   for (var i = 0; i < rounds; i++) {
     await tester.runAsync(
@@ -570,6 +576,13 @@ Future<void> settleFlow(WidgetTester tester, {int rounds = 6}) async {
     );
     await tester.pump(const Duration(milliseconds: 200));
   }
+  await tester.runAsync(
+    () => GoogleFonts.pendingFonts().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => const [],
+    ),
+  );
+  await tester.pump();
 }
 
 /// Awaits app-side [work] (repository calls) while pumping, since Drift and

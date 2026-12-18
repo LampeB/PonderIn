@@ -10,8 +10,9 @@
 // is not a V1 journey (V1-05).
 //
 // Two last tests go through the V1 screens on a small phone with the text
-// size doubled (UI-09): a list page is unusable there (defect V1-27), the
-// other screens show no overflow.
+// size doubled (UI-09): with the fonts the app ships (V1-07), a list page
+// keeps room for its words; the profile overflows (defect V1-27), the other
+// screens show no overflow.
 //
 // On each screen: no French interface text, and at least one text of the
 // chosen language (test/helpers/interface_language.dart), at each position
@@ -40,15 +41,14 @@ void main() {
       (tester) => _journeys(tester, language),
     );
   }
-  // UI-09, known defect (V1-27): on a small phone (320 × 568) with the
-  // system text size doubled, the page of a list gives its words no room at
-  // all. The app bar, the offline banner and the page's bottom bar (study
-  // and edit buttons, taller with the doubled text) take the whole height of
-  // the screen: the body, a single scroll view holding the list's heading
-  // and its words, is 0 pixels tall (no overflow is reported, it just
-  // shrinks), so dragging it reveals nothing. V1-27 inverts this test.
-  testWidgets('on a small screen with doubled text, a list page leaves no '
-      'room for its words', (tester) async {
+  // UI-09, a list page on a small phone (320 × 568) with the system text
+  // size doubled. Measured with the fonts the app ships (V1-07): the app
+  // bar, the offline banner and the bottom bar leave the body, a single
+  // scroll view holding the list's heading and its words, room to show
+  // them, and a word can be reached and tapped. (With the test font of
+  // `flutter test`, before V1-07, the body was 0 pixels tall.)
+  testWidgets('on a small screen with doubled text, a list page still shows '
+      'its words', (tester) async {
     await launchFlowApp(tester);
     // The list is made on the default screen: on the small one, the list of
     // lists may show the new list below the fold, unbuilt.
@@ -64,29 +64,28 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
-    final words = tester.state<ScrollableState>(body);
-    expect(words.position.maxScrollExtent, greaterThan(0));
-    expect(words.position.viewportDimension, 0);
-    expect(tester.getSize(body).height, 0);
-    // What the learner does: drag the page up, again and again. The word
-    // never shows, and nothing on screen answers a tap on it.
-    for (var i = 0; i < 5; i++) {
+    expect(tester.getSize(body).height, greaterThan(100));
+    // What the learner does: drag the page up until the word shows.
+    for (
+      var i = 0;
+      i < 5 && find.text('사과').hitTestable().evaluate().isEmpty;
+      i++
+    ) {
       await tester.dragFrom(
         tester.getCenter(byFlowKey(WidgetKeys.screenListDetail)),
         const Offset(0, -300),
       );
       await settleFlow(tester);
-      expect(find.text('사과'), findsNothing);
     }
-    expect(find.text('사과').hitTestable(), findsNothing);
+    expect(find.text('사과').hitTestable(), findsOneWidget);
     await closeFlowApp(tester);
   });
   // UI-09, the other V1 screens on the same small phone with doubled text:
   // each tab, the reminders, the settings, a grammar lesson, the Korean
   // Level 0, the set-up of a session and a write session to its summary.
   // Overflows are recorded by screen instead of failing at the first one:
-  // the profile overflows (known defect V1-27), every other screen fits.
-  // V1-27 empties the expected list.
+  // the profile overflows (known defect V1-27), every other screen fits,
+  // the list page included (test above). V1-27 empties the expected list.
   testWidgets('on a small screen with doubled text, only the profile '
       'overflows among the other V1 screens', (tester) async {
     var screen = 'first launch';
@@ -230,7 +229,7 @@ Future<void> _smallScreenWalk(
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
 
-  // The list page itself is V1-27's first test: only its menu is used here.
+  // The list page itself is the test above: only its menu is used here.
   at('end');
 }
 

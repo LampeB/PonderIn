@@ -711,8 +711,9 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   reminders, a grammar lesson, Level 0 hangul) shows no French interface text
   and some text of the chosen language (shared checker:
   `test/helpers/interface_language.dart`); on a 320 × 568 screen with text at
-  200 %, a list page gives its words no room and the profile overflows (known
-  defect V1-27), the other V1 screens fit
+  200 %, the profile overflows (known defect V1-27); measured with the shipped
+  fonts (V1-07), a list page keeps room for its words and the other V1
+  screens fit
 - `streak_flow_test.dart`: the streak on the home screen is computed on the
   device from the local study days of the local profile (no server chain in
   V1): a first session starts it at 1 and a second session the same day
@@ -721,10 +722,10 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   (`launchFlowApp(clock:)`) stays at noon of the day the tests start, so
   they may run across midnight
 - `offline_flow_test.dart`: without network, a V1 journey (home, a list and
-  its words, a flashcard session to its summary) sends no request to an
-  account server; only font downloads remain, recorded by `flowRequests`
-  without leaving the host; no interface font ships with the app, the Hangul
-  one included (known defect, V1-07); the offline banner still speaks of
+  its words, a flashcard session to its summary) sends no request at all
+  (`flowRequests` stays empty); every interface font painted on the journey,
+  the Hangul one included, is found in the app's assets (V1-07); the offline
+  banner still speaks of
   synchronisation on home and the lists (known defect, V1-06)
 - `accessibility_flow_test.dart`: Flutter's screen-reader name, tap size and
   text contrast guidelines on each main tab, light theme; every tab still
