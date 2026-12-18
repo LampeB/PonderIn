@@ -9,5 +9,6 @@ class SignInUseCase {
   Future<Result<AppUser>> call({
     required String email,
     required String password,
-  }) => _repo.signInWithEmail(email: email, password: password);
+  }) =>
+      _repo.signInWithEmail(email: email, password: password);
 }

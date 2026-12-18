@@ -341,7 +341,7 @@ validated by Thomas:* not 5 screenshots but every screen of the V1 journeys,
 yet), on PRs that touch
 the app, nightly and on demand (`golden.yml`); see the
 [writing guide §5.1](../tests/writing-tests.md#51-golden-layer-testgolden).
-The captures first used test fonts (`test/golden/fonts/`); since V1-07 (18
+The captures first used test-only copies of the fonts; since V1-07 (18
 December) they use the fonts the app ships in `assets/google_fonts/`, and
 OFF-06 and OFF-07 are verified.
 

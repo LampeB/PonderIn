@@ -392,13 +392,19 @@ Future<FlowApp> launchFlowApp(
   File? databaseFile,
   FlowCrashRecorder? crashRecorder,
   DateTime Function()? clock,
+  bool testFont = false,
 }) async {
   flowRequests.clear();
   // google_fonts keeps, for the whole process, every font it started to
   // load: forget them, so each launch records its own font requests.
   google_fonts.clearCache();
   google_fonts.pendingFontFutures.clear();
-  google_fonts.assetManifest = null;
+  // [testFont]: google_fonts finds no font file and its download is held, so
+  // the text keeps the test font of `flutter test` (solid glyphs) and
+  // settleFlow does not wait for fonts. Only for a measure of colours that
+  // the anti-aliasing of the real glyphs makes unstable (contrast).
+  google_fonts.assetManifest = testFont ? const _NoFontManifest() : null;
+  _fontsHeld = testFont;
   // A font download is recorded, and never answered. Since V1-07 every font
   // the app uses is found in its assets first (assets/google_fonts/), so a
   // V1 journey records none: a recorded request is a font missing there.
@@ -555,6 +561,7 @@ Future<void> settleFlow(WidgetTester tester, {int rounds = 6}) async {
     );
     await tester.pump(const Duration(milliseconds: 200));
   }
+  if (_fontsHeld) return;
   await tester.runAsync(
     () => GoogleFonts.pendingFonts().timeout(
       const Duration(seconds: 5),
@@ -755,3 +762,19 @@ Finder flowDailyReminderSwitch() => find.descendant(
   ),
   matching: find.byType(Switch),
 );
+
+/// Whether the running flow app keeps the test font (`launchFlowApp(testFont:
+/// true)`): settleFlow then has no font to wait for.
+var _fontsHeld = false;
+
+/// An asset manifest that lists no file, so google_fonts finds no bundled
+/// font (see `launchFlowApp(testFont:)`).
+class _NoFontManifest implements AssetManifest {
+  const _NoFontManifest();
+
+  @override
+  List<String> listAssets() => const [];
+
+  @override
+  List<AssetMetadata>? getAssetVariants(String key) => null;
+}
