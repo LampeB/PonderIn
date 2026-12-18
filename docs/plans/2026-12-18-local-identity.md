@@ -123,8 +123,11 @@ On first launch of a V1 build, when `local_profile` is empty, the migration:
 - **Replayable:** once the profile exists, the migration does nothing. Two runs
   give the same result.
 - **Rollback:** since no data row is changed, rolling back means deleting the
-  `local_profile` row. The schema change (a new table) is additive. An older
-  build ignores the table and still finds every row of every owner.
+  `local_profile` row, on a build that knows the table. The schema change (a
+  new table, schema 16 to 17) is additive, but `AppDatabase.migration` has no
+  downgrade path today: V1-03 specifies and tests what an older build does
+  with a version 17 file (for example an explicit downgrade step that keeps
+  every row), before any real install migrates.
 - **No loss:** no data row and no owner-keyed metadata entry of any owner is
   deleted or rewritten by the migration.
 
