@@ -23,15 +23,17 @@ keeps.
 | --- | --- | --- |
 | Startup | `lib/main.dart` calls `Supabase.initialize` and `PurchaseService.configure` (RevenueCat) before `runApp`. | Blocking SDK start. |
 | Router | `lib/app.dart` redirects on `Supabase.instance.client.auth.currentUser`. | No session means the sign-in screen. |
-| Current owner | `currentUserProvider` (`auth_provider.dart`) reads `authStateProvider`; about 25 files read it. | Every owner below comes from it. |
+| Current owner | `currentUserProvider` (`auth_provider.dart`) reads `authStateProvider`; about 20 files read it. | Every owner below comes from it. |
 | SQLite owners | One database for the device (`driftDatabase(name: storageName)`, schema 16). `vocabulary_lists.owner_id`; `user_id` in `variant_progress`, `review_events`, `quiz_sessions`, `grammar_progress` (row id `<userId>\|<ruleId>`), `quiz_study_days`. Concepts and variants belong to their list. | Owner value is the Supabase user id. |
+| Other owner-keyed ids | `shared_import_bootstrap` row ids embed the owner (`starter-alias:<kind>:<ownerId>:<id>`, `vocabulary_list_dao.dart`); the drift update key `outbound:<userId>` (`app_database.dart`). | Owner value is the Supabase user id. |
+| Owner filters | Several DAO reads take a nullable owner where null means every owner (for example `VocabularyListDao.watchById`, `getUnsyncedLists`, `getPendingListIds`, and the same pattern in `ConceptDao`). | Isolation between owners is not guaranteed by every query. |
 | Sign-out | Rows of the account stay in the database; nothing is wiped. | A device can hold rows of several owners. |
 | Seeding | `seedStarterListsProvider` waits for a user id and for the pull sync; flag `seeded_starter_v3_<userId>_<pair>` in SharedPreferences. | No user, no starter lists. |
 | Progress and streak | Local study days in `quiz_study_days`; the streak shown also reads `currentStreak` and `lastStudyDate` from the server profile, which is not stored on the device. | Server part lost offline (LIFE-05). |
 | Reminders | `authenticatedRemindersProvider` restores reminders only with a profile; reminder settings are device-wide SharedPreferences keys. | Reminders need a profile. |
 | Sync queue | The `is_synced` flags are the outbound queue (`data/sync/push_sync.dart`); pull runs on sign-in. | Push and pull need a session. |
 | Settings | Language pair, audio, script, STT mode, notification times: device-wide SharedPreferences keys. | None. |
-| Reset | Only the test-tools "reset progress" (`resetProgressProvider`) deletes progress for one user id, local and remote. | Uses the user id. |
+| Reset | Only the test-tools "reset progress" (`resetProgressProvider`, `ProgressDao.deleteAllProgress`) deletes the word progress (`variant_progress`) of one user id, on the server then on the device ([test tools](../test-tools.md), batch 3). | Uses the user id. |
 | Native SDKs | Supabase, RevenueCat; postponed features are isolated by V1-05. | Out of this page. |
 
 ## The V1 local identity
@@ -50,7 +52,8 @@ keeps.
    chosen owner (see below). This is the *adoption* model: the chosen rows
    are already owned by that value, so taking them over writes one row and
    moves no data. Seed IDs, FSRS state, history, study days, the grammar row
-   ids and the starter flag key all stay valid as they are.
+   ids, the `shared_import_bootstrap` ids and the starter flag key all stay
+   valid as they are.
 5. **Every consumer reads the profile.** Data providers, seeding, reminders and
    the streak read the local profile id, never `currentUserProvider`. No
    anonymous Supabase account and no remote session stand in for it (V1-04).
@@ -59,12 +62,21 @@ keeps.
 
 - **V1 data** is every row whose owner is the local profile id, plus the
   device-wide settings. Rows of any other owner are **dormant**: kept in the
-  file, never read, shown, counted, synced or deleted by V1.
+  file, never read, shown, counted, synced or deleted by V1. V1-03 makes every
+  V1 query pass the profile id (no "null means every owner" read on a V1
+  path), and its tests put rows of a second owner in the database to prove it.
 - **The streak** is computed from the local study days only. The part that only
-  the server knew is not taken over: it cannot be fetched offline.
-- **"Reset progress"** (test tools) deletes the progress, history and study days
-  of the local profile only, local rows only. Lists and settings stay.
-  Dormant rows are never touched.
+  the server knew is not taken over: it cannot be fetched offline. For V1 this
+  replaces the server chain of the
+  [offline streak decision](../decisions/2026-12-04-offline-streak.md), which
+  comes back with V2 accounts. A taken-over user whose streak was only
+  confirmed by the server can see it shrink once, at the first V1 launch;
+  after that it stays the same across relaunches (LIFE-05).
+- **"Reset progress"** (test tools) keeps its current scope, confirmed by
+  Thomas on 6 December: the word progress (`variant_progress`) of the local
+  profile only. Lists, review history, study days, grammar progress and
+  settings stay. In V1 it is local only (no server pass). Dormant rows are
+  never touched. A wider reset would be a new product decision.
 - V1 has no "delete account" and no sign-out. A full local wipe is the system
   "clear data" of the app; no V1 screen offers it.
 - Pending sync flags (`is_synced = 0`) are kept as they are. V1 never pushes or
@@ -125,11 +137,13 @@ The page proposes the technical model; the user data choice belongs to Thomas
 1. **Identity model.** Recommended: *adoption* (the profile takes the chosen
    owner id; no data rewrite). Alternative: a new UUID for everyone and a
    transactional rewrite of every owner column and grammar row id. The rewrite
-   touches every table, is longer to recover after a failure, and makes the V2
+   touches every table (and the owner part of the `shared_import_bootstrap`
+   ids), is longer to recover after a failure, and makes the V2
    link always need a re-own step.
 2. **Which existing set is taken over.** Recommended: the owner of the last
    signed-in session if its id is still stored on the device; otherwise the
-   owner with the most recent activity. The others stay dormant and can be
+   owner with the most recent activity (the case after a sign-out, which
+   removes the stored session). The others stay dormant and can be
    offered in V2. Alternative: ask the user on first launch when several owners
    exist, which adds a V1 screen about accounts that V1 does not have.
 
