@@ -51,6 +51,13 @@ server.
   restart without network, only the local part of the chain counts, until the
   local identity (V1-03, V1-04).
 
+## Follow-up
+
+18 December 2026, Thomas: in V1 (no account, no network) the streak counts
+only the study days recorded on the device; the server chain comes back with
+V2 accounts. A streak known only by the server can shrink once at the first V1
+launch. See the [local identity specification](../plans/2026-12-18-local-identity.md).
+
 ## References
 
 - Tests: `test/flows/streak_flow_test.dart`, `test/unit/social/streak_test.dart`,

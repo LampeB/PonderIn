@@ -1,6 +1,6 @@
 # Local identity and takeover of existing data (V1-02)
 
-**Status:** accepted; Thomas chose the two options recommended in
+**Status:** accepted; Thomas chose the three options recommended in
 [Decisions of Thomas](#decisions-of-thomas) on 18 December 2026. The data
 set of a real install is still confirmed on the device before V1-03 migrates
 it.
@@ -26,7 +26,7 @@ keeps.
 | Router | `lib/app.dart` redirects on `Supabase.instance.client.auth.currentUser`. | No session means the sign-in screen. |
 | Current owner | `currentUserProvider` (`auth_provider.dart`) reads `authStateProvider`; about 20 files read it. | Every owner below comes from it. |
 | SQLite owners | One database for the device (`driftDatabase(name: storageName)`, schema 16). `vocabulary_lists.owner_id`; `user_id` in `variant_progress`, `review_events`, `quiz_sessions`, `grammar_progress` (row id `<userId>\|<ruleId>`), `quiz_study_days`. Concepts and variants belong to their list. | Owner value is the Supabase user id. |
-| Owner-keyed metadata | `shared_import_bootstrap` holds, under ids that embed the owner, the starter aliases (`starter-alias:<kind>:<ownerId>:<id>`, `vocabulary_list_dao.dart`), the wire-id mappings (`vocabulary-wire-ids:<owner>`, `data/sync/vocabulary_sync_ids.dart`) and the snapshots of shared imports waiting for their first upload; `pull_last_mutation` keeps the pull state per `owner_id` (`pull_mutations.dart`); the drift update key `outbound:<userId>` (`app_database.dart`). | Owner value is the Supabase user id. |
+| Owner-keyed metadata | `shared_import_bootstrap` holds, under ids that embed the owner, the starter aliases (`starter-alias:<kind>:<ownerId>:<id>`, `vocabulary_list_dao.dart`), the wire-id mappings (`vocabulary-wire-ids:<owner>`, `data/sync/vocabulary_sync_ids.dart`), the restore checkpoint (`vocabulary-pull:<owner>`, `vocabulary_repository_impl.dart`), the writer id and sequence (`vocabulary-write-order:<owner>`, `data/sync/vocabulary_write_order.dart`) and the snapshots of shared imports waiting for their first upload; `pull_last_mutation` keeps the pull state per `owner_id` (`pull_mutations.dart`); the drift update key `outbound:<userId>` (`app_database.dart`). | Owner value is the Supabase user id. |
 | Owner filters | Several DAO reads take a nullable owner where null means every owner (for example `VocabularyListDao.watchById`, `getUnsyncedLists`, `getPendingListIds`, and the same pattern in `ConceptDao`). | Isolation between owners is not guaranteed by every query. |
 | Sign-out | Rows of the account stay in the database; nothing is wiped. | A device can hold rows of several owners. |
 | Seeding | `seedStarterListsProvider` waits for a user id and for the pull sync; flag `seeded_starter_v3_<userId>_<pair>` in SharedPreferences. | No user, no starter lists. |
@@ -70,14 +70,15 @@ keeps.
   the server knew is not taken over: it cannot be fetched offline. For V1 this
   replaces the server chain of the
   [offline streak decision](../decisions/2026-12-04-offline-streak.md), which
-  comes back with V2 accounts. A taken-over user whose streak was only
+  comes back with V2 accounts (decision 3 below). A taken-over user whose streak was only
   confirmed by the server can see it shrink once, at the first V1 launch;
   after that it stays the same across relaunches (LIFE-05).
 - **"Reset progress"** (test tools) keeps its current scope, confirmed by
   Thomas on 6 December: the word progress (`variant_progress`) of the local
   profile only. Lists, review history, study days, grammar progress and
   settings stay. In V1 it is local only (no server pass). Dormant rows are
-  never touched. A wider reset would be a new product decision.
+  never touched. Deletions do not sync, so a later V2 pull would bring the
+  server copy back: V2 handles that server copy when it links the profile. A wider reset would be a new product decision.
 - V1 has no "delete account" and no sign-out. A full local wipe is the system
   "clear data" of the app; no V1 screen offers it.
 - **Owner-keyed metadata** (starter aliases, wire-id mappings, shared-import
@@ -142,8 +143,9 @@ On first launch of a V1 build, when `local_profile` is empty, the migration:
 
 The page proposed the technical model; the user data choice belongs to Thomas
 (offline V1 plan, "Decisions to obtain"). On 18 December 2026 Thomas chose
-the recommended option of each question: adoption, and the last signed-in
-session, otherwise the most recent activity.
+the recommended option of each question: adoption; the last signed-in
+session, otherwise the most recent activity; and a V1 streak from the local
+study days only.
 
 1. **Identity model.** Chosen: *adoption* (the profile takes the chosen
    owner id; no data rewrite). Alternative: a new UUID for everyone and a
@@ -158,5 +160,14 @@ session, otherwise the most recent activity.
    offered in V2. Alternative: ask the user on first launch when several owners
    exist, which adds a V1 screen about accounts that V1 does not have.
 
+3. **The V1 streak.** Chosen: the streak counts only the study days recorded
+   on the device, which replaces in V1 the server chain of the
+   [offline streak decision](../decisions/2026-12-04-offline-streak.md); a
+   streak known only by the server can shrink once at the first V1 launch.
+   Alternative: a step before V1 stores the server chain on the device so
+   that V1 extends it, at the cost of more code and one more ticket.
+
 Before V1-03 runs on a real install, the counts of step 1 are taken on
 Thomas's device (test-tools screen, counts only) and Thomas confirms the set.
+Any other install that receives V1 is taken over by the fixed rule of
+decision 2, with no confirmation step.
