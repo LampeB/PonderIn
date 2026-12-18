@@ -25,8 +25,9 @@ ships.
 
 ## Files
 
-Each file is the one `google_fonts` 6.3.3 downloads from fonts.gstatic.com
-for the weights the app uses (the list of the flow tests' font requests on
+The Latin files are the ones `google_fonts` 6.3.3 downloads from
+fonts.gstatic.com, unchanged; the four Korean files are subsets of those
+downloads (see below). They cover the weights the app uses (the list of the flow tests' font requests on
 13 December 2026):
 
 - Figtree: Regular, Medium, SemiBold, Bold, ExtraBold

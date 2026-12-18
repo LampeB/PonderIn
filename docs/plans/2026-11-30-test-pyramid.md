@@ -111,7 +111,7 @@ Note: removing the dead code (ticket T3, `HomeScreen` etc.) may lower the covera
 - **Screens captured, deliberately few** (5 screenshots): home, quiz in cards mode (light and dark), session result, Hangul Level 0. These are the most viewed screens and the one where Hangul matters most.
 - **When they run**: every night with the E2E, and on demand on a PR that touches the interface or the theme. Not on every PR, so as not to block work on a false difference.
 - **Update**: when a visual change is intended, run the workflow, it produces the new screenshots, review them in the PR (GitHub shows the before/after of images) and approve them with the PR.
-- **Files**: `test/golden/`, `test/flutter_test_config.dart`, test fonts, a workflow `.github/workflows/update-goldens.yml` and an addition to the nightly run. Excluded from `flutter test` by default (tag `golden`).
+- **Files**: `test/golden/`, `test/flutter_test_config.dart`, test fonts (superseded: the app's own fonts since V1-07), a workflow `.github/workflows/update-goldens.yml` and an addition to the nightly run. Excluded from `flutter test` by default (tag `golden`).
 - **Done when**: 5 screenshots green in the nightly run, update workflow tested once, rule written in `docs/tests/`.
 
 ### Lot 6 — Test docs up to date

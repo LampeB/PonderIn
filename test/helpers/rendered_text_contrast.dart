@@ -10,8 +10,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 /// Holds any font download while async raster readback is running. Since
-/// V1-07 the app's fonts ship as assets and are loaded from there: this only
-/// keeps a font missing from assets/google_fonts/ from being fetched.
+/// V1-07 the app's fonts ship as assets: google_fonts loads them from there,
+/// not through this client, so this no longer keeps the test font (the
+/// widget tests that call it pass with the shipped fonts).
 void useFallbackFontsForContrast() {
   final previous = fonts.httpClient;
   fonts.httpClient = MockClient((_) => Completer<http.Response>().future);

@@ -298,7 +298,10 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-136 verified, 1 partial, 10 recorded known defects (18 December), **none without a test** and 2
+136 verified, 1 partial, 10 recorded known defects (18 December, counted by
+`tool/check-behaviours.ps1`; the 130, 2 and 15 written here before were
+stale: the catalogue already counted 133, 1 and 13, and V1-07 moves OFF-05,
+OFF-06 and OFF-07 to verified), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
