@@ -214,3 +214,7 @@ counts of step 1 are still written to the log, without content.
   the several-owners case without a stored session). The flows run with no
   account (`test/helpers/flow_app.dart`).
 
+- **Left for V1-05 and V1-06.** Screens that still read the account show it
+  empty: the profile header shows "?" and "@", the settings' account card has
+  no name (golden captures `20-profile` and `20-settings`), and the account,
+  subscription, sign-out, AI and share-link entries are still offered.
