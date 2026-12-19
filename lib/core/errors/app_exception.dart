@@ -54,7 +54,23 @@ final class DuplicateException extends AppException {
   const DuplicateException([super.message = 'Word already in this list']);
 }
 
-enum ImportFailureReason { tooLarge, pickerUnavailable }
+/// Why a file import was refused; each reason has its own translated message.
+enum ImportFailureReason {
+  /// Over the size limit.
+  tooLarge,
+
+  /// The file picker could not open.
+  pickerUnavailable,
+
+  /// Empty, damaged or unreadable file (not valid JSON).
+  unreadable,
+
+  /// Valid JSON, but not a PonderIn list export (another app's file).
+  notAnExport,
+
+  /// The list could not be saved; nothing was written.
+  saveFailed,
+}
 
 final class ImportException extends AppException {
   const ImportException(this.reason) : super('Import failed');

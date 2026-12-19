@@ -32,7 +32,7 @@ link declarations and the cloud recognizer from the V1 path; Supabase stays a
 Dart dependency never started in V1
 ([native boundary](docs/decisions/2026-12-19-v1-native-boundary.md), accepted on
 19 December). V1-23 (19 December) asks the consent before the Whisper model
-download. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+download; V1-10 (19 December) translates the refusals of a list import. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -306,9 +306,9 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-140 verified, 1 partial, 6 recorded known defects (19 December, counted by
+143 verified, 1 partial, 3 recorded known defects (19 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
-verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14), **none without a test** and 2
+verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
@@ -356,9 +356,9 @@ typed normally is refused in the quiz (recorded defect). A learned card comes
 back on home and in the review on the planned day, not before; after 30 days
 away all cards are due, and a phone clock set back schedules no card in the
 past. An exported list goes to the share sheet and is imported again with the
-same pair and the same words; an empty file or one from another app is refused
-without creating anything, with a raw English message (recorded defect,
-V1-10). Each database version present in `main` (1, 2, 10 to 16) is tested on
+same pair and the same words; a damaged or empty file, or one from another
+app, is refused without creating anything, with its own translated message
+(V1-10, 19 December). Each database version present in `main` (1, 2, 10 to 16) is tested on
 upgrade with the learner's data, and a version 17 file opened by an older
 build keeps every row; an upgrade stopped halfway now leaves the old
 database intact (transaction, 3 December). The app killed during an import or
