@@ -1,10 +1,12 @@
-"""Check that the packaged V1 app declares no native surface of V2 (V1-05).
+"""Check that the packaged V1 app declares no custom link and no store billing
+(V1-05, docs/decisions/2026-12-19-v1-native-boundary.md).
 
 V1 has no account server, so it opens no custom link (ponderin://auth,
 ponderin://import) and sells nothing. The packaged Android manifests and the
 iOS Info.plist must therefore:
 
-- declare no browsable link handler and no custom URL scheme;
+- declare no browsable or custom-scheme intent filter, on any component, and
+  no custom URL scheme;
 - keep Flutter's own deep linking off, so a platform URI never replaces the
   GoRouter location;
 - request no store billing permission (RevenueCat is not part of V1).
@@ -18,6 +20,7 @@ import xml.etree.ElementTree as ET
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 BROWSABLE = 'android.intent.category.BROWSABLE'
 BILLING = 'com.android.vending.BILLING'
+PERMISSION_TAGS = ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m')
 
 
 def check_android(path):
@@ -25,20 +28,19 @@ def check_android(path):
     application = root.find('application')
     if application is None:
         raise ValueError(f'{path}: application missing')
-    for permission in root.findall('uses-permission'):
-        if permission.get(ANDROID + 'name') == BILLING:
+    for element in root.iter():
+        if element.tag in PERMISSION_TAGS and element.get(ANDROID + 'name') == BILLING:
             raise ValueError(f'{path}: V1 must not request {BILLING}')
-    components = (list(application.findall('activity'))
-                  + list(application.findall('activity-alias')))
-    for component in components:
-        name = component.get(ANDROID + 'name')
-        for intent in component.findall('intent-filter'):
-            categories = {entry.get(ANDROID + 'name') for entry in intent.findall('category')}
-            schemes = {entry.get(ANDROID + 'scheme') for entry in intent.findall('data')} - {None}
+    for component in application:
+        for intent in component.iter('intent-filter'):
+            categories = {entry.get(ANDROID + 'name') for entry in intent.iter('category')}
+            schemes = {entry.get(ANDROID + 'scheme') for entry in intent.iter('data')} - {None}
             if BROWSABLE in categories or schemes:
+                name = component.get(ANDROID + 'name')
                 raise ValueError(f'{path}: {name} must not declare a link handler in V1')
-    main = [component for component in components
-            if component.get(ANDROID + 'name', '').endswith('.MainActivity')]
+    main = [component for component in application
+            if component.tag in ('activity', 'activity-alias')
+            and component.get(ANDROID + 'name', '').endswith('.MainActivity')]
     if not main:
         raise ValueError(f'{path}: MainActivity missing')
     for activity in main:
@@ -57,6 +59,22 @@ def check_ios(path):
         raise ValueError(f'{path}: V1 must not declare a custom URL scheme')
 
 
+def merged_manifests(build_dir):
+    """The merged Android manifests under a Gradle intermediates folder, by
+    variant. Debug and profile are required (the CI builds them); release is
+    checked whenever it was built."""
+    candidates = [path for path in build_dir.rglob('AndroidManifest.xml')
+                  if any(part in ('merged_manifest', 'merged_manifests', 'packaged_manifests')
+                         for part in path.parts)]
+    found = {}
+    for variant in ('debug', 'profile', 'release'):
+        manifests = [path for path in candidates if variant in path.parts]
+        if not manifests and variant != 'release':
+            raise ValueError(f'No merged {variant} manifest under {build_dir}')
+        found[variant] = manifests
+    return found
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--android-manifest', type=Path)
@@ -69,13 +87,7 @@ def main():
         if args.android_manifest:
             check_android(args.android_manifest)
         if args.android_build_dir:
-            candidates = [path for path in args.android_build_dir.rglob('AndroidManifest.xml')
-                          if any(part in ('merged_manifest', 'merged_manifests', 'packaged_manifests')
-                                 for part in path.parts)]
-            for variant in ('debug', 'profile'):
-                manifests = [path for path in candidates if variant in path.parts]
-                if not manifests:
-                    raise ValueError(f'No merged {variant} manifest under {args.android_build_dir}')
+            for manifests in merged_manifests(args.android_build_dir).values():
                 for manifest in manifests:
                     check_android(manifest)
         if args.ios_plist:

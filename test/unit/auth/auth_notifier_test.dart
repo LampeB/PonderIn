@@ -11,8 +11,7 @@ import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 
 /// The REAL AuthNotifier over a scripted AuthRepository: build restore,
 /// sign-in success/failure state transitions, sign-out, profile reload, and
-/// the currentUserProvider derivation. (PurchaseService calls inside are
-/// try/caught, so the missing native plugin is harmless here.)
+/// the currentUserProvider derivation.
 
 AppUser _user({String id = 'u', int streak = 0}) => AppUser(
   id: id,

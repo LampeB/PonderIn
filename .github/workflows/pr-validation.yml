@@ -372,7 +372,7 @@ jobs:
       - name: Validate the profile manifest label
         working-directory: android
         run: ./gradlew :app:processProfileMainManifest --console=plain
-      - name: Verify the merged Android manifests declare no V2 surface
+      - name: Verify the merged Android manifests declare no custom link or store billing
         run: python3 tool/check-v1-native-surface.py --android-build-dir build/app/intermediates
 
   ios-simulator-build:
@@ -391,7 +391,7 @@ jobs:
       - run: flutter pub get
       - name: Compile the iOS simulator app without signing
         run: flutter build ios --simulator --debug --no-codesign
-      - name: Verify the built iOS app declares no V2 surface
+      - name: Verify the built iOS app declares no custom link
         run: python3 tool/check-v1-native-surface.py --ios-plist build/ios/iphonesimulator/Runner.app/Info.plist
 
   dependency-review:

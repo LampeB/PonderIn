@@ -6,7 +6,7 @@ import '../auth/auth_provider.dart';
 ///
 /// The store SDK (RevenueCat), its purchase flow and the subscription offer
 /// screen left the code with V1-05 (docs/decisions/2026-12-19-v1-native-boundary.md):
-/// V2 brings them back with the store, from the Git history.
+/// V3 (subscriptions) brings them back from the Git history.
 final isPremiumProvider = Provider<bool>((ref) {
   final user = ref.watch(currentUserProvider);
   final session = ref.watch(authSessionIdentityProvider);

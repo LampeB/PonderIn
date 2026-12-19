@@ -128,11 +128,12 @@ mean that the exit definition of the complete V0 loop is met
   a sign-out event from the SDK is still applied normally.
 - The initial link and its first repetition in the stream are only handled
   once; links opened afterwards stay available.
-  `app_links` is the sole owner of the native delivery of custom
-  links on Android and iOS. The concurrent handling by the Flutter
-  embedding is disabled so that a raw URI does not replace the import route.
-  CI checks this setting in the merged Debug/Profile Android manifests
-  and in the Info.plist of the built iOS application.
+  With accounts, `app_links` is the sole owner of the delivery of custom
+  links. The concurrent handling by the Flutter embedding is disabled so
+  that a raw URI does not replace the import route. V1 declares no custom
+  link at all (V1-05, [native boundary](../decisions/2026-12-19-v1-native-boundary.md)):
+  CI checks the merged Android manifests and the Info.plist of the built
+  iOS application.
 - After a cold import, Back from the list leads to the library.
   After a link opened inside the application, it returns to the entry screen.
 - The two entries for preparing a list from the daily path

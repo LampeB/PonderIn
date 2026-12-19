@@ -286,7 +286,9 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
           // Social needs an account: V1 has no route to it, so an old address
           // shows the not-found page (V1-06, docs/design/map/navigation.md).
           // The subscription offer (/paywall) left the code with the store
-          // SDK (V1-05): V2 brings both back together.
+          // SDK (V1-05): subscriptions come back together with V3. Until
+          // then, with accounts on, the V2 pushes to /paywall land on the
+          // not-found page.
           if (_accountsEnabled)
             GoRoute(path: '/social', builder: (_, _) => const SocialScreen()),
           GoRoute(

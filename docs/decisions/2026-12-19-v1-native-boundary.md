@@ -41,8 +41,8 @@ behind `AppConfig.accountsEnabled` (a compile-time constant, false in V1):
    reads only the tier granted by the account server
    (`isPremiumProvider`). Subscriptions are V3
    ([subscriptions plan](../plans/2026-11-29-subscriptions-v3.md)): the store
-   module comes back from the Git history with V3-04, at the `/paywall`
-   address that the V2 code still opens.
+   module comes back from the Git history with V3 (V3-04), at the
+   `/paywall` address that the V2 code still opens.
 2. **Links**: the Android intent filter and the iOS URL scheme for
    `ponderin://` are removed. `PonderInApp` listens for links only with
    accounts. V2 adds the declarations back with the account e-mail link.
@@ -63,7 +63,11 @@ notifications, file export and import, and the store review prompt
   permission. CI checks the built apps with `tool/check-v1-native-surface.py`
   (merged Android manifests, built iOS `Info.plist`).
 - No accidental reactivation: turning `accountsEnabled` on does not bring back
-  purchases or links; each needs its code and declarations back.
+  purchases or links; each needs its code and declarations back. Until V3, a
+  V2 build with accounts has no subscription offer: its pushes to `/paywall`
+  (subscription card, free-plan caps) land on the not-found page.
+- This record stays `proposed` until Thomas confirms the RevenueCat option;
+  the code and the status pages describe the change as delivered.
 - The release no longer needs a RevenueCat key (`tool/build_release.ps1`,
   `docs/SETUP.md`).
 - The V2 code that remains (Supabase, cloud voice, link handling) keeps its

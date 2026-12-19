@@ -581,13 +581,17 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
     // Compatible shared decoders use one recording. The registry prefers that
     // lane when a local decoder is ready and otherwise can use the system mic.
-    _sttRegistry ??= SttEngineRegistry()
-      ..register(_racePhoneEngine!)
-      ..register(_raceSystemEngine!)
-      ..register(_raceWhisperEngine!);
-    if (_raceElevenLabsEngine case final cloud?
-        when !_sttRegistry!.has(cloud.id)) {
-      _sttRegistry!.register(cloud);
+    // The cloud recognizer exists only with accounts; when it does, it keeps
+    // its first place, which orders the network lanes of the race.
+    _sttRegistry ??= SttEngineRegistry();
+    if (_sttRegistry!.all.isEmpty) {
+      if (_raceElevenLabsEngine case final cloud?) {
+        _sttRegistry!.register(cloud);
+      }
+      _sttRegistry!
+        ..register(_racePhoneEngine!)
+        ..register(_raceSystemEngine!)
+        ..register(_raceWhisperEngine!);
     }
     final courseMode = mode == SttEngineMode.race;
     if (courseMode) {
