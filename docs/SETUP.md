@@ -27,7 +27,9 @@ see the [decision](decisions/2026-12-19-v1-native-boundary.md). See
   - Debian/Ubuntu/Mint: `sudo apt install libsqlite3-dev` (CI does this)
   - If your distro's lib isn't found, put `libsqlite3.so` somewhere and
     prefix test runs with `LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH"`
-- `python3` only if you touch the one-shot generators in `tool/seed/`
+- **Python 3** (`py -3`, `python` or `python3`) for the one-shot generators in
+  `tool/seed/` and for `tool/build_release.ps1`, which checks the release
+  manifest after the build (no custom link, no store billing: V1-05)
 
 ## Getting started
 

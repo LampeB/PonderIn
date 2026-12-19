@@ -29,8 +29,22 @@ Write-Host "Building release APK..."
 flutter build apk --release --dart-define-from-file=$EnvFile
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# V1 ships no custom link and no store billing (V1-05).
-python3 tool/check-v1-native-surface.py --android-build-dir build/app/intermediates --android-variants release
+# V1 ships no custom link and no store billing (V1-05). Windows has `py`
+# or `python`, Linux and macOS `python3`; the Store stub of `python3` does
+# not answer --version, so each candidate is tried before use.
+$python = $null
+foreach ($candidate in @(@('py', '-3'), @('python'), @('python3'))) {
+    if (-not (Get-Command $candidate[0] -ErrorAction SilentlyContinue)) { continue }
+    $prefix = @($candidate | Select-Object -Skip 1)
+    & $candidate[0] @prefix --version *> $null
+    if ($LASTEXITCODE -eq 0) { $python = $candidate; break }
+}
+if (-not $python) {
+    Write-Error "Python 3 not found (py, python or python3): the release manifest check cannot run."
+    exit 1
+}
+$prefix = @($python | Select-Object -Skip 1)
+& $python[0] @prefix tool/check-v1-native-surface.py --android-build-dir build/app/intermediates --android-variants release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $size = [math]::Round((Get-Item $ApkOut).Length / 1MB, 1)

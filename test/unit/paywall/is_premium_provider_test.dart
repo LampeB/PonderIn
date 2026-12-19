@@ -51,12 +51,6 @@ void main() {
     expect(c.read(isPremiumProvider), isFalse);
   });
 
-  test('V1 (no account) → not premium', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    expect(c.read(isPremiumProvider), isFalse);
-  });
-
   // V1 has no subscription (V1-06): the free-plan caps apply only with
   // accounts, to a learner without premium access.
   for (final (accounts, premium, limited) in [
