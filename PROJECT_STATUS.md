@@ -22,9 +22,13 @@ with no account: it no longer initialises Supabase nor configures RevenueCat
 (`AppConfig.accountsEnabled` is off), and every list and progress row belongs
 to a local profile created on the device (table `local_profile`, schema 17),
 which takes over the data of an install that had an account
-([local identity](docs/plans/2026-12-18-local-identity.md)). The postponed
-screens and dependencies (account, subscription, AI, share link, cloud voice)
-are still in the code until V1-05 and V1-06. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+([local identity](docs/plans/2026-12-18-local-identity.md)). Since V1-06
+(19 December) no screen, route or menu offers account, subscription, AI,
+social or share link, the commercial caps and the offline banner are gone,
+and an unknown address shows a translated page
+([V1 routes and settings](docs/design/map/navigation.md#v1-routes-tabs-and-settings-v1-06-19-december-2026)).
+The postponed dependencies (SDKs, native declarations, cloud voice) are still
+in the code until V1-05. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -298,10 +302,9 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-136 verified, 1 partial, 10 recorded known defects (18 December, counted by
-`tool/check-behaviours.ps1`; the 130, 2 and 15 written here before were
-stale: the catalogue already counted 133, 1 and 13, and V1-07 moves OFF-05,
-OFF-06 and OFF-07 to verified), **none without a test** and 2
+138 verified, 1 partial, 8 recorded known defects (19 December, counted by
+`tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
+verified on 18 December, V1-06 moves OFF-12 and SETG-11), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
@@ -311,8 +314,9 @@ need a real phone or a human proofreading and may not fall below their
 current rate; the line coverage of each feature's code is shown in the CI
 summary (`tool/feature_line_coverage.py`, not blocking yet). Three rows
 became recorded known defects: SRS-10 under the new ticket V1-26 (review
-intervals across a clock change), UI-09 under the new ticket V1-27 (the profile on a small screen with large
-text; the list page fits with the shipped fonts since V1-07) and STAT-08 under V1-13
+intervals across a clock change), UI-09 under the new ticket V1-27 (verified since V1-06 for the screens
+walked: the list page fits with the shipped fonts since V1-07, the profile
+since V1-06 removed its name and subscription card) and STAT-08 under V1-13
 (number and percentage formats). The global 90 % target was reached in six PRs
 by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "downgraded:" reason, and that an uncovered row leaves the count without a new "reclassified:" reason. A
@@ -328,10 +332,10 @@ check that is always true
 ([decision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). An
 edited word keeps the progress of its old form, against Thomas's rule
 (recorded defect, WORD-08, fix in batch V1-08). The first launch
-opens on the home screen with no account to create (OFF-02, V1-04). The other
-screens outside V1 (account, subscription, AI, share link) are still visible,
-and the 4th list created opens the subscription offer (recorded defects,
-OFF-12, SETG-11, V1-05 and V1-06). On Android, the
+opens on the home screen with no account to create (OFF-02, V1-04). Since
+V1-06 no other screen outside V1 (account, subscription, AI, share link,
+social) is offered, and the 4th list is created like the others (OFF-12,
+SETG-11). On Android, the
 Race voice setting, the default one, asks for the 142 MB Whisper model as soon
 as listening starts, without consent (recorded defect, VOICE-13 and VOICE-14,
 V1-23). A hands-free session goes all the way to the summary without touching

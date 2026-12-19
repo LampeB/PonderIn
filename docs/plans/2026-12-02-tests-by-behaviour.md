@@ -297,7 +297,9 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     the subscription offer. Not covered yet: the 50-word cap, the
     AI quota and the `ponderin://import` and `ponderin://auth` links. Mutations
     caught: account section removed, share link removed, AI button of the
-    dialog removed, social route removed, list cap raised.
+    dialog removed, social route removed, list cap raised. All three reversed on
+    19 December by V1-06: the tests now prove that no entry, route or cap
+    remains (the 50-word cap in `test/integration/paywall_gate_test.dart`).
 17. **The last two**: WORD-08 and IO-12, on 5 December; the ceiling
     drops to 0, end of lot B. IO-12 is verified: a write that fails in the
     middle of an import cancels the whole import

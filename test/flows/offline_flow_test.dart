@@ -39,8 +39,9 @@ void main() {
     expect(requests, isEmpty);
   });
 
-  testWidgets('without network the banner still speaks of synchronisation '
-      '(known defect)', (tester) async {
+  testWidgets('without network no screen speaks of synchronisation', (
+    tester,
+  ) async {
     final seen = <Set<String>>[];
     await launchFlowApp(tester);
     await _journey(
@@ -57,14 +58,11 @@ void main() {
       },
     );
     await _close(tester);
-    // OFF-11, current behaviour: the offline banner is the only text that
-    // mentions synchronisation. It shows on home, on the new list and on the
-    // list after the session, not on the session card nor on its summary.
-    // With V1-06 the banner goes and every screen must be empty.
-    const banner = {
-      'Pas de connexion — les changements se synchroniseront en ligne.',
-    };
-    expect(seen, [banner, banner, isEmpty, isEmpty, banner]);
+    // OFF-11 (V1-06): V1 has no account to sync, so the offline banner is
+    // gone and no screen of the journey (home, the new list, the session,
+    // its summary, the list after it) mentions synchronisation.
+    expect(seen, hasLength(5));
+    expect(seen, everyElement(isEmpty));
   });
 
   testWidgets('the interface fonts ship with the app and are never '

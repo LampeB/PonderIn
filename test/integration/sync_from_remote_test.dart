@@ -338,6 +338,8 @@ void main() {
           overrides: [
             vocabularyRepositoryProvider.overrideWithValue(repo),
             isPremiumProvider.overrideWithValue(false),
+            // The free-plan caps exist only with accounts (V2).
+            commercialLimitsProvider.overrideWithValue(true),
             ...signedInAs(_signedInUser),
           ],
         );

@@ -148,6 +148,9 @@ void main() {
     bool premium = true,
     FakeRemote? shareRemote,
     Object? readError,
+    // The share link and the subscription offer exist only with accounts
+    // (V2); V1, the default, has neither (OFF-12).
+    bool accounts = false,
   }) async {
     pushedRoute = null;
     late _PendingListRepository other;
@@ -178,6 +181,7 @@ void main() {
           (ref) => ref.watch(activeOwner) == 'u' ? repo : other,
         ),
         isPremiumProvider.overrideWithValue(premium),
+        accountsEnabledProvider.overrideWithValue(accounts),
         starterSeederProvider.overrideWithValue(_NoopSeeder()),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(shareRemote ?? FakeRemote()),
@@ -214,6 +218,19 @@ void main() {
     await tester.tap(find.text(key.tr()));
   }
 
+  // OFF-12 (V1-06): V1 has no account server, so a list's menu offers no
+  // share link; export, rename and delete stay.
+  testWidgets('V1: the list menu offers no share link', (tester) async {
+    await pump(tester, seedLists: ['Voyage']);
+    await tester.tap(tileMenu());
+    await tester.pumpAndSettle();
+    for (final key in ['lists.menu_rename', 'lists.menu_export']) {
+      expect(find.text(key.tr()), findsOneWidget, reason: key);
+    }
+    expect(find.text('lists.menu_share_link'.tr()), findsNothing);
+    await unmountScreen(tester);
+  });
+
   for (final isExport in [true, false]) {
     testWidgets(
       'native ${isExport ? 'export' : 'link'} anchors to the list menu',
@@ -224,7 +241,7 @@ void main() {
           google_fonts.httpClient = MockClient((_) => pendingFonts.future);
           addTearDown(() => google_fonts.httpClient = original);
         }
-        await pump(tester, seedLists: ['Voyage']);
+        await pump(tester, seedLists: ['Voyage'], accounts: !isExport);
         tester.view.physicalSize = const Size(2048, 1536);
         tester.view.devicePixelRatio = 2;
         await tester.pumpAndSettle();
@@ -280,7 +297,7 @@ void main() {
   testWidgets(
     'native share refusal is recoverable and a retry can open the menu',
     (tester) async {
-      await pump(tester, seedLists: ['Voyage']);
+      await pump(tester, seedLists: ['Voyage'], accounts: true);
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const platform = MethodChannel('dev.fluttercommunity.plus/share');
@@ -306,7 +323,12 @@ void main() {
     tester,
   ) async {
     final remote = _PendingShareRemote();
-    await pump(tester, seedLists: ['Voyage'], shareRemote: remote);
+    await pump(
+      tester,
+      seedLists: ['Voyage'],
+      shareRemote: remote,
+      accounts: true,
+    );
     final router = GoRouter.of(tester.element(find.byType(ListsScreen)));
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -343,6 +365,7 @@ void main() {
       tester,
       seedLists: List.generate(35, (i) => 'List $i'),
       shareRemote: remote,
+      accounts: true,
     );
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -648,6 +671,7 @@ void main() {
         tester,
         seedLists: ['A', 'B', 'C'],
         premium: false,
+        accounts: true,
       ); // quota = 3
 
       await tester.tap(byKey(WidgetKeys.listsFab));

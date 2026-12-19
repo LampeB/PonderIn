@@ -122,10 +122,12 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(pushOnReconnectProvider);
-    final connectivityAsync = ref.watch(connectivityStreamProvider);
-    final offline =
-        connectivityAsync.valueOrNull != null &&
-        isOffline(connectivityAsync.valueOrNull!);
+    // The banner speaks of syncing, which only an account does. V1 works the
+    // same with or without network, so it has no banner (OFF-10, OFF-11).
+    final connectivity = ref.watch(accountsEnabledProvider)
+        ? ref.watch(connectivityStreamProvider).valueOrNull
+        : null;
+    final offline = connectivity != null && isOffline(connectivity);
     final selected = _selectedIndex(context);
     final inSession = GoRouterState.of(context).uri.path == '/quiz';
 

@@ -50,7 +50,13 @@ void main() {
 
   String? pushedRoute;
 
-  Future<void> pump(WidgetTester tester, {bool premium = false}) {
+  /// [accounts] turns on the V2 sections (account, subscription, sign-out);
+  /// the V1 default has none of them (SETG-11).
+  Future<void> pump(
+    WidgetTester tester, {
+    bool premium = false,
+    bool accounts = false,
+  }) {
     pushedRoute = null;
     Page<void> stub(String name) =>
         MaterialPage<void>(child: Scaffold(body: Text('stub:$name')));
@@ -60,6 +66,7 @@ void main() {
       overrides: [
         authStateProvider.overrideWith(_FakeAuthNotifier.new),
         isPremiumProvider.overrideWithValue(premium),
+        accountsEnabledProvider.overrideWithValue(accounts),
       ],
       routes: [
         for (final r in ['/notifications', '/paywall', '/welcome'])
@@ -177,7 +184,7 @@ void main() {
   testWidgets('free plan shows the upgrade button and it routes to /paywall', (
     tester,
   ) async {
-    await pump(tester, premium: false);
+    await pump(tester, premium: false, accounts: true);
     final upgrade = 'settings.upgrade_button'.tr();
     await scrollToText(tester, upgrade);
 
@@ -195,7 +202,7 @@ void main() {
       subscriptionType: SubscriptionType.premium,
       createdAt: DateTime(2026),
     );
-    await pump(tester, premium: true);
+    await pump(tester, premium: true, accounts: true);
     await scrollToText(tester, 'settings.subscription_premium'.tr());
 
     expect(find.text('settings.upgrade_button'.tr()), findsNothing);
@@ -204,7 +211,7 @@ void main() {
   testWidgets('sign-out: cancel closes the dialog without signing out', (
     tester,
   ) async {
-    await pump(tester);
+    await pump(tester, accounts: true);
     await scrollToText(tester, 'settings.signout'.tr());
     await tester.tap(find.text('settings.signout'.tr()));
     await tester.pumpAndSettle();
@@ -220,7 +227,7 @@ void main() {
   testWidgets('sign-out: confirm calls signOut and lands on /welcome', (
     tester,
   ) async {
-    await pump(tester);
+    await pump(tester, accounts: true);
     await scrollToText(tester, 'settings.signout'.tr());
     await tester.tap(find.text('settings.signout'.tr()));
     await tester.pumpAndSettle();
@@ -230,6 +237,25 @@ void main() {
 
     expect(_lastAuthNotifier!.signedOut, isTrue);
     expect(pushedRoute, '/welcome');
+  });
+
+  testWidgets('V1 has no account, subscription or sign-out section', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pump(tester);
+
+    expect(find.text('settings.section_language'.tr()), findsOneWidget);
+    for (final key in [
+      'settings.section_account',
+      'settings.section_subscription',
+      'settings.upgrade_button',
+      'settings.section_actions',
+      'settings.signout',
+    ]) {
+      expect(find.text(key.tr()), findsNothing, reason: key);
+    }
   });
 
   testWidgets('notifications tile routes to /notifications', (tester) async {

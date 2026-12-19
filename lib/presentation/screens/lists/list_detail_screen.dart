@@ -45,6 +45,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final listAsync = ref.watch(infoProvider);
     final list = _confirmedList(listAsync);
     final wordsAsync = ref.watch(listWordsProvider(widget.listId));
+    // AI suggestions need the account server: V1 offers none (V1-06).
+    final accounts = ref.watch(accountsEnabledProvider);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final foreground = dark ? V3Colors.light : V3Colors.ink;
     final muted = dark ? V3Colors.light70 : V3Colors.ink60;
@@ -100,7 +102,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       if (value == 'export') {
                         _exportList(trigger, listAsync.valueOrNull?.name ?? '');
                       }
-                      if (value == 'ai_suggest') {
+                      if (value == 'ai_suggest' && accounts) {
                         _showAiSuggestionsSheet(context);
                       }
                       if (value == 'configure' && list != null) {
@@ -142,23 +144,26 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                           ],
                         ),
                       ),
-                      PopupMenuItem(
-                        key: const ValueKey(WidgetKeys.listDetailAiSuggestItem),
-                        enabled: list != null,
-                        value: 'ai_suggest',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.auto_awesome_rounded, size: 18),
-                            const SizedBox(width: 12),
-                            Flexible(
-                              child: Text(
-                                'list_detail.menu_ai_suggest'.tr(),
-                                overflow: TextOverflow.ellipsis,
+                      if (accounts)
+                        PopupMenuItem(
+                          key: const ValueKey(
+                            WidgetKeys.listDetailAiSuggestItem,
+                          ),
+                          enabled: list != null,
+                          value: 'ai_suggest',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.auto_awesome_rounded, size: 18),
+                              const SizedBox(width: 12),
+                              Flexible(
+                                child: Text(
+                                  'list_detail.menu_ai_suggest'.tr(),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       PopupMenuItem(
                         value: 'export',
                         child: Row(
@@ -450,7 +455,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         listId: listId,
         langA: list.langA,
         langB: list.langB,
-        canTranslate: () => _canSuggest(listId, list, repository, sessionToken),
+        // No AI translation without accounts (V1-06): the dialog hides it.
+        canTranslate: ref.read(accountsEnabledProvider)
+            ? () => _canSuggest(listId, list, repository, sessionToken)
+            : null,
         onSubmit: (wordA, wordB) async {
           if (!_isCurrentForm(listId, repository, sessionToken)) {
             return const PermissionException();
@@ -470,7 +478,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
     if (failure is QuotaExceededException &&
         context.mounted &&
-        _isCurrentForm(listId, repository, sessionToken)) {
+        _isCurrentForm(listId, repository, sessionToken) &&
+        ref.read(accountsEnabledProvider)) {
       context.push('/paywall');
     }
   }
@@ -788,7 +797,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
                   ),
                   validator: _requireWord,
                 ),
-                if (!_editing) ...[
+                if (!_editing && widget.canTranslate != null) ...[
                   const SizedBox(height: 10),
                   Align(
                     alignment: Alignment.centerLeft,

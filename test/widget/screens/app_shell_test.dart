@@ -9,26 +9,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart'
+    show accountsEnabledProvider;
 import 'package:ponderin/presentation/widgets/app_shell.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
 
-/// App shell: the offline banner appears/disappears with connectivity, nav
-/// tabs route to their destinations, with five equally sized V0 slots.
+/// App shell: V1 shows no offline banner (OFF-10); with accounts (V2) the
+/// banner appears/disappears with connectivity. Nav tabs route to their
+/// destinations, with five equally sized V0 slots.
 
 void main() {
   setUpAll(initTestLocalization);
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('offline banner contrast is readable in ${mode.name}', (
-      tester,
-    ) async {
+    testWidgets('offline banner contrast is readable in ${mode.name} '
+        '(accounts)', (tester) async {
       useFallbackFontsForContrast();
       await pumpScreen(
         tester,
         screen: const AppShell(child: Text('Content')),
         themeMode: mode,
         overrides: [
+          accountsEnabledProvider.overrideWithValue(true),
           connectivityStreamProvider.overrideWith(
             (ref) => Stream.value([ConnectivityResult.none]),
           ),
@@ -187,12 +190,17 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     required List<ConnectivityResult> connectivity,
+    bool accounts = false,
   }) {
     navigatedTo = null;
     return pumpScreen(
       tester,
       screen: const AppShell(child: Text('page-content')),
       overrides: [
+        if (accounts) ...[
+          accountsEnabledProvider.overrideWithValue(true),
+          pushOnReconnectProvider.overrideWith((ref) {}),
+        ],
         connectivityStreamProvider.overrideWith(
           (ref) => Stream.value(connectivity),
         ),
@@ -222,8 +230,22 @@ void main() {
     expect(find.byIcon(Icons.wifi_off), findsNothing);
   });
 
-  testWidgets('offline: shows the banner above the content', (tester) async {
+  // OFF-10 (V1-06): V1 has no account to sync, so no network changes
+  // nothing on screen.
+  testWidgets('offline: V1 shows no banner, only the content', (tester) async {
     await pump(tester, connectivity: [ConnectivityResult.none]);
+
+    expect(find.text('shell.offline_banner'.tr()), findsNothing);
+    expect(find.byIcon(Icons.wifi_off), findsNothing);
+    expect(find.text('page-content'), findsOneWidget);
+  });
+
+  // The V2 contract kept for the return of accounts: the same offline state
+  // shows the banner above the content.
+  testWidgets('offline with accounts: shows the banner above the content', (
+    tester,
+  ) async {
+    await pump(tester, connectivity: [ConnectivityResult.none], accounts: true);
 
     expect(find.text('shell.offline_banner'.tr()), findsOneWidget);
     expect(find.byIcon(Icons.wifi_off), findsOneWidget);
@@ -285,6 +307,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // With accounts, so the offline banner shows outside the session.
+          accountsEnabledProvider.overrideWithValue(true),
+          pushOnReconnectProvider.overrideWith((ref) {}),
           connectivityStreamProvider.overrideWith(
             (ref) => Stream.value([ConnectivityResult.none]),
           ),

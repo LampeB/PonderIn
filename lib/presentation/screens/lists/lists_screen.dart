@@ -31,6 +31,9 @@ class ListsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listsAsync = ref.watch(myListsProvider);
+    // A share link needs the account server: V1 has none, so the list menu
+    // offers no link (V1-06).
+    final accounts = ref.watch(accountsEnabledProvider);
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenLists),
@@ -95,12 +98,14 @@ class ListsScreen extends ConsumerWidget {
                       ),
                       onExport: (trigger) =>
                           _exportList(trigger, ref, lists[i].id, lists[i].name),
-                      onShare: (trigger) => _generateAndShareLink(
-                        trigger,
-                        ref,
-                        lists[i].id,
-                        lists[i].name,
-                      ),
+                      onShare: accounts
+                          ? (trigger) => _generateAndShareLink(
+                              trigger,
+                              ref,
+                              lists[i].id,
+                              lists[i].name,
+                            )
+                          : null,
                       onDelete: () =>
                           _confirmDelete(ctx, ref, lists[i].id, lists[i].name),
                     ),
@@ -228,7 +233,11 @@ class ListsScreen extends ConsumerWidget {
       ),
     );
 
-    if (quotaExceeded == true && context.mounted && isCurrent()) {
+    // Only with accounts: V1 has no cap and no subscription offer (V1-06).
+    if (quotaExceeded == true &&
+        context.mounted &&
+        isCurrent() &&
+        ref.read(accountsEnabledProvider)) {
       context.push('/paywall');
     }
   }
@@ -302,7 +311,7 @@ class _ListCard extends StatelessWidget {
     required this.onTap,
     required this.onRename,
     required this.onExport,
-    required this.onShare,
+    this.onShare,
     required this.onDelete,
   });
 
@@ -311,7 +320,7 @@ class _ListCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRename;
   final ValueChanged<BuildContext> onExport;
-  final ValueChanged<BuildContext> onShare;
+  final ValueChanged<BuildContext>? onShare;
   final VoidCallback onDelete;
 
   @override
@@ -384,12 +393,13 @@ class _ListCard extends StatelessWidget {
                     Icons.ios_share_outlined,
                     'lists.menu_export'.tr(),
                   ),
-                  _menuItem(
-                    ctx,
-                    'share',
-                    Icons.link_outlined,
-                    'lists.menu_share_link'.tr(),
-                  ),
+                  if (onShare != null)
+                    _menuItem(
+                      ctx,
+                      'share',
+                      Icons.link_outlined,
+                      'lists.menu_share_link'.tr(),
+                    ),
                   _menuItem(
                     ctx,
                     'delete',
@@ -401,7 +411,7 @@ class _ListCard extends StatelessWidget {
                 onSelected: (v) {
                   if (v == 'rename') onRename();
                   if (v == 'export') onExport(trigger);
-                  if (v == 'share') onShare(trigger);
+                  if (v == 'share') onShare?.call(trigger);
                   if (v == 'delete') onDelete();
                 },
               ),

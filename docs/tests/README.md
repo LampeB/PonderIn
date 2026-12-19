@@ -711,9 +711,9 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   reminders, a grammar lesson, Level 0 hangul) shows no French interface text
   and some text of the chosen language (shared checker:
   `test/helpers/interface_language.dart`); on a 320 × 568 screen with text at
-  200 %, the profile overflows (known defect V1-27); measured with the shipped
-  fonts (V1-07), a list page keeps room for its words and the other V1
-  screens fit
+  200 %, no walked screen overflows (the profile overflowed until V1-06
+  removed its name and subscription card); measured with the shipped fonts (V1-07), a
+  list page keeps room for its words
 - `streak_flow_test.dart`: the streak on the home screen is computed on the
   device from the local study days of the local profile (no server chain in
   V1): a first session starts it at 1 and a second session the same day

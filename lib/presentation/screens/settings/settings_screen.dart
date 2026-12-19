@@ -21,6 +21,9 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // V1 has no account: no account card, no subscription and no sign-out
+    // (SETG-11, V1-06). With accounts (V2) the three sections come back.
+    final accounts = ref.watch(accountsEnabledProvider);
     final user = ref.watch(currentUserProvider);
     final themeMode = ref.watch(themeModeProvider);
     final isPremium = ref.watch(isPremiumProvider);
@@ -45,42 +48,46 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               // ── Compte ──────────────────────────────────────────────────────
-              _EyebrowSection('settings.section_account'.tr()),
-              FrostedBox(
-                borderRadius: BorderRadius.circular(18),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    _SmallAvatar(
-                      name: user?.displayName ?? user?.username ?? '?',
-                      url: user?.avatarUrl,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.displayName ?? user?.username ?? '—',
-                            style: AppTextStyles.fig(
-                              15,
-                              FontWeight.w600,
-                            ).copyWith(color: cs.onSurface),
-                          ),
-                          Text(
-                            '@${user?.username ?? ''}',
-                            style: AppTextStyles.caption.copyWith(color: faint),
-                          ),
-                        ],
+              if (accounts) ...[
+                _EyebrowSection('settings.section_account'.tr()),
+                FrostedBox(
+                  borderRadius: BorderRadius.circular(18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      _SmallAvatar(
+                        name: user?.displayName ?? user?.username ?? '?',
+                        url: user?.avatarUrl,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user?.displayName ?? user?.username ?? '—',
+                              style: AppTextStyles.fig(
+                                15,
+                                FontWeight.w600,
+                              ).copyWith(color: cs.onSurface),
+                            ),
+                            Text(
+                              '@${user?.username ?? ''}',
+                              style: AppTextStyles.caption.copyWith(
+                                color: faint,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
+                const SizedBox(height: 24),
+              ],
               // ── Apparence ───────────────────────────────────────────────────
               _EyebrowSection('settings.section_appearance'.tr()),
               FrostedBox(
@@ -244,74 +251,78 @@ class SettingsScreen extends ConsumerWidget {
                 label: 'settings.notifications_reminders'.tr(),
                 onTap: () => context.push('/notifications'),
               ),
-              const SizedBox(height: 24),
               // ── Abonnement ───────────────────────────────────────────────────
-              _EyebrowSection('settings.section_subscription'.tr()),
-              FrostedBox(
-                borderRadius: BorderRadius.circular(18),
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: isPremium
-                            ? AppColors.clay.withValues(alpha: 0.12)
-                            : cs.outline.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.workspace_premium_outlined,
-                        color: isPremium ? AppColors.clay : faint,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isPremium
-                                ? 'settings.subscription_premium'.tr()
-                                : 'settings.subscription_free'.tr(),
-                            style: AppTextStyles.fig(
-                              15,
-                              FontWeight.w500,
-                            ).copyWith(color: cs.onSurface),
-                          ),
-                          Text(
-                            _subscriptionLabel(ref),
-                            style: AppTextStyles.caption.copyWith(color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!isPremium)
-                      GestureDetector(
-                        onTap: () => context.push('/paywall'),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.clay,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            'settings.upgrade_button'.tr(),
-                            style: AppTextStyles.fig(
-                              12,
-                              FontWeight.w700,
-                            ).copyWith(color: Colors.white),
-                          ),
+              if (accounts) ...[
+                const SizedBox(height: 24),
+                _EyebrowSection('settings.section_subscription'.tr()),
+                FrostedBox(
+                  borderRadius: BorderRadius.circular(18),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: isPremium
+                              ? AppColors.clay.withValues(alpha: 0.12)
+                              : cs.outline.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.workspace_premium_outlined,
+                          color: isPremium ? AppColors.clay : faint,
+                          size: 18,
                         ),
                       ),
-                  ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isPremium
+                                  ? 'settings.subscription_premium'.tr()
+                                  : 'settings.subscription_free'.tr(),
+                              style: AppTextStyles.fig(
+                                15,
+                                FontWeight.w500,
+                              ).copyWith(color: cs.onSurface),
+                            ),
+                            Text(
+                              _subscriptionLabel(ref),
+                              style: AppTextStyles.caption.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!isPremium)
+                        GestureDetector(
+                          onTap: () => context.push('/paywall'),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.clay,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'settings.upgrade_button'.tr(),
+                              style: AppTextStyles.fig(
+                                12,
+                                FontWeight.w700,
+                              ).copyWith(color: Colors.white),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 24),
               // ── Langue ───────────────────────────────────────────────────────
               _EyebrowSection('settings.section_language'.tr()),
@@ -339,15 +350,17 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => context.push('/stt-lab'),
                 ),
               ],
-              const SizedBox(height: 24),
               // ── Compte — actions ─────────────────────────────────────────────
-              _EyebrowSection('settings.section_actions'.tr()),
-              _NavTile(
-                icon: Icons.logout_rounded,
-                label: 'settings.signout'.tr(),
-                destructive: true,
-                onTap: () => _confirmSignOut(context, ref),
-              ),
+              if (accounts) ...[
+                const SizedBox(height: 24),
+                _EyebrowSection('settings.section_actions'.tr()),
+                _NavTile(
+                  icon: Icons.logout_rounded,
+                  label: 'settings.signout'.tr(),
+                  destructive: true,
+                  onTap: () => _confirmSignOut(context, ref),
+                ),
+              ],
             ],
           ),
         ],

@@ -8,6 +8,8 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/concept.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/repositories/vocabulary_repository.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart'
+    show accountsEnabledProvider;
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import '../helpers/local_owner.dart';
@@ -81,15 +83,22 @@ class _NoopSeeder implements StarterSeeder {
 
 /// Builds a container wired for the paywall gate. [existingLists] feeds the
 /// list-count check; [listWordCount] feeds the words-per-list check.
+///
+/// [accounts] is the V2 gate: the caps apply to a learner without premium
+/// ([commercialLimitsProvider], whose own rule is tested in
+/// test/unit/paywall/is_premium_provider_test.dart). V1 (the default build,
+/// accounts off) runs the real provider: no cap at all (V1-06).
 Future<(ProviderContainer, _FakeRepo)> _harness({
   required bool premium,
   int existingLists = 0,
   int listWordCount = 0,
+  bool accounts = true,
 }) async {
   final repo = _FakeRepo(listWordCount: listWordCount);
   final container = ProviderContainer(
     overrides: [
       isPremiumProvider.overrideWithValue(premium),
+      if (accounts) commercialLimitsProvider.overrideWithValue(!premium),
       vocabularyRepositoryProvider.overrideWithValue(repo),
       ...signedInAs(
         AppUser(id: 'u', email: '', username: 'u', createdAt: _now),
@@ -107,6 +116,41 @@ Future<(ProviderContainer, _FakeRepo)> _harness({
 }
 
 void main() {
+  // V1 (OFF-12, V1-06): no subscription, so no commercial cap. A learner
+  // without premium creates a list and adds a word past both free limits.
+  group('V1, accounts off', () {
+    test('a list past the free list limit is created', () async {
+      final (container, repo) = await _harness(
+        premium: false,
+        existingLists: AppConfig.maxFreeVocabLists + 2,
+        accounts: false,
+      );
+      expect(container.read(accountsEnabledProvider), isFalse);
+
+      final result = await container
+          .read(listActionsProvider.notifier)
+          .createList('Encore une', null);
+
+      expect(result.isSuccess, isTrue);
+      expect(repo.createListCalls, 1);
+    });
+
+    test('a word past the free words-per-list limit is added', () async {
+      final (container, repo) = await _harness(
+        premium: false,
+        listWordCount: AppConfig.maxFreeWordsPerList,
+        accounts: false,
+      );
+
+      final result = await container
+          .read(listActionsProvider.notifier)
+          .addConcept(listId: 'l', wordA: 'bonjour', wordB: '안녕');
+
+      expect(result.isSuccess, isTrue);
+      expect(repo.addConceptCalls, 1);
+    });
+  });
+
   group('createList quota', () {
     test('free user at the list limit is blocked with QuotaExceeded', () async {
       final (container, repo) = await _harness(
