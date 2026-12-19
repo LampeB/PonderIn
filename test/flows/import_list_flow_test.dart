@@ -98,13 +98,13 @@ void main() {
     picker.paths.add(damaged.path);
     await tapFlow(tester, _listsMenu);
     await tapFlow(tester, find.text('Importer'));
-    // Current behaviour, not the target: the refusal is the repository's
-    // untranslated message (recorded in the test plan's known defects).
+    // The refusal is translated (IO-08).
     await pumpUntilFound(
       tester,
-      find.text('Invalid JSON file'),
+      find.text("Ce fichier est vide ou abîmé. Rien n'a été importé."),
       what: 'the refusal of the damaged file',
     );
+    expect(find.textContaining('Invalid'), findsNothing);
     expect(
       await app.db.select(app.db.vocabularyListsTable).get(),
       hasLength(listCount),

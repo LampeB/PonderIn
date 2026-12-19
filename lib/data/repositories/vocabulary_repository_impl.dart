@@ -814,6 +814,11 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       );
 
       return Success(imported);
+    } on TypeError {
+      // A field of the wrong type: not a list export this app can read. The
+      // write transaction has rolled back. Deliberately broad: a cast bug in
+      // this method would also read as "not an export", still translated.
+      return const Failure(ValidationException('Invalid export format'));
     } catch (e) {
       return Failure(StorageException(e.toString()));
     }

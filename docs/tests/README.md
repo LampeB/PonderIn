@@ -627,11 +627,12 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
-  lists menu; a damaged file is refused and adds nothing
+  lists menu; a damaged file is refused with a translated message and adds
+  nothing
 - `export_import_flow_test.dart`: an English → Korean list exported from
   its page reaches the share sheet as one JSON file, and importing that file
   gives back the same pair and words; an empty file and another app's file
-  are refused and add nothing (known defect: raw English messages, V1-10)
+  are refused with their own translated message and add nothing (V1-10)
 - `settings_flow_test.dart`: the theme and the app language change the whole
   app from the settings, and the daily reminder is scheduled again in the new
   language

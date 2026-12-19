@@ -438,6 +438,19 @@ class ListActionsNotifier extends Notifier<void> {
   /// thousand words stays far below it.
   static const maxImportFileBytes = 5 * 1024 * 1024;
 
+  /// Whether [json] has the shape of a file written by `exportToJson`: a
+  /// version number and a `list` object with a name and a list of concepts
+  /// (possibly empty). Another app's JSON, even with a `list` object, is not.
+  /// Deeper fields of the wrong type are refused by the repository.
+  static bool isListExport(Object? json) => switch (json) {
+    <String, dynamic>{
+      'version': int(),
+      'list': {'name': String(), 'concepts': List()},
+    } =>
+      true,
+    _ => false,
+  };
+
   // Returns null if the user cancelled, Result<VocabularyList> otherwise.
   Future<Result<VocabularyList>?> importList() async {
     final repo = _repo;
@@ -457,28 +470,49 @@ class ListActionsNotifier extends Notifier<void> {
         ImportException(ImportFailureReason.pickerUnavailable),
       );
     }
-    if (picked == null || picked.files.isEmpty) return null;
     if (!isCurrent()) return const Failure(PermissionException());
+    if (picked == null || picked.files.isEmpty) return null;
 
     final path = picked.files.single.path;
     if (path == null) {
-      return const Failure(StorageException('No file path available'));
+      return const Failure(ImportException(ImportFailureReason.unreadable));
     }
 
+    final Object? decoded;
     try {
       final file = File(path);
-      if (await file.length() > maxImportFileBytes) {
+      final length = await file.length();
+      if (!isCurrent()) return const Failure(PermissionException());
+      if (length > maxImportFileBytes) {
         return const Failure(ImportException(ImportFailureReason.tooLarge));
       }
-      if (!isCurrent()) return const Failure(PermissionException());
       final content = await file.readAsString();
       if (!isCurrent()) return const Failure(PermissionException());
-      final json = jsonDecode(content) as Map<String, dynamic>;
-      final result = await repo.importFromJson(json);
-      return isCurrent() ? result : const Failure(PermissionException());
+      decoded = jsonDecode(content);
     } catch (_) {
-      return const Failure(StorageException('Invalid JSON file'));
+      // Missing, empty, damaged or not UTF-8.
+      if (!isCurrent()) return const Failure(PermissionException());
+      return const Failure(ImportException(ImportFailureReason.unreadable));
     }
+    if (!isListExport(decoded)) {
+      return const Failure(ImportException(ImportFailureReason.notAnExport));
+    }
+
+    final Result<VocabularyList> result;
+    try {
+      result = await repo.importFromJson(decoded as Map<String, dynamic>);
+    } catch (_) {
+      if (!isCurrent()) return const Failure(PermissionException());
+      return const Failure(ImportException(ImportFailureReason.saveFailed));
+    }
+    if (!isCurrent()) return const Failure(PermissionException());
+    return switch (result.exceptionOrNull) {
+      null || PermissionException() || AuthException() => result,
+      ValidationException() => const Failure(
+        ImportException(ImportFailureReason.notAnExport),
+      ),
+      _ => const Failure(ImportException(ImportFailureReason.saveFailed)),
+    };
   }
 
   // Generates a share token, saves it, and opens the native share sheet.

@@ -230,49 +230,112 @@ void main() {
   }
 
   for (final switchAccount in [false, true]) {
-    test(
-      'file import retains the session opened at selection ($switchAccount)',
-      () async {
-        final repo = _Repo(owner.id);
-        final otherRepo = _Repo(other.id);
-        final auth = _Auth(owner);
-        final container = providers(auth, {
-          owner.id: repo,
-          other.id: otherRepo,
-        }, {});
-        await container.read(authStateProvider.future);
-        final folder = await Directory.systemTemp.createTemp(
-          'ponderin-file-import',
-        );
-        addTearDown(() => folder.delete(recursive: true));
-        final file = await File(
-          '${folder.path}/list.json',
-        ).writeAsString('{"list":{"name":"Audio"}}');
-        final originalPicker = FilePicker.platform;
-        final picker = _PendingFilePicker();
-        FilePicker.platform = picker;
-        addTearDown(() => FilePicker.platform = originalPicker);
+    for (final picked in ['file', 'cancel', 'big']) {
+      test(
+        'file import retains the session opened at selection ($switchAccount, '
+        '$picked)',
+        () async {
+          final repo = _Repo(owner.id);
+          final otherRepo = _Repo(other.id);
+          final auth = _Auth(owner);
+          final container = providers(auth, {
+            owner.id: repo,
+            other.id: otherRepo,
+          }, {});
+          await container.read(authStateProvider.future);
+          final folder = await Directory.systemTemp.createTemp(
+            'ponderin-file-import',
+          );
+          addTearDown(() => folder.delete(recursive: true));
+          final file = File('${folder.path}/list.json');
+          if (picked == 'big') {
+            await file.writeAsBytes(
+              List.filled(ListActionsNotifier.maxImportFileBytes + 1, 32),
+            );
+          } else {
+            await file.writeAsString(
+              '{"version":1,"list":{"name":"Audio","concepts":[]}}',
+            );
+          }
+          final originalPicker = FilePicker.platform;
+          final picker = _PendingFilePicker();
+          FilePicker.platform = picker;
+          addTearDown(() => FilePicker.platform = originalPicker);
 
-        final importing = container
-            .read(listActionsProvider.notifier)
-            .importList();
-        if (switchAccount) auth.switchTo(other);
-        picker.response.complete(
-          FilePickerResult([
-            PlatformFile(name: 'list.json', size: 1, path: file.path),
-          ]),
-        );
-        final result = await importing;
+          final importing = container
+              .read(listActionsProvider.notifier)
+              .importList();
+          if (switchAccount) auth.switchTo(other);
+          picker.response.complete(
+            picked == 'cancel'
+                ? null
+                : FilePickerResult([
+                    PlatformFile(name: 'list.json', size: 1, path: file.path),
+                  ]),
+          );
+          final result = await importing;
 
-        if (switchAccount) {
-          expect(result?.exceptionOrNull, isA<PermissionException>());
-          expect(repo.imports, isEmpty);
-        } else {
-          expect(result?.valueOrNull?.ownerId, owner.id);
-          expect(repo.imports.single['list']['name'], 'Audio');
-        }
-        expect(otherRepo.imports, isEmpty);
-      },
-    );
+          // A changed session wins over a cancellation or a refusal.
+          if (switchAccount) {
+            expect(result?.exceptionOrNull, isA<PermissionException>());
+          } else if (picked == 'cancel') {
+            expect(result, isNull);
+          } else if (picked == 'big') {
+            expect(
+              result?.exceptionOrNull,
+              isA<ImportException>().having(
+                (e) => e.reason,
+                'reason',
+                ImportFailureReason.tooLarge,
+              ),
+            );
+          } else {
+            expect(result?.valueOrNull?.ownerId, owner.id);
+            expect(repo.imports.single['list']['name'], 'Audio');
+          }
+          if (switchAccount || picked != 'file') expect(repo.imports, isEmpty);
+          expect(otherRepo.imports, isEmpty);
+        },
+      );
+    }
   }
+
+  test('only a PonderIn list export is accepted for import', () {
+    const valid = {
+      'version': 1,
+      'list': {'name': 'Audio', 'concepts': <Object>[]},
+    };
+    expect(ListActionsNotifier.isListExport(valid), isTrue);
+    for (final foreign in <Object?>[
+      null,
+      <Object>[],
+      'text',
+      {'contacts': <Object>[]},
+      {
+        'list': {'name': 'Contacts', 'items': <Object>[]},
+      },
+      {
+        'version': 1,
+        'list': {'name': 'Contacts'},
+      },
+      {
+        'version': '1',
+        'list': {'name': 'Audio', 'concepts': <Object>[]},
+      },
+      {
+        'version': 1,
+        'list': {'name': 7, 'concepts': <Object>[]},
+      },
+      {
+        'version': 1,
+        'list': {'name': 'Audio', 'concepts': 'none'},
+      },
+    ]) {
+      expect(
+        ListActionsNotifier.isListExport(foreign),
+        isFalse,
+        reason: '$foreign',
+      );
+    }
+  });
 }
