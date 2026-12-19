@@ -102,13 +102,18 @@ time).
 ## Follow-up of 19 December 2026
 
 WORD-08 is fixed (V1-08, PR 6 of the V1 defects plan): a new text on either
-side of a word removes the progress of the whole pair, both ways, in the same
+side of a word removes the progress of the whole pair (every variant of the
+word), both ways, in the same
 transaction as the edit; the word then comes back like a new word. The review
 history is kept, as when a word is deleted. Saving the same words or changing
 only the register or the language keeps the progress. When a starter list
 edited offline joins its server copy, a rewritten word does not inherit the
 server copy's progress of its old form, even when the server copy already has
-the same new text or the learner undid the edit. Tests:
+the same new text or the learner undid the edit (the edit is recorded when it
+is made). A text change restored from a server copy edited on another device
+does not reset the progress yet: V1 starts no server
+([native boundary](2026-12-19-v1-native-boundary.md)); to handle with sync in
+V2. Tests:
 `test/integration/concept_variant_test.dart`,
 `test/integration/seed_starter_lists_test.dart` and
 `test/flows/word_change_flow_test.dart`.

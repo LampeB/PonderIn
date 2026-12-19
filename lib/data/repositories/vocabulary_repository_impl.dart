@@ -504,6 +504,11 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         userId: _userId,
         conceptId: current.conceptId,
       );
+      // A starter copy edited offline carries the edit to its server copy
+      // (StarterDraftReconciliation), even if a later edit restores the text.
+      if (await _listDao.getSharedImportBase(current.id) != null) {
+        await _listDao.markWordRewritten(current.id);
+      }
     }
     return updated;
   }

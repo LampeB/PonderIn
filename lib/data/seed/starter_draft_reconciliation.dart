@@ -274,6 +274,7 @@ class StarterDraftReconciliation {
       ...removedConcepts,
       ...removedVariants,
     ]);
+    await lists.forgetWordRewritten(variantMatches.keys.map((row) => row.id));
     await lists.releaseStarterDraft(draft.id);
     await lists.establishStarterIdentity(canonical.id);
     if (draft.isDeleted && !canonical.isDeleted) {
@@ -343,16 +344,14 @@ class StarterDraftReconciliation {
   }
 
   /// Whether the learner rewrote [variant] on this device since its import:
-  /// its word differs from the import base, or a text edit already moved its
-  /// audio to the learner's own path (an edit then undone leaves the same
-  /// word, but its progress was reset all the same).
+  /// its word differs from the import base, or a text edit was recorded (an
+  /// edit then undone leaves the same word, but its progress was reset all
+  /// the same).
   Future<bool> _rewroteWord(WordVariantsTableData variant) async {
     final base = await _db.vocabularyListDao.getSharedImportBase(variant.id);
     if (base == null) return false;
-    final original = WordVariantsTableData.fromJson(base);
-    return variant.word != original.word ||
-        (variant.langCode == original.langCode &&
-            variant.audioPath != original.audioPath);
+    return variant.word != WordVariantsTableData.fromJson(base).word ||
+        await _db.vocabularyListDao.isWordRewritten(variant.id);
   }
 
   Future<Map<String, dynamic>> _edits(

@@ -370,7 +370,7 @@ None for now.
   [targets per feature](../decisions/2026-12-06-coverage-by-feature.md); the
   global floor stays.*
 - **Batch for the fixes of WORD-08 and WORD-04**: the progress of an edited
-  word (WORD-08) goes to batch V1-08, which carries the durability of
+  word (WORD-08, fixed on 19 December) goes to batch V1-08, which carries the durability of
   progress; normalising words on save (WORD-04) is
   a follow-up of V1-09, already delivered for quiz input.
 
