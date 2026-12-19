@@ -305,7 +305,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     drops to 0, end of lot B. IO-12 is verified: a write that fails in the
     middle of an import cancels the whole import
     (`test/integration/vocabulary_repository_test.dart`, mutation caught:
-    import without a transaction). WORD-08 is a known defect
+    import without a transaction). WORD-08 was a known defect (fixed by V1-08, see below)
     (`test/flows/word_change_flow_test.dart`): the edited pair keeps the
     progress of its old form, whereas Thomas's rule makes it
     start from zero; the test comes before the fix, with Thomas's agreement
