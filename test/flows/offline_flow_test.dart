@@ -2,14 +2,14 @@
 // speaks of no synchronisation, and the interface and Hangul fonts come with
 // the app.
 //
-// Known defect, recorded and not fixed here (V1-07): every interface font is
-// a google_fonts family downloaded at first display, the Korean one
-// included; no font file ships with the app. The account server is gone
-// since V1-04. Requests are recorded by the flow app (`flowRequests`):
-// nothing leaves the host. Only Dart HTTP clients are seen (google_fonts,
-// `dart:io`): native SDKs talk through platform channels, and `main()` is
-// not run by the flow app. The glyphs themselves are
-// checked by the golden captures (lot F) once the fonts ship.
+// Since V1-07 every interface font, the Korean ones included, ships in
+// assets/google_fonts/ and google_fonts finds it there before any download;
+// the account server is gone since V1-04. Requests are recorded by the flow
+// app (`flowRequests`): nothing leaves the host. Only Dart HTTP clients are
+// seen (google_fonts, `dart:io`): native SDKs talk through platform
+// channels, and `main()` is not run by the flow app (its font settings are
+// checked in test/unit/core/theme/bundled_fonts_test.dart). The glyphs
+// themselves are checked by the golden captures, which use the same files.
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -24,19 +24,19 @@ import 'package:ponderin/core/widget_keys.dart';
 import '../helpers/flow_app.dart';
 
 void main() {
-  testWidgets('a V1 journey without network sends no request to an account '
-      'server, only for fonts (known defect, V1-07)', (tester) async {
+  testWidgets('a V1 journey without network sends no request at all', (
+    tester,
+  ) async {
     await launchFlowApp(tester);
     await _journey(tester, onScreen: (_) async {});
-    final hosts = {for (final url in flowRequests) url.host};
+    final requests = [...flowRequests];
     await _close(tester);
 
     // OFF-05: V1-04 removed the account server (no Supabase, no profile, no
-    // `record_study_day`). The fonts remain until V1-07; then this test must
-    // expect no request at all: `expect(flowRequests, isEmpty)`. Native
-    // SDKs are not seen here: `main()` no longer configures RevenueCat nor
-    // initialises Supabase when accounts are off (AppConfig.accountsEnabled).
-    expect(hosts, {'fonts.gstatic.com'});
+    // `record_study_day`) and V1-07 ships the fonts. Native SDKs are not seen
+    // here: `main()` no longer configures RevenueCat nor initialises
+    // Supabase when accounts are off (AppConfig.accountsEnabled).
+    expect(requests, isEmpty);
   });
 
   testWidgets('without network the banner still speaks of synchronisation '
@@ -67,8 +67,8 @@ void main() {
     expect(seen, [banner, banner, isEmpty, isEmpty, banner]);
   });
 
-  testWidgets('the interface fonts do not ship with the app and are '
-      'downloaded at first display (known defect)', (tester) async {
+  testWidgets('the interface fonts ship with the app and are never '
+      'downloaded', (tester) async {
     final used = <String>{};
     await launchFlowApp(tester);
     await _journey(
@@ -79,12 +79,10 @@ void main() {
     final fontHosts = {for (final url in flowRequests) url.host};
     await _close(tester);
 
-    // OFF-06, current behaviour: only the icon font ships. When V1-07
-    // lands, this test must expect `used.difference(bundled)` to be empty.
+    // OFF-06: every family painted on the journey is in the app's assets.
     expect(used, containsAll(['SpaceGrotesk_regular', 'SpaceMono_700']));
-    expect(bundled, {'MaterialIcons'});
-    expect(used.difference(bundled), isNotEmpty);
-    expect(fontHosts, contains('fonts.gstatic.com'));
+    expect(used.difference(bundled), isEmpty);
+    expect(fontHosts, isEmpty);
   });
 
   test('a google_fonts family ships only with its own weight and style', () {
@@ -98,22 +96,27 @@ void main() {
     expect(_shipsGoogleFont('SpaceMono_700italic', assets), isFalse);
   });
 
-  testWidgets('the Hangul font does not ship with the app (known defect)', (
-    tester,
-  ) async {
+  testWidgets('the Hangul font ships with the app', (tester) async {
     await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await openNewFlowList(tester, _list);
     await addFlowWord(tester, 'pomme', '사과');
     final hangul = _fontFamilies(tester, containing: '사과');
     final bundled = await _bundledFamilies(tester, hangul);
+    final requests = [...flowRequests];
     await _close(tester);
 
-    // OFF-07, current behaviour: the Korean word's family is downloaded,
-    // so a phone without a Korean system font shows boxes until it is.
-    // When V1-07 lands, this test must expect every family to be bundled.
+    // OFF-07: the Korean word's family ships with the app, so a phone
+    // without a Korean system font still draws its glyphs.
     expect(hangul, isNotEmpty);
-    expect(hangul.intersection(bundled), isEmpty);
+    expect(
+      hangul,
+      everyElement(
+        anyOf(startsWith('NotoSansKR_'), startsWith('NotoSerifKR_')),
+      ),
+    );
+    expect(hangul.difference(bundled), isEmpty);
+    expect(requests, isEmpty);
   });
 }
 

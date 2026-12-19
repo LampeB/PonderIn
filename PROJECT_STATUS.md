@@ -1,6 +1,6 @@
 # PonderIn — current status
 
-**Updated: 13 December 2026**
+**Updated: 18 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,
@@ -298,7 +298,10 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-130 verified, 2 partial, 15 recorded known defects, **none without a test** and 2
+136 verified, 1 partial, 10 recorded known defects (18 December, counted by
+`tool/check-behaviours.ps1`; the 130, 2 and 15 written here before were
+stale: the catalogue already counted 133, 1 and 13, and V1-07 moves OFF-05,
+OFF-06 and OFF-07 to verified), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
@@ -308,8 +311,8 @@ need a real phone or a human proofreading and may not fall below their
 current rate; the line coverage of each feature's code is shown in the CI
 summary (`tool/feature_line_coverage.py`, not blocking yet). Three rows
 became recorded known defects: SRS-10 under the new ticket V1-26 (review
-intervals across a clock change), UI-09 under the new ticket V1-27 (list page
-and profile on a small screen with large text) and STAT-08 under V1-13
+intervals across a clock change), UI-09 under the new ticket V1-27 (the profile on a small screen with large
+text; the list page fits with the shipped fonts since V1-07) and STAT-08 under V1-13
 (number and percentage formats). The global 90 % target was reached in six PRs
 by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "downgraded:" reason, and that an uncovered row leaves the count without a new "reclassified:" reason. A
@@ -363,9 +366,10 @@ device from the local study days only since V1-04 (decision 3 of the
 [local identity](docs/plans/2026-12-18-local-identity.md), which replaces in V1
 the server chain of the [ADR of 4 December](docs/decisions/2026-12-04-offline-streak.md)):
 a session counts right away (first streak, next day, two sessions on the same
-day, missed day). A V1 journey no longer calls an account server, but still
-downloads its fonts: no interface font, hangul included, ships with the app
-(recorded defect, OFF-05, V1-07).
+day, missed day). A V1 journey sends no network request: no account server
+since V1-04, and since V1-07 (18 December) every interface font, Hangul
+included, ships in `assets/google_fonts/` and is never downloaded
+(OFF-05, OFF-06, OFF-07; [bundled fonts](docs/design/bundled-fonts.md)).
 
 The required CI includes the tests on push, Flutter quality, provider
 boundaries, secrets, dependencies, workflow security and the Android/iOS

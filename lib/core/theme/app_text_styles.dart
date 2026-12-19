@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 /// Space Grotesk 600/700  — display: prompt word, titles, hero numbers
 /// Figtree 400–700        — UI & body: buttons, list text, paragraphs
 /// Space Mono 400/700     — data & labels: eyebrows (UPPERCASE), counters, codes
-/// Noto Sans KR 400–700   — all Korean / Hangul (sized ~1–2px larger for balance)
+/// Noto Sans KR 500–700   — all Korean / Hangul (sized ~1–2px larger for balance)
 abstract final class AppTextStyles {
   // ── Font constructors ─────────────────────────────────────────────────────
 
@@ -143,7 +143,4 @@ abstract final class AppTextStyles {
 
   /// Korean in word pairs / list rows — 17/500.
   static final koreanBody = kr(17, FontWeight.w500, height: 1.4);
-
-  /// Small Korean (romaji companion line) — 14/400.
-  static final koreanCaption = kr(14, FontWeight.w400, height: 1.4);
 }

@@ -1,7 +1,7 @@
 // Shared helpers for the Golden layer (test/golden/): the flow app of
-// test/flows/ (`launchFlowApp`), with the interface fonts of the app read
-// from test/golden/fonts/ instead of downloaded, captured at three screen
-// sizes in the light and the dark theme.
+// test/flows/ (`launchFlowApp`), with the interface fonts the app ships in
+// assets/google_fonts/ (V1-07), captured at three screen sizes in the light
+// and the dark theme.
 //
 // Linux is the only reference: the captures are written on Linux (the
 // "Golden captures" workflow started by hand with "update", or a Linux machine), and the golden tests run only
@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:ponderin/core/theme/bundled_fonts.dart';
 import 'package:ponderin/core/widget_keys.dart';
 
 import 'flow_app.dart';
@@ -134,7 +135,7 @@ class GoldenCamera {
     expect(
       downloads,
       isEmpty,
-      reason: 'every font of $screen comes from test/golden/fonts/',
+      reason: 'every font of $screen ships with the app',
     );
     await expectLater(
       find.byType(EasyLocalization),
@@ -208,15 +209,6 @@ final Set<String> _loadingTexts = () {
   return texts;
 }();
 
-/// The font files of test/golden/fonts/, served as assets of the app: the
-/// google_fonts package finds them by their file name, as it would find
-/// fonts bundled with the app, and never downloads them.
-Map<String, File> goldenFonts() => {
-  for (final file in Directory('test/golden/fonts').listSync())
-    if (file is File && file.path.endsWith('.ttf'))
-      'test/golden/fonts/${file.uri.pathSegments.last}': file,
-};
-
 /// Loads the fonts the app bundles (its FontManifest.json: the Material and
 /// Cupertino icons), which `flutter test` leaves out: without them every
 /// icon is a box. Loaded once for the test process.
@@ -234,21 +226,11 @@ Future<void> _loadBundledFonts() async {
     await loader.load();
   }
   // A phone draws a character its font lacks with a system font: Hangul in
-  // a Latin interface font (a language name, a word the learner typed). Each
-  // google_fonts style falls back on its family's name, which takes the
-  // Korean font here. Emoji have no such font in the captures: they show as
+  // a Latin interface font (a language name, a word the learner typed). The
+  // app loads its bundled Korean font under each Latin family's name, as
+  // `main()` does. Emoji have no such font in the captures: they show as
   // boxes (docs/tests/writing-tests.md, "Golden layer").
-  final korean = File('test/golden/fonts/NotoSansKR-Medium.ttf');
-  for (final family in [
-    'Figtree',
-    'SpaceGrotesk',
-    'SpaceMono',
-    'DMSerifDisplay',
-  ]) {
-    final loader = FontLoader(family)
-      ..addFont(Future.value(ByteData.sublistView(korean.readAsBytesSync())));
-    await loader.load();
-  }
+  await configureBundledFonts();
   _bundledFontsLoaded = true;
 }
 
@@ -264,7 +246,6 @@ void goldenJourney(Future<void> Function(GoldenCamera camera) journey) {
       testWidgets('${size.name}, ${theme.name}', (tester) async {
         GoogleFonts.config.allowRuntimeFetching = false;
         addTearDown(() => GoogleFonts.config.allowRuntimeFetching = true);
-        serveFlowAssets(const {}, added: goldenFonts());
         await tester.runAsync(_loadBundledFonts);
         await journey(GoldenCamera(tester, size, theme));
         await closeFlowApp(tester);

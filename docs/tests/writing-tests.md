@@ -510,12 +510,12 @@ features, as an E2E does. Helpers: `test/helpers/golden.dart`.
   golden test redoes, on screen, a check made lower down: it is cited with
   `(revalidation: …)` and stays out of the metrics (SETG-01, HOME-11,
   QUIZ-10, HAN-01).
-- **Fonts.** The app downloads its fonts with `google_fonts`. The tests read
-  the same files from `test/golden/fonts/` (SIL Open Font License, see its
-  README) and fail if a font is still requested from the network. The
-  Material and Cupertino icon fonts are loaded too. A character a font lacks
-  falls back on Noto Sans KR, as a phone falls back on its system font: Hangul
-  shows in every style. Emoji (flags of the language picker) have no font in
+- **Fonts.** The app ships its fonts in `assets/google_fonts/` (V1-07, see
+  [bundled fonts](../design/bundled-fonts.md)); the captures use these files
+  and fail if a font is still requested from the network. The Material and
+  Cupertino icon fonts are loaded too. A character a Latin font lacks falls
+  back on the bundled Noto Sans KR, as in the app (`configureBundledFonts`):
+  Hangul shows in every style. Emoji (flags of the language picker) have no font in
   the tests and show as boxes; any other box is a defect.
 - **Stable captures.** "Reduce motion" is on (the pond's endless ripples
   stop), the text field loses its focus (no blinking cursor). Each `shot`
