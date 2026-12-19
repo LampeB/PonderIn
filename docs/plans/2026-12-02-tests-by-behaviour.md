@@ -313,7 +313,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     and will be presented to him; it is attached to batch V1-08 (choice of
     5 December). On a write
     failure, the screen shows the raw technical message of the exception,
-    like IO-09 and IO-10 (V1-10).
+    like IO-09 and IO-10 (V1-10). Fixed on 19 December by V1-10: IO-08,
+    IO-09 and IO-10 are ✅ and the write failure shows a translated message.
 
 ### Lot C — The M behaviours
 In order of risk, starting with the 🟡 whose note says what is missing.

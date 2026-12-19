@@ -123,8 +123,8 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  testWidgets('an empty file and another app\'s file are refused and add '
-      'nothing (known defect: untranslated messages)', (tester) async {
+  testWidgets('an empty file and another app\'s file are refused with a '
+      'translated message and add nothing', (tester) async {
     final picker = FlowFilePicker();
     FilePicker.platform = picker;
     final folder = (await tester.runAsync(
@@ -152,11 +152,14 @@ void main() {
     final variantsBefore =
         (await app.db.select(app.db.wordVariantsTable).get()).length;
 
-    // Current behaviour, not the target: the refusals are the repository's
-    // raw English messages (V1-10).
+    // Each refusal has its own translated message (IO-09, IO-10).
     for (final (file, message) in [
-      (empty, 'Invalid JSON file'),
-      (foreign, 'Invalid export format'),
+      (empty, "Ce fichier est vide ou abîmé. Rien n'a été importé."),
+      (
+        foreign,
+        "Ce fichier n'est pas une liste exportée de PonderIn. "
+            "Rien n'a été importé.",
+      ),
     ]) {
       picker.paths.add(file.path);
       await tapFlow(tester, _listsMenu);
@@ -166,6 +169,7 @@ void main() {
         find.text(message),
         what: 'the refusal of ${file.path.split('/').last}',
       );
+      expect(find.textContaining('Invalid'), findsNothing);
       expect(await _liveListIds(app), before);
       expect(
         (await app.db.select(app.db.wordVariantsTable).get()).length,

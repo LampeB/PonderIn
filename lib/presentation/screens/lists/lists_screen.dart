@@ -157,7 +157,14 @@ class ListsScreen extends ConsumerWidget {
               'lists.import_error_too_large'.tr(),
             ImportException(reason: ImportFailureReason.pickerUnavailable) =>
               'lists.import_error_picker'.tr(),
-            _ => error?.message ?? 'lists.import_snackbar_error_fallback'.tr(),
+            ImportException(reason: ImportFailureReason.unreadable) =>
+              'lists.import_error_unreadable'.tr(),
+            ImportException(reason: ImportFailureReason.notAnExport) =>
+              'lists.import_error_not_export'.tr(),
+            ImportException(reason: ImportFailureReason.saveFailed) =>
+              'lists.import_error_save'.tr(),
+            // Never the exception's raw message.
+            _ => 'lists.import_snackbar_error_fallback'.tr(),
           }),
         ),
       );

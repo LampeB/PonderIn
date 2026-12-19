@@ -462,9 +462,10 @@ class ListActionsNotifier extends Notifier<void> {
 
     final path = picked.files.single.path;
     if (path == null) {
-      return const Failure(StorageException('No file path available'));
+      return const Failure(ImportException(ImportFailureReason.unreadable));
     }
 
+    final Object? decoded;
     try {
       final file = File(path);
       if (await file.length() > maxImportFileBytes) {
@@ -473,12 +474,32 @@ class ListActionsNotifier extends Notifier<void> {
       if (!isCurrent()) return const Failure(PermissionException());
       final content = await file.readAsString();
       if (!isCurrent()) return const Failure(PermissionException());
-      final json = jsonDecode(content) as Map<String, dynamic>;
-      final result = await repo.importFromJson(json);
-      return isCurrent() ? result : const Failure(PermissionException());
+      decoded = jsonDecode(content);
     } catch (_) {
-      return const Failure(StorageException('Invalid JSON file'));
+      // Missing, empty, damaged or not UTF-8.
+      if (!isCurrent()) return const Failure(PermissionException());
+      return const Failure(ImportException(ImportFailureReason.unreadable));
     }
+    if (decoded is! Map<String, dynamic> ||
+        decoded['list'] is! Map<String, dynamic>) {
+      return const Failure(ImportException(ImportFailureReason.notAnExport));
+    }
+
+    final Result<VocabularyList> result;
+    try {
+      result = await repo.importFromJson(decoded);
+    } catch (_) {
+      if (!isCurrent()) return const Failure(PermissionException());
+      return const Failure(ImportException(ImportFailureReason.saveFailed));
+    }
+    if (!isCurrent()) return const Failure(PermissionException());
+    return switch (result.exceptionOrNull) {
+      null || PermissionException() || AuthException() => result,
+      ValidationException() => const Failure(
+        ImportException(ImportFailureReason.notAnExport),
+      ),
+      _ => const Failure(ImportException(ImportFailureReason.saveFailed)),
+    };
   }
 
   // Generates a share token, saves it, and opens the native share sheet.

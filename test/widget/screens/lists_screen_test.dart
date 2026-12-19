@@ -52,7 +52,17 @@ class _PendingListRepository extends VocabularyRepositoryImpl {
   Completer<void>? finishCreate;
   bool committed = false;
   AppException? createError;
+  AppException? importError;
   Object? readError;
+
+  @override
+  Future<Result<VocabularyList>> importFromJson(
+    Map<String, dynamic> json, {
+    String origin = 'user',
+  }) async {
+    if (importError case final error?) return Failure(error);
+    return super.importFromJson(json, origin: origin);
+  }
 
   @override
   Stream<List<VocabularyList>> watchMyLists() =>
@@ -791,6 +801,34 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(await listCount(tester), 1);
+      await unmountScreen(tester);
+    });
+
+    testWidgets('a failed save shows a translated message, not the raw '
+        'error (IO-12)', (tester) async {
+      holdFonts();
+      await pump(tester, seedLists: ['Animaux']);
+      repo.importError = const StorageException(
+        'SqliteException(13): database or disk is full',
+      );
+      final folder = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('lists-import-'),
+      ))!;
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final file = File('${folder.path}/list_ponderin.json');
+      await tester.runAsync(
+        () => file.writeAsString('{"list":{"name":"Audio","concepts":[]}}'),
+      );
+      await importWith(tester, _ImportPicker(path: file.path));
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('lists.import_error_save'.tr()),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('SqliteException'), findsNothing);
       expect(await listCount(tester), 1);
       await unmountScreen(tester);
     });

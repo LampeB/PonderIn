@@ -527,6 +527,31 @@ void main() {
       expect(result, isA<Failure>());
     });
 
+    test('a nested field of the wrong type is refused as not an export, '
+        'nothing written', () async {
+      for (final list in [
+        {'name': 42},
+        {
+          'name': 'Broken',
+          'concepts': ['not a concept'],
+        },
+        {
+          'name': 'Broken',
+          'concepts': [
+            {
+              'variants': [
+                {'word': 7, 'langCode': 'fr'},
+              ],
+            },
+          ],
+        },
+      ]) {
+        final result = await repo.importFromJson({'list': list});
+        expect(result.exceptionOrNull, isA<ValidationException>());
+      }
+      expect(await repo.watchMyLists().first, isEmpty);
+    });
+
     test('empty concepts array creates list with wordCount=0', () async {
       final result = await repo.importFromJson({
         'list': {'name': 'Empty', 'concepts': []},

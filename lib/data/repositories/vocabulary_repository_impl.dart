@@ -814,6 +814,10 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       );
 
       return Success(imported);
+    } on TypeError {
+      // A nested field of the wrong type: not a list export this app can
+      // read. The write transaction has rolled back.
+      return const Failure(ValidationException('Invalid export format'));
     } catch (e) {
       return Failure(StorageException(e.toString()));
     }
