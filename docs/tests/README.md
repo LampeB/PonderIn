@@ -583,13 +583,14 @@ List CRUD, soft-delete, and stream ordering.
 - deleteList: disappears from watchMyLists, raw row has isDeleted=true, its concepts are soft-deleted too (mastery-loss decision 2026-07-04)
 - watchMyLists ordering: most recently updated appears first (updatedAt DESC)
 
-### `test/integration/concept_variant_test.dart` (24 tests)
+### `test/integration/concept_variant_test.dart` (28 tests)
 Concept CRUD, variant CRUD, cascade behaviour.
 
 - addConceptWithVariants: atomic insert of 2 variants, wordCount++, langCodes correct
 - updateConcept: notes/category visible, updatedAt changes (>1s wait, second precision)
 - deleteConcept: disappears from watchConcepts, wordCount--, variants NOT cascade-deleted
 - variant CRUD: createVariant, updateVariant (word, isSynced=false), deleteVariant (isDeleted=true)
+- editing a word (WORD-08): a new text on either side removes the progress of the whole pair, keeps the review history; same words, register or language only keep it
 
 ### `test/integration/progress_repository_test.dart` (26 tests)
 Progress/FSRS layer over in-memory DB.

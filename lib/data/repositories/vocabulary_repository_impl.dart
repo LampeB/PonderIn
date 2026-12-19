@@ -496,7 +496,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       isDeleted: false,
     );
     await _conceptDao.upsertVariant(updated.toLocalCompanion());
-    if (rewritten) {
+    if (current.word != variant.word) {
       // WORD-08 (ADR of 4 December 2026): an edited word counts as deleted
       // then added, so the whole pair starts again from zero, like a new
       // word. The review history is kept, as when a word is deleted.

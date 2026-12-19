@@ -547,5 +547,22 @@ void main() {
 
       expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
     });
+
+    test(
+      'changing only the language of a variant keeps the progress',
+      () async {
+        final pair = await studiedPair('maison', '집');
+        final french = pair.singleWhere((v) => v.langCode == 'fr');
+
+        expect(
+          (await repo.updateVariant(
+            french.toDomain().copyWith(langCode: 'en'),
+          )).isSuccess,
+          isTrue,
+        );
+
+        expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
+      },
+    );
   });
 }

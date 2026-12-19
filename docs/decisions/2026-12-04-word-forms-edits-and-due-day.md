@@ -105,8 +105,11 @@ WORD-08 is fixed (V1-08, PR 6 of the V1 defects plan): a new text on either
 side of a word removes the progress of the whole pair, both ways, in the same
 transaction as the edit; the word then comes back like a new word. The review
 history is kept, as when a word is deleted. Saving the same words or changing
-only the register keeps the progress. Tests:
-`test/integration/concept_variant_test.dart` and
+only the register or the language keeps the progress. When a starter list
+edited offline joins its server copy, a rewritten word does not inherit the
+server copy's progress of its old form. Tests:
+`test/integration/concept_variant_test.dart`,
+`test/integration/seed_starter_lists_test.dart` and
 `test/flows/word_change_flow_test.dart`.
 
 ## References
