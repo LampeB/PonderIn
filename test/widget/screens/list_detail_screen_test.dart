@@ -302,6 +302,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     bool premium = true,
+    bool subscriptions = false,
     int? forceWordCount,
     String langA = 'fr',
     String langB = 'ko',
@@ -380,6 +381,7 @@ void main() {
       // These tests drive account features (assistant, import), so accounts
       // stay on and the local owner follows the signed-in learner.
       accountsEnabledProvider.overrideWithValue(true),
+      subscriptionsEnabledProvider.overrideWithValue(subscriptions),
       localOwnerIdProvider.overrideWith(
         (ref) => ref.watch(currentUserProvider)?.id,
       ),
@@ -1842,7 +1844,7 @@ void main() {
   testWidgets('free plan at the word quota: adding a word routes to /paywall', (
     tester,
   ) async {
-    await pump(tester, premium: false, forceWordCount: 50);
+    await pump(tester, premium: false, subscriptions: true, forceWordCount: 50);
 
     await tester.tap(byKey(WidgetKeys.listDetailAddWord));
     await tester.pumpAndSettle();
@@ -1868,6 +1870,7 @@ void main() {
       await pump(
         tester,
         premium: false,
+        subscriptions: true,
         forceWordCount: 49,
         assistant: assistant,
         importRemote: _PendingImportRemote(),

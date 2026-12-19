@@ -151,6 +151,7 @@ void main() {
     // The share link and the subscription offer exist only with accounts
     // (V2); V1, the default, has neither (OFF-12).
     bool accounts = false,
+    bool subscriptions = false,
   }) async {
     pushedRoute = null;
     late _PendingListRepository other;
@@ -182,6 +183,7 @@ void main() {
         ),
         isPremiumProvider.overrideWithValue(premium),
         accountsEnabledProvider.overrideWithValue(accounts),
+        subscriptionsEnabledProvider.overrideWithValue(subscriptions),
         starterSeederProvider.overrideWithValue(_NoopSeeder()),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(shareRemote ?? FakeRemote()),
@@ -672,6 +674,7 @@ void main() {
         seedLists: ['A', 'B', 'C'],
         premium: false,
         accounts: true,
+        subscriptions: true,
       ); // quota = 3
 
       await tester.tap(byKey(WidgetKeys.listsFab));

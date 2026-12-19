@@ -1,5 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import '../auth/auth_provider.dart';
+
+/// Whether subscriptions exist in this build (AppConfig.subscriptionsEnabled):
+/// off in V1 and V2, so no upgrade action, no `/paywall` push and no
+/// free-plan cap. Tests of the V3 behaviour override it.
+final subscriptionsEnabledProvider = Provider<bool>(
+  (_) => AppConfig.subscriptionsEnabled,
+);
 
 /// True when the account server grants premium access (paid, student or
 /// manual subscription type). V1 has no account, so this is always false.
@@ -14,9 +22,12 @@ final isPremiumProvider = Provider<bool>((ref) {
   return user.subscriptionType.hasAccess;
 });
 
-/// Whether the free-plan caps (lists, words per list) apply. V1 has no
-/// subscription, so it has no commercial cap (V1-06); with accounts the caps
-/// return for a learner without premium access.
+/// Whether the free-plan caps (lists, words per list) apply. V1 and V2 have
+/// no subscription, so no commercial cap (V1-06, V1-05); with accounts and
+/// subscriptions (V3) the caps return for a learner without premium access.
 final commercialLimitsProvider = Provider<bool>(
-  (ref) => ref.watch(accountsEnabledProvider) && !ref.watch(isPremiumProvider),
+  (ref) =>
+      ref.watch(accountsEnabledProvider) &&
+      ref.watch(subscriptionsEnabledProvider) &&
+      !ref.watch(isPremiumProvider),
 );

@@ -42,13 +42,20 @@ behind `AppConfig.accountsEnabled` (a compile-time constant, false in V1):
    (`isPremiumProvider`). Subscriptions are V3
    ([subscriptions plan](../plans/2026-11-29-subscriptions-v3.md)): the store
    module comes back from the Git history with V3 (V3-04), at the
-   `/paywall` address that the V2 code still opens.
+   `/paywall` address. A second compile-time constant,
+   `AppConfig.subscriptionsEnabled` (false in V1 and V2, which have no
+   subscription), hides the upgrade actions and the pushes to `/paywall`,
+   and turns the free-plan caps off: a V2 build never reaches a missing
+   screen.
 2. **Links**: the Android intent filter and the iOS URL scheme for
    `ponderin://` are removed. `PonderInApp` listens for links only with
-   accounts. V2 adds the declarations back with the account e-mail link.
+   accounts. If V2 keeps the account e-mail link or link sharing (V2-02,
+   V2-16), it adds the declarations back.
 3. **Cloud voice**: the quiz builds and registers the cloud recognizer only
    with accounts. In V1, an online voice answer is never sent off the phone.
-   The premium voice was already off (V1-04).
+   The premium voice was already off (V1-04). With accounts, both stay gated
+   by that single constant until V2-02 classifies TTS and STT (V2-13,
+   V2-14): turning accounts on is not that decision.
 4. **Supabase** stays a Dart dependency, never initialised in V1. Its plugins
    bring no permission and no declaration.
 
@@ -64,8 +71,8 @@ notifications, file export and import, and the store review prompt
   (merged Android manifests, built iOS `Info.plist`).
 - No accidental reactivation: turning `accountsEnabled` on does not bring back
   purchases or links; each needs its code and declarations back. Until V3, a
-  V2 build with accounts has no subscription offer: its pushes to `/paywall`
-  (subscription card, free-plan caps) land on the not-found page.
+  V2 build with accounts shows the tier granted by the server but no upgrade
+  action and no free-plan cap (`subscriptionsEnabled` off).
 - This record stays `proposed` until Thomas confirms the RevenueCat option;
   the code and the status pages describe the change as delivered.
 - The release no longer needs a RevenueCat key (`tool/build_release.ps1`,

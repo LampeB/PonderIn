@@ -51,19 +51,21 @@ void main() {
     expect(c.read(isPremiumProvider), isFalse);
   });
 
-  // V1 has no subscription (V1-06): the free-plan caps apply only with
-  // accounts, to a learner without premium access.
-  for (final (accounts, premium, limited) in [
-    (false, false, false),
-    (false, true, false),
-    (true, false, true),
-    (true, true, false),
+  // V1 and V2 have no subscription (V1-06, V1-05): the free-plan caps apply
+  // only with accounts and subscriptions (V3), to a learner without premium.
+  for (final (accounts, subscriptions, premium, limited) in [
+    (false, false, false, false),
+    (false, true, false, false),
+    (true, false, false, false),
+    (true, true, false, true),
+    (true, true, true, false),
   ]) {
-    test('commercial caps: accounts $accounts, premium $premium → '
-        '$limited', () {
+    test('commercial caps: accounts $accounts, subscriptions $subscriptions, '
+        'premium $premium → $limited', () {
       final c = ProviderContainer(
         overrides: [
           accountsEnabledProvider.overrideWithValue(accounts),
+          subscriptionsEnabledProvider.overrideWithValue(subscriptions),
           isPremiumProvider.overrideWithValue(premium),
         ],
       );

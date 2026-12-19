@@ -298,7 +298,8 @@ class SettingsScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      if (!isPremium)
+                      // The offer comes back with subscriptions (V3).
+                      if (!isPremium && ref.watch(subscriptionsEnabledProvider))
                         GestureDetector(
                           onTap: () => context.push('/paywall'),
                           child: Container(

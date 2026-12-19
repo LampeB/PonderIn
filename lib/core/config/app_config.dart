@@ -6,6 +6,11 @@ class AppConfig {
   /// V2 turns accounts back on.
   static const accountsEnabled = false;
 
+  /// Subscriptions, their offer screen (`/paywall`) and the free-plan caps.
+  /// Off in V1 and V2, which have none; V3 brings them back with the store
+  /// SDK (docs/decisions/2026-12-19-v1-native-boundary.md).
+  static const subscriptionsEnabled = false;
+
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://YOUR_PROJECT.supabase.co',

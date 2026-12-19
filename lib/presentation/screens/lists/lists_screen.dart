@@ -8,6 +8,8 @@ import 'package:shimmer/shimmer.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../navigation/share_origin.dart';
 import '../../providers/auth/auth_provider.dart';
+import '../../providers/purchases/purchase_provider.dart'
+    show subscriptionsEnabledProvider;
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../providers/settings/create_list_pair_provider.dart';
@@ -233,11 +235,12 @@ class ListsScreen extends ConsumerWidget {
       ),
     );
 
-    // Only with accounts: V1 has no cap and no subscription offer (V1-06).
+    // Only with subscriptions (V3): V1 and V2 have no cap and no
+    // subscription offer (V1-06, V1-05).
     if (quotaExceeded == true &&
         context.mounted &&
         isCurrent() &&
-        ref.read(accountsEnabledProvider)) {
+        ref.read(subscriptionsEnabledProvider)) {
       context.push('/paywall');
     }
   }
