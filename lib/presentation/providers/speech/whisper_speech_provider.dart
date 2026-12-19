@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ponderin_whisper/ponderin_whisper.dart';
 
 import '../../../services/speech/whisper_speech_service.dart';
 
@@ -10,3 +11,10 @@ final whisperSpeechProvider = Provider<WhisperSpeechService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// Whether this device can run the Whisper model (the native bridge ships
+/// for Android only). Read by the settings without building the service,
+/// which would open a recorder.
+final whisperSupportedProvider = Provider<bool>(
+  (ref) => PonderInWhisper.isSupported,
+);

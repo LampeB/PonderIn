@@ -24,7 +24,7 @@ class VerifiedModelStore {
     required Uri source,
     required String checksum,
     required int expectedBytes,
-    bool allowDownload = true,
+    required bool allowDownload,
   }) {
     final key = destination.absolute.path;
     if (!allowDownload) {

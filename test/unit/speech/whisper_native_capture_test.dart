@@ -47,6 +47,30 @@ class _PendingWhisper extends PonderInWhisper {
   }
 }
 
+/// Records each model preparation the service asks for (V1-23).
+class _ModelWhisper extends PonderInWhisper {
+  _ModelWhisper() : super(model: PonderInWhisperModel.base);
+  final downloadsAllowed = <bool>[];
+  final load = Completer<void>();
+  int warmups = 0;
+
+  @override
+  Future<void> ensureModel({bool allowDownload = false}) {
+    downloadsAllowed.add(allowDownload);
+    return load.future;
+  }
+
+  @override
+  Future<String> transcribe({
+    required String audioPath,
+    required String language,
+    String initialPrompt = '',
+  }) async {
+    warmups++;
+    return '';
+  }
+}
+
 void main() {
   late Directory directory;
   late PathProviderPlatform originalPaths;
@@ -92,4 +116,55 @@ void main() {
       },
     );
   }
+
+  group('model preparation (V1-23)', () {
+    test('the service never downloads by default', () async {
+      final whisper = _ModelWhisper();
+      final service = WhisperSpeechService(
+        microphone: _UnusedMicrophone(),
+        whisper: whisper,
+      );
+      final loading = service.ensureModel();
+      whisper.load.complete();
+      await loading;
+      expect(whisper.downloadsAllowed, [false]);
+      expect(service.isReady, isTrue);
+    });
+
+    test('allowed preparations share one run, which replaces a load-only '
+        'one', () async {
+      final whisper = _ModelWhisper();
+      final service = WhisperSpeechService(
+        microphone: _UnusedMicrophone(),
+        whisper: whisper,
+      );
+      final first = service.ensureModel();
+      final second = service.ensureModel();
+      final allowed = service.ensureModel(allowDownload: true);
+      final again = service.ensureModel(allowDownload: true);
+      final loadOnly = service.ensureModel();
+      whisper.load.complete();
+      await Future.wait([first, second, allowed, again, loadOnly]);
+      expect(whisper.downloadsAllowed, [false, true]);
+      expect(whisper.warmups, 2);
+      expect(service.isReady, isTrue);
+    });
+
+    test('a corpus file analysis never downloads the model', () async {
+      final whisper = _ModelWhisper();
+      final service = WhisperSpeechService(
+        microphone: _UnusedMicrophone(),
+        whisper: whisper,
+      );
+      whisper.load.completeError(StateError('Whisper model is not installed'));
+      final result = await service.transcribeFile(
+        path: '${directory.path}/sample.wav',
+        langCode: 'fr',
+      );
+      expect(result, isNull);
+      expect(whisper.downloadsAllowed, [false]);
+      expect(whisper.warmups, 0);
+      expect(service.isReady, isFalse);
+    });
+  });
 }

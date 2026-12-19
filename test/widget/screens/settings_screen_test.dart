@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/presentation/providers/settings/stt_engine_mode_provider.dart';
 import 'package:ponderin/presentation/providers/settings/whisper_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
-import 'package:ponderin/services/speech/whisper_speech_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/constants/app_constants.dart';
@@ -42,15 +41,6 @@ class _FakeAuthNotifier extends AuthNotifier {
   }
 }
 
-/// The device can run the Whisper model (Android).
-class _SupportedWhisper implements WhisperSpeechService {
-  @override
-  bool get isSupported => true;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 void main() {
   setUpAll(initTestLocalization);
 
@@ -82,8 +72,7 @@ void main() {
         isPremiumProvider.overrideWithValue(premium),
         accountsEnabledProvider.overrideWithValue(accounts),
         subscriptionsEnabledProvider.overrideWithValue(subscriptions),
-        if (whisperSupported)
-          whisperSpeechProvider.overrideWithValue(_SupportedWhisper()),
+        if (whisperSupported) whisperSupportedProvider.overrideWithValue(true),
       ],
       routes: [
         for (final r in ['/notifications', '/paywall', '/welcome'])

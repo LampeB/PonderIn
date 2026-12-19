@@ -334,6 +334,12 @@ class _FakeWhisper implements WhisperSpeechService {
 
   /// The model file is on the device (loading it needs no download).
   bool installed = true;
+
+  /// The device can run the model (Android).
+  bool supported = true;
+
+  /// Thrown by the installed-model check, when set.
+  Object? installedError;
   int modelRequests = 0;
 
   /// The allowDownload argument of each ensureModel call.
@@ -344,10 +350,13 @@ class _FakeWhisper implements WhisperSpeechService {
   bool get isReady => ready;
 
   @override
-  bool get isSupported => true;
+  bool get isSupported => supported;
 
   @override
-  Future<bool> isModelInstalled() async => installed;
+  Future<bool> isModelInstalled() async {
+    if (installedError case final error?) throw error;
+    return installed;
+  }
 
   /// The real service downloads the 142 MB model here only when
   /// allowDownload is true (after consent, V1-23).
@@ -2783,7 +2792,52 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmountScreen(tester);
     await tester.pump(const Duration(seconds: 8));
+
+    // The next quiz asks again.
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: _VoiceHarness()
+        ..whisper.ready = false
+        ..whisper.installed = false,
+    );
+    await tick(tester, times: 2);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
   });
+
+  for (final reason in ['unsupported', 'check fails']) {
+    testWidgets('no Whisper question when $reason, and the session starts', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness(localSystemSupport: (_) => true);
+      voice.whisper
+        ..ready = false
+        ..installed = false;
+      if (reason == 'unsupported') {
+        voice.whisper.supported = false;
+      } else {
+        voice.whisper.installedError = StateError('storage unavailable');
+      }
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tick(tester, times: 2);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 4);
+      expect(voice.whisper.downloadsAllowed, everyElement(isFalse));
+      expect(voice.systemListens, 1);
+      expect(tester.takeException(), isNull);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  }
 
   testWidgets('an installed Whisper model loads without asking or '
       'downloading', (tester) async {

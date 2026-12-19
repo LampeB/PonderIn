@@ -91,6 +91,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   PonderInWhisper? _whisper;
   bool _modelReady;
   Future<void>? _preparing;
+  bool _preparingAllowsDownload = false;
   bool _disposed = false;
 
   final PcmMicrophone _microphone;
@@ -129,9 +130,9 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     required String langCode,
     List<String> promptHints = const [],
   }) async {
-    // The corpus lab is a diagnostic tool (built with accounts only): running
-    // a measurement is the explicit request, so it may fetch the model.
-    await ensureModel(allowDownload: true);
+    // Never downloads: the corpus lab loads the model first, with the
+    // user's saved consent (V1-23).
+    await ensureModel();
     if (!_modelReady || _whisper == null) return null;
     final prompt = {
       for (final hint in promptHints) ...AnswerValidator.spokenVariants(hint),
@@ -185,11 +186,20 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   Future<void> ensureModel({bool allowDownload = false}) {
     if (_modelReady || _disposed) return Future.value();
     if (!isSupported) return Future.value();
-    if (_preparing case final preparing? when !allowDownload) return preparing;
+    // One preparation at a time. A call that allows the download replaces
+    // only a load-only one in flight (the store shares the download itself).
+    if (_preparing case final preparing?
+        when !allowDownload || _preparingAllowsDownload) {
+      return preparing;
+    }
     final next = _prepareModel(allowDownload);
     _preparing = next;
+    _preparingAllowsDownload = allowDownload;
     return next.whenComplete(() {
-      if (identical(_preparing, next)) _preparing = null;
+      if (identical(_preparing, next)) {
+        _preparing = null;
+        _preparingAllowsDownload = false;
+      }
     });
   }
 
@@ -220,7 +230,11 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       _modelReady = true;
       sttLog('[WSP] ✅ model ready in ${sw.elapsed.inSeconds}s');
     } catch (e) {
-      sttLog('[WSP] 💥 ensureModel failed: $e');
+      sttLog(
+        allowDownload
+            ? '[WSP] 💥 ensureModel failed: $e'
+            : '[WSP] no usable installed model, download not allowed: $e',
+      );
     }
   }
   // coverage:ignore-end

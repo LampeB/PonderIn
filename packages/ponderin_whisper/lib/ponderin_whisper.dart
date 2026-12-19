@@ -32,6 +32,7 @@ class PonderInWhisper {
   final PonderInWhisperModel model;
   String? _modelPath;
   Future<void>? _preparing;
+  bool _preparingAllowsDownload = false;
 
   static bool get isSupported => Platform.isAndroid;
 
@@ -62,13 +63,21 @@ class PonderInWhisper {
       );
     }
     if (_modelPath != null) return Future.value();
-    if (_preparing case final preparing? when !allowDownload) return preparing;
-    // A download the user allows replaces a load-only attempt in flight; both
-    // share the store's pending download, so nothing is fetched twice.
+    // One preparation at a time. A call that allows the download replaces
+    // only a load-only one in flight; both share the store's pending
+    // download, so nothing is fetched twice.
+    if (_preparing case final preparing?
+        when !allowDownload || _preparingAllowsDownload) {
+      return preparing;
+    }
     final next = _prepareModel(allowDownload);
     _preparing = next;
+    _preparingAllowsDownload = allowDownload;
     return next.whenComplete(() {
-      if (identical(_preparing, next)) _preparing = null;
+      if (identical(_preparing, next)) {
+        _preparing = null;
+        _preparingAllowsDownload = false;
+      }
     });
   }
 

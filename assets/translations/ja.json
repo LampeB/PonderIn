@@ -356,7 +356,7 @@
   "quiz.whisper_consent_title": "音声モデルをダウンロードしますか？",
   "quiz.whisper_consent_body": "オフラインでも声の回答をより正確に理解するため、PonderInは音声モデル（142 MB）を一度だけダウンロードできます。ダウンロードしない場合は、端末の音声認識だけが使われます。設定でいつでも変更できます。",
   "quiz.whisper_consent_download": "ダウンロード（142 MB）",
-  "quiz.whisper_consent_refuse": "今はしない",
+  "quiz.whisper_consent_refuse": "ダウンロードしない",
   "quiz.stt_offline": "オフライン",
   "quiz.stt_no_engine": "利用できる音声認識がありません",
   "quiz.hf_misheard": "うまく聞き取れませんでした — もう一度",

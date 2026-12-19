@@ -235,7 +235,7 @@ class SettingsScreen extends ConsumerWidget {
                     // Consent to the 142 MB Whisper download (V1-23), only
                     // where the model can run. Turning it on downloads at the
                     // next voice quiz under Course; off never downloads.
-                    if (ref.read(whisperSpeechProvider).isSupported) ...[
+                    if (ref.read(whisperSupportedProvider)) ...[
                       const SizedBox(height: 12),
                       _AudioSettingRow(
                         icon: Icons.download_outlined,
