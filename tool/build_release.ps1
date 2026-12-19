@@ -29,6 +29,10 @@ Write-Host "Building release APK..."
 flutter build apk --release --dart-define-from-file=$EnvFile
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# V1 ships no custom link and no store billing (V1-05).
+python3 tool/check-v1-native-surface.py --android-build-dir build/app/intermediates --android-variants release
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 $size = [math]::Round((Get-Item $ApkOut).Length / 1MB, 1)
 Write-Host "Built: $ApkOut ($size MB)"
 

@@ -59,17 +59,18 @@ def check_ios(path):
         raise ValueError(f'{path}: V1 must not declare a custom URL scheme')
 
 
-def merged_manifests(build_dir):
+def merged_manifests(build_dir, required=('debug', 'profile')):
     """The merged Android manifests under a Gradle intermediates folder, by
-    variant. Debug and profile are required (the CI builds them); release is
-    checked whenever it was built."""
+    variant. The [required] variants must be there (the PR build makes debug
+    and profile, the release build release); release is also checked
+    whenever it was built."""
     candidates = [path for path in build_dir.rglob('AndroidManifest.xml')
                   if any(part in ('merged_manifest', 'merged_manifests', 'packaged_manifests')
                          for part in path.parts)]
     found = {}
-    for variant in ('debug', 'profile', 'release'):
+    for variant in dict.fromkeys((*required, 'release')):
         manifests = [path for path in candidates if variant in path.parts]
-        if not manifests and variant != 'release':
+        if not manifests and variant in required:
             raise ValueError(f'No merged {variant} manifest under {build_dir}')
         found[variant] = manifests
     return found
@@ -79,6 +80,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--android-manifest', type=Path)
     parser.add_argument('--android-build-dir', type=Path)
+    parser.add_argument('--android-variants', default='debug,profile',
+                        help='comma-separated variants that must have a merged manifest')
     parser.add_argument('--ios-plist', type=Path)
     args = parser.parse_args()
     if not any((args.android_manifest, args.android_build_dir, args.ios_plist)):
@@ -87,7 +90,8 @@ def main():
         if args.android_manifest:
             check_android(args.android_manifest)
         if args.android_build_dir:
-            for manifests in merged_manifests(args.android_build_dir).values():
+            required = tuple(v for v in args.android_variants.split(',') if v)
+            for manifests in merged_manifests(args.android_build_dir, required).values():
                 for manifest in manifests:
                     check_android(manifest)
         if args.ios_plist:

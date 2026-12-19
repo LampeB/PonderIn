@@ -87,6 +87,13 @@ class CheckV1NativeSurfaceTest(unittest.TestCase):
             Path(folder, 'merged_manifests', 'profile', 'AndroidManifest.xml').unlink()
             with self.assertRaisesRegex(ValueError, 'profile'):
                 checker.merged_manifests(Path(folder))
+            # The release build alone must bring its release manifest.
+            with self.assertRaisesRegex(ValueError, 'release'):
+                checker.merged_manifests(Path(folder), ('release',))
+            path = Path(folder, 'merged_manifests', 'release', 'AndroidManifest.xml')
+            path.parent.mkdir(parents=True)
+            path.write_text('<manifest/>', encoding='utf-8')
+            self.assertEqual(len(checker.merged_manifests(Path(folder), ('release',))['release']), 1)
 
     def test_store_billing_fails(self):
         with self.assertRaisesRegex(ValueError, 'BILLING'):

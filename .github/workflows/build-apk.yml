@@ -43,3 +43,7 @@ jobs:
 
       - name: Build release APK
         run: flutter build apk --release --dart-define-from-file=.env.json
+
+      # V1 ships no custom link and no store billing (V1-05).
+      - name: Verify the release manifest declares no custom link or store billing
+        run: python3 tool/check-v1-native-surface.py --android-build-dir build/app/intermediates --android-variants release

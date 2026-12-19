@@ -54,7 +54,7 @@ unavailable:
   statistics;
 - data kept after closing and restarting, including on a write failure;
 - no account, purchase, AI or remote voice SDK initialised by the V1 journey;
-- no provider request; microphone capture only in a started hands-free quiz,
+- no provider request; microphone capture only in a started voice or hands-free quiz,
   Whisper model downloaded only after consent;
 - no menus, paywalls or offer quotas leading to a postponed feature, with
   consistent navigation and texts.
