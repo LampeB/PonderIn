@@ -739,7 +739,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   the add-word dialog, a list's menu and the lists screen offer no sign-out,
   Premium, AI or share link; `/social`, `/paywall` and `/import` show the
   not-found page; a fourth own list is created (the word cap is checked in
-  `test/integration/paywall_gate_test.dart`; deep links not covered)
+  `test/integration/paywall_gate_test.dart`); since V1-05 the app makes no call to the link plugin (no `ponderin://` link listened for)
 - `local_profile_flow_test.dart`: a first V1 launch on a database with two
   former accounts takes over the most recent one; the other owner's lists
   stay hidden (even by address) and its rows are unchanged

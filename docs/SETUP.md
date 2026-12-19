@@ -7,11 +7,12 @@ the rules every change follows. The product overview is in the
 ## Current state of the code
 
 V1 targets a fully offline app, without AI, remote speech, accounts, social
-features or subscriptions; FSRS and the hands-free quiz stay. This separation
-is not implemented yet; V1 lots are being delivered one by one. The code on
-`main` still holds the broader implementation (Supabase auth and sync, Edge
-functions, remote speech, purchases), which is why a build still needs the
-Supabase and RevenueCat keys below. See
+features or subscriptions; FSRS and the hands-free quiz stay. V1 lots are
+being delivered one by one. The code on `main` still holds the V2 account
+implementation (Supabase auth and sync, Edge functions, remote speech), off
+in V1 (`AppConfig.accountsEnabled`), which is why a build still takes the
+Supabase keys below. The store SDK (RevenueCat) left the code with V1-05:
+see the [decision](decisions/2026-12-19-v1-native-boundary.md). See
 [`PROJECT_STATUS.md`](../PROJECT_STATUS.md), the
 [release roadmap](release-roadmap.md) and the
 [V1 plan](plans/2026-11-29-offline-v1.md).
@@ -26,7 +27,9 @@ Supabase and RevenueCat keys below. See
   - Debian/Ubuntu/Mint: `sudo apt install libsqlite3-dev` (CI does this)
   - If your distro's lib isn't found, put `libsqlite3.so` somewhere and
     prefix test runs with `LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH"`
-- `python3` only if you touch the one-shot generators in `tool/seed/`
+- **Python 3** (`py -3`, `python3` or `python`) for the one-shot generators in
+  `tool/seed/` and for `tool/build_release.ps1`, which checks the release
+  manifest after the build (no custom link, no store billing: V1-05)
 
 ## Getting started
 
@@ -40,13 +43,12 @@ In an existing clone, run `git submodule update --init --recursive` from the
 repository root to install the pinned Whisper engine before building.
 
 Create **`.env.json`** at the repo root (gitignored; take the values from the
-Supabase and RevenueCat dashboards):
+Supabase dashboard):
 
 ```json
 {
   "SUPABASE_URL": "https://<project>.supabase.co",
-  "SUPABASE_ANON_KEY": "<anon key>",
-  "REVENUECAT_API_KEY": "<key>"
+  "SUPABASE_ANON_KEY": "<anon key>"
 }
 ```
 

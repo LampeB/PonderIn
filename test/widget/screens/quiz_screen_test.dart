@@ -871,6 +871,7 @@ void main() {
     QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
     DateTime Function()? clock,
     List<DateTime> studyDays = const [],
+    bool accounts = false,
   }) async {
     assert(
       direction != QuizDirectionChoice.both,
@@ -998,6 +999,7 @@ void main() {
               ),
             ),
       overrides: [
+        if (accounts) accountsEnabledProvider.overrideWithValue(true),
         appDatabaseProvider.overrideWithValue(db),
         declaredAnswersProvider.overrideWithValue(declared),
         if (quizConceptDao != null)
@@ -1960,11 +1962,13 @@ void main() {
         );
         voice.whisper.ready = false;
         voice.scribe.transcript = '고양이';
+        // The cloud lane (ElevenLabs Scribe) exists only with accounts (V2).
         await pump(
           tester,
           mode: QuizMode.voice,
           words: [('chat', '고양이')],
           voice: voice,
+          accounts: true,
         );
         await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
         await tick(tester, times: 2);
@@ -1986,6 +1990,34 @@ void main() {
       variant: TargetPlatformVariant({TargetPlatform.iOS}),
     );
   }
+
+  testWidgets(
+    'V1 voice Course never sends an answer to the cloud recognizer (V1-05)',
+    (tester) async {
+      final voice = _VoiceHarness(
+        checkConnectivity: () => ['wifi'],
+        localSystemSupport: (locale) => locale == 'fr-FR',
+      );
+      voice.whisper.ready = false;
+      voice.scribe.transcript = '고양이';
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 2);
+      // Online, with no local lane for Korean: V1 still opens no capture
+      // for the cloud and grades nothing.
+      expect(voice.capture.opens, 0);
+      expect(voice.scribe.languages, isEmpty);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    },
+    variant: TargetPlatformVariant({TargetPlatform.iOS}),
+  );
 
   for (final (online, failure) in [
     (true, 'decline'),
@@ -2009,11 +2041,13 @@ void main() {
         );
         voice.whisper.ready = false;
         voice.scribe.transcript = '고양이';
+        // The cloud lane (ElevenLabs Scribe) exists only with accounts (V2).
         await pump(
           tester,
           mode: QuizMode.voice,
           words: [('chat', '고양이')],
           voice: voice,
+          accounts: true,
         );
         await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
         await tick(tester, times: 2);

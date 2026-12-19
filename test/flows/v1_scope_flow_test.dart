@@ -79,9 +79,10 @@ void main() {
 
   // OFF-12 (V1-06): no account, social, subscription, AI or share-link
   // screen or entry. Each menu is opened and its V1 items are checked, so the
-  // test fails if the menu itself is missing. Not covered here: the
-  // ponderin://import and ponderin://auth links (`PonderInApp` ignores them
-  // when accounts are off; their native declaration goes with V1-05).
+  // test fails if the menu itself is missing. Since V1-05 the app does not
+  // listen for ponderin:// links (no call to the link plugin, checked at the
+  // end); their native absence is checked on the built apps by
+  // tool/check-v1-native-surface.py.
   testWidgets('a V1 learner finds no sign-out, subscription, AI or '
       'share-link entry, and no social or subscription page', (tester) async {
     final app = await launchFlowApp(tester);
@@ -173,6 +174,9 @@ void main() {
       ).go('/lists');
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
     }
+    // V1 declares no ponderin:// link (V1-05) and never asks the plugin for
+    // one: no initial link read, no link stream opened.
+    expect(flowAppLinksCalls, isEmpty);
     await closeFlowApp(tester);
   });
 

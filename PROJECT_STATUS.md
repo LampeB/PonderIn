@@ -1,6 +1,6 @@
 # PonderIn — current status
 
-**Updated: 18 December 2026**
+**Updated: 19 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,
@@ -27,8 +27,10 @@ which takes over the data of an install that had an account
 social or share link, the commercial caps and the offline banner are gone,
 and an unknown address shows a translated page
 ([V1 routes and settings](docs/design/map/navigation.md#v1-routes-tabs-and-settings-v1-06-19-december-2026)).
-The postponed dependencies (SDKs, native declarations, cloud voice) are still
-in the code until V1-05. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+V1-05 (19 December) removed the store SDK (RevenueCat), the `ponderin://`
+link declarations and the cloud recognizer from the V1 path; Supabase stays a
+Dart dependency never started in V1
+([native boundary](docs/decisions/2026-12-19-v1-native-boundary.md)). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -618,7 +620,8 @@ duplicates, commands and old results are kept in the registers of the
   `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,
   `riverpod_generator`), with the empty assets folder `assets/animations/`.
   No camera or photo permission was declared. The capabilities postponed to
-  V2/V3 (Supabase, AI, TTS/STT, purchases) keep their dependencies.
+  V2/V3 (Supabase, AI, TTS/STT) keep their dependencies; the purchase SDK
+  (`purchases_flutter`) left with V1-05 and comes back with V3.
 
 ## Recommended priorities
 

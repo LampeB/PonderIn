@@ -33,7 +33,6 @@ import 'package:ponderin/presentation/screens/lists/lists_screen.dart';
 import 'package:ponderin/presentation/screens/notifications/notification_settings_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/auth_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/welcome_screen.dart';
-import 'package:ponderin/presentation/screens/paywall/paywall_screen.dart';
 import 'package:ponderin/presentation/screens/profile/profile_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
@@ -202,8 +201,6 @@ void main() {
     authStateProvider.overrideWith(_FakeAuthNotifier.new),
     authRepositoryProvider.overrideWithValue(_FakeAuthRepo()),
     isPremiumProvider.overrideWithValue(false),
-    customerInfoProvider.overrideWith((ref) => const Stream.empty()),
-    offeringsProvider.overrideWith((ref) async => null),
     vocabularyRepositoryProvider.overrideWithValue(vocabRepo),
     appDatabaseProvider.overrideWithValue(db),
     vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
@@ -242,7 +239,6 @@ void main() {
     _ScreenSpec('ProfileScreen', () => const ProfileScreen()),
     _ScreenSpec('StatsScreen', () => const StatsScreen()),
     _ScreenSpec('SocialScreen', () => const SocialScreen()),
-    _ScreenSpec('PaywallScreen', () => const PaywallScreen(), settle: false),
     _ScreenSpec('AuthScreen', () => const AuthScreen()),
     _ScreenSpec('WelcomeScreen', () => const WelcomeScreen(), settle: false),
     _ScreenSpec(

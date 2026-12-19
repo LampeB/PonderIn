@@ -51,18 +51,5 @@
 	<true/>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>ponderin</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>ponderin</string>
-			</array>
-		</dict>
-	</array>
 </dict>
 </plist>

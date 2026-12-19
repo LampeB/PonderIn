@@ -25,9 +25,13 @@ bring social features into V3.
 
 ## Starting point and trust boundaries
 
-PurchaseService and its native channels already exist, with SDK binding to
-the session and serialised operations. The plan asks to reuse them and fix
-the confirmed gaps, rather than duplicate Store access.
+PurchaseService, its native channel tests and the subscription offer screen
+existed until 19 December 2026, with SDK binding to the session and
+serialised operations. V1-05 removed them from the code with the RevenueCat
+SDK ([native boundary](../decisions/2026-12-19-v1-native-boundary.md)). V3-04
+restores them from the Git history (the commit before PR 150) once the V3
+prerequisites are met, then fixes the confirmed gaps, rather than writing a
+second Store access.
 
 M06 is about resuming CustomerInfo after a failure; M08 about bypassing
 quotas through import. M01 is about server entitlements that users can grant
@@ -178,7 +182,7 @@ Make purchase, restore and refresh consistent with the session and network error
 - [ ] Keep the distinct signals received during an operation/reread and absorb only true echoes.
 - [ ] Serialise linking/purchase/restore; check the SDK account and the session token before publishing.
 - [ ] Handle unknown states according to V3-02/V3-03; do not turn a read failure into proof of an active entitlement.
-- [ ] Reuse the existing service and its native channel tests; do not create a second competing source of entitlements.
+- [ ] Restore the removed service and its native channel tests from the Git history (V1-05 removed them), with `purchases_flutter` and the billing permission, turn `AppConfig.subscriptionsEnabled` on (upgrade actions, `/paywall` and free-plan caps), and update `tool/check-v1-native-surface.py`, which refuses that permission; do not create a second competing source of entitlements.
 
 **Validation:** Real simulated SDK channels: distinct callbacks, failure/success, network, A/B/A, late return and resumption; sandbox confirms the native integration.
 

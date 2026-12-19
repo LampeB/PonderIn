@@ -22,7 +22,6 @@ import 'presentation/screens/grammar/grammar_screen.dart';
 import 'presentation/screens/grammar/grammar_lesson_screen.dart';
 import 'presentation/screens/social/social_screen.dart';
 import 'presentation/screens/profile/profile_screen.dart';
-import 'presentation/screens/paywall/paywall_screen.dart';
 import 'presentation/screens/notifications/notification_settings_screen.dart';
 import 'presentation/screens/import/import_from_link_screen.dart';
 import 'presentation/screens/navigation/not_found_screen.dart';
@@ -127,8 +126,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
   late final GoRouter _router;
   _AuthChangeNotifier? _authNotifier;
   late final bool _accountsEnabled;
-  late final AppLinks _appLinks;
-  late final IncomingLinkDispatcher _linkDispatcher;
+  IncomingLinkDispatcher? _linkDispatcher;
 
   @override
   void initState() {
@@ -141,14 +139,16 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
       );
     }
     _router = _buildRouter();
-    _initDeepLinks();
+    // V1 declares no ponderin:// link (V1-05): both links need the account
+    // server, so the app does not even listen for them.
+    if (_accountsEnabled) _initDeepLinks();
   }
 
   void _initDeepLinks() {
-    _appLinks = AppLinks();
+    final appLinks = AppLinks();
     _linkDispatcher = IncomingLinkDispatcher(
-      getInitialLink: _appLinks.getInitialLink,
-      links: _appLinks.uriLinkStream,
+      getInitialLink: appLinks.getInitialLink,
+      links: appLinks.uriLinkStream,
       onLink: (uri, coldStart) => _handleLink(uri, coldStart: coldStart),
     );
   }
@@ -157,12 +157,11 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
     if (!mounted || uri == null) return;
     // Supabase auth callback: ponderin://auth/callback?...
     if (!kIsWeb && uri.scheme == 'ponderin' && uri.host == 'auth') {
-      if (_accountsEnabled) unawaited(_completeAuthLink(uri));
+      unawaited(_completeAuthLink(uri));
       return;
     }
-    // Shared list import: ponderin://import?token=... A share link needs
-    // the account server, so V1 ignores it (V1-06).
-    if (_accountsEnabled && uri.scheme == 'ponderin' && uri.host == 'import') {
+    // Shared list import: ponderin://import?token=...
+    if (uri.scheme == 'ponderin' && uri.host == 'import') {
       final token = uri.queryParameters['token'];
       if (token != null && token.isNotEmpty) {
         final location = Uri(
@@ -192,7 +191,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
 
   @override
   void dispose() {
-    unawaited(_linkDispatcher.dispose());
+    if (_linkDispatcher case final dispatcher?) unawaited(dispatcher.dispose());
     _authNotifier?.dispose();
     _router.dispose();
     super.dispose();
@@ -284,13 +283,13 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
             ),
           ),
           GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
-          // Social and the subscription offer need an account: V1 has no
-          // route to them, so an old address shows the not-found page (V1-06,
-          // docs/design/map/navigation.md).
-          if (_accountsEnabled) ...[
+          // Social needs an account: V1 has no route to it, so an old address
+          // shows the not-found page (V1-06, docs/design/map/navigation.md).
+          // The subscription offer (/paywall) left the code with the store
+          // SDK (V1-05): subscriptions come back together with V3. Until
+          // then no screen pushes it (AppConfig.subscriptionsEnabled).
+          if (_accountsEnabled)
             GoRoute(path: '/social', builder: (_, _) => const SocialScreen()),
-            GoRoute(path: '/paywall', builder: (_, _) => const PaywallScreen()),
-          ],
           GoRoute(
             path: '/notifications',
             builder: (_, _) => const NotificationSettingsScreen(),

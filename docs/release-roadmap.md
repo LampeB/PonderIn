@@ -54,7 +54,7 @@ unavailable:
   statistics;
 - data kept after closing and restarting, including on a write failure;
 - no account, purchase, AI or remote voice SDK initialised by the V1 journey;
-- no provider request; microphone capture only in a started hands-free quiz,
+- no provider request; microphone capture only in a started voice or hands-free quiz,
   Whisper model downloaded only after consent;
 - no menus, paywalls or offer quotas leading to a postponed feature, with
   consistent navigation and texts.
@@ -65,7 +65,7 @@ The mere absence of a sign-in screen is not proof of this promise.
 
 ## Decoupling to carry out
 
-The current code initialises Supabase and RevenueCat at startup. The router
+Before V1-04 the code initialised Supabase and RevenueCat at startup. The router
 depends on the Supabase session and many providers read `currentUser` to
 identify the owner of lists and progress. Seeding and reminders are also tied
 to the authenticated identity.

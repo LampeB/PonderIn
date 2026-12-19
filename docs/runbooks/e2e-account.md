@@ -192,7 +192,7 @@ make the reset **refuse**: do not create fixtures shared between scenarios.
 Future social tests will need a dedicated, documented strategy.
 
 The Auth identity is kept. The reset does not delete Storage objects or the
-state of external services. RevenueCat is turned off in test mode and STT is
+state of external services. The app has no store SDK (V1-05) and STT is
 simulated. Any new synced table must be added to the reset and its tests. In
 `TEST_MODE`, creating lists does not trigger automatic seeding either: the
 fixtures alone are responsible for the lists present.

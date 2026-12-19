@@ -713,8 +713,12 @@ The `Pull request validation` CI runs on every PR to `main`. It requires:
 - a `zizmor` audit of all workflows, with actions pinned by SHA;
 - an Android build embedding the pinned native Whisper engine and the
   resolution of the Profile manifest, whose label is defined by default; the
-  check of the merged Debug/Profile manifests confirms that only `app_links`
-  handles custom URIs, with the existing scheme preserved;
+  check of the merged Debug/Profile manifests (and Release when built; the
+  release APK workflow and `tool/build_release.ps1` check the Release one),
+  `tool/check-v1-native-surface.py`, confirms the V1 native boundary
+  ([decision](decisions/2026-12-19-v1-native-boundary.md)): no browsable or
+  custom-scheme intent filter on any component, no store billing permission,
+  and Flutter's own deep linking off;
 - five JVM scenarios of the real Android TTS bridge, with controlled
   SDK/channel: stop refusal, missing confirmation, restart, stale events,
   initialisation and owner/engine. The
@@ -722,7 +726,7 @@ The `Pull request validation` CI runs on every PR to `main`. It requires:
   the compiler of the pinned Gradle distribution after the Android build;
 - a debug build for the iOS simulator on macOS, unsigned, without project
   secrets and without publishing a binary; the compiled Info.plist confirms
-  the same exclusive ownership of links;
+  no custom URL scheme and Flutter's own deep linking off;
 - a check of the Whisper licence boundary and tests of the cloud/quota
   functions on a throwaway PostgreSQL database;
 - when the PR touches `supabase/`, `lib/data/` or the stack tooling, layer B4:

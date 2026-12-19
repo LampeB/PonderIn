@@ -56,6 +56,7 @@ void main() {
     WidgetTester tester, {
     bool premium = false,
     bool accounts = false,
+    bool subscriptions = false,
   }) {
     pushedRoute = null;
     Page<void> stub(String name) =>
@@ -67,6 +68,7 @@ void main() {
         authStateProvider.overrideWith(_FakeAuthNotifier.new),
         isPremiumProvider.overrideWithValue(premium),
         accountsEnabledProvider.overrideWithValue(accounts),
+        subscriptionsEnabledProvider.overrideWithValue(subscriptions),
       ],
       routes: [
         for (final r in ['/notifications', '/paywall', '/welcome'])
@@ -181,10 +183,20 @@ void main() {
     expect(prefs.getString('settings_stt_engine_mode'), 'system');
   });
 
-  testWidgets('free plan shows the upgrade button and it routes to /paywall', (
+  // V2 has accounts but no subscription (V1-05): no upgrade action, whose
+  // offer screen comes back with the store in V3.
+  testWidgets('V2 without subscriptions shows no upgrade button', (
     tester,
   ) async {
     await pump(tester, premium: false, accounts: true);
+    await scrollToText(tester, 'settings.subscription_limited'.tr());
+    expect(find.text('settings.upgrade_button'.tr()), findsNothing);
+  });
+
+  testWidgets('free plan shows the upgrade button and it routes to /paywall', (
+    tester,
+  ) async {
+    await pump(tester, premium: false, accounts: true, subscriptions: true);
     final upgrade = 'settings.upgrade_button'.tr();
     await scrollToText(tester, upgrade);
 

@@ -6,7 +6,6 @@ import 'core/config/app_config.dart';
 import 'core/ponderin_localization.dart';
 import 'core/theme/bundled_fonts.dart';
 import 'services/notifications/notification_service.dart';
-import 'services/purchases/purchase_service.dart';
 import 'presentation/providers/notifications/notification_provider.dart';
 import 'app.dart';
 
@@ -41,8 +40,8 @@ Future<void> main() async {
     // the app's assets and are never downloaded.
     await configureBundledFonts();
 
-    // V1 opens with no account and no network (V1-04): Supabase and
-    // RevenueCat are only started when accounts exist (V2).
+    // V1 opens with no account and no network (V1-04): Supabase is only
+    // started when accounts exist (V2). V1 has no store SDK at all (V1-05).
     if (AppConfig.accountsEnabled) {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,
@@ -52,12 +51,6 @@ Future<void> main() async {
     }
 
     await NotificationService.instance.init();
-
-    // RevenueCat makes network requests that prevent pumpAndSettle() from
-    // settling in tests — skip it entirely when TEST_MODE is set.
-    if (AppConfig.accountsEnabled && !_kTestMode) {
-      await PurchaseService.instance.configure(AppConfig.revenueCatApiKey);
-    }
 
     _initialized = true;
   }

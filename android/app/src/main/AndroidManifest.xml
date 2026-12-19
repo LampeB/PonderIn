@@ -25,21 +25,14 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- app_links owns custom-link delivery; the embedding must not
-                 also replace GoRouter with the unparsed platform URI. -->
+            <!-- V1 declares no custom link (V1-05). The embedding must still
+                 never replace GoRouter with an unparsed platform URI. -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-            <!-- Deep link: ponderin://import?token=... -->
-            <intent-filter android:autoVerify="false">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="ponderin"/>
             </intent-filter>
         </activity>
 

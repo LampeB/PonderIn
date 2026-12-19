@@ -36,9 +36,6 @@ dependencies:
   # Remote backend + auth
   supabase_flutter: ^2.8.4
 
-  # Payments
-  purchases_flutter: ^8.4.0
-
   # Audio
   audioplayers: ^6.1.0
   audioplayers_platform_interface: ^7.1.1

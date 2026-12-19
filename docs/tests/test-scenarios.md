@@ -322,7 +322,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.4.2 | Free user adds a **51st word** to a list → Paywall appears | 🔧 same `then.paywallShown()` |
 | 4.4.3 | Paywall shows premium feature list + annual/monthly buttons | 🔧 (or cover at widget layer 3.10 instead — prefer widget) |
 
-> Actual purchase (RevenueCat) is **🖐️ device-only**.
+> Actual purchase (RevenueCat) is **🖐️ device-only**. The store SDK left the code with V1-05 and comes back with V3.
 
 ### 4.5 Settings & notifications — new file `settings_test.dart`
 
@@ -386,7 +386,7 @@ assumed:
 - Real on-device **STT**: Samsung late-final-result (~2.5s wait), audio-focus retry (max 2), empty-result→wrong, permanent-error snackbar.
 - Real **TTS** answer audio: Typing/Voice always play; Hands-free plays only when wrong; Flashcard plays nothing.
 - **Microphone permission** grant/deny paths.
-- **RevenueCat** purchase, restore-purchases, entitlement unlock.
+- **RevenueCat** purchase, restore-purchases, entitlement unlock (V3: the store SDK left the code with V1-05).
 - **Push notifications**: daily reminder fires at chosen time; streak-protection warning; test-notification button.
 - **Offline → online sync**: go offline (offline banner shows), make edits, come back online, edits push and `isSynced` clears. (The queue mechanics themselves are CI-testable — see 2.4.)
 - **OAuth** (Google/Apple) and **password reset** email flows.

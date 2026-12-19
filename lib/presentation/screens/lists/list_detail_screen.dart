@@ -17,6 +17,8 @@ import '../../../domain/repositories/vocabulary_repository.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../navigation/share_origin.dart';
 import '../../providers/auth/auth_provider.dart';
+import '../../providers/purchases/purchase_provider.dart'
+    show subscriptionsEnabledProvider;
 import '../../widgets/scroll_affordance.dart';
 import '../../widgets/v3_pond.dart';
 import '../../providers/lists/vocab_assistant_provider.dart';
@@ -479,7 +481,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (failure is QuotaExceededException &&
         context.mounted &&
         _isCurrentForm(listId, repository, sessionToken) &&
-        ref.read(accountsEnabledProvider)) {
+        ref.read(subscriptionsEnabledProvider)) {
       context.push('/paywall');
     }
   }
@@ -541,13 +543,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         langA: list.langA,
         langB: list.langB,
         canSuggest: () => _canSuggest(listId, list, repository, sessionToken),
-        onQuota: () {
-          if (context.mounted &&
-              _isCurrentForm(listId, repository, sessionToken) &&
-              ref.read(accountsEnabledProvider)) {
-            context.push('/paywall');
-          }
-        },
+        // The subscription offer exists only with subscriptions (V3).
+        onQuota: ref.read(subscriptionsEnabledProvider)
+            ? () {
+                if (context.mounted &&
+                    _isCurrentForm(listId, repository, sessionToken)) {
+                  context.push('/paywall');
+                }
+              }
+            : null,
         onAdd: (selected) async {
           final added = <WordPairSuggestion>[];
           for (final p in selected) {
@@ -962,14 +966,14 @@ class _AiSuggestionsSheet extends ConsumerStatefulWidget {
     required this.langB,
     required this.canSuggest,
     required this.onAdd,
-    required this.onQuota,
+    this.onQuota,
   });
   final String listId;
   final String langA, langB;
   final bool Function() canSuggest;
   final Future<_SuggestionAddResult> Function(List<WordPairSuggestion> selected)
   onAdd;
-  final VoidCallback onQuota;
+  final VoidCallback? onQuota;
 
   @override
   ConsumerState<_AiSuggestionsSheet> createState() =>
@@ -1143,7 +1147,8 @@ class _AiSuggestionsSheetState extends ConsumerState<_AiSuggestionsSheet> {
                         color: AppColors.rose,
                       ),
                     ),
-                    if (_addError is QuotaExceededException)
+                    if (_addError is QuotaExceededException &&
+                        widget.onQuota != null)
                       TextButton(
                         onPressed: _adding ? null : widget.onQuota,
                         child: Text('profile.upgrade_button'.tr()),
