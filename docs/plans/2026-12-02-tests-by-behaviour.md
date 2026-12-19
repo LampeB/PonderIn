@@ -284,7 +284,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     while the model is missing; only the System setting never requests it.
     A fake engine counts the model requests; the real
     download remains to be seen on a device. Mutations caught: request
-    removed, request also in System mode.
+    removed, request also in System mode. Fixed on 19 December by V1-23:
+    the consent is asked before the session starts and both rows are ✅.
 16. **Out-of-V1 screens still visible**: OFF-02, OFF-12, SETG-11. Done on
     5 December (`test/flows/v1_scope_flow_test.dart`), three known defects
     that will be reversed with V1-04, V1-05 and V1-06: without an account, the first

@@ -8,6 +8,8 @@ import '../../providers/purchases/purchase_provider.dart';
 import '../../providers/settings/settings_provider.dart';
 import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
+import '../../providers/settings/whisper_consent_provider.dart';
+import '../../providers/speech/whisper_speech_provider.dart';
 import '../../../domain/entities/subscription_type.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -230,6 +232,33 @@ class SettingsScreen extends ConsumerWidget {
                             v == 0 ? SttEngineMode.system : SttEngineMode.race,
                           ),
                     ),
+                    // Consent to the 142 MB Whisper download (V1-23), only
+                    // where the model can run. Turning it on downloads at the
+                    // next voice quiz under Course; off never downloads.
+                    if (ref.read(whisperSpeechProvider).isSupported) ...[
+                      const SizedBox(height: 12),
+                      _AudioSettingRow(
+                        icon: Icons.download_outlined,
+                        label: 'settings.whisper_model_label'.tr(),
+                        options: [
+                          'settings.whisper_model_off'.tr(),
+                          'settings.whisper_model_on'.tr(),
+                        ],
+                        values: const [0, 1],
+                        current:
+                            ref.watch(whisperConsentProvider) ==
+                                WhisperConsent.granted
+                            ? 1
+                            : 0,
+                        onSelect: (v) => ref
+                            .read(whisperConsentProvider.notifier)
+                            .set(
+                              v == 1
+                                  ? WhisperConsent.granted
+                                  : WhisperConsent.refused,
+                            ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     // How long a voice quiz listens for the answer (user
                     // request 2026-10-02) — the listening bar drains over

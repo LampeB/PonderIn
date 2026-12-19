@@ -30,7 +30,9 @@ and an unknown address shows a translated page
 V1-05 (19 December) removed the store SDK (RevenueCat), the `ponderin://`
 link declarations and the cloud recognizer from the V1 path; Supabase stays a
 Dart dependency never started in V1
-([native boundary](docs/decisions/2026-12-19-v1-native-boundary.md)). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+([native boundary](docs/decisions/2026-12-19-v1-native-boundary.md), accepted on
+19 December). V1-23 (19 December) asks the consent before the Whisper model
+download. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -304,9 +306,9 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-138 verified, 1 partial, 8 recorded known defects (19 December, counted by
+140 verified, 1 partial, 6 recorded known defects (19 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
-verified on 18 December, V1-06 moves OFF-12 and SETG-11), **none without a test** and 2
+verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
@@ -338,11 +340,12 @@ opens on the home screen with no account to create (OFF-02, V1-04). Since
 V1-06 no other screen outside V1 (account, subscription, AI, share link,
 social) is offered, and the 4th list is created like the others (OFF-12,
 SETG-11). On Android, the
-Race voice setting, the default one, asks for the 142 MB Whisper model as soon
-as listening starts, without consent (recorded defect, VOICE-13 and VOICE-14,
-V1-23). A hands-free session goes all the way to the summary without touching
+Race voice setting, the default one, asks the consent before the 142 MB Whisper
+download, size shown, before the session starts; a refusal downloads nothing
+and the phone's recognizer listens alone (VOICE-13 and VOICE-14, V1-23,
+19 December). A hands-free session goes all the way to the summary without touching
 the screen, proven with real listening and the System engine (HF-01,
-6 December; the Race setting keeps the V1-23 defect), and each mode chosen on
+6 December), and each mode chosen on
 the daily path starts the review in that mode. A real app restart (same
 database file, same preferences) keeps lists, words, sessions, review dates,
 edited or deleted starter lists, language and the streak (LIFE-05, V1-03 and

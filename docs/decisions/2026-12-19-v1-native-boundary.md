@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-19
 owners: [Thomas]
 supersedes: []
@@ -73,8 +73,9 @@ notifications, file export and import, and the store review prompt
   purchases or links; each needs its code and declarations back. Until V3, a
   V2 build with accounts shows the tier granted by the server but no upgrade
   action and no free-plan cap (`subscriptionsEnabled` off).
-- This record stays `proposed` until Thomas confirms the RevenueCat option;
-  the code and the status pages describe the change as delivered.
+- Accepted on 19 December 2026: Thomas chose to remove RevenueCat from the
+  code (option 1 above); V3-04 brings the store module back from the Git
+  history.
 - The release no longer needs a RevenueCat key (`tool/build_release.ps1`,
   `docs/SETUP.md`).
 - The V2 code that remains (Supabase, cloud voice, link handling) keeps its

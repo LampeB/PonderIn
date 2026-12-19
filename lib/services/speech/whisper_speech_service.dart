@@ -17,7 +17,19 @@ import 'pcm_microphone.dart';
 /// the coordinator adapter can be verified without a phone or a 142 MB model.
 abstract interface class WhisperSpeechCapture {
   bool get isReady;
-  Future<void> ensureModel();
+
+  /// Whether this device can run the model at all (the native bridge ships
+  /// for Android only). Without it there is nothing to download or ask.
+  bool get isSupported;
+
+  /// Whether the model file is already on the device, so loading it needs
+  /// no network and no consent. Never downloads.
+  Future<bool> isModelInstalled();
+
+  /// Loads the model. The 142 MB download happens only when [allowDownload]
+  /// is true, which the app passes only after the user's consent (V1-23);
+  /// otherwise a missing model leaves [isReady] false and nothing is fetched.
+  Future<void> ensureModel({bool allowDownload = false});
   Future<bool> startListening({
     required String langCode,
     required void Function(String text, int segmentMs) onFinal,
@@ -117,7 +129,9 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     required String langCode,
     List<String> promptHints = const [],
   }) async {
-    await ensureModel();
+    // The corpus lab is a diagnostic tool (built with accounts only): running
+    // a measurement is the explicit request, so it may fetch the model.
+    await ensureModel(allowDownload: true);
     if (!_modelReady || _whisper == null) return null;
     final prompt = {
       for (final hint in promptHints) ...AnswerValidator.spokenVariants(hint),
@@ -146,23 +160,49 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     }
   }
 
-  /// Downloads (first run) and loads the model, then warms the native
-  /// context with a 200ms silent clip so the first real inference isn't
-  /// paying initialization costs. Fire-and-forget; gate on [isReady].
   @override
-  Future<void> ensureModel() {
-    if (_modelReady || _disposed) return Future.value();
-    if (_whisper == null && !PonderInWhisper.isSupported) return Future.value();
-    return _preparing ??= _prepareModel().whenComplete(() => _preparing = null);
+  bool get isSupported => _whisper != null || PonderInWhisper.isSupported;
+
+  @override
+  Future<bool> isModelInstalled() async {
+    if (_modelReady) return true;
+    if (!isSupported) return false;
+    try {
+      return await (_whisper ??= PonderInWhisper(
+        model: _model,
+      )).isModelInstalled();
+    } catch (e) {
+      sttLog('[WSP] model check failed: $e');
+      return false;
+    }
   }
 
-  Future<void> _prepareModel() async {
+  /// Loads the model (downloading it first only when [allowDownload] is
+  /// true), then warms the native context with a 200ms silent clip so the
+  /// first real inference isn't paying initialization costs.
+  /// Fire-and-forget; gate on [isReady].
+  @override
+  Future<void> ensureModel({bool allowDownload = false}) {
+    if (_modelReady || _disposed) return Future.value();
+    if (!isSupported) return Future.value();
+    if (_preparing case final preparing? when !allowDownload) return preparing;
+    final next = _prepareModel(allowDownload);
+    _preparing = next;
+    return next.whenComplete(() {
+      if (identical(_preparing, next)) _preparing = null;
+    });
+  }
+
+  Future<void> _prepareModel(bool allowDownload) async {
     try {
       _whisper ??= PonderInWhisper(model: _model);
       sttLog(
-        '[WSP] ensureModel — ${_model.fileName} (downloads ~142MB on first run)',
+        '[WSP] ensureModel — ${_model.fileName} '
+        '(download allowed: $allowDownload)',
       );
       final sw = Stopwatch()..start();
+      await _whisper!.ensureModel(allowDownload: allowDownload);
+      if (_disposed) return;
       final silence = pcm16ToWav(
         // 200ms of silence.
         Uint8List(_sampleRate ~/ 5 * 2),

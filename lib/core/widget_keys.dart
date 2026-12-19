@@ -90,6 +90,10 @@ abstract final class WidgetKeys {
   static const hfPause = 'study.hf.pause';
   static const hfResume = 'study.hf.resume';
 
+  // ── Whisper model consent (V1-23) ──────────────────────────────────────────
+  static const whisperConsentDownload = 'study.whisper_consent.download';
+  static const whisperConsentRefuse = 'study.whisper_consent.refuse';
+
   // ── Summary ────────────────────────────────────────────────────────────────
   static const summary = 'summary';
   static const summaryRestart = 'summary.restart';

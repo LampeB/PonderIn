@@ -30,6 +30,8 @@ class WhisperSttEngine implements CancellablePcmSttEngine {
   bool supportsLanguage(String langCode) =>
       Languages.supported.contains(langCode);
 
+  /// Loads an installed model only: the download needs the user's consent,
+  /// which the quiz screen asks for (V1-23).
   @override
   Future<void> prepare() => _service.ensureModel();
 
