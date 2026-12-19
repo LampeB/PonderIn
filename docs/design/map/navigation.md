@@ -116,3 +116,4 @@ checked, and the SDKs and native declarations are isolated by V1-05.
   created like the others (`commercialLimitsProvider`).
 - **Offline banner**: none. V1 works the same with or without network, and
   the banner spoke of syncing, which only an account does.
+- **Home avatar**: a person icon instead of an initial (no name in V1).

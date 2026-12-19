@@ -724,23 +724,22 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `offline_flow_test.dart`: without network, a V1 journey (home, a list and
   its words, a flashcard session to its summary) sends no request at all
   (`flowRequests` stays empty); every interface font painted on the journey,
-  the Hangul one included, is found in the app's assets (V1-07); the offline
-  banner still speaks of
-  synchronisation on home and the lists (known defect, V1-06)
+  the Hangul one included, is found in the app's assets (V1-07); no screen of
+  the journey speaks of synchronisation (no offline banner since V1-06)
 - `accessibility_flow_test.dart`: Flutter's screen-reader name, tap size and
   text contrast guidelines on each main tab, light theme; every tab still
   fails at least one (known defects, V1-11)
 - `navigation_flow_test.dart`: with no account, the sign-in screens are
-  never shown and every screen opens; an unknown address shows a page; the system Back on a tab
+  never shown and every screen opens; an unknown address shows a translated
+  page with a button home (V1-06); the system Back on a tab
   root closes the app (known defect, V1-25)
 - `v1_scope_flow_test.dart`: a first launch without an account opens on the
-  home screen with a new local profile; screens outside V1 still visible: the
-  settings keep the account,
-  subscription and sign-out sections, and the profile, the add-word dialog, a
-  list's menu and the lists screen offer sign-out, Premium, AI and a share
-  link; the social route still opens its screen, and a fourth own list opens
-  the paywall (known defects, V1-05/V1-06; word and AI quotas and deep
-  links not covered yet)
+  home screen with a new local profile; since V1-06 no screen outside V1: the
+  settings have no account, subscription or sign-out section; the profile,
+  the add-word dialog, a list's menu and the lists screen offer no sign-out,
+  Premium, AI or share link; `/social`, `/paywall` and `/import` show the
+  not-found page; a fourth own list is created (the word cap is checked in
+  `test/integration/paywall_gate_test.dart`; deep links not covered)
 - `local_profile_flow_test.dart`: a first V1 launch on a database with two
   former accounts takes over the most recent one; the other owner's lists
   stay hidden (even by address) and its rows are unchanged

@@ -543,7 +543,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         canSuggest: () => _canSuggest(listId, list, repository, sessionToken),
         onQuota: () {
           if (context.mounted &&
-              _isCurrentForm(listId, repository, sessionToken)) {
+              _isCurrentForm(listId, repository, sessionToken) &&
+              ref.read(accountsEnabledProvider)) {
             context.push('/paywall');
           }
         },

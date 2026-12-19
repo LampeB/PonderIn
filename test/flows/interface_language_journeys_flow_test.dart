@@ -11,8 +11,8 @@
 //
 // Two last tests go through the V1 screens on a small phone with the text
 // size doubled (UI-09): with the fonts the app ships (V1-07), a list page
-// keeps room for its words; the profile overflows (defect V1-27), the other
-// screens show no overflow.
+// keeps room for its words, and no other screen overflows (the profile did
+// until V1-06, V1-27).
 //
 // On each screen: no French interface text, and at least one text of the
 // chosen language (test/helpers/interface_language.dart), at each position

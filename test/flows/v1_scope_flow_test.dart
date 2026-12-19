@@ -86,6 +86,15 @@ void main() {
       'share-link entry, and no social or subscription page', (tester) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    // The home avatar has no initial either: a person icon, never a '?'.
+    expect(find.text('?'), findsNothing);
+    expect(
+      find.descendant(
+        of: byFlowKey(WidgetKeys.screenHome),
+        matching: find.byIcon(Icons.person_rounded),
+      ),
+      findsOneWidget,
+    );
 
     // Profile tab: no name, no subscription, no sign-out; the settings and
     // reminders stay reachable.
@@ -95,9 +104,20 @@ void main() {
     expect(byFlowKey(WidgetKeys.profileTileNotifications), findsOneWidget);
     expect(find.text('PRÉFÉRENCES'), findsOneWidget);
     expect(byFlowKey(WidgetKeys.profileSignOut), findsNothing);
-    for (final label in ['Passer Premium', 'ABONNEMENT', 'COMPTE', '?', '@']) {
+    for (final label in ['Passer Premium', 'ABONNEMENT', 'COMPTE']) {
       expect(find.text(label), findsNothing, reason: label);
     }
+    // No name: no @username line and an icon instead of an initial.
+    expect(find.byKey(const Key('profile_username')), findsNothing);
+    expect(find.textContaining('@'), findsNothing);
+    expect(find.text('?'), findsNothing);
+    expect(
+      find.descendant(
+        of: byFlowKey(WidgetKeys.screenProfile),
+        matching: find.byIcon(Icons.person_rounded),
+      ),
+      findsOneWidget,
+    );
 
     // An own list: no AI translation in the add-word dialog, no AI
     // suggestions in the list's ⋮ menu.
