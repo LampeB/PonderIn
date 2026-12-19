@@ -14,12 +14,12 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $EnvFile = ".env.json"
 $ApkOut  = "build\app\outputs\flutter-apk\app-release.apk"
 
-# Guard: .env.json must exist and contain the three required keys
+# Guard: .env.json must exist and contain the required keys
 if (-not (Test-Path $EnvFile)) {
-    Write-Error "Missing $EnvFile - Supabase and RevenueCat keys will be empty and the app will hang on startup."
+    Write-Error "Missing $EnvFile - the Supabase keys will be empty and the app will hang on startup."
 }
 $env = Get-Content $EnvFile | ConvertFrom-Json
-foreach ($key in @('SUPABASE_URL','SUPABASE_ANON_KEY','REVENUECAT_API_KEY')) {
+foreach ($key in @('SUPABASE_URL','SUPABASE_ANON_KEY')) {
     if (-not $env.$key) {
         Write-Error "$EnvFile is missing or has an empty '$key' - the app will hang or crash at startup."
     }

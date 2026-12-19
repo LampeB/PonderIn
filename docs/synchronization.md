@@ -291,11 +291,10 @@ the durable queue of outgoing writes.
   A sign-up accepted without an established session does not trigger the
   bootstrap: the form stays open and says, in FR/EN/KO, that the email must be
   confirmed.
-  The RevenueCat status is invalidated at the identity transition, before the
-  new profile is published. A native response grants entitlements only for the
-  captured app session and the account confirmed by the SDK. Purchase/restore
-  associations and operations are serialised; a callback without an account
-  is a signal to read again, never proof of entitlements.
+  Premium access reads only the tier granted by the account server. The store
+  SDK (RevenueCat) and its session handling left the code with V1-05
+  ([native boundary](decisions/2026-12-19-v1-native-boundary.md)); V3 brings
+  them back.
   A→B→A does not reactivate an old response. The tier granted in the current
   Supabase profile keeps its role as the source of access; `TEST_MODE` does
   not call an unconfigured purchase SDK. Store sandbox trials are still to do.

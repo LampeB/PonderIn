@@ -2,7 +2,7 @@ import unittest
 
 from recette_env import recette_env
 
-DEV = {'SUPABASE_URL': 'https://example-ref.supabase.co', 'SUPABASE_ANON_KEY': 'anon', 'REVENUECAT_API_KEY': 'rc'}
+DEV = {'SUPABASE_URL': 'https://example-ref.supabase.co', 'SUPABASE_ANON_KEY': 'anon'}
 
 
 class RecetteEnvTest(unittest.TestCase):

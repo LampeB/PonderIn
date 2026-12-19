@@ -34,7 +34,7 @@ void main() {
 
     // OFF-05: V1-04 removed the account server (no Supabase, no profile, no
     // `record_study_day`) and V1-07 ships the fonts. Native SDKs are not seen
-    // here: `main()` no longer configures RevenueCat nor initialises
+    // here: V1 has no store SDK (V1-05) and `main()` does not initialise
     // Supabase when accounts are off (AppConfig.accountsEnabled).
     expect(requests, isEmpty);
   });

@@ -4,7 +4,7 @@ name: Validate release APK build
 # are set (Settings → Secrets and variables → Actions):
 #   SUPABASE_URL        e.g. https://<project>.supabase.co
 #   SUPABASE_ANON_KEY   the project's anon/publishable key
-# RevenueCat is left as a placeholder (not set up yet).
+# V1 has no store SDK (V1-05): no RevenueCat key.
 on:
   workflow_dispatch:
 

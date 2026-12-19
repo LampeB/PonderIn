@@ -57,8 +57,7 @@ def prepare():
     }
     # No account is modified here. Only the scenario about to run resets itself.
     config.update(TEST_ACCOUNTS_JSON=json.dumps(suite_accounts), TEST_MODE='true',
-                  TEST_LOCALE='fr', TEST_CARD_LIMIT='3', SIMULATE_SPEECH='correct',
-                  REVENUECAT_API_KEY='YOUR_REVENUECAT_KEY')
+                  TEST_LOCALE='fr', TEST_CARD_LIMIT='3', SIMULATE_SPEECH='correct')
     write_private('.env.json', config)
     print(f'Prepared {len(suite_accounts)} distinct scenario accounts for the selected target.')
 

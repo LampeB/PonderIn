@@ -42,6 +42,7 @@ import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
 import 'hf_cue.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
+import '../../providers/auth/auth_provider.dart' show accountsEnabledProvider;
 import '../../providers/speech/elevenlabs_speech_provider.dart';
 import '../../providers/speech/shared_pcm_capture_provider.dart';
 import '../../providers/speech/system_speech_recognition_provider.dart';
@@ -85,7 +86,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // provider; the model is heavy. Initialized in initState: a lazy `late`
   // here would first resolve in dispose(), where ref is no longer usable.
   late final WhisperSpeechService _whisper;
-  late final ElevenLabsSpeechService _elevenLabs;
+  // Null in V1 (no account server): the cloud recognizer is never built or
+  // registered, so no answer can be sent off the phone (V1-05).
+  ElevenLabsSpeechService? _elevenLabs;
   final _answerCtrl = TextEditingController();
   final _typingFieldKey = GlobalKey();
   AudioDirector? _sessionDirector;
@@ -183,7 +186,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     if (_usesRealStt) {
       _stt = ref.read(systemSpeechRecognitionProvider);
       _whisper = ref.read(whisperSpeechProvider);
-      _elevenLabs = ref.read(elevenLabsSpeechProvider);
+      if (ref.read(accountsEnabledProvider)) {
+        _elevenLabs = ref.read(elevenLabsSpeechProvider);
+      }
     }
     _listenBarCtrl = AnimationController(
       vsync: this,
@@ -568,17 +573,22 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     _raceSystemEngine ??= SystemSttEngine(_stt, onDevice: true);
     _systemModeEngine ??= SystemSttEngine(_stt, onDevice: false);
     _raceWhisperEngine ??= WhisperSttEngine(_whisper);
-    _raceElevenLabsEngine ??= ElevenLabsSttEngine(_elevenLabs);
+    if (_elevenLabs case final cloud?) {
+      _raceElevenLabsEngine ??= ElevenLabsSttEngine(cloud);
+    }
     _racePhoneEngine ??= PhoneSttEngine(
       const MethodChannelPhonePcmRecognizer(),
     );
     // Compatible shared decoders use one recording. The registry prefers that
     // lane when a local decoder is ready and otherwise can use the system mic.
     _sttRegistry ??= SttEngineRegistry()
-      ..register(_raceElevenLabsEngine!)
       ..register(_racePhoneEngine!)
       ..register(_raceSystemEngine!)
       ..register(_raceWhisperEngine!);
+    if (_raceElevenLabsEngine case final cloud?
+        when !_sttRegistry!.has(cloud.id)) {
+      _sttRegistry!.register(cloud);
+    }
     final courseMode = mode == SttEngineMode.race;
     if (courseMode) {
       await _racePhoneEngine!.prepare();

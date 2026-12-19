@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/connectivity_status.dart';
 import '../providers/auth/auth_provider.dart';
 import '../providers/lists/vocabulary_provider.dart';
-import '../providers/purchases/purchase_service_provider.dart';
 import '../providers/quiz/study_day_sync_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -95,9 +94,6 @@ final pushOnReconnectProvider = Provider<void>((ref) {
       drainTimer?.cancel();
     } else if (!wasOnline) {
       drainTimer?.cancel();
-      if (previous != null) {
-        unawaited(ref.read(purchaseServiceProvider).retryCurrentSession());
-      }
       unawaited(restoreThenDrain());
     }
   });

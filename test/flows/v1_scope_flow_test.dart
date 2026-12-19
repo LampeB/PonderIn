@@ -173,6 +173,9 @@ void main() {
       ).go('/lists');
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
     }
+    // V1 declares no ponderin:// link (V1-05) and never asks the plugin for
+    // one: no initial link read, no link stream opened.
+    expect(flowAppLinksCalls, isEmpty);
     await closeFlowApp(tester);
   });
 

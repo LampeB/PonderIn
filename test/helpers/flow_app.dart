@@ -154,6 +154,10 @@ class _SilentAudioGlobal extends GlobalAudioplayersPlatformInterface {
 /// SDKs (platform channels) are not seen. Nothing leaves the host.
 final flowRequests = <Uri>[];
 
+/// Method calls the app made to the app_links plugin since the last launch.
+/// V1 declares no link and must not even listen for one (V1-05).
+final flowAppLinksCalls = <String>[];
+
 class _RecordingHttpOverrides extends HttpOverrides {
   _RecordingHttpOverrides(this._inner);
 
@@ -428,12 +432,16 @@ Future<FlowApp> launchFlowApp(
   SharedPreferences.setMockInitialValues(preferences);
 
   final messenger = tester.binding.defaultBinaryMessenger;
+  flowAppLinksCalls.clear();
   for (final name in [
     'com.llfbandit.app_links/messages',
     'com.llfbandit.app_links/events',
   ]) {
     final channel = MethodChannel(name);
-    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      flowAppLinksCalls.add('$name ${call.method}');
+      return null;
+    });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   }
 

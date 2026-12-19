@@ -178,6 +178,8 @@ jobs:
           node --test tool/test_test_dashboard_board.mjs
       - name: Test versioned Edge deployment inputs
         run: python3 -m unittest discover -s tool -p 'test_deploy_edge_functions.py'
+      - name: Test the V1 native surface check
+        run: python3 -m unittest discover -s tool -p 'test_check_v1_native_surface.py'
       - name: Verify E2E credentials are scoped to each Patrol target
         run: python3 -m unittest discover -s tool/e2e -p 'test_*.py'
       - name: Verify the seed publisher stops at redirects
@@ -370,8 +372,8 @@ jobs:
       - name: Validate the profile manifest label
         working-directory: android
         run: ./gradlew :app:processProfileMainManifest --console=plain
-      - name: Verify merged Android custom-link ownership
-        run: python3 tool/check-native-link-handling.py --android-build-dir build/app/intermediates
+      - name: Verify the merged Android manifests declare no V2 surface
+        run: python3 tool/check-v1-native-surface.py --android-build-dir build/app/intermediates
 
   ios-simulator-build:
     name: PR / iOS simulator build
@@ -389,8 +391,8 @@ jobs:
       - run: flutter pub get
       - name: Compile the iOS simulator app without signing
         run: flutter build ios --simulator --debug --no-codesign
-      - name: Verify the built iOS custom-link ownership
-        run: python3 tool/check-native-link-handling.py --ios-plist build/ios/iphonesimulator/Runner.app/Info.plist
+      - name: Verify the built iOS app declares no V2 surface
+        run: python3 tool/check-v1-native-surface.py --ios-plist build/ios/iphonesimulator/Runner.app/Info.plist
 
   dependency-review:
     name: PR / Dependency review

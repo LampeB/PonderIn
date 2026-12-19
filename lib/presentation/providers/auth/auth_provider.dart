@@ -7,12 +7,6 @@ import '../../../domain/entities/app_user.dart';
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/failure.dart';
-import '../purchases/purchase_service_provider.dart';
-
-// Test builds deliberately skip the RevenueCat bootstrap. Auth must skip its
-// companion login/logout calls too, otherwise native purchase calls race the
-// E2E runner with an unconfigured SDK.
-const _kTestMode = bool.fromEnvironment('TEST_MODE');
 
 /// Whether accounts exist in this build (AppConfig.accountsEnabled). Off in
 /// V1: Supabase is not initialised, no session is read, and the account is
@@ -98,15 +92,6 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
 
   void _publishSession(AuthSessionIdentity identity, String? userId) {
     identity._setUser(userId);
-    if (_kTestMode) return;
-    final token = identity._token;
-    ref
-        .read(purchaseServiceProvider)
-        .setSession(
-          userId,
-          token,
-          isCurrent: () => userId != null && identity.matches(token, userId),
-        );
   }
 
   bool _isCurrent(int revision, AuthRepository repo, String? userId) =>

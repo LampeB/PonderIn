@@ -93,19 +93,22 @@ V1 has no account, no subscription, no AI and no share link
 Everything below follows `AppConfig.accountsEnabled`, which is off in V1:
 turning it back on in V2 restores each item, and its tests run with the flag
 on. Hiding is not the only measure: the routes are absent, the caps are not
-checked, and the SDKs and native declarations are isolated by V1-05.
+checked, and V1-05 removed the store SDK and the link declarations
+([native boundary](../../decisions/2026-12-19-v1-native-boundary.md)).
 
 - **Tabs**: unchanged, five equal slots (Path, Vocabulary, Lessons, Progress,
   Profile). No Friends tab.
 - **Routes**: `/social`, `/paywall` and `/import` (shared-link import) do not
-  exist. `/welcome` and `/auth` redirect to the start (V1-04). An unknown or
+  exist. The subscription offer screen left the code with the store SDK
+  (V1-05); V3 brings it back. `/welcome` and `/auth` redirect to the start (V1-04). An unknown or
   removed address shows the not-found page: a translated message
   (`not_found.title`) and a button back to the home screen
   (`not_found.home`), never the router's raw error.
-- **Links**: `ponderin://import` and `ponderin://auth` are ignored.
+- **Links**: none. The app declares no `ponderin://` link (no Android intent
+  filter, no iOS URL scheme) and does not listen for one (V1-05).
 - **Profile**: avatar with a person icon, no name and no `@username`; streak,
   statistics, then a "Preferences" section (`profile.section_preferences`)
-  with Settings and Reminders. No subscription card and no sign-out.
+  with Settings and Notifications. No subscription card and no sign-out.
 - **Settings**: Appearance, Audio & voice, Notifications, Language (plus the
   STT lab in diagnostic builds). No Account, Subscription or Actions
   (sign-out) section.
