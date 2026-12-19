@@ -818,7 +818,9 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       final file = File('${folder.path}/list_ponderin.json');
       await tester.runAsync(
-        () => file.writeAsString('{"list":{"name":"Audio","concepts":[]}}'),
+        () => file.writeAsString(
+          '{"version":1,"list":{"name":"Audio","concepts":[]}}',
+        ),
       );
       await importWith(tester, _ImportPicker(path: file.path));
       expect(
@@ -829,6 +831,33 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('SqliteException'), findsNothing);
+      expect(await listCount(tester), 1);
+      await unmountScreen(tester);
+    });
+    testWidgets('a file the repository refuses as not an export shows its '
+        'translated message', (tester) async {
+      holdFonts();
+      await pump(tester, seedLists: ['Animaux']);
+      repo.importError = const ValidationException('Invalid export format');
+      final folder = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('lists-import-'),
+      ))!;
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final file = File('${folder.path}/list_ponderin.json');
+      await tester.runAsync(
+        () => file.writeAsString(
+          '{"version":1,"list":{"name":"Audio","concepts":[]}}',
+        ),
+      );
+      await importWith(tester, _ImportPicker(path: file.path));
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('lists.import_error_not_export'.tr()),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Invalid'), findsNothing);
       expect(await listCount(tester), 1);
       await unmountScreen(tester);
     });

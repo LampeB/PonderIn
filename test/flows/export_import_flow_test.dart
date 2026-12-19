@@ -133,6 +133,7 @@ void main() {
     addTearDown(() => folder.deleteSync(recursive: true));
     final empty = File('${folder.path}/empty_ponderin.json');
     final foreign = File('${folder.path}/contacts.json');
+    final foreignList = File('${folder.path}/other_app_list.json');
     await tester.runAsync(() async {
       await empty.writeAsString('');
       await foreign.writeAsString(
@@ -140,6 +141,12 @@ void main() {
           'contacts': [
             {'name': 'Ana', 'phone': '0102030405'},
           ],
+        }),
+      );
+      // Another app's file that happens to hold a "list" object.
+      await foreignList.writeAsString(
+        jsonEncode({
+          'list': {'name': 'Contacts', 'items': <Object>[]},
         }),
       );
     });
@@ -155,11 +162,12 @@ void main() {
     // Each refusal has its own translated message (IO-09, IO-10).
     for (final (file, message) in [
       (empty, "Ce fichier est vide ou abîmé. Rien n'a été importé."),
-      (
-        foreign,
-        "Ce fichier n'est pas une liste exportée de PonderIn. "
-            "Rien n'a été importé.",
-      ),
+      for (final other in [foreign, foreignList])
+        (
+          other,
+          "Ce fichier n'est pas une liste exportée de PonderIn. "
+              "Rien n'a été importé.",
+        ),
     ]) {
       picker.paths.add(file.path);
       await tapFlow(tester, _listsMenu);
