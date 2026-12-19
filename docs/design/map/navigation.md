@@ -91,9 +91,12 @@ Links: [[course-home]] · [[free-practice]] · [[library]] · [[progress-trackin
 V1 has no account, no subscription, no AI and no share link
 ([decision of 28 November](../../decisions/2026-11-28-offline-v1-and-release-phases.md)).
 Everything below follows `AppConfig.accountsEnabled`, which is off in V1:
-turning it back on in V2 restores each item, and its tests run with the flag
-on, except the subscription offer: it left the code with the store SDK
-(V1-05) and comes back with V3. Its upgrade actions, its `/paywall` pushes
+turning it back on in V2 restores each item (its tests run with the flag
+on), with two exceptions. Custom links (import, sign-in callback) come back
+only if V2 keeps them (V2-02, V2-16) and adds their Android and iOS
+declarations back: with the flag alone, the app listens but receives no
+link. The subscription offer left the code with the store SDK (V1-05) and
+comes back with V3. Its upgrade actions, its `/paywall` pushes
 and the free-plan caps follow `AppConfig.subscriptionsEnabled`, off in V1
 and V2. Hiding is not the only measure: the routes are absent, the caps are not
 checked, and V1-05 removed the store SDK and the link declarations

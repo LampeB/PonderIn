@@ -134,6 +134,8 @@ mean that the exit definition of the complete V0 loop is met
   link at all (V1-05, [native boundary](../decisions/2026-12-19-v1-native-boundary.md)):
   CI checks the merged Android manifests and the Info.plist of the built
   iOS application.
+  Turning accounts on does not bring links back: V2 adds the declarations
+  back only if it keeps the links (V2-02, V2-16).
 - After a cold import, Back from the list leads to the library.
   After a link opened inside the application, it returns to the entry screen.
 - The two entries for preparing a list from the daily path
