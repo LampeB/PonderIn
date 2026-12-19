@@ -113,7 +113,8 @@ the same new text or the learner undid the edit (the edit is recorded when it
 is made). A text change restored from a server copy edited on another device
 does not reset the progress yet: V1 starts no server
 ([native boundary](2026-12-19-v1-native-boundary.md)); to handle with sync in
-V2. Tests:
+V2. The starter reconciliation itself runs only when a server copy is restored,
+so never in V1; its WORD-08 cases are ready for the return of sync. Tests:
 `test/integration/concept_variant_test.dart`,
 `test/integration/seed_starter_lists_test.dart` and
 `test/flows/word_change_flow_test.dart`.

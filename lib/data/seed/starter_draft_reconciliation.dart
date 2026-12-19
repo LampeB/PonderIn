@@ -129,10 +129,23 @@ class StarterDraftReconciliation {
 
     // WORD-08: a word rewritten on this device starts again from zero, so the
     // canonical copy's progress of its old form is no history to keep.
+    // A rewritten variant that matches no canonical variant still belongs
+    // to a canonical concept when its own concept matched one.
+    String? canonicalConcept(WordVariantsTableData variant) {
+      for (final entry in conceptMatches.entries) {
+        if (entry.key.id == variant.conceptId) return entry.value?.id;
+      }
+      return null;
+    }
+
     final rewrittenConcepts = <String>{
       for (final entry in variantMatches.entries)
-        if (entry.value case final target? when !target.isDeleted)
-          if (await _rewroteWord(entry.key)) target.conceptId,
+        if (switch (entry.value) {
+              final target? => target.isDeleted ? null : target.conceptId,
+              null => canonicalConcept(entry.key),
+            }
+            case final conceptId?)
+          if (await _rewroteWord(entry.key)) conceptId,
     };
 
     // FSRS schedules cannot be combined without both chronological histories.
