@@ -117,7 +117,11 @@ checked, and V1-05 removed the store SDK and the link declarations
   with Settings and Notifications. No subscription card and no sign-out.
 - **Settings**: Appearance, Audio & voice, Notifications, Language (plus the
   STT lab in diagnostic builds). No Account, Subscription or Actions
-  (sign-out) section.
+  (sign-out) section. On Android, Audio & voice has a "Speech model (142 MB)"
+  row: the consent to the Whisper download (V1-23). It shows Off until the
+  user allows the download. A voice or hands-free quiz under Race asks before
+  the session starts while the model is missing and no answer is saved; a
+  closed dialog saves nothing, so the next quiz asks again.
 - **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
   a list's menu, no "Share link" in the list of lists. Export and import of a
   file stay.

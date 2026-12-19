@@ -40,6 +40,7 @@ import '../../../services/quiz_orchestration/voice_turn_machine.dart';
 import '../../../services/quiz_orchestration/unsure_miss.dart';
 import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
+import '../../providers/settings/whisper_consent_provider.dart';
 import 'hf_cue.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 import '../../providers/auth/auth_provider.dart' show accountsEnabledProvider;
@@ -195,7 +196,26 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       duration: const Duration(seconds: 10),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_loadSession());
+      if (!mounted) return;
+      // The Whisper consent (V1-23) comes before the session starts, so the
+      // dialog never interrupts a turn. Without a question to ask, the
+      // session loads at once.
+      final consent =
+          _usesRealStt &&
+              !_kTestMode &&
+              !_whisper.isReady &&
+              _whisper.isSupported
+          ? _askWhisperConsent()
+          : null;
+      if (consent == null) {
+        unawaited(_loadSession());
+      } else {
+        unawaited(
+          consent.whenComplete(() {
+            if (mounted) unawaited(_loadSession());
+          }),
+        );
+      }
     });
   }
 
@@ -598,12 +618,18 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       await _racePhoneEngine!.prepare();
       if (stale()) return;
     }
-    // Whisper becomes available for local decoding once its model is ready;
-    // kick the download in the background on first use. This is enabled
-    // for debug APKs too: field tests must exercise the same hybrid pipeline
-    // as the version we plan to ship.
+    // Whisper becomes available for local decoding once its model is ready.
+    // An installed model is loaded in the background; the 142 MB download
+    // starts only after the user's consent (V1-23, asked before the hand-off
+    // in _startListeningInner). This is enabled for debug APKs too: field
+    // tests must exercise the same hybrid pipeline as the version we ship.
     if (courseMode && !_whisper.isReady && !_kTestMode) {
-      unawaited(_whisper.ensureModel());
+      unawaited(
+        _whisper.ensureModel(
+          allowDownload:
+              ref.read(whisperConsentProvider) == WhisperConsent.granted,
+        ),
+      );
     }
 
     // Schedule the attempt after prompt playback and audio hand-off. The
@@ -1097,6 +1123,52 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       mode,
       stale,
     );
+  }
+
+  /// Asks, before the 142 MB Whisper download, whether the user agrees
+  /// (decision of 30 November, V1-23). Called before the session starts, and
+  /// only when the model is not ready and the device can run it. Nothing is
+  /// asked under the System setting, when the model is already installed, or
+  /// when the user has already answered. Closing the dialog without a choice
+  /// downloads nothing and asks again in a later quiz. The phone's recognizer
+  /// listens either way.
+  Future<void> _askWhisperConsent() async {
+    try {
+      final mode = await ref.read(sttEngineModeProvider.notifier).restored;
+      if (mode != SttEngineMode.race || !mounted) return;
+      final consent = await ref.read(whisperConsentProvider.notifier).restored;
+      if (consent != WhisperConsent.unknown || !mounted) return;
+      if (await _whisper.isModelInstalled() || !mounted) return;
+      await _showWhisperConsentDialog();
+    } catch (error) {
+      // No answer means no download: the session still starts.
+      sttLog('[WSP] consent question failed: $error');
+    }
+  }
+
+  Future<void> _showWhisperConsentDialog() async {
+    final answer = await showDialog<WhisperConsent>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('quiz.whisper_consent_title'.tr()),
+        content: Text('quiz.whisper_consent_body'.tr()),
+        actions: [
+          TextButton(
+            key: const ValueKey(WidgetKeys.whisperConsentRefuse),
+            onPressed: () => Navigator.pop(ctx, WhisperConsent.refused),
+            child: Text('quiz.whisper_consent_refuse'.tr()),
+          ),
+          TextButton(
+            key: const ValueKey(WidgetKeys.whisperConsentDownload),
+            onPressed: () => Navigator.pop(ctx, WhisperConsent.granted),
+            child: Text('quiz.whisper_consent_download'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (answer != null) {
+      await ref.read(whisperConsentProvider.notifier).set(answer);
+    }
   }
 
   Future<void> _withCurrentDirector(

@@ -25,8 +25,19 @@ class _FakeWhisperCapture implements WhisperSpeechCapture {
   @override
   void dispose() => disposals++;
 
+  final downloadsAllowed = <bool>[];
+
   @override
-  Future<void> ensureModel() async => prepares++;
+  bool get isSupported => true;
+
+  @override
+  Future<bool> isModelInstalled() async => ready;
+
+  @override
+  Future<void> ensureModel({bool allowDownload = false}) async {
+    prepares++;
+    downloadsAllowed.add(allowDownload);
+  }
 
   @override
   Future<bool> startListening({
@@ -109,6 +120,8 @@ void main() {
       expect(engine.isReady, isFalse);
       await engine.prepare();
       expect(capture.prepares, 1);
+      // Preparing loads an installed model only, never downloads (V1-23).
+      expect(capture.downloadsAllowed, [false]);
       expect(
         await engine.start(
           langCode: 'fr',

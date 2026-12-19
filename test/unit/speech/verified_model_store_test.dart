@@ -37,12 +37,14 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  Future<File> download() => VerifiedModelStore().ensure(
-    destination: destination,
-    source: source,
-    checksum: checksum,
-    expectedBytes: model.length,
-  );
+  Future<File> download({bool allowDownload = true}) =>
+      VerifiedModelStore().ensure(
+        destination: destination,
+        source: source,
+        checksum: checksum,
+        expectedBytes: model.length,
+        allowDownload: allowDownload,
+      );
 
   test(
     'concurrent preparations share one download and reuse verified cache',
@@ -93,5 +95,37 @@ void main() {
     status = HttpStatus.ok;
     await download();
     expect(requests, 2);
+  });
+
+  // VOICE-14 (V1-23): without the user's consent nothing is downloaded.
+  test('without consent a missing model fails with no request', () async {
+    await expectLater(download(allowDownload: false), throwsStateError);
+    expect(requests, 0);
+    expect(await destination.exists(), isFalse);
+    expect(
+      await VerifiedModelStore.isInstalled(destination, model.length),
+      isFalse,
+    );
+  });
+
+  test('without consent an invalid installed file is not replaced', () async {
+    final wrong = List.filled(model.length, 0);
+    await destination.writeAsBytes(wrong);
+    // The size check alone says installed; the load still verifies it.
+    expect(
+      await VerifiedModelStore.isInstalled(destination, model.length),
+      isTrue,
+    );
+    await expectLater(download(allowDownload: false), throwsStateError);
+    expect(requests, 0);
+    expect(await destination.readAsBytes(), wrong);
+  });
+
+  test('without consent an installed model loads with no request', () async {
+    await download();
+    expect(requests, 1);
+    final file = await download(allowDownload: false);
+    expect(requests, 1);
+    expect(await file.readAsBytes(), model);
   });
 }

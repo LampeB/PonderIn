@@ -14,6 +14,7 @@ import '../../../domain/entities/word_variant.dart';
 import '../../../services/speech/stt_corpus_recorder.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/settings/whisper_consent_provider.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 
 /// Debug-only, local capture flow for testing recognition on a real speaker.
@@ -136,6 +137,20 @@ class _SttLabScreenState extends ConsumerState<SttLabScreen> {
       _message = 'Chargement du modèle Whisper…';
     });
     final whisper = ref.read(whisperSpeechProvider);
+    // The lab follows the same consent as the quiz (V1-23): without it, only
+    // an installed model loads and nothing is downloaded.
+    final consent = await ref.read(whisperConsentProvider.notifier).restored;
+    await whisper.ensureModel(allowDownload: consent == WhisperConsent.granted);
+    if (!whisper.isReady) {
+      if (!mounted) return;
+      setState(() {
+        _isBenchmarking = false;
+        _message =
+            'Modèle Whisper absent : autorise le modèle vocal (142 Mo) '
+            'dans les Paramètres, puis relance l’analyse.';
+      });
+      return;
+    }
     var correct = 0;
     for (var index = 0; index < captures.length; index++) {
       final sample = captures[index];

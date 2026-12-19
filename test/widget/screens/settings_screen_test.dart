@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/presentation/providers/settings/stt_engine_mode_provider.dart';
+import 'package:ponderin/presentation/providers/settings/whisper_consent_provider.dart';
+import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/constants/app_constants.dart';
@@ -57,6 +59,7 @@ void main() {
     bool premium = false,
     bool accounts = false,
     bool subscriptions = false,
+    bool whisperSupported = false,
   }) {
     pushedRoute = null;
     Page<void> stub(String name) =>
@@ -69,6 +72,7 @@ void main() {
         isPremiumProvider.overrideWithValue(premium),
         accountsEnabledProvider.overrideWithValue(accounts),
         subscriptionsEnabledProvider.overrideWithValue(subscriptions),
+        if (whisperSupported) whisperSupportedProvider.overrideWithValue(true),
       ],
       routes: [
         for (final r in ['/notifications', '/paywall', '/welcome'])
@@ -181,6 +185,39 @@ void main() {
     expect(container.read(sttEngineModeProvider), SttEngineMode.system);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('settings_stt_engine_mode'), 'system');
+  });
+
+  // VOICE-13 (V1-23): the consent to the 142 MB Whisper download can be
+  // changed in the settings, only where the model can run.
+  testWidgets('the speech model row stores the Whisper download consent', (
+    tester,
+  ) async {
+    await pump(tester, whisperSupported: true);
+    final label = 'settings.whisper_model_label'.tr();
+    await scrollToText(tester, label);
+    expect(find.textContaining('142'), findsWidgets);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey(WidgetKeys.screenSettings))),
+    );
+    expect(container.read(whisperConsentProvider), WhisperConsent.unknown);
+
+    await tester.tap(find.text('settings.whisper_model_on'.tr()));
+    await tester.pumpAndSettle();
+    expect(container.read(whisperConsentProvider), WhisperConsent.granted);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings_whisper_model_consent'), 'granted');
+
+    await tester.tap(find.text('settings.whisper_model_off'.tr()));
+    await tester.pumpAndSettle();
+    expect(container.read(whisperConsentProvider), WhisperConsent.refused);
+    expect(prefs.getString('settings_whisper_model_consent'), 'refused');
+  });
+
+  testWidgets('no speech model row where Whisper cannot run', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pump(tester);
+    expect(find.text('settings.whisper_model_label'.tr()), findsNothing);
   });
 
   // V2 has accounts but no subscription (V1-05): no upgrade action, whose

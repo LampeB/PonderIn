@@ -32,10 +32,29 @@ class PonderInWhisper {
   final PonderInWhisperModel model;
   String? _modelPath;
   Future<void>? _preparing;
+  bool _preparingAllowsDownload = false;
 
   static bool get isSupported => Platform.isAndroid;
 
-  Future<void> ensureModel() {
+  static const _expectedBytes = 147951465;
+
+  Future<File> _destination() async {
+    final directory = await getApplicationSupportDirectory();
+    return File(path.join(directory.path, 'ponderin-whisper', model.fileName));
+  }
+
+  /// Whether the model file is already on the device (size check only; the
+  /// checksum is verified when it is loaded). Never touches the network.
+  Future<bool> isModelInstalled() async {
+    if (!isSupported) return false;
+    if (_modelPath != null) return true;
+    return VerifiedModelStore.isInstalled(await _destination(), _expectedBytes);
+  }
+
+  /// Loads the model, downloading it (about 142 MB) only when [allowDownload]
+  /// is true. The app passes true only after the user's consent (V1-23);
+  /// without it a missing model fails and nothing is downloaded.
+  Future<void> ensureModel({bool allowDownload = false}) {
     if (!isSupported) {
       return Future.error(
         UnsupportedError(
@@ -44,19 +63,32 @@ class PonderInWhisper {
       );
     }
     if (_modelPath != null) return Future.value();
-    return _preparing ??= _prepareModel().whenComplete(() => _preparing = null);
+    // One preparation at a time. A call that allows the download replaces
+    // only a load-only one in flight; both share the store's pending
+    // download, so nothing is fetched twice.
+    if (_preparing case final preparing?
+        when !allowDownload || _preparingAllowsDownload) {
+      return preparing;
+    }
+    final next = _prepareModel(allowDownload);
+    _preparing = next;
+    _preparingAllowsDownload = allowDownload;
+    return next.whenComplete(() {
+      if (identical(_preparing, next)) {
+        _preparing = null;
+        _preparingAllowsDownload = false;
+      }
+    });
   }
 
-  Future<void> _prepareModel() async {
-    final directory = await getApplicationSupportDirectory();
-    final destination = File(
-      path.join(directory.path, 'ponderin-whisper', model.fileName),
-    );
+  Future<void> _prepareModel(bool allowDownload) async {
+    final destination = await _destination();
     await VerifiedModelStore().ensure(
       destination: destination,
       source: Uri.parse(model.downloadUrl),
       checksum: model.sha256,
-      expectedBytes: 147951465,
+      expectedBytes: _expectedBytes,
+      allowDownload: allowDownload,
     );
     _modelPath = destination.path;
   }
@@ -66,6 +98,7 @@ class PonderInWhisper {
     required String language,
     String initialPrompt = '',
   }) async {
+    // Never downloads: callers load the model first with ensureModel.
     await ensureModel();
     // Capture strings only: neither the Flutter object nor FFI pointers may
     // cross isolates. The native context remains cached process-wide behind

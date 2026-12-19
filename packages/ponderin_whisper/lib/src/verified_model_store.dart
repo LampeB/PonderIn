@@ -10,13 +10,32 @@ import 'package:crypto/crypto.dart';
 class VerifiedModelStore {
   static final _pending = <String, Future<File>>{};
 
+  /// Whether a file of the pinned size is already installed. This is a cheap
+  /// check for the consent question (V1-23): [ensure] still verifies the
+  /// checksum before the file is used.
+  static Future<bool> isInstalled(File destination, int expectedBytes) async =>
+      await destination.exists() && await destination.length() == expectedBytes;
+
+  /// Returns the verified model, downloading it only when [allowDownload] is
+  /// true. Without that consent a missing or invalid model fails with a
+  /// [StateError] and no network request is made.
   Future<File> ensure({
     required File destination,
     required Uri source,
     required String checksum,
     required int expectedBytes,
+    required bool allowDownload,
   }) {
     final key = destination.absolute.path;
+    if (!allowDownload) {
+      // Join a download the user already allowed, never start one.
+      return _pending[key] ??
+          _matches(destination, checksum, expectedBytes).then(
+            (valid) => valid
+                ? destination
+                : throw StateError('Whisper model is not installed'),
+          );
+    }
     final pending = _pending[key];
     if (pending != null) return pending;
     final future = _ensure(
