@@ -410,34 +410,38 @@ class _SttLabScreenState extends ConsumerState<SttLabScreen> {
           onChanged: _selectList,
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-        child: FilledButton.icon(
-          onPressed: _isBenchmarking
-              ? null
-              : () => _runOpenAiBenchmark(selectedListId),
-          icon: const Icon(Icons.cloud_upload_outlined),
-          label: Text(
-            _isBenchmarking
-                ? 'Analyse $_benchmarkDone / $_benchmarkTotal'
-                : 'Analyser OpenAI (${_samples.where((s) => s.listId == selectedListId).length} prises)',
+      // The cloud benchmarks go through the account server: V1 has none
+      // (accounts off), so a V1 diagnostic build keeps the local lab only.
+      if (ref.watch(accountsEnabledProvider)) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: FilledButton.icon(
+            onPressed: _isBenchmarking
+                ? null
+                : () => _runOpenAiBenchmark(selectedListId),
+            icon: const Icon(Icons.cloud_upload_outlined),
+            label: Text(
+              _isBenchmarking
+                  ? 'Analyse $_benchmarkDone / $_benchmarkTotal'
+                  : 'Analyser OpenAI (${_samples.where((s) => s.listId == selectedListId).length} prises)',
+            ),
           ),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-        child: OutlinedButton.icon(
-          onPressed: _isBenchmarking
-              ? null
-              : () => _runElevenLabsBenchmark(selectedListId),
-          icon: const Icon(Icons.record_voice_over_outlined),
-          label: Text(
-            _isBenchmarking
-                ? 'Analyse $_benchmarkDone / $_benchmarkTotal'
-                : 'Analyser ElevenLabs (${_samples.where((s) => s.listId == selectedListId).length} prises)',
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: OutlinedButton.icon(
+            onPressed: _isBenchmarking
+                ? null
+                : () => _runElevenLabsBenchmark(selectedListId),
+            icon: const Icon(Icons.record_voice_over_outlined),
+            label: Text(
+              _isBenchmarking
+                  ? 'Analyse $_benchmarkDone / $_benchmarkTotal'
+                  : 'Analyser ElevenLabs (${_samples.where((s) => s.listId == selectedListId).length} prises)',
+            ),
           ),
         ),
-      ),
+      ],
       const Padding(
         padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: Text(

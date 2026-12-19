@@ -182,7 +182,7 @@ Make purchase, restore and refresh consistent with the session and network error
 - [ ] Keep the distinct signals received during an operation/reread and absorb only true echoes.
 - [ ] Serialise linking/purchase/restore; check the SDK account and the session token before publishing.
 - [ ] Handle unknown states according to V3-02/V3-03; do not turn a read failure into proof of an active entitlement.
-- [ ] Restore the removed service and its native channel tests from the Git history (V1-05 removed them), with `purchases_flutter` and the billing permission, and update `tool/check-v1-native-surface.py`, which refuses that permission; do not create a second competing source of entitlements.
+- [ ] Restore the removed service and its native channel tests from the Git history (V1-05 removed them), with `purchases_flutter` and the billing permission, turn `AppConfig.subscriptionsEnabled` on (upgrade actions, `/paywall` and free-plan caps), and update `tool/check-v1-native-surface.py`, which refuses that permission; do not create a second competing source of entitlements.
 
 **Validation:** Real simulated SDK channels: distinct callbacks, failure/success, network, A/B/A, late return and resumption; sandbox confirms the native integration.
 

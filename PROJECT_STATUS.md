@@ -620,7 +620,8 @@ duplicates, commands and old results are kept in the registers of the
   `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,
   `riverpod_generator`), with the empty assets folder `assets/animations/`.
   No camera or photo permission was declared. The capabilities postponed to
-  V2/V3 (Supabase, AI, TTS/STT, purchases) keep their dependencies.
+  V2/V3 (Supabase, AI, TTS/STT) keep their dependencies; the purchase SDK
+  (`purchases_flutter`) left with V1-05 and comes back with V3.
 
 ## Recommended priorities
 
