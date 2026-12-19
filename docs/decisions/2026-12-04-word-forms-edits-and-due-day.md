@@ -107,7 +107,8 @@ transaction as the edit; the word then comes back like a new word. The review
 history is kept, as when a word is deleted. Saving the same words or changing
 only the register or the language keeps the progress. When a starter list
 edited offline joins its server copy, a rewritten word does not inherit the
-server copy's progress of its old form. Tests:
+server copy's progress of its old form, even when the server copy already has
+the same new text or the learner undid the edit. Tests:
 `test/integration/concept_variant_test.dart`,
 `test/integration/seed_starter_lists_test.dart` and
 `test/flows/word_change_flow_test.dart`.

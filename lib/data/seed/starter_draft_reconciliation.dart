@@ -228,19 +228,11 @@ class StarterDraftReconciliation {
     // WORD-08: a word rewritten on this device starts again from zero, so
     // the canonical copy's progress of the old form is removed before the
     // draft's progress (recorded on the new form since the edit) moves over.
-    final rewrittenConcepts = <String>{};
-    for (final entry in variantMatches.entries) {
-      final target = entry.value;
-      if (target == null || target.isDeleted) continue;
-      final edits = await _edits(
-        entry.key.id,
-        entry.key,
-        ignored: {'conceptId', 'audioPath', 'audioHash', 'audioVoiceId'},
-      );
-      if (edits.containsKey('word') && edits['word'] != target.word) {
-        rewrittenConcepts.add(target.conceptId);
-      }
-    }
+    final rewrittenConcepts = <String>{
+      for (final entry in variantMatches.entries)
+        if (entry.value case final target? when !target.isDeleted)
+          if (await _rewroteWord(entry.key)) target.conceptId,
+    };
     for (final conceptId in rewrittenConcepts) {
       await _db.progressDao.deleteProgressForConcept(
         userId: draft.ownerId,
@@ -348,6 +340,19 @@ class StarterDraftReconciliation {
       source.id,
       target.id,
     );
+  }
+
+  /// Whether the learner rewrote [variant] on this device since its import:
+  /// its word differs from the import base, or a text edit already moved its
+  /// audio to the learner's own path (an edit then undone leaves the same
+  /// word, but its progress was reset all the same).
+  Future<bool> _rewroteWord(WordVariantsTableData variant) async {
+    final base = await _db.vocabularyListDao.getSharedImportBase(variant.id);
+    if (base == null) return false;
+    final original = WordVariantsTableData.fromJson(base);
+    return variant.word != original.word ||
+        (variant.langCode == original.langCode &&
+            variant.audioPath != original.audioPath);
   }
 
   Future<Map<String, dynamic>> _edits(
