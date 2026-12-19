@@ -127,6 +127,14 @@ class StarterDraftReconciliation {
       }
     }
 
+    // WORD-08: a word rewritten on this device starts again from zero, so the
+    // canonical copy's progress of its old form is no history to keep.
+    final rewrittenConcepts = <String>{
+      for (final entry in variantMatches.entries)
+        if (entry.value case final target? when !target.isDeleted)
+          if (await _rewroteWord(entry.key)) target.conceptId,
+    };
+
     // FSRS schedules cannot be combined without both chronological histories.
     // Keep both originals intact if the same card already has two histories.
     final targetIds = variantMatches.values
@@ -148,7 +156,11 @@ class StarterDraftReconciliation {
     };
     for (final entry in variantMatches.entries) {
       final target = entry.value;
-      if (target == null || removedVariants.contains(entry.key.id)) continue;
+      if (target == null ||
+          removedVariants.contains(entry.key.id) ||
+          rewrittenConcepts.contains(target.conceptId)) {
+        continue;
+      }
       if (progress.any(
         (row) =>
             row.variantId == entry.key.id &&
@@ -225,14 +237,9 @@ class StarterDraftReconciliation {
       removedConcepts.add(source.id);
     }
 
-    // WORD-08: a word rewritten on this device starts again from zero, so
-    // the canonical copy's progress of the old form is removed before the
-    // draft's progress (recorded on the new form since the edit) moves over.
-    final rewrittenConcepts = <String>{
-      for (final entry in variantMatches.entries)
-        if (entry.value case final target? when !target.isDeleted)
-          if (await _rewroteWord(entry.key)) target.conceptId,
-    };
+    // WORD-08: the canonical copy's progress of a word rewritten on this
+    // device is removed before the draft's progress (recorded on the new form
+    // since the edit) moves over.
     for (final conceptId in rewrittenConcepts) {
       await _db.progressDao.deleteProgressForConcept(
         userId: draft.ownerId,

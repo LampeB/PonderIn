@@ -507,6 +507,7 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
       ),
     );
     await db.vocabularyListDao.forgetSharedImportBases(ids);
+    await db.vocabularyListDao.forgetWordRewritten(ids);
     await db.progressDao.deleteProgressForVariants(
       userId: userId,
       variantIds: ids,

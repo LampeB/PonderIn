@@ -373,6 +373,9 @@ void main() {
     // A catalogue variant keeps its shared path until its text changes. The
     // edit comes after the first push: it also removes the pair's progress
     // (WORD-08), whose server keys the loop above has just checked.
+    expect(remote.audioRequests, contains(sharedKeys.variant));
+    expect(remote.audioRequests, isNot(contains(starterKeys.variant)));
+    remote.audioRequests.clear();
     expect(
       (await accountB.updateVariantWord(
         starterLocal.variant,
@@ -381,10 +384,7 @@ void main() {
       isTrue,
     );
     await push(shared, 'b').pushAll();
-    expect(
-      remote.audioRequests,
-      containsAll([starterKeys.variant, sharedKeys.variant]),
-    );
+    expect(remote.audioRequests, contains(starterKeys.variant));
 
     final stored = remote.lists[('b', sharedKeys.list)]!;
     remote.lists[('b', sharedKeys.list)] = {
