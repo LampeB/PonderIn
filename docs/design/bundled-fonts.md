@@ -37,6 +37,12 @@ downloads (see below). They cover the weights the app uses (the list of the flow
 - Noto Sans KR: Medium, SemiBold, Bold
 - Noto Serif KR: SemiBold
 
+`test/unit/core/theme/bundled_glyphs_test.dart` reads the character maps of
+these files: every Hangul character of `assets/` and `lib/` must be in each
+Korean file, and every letter of the French, English and Korean interface in
+each Latin file. IPA letters of the pronunciations (ɛ, ɥ, ʁ, ʒ) are in none
+of them and use the phone's font.
+
 A new weight or family in the code must add its file here, or it shows in the
 system font: `test/unit/core/theme/bundled_fonts_test.dart` lists the files
 and `flows/offline_flow_test.dart` fails if a journey's font is not bundled.
