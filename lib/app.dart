@@ -25,6 +25,7 @@ import 'presentation/screens/profile/profile_screen.dart';
 import 'presentation/screens/paywall/paywall_screen.dart';
 import 'presentation/screens/notifications/notification_settings_screen.dart';
 import 'presentation/screens/import/import_from_link_screen.dart';
+import 'presentation/screens/navigation/not_found_screen.dart';
 import 'presentation/screens/settings/settings_screen.dart';
 import 'presentation/screens/settings/near_miss_session_screen.dart';
 import 'presentation/screens/settings/stt_lab_screen.dart';
@@ -159,8 +160,9 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
       if (_accountsEnabled) unawaited(_completeAuthLink(uri));
       return;
     }
-    // Shared list import: ponderin://import?token=...
-    if (uri.scheme == 'ponderin' && uri.host == 'import') {
+    // Shared list import: ponderin://import?token=... A share link needs
+    // the account server, so V1 ignores it (V1-06).
+    if (_accountsEnabled && uri.scheme == 'ponderin' && uri.host == 'import') {
       final token = uri.queryParameters['token'];
       if (token != null && token.isNotEmpty) {
         final location = Uri(
@@ -205,10 +207,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
           _accountsEnabled && Supabase.instance.client.auth.currentUser != null,
       location: state.matchedLocation,
     ),
-    errorBuilder: (_, state) => Scaffold(
-      appBar: AppBar(),
-      body: Center(child: Text('Page not found: ${state.error}')),
-    ),
+    errorBuilder: (_, _) => const NotFoundScreen(),
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
@@ -284,9 +283,14 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
               clusterId: state.pathParameters['clusterId']!,
             ),
           ),
-          GoRoute(path: '/social', builder: (_, _) => const SocialScreen()),
           GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
-          GoRoute(path: '/paywall', builder: (_, _) => const PaywallScreen()),
+          // Social and the subscription offer need an account: V1 has no
+          // route to them, so an old address shows the not-found page (V1-06,
+          // docs/design/map/navigation.md).
+          if (_accountsEnabled) ...[
+            GoRoute(path: '/social', builder: (_, _) => const SocialScreen()),
+            GoRoute(path: '/paywall', builder: (_, _) => const PaywallScreen()),
+          ],
           GoRoute(
             path: '/notifications',
             builder: (_, _) => const NotificationSettingsScreen(),
@@ -296,13 +300,15 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
           GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
         ],
       ),
-      GoRoute(
-        path: '/import',
-        builder: (_, state) {
-          final token = state.uri.queryParameters['token'] ?? '';
-          return ImportFromLinkScreen(token: token);
-        },
-      ),
+      // The import of a shared link reads the account server (V1-06).
+      if (_accountsEnabled)
+        GoRoute(
+          path: '/import',
+          builder: (_, state) {
+            final token = state.uri.queryParameters['token'] ?? '';
+            return ImportFromLinkScreen(token: token);
+          },
+        ),
     ],
   );
 

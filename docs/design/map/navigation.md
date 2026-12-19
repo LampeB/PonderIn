@@ -85,3 +85,35 @@
 - (nothing — full model validated)
 
 Links: [[course-home]] · [[free-practice]] · [[library]] · [[progress-tracking]] · [[interaction-language]]
+
+## V1 routes, tabs and settings (V1-06, 19 December 2026)
+
+V1 has no account, no subscription, no AI and no share link
+([decision of 28 November](../../decisions/2026-11-28-offline-v1-and-release-phases.md)).
+Everything below follows `AppConfig.accountsEnabled`, which is off in V1:
+turning it back on in V2 restores each item, and its tests run with the flag
+on. Hiding is not the only measure: the routes are absent, the caps are not
+checked, and the SDKs and native declarations are isolated by V1-05.
+
+- **Tabs**: unchanged, five equal slots (Path, Vocabulary, Lessons, Progress,
+  Profile). No Friends tab.
+- **Routes**: `/social`, `/paywall` and `/import` (shared-link import) do not
+  exist. `/welcome` and `/auth` redirect to the start (V1-04). An unknown or
+  removed address shows the not-found page: a translated message
+  (`not_found.title`) and a button back to the home screen
+  (`not_found.home`), never the router's raw error.
+- **Links**: `ponderin://import` and `ponderin://auth` are ignored.
+- **Profile**: avatar with a person icon, no name and no `@username`; streak,
+  statistics, then a "Preferences" section (`profile.section_preferences`)
+  with Settings and Reminders. No subscription card and no sign-out.
+- **Settings**: Appearance, Audio & voice, Notifications, Language (plus the
+  STT lab in diagnostic builds). No Account, Subscription or Actions
+  (sign-out) section.
+- **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
+  a list's menu, no "Share link" in the list of lists. Export and import of a
+  file stay.
+- **Caps**: no commercial cap (lists, words per list); the 4th list is
+  created like the others (`commercialLimitsProvider`).
+- **Offline banner**: none. V1 works the same with or without network, and
+  the banner spoke of syncing, which only an account does.
+- **Home avatar**: a person icon instead of an initial (no name in V1).

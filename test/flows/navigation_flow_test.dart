@@ -1,6 +1,6 @@
 // Layer F — App routes: the real router in PonderInApp never shows the
-// sign-in screens in V1 (no account) and shows a page for an unknown address
-// instead of crashing; the system Back on a tab root still closes the app
+// sign-in screens in V1 (no account) and shows a translated page for an
+// unknown address instead of crashing; the system Back on a tab root still closes the app
 // (known defect, V1-25).
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,10 +32,17 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 
     _router(tester, WidgetKeys.screenHome).go('/nowhere');
-    await settleFlow(tester);
-    // Current behaviour, not the target: the page is not translated and shows
-    // the raw router error (recorded in the test plan's known defects).
-    expect(find.textContaining('Page not found'), findsOneWidget);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotFound));
+    // UI-11 (V1-06): the page speaks the interface language and never shows
+    // the router's raw error.
+    expect(find.text("Cette page n'existe pas."), findsOneWidget);
+    expect(find.textContaining('Page not found'), findsNothing);
+    expect(find.textContaining('/nowhere'), findsNothing);
+
+    // Its button leads back to the home screen.
+    await tapFlow(tester, byFlowKey(WidgetKeys.notFoundHome));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    expect(byFlowKey(WidgetKeys.screenNotFound), findsNothing);
     await closeFlowApp(tester);
   });
 

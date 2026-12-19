@@ -19,6 +19,9 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // V1 has no account: no name, no subscription and no sign-out (OFF-12,
+    // V1-06). With accounts (V2) they come back.
+    final accounts = ref.watch(accountsEnabledProvider);
     final user = ref.watch(currentUserProvider);
     final isPremium = ref.watch(isPremiumProvider);
     final name = user?.displayName ?? user?.username ?? '';
@@ -50,24 +53,30 @@ class ProfileScreen extends ConsumerWidget {
                 Center(
                   child: Column(
                     children: [
-                      _LargeAvatar(name: name, avatarUrl: user?.avatarUrl),
-                      const SizedBox(height: 16),
-                      Text(
-                        name,
-                        style: AppTextStyles.grotesk(
-                          26,
-                          FontWeight.w700,
-                        ).copyWith(color: cs.onSurface),
+                      _LargeAvatar(
+                        name: accounts ? name : '',
+                        avatarUrl: accounts ? user?.avatarUrl : null,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '@$username',
-                        key: const Key('profile_username'),
-                        style: AppTextStyles.mono(
-                          13,
-                          FontWeight.w400,
-                        ).copyWith(color: faint),
-                      ),
+                      // The local profile of V1 has no name.
+                      if (accounts) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          name,
+                          style: AppTextStyles.grotesk(
+                            26,
+                            FontWeight.w700,
+                          ).copyWith(color: cs.onSurface),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '@$username',
+                          key: const Key('profile_username'),
+                          style: AppTextStyles.mono(
+                            13,
+                            FontWeight.w400,
+                          ).copyWith(color: faint),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -153,77 +162,79 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
                 // ── Subscription ─────────────────────────────────────────────
-                _Section(label: 'profile.section_subscription'.tr()),
-                const SizedBox(height: 10),
-                FrostedBox(
-                  borderRadius: BorderRadius.circular(18),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: isPremium
-                              ? AppColors.clay.withValues(alpha: 0.12)
-                              : cs.outline.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.workspace_premium_outlined,
-                          color: isPremium ? AppColors.clay : faint,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isPremium
-                                  ? 'common.premium'.tr()
-                                  : 'common.free'.tr(),
-                              style: AppTextStyles.fig(
-                                15,
-                                FontWeight.w600,
-                              ).copyWith(color: cs.onSurface),
-                            ),
-                            Text(
-                              _subscriptionLabel(ref),
-                              style: AppTextStyles.caption.copyWith(
-                                color: muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (!isPremium)
-                        GestureDetector(
-                          onTap: () => context.push('/paywall'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.clay,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              'profile.upgrade_button'.tr(),
-                              style: AppTextStyles.fig(
-                                12,
-                                FontWeight.w700,
-                              ).copyWith(color: Colors.white),
-                            ),
+                if (accounts) ...[
+                  const SizedBox(height: 24),
+                  _Section(label: 'profile.section_subscription'.tr()),
+                  const SizedBox(height: 10),
+                  FrostedBox(
+                    borderRadius: BorderRadius.circular(18),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: isPremium
+                                ? AppColors.clay.withValues(alpha: 0.12)
+                                : cs.outline.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.workspace_premium_outlined,
+                            color: isPremium ? AppColors.clay : faint,
+                            size: 20,
                           ),
                         ),
-                    ],
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isPremium
+                                    ? 'common.premium'.tr()
+                                    : 'common.free'.tr(),
+                                style: AppTextStyles.fig(
+                                  15,
+                                  FontWeight.w600,
+                                ).copyWith(color: cs.onSurface),
+                              ),
+                              Text(
+                                _subscriptionLabel(ref),
+                                style: AppTextStyles.caption.copyWith(
+                                  color: muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!isPremium)
+                          GestureDetector(
+                            onTap: () => context.push('/paywall'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.clay,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'profile.upgrade_button'.tr(),
+                                style: AppTextStyles.fig(
+                                  12,
+                                  FontWeight.w700,
+                                ).copyWith(color: Colors.white),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 24),
                 // ── Stats ─────────────────────────────────────────────────────
                 _Section(label: 'profile.section_progress'.tr()),
@@ -236,7 +247,11 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
                 // ── Actions ──────────────────────────────────────────────────
-                _Section(label: 'profile.section_account'.tr()),
+                _Section(
+                  label: accounts
+                      ? 'profile.section_account'.tr()
+                      : 'profile.section_preferences'.tr(),
+                ),
                 const SizedBox(height: 10),
                 _ActionTile(
                   key: const ValueKey(WidgetKeys.profileTileSettings),
@@ -251,14 +266,16 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'profile.nav_notifications'.tr(),
                   onTap: () => context.push('/notifications'),
                 ),
-                const SizedBox(height: 8),
-                _ActionTile(
-                  key: const ValueKey(WidgetKeys.profileSignOut),
-                  icon: Icons.logout_rounded,
-                  label: 'profile.nav_signout'.tr(),
-                  destructive: true,
-                  onTap: () => _confirmSignOut(context, ref),
-                ),
+                if (accounts) ...[
+                  const SizedBox(height: 8),
+                  _ActionTile(
+                    key: const ValueKey(WidgetKeys.profileSignOut),
+                    icon: Icons.logout_rounded,
+                    label: 'profile.nav_signout'.tr(),
+                    destructive: true,
+                    onTap: () => _confirmSignOut(context, ref),
+                  ),
+                ],
               ],
             ),
           ),
@@ -317,6 +334,23 @@ class _LargeAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No name (the V1 local profile): a person icon, never a '?'.
+    if (name.isEmpty && (avatarUrl == null || avatarUrl!.isEmpty)) {
+      return Container(
+        width: 96,
+        height: 96,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.clay, width: 2.5),
+          color: AppColors.clay.withValues(alpha: 0.12),
+        ),
+        child: const Icon(
+          Icons.person_rounded,
+          size: 48,
+          color: AppColors.clayDeep,
+        ),
+      );
+    }
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     return Container(
       width: 96,

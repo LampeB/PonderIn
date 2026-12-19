@@ -31,6 +31,8 @@ abstract final class WidgetKeys {
   static const homeBell = 'home.bell';
   static const screenPaywall = 'screen.paywall';
   static const screenImport = 'screen.import';
+  static const screenNotFound = 'screen.not_found';
+  static const notFoundHome = 'not_found.home';
 
   // ── Home ───────────────────────────────────────────────────────────────────
   static const homePairPicker = 'home.pair_picker';

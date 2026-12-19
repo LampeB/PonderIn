@@ -230,7 +230,7 @@ class ListActionsNotifier extends Notifier<void> {
     String langA = 'fr',
     String langB = 'ko',
   }) async {
-    if (!ref.read(isPremiumProvider)) {
+    if (ref.read(commercialLimitsProvider)) {
       // Only USER-created lists count against the free quota — seeded starter
       // lists and premium packs are exempt (product decision 2026-07-04).
       final count =
@@ -345,7 +345,7 @@ class ListActionsNotifier extends Notifier<void> {
     if (expectedPair != null && expectedPair != pair) {
       return const Failure(ValidationException('List language pair changed'));
     }
-    if (!ref.read(isPremiumProvider) &&
+    if (ref.read(commercialLimitsProvider) &&
         list.wordCount >= AppConfig.maxFreeWordsPerList) {
       return const Failure(
         QuotaExceededException(

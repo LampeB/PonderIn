@@ -28,6 +28,13 @@ final isPremiumProvider = Provider<bool>((ref) {
   return user.subscriptionType.hasAccess;
 });
 
+/// Whether the free-plan caps (lists, words per list) apply. V1 has no
+/// subscription, so it has no commercial cap (V1-06); with accounts the caps
+/// return for a learner without premium access.
+final commercialLimitsProvider = Provider<bool>(
+  (ref) => ref.watch(accountsEnabledProvider) && !ref.watch(isPremiumProvider),
+);
+
 // Loads available packages from RevenueCat (auto-dispose: only needed on paywall).
 final offeringsProvider = FutureProvider.autoDispose<Offerings?>((ref) async {
   ref.watch(currentUserProvider.select((user) => user?.id));

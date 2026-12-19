@@ -93,9 +93,11 @@ class V3HomeScreen extends ConsumerWidget {
     );
   }
 
-  static String _initial(String? name) {
+  /// The avatar letter, or null for a person icon: the V1 local profile has
+  /// no name (V1-06), and a '?' would read as an error.
+  static String? _initial(String? name) {
     final trimmed = name?.trim() ?? '';
-    return trimmed.isEmpty ? '?' : trimmed.substring(0, 1).toUpperCase();
+    return trimmed.isEmpty ? null : trimmed.substring(0, 1).toUpperCase();
   }
 
   static void _showPairPicker(
@@ -165,7 +167,7 @@ class _V3HomeBody extends StatelessWidget {
   });
 
   final (String, String) pair;
-  final String userInitial;
+  final String? userInitial;
   final int streak;
   final AsyncValue<int> due;
   final VoidCallback onRetryDue;
@@ -363,7 +365,7 @@ class _TopBar extends StatelessWidget {
   });
   final (String, String) pair;
   final int streak;
-  final String initial;
+  final String? initial;
   final VoidCallback onPairTap;
 
   @override
@@ -410,14 +412,20 @@ class _TopBar extends StatelessWidget {
               color: V3Colors.chip,
             ),
             child: Center(
-              child: Text(
-                initial,
-                style: AppTextStyles.fig(
-                  12,
-                  FontWeight.w700,
-                  color: V3Colors.light,
-                ),
-              ),
+              child: initial == null
+                  ? const Icon(
+                      Icons.person_rounded,
+                      size: 18,
+                      color: V3Colors.light,
+                    )
+                  : Text(
+                      initial!,
+                      style: AppTextStyles.fig(
+                        12,
+                        FontWeight.w700,
+                        color: V3Colors.light,
+                      ),
+                    ),
             ),
           ),
         ),

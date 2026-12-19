@@ -16,6 +16,8 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/quiz_session.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/presentation/providers/auth/auth_provider.dart'
+    show accountsEnabledProvider;
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
@@ -83,12 +85,17 @@ void main() {
   );
 
   group('profile screen', () {
-    Future<void> pump(WidgetTester tester, {bool premium = false}) {
+    Future<void> pump(
+      WidgetTester tester, {
+      bool premium = false,
+      bool accounts = false,
+    }) {
       navigatedTo = null;
       return pumpScreen(
         tester,
         screen: const ProfileScreen(),
         overrides: [
+          accountsEnabledProvider.overrideWithValue(accounts),
           ...signedInAs(
             _user(
               sub: premium ? SubscriptionType.premium : SubscriptionType.free,
@@ -100,13 +107,49 @@ void main() {
       );
     }
 
-    testWidgets('shows the user identity', (tester) async {
-      await pump(tester);
+    testWidgets('with accounts, shows the user identity, subscription and '
+        'sign-out', (tester) async {
+      await pump(tester, accounts: true);
       expect(
         find.byKey(const ValueKey(WidgetKeys.screenProfile)),
         findsOneWidget,
       );
       expect(find.text('Thomas'), findsWidgets);
+      expect(find.text('profile.section_subscription'.tr()), findsOneWidget);
+      expect(find.text('profile.section_account'.tr()), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.profileSignOut)),
+        findsOneWidget,
+      );
+    });
+
+    // OFF-12 (V1-06): the V1 local profile has no name, no subscription and
+    // no sign-out, even if an old account row is still readable.
+    testWidgets('V1 shows no identity, subscription or sign-out', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.screenProfile)),
+        findsOneWidget,
+      );
+      expect(find.text('Thomas'), findsNothing);
+      expect(find.textContaining('@'), findsNothing);
+      expect(find.text('?'), findsNothing);
+      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+      expect(find.text('profile.section_preferences'.tr()), findsOneWidget);
+      for (final key in [
+        'profile.section_subscription',
+        'profile.upgrade_button',
+        'profile.section_account',
+        'profile.nav_signout',
+      ]) {
+        expect(find.text(key.tr()), findsNothing, reason: key);
+      }
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.profileSignOut)),
+        findsNothing,
+      );
     });
 
     testWidgets('stats tile navigates to /stats', (tester) async {

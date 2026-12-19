@@ -1,8 +1,6 @@
 // Layer F — Screens outside V1 (OFF-02, OFF-12, SETG-11). V1 has no account,
 // no social features, no subscription, no AI and no share link (V1-04,
-// V1-05, V1-06). OFF-02 is fixed (V1-04). The other lots are not delivered
-// yet, so their tests record the current behaviour as a known defect: when a
-// lot ships, its test is inverted to assert the screen or entry is gone.
+// V1-06): no screen, no entry, no route and no commercial cap.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Variable;
@@ -45,10 +43,10 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // SETG-11 (V1-06): the target is a settings screen with none of these
-  // three sections.
-  testWidgets('the V1 settings still show the account, subscription and '
-      'sign-out sections (known defect)', (tester) async {
+  // SETG-11 (V1-06): the settings have no account, subscription or sign-out
+  // section; the V1 sections are all there.
+  testWidgets('the V1 settings show no account, subscription or sign-out '
+      'section', (tester) async {
     await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
@@ -56,48 +54,87 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
 
+    // Each V1 section is reached by scrolling; the last one is the language.
     for (final label in [
-      'COMPTE',
-      'ABONNEMENT',
-      'Passer Premium',
-      'Se déconnecter',
+      'APPARENCE',
+      'AUDIO & VOIX',
+      'NOTIFICATIONS',
+      'LANGUE',
     ]) {
       await _scrollSettingsTo(tester, find.text(label));
       expect(find.text(label), findsOneWidget, reason: label);
     }
+    // At the bottom of the screen, none of the account sections was built.
+    for (final label in [
+      'COMPTE',
+      'ABONNEMENT',
+      'Passer Premium',
+      'ACTIONS',
+      'Se déconnecter',
+    ]) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
     await closeFlowApp(tester);
   });
 
-  // OFF-12 (V1-05, V1-06): the target is no account, social, subscription,
-  // AI or share-link screen or entry anywhere in the app. Not covered here:
-  // the paywall reached through the commercial quotas (new list, new word,
-  // AI suggestions) and the ponderin://import and ponderin://auth links.
-  testWidgets('a V1 learner still reaches sign-out, subscription, AI and '
-      'share-link entries (known defect)', (tester) async {
+  // OFF-12 (V1-06): no account, social, subscription, AI or share-link
+  // screen or entry. Each menu is opened and its V1 items are checked, so the
+  // test fails if the menu itself is missing. Not covered here: the
+  // ponderin://import and ponderin://auth links (`PonderInApp` ignores them
+  // when accounts are off; their native declaration goes with V1-05).
+  testWidgets('a V1 learner finds no sign-out, subscription, AI or '
+      'share-link entry, and no social or subscription page', (tester) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    // The home avatar has no initial either: a person icon, never a '?'.
+    expect(find.text('?'), findsNothing);
+    expect(
+      find.descendant(
+        of: byFlowKey(WidgetKeys.screenHome),
+        matching: find.byIcon(Icons.person_rounded),
+      ),
+      findsOneWidget,
+    );
 
-    // Profile tab: sign-out and the subscription offer.
+    // Profile tab: no name, no subscription, no sign-out; the settings and
+    // reminders stay reachable.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-    expect(byFlowKey(WidgetKeys.profileSignOut), findsOneWidget);
-    expect(find.text('Passer Premium'), findsOneWidget);
+    expect(byFlowKey(WidgetKeys.profileTileSettings), findsOneWidget);
+    expect(byFlowKey(WidgetKeys.profileTileNotifications), findsOneWidget);
+    expect(find.text('PRÉFÉRENCES'), findsOneWidget);
+    expect(byFlowKey(WidgetKeys.profileSignOut), findsNothing);
+    for (final label in ['Passer Premium', 'ABONNEMENT', 'COMPTE']) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
+    // No name: no @username line and an icon instead of an initial.
+    expect(find.byKey(const Key('profile_username')), findsNothing);
+    expect(find.textContaining('@'), findsNothing);
+    expect(find.text('?'), findsNothing);
+    expect(
+      find.descendant(
+        of: byFlowKey(WidgetKeys.screenProfile),
+        matching: find.byIcon(Icons.person_rounded),
+      ),
+      findsOneWidget,
+    );
 
-    // An own list: AI translation in the add-word dialog, AI suggestions in
-    // the list's ⋮ menu.
+    // An own list: no AI translation in the add-word dialog, no AI
+    // suggestions in the list's ⋮ menu.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
     await openNewFlowList(tester, 'Au marché');
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
-    expect(byFlowKey(WidgetKeys.addWordAiSuggest), findsOneWidget);
+    expect(byFlowKey(WidgetKeys.addWordAiSuggest), findsNothing);
     await tester.enterText(byFlowKey(WidgetKeys.addWordFr), 'pomme');
     await tester.enterText(byFlowKey(WidgetKeys.addWordKo), '사과');
     await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
     await pumpUntilFound(tester, find.text('사과'));
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.listDetailAiSuggestItem));
-    expect(find.text('Suggestions IA'), findsOneWidget);
-    await _dismissMenu(tester, byFlowKey(WidgetKeys.listDetailAiSuggestItem));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+    expect(byFlowKey(WidgetKeys.listDetailAiSuggestItem), findsNothing);
+    expect(find.text('Suggestions IA'), findsNothing);
+    await _dismissMenu(tester, byFlowKey(WidgetKeys.listDetailEditItem));
 
     // The lists screen: a share link in the list's ⋮ menu.
     final listId =
@@ -116,23 +153,35 @@ void main() {
       tester,
       find.descendant(of: card, matching: find.byIcon(Icons.more_vert)),
     );
-    await pumpUntilFound(tester, find.text('Lien de partage'));
-    await _dismissMenu(tester, find.text('Lien de partage'));
+    await pumpUntilFound(tester, find.text('Renommer'));
+    expect(find.text('Lien de partage'), findsNothing);
+    await _dismissMenu(tester, find.text('Renommer'));
 
-    // The social screen has no tab left, but its route still opens it.
+    // Social and the subscription offer have no route: an old address shows
+    // the not-found page.
     expect(byFlowKey(WidgetKeys.navTab('social')), findsNothing);
-    GoRouter.of(
-      tester.element(byFlowKey(WidgetKeys.screenLists)),
-    ).go('/social');
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSocial));
+    for (final address in ['/social', '/paywall', '/import?token=abc']) {
+      GoRouter.of(
+        tester.element(byFlowKey(WidgetKeys.screenLists)),
+      ).go(address);
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotFound));
+      expect(byFlowKey(WidgetKeys.screenSocial), findsNothing);
+      expect(byFlowKey(WidgetKeys.screenPaywall), findsNothing);
+      expect(byFlowKey(WidgetKeys.screenImport), findsNothing);
+      GoRouter.of(
+        tester.element(byFlowKey(WidgetKeys.screenNotFound)),
+      ).go('/lists');
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    }
     await closeFlowApp(tester);
   });
 
   // OFF-12 (V1-06), the commercial quotas: V1 removes them, so a learner
-  // creates as many lists as they like. Today the fourth own list is refused
-  // and the subscription offer opens instead.
-  testWidgets('a fourth own list opens the subscription offer instead '
-      '(known defect)', (tester) async {
+  // creates as many lists as they like. Before V1-06 the fourth own list was
+  // refused and the subscription offer opened instead.
+  testWidgets('a fourth own list is created, with no subscription offer', (
+    tester,
+  ) async {
     final app = await launchFlowApp(tester);
     for (final name in ['Liste 1', 'Liste 2', 'Liste 3']) {
       await openNewFlowList(tester, name);
@@ -143,12 +192,19 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
     await tester.enterText(byFlowKey(WidgetKeys.listNameField), 'Liste 4');
     await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPaywall));
+    for (var i = 0; i < 50; i++) {
+      if (byFlowKey(WidgetKeys.listNameField).evaluate().isEmpty) break;
+      await settleFlow(tester);
+    }
+    expect(byFlowKey(WidgetKeys.listNameField), findsNothing);
+    await pumpUntilFound(tester, find.text('Liste 4'));
+    expect(byFlowKey(WidgetKeys.screenPaywall), findsNothing);
+    expect(byFlowKey(WidgetKeys.screenNotFound), findsNothing);
     final names = await app.db
-        .customSelect('SELECT name FROM vocabulary_lists')
+        .customSelect("SELECT name FROM vocabulary_lists WHERE origin = 'user'")
         .map((row) => row.read<String>('name'))
         .get();
-    expect(names, isNot(contains('Liste 4')));
+    expect(names, containsAll(['Liste 1', 'Liste 2', 'Liste 3', 'Liste 4']));
     await closeFlowApp(tester);
   });
 }

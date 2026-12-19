@@ -11,8 +11,8 @@
 //
 // Two last tests go through the V1 screens on a small phone with the text
 // size doubled (UI-09): with the fonts the app ships (V1-07), a list page
-// keeps room for its words; the profile overflows (defect V1-27), the other
-// screens show no overflow.
+// keeps room for its words, and no other screen overflows (the profile did
+// until V1-06, V1-27).
 //
 // On each screen: no French interface text, and at least one text of the
 // chosen language (test/helpers/interface_language.dart), at each position
@@ -83,11 +83,11 @@ void main() {
   // UI-09, the other V1 screens on the same small phone with doubled text:
   // each tab, the reminders, the settings, a grammar lesson, the Korean
   // Level 0, the set-up of a session and a write session to its summary.
-  // Overflows are recorded by screen instead of failing at the first one:
-  // the profile overflows (known defect V1-27), every other screen fits,
-  // the list page included (test above). V1-27 empties the expected list.
-  testWidgets('on a small screen with doubled text, only the profile '
-      'overflows among the other V1 screens', (tester) async {
+  // Overflows are recorded by screen instead of failing at the first one.
+  // Every screen fits, the list page included (test above); the profile
+  // overflowed until V1-06 removed its name and subscription card (V1-27).
+  testWidgets('on a small screen with doubled text, none of the other V1 '
+      'screens overflows', (tester) async {
     var screen = 'first launch';
     final overflowing = <String>{};
     final report = FlutterError.onError;
@@ -104,7 +104,7 @@ void main() {
       FlutterError.onError = report;
     }
     expect(screen, 'end', reason: 'the walk reached its last screen');
-    expect(overflowing, {'profile'});
+    expect(overflowing, isEmpty);
     await closeFlowApp(tester);
   });
 }
