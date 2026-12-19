@@ -99,6 +99,16 @@ Thomas chose this fix on 9 December. Test:
 `test/integration/smart_lists_test.dart` (no query asks SQLite for the local
 time).
 
+## Follow-up of 19 December 2026
+
+WORD-08 is fixed (V1-08, PR 6 of the V1 defects plan): a new text on either
+side of a word removes the progress of the whole pair, both ways, in the same
+transaction as the edit; the word then comes back like a new word. The review
+history is kept, as when a word is deleted. Saving the same words or changing
+only the register keeps the progress. Tests:
+`test/integration/concept_variant_test.dart` and
+`test/flows/word_change_flow_test.dart`.
+
 ## References
 
 - [Behaviour catalogue](../tests/behaviours.md): WORD-04, WORD-08, SRS-02.

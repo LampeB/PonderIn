@@ -475,13 +475,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     WordVariantsTableData current,
     WordVariant variant,
   ) async {
-    final changedAudio =
+    final rewritten =
         current.word != variant.word || current.langCode != variant.langCode;
     final updated = variant.copyWith(
       id: current.id,
       conceptId: current.conceptId,
       createdAt: current.createdAt,
-      audioPath: changedAudio
+      audioPath: rewritten
           ? AudioAssetPath.user(
               userId: _userId,
               variantId: current.id,
@@ -489,13 +489,22 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
               langCode: variant.langCode,
             )
           : current.audioPath,
-      audioHash: changedAudio ? null : current.audioHash,
-      audioVoiceId: changedAudio ? null : current.audioVoiceId,
+      audioHash: rewritten ? null : current.audioHash,
+      audioVoiceId: rewritten ? null : current.audioVoiceId,
       updatedAt: DateTime.now(),
       isSynced: false,
       isDeleted: false,
     );
     await _conceptDao.upsertVariant(updated.toLocalCompanion());
+    if (rewritten) {
+      // WORD-08 (ADR of 4 December 2026): an edited word counts as deleted
+      // then added, so the whole pair starts again from zero, like a new
+      // word. The review history is kept, as when a word is deleted.
+      await _database.progressDao.deleteProgressForConcept(
+        userId: _userId,
+        conceptId: current.conceptId,
+      );
+    }
     return updated;
   }
 

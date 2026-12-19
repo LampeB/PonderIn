@@ -102,19 +102,16 @@ void main() {
       asked,
       (prompt) => ({'pomme verte': '사과', 'poire': '배'}[prompt]!, true),
     );
-    expect(asked.toSet(), {'pomme verte', 'poire'});
+    // WORD-08: the rewritten pair starts from zero, so it comes back as a new
+    // card, while "poire", studied and not due yet, stays out.
+    expect(asked.toSet(), {'pomme verte'});
     await closeFlowApp(tester);
   });
 
-  // WORD-08, known defect: Thomas's rule (ADR of 4 December) is that a
-  // rewritten word counts as deleted then added: the old form's progress is
-  // removed and the new pair starts from zero. Today the variant keeps its
-  // id, so the rewritten pair keeps the progress of its old form. When the
-  // fix lands, this test asserts no progress on the rewritten pair, and the
-  // WORD-06/07 test above, which relies on the kept progress to bring the
-  // rewritten card back, is revised with it.
-  testWidgets('a rewritten word keeps the progress of its old form '
-      '(known defect)', (tester) async {
+  // WORD-08: Thomas's rule (ADR of 4 December) is that a rewritten word
+  // counts as deleted then added: the old form's progress is removed and the
+  // new pair starts from zero, both ways; the other words keep theirs.
+  testWidgets('a rewritten word starts again from zero', (tester) async {
     final app = await launchFlowApp(tester);
     await openNewFlowList(tester, 'Au marché');
     await addFlowWord(tester, 'pomme', '사과');
@@ -136,9 +133,10 @@ void main() {
 
     final after = await _reviewsByWord(app, 'Au marché');
     expect(after.containsKey('pomme'), isFalse);
-    expect(after['pomme verte'], before['pomme']);
-    expect(after['사과'], before['사과']);
+    expect(after.containsKey('pomme verte'), isFalse);
+    expect(after.containsKey('사과'), isFalse);
     expect(after['poire'], before['poire']);
+    expect(after['배'], before['배']);
     await closeFlowApp(tester);
   });
 

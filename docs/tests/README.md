@@ -653,7 +653,8 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   form is kept so and the same word typed normally is refused (known
   defect); a studied word rewritten in its
   list shows its new form in the next typed session, and its old form is
-  refused, but it keeps the progress of its old form (known defect, WORD-08);
+  refused, and it starts again from zero while the other words keep their
+  progress (WORD-08, V1-08);
   a deleted word leaves the next review and the home count of cards to
   review
 - `spaced_review_flow_test.dart`: time passes by moving the stored review
