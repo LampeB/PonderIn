@@ -469,15 +469,28 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         (currentA.langCode, currentB.langCode) != (list.langA, list.langB)) {
       throw const ValidationException('Variants no longer match the list pair');
     }
-    // A word saved before WORD-04 may be stored decomposed: the same word in
-    // NFC is not an edit.
-    if (variantA.word.nfc != wordA && currentA.word.nfc != wordA) {
-      await _updateVariant(currentA, currentA.toDomain().copyWith(word: wordA));
-    }
-    if (variantB.word.nfc != wordB && currentB.word.nfc != wordB) {
-      await _updateVariant(currentB, currentB.toDomain().copyWith(word: wordB));
-    }
+    await _saveWordSide(currentA, variantA.word, wordA);
+    await _saveWordSide(currentB, variantB.word, wordB);
   });
+
+  /// Saves one side of an edited pair. The side is rewritten when the learner
+  /// changed it ([shown] is the text the edit screen started from) and the
+  /// stored text differs. A word stored decomposed before WORD-04 and saved
+  /// unchanged is not an edit: it is only rewritten in NFC, and
+  /// [_updateVariant] keeps its progress and audio.
+  Future<void> _saveWordSide(
+    WordVariantsTableData current,
+    String shown,
+    String word,
+  ) async {
+    final edited = shown.nfc != word && current.word.nfc != word;
+    if (edited || current.word != current.word.nfc) {
+      await _updateVariant(
+        current,
+        current.toDomain().copyWith(word: edited ? word : current.word.nfc),
+      );
+    }
+  }
 
   Future<WordVariant> _updateVariant(
     WordVariantsTableData current,

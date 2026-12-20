@@ -587,10 +587,19 @@ void main() {
         )).isSuccess,
         isTrue,
       );
-      expect((await repo.updateVariant(stored.toDomain())).isSuccess, isTrue);
 
       expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
-      final saved = (await db.conceptDao.getVariantById(french.id))!;
+      var saved = (await db.conceptDao.getVariantById(french.id))!;
+      expect(saved.word, 'été');
+      expect(saved.audioPath, french.audioPath);
+
+      // The same through a direct variant update.
+      await (db.update(db.wordVariantsTable)
+            ..where((v) => v.id.equals(french.id)))
+          .write(const WordVariantsTableCompanion(word: Value(_eteNfd)));
+      expect((await repo.updateVariant(stored.toDomain())).isSuccess, isTrue);
+      expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
+      saved = (await db.conceptDao.getVariantById(french.id))!;
       expect(saved.word, 'été');
       expect(saved.audioPath, french.audioPath);
     });

@@ -130,7 +130,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
    NFC. The checking of vocabulary answers does not normalise this
    form: the same word typed normally ("été") is then refused in the quiz.
    Thomas chose to normalise on 4 December (see his decisions); the
-   fix belongs to a PR that touches `lib/`. The test also showed that the "Nouvelle liste" (new list) button
+   fix belongs to a PR that touches `lib/` (fixed on 20 December, V1-09: words are saved in NFC). The test also showed that the "Nouvelle liste" (new list) button
    covers the middle of the last list card on a phone screen:
    the new list can end up last, because the lists are sorted by their
    change date, to the second, without a second criterion. The test taps the

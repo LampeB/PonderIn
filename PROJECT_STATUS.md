@@ -352,8 +352,8 @@ database file, same preferences) keeps lists, words, sessions, review dates,
 edited or deleted starter lists, language and the streak (LIFE-05, V1-03 and
 V1-04: the streak counts the study days kept on the device). An edited word shows its new form in the next
 session and its old form is refused; a deleted word leaves the reviews and the
-home count. A word pasted in decomposed form is kept as is and the same word
-typed normally is refused in the quiz (recorded defect). A learned card comes
+home count. A word pasted in decomposed form is saved composed (NFC, V1-09,
+20 December) and the same word typed normally is accepted in the quiz. A learned card comes
 back on home and in the review on the planned day, not before; after 30 days
 away all cards are due, and a phone clock set back schedules no card in the
 past. An exported list goes to the share sheet and is imported again with the
