@@ -214,7 +214,7 @@ class ListsScreen extends ConsumerWidget {
         SnackBar(
           content: Text(
             result.exceptionOrNull is NetworkException
-                ? result.exceptionOrNull!.message
+                ? 'auth.error_network'.tr()
                 : 'lists.share_link_error_fallback'.tr(),
           ),
         ),
@@ -693,13 +693,9 @@ class _CreateListDialogState extends State<_CreateListDialog> {
       _result = null;
       _saving = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.exceptionOrNull?.message ?? 'lists.create_error_fallback'.tr(),
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('lists.create_error_fallback'.tr())));
   }
 
   Widget _langColumn(

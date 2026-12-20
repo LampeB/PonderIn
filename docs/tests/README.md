@@ -534,10 +534,13 @@ UI-02: reads the code under `lib/` as Dart source (`package:analyzer`) and
 fails on a displayed text written in the code instead of the translation files.
 
 - no V1 screen shows a text written in the code (text widgets, tooltips,
-  labels, hints, screen-reader texts, a raw error shown as is); the developer
-  tools and the debug-only DEV branches are left out
+  labels, hints, screen-reader texts, dialog buttons, share subjects, Android
+  notification channels, the strings given to the app's own widgets, a key
+  shown without `.tr()`, a raw error or its `.message` shown as is); the test
+  tools, the STT lab and the debug-only DEV branches are left out
 - the analysis itself sees a hard-coded text, a raw error, a key shown as is,
-  and lets a translation key read with `.tr()` through
+  a `??` fallback and adjacent strings, and lets a translation key read with
+  `.tr()`, a debug-only branch and the name PonderIn through
 
 ### `test/unit/core/result_test.dart` (10 tests)
 `Result<T>` sealed class in `lib/core/errors/failure.dart`.

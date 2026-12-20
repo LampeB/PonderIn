@@ -508,13 +508,15 @@ void main() {
     await tester.tap(byKey(WidgetKeys.listNameConfirm));
     await tester.pumpAndSettle();
 
+    // The message is translated, never the error's own text (UI-02).
     expect(
       find.descendant(
         of: find.byType(SnackBar),
-        matching: find.text('Espace de stockage plein'),
+        matching: find.text('lists.create_error_fallback'.tr()),
       ),
       findsOneWidget,
     );
+    expect(find.text('Espace de stockage plein'), findsNothing);
     // The dialog is usable again for a retry.
     expect(byKey(WidgetKeys.listNameField), findsOneWidget);
     final confirm = tester.widget<ButtonStyleButton>(
