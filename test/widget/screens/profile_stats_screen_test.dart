@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 // ignore: implementation_imports
@@ -11,6 +12,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ponderin/core/theme/app_colors.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/quiz_session.dart';
@@ -180,10 +182,12 @@ void main() {
       WidgetTester tester, {
       List<QuizSession> sessions = const [],
       ({int sessions, int cards})? totals,
+      ThemeMode themeMode = ThemeMode.light,
     }) {
       return pumpScreen(
         tester,
         screen: const StatsScreen(),
+        themeMode: themeMode,
         overrides: [
           ...signedInAs(_user()),
           quizHistoryProvider.overrideWith((ref) async => sessions),
@@ -293,6 +297,50 @@ void main() {
       // The latest session's mastered-word count (5 in _session).
       expect(chip('stats.chip_mastered', '5'), findsOneWidget);
     });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('every summary figure and session score reads at 4.5:1 '
+          'on its card (${mode.name} theme)', (tester) async {
+        await pump(
+          tester,
+          themeMode: mode,
+          sessions: [
+            _session(correct: 3, total: 3), // 100 %
+            _session(id: 's2', listName: 'Fruits', correct: 2, total: 3),
+            _session(id: 's3', listName: 'Mer', correct: 1, total: 4),
+          ],
+        );
+        // A card is the FrostedBox fill laid over the screen's ground.
+        final dark = mode == ThemeMode.dark;
+        final card = Color.alphaBlend(
+          dark ? const Color(0x14FFFFFF) : const Color(0xF2FFFFFF),
+          dark ? AppColors.paperDark : AppColors.paper,
+        );
+        double contrast(Color a, Color b) {
+          final la = a.computeLuminance(), lb = b.computeLuminance();
+          return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+        }
+
+        final figures = [
+          for (final text in ['100 %', '67 %', '25 %', '3', '10']) ...[
+            ...tester.widgetList<Text>(find.text(text)),
+          ],
+          // The streak value carries its unit.
+          ...tester.widgetList<Text>(
+            find.text('stats.streak_value'.tr(namedArgs: {'count': '0'})),
+          ),
+        ];
+        expect(figures.length, greaterThanOrEqualTo(6));
+        for (final text in figures) {
+          final color = text.style!.color!;
+          expect(
+            contrast(color, card),
+            greaterThanOrEqualTo(4.5),
+            reason: '"${text.data}" in $color',
+          );
+        }
+      });
+    }
 
     testWidgets('unreadable totals fall back to the listed sessions', (
       tester,
