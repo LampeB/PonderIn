@@ -45,10 +45,13 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   label: 'notifications.reminder_time_label'.tr(),
                   trailing: Text(
                     settings.reminderTimeLabel,
-                    style: AppTextStyles.fig(
-                      14,
-                      FontWeight.w600,
-                    ).copyWith(color: AppColors.teal),
+                    style: AppTextStyles.fig(14, FontWeight.w600).copyWith(
+                      // Small text: the darker teal of buttons in light, the brighter
+                      // one in dark, both over 4.5:1 (V1-11).
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.tealDark
+                          : AppColors.tealButton,
+                    ),
                   ),
                   onTap: () => _pickTime(context, ref, settings),
                 ),
@@ -253,47 +256,44 @@ class _NavTile extends StatelessWidget {
     final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
     final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
 
-    return GestureDetector(
+    return FrostedBox(
       onTap: onTap,
-      child: FrostedBox(
-        borderRadius: BorderRadius.circular(16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: cs.outline.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: muted, size: 18),
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: cs.outline.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            child: Icon(icon, color: muted, size: 18),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppTextStyles.fig(
+                    15,
+                    FontWeight.w500,
+                  ).copyWith(color: cs.onSurface),
+                ),
+                if (subtitle != null)
                   Text(
-                    label,
-                    style: AppTextStyles.fig(
-                      15,
-                      FontWeight.w500,
-                    ).copyWith(color: cs.onSurface),
+                    subtitle!,
+                    style: AppTextStyles.caption.copyWith(color: muted),
                   ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: AppTextStyles.caption.copyWith(color: muted),
-                    ),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(width: 8),
-            trailing ??
-                Icon(Icons.chevron_right_rounded, color: faint, size: 20),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          trailing ?? Icon(Icons.chevron_right_rounded, color: faint, size: 20),
+        ],
       ),
     );
   }

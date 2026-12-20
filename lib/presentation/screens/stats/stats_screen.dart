@@ -76,19 +76,22 @@ class StatsScreen extends ConsumerWidget {
                       _StatChip(
                         label: 'stats.chip_sessions'.tr(),
                         value: totals == null ? '—' : '${totals.sessions}',
-                        color: AppColors.clay,
+                        color: AppColors.clayText,
+                        darkColor: AppColors.clayDark,
                       ),
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_cards'.tr(),
                         value: totals == null ? '—' : '${totals.cards}',
-                        color: AppColors.teal,
+                        color: AppColors.tealButton,
+                        darkColor: AppColors.tealDark,
                       ),
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_mastered'.tr(),
                         value: '$currentMastered',
                         color: const Color(0xFF7C5CBF),
+                        darkColor: const Color(0xFFA58BE0),
                       ),
                       const SizedBox(width: 10),
                       _StatChip(
@@ -96,7 +99,8 @@ class StatsScreen extends ConsumerWidget {
                         value: 'stats.streak_value'.tr(
                           namedArgs: {'count': '$streak'},
                         ),
-                        color: AppColors.rose,
+                        color: AppColors.roseText,
+                        darkColor: AppColors.roseDark,
                       ),
                     ],
                   ),
@@ -133,7 +137,7 @@ class StatsScreen extends ConsumerWidget {
                           'stats.sessions_empty'.tr(),
                           textAlign: TextAlign.center,
                           style: AppTextStyles.body.copyWith(
-                            color: AppColors.muted,
+                            color: _muted(context),
                           ),
                         ),
                       ),
@@ -155,10 +159,15 @@ class _StatChip extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.darkColor,
   });
   final String label;
   final String value;
+
+  /// Figure colour on the light ground, and on the dark one: each reads at
+  /// 4.5:1 or more on its card (V1-11).
   final Color color;
+  final Color darkColor;
 
   @override
   Widget build(BuildContext context) {
@@ -170,15 +179,16 @@ class _StatChip extends StatelessWidget {
           children: [
             Text(
               value,
-              style: AppTextStyles.grotesk(
-                20,
-                FontWeight.w800,
-              ).copyWith(color: color),
+              style: AppTextStyles.grotesk(20, FontWeight.w800).copyWith(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? darkColor
+                    : color,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
-              style: AppTextStyles.eyebrowSm.copyWith(color: AppColors.muted),
+              style: AppTextStyles.eyebrowSm.copyWith(color: _muted(context)),
               textAlign: TextAlign.center,
             ),
           ],
@@ -198,7 +208,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: AppTextStyles.eyebrowSm.copyWith(color: AppColors.muted),
+      style: AppTextStyles.eyebrowSm.copyWith(color: _muted(context)),
     );
   }
 }
@@ -219,7 +229,7 @@ class _MasteredChart extends StatelessWidget {
           child: Text(
             'stats.chart_empty'.tr(),
             textAlign: TextAlign.center,
-            style: AppTextStyles.body.copyWith(color: AppColors.muted),
+            style: AppTextStyles.body.copyWith(color: _muted(context)),
           ),
         ),
       );
@@ -271,7 +281,7 @@ class _MasteredChart extends StatelessWidget {
                   getTitlesWidget: (v, _) => Text(
                     '${v.toInt()}',
                     style: AppTextStyles.eyebrowSm.copyWith(
-                      color: AppColors.muted,
+                      color: _muted(context),
                       fontSize: 10,
                     ),
                   ),
@@ -291,7 +301,7 @@ class _MasteredChart extends StatelessWidget {
                     return Text(
                       '${d.day}/${d.month}',
                       style: AppTextStyles.eyebrowSm.copyWith(
-                        color: AppColors.muted,
+                        color: _muted(context),
                         fontSize: 10,
                       ),
                     );
@@ -372,11 +382,6 @@ class _SessionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = (session.accuracy * 100).round();
-    final Color scoreColor = pct >= 80
-        ? AppColors.teal
-        : pct >= 50
-        ? AppColors.clay
-        : AppColors.rose;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -387,7 +392,13 @@ class _SessionTile extends StatelessWidget {
           builder: (ctx) {
             final isDark = Theme.of(ctx).brightness == Brightness.dark;
             final ink = isDark ? AppColors.onDark : AppColors.ink;
-            final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
+            final muted = _muted(ctx);
+            // Small bold score: 4.5:1 on its card in both themes (V1-11).
+            final Color scoreColor = pct >= 80
+                ? (isDark ? AppColors.tealDark : AppColors.tealButton)
+                : pct >= 50
+                ? (isDark ? AppColors.clayDark : AppColors.clayText)
+                : (isDark ? AppColors.roseDark : AppColors.roseText);
             return Row(
               children: [
                 Icon(_modeIcon(session.mode), size: 18, color: AppColors.clay),
@@ -429,3 +440,10 @@ class _SessionTile extends StatelessWidget {
     );
   }
 }
+
+/// Secondary text in the theme on display: the light theme's muted is under
+/// 4.5:1 on the dark ground (V1-11).
+Color _muted(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? AppColors.onDarkMuted
+    : AppColors.muted;

@@ -538,23 +538,27 @@ class _ModeChoice extends StatelessWidget {
       key: ValueKey(WidgetKeys.homeReviewMode(mode.name)),
       onTap: onTap,
       borderRadius: BorderRadius.circular(11),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Icon(icon, size: 19, color: V3Colors.terra),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Text(
-                label,
-                style: AppTextStyles.fig(
-                  14.5,
-                  FontWeight.w600,
-                  color: V3Colors.ink,
+      // A 48 dp target whatever the text size (UI-06, V1-11).
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: V3Colors.terra),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.fig(
+                    14.5,
+                    FontWeight.w600,
+                    color: V3Colors.ink,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

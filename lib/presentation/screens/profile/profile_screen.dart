@@ -35,6 +35,8 @@ class ProfileScreen extends ConsumerWidget {
     final isDark = cs.brightness == Brightness.dark;
     final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
     final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
+    // Large warm figures: clay is under 3:1 on the light cards (V1-11).
+    final warmFigure = isDark ? AppColors.clay : AppColors.clayDeep;
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenProfile),
@@ -113,9 +115,7 @@ class ProfileScreen extends ConsumerWidget {
                                         36,
                                         FontWeight.w700,
                                       ).copyWith(
-                                        color: streak > 0
-                                            ? AppColors.clay
-                                            : faint,
+                                        color: streak > 0 ? warmFigure : faint,
                                       ),
                                 ),
                                 const SizedBox(width: 6),
@@ -134,8 +134,9 @@ class ProfileScreen extends ConsumerWidget {
                               streak > 0
                                   ? 'profile.streak_active'.tr()
                                   : 'profile.streak_inactive'.tr(),
+                              // Small text: muted, as faint is under 4.5:1.
                               style: AppTextStyles.caption.copyWith(
-                                color: faint,
+                                color: muted,
                               ),
                             ),
                           ],
@@ -157,7 +158,7 @@ class ProfileScreen extends ConsumerWidget {
                     _StatCard(
                       value: '$best',
                       label: 'profile.stat_best_streak'.tr(),
-                      accent: AppColors.clay,
+                      accent: warmFigure,
                       suffix: 'profile.streak_unit'.tr(),
                     ),
                   ],
@@ -423,10 +424,11 @@ class _StatCard extends StatelessWidget {
                 if (suffix.isNotEmpty)
                   Text(
                     suffix,
+                    // Small text: the accent is only for the large figure.
                     style: AppTextStyles.fig(
                       14,
                       FontWeight.w600,
-                    ).copyWith(color: accent),
+                    ).copyWith(color: muted),
                   ),
               ],
             ),
@@ -478,36 +480,34 @@ class _ActionTile extends StatelessWidget {
         ? AppColors.rose.withValues(alpha: 0.1)
         : cs.outline.withValues(alpha: 0.3);
 
-    return GestureDetector(
+    return FrostedBox(
       onTap: onTap,
-      child: FrostedBox(
-        borderRadius: BorderRadius.circular(16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 18),
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: AppTextStyles.fig(
-                  15,
-                  FontWeight.w500,
-                ).copyWith(color: color),
-              ),
+            child: Icon(icon, color: color, size: 18),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.fig(
+                15,
+                FontWeight.w500,
+              ).copyWith(color: color),
             ),
-            if (!destructive)
-              Icon(Icons.chevron_right_rounded, color: faint, size: 20),
-          ],
-        ),
+          ),
+          if (!destructive)
+            Icon(Icons.chevron_right_rounded, color: faint, size: 20),
+        ],
       ),
     );
   }

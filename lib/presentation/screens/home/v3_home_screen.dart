@@ -401,31 +401,37 @@ class _TopBar extends StatelessWidget {
       Semantics(
         button: true,
         label: 'v3.profile'.tr(),
+        // A 32 dp avatar in a 48 dp touch target (V1-11).
         child: InkWell(
           onTap: () => context.go('/profile'),
-          borderRadius: BorderRadius.circular(99),
-          child: Ink(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: V3Colors.chip,
-            ),
+          customBorder: const CircleBorder(),
+          child: SizedBox.square(
+            dimension: 48,
             child: Center(
-              child: initial == null
-                  ? const Icon(
-                      Icons.person_rounded,
-                      size: 18,
-                      color: V3Colors.light,
-                    )
-                  : Text(
-                      initial!,
-                      style: AppTextStyles.fig(
-                        12,
-                        FontWeight.w700,
-                        color: V3Colors.light,
-                      ),
-                    ),
+              child: Ink(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: V3Colors.chip,
+                ),
+                child: Center(
+                  child: initial == null
+                      ? const Icon(
+                          Icons.person_rounded,
+                          size: 18,
+                          color: V3Colors.light,
+                        )
+                      : Text(
+                          initial!,
+                          style: AppTextStyles.fig(
+                            12,
+                            FontWeight.w700,
+                            color: V3Colors.light,
+                          ),
+                        ),
+                ),
+              ),
             ),
           ),
         ),
@@ -971,23 +977,31 @@ class _SheetChoice extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(11),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: AppTextStyles.fig(
-                  14.5,
-                  FontWeight.w600,
-                  color: selected ? V3Colors.paper : V3Colors.ink,
+      // A 48 dp target whatever the text size (UI-06, V1-11).
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.fig(
+                    14.5,
+                    FontWeight.w600,
+                    color: selected ? V3Colors.paper : V3Colors.ink,
+                  ),
                 ),
               ),
-            ),
-            if (selected)
-              const Icon(Icons.check_rounded, color: V3Colors.paper, size: 18),
-          ],
+              if (selected)
+                const Icon(
+                  Icons.check_rounded,
+                  color: V3Colors.paper,
+                  size: 18,
+                ),
+            ],
+          ),
         ),
       ),
     ),

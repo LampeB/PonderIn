@@ -144,9 +144,19 @@ void main() {
         find.descendant(of: home, matching: find.byType(Text)),
         findsNothing,
       );
+      // The tab's button carries the name, read once: the long-press tooltip
+      // is kept out of the semantics (V1-11).
+      final button = find.descendant(
+        of: home,
+        matching: find.byType(TextButton),
+      );
+      final data = tester.getSemantics(button).getSemanticsData();
+      expect(data.label, 'shell.nav_home'.tr());
+      expect(data.tooltip, isEmpty);
+      expect(data.flagsCollection.isButton, isTrue);
       expect(
-        tester.getSemantics(home).getSemanticsData().tooltip,
-        'shell.nav_home'.tr(),
+        find.descendant(of: home, matching: find.byType(Tooltip)),
+        findsOneWidget,
       );
       final icon = find.descendant(of: home, matching: find.byType(Icon));
       Focus.of(tester.element(icon)).requestFocus();

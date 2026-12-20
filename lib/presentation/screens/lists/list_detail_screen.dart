@@ -1404,24 +1404,25 @@ class _EmptyState extends StatelessWidget {
               style: AppTextStyles.body.copyWith(color: muted),
             ),
             const SizedBox(height: 28),
-            GestureDetector(
-              onTap: onAddTap,
-              child: Container(
+            // A real button: announced, reachable with the keyboard, 48 dp
+            // high (V1-11).
+            FilledButton(
+              onPressed: onAddTap,
+              style: FilledButton.styleFrom(
+                backgroundColor: V3Colors.terra,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
                   vertical: 14,
                 ),
-                decoration: BoxDecoration(
-                  color: V3Colors.terra,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  'list_detail.empty_button'.tr(),
-                  style: AppTextStyles.fig(
-                    15,
-                    FontWeight.w700,
-                  ).copyWith(color: Colors.white),
-                ),
+              ),
+              child: Text(
+                'list_detail.empty_button'.tr(),
+                style: AppTextStyles.fig(15, FontWeight.w700),
               ),
             ),
           ],

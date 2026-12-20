@@ -496,6 +496,47 @@ void main() {
     await unmountScreen(tester);
   });
 
+  // UI-08 (V1-11): the empty library's button is a real button, 48 dp high,
+  // that Tab reaches and Enter activates.
+  testWidgets('no list: Tab then Enter on the empty state button opens the '
+      'creation', (tester) async {
+    await pump(tester);
+    final button = find.ancestor(
+      of: find.text('lists.empty_button'.tr()),
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    for (var tabs = 0; tabs < 20; tabs++) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      if (focused != null &&
+          find
+              .descendant(of: button, matching: find.byWidget(focused.widget))
+              .evaluate()
+              .isNotEmpty) {
+        break;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      tester.getSemantics(button),
+      matchesSemantics(
+        label: 'lists.empty_button'.tr(),
+        isButton: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+        isFocused: true,
+        hasEnabledState: true,
+        isEnabled: true,
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(byKey(WidgetKeys.listNameField), findsOneWidget);
+    await unmountScreen(tester);
+  }, semanticsEnabled: true);
+
   testWidgets('a failed creation keeps the dialog open and explains why', (
     tester,
   ) async {
@@ -582,6 +623,73 @@ void main() {
     expect(pushedRoute, startsWith('/lists/'));
     await unmountScreen(tester);
   });
+
+  // UI-08 (V1-11): with the keyboard alone, Tab reaches a list and Enter
+  // opens it; its menu is a separate stop, after the list.
+  for (final (name, key) in [
+    ('Enter', LogicalKeyboardKey.enter),
+    ('Space', LogicalKeyboardKey.space),
+  ]) {
+    testWidgets('Tab then $name opens a list, its menu stays a '
+        'separate stop', (tester) async {
+      await pump(tester, seedLists: ['Animaux']);
+      final card = find.ancestor(
+        of: find.text('Animaux'),
+        matching: find.byType(InkWell),
+      );
+      bool focusedIn(Finder target) {
+        final element = tester.element(target);
+        var inside = false;
+        FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+          ancestor,
+        ) {
+          inside = ancestor == element;
+          return !inside;
+        });
+        return inside || FocusManager.instance.primaryFocus?.context == element;
+      }
+
+      for (var tabs = 0; tabs < 20 && !focusedIn(card.first); tabs++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(focusedIn(card.first), isTrue);
+      expect(
+        tester.getSemantics(card.first),
+        matchesSemantics(
+          label: 'Animaux\n0 ${'lists.list_word_count_other'.tr()} · FR → KO',
+          isButton: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          isFocused: true,
+        ),
+      );
+      // The next stop is the list's menu, not the list again.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(
+        focusedIn(
+          find.descendant(
+            of: card.first,
+            matching: find.byType(PopupMenuButton<String>),
+          ),
+        ),
+        isTrue,
+      );
+      // Back to the list (Shift+Tab), then the key opens it.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(focusedIn(card.first), isTrue);
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+
+      expect(pushedRoute, startsWith('/lists/'));
+      await unmountScreen(tester);
+    }, semanticsEnabled: true);
+  }
 
   testWidgets(
     'free-list pair is remembered without changing the plateau pair',

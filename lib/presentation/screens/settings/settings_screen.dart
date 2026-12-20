@@ -131,7 +131,6 @@ class SettingsScreen extends ConsumerWidget {
                               .read(themeModeProvider.notifier)
                               .set(ThemeMode.light),
                         ),
-                        const SizedBox(width: 6),
                         _ThemePill(
                           icon: Icons.brightness_auto_outlined,
                           label: 'settings.theme_system'.tr(),
@@ -140,7 +139,6 @@ class SettingsScreen extends ConsumerWidget {
                               .read(themeModeProvider.notifier)
                               .set(ThemeMode.system),
                         ),
-                        const SizedBox(width: 6),
                         _ThemePill(
                           icon: Icons.dark_mode_outlined,
                           label: 'settings.theme_dark'.tr(),
@@ -538,53 +536,51 @@ class _NavTile extends StatelessWidget {
         ? AppColors.rose.withValues(alpha: 0.08)
         : cs.outline.withValues(alpha: 0.3);
 
-    return GestureDetector(
+    return FrostedBox(
       onTap: onTap,
-      child: FrostedBox(
-        borderRadius: BorderRadius.circular(16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 18),
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: subtitle != null
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          style: AppTextStyles.fig(
-                            15,
-                            FontWeight.w500,
-                          ).copyWith(color: color),
-                        ),
-                        Text(
-                          subtitle!,
-                          style: AppTextStyles.caption.copyWith(color: muted),
-                        ),
-                      ],
-                    )
-                  : Text(
-                      label,
-                      style: AppTextStyles.fig(
-                        15,
-                        FontWeight.w500,
-                      ).copyWith(color: color),
-                    ),
-            ),
-            if (!destructive)
-              Icon(Icons.chevron_right_rounded, color: faint, size: 20),
-          ],
-        ),
+            child: Icon(icon, color: color, size: 18),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: subtitle != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: AppTextStyles.fig(
+                          15,
+                          FontWeight.w500,
+                        ).copyWith(color: color),
+                      ),
+                      Text(
+                        subtitle!,
+                        style: AppTextStyles.caption.copyWith(color: muted),
+                      ),
+                    ],
+                  )
+                : Text(
+                    label,
+                    style: AppTextStyles.fig(
+                      15,
+                      FontWeight.w500,
+                    ).copyWith(color: color),
+                  ),
+          ),
+          if (!destructive)
+            Icon(Icons.chevron_right_rounded, color: faint, size: 20),
+        ],
       ),
     );
   }
@@ -614,7 +610,7 @@ class _AudioSettingRow extends StatelessWidget {
     final isDark = cs.brightness == Brightness.dark;
     final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
 
-    return Row(
+    final header = Row(
       children: [
         Container(
           width: 36,
@@ -635,23 +631,26 @@ class _AudioSettingRow extends StatelessWidget {
             ).copyWith(color: cs.onSurface),
           ),
         ),
-        // Flexible + FittedBox: the three pills exceed the remaining width on
-        // narrow (360dp) screens; scale them down instead of overflowing.
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              children: [
-                for (var i = 0; i < options.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  _AudioPill(
-                    label: options[i],
-                    selected: (current - values[i]).abs() < 0.01,
-                    onTap: () => onSelect(values[i]),
-                  ),
-                ],
-              ],
-            ),
+      ],
+    );
+    // The pills go under the label, and wrap when they do not fit one line:
+    // never scaled down under a 48 dp touch target (V1-11).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 50),
+          child: Wrap(
+            spacing: 6,
+            children: [
+              for (var i = 0; i < options.length; i++)
+                _AudioPill(
+                  label: options[i],
+                  selected: (current - values[i]).abs() < 0.01,
+                  onTap: () => onSelect(values[i]),
+                ),
+            ],
           ),
         ),
       ],
@@ -696,10 +695,13 @@ class _ListenTimeSlider extends StatelessWidget {
             Text(
               'settings.listen_time_value'.tr(namedArgs: {'n': '$seconds'}),
               key: const ValueKey('listen_time_value'),
-              style: AppTextStyles.fig(
-                15,
-                FontWeight.w700,
-              ).copyWith(color: AppColors.teal),
+              style: AppTextStyles.fig(15, FontWeight.w700).copyWith(
+                // Small text: the darker teal of buttons in light, the brighter
+                // one in dark, both over 4.5:1 (V1-11).
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.tealDark
+                    : AppColors.tealButton,
+              ),
             ),
           ],
         ),
@@ -733,24 +735,49 @@ class _AudioPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = cs.brightness == Brightness.dark;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
+    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.teal : cs.surfaceContainerHighest,
+    // A button with its selected state for screen readers, reachable by
+    // keyboard, in a 48 dp touch target; white text on the darker teal of
+    // buttons, muted text otherwise (V1-11).
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        // The Ink fill is painted on this Material, over the card.
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? AppColors.teal : cs.outline),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.fig(
-            12,
-            FontWeight.w600,
-          ).copyWith(color: selected ? Colors.white : faint),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Center(
+              widthFactor: 1,
+              // Ink: the focus highlight shows over the fill.
+              child: Ink(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.tealButton
+                      : cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: selected ? AppColors.tealButton : cs.outline,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: AppTextStyles.fig(
+                    12,
+                    FontWeight.w600,
+                  ).copyWith(color: selected ? Colors.white : muted),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -778,23 +805,39 @@ class _ThemePill extends StatelessWidget {
     final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
 
     // The pills are icon-only: name them for screen readers (recette V1, A6).
+    // A 34 dp pill in a 48 dp target the keyboard reaches (V1-11); the fill
+    // is painted with Ink so the focus highlight shows over it.
     return Semantics(
       button: true,
       selected: selected,
       label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.teal : cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: selected ? AppColors.teal : cs.outline),
+      child: Material(
+        // The Ink fill is painted on this Material, over the card.
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: Ink(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.teal : cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: selected ? AppColors.teal : cs.outline,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: selected ? Colors.white : faint,
+                ),
+              ),
+            ),
           ),
-          child: Icon(icon, size: 16, color: selected ? Colors.white : faint),
         ),
       ),
     );
