@@ -21,7 +21,9 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/screens/onboarding/auth_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/welcome_screen.dart';
 import '../../helpers/pump_screen.dart';
@@ -108,6 +110,7 @@ void main() {
     Widget screen, {
     bool settle = true,
     Future<void>? bootstrap,
+    Future<LocalProfileTableData>? profile,
     ThemeMode themeMode = ThemeMode.light,
   }) {
     navigatedTo = null;
@@ -120,6 +123,17 @@ void main() {
       themeMode: themeMode,
       overrides: [
         authStateProvider.overrideWith(_ScriptedAuthNotifier.new),
+        localProfileProvider.overrideWith(
+          (ref) =>
+              profile ??
+              Future.value(
+                LocalProfileTableData(
+                  id: 'user',
+                  createdAt: DateTime(2026),
+                  source: 'new',
+                ),
+              ),
+        ),
         seedStarterListsProvider.overrideWith((ref) {
           bootstrapCalls++;
           return bootstrap ?? Future.value();
@@ -260,6 +274,13 @@ void main() {
           screen: const WelcomeScreen(),
           overrides: [
             authStateProvider.overrideWith(_ScriptedAuthNotifier.new),
+            localProfileProvider.overrideWith(
+              (ref) async => LocalProfileTableData(
+                id: 'user',
+                createdAt: DateTime(2026),
+                source: 'new',
+              ),
+            ),
             seedStarterListsProvider.overrideWith((ref) async {}),
           ],
           routes: [
@@ -372,6 +393,29 @@ void main() {
       bootstrap.completeError(StateError('seed failed'));
       await tester.pumpAndSettle();
       expect(bootstrapCalls, 1);
+      expect(navigatedTo, '/splash');
+    });
+
+    // OFF-09: the starter lists belong to the local profile, so the
+    // preparation is read only once the profile is ready; a profile that
+    // cannot be read also goes to the splash and its « Réessayer ».
+    testWidgets('sign-in reads the local profile before the preparation', (
+      tester,
+    ) async {
+      final profile = Completer<LocalProfileTableData>();
+      await pump(tester, const AuthScreen(), profile: profile.future);
+      await tester.enterText(find.byKey(const Key('email_field')), 't@t.fr');
+      await tester.enterText(
+        find.byKey(const Key('password_field')),
+        'secret123',
+      );
+      await tester.tap(find.byKey(const Key('auth_submit_button')));
+      await tester.pump();
+      expect(bootstrapCalls, 0);
+      expect(navigatedTo, isNull);
+      profile.completeError(StateError('database locked'));
+      await tester.pumpAndSettle();
+      expect(bootstrapCalls, 0);
       expect(navigatedTo, '/splash');
     });
 

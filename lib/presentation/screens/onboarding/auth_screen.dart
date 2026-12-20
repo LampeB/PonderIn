@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/profile/local_profile_provider.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -190,6 +191,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         // and could open a fresh device on an empty local database.
         var prepared = true;
         try {
+          // The starter lists belong to the local profile: seeding before it
+          // is read would succeed with nothing to seed (OFF-09).
+          await ref.read(localProfileProvider.future);
+          if (!mounted) return;
           await ref.read(seedStarterListsProvider.future);
         } catch (_) {
           // Authentication succeeded; the preparation did not. The splash
