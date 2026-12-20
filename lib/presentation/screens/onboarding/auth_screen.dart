@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/profile/local_profile_provider.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -188,15 +191,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         // The splash route normally performs the remote pull then starter
         // seeding. A direct successful auth previously skipped that bootstrap
         // and could open a fresh device on an empty local database.
+        var prepared = true;
         try {
-          await ref.read(seedStarterListsProvider.future);
+          // The starter lists belong to the local profile: seeding before it
+          // is read would succeed with nothing to seed (OFF-09).
+          await ref.read(localProfileProvider.future);
+          if (!mounted) return;
+          await ref
+              .read(seedStarterListsProvider.future)
+              .timeout(const Duration(seconds: 20));
+        } on TimeoutException {
+          // OFF-08, as on the splash: a preparation still running after 20 s
+          // opens home with the lists already on the device.
         } catch (_) {
-          // Authentication succeeds independently of an offline bootstrap;
-          // the home route will retry through the same provider.
+          // Authentication succeeded; the preparation did not. The splash
+          // shows its message and « Réessayer » (OFF-09, V1-24) rather than
+          // opening home without the starter lists.
+          prepared = false;
         }
         if (!mounted || !identity.matches(session, user.id)) return;
         TextInput.finishAutofillContext(shouldSave: true);
-        context.go('/home');
+        context.go(prepared ? '/home' : '/splash');
       } else {
         final key = switch (error) {
           NetworkException() => 'auth.error_network',

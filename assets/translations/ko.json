@@ -587,6 +587,8 @@
   "v3.profile": "내 프로필",
   "v3.preparing": "학습 자료를 준비하고 있어요",
   "v3.preparing_hint": "잠시 후 학습을 시작할 수 있어요.",
+  "v3.preparing_failed": "학습 자료를 준비하지 못했어요",
+  "v3.preparing_failed_hint": "잃어버린 것은 없어요. 잠시 후 다시 시도해 주세요.",
   "v3.learn_at_pace": "나의 속도로 배우기",
   "v3.signin_label": "로그인",
   "v3.signup_label": "계정 만들기",

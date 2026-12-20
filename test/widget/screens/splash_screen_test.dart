@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/navigation/auth_redirect.dart';
 import 'package:go_router/go_router.dart';
@@ -103,12 +104,12 @@ void main() {
     expect(find.text('Home ready'), findsOneWidget);
   });
 
-  // OFF-09, current behaviour (V1-24): a failed preparation opens home at
-  // once, with no message and no « Réessayer ». With V1-24 the splash must
-  // show a message and a retry instead.
-  testWidgets('a failed preparation opens home without a retry (known '
-      'defect)', (tester) async {
-    var seedTried = false;
+  // OFF-09 (V1-24): a failed preparation stays on the splash with a message
+  // and « Réessayer »; home does not open on its own.
+  testWidgets('a failed preparation shows a message and a retry', (
+    tester,
+  ) async {
+    var seedTries = 0;
     await pumpScreen(
       tester,
       screen: const SplashScreen(),
@@ -116,7 +117,7 @@ void main() {
       overrides: [
         localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith((ref) {
-          seedTried = true;
+          seedTries++;
           return Future<void>.error(StateError('seed failed'));
         }),
       ],
@@ -129,9 +130,256 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    // The failure branch ran, and the splash went straight on to home.
-    expect(seedTried, isTrue);
+    expect(seedTries, 1);
+    expect(find.text('Home ready'), findsNothing);
+    expect(find.text('v3.preparing_failed'.tr()), findsOneWidget);
+    expect(find.text('v3.preparing'.tr()), findsNothing);
+    final retry = find.byKey(const ValueKey(WidgetKeys.splashRetry));
+    expect(
+      find.descendant(of: retry, matching: find.text('common.retry'.tr())),
+      findsOneWidget,
+    );
+    expect(tester.getSize(retry).height, greaterThanOrEqualTo(48));
+
+    // A retry that fails again keeps the message, with nothing opened.
+    await tester.tap(retry);
+    await tester.pump();
+    await tester.pump();
+    expect(seedTries, 2);
+    expect(find.text('v3.preparing_failed'.tr()), findsOneWidget);
+    expect(find.text('Home ready'), findsNothing);
+  });
+
+  testWidgets('« Réessayer » runs the preparation again and opens home', (
+    tester,
+  ) async {
+    var seedTries = 0;
+    final secondTry = Completer<void>();
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(),
+      settle: false,
+      overrides: [
+        localProfileProvider.overrideWith((ref) async => _profile),
+        seedStarterListsProvider.overrideWith((ref) {
+          seedTries++;
+          return seedTries == 1
+              ? Future<void>.error(StateError('seed failed'))
+              : secondTry.future;
+        }),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.splashRetry)));
+    await tester.pump();
+    // The retry shows the preparation again while it runs.
+    expect(seedTries, 2);
+    expect(find.text('v3.preparing'.tr()), findsOneWidget);
+    expect(find.text('v3.preparing_failed'.tr()), findsNothing);
+    expect(find.text('Home ready'), findsNothing);
+    secondTry.complete();
+    await tester.pump();
+    await tester.pump();
     expect(find.text('Home ready'), findsOneWidget);
+  });
+
+  testWidgets('two quick taps on « Réessayer » start one preparation', (
+    tester,
+  ) async {
+    var seedTries = 0;
+    var homeVisits = 0;
+    final secondTry = Completer<void>();
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(),
+      settle: false,
+      overrides: [
+        localProfileProvider.overrideWith((ref) async => _profile),
+        seedStarterListsProvider.overrideWith((ref) {
+          seedTries++;
+          return seedTries == 1
+              ? Future<void>.error(StateError('seed failed'))
+              : secondTry.future;
+        }),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          // Runs on every navigation to home.
+          redirect: (_, _) {
+            homeVisits++;
+            return null;
+          },
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    // Both taps land before the rebuild removes the button.
+    final retry = tester.widget<FilledButton>(
+      find.byKey(const ValueKey(WidgetKeys.splashRetry)),
+    );
+    retry.onPressed!();
+    retry.onPressed!();
+    secondTry.complete();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(seedTries, 2);
+    expect(find.text('Home ready'), findsOneWidget);
+    expect(homeVisits, 1);
+  });
+
+  testWidgets('a local profile that cannot be read also offers a retry', (
+    tester,
+  ) async {
+    var profileTries = 0;
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(),
+      settle: false,
+      overrides: [
+        localProfileProvider.overrideWith((ref) async {
+          profileTries++;
+          if (profileTries == 1) throw StateError('database locked');
+          return _profile;
+        }),
+        seedStarterListsProvider.overrideWith((ref) async {}),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('v3.preparing_failed'.tr()), findsOneWidget);
+    expect(find.text('Home ready'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.splashRetry)));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(profileTries, 2);
+    expect(find.text('Home ready'), findsOneWidget);
+  });
+
+  testWidgets('with accounts, a failed preparation also offers a retry', (
+    tester,
+  ) async {
+    var seedTries = 0;
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(authTimeout: Duration(seconds: 1)),
+      settle: false,
+      overrides: [
+        accountsEnabledProvider.overrideWithValue(true),
+        localProfileProvider.overrideWith((ref) async => _profile),
+        authStateProvider.overrideWith(
+          () => _DelayedAuthNotifier(
+            Future.value(
+              AppUser(
+                id: 'user',
+                email: 'u@test.example',
+                username: 'learner',
+                subscriptionType: SubscriptionType.free,
+                createdAt: DateTime(2026),
+              ),
+            ),
+          ),
+        ),
+        seedStarterListsProvider.overrideWith((ref) {
+          seedTries++;
+          return seedTries == 1
+              ? Future<void>.error(StateError('seed failed'))
+              : Future<void>.value();
+        }),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+        GoRoute(
+          path: '/welcome',
+          builder: (_, _) => const Scaffold(body: Text('Welcome ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('v3.preparing_failed'.tr()), findsOneWidget);
+    expect(find.text('Home ready'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.splashRetry)));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(seedTries, 2);
+    expect(find.text('Home ready'), findsOneWidget);
+    // Let the auth timeout timers of both runs expire.
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('with accounts, a local profile that cannot be read offers a '
+      'retry', (tester) async {
+    var profileTries = 0;
+    var seedTries = 0;
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(authTimeout: Duration(seconds: 1)),
+      settle: false,
+      overrides: [
+        accountsEnabledProvider.overrideWithValue(true),
+        authStateProvider.overrideWith(
+          () => _DelayedAuthNotifier(
+            Future.value(
+              AppUser(
+                id: 'user',
+                email: 'u@test.example',
+                username: 'learner',
+                subscriptionType: SubscriptionType.free,
+                createdAt: DateTime(2026),
+              ),
+            ),
+          ),
+        ),
+        localProfileProvider.overrideWith((ref) async {
+          profileTries++;
+          if (profileTries == 1) throw StateError('database locked');
+          return _profile;
+        }),
+        seedStarterListsProvider.overrideWith((ref) async => seedTries++),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    // Seeding before the profile is read would succeed with nothing to seed.
+    expect(seedTries, 0);
+    expect(find.text('v3.preparing_failed'.tr()), findsOneWidget);
+    expect(find.text('Home ready'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.splashRetry)));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(profileTries, 2);
+    expect(seedTries, 1);
+    expect(find.text('Home ready'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   // OFF-08: a preparation that never ends does not hold the learner on the
@@ -194,6 +442,7 @@ void main() {
         ProviderScope(
           overrides: [
             accountsEnabledProvider.overrideWithValue(true),
+            localProfileProvider.overrideWith((ref) async => _profile),
             authStateProvider.overrideWith(
               () => _DelayedAuthNotifier(profile.future),
             ),
@@ -236,6 +485,7 @@ void main() {
       settle: false,
       overrides: [
         accountsEnabledProvider.overrideWithValue(true),
+        localProfileProvider.overrideWith((ref) async => _profile),
         authStateProvider.overrideWith(() => _DelayedAuthNotifier(auth.future)),
         authRepositoryProvider.overrideWithValue(_LocalSessionRepository(null)),
       ],
@@ -269,6 +519,7 @@ void main() {
       settle: false,
       overrides: [
         accountsEnabledProvider.overrideWithValue(true),
+        localProfileProvider.overrideWith((ref) async => _profile),
         authStateProvider.overrideWith(
           () => _DelayedAuthNotifier(pendingAuth.future),
         ),
@@ -326,6 +577,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             accountsEnabledProvider.overrideWithValue(true),
+            localProfileProvider.overrideWith((ref) async => _profile),
             authRepositoryProvider.overrideWithValue(
               _LocalSessionRepository(user),
             ),

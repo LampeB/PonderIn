@@ -39,6 +39,7 @@ abstract final class WidgetKeys {
   static const homeDailyPath = 'home.daily_path';
   static const dailyPathReview = 'daily_path.review';
   static const reviewDueRetry = 'review.due.retry';
+  static const splashRetry = 'splash.retry';
   static const homeListsRetry = 'home.lists.retry';
   static const homeLessonsRetry = 'home.lessons.retry';
   static const practiceStudiedRetry = 'practice.studied.retry';

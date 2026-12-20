@@ -587,6 +587,8 @@
   "v3.profile": "My profile",
   "v3.preparing": "Preparing your cards",
   "v3.preparing_hint": "Just a few seconds until you can start.",
+  "v3.preparing_failed": "We couldn’t prepare your cards",
+  "v3.preparing_failed_hint": "Nothing is lost. Try again in a moment.",
   "v3.learn_at_pace": "LEARN AT YOUR OWN PACE",
   "v3.signin_label": "SIGN IN",
   "v3.signup_label": "CREATE AN ACCOUNT",
