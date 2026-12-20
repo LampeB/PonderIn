@@ -83,6 +83,10 @@ const _notDisplayed = {
   'VariantProgress',
 };
 
+/// Android notification channels, wherever they are built: their name, the
+/// second positional argument, is shown in the system settings.
+const _channels = {'AndroidNotificationDetails', 'AndroidNotificationChannel'};
+
 /// Named arguments of a widget that hold an id, a path or a type, never
 /// shown: `id`, `path`, `mimeType`, and any `…Id`, `…Key`, `…Path`.
 final _notDisplayedArgument = RegExp(r'^(id|path|mimeType)$|(Id|Key|Path)$');
@@ -216,6 +220,16 @@ class _DisplayTextVisitor extends RecursiveAstVisitor<void> {
   }
 
   void _checkFirstPositional(String name, ArgumentList arguments) {
+    if (_channels.contains(name)) {
+      // (id, name, …): the name is shown in the Android settings.
+      final positional = arguments.arguments
+          .where((argument) => argument is! NamedExpression)
+          .skip(1);
+      for (final argument in positional) {
+        _checkDisplayed(argument, keys: false);
+      }
+      return;
+    }
     if (!path.startsWith('lib/presentation/')) return;
     if (!_widgetName.hasMatch(name) || _notDisplayed.contains(name)) return;
     if (name.endsWith('Error') || name.endsWith('Exception')) return;
@@ -254,16 +268,17 @@ class _DisplayTextVisitor extends RecursiveAstVisitor<void> {
   }
 
   /// The values that [expression] shows as they are: itself, or the
-  /// branches of a condition or a `??`. A literal read through `.tr()` is a
+  /// branches of a condition, a `switch` or a `??`. A literal read through `.tr()` is a
   /// translation key, a call's result is not looked into.
   Iterable<Expression> _displayedValues(Expression expression) sync* {
     final inner = expression.unParenthesized;
     if (inner is ConditionalExpression) {
       yield* _displayedValues(inner.thenExpression);
       yield* _displayedValues(inner.elseExpression);
-    } else if (inner is ConditionalExpression) {
-      yield* _displayedValues(inner.thenExpression);
-      yield* _displayedValues(inner.elseExpression);
+    } else if (inner is SwitchExpression) {
+      for (final arm in inner.cases) {
+        yield* _displayedValues(arm.expression);
+      }
     } else if (inner is BinaryExpression && inner.operator.lexeme == '??') {
       yield* _displayedValues(inner.leftOperand);
       yield* _displayedValues(inner.rightOperand);
@@ -386,8 +401,6 @@ void main() {
   test('the analysis sees a hard-coded text, a raw error and a '
       'translation key', () {
     // Guards the analysis itself: a file of the three cases.
-    final folder = Directory.systemTemp.createTempSync('ui02-');
-    addTearDown(() => folder.deleteSync(recursive: true));
     const source = '''
 Widget a() => Text('Bonjour');
 Widget b(Object e) => Center(child: Text('\$e'));
@@ -409,6 +422,7 @@ Widget r() => _StatChip(value: 'Séries');
 void t() => showTimePicker(helpText: 'Choisir l’heure');
 Widget u() => PopupMenuItem(value: 'edit', child: x);
 Widget v() => _Tile(listId: 'abc', heroKey: 'tile');
+Widget w(int n) => Text(switch (n) { 0 => 'Aucun', _ => 'x.y'.tr() });
 ''';
     const path = 'lib/presentation/sample.dart';
     final unit = parseString(content: source, path: path).unit;
@@ -428,6 +442,18 @@ Widget v() => _Tile(listId: 'abc', heroKey: 'tile');
       16,
       17,
       18,
+      21,
     ]);
+
+    // Outside lib/presentation/, an Android channel name is still read.
+    const service = '''
+final a = AndroidNotificationDetails('study', 'Rappels', channelDescription: d);
+final b = AndroidNotificationDetails('study', text.channelName);
+''';
+    const servicePath = 'lib/services/sample.dart';
+    final serviceUnit = parseString(content: service, path: servicePath).unit;
+    final serviceVisitor = _DisplayTextVisitor(servicePath, serviceUnit);
+    serviceUnit.accept(serviceVisitor);
+    expect(serviceVisitor.findings.map((finding) => finding.line), [1]);
   });
 }
