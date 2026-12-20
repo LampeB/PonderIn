@@ -419,6 +419,29 @@ void main() {
       expect(navigatedTo, '/splash');
     });
 
+    // OFF-08 after a sign-in: a preparation that never ends still opens
+    // home after 20 seconds, as on the splash.
+    testWidgets('a preparation that never ends after sign-in opens home', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const AuthScreen(),
+        bootstrap: Completer<void>().future,
+      );
+      await tester.enterText(find.byKey(const Key('email_field')), 't@t.fr');
+      await tester.enterText(
+        find.byKey(const Key('password_field')),
+        'secret123',
+      );
+      await tester.tap(find.byKey(const Key('auth_submit_button')));
+      await tester.pump(const Duration(seconds: 19));
+      expect(navigatedTo, isNull);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(navigatedTo, '/home');
+    });
+
     testWidgets('valid credentials call signIn and land on /home', (
       tester,
     ) async {

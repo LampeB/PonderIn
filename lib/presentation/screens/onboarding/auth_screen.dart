@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -195,7 +197,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           // is read would succeed with nothing to seed (OFF-09).
           await ref.read(localProfileProvider.future);
           if (!mounted) return;
-          await ref.read(seedStarterListsProvider.future);
+          await ref
+              .read(seedStarterListsProvider.future)
+              .timeout(const Duration(seconds: 20));
+        } on TimeoutException {
+          // OFF-08, as on the splash: a preparation still running after 20 s
+          // opens home with the lists already on the device.
         } catch (_) {
           // Authentication succeeded; the preparation did not. The splash
           // shows its message and « Réessayer » (OFF-09, V1-24) rather than
