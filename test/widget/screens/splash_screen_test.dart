@@ -283,6 +283,7 @@ void main() {
       settle: false,
       overrides: [
         accountsEnabledProvider.overrideWithValue(true),
+        localProfileProvider.overrideWith((ref) async => _profile),
         authStateProvider.overrideWith(
           () => _DelayedAuthNotifier(
             Future.value(
@@ -325,6 +326,59 @@ void main() {
     expect(seedTries, 2);
     expect(find.text('Home ready'), findsOneWidget);
     // Let the auth timeout timers of both runs expire.
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('with accounts, a local profile that cannot be read offers a '
+      'retry', (tester) async {
+    var profileTries = 0;
+    var seedTries = 0;
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(authTimeout: Duration(seconds: 1)),
+      settle: false,
+      overrides: [
+        accountsEnabledProvider.overrideWithValue(true),
+        authStateProvider.overrideWith(
+          () => _DelayedAuthNotifier(
+            Future.value(
+              AppUser(
+                id: 'user',
+                email: 'u@test.example',
+                username: 'learner',
+                subscriptionType: SubscriptionType.free,
+                createdAt: DateTime(2026),
+              ),
+            ),
+          ),
+        ),
+        localProfileProvider.overrideWith((ref) async {
+          profileTries++;
+          if (profileTries == 1) throw StateError('database locked');
+          return _profile;
+        }),
+        seedStarterListsProvider.overrideWith((ref) async => seedTries++),
+      ],
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Home ready')),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+    // Seeding before the profile is read would succeed with nothing to seed.
+    expect(seedTries, 0);
+    expect(find.text('v3.preparing_failed'.tr()), findsOneWidget);
+    expect(find.text('Home ready'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.splashRetry)));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(profileTries, 2);
+    expect(seedTries, 1);
+    expect(find.text('Home ready'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
 
@@ -388,6 +442,7 @@ void main() {
         ProviderScope(
           overrides: [
             accountsEnabledProvider.overrideWithValue(true),
+            localProfileProvider.overrideWith((ref) async => _profile),
             authStateProvider.overrideWith(
               () => _DelayedAuthNotifier(profile.future),
             ),
@@ -430,6 +485,7 @@ void main() {
       settle: false,
       overrides: [
         accountsEnabledProvider.overrideWithValue(true),
+        localProfileProvider.overrideWith((ref) async => _profile),
         authStateProvider.overrideWith(() => _DelayedAuthNotifier(auth.future)),
         authRepositoryProvider.overrideWithValue(_LocalSessionRepository(null)),
       ],
@@ -463,6 +519,7 @@ void main() {
       settle: false,
       overrides: [
         accountsEnabledProvider.overrideWithValue(true),
+        localProfileProvider.overrideWith((ref) async => _profile),
         authStateProvider.overrideWith(
           () => _DelayedAuthNotifier(pendingAuth.future),
         ),
@@ -520,6 +577,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             accountsEnabledProvider.overrideWithValue(true),
+            localProfileProvider.overrideWith((ref) async => _profile),
             authRepositoryProvider.overrideWithValue(
               _LocalSessionRepository(user),
             ),

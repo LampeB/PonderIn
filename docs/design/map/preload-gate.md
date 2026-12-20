@@ -7,8 +7,9 @@
 `SplashScreen` waits for authentication to be restored then, for a
 signed-in user, for `seedStarterListsProvider` before opening the home screen. The
 "do not navigate before the real state" contract is therefore delivered. The visual does
-not yet reflect each real sub-step, and explicit retry/offline
-is still to design.
+not yet reflect each real sub-step. Since V1-24 (20 December 2026), a
+failed preparation stays on this screen with a message and « Réessayer »
+(OFF-09); an offline design of the screen is still to do.
 
 **2026-10-02 — the screen must never look frozen** (user feedback:
 "nothing moves so it looks like it's frozen"). The progress bar is

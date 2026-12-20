@@ -75,6 +75,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     user ??= ref.read(authStateProvider.notifier).useLocalSession();
     if (user != null) {
       try {
+        // The starter lists belong to the local profile: seeding before it is
+        // read would succeed with nothing to seed (OFF-09).
+        await ref.read(localProfileProvider.future);
+        if (!mounted) return;
         await _seedStarterLists();
       } catch (error) {
         return _showFailure(error);
