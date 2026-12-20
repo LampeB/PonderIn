@@ -322,7 +322,7 @@ void main() {
         }
 
         final figures = [
-          for (final text in ['100 %', '67 %', '25 %', '3', '10']) ...[
+          for (final text in ['100 %', '67 %', '25 %', '3', '10', '5']) ...[
             ...tester.widgetList<Text>(find.text(text)),
           ],
           // The streak value carries its unit.
@@ -330,7 +330,7 @@ void main() {
             find.text('stats.streak_value'.tr(namedArgs: {'count': '0'})),
           ),
         ];
-        expect(figures.length, greaterThanOrEqualTo(6));
+        expect(figures.length, greaterThanOrEqualTo(7));
         for (final text in figures) {
           final color = text.style!.color!;
           expect(
