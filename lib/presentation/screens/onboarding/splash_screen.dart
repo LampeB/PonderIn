@@ -9,6 +9,7 @@ import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/profile/local_profile_provider.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/v3_colors.dart';
+import '../../../core/widget_keys.dart';
 import '../../../domain/entities/app_user.dart';
 import '../../widgets/v3_pond.dart';
 import '../../widgets/scroll_affordance.dart';
@@ -32,6 +33,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   // Skeleton breathing: the wait can last several seconds (auth + starter
   // seeding), and a fully static screen reads as a frozen app.
   late final AnimationController _pulse;
+  bool _failed = false;
 
   Duration get _authTimeout =>
       widget.authTimeout ??
@@ -71,7 +73,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     // Session arrival can also precede the profile event after an anonymous
     // notifier resolved. Use that identity instead of looping through Welcome.
     user ??= ref.read(authStateProvider.notifier).useLocalSession();
-    if (user != null) await _seedStarterLists();
+    if (user != null) {
+      try {
+        await _seedStarterLists();
+      } catch (error) {
+        return _showFailure(error);
+      }
+    }
     if (mounted) context.go(user != null ? '/home' : '/welcome');
   }
 
@@ -84,22 +92,39 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       if (!mounted) return;
       await _seedStarterLists();
     } catch (error) {
-      // A message and "Try again" come with V1-24; the home screen still
-      // opens rather than leaving the learner on a spinner.
-      debugPrint('local profile unavailable: $error');
+      return _showFailure(error);
     }
     if (mounted) context.go('/home');
   }
 
+  /// OFF-08: a preparation that takes longer than 20 seconds opens home with
+  /// the lists already on the device. A failure is rethrown (OFF-09).
   Future<void> _seedStarterLists() async {
     try {
       await ref
           .read(seedStarterListsProvider.future)
           .timeout(const Duration(seconds: 20));
-    } catch (_) {
-      // A failed bootstrap keeps its retry flag unset; existing local
-      // lists remain usable rather than leaving the learner on a spinner.
+    } on TimeoutException {
+      // Still running: the bootstrap keeps working behind home.
     }
+  }
+
+  /// OFF-09 (V1-24): a failed preparation stays on the splash with a message
+  /// and « Réessayer », instead of opening home without the starter lists.
+  void _showFailure(Object error) {
+    debugPrint('starter preparation failed: $error');
+    if (mounted) setState(() => _failed = true);
+  }
+
+  /// Both providers keep their error until invalidated, so « Réessayer »
+  /// clears the failed one and runs the whole preparation again.
+  void _retry() {
+    if (ref.read(localProfileProvider).hasError) {
+      ref.invalidate(localProfileProvider);
+    }
+    ref.invalidate(seedStarterListsProvider);
+    setState(() => _failed = false);
+    _navigate();
   }
 
   @override
@@ -163,33 +188,37 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         ),
                       ),
                       const Spacer(),
-                      Text(
-                        'v3.preparing'.tr(),
-                        style: AppTextStyles.serif(
-                          24,
-                          FontWeight.w400,
-                          color: V3Colors.light,
+                      if (_failed)
+                        _SplashFailure(onRetry: _retry)
+                      else ...[
+                        Text(
+                          'v3.preparing'.tr(),
+                          style: AppTextStyles.serif(
+                            24,
+                            FontWeight.w400,
+                            color: V3Colors.light,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        'v3.preparing_hint'.tr(),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.fig(
-                          14.5,
-                          FontWeight.w400,
-                          color: V3Colors.light70,
+                        const SizedBox(height: 7),
+                        Text(
+                          'v3.preparing_hint'.tr(),
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.fig(
+                            14.5,
+                            FontWeight.w400,
+                            color: V3Colors.light70,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 17),
-                      const LinearProgressIndicator(
-                        minHeight: 5,
-                        // Indeterminate: we don't know how far along seeding is.
-                        backgroundColor: V3Colors.chip,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          V3Colors.amber,
+                        const SizedBox(height: 17),
+                        const LinearProgressIndicator(
+                          minHeight: 5,
+                          // Indeterminate: we don't know how far along seeding is.
+                          backgroundColor: V3Colors.chip,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            V3Colors.amber,
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 10),
                       Text(
                         'splash.subtitle'.tr(),
@@ -210,6 +239,54 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
     );
   }
+}
+
+/// OFF-09: the message is announced by screen readers, and the button is a
+/// 48 dp target reachable by keyboard.
+class _SplashFailure extends StatelessWidget {
+  const _SplashFailure({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          'v3.preparing_failed'.tr(),
+          textAlign: TextAlign.center,
+          style: AppTextStyles.serif(
+            24,
+            FontWeight.w400,
+            color: V3Colors.light,
+          ),
+        ),
+      ),
+      const SizedBox(height: 7),
+      Text(
+        'v3.preparing_failed_hint'.tr(),
+        textAlign: TextAlign.center,
+        style: AppTextStyles.fig(
+          14.5,
+          FontWeight.w400,
+          color: V3Colors.light70,
+        ),
+      ),
+      const SizedBox(height: 17),
+      FilledButton(
+        key: const ValueKey(WidgetKeys.splashRetry),
+        autofocus: true,
+        style: FilledButton.styleFrom(
+          backgroundColor: V3Colors.amber,
+          foregroundColor: V3Colors.app,
+          minimumSize: const Size(160, 48),
+        ),
+        onPressed: onRetry,
+        child: Text('common.retry'.tr()),
+      ),
+    ],
+  );
 }
 
 class _SplashPlateau extends StatelessWidget {
