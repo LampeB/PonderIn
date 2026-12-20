@@ -977,23 +977,31 @@ class _SheetChoice extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(11),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: AppTextStyles.fig(
-                  14.5,
-                  FontWeight.w600,
-                  color: selected ? V3Colors.paper : V3Colors.ink,
+      // A 48 dp target whatever the text size (UI-06, V1-11).
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.fig(
+                    14.5,
+                    FontWeight.w600,
+                    color: selected ? V3Colors.paper : V3Colors.ink,
+                  ),
                 ),
               ),
-            ),
-            if (selected)
-              const Icon(Icons.check_rounded, color: V3Colors.paper, size: 18),
-          ],
+              if (selected)
+                const Icon(
+                  Icons.check_rounded,
+                  color: V3Colors.paper,
+                  size: 18,
+                ),
+            ],
+          ),
         ),
       ),
     ),
