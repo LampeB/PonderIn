@@ -45,10 +45,13 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   label: 'notifications.reminder_time_label'.tr(),
                   trailing: Text(
                     settings.reminderTimeLabel,
-                    style: AppTextStyles.fig(
-                      14,
-                      FontWeight.w600,
-                    ).copyWith(color: AppColors.teal),
+                    style: AppTextStyles.fig(14, FontWeight.w600).copyWith(
+                      // Small text: the darker teal of buttons in light, the brighter
+                      // one in dark, both over 4.5:1 (V1-11).
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.tealDark
+                          : AppColors.tealButton,
+                    ),
                   ),
                   onTap: () => _pickTime(context, ref, settings),
                 ),

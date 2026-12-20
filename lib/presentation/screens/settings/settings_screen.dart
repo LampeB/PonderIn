@@ -695,10 +695,13 @@ class _ListenTimeSlider extends StatelessWidget {
             Text(
               'settings.listen_time_value'.tr(namedArgs: {'n': '$seconds'}),
               key: const ValueKey('listen_time_value'),
-              style: AppTextStyles.fig(
-                15,
-                FontWeight.w700,
-              ).copyWith(color: AppColors.teal),
+              style: AppTextStyles.fig(15, FontWeight.w700).copyWith(
+                // Small text: the darker teal of buttons in light, the brighter
+                // one in dark, both over 4.5:1 (V1-11).
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.tealDark
+                    : AppColors.tealButton,
+              ),
             ),
           ],
         ),
