@@ -847,6 +847,350 @@ void main() {
     );
   }
 
+  // WORD-08: the draft's own word edit is what counts, even when the server
+  // copy already has the same new text or the learner undid the edit.
+  for (final (label, serverWord, finalWord) in [
+    ('', null, 'Rewritten offline'),
+    (
+      ' even when the server copy has the same new text',
+      'Rewritten offline',
+      'Rewritten offline',
+    ),
+    (' even when the edit was undone then the language changed', null, null),
+  ]) {
+    test('a starter word rewritten offline does not inherit the server '
+        'progress of its old form (WORD-08)$label', () async {
+      final remote = _HistoricalStarterRemote();
+      repo = VocabularyRepositoryImpl(
+        db.vocabularyListDao,
+        db.conceptDao,
+        remote,
+        'u1',
+        db,
+      );
+      await expectLater(
+        repo.syncFromRemote(),
+        throwsA(isA<NetworkException>()),
+      );
+      await seed();
+      final draft = (await repo.watchMyLists().first).firstWhere(
+        (row) => row.seedId == 'starter-greetings:fr>ko',
+      );
+      final concept = (await db.conceptDao.getConceptsByList(draft.id)).first;
+      final words = await db.conceptDao.getVariantsByConcept(concept.id);
+      final fr = words.firstWhere((word) => word.langCode == 'fr');
+      final ko = words.firstWhere((word) => word.langCode == 'ko');
+      expect(
+        (await repo.updateVariantWord(fr.id, 'Rewritten offline')).isSuccess,
+        isTrue,
+      );
+      if (finalWord == null) {
+        expect(
+          (await repo.updateVariantWord(fr.id, fr.word)).isSuccess,
+          isTrue,
+        );
+        // A language change after the undo leaves no other trace of the
+        // rewrite: the recorded edit still counts.
+        for (final lang in ['en', 'fr']) {
+          final current = (await db.conceptDao.getVariantById(fr.id))!;
+          expect(
+            (await repo.updateVariant(
+              current.toDomain().copyWith(langCode: lang),
+            )).isSuccess,
+            isTrue,
+          );
+        }
+      }
+      final now = DateTime.utc(2026, 11, 27);
+      final newForm = VariantProgress(
+        id: 'new-form-progress',
+        userId: 'u1',
+        variantId: fr.id,
+        direction: QuizDirection.frToKo,
+        reps: 2,
+        timesShown: 2,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await db.progressDao.upsertLocal(newForm.toLocalCompanion());
+
+      const oldList = 'legacy-random-list';
+      const oldConcept = 'legacy-random-concept';
+      const oldFr = 'legacy-random-fr';
+      const oldKo = 'legacy-random-ko';
+      remote.lists.add({...draft.toRemoteMap(), 'id': oldList});
+      remote.concepts.add({
+        ...concept.toRemoteMap(),
+        'id': oldConcept,
+        'list_id': oldList,
+        'word_variants': [
+          {
+            ...fr.toRemoteMap(),
+            'id': oldFr,
+            'concept_id': oldConcept,
+            'word': serverWord ?? fr.word,
+          },
+          {...ko.toRemoteMap(), 'id': oldKo, 'concept_id': oldConcept},
+        ],
+      });
+      final oldForm = newForm.copyWith(
+        id: 'old-form-progress',
+        variantId: oldKo,
+        direction: QuizDirection.koToFr,
+        reps: 12,
+        timesShown: 12,
+      );
+      remote.progress.add(oldForm.toRemoteMap());
+      remote.offline = false;
+
+      await repo.syncFromRemote();
+      final copies = (await repo.watchMyLists().first)
+          .where((row) => row.seedId == draft.seedId)
+          .toList();
+      expect(copies.single.id, oldList);
+      expect(
+        (await db.conceptDao.getVariantById(oldFr))!.word,
+        finalWord ?? fr.word,
+      );
+      expect(await db.progressDao.getById(oldForm.id), isNull);
+      expect((await db.progressDao.getById(newForm.id))!.variantId, oldFr);
+    });
+  }
+
+  test('a starter word rewritten offline then studied joins its server copy '
+      'that studied the old form on the same card (WORD-08)', () async {
+    final remote = _HistoricalStarterRemote();
+    repo = VocabularyRepositoryImpl(
+      db.vocabularyListDao,
+      db.conceptDao,
+      remote,
+      'u1',
+      db,
+    );
+    await expectLater(repo.syncFromRemote(), throwsA(isA<NetworkException>()));
+    await seed();
+    final draft = (await repo.watchMyLists().first).firstWhere(
+      (row) => row.seedId == 'starter-greetings:fr>ko',
+    );
+    final concept = (await db.conceptDao.getConceptsByList(draft.id)).first;
+    final words = await db.conceptDao.getVariantsByConcept(concept.id);
+    final fr = words.firstWhere((word) => word.langCode == 'fr');
+    final ko = words.firstWhere((word) => word.langCode == 'ko');
+    expect(
+      (await repo.updateVariantWord(fr.id, 'Rewritten offline')).isSuccess,
+      isTrue,
+    );
+    final now = DateTime.utc(2026, 11, 27);
+    final newForm = VariantProgress(
+      id: 'new-form-progress',
+      userId: 'u1',
+      variantId: fr.id,
+      direction: QuizDirection.frToKo,
+      reps: 2,
+      timesShown: 2,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.progressDao.upsertLocal(newForm.toLocalCompanion());
+
+    const oldList = 'legacy-random-list';
+    const oldConcept = 'legacy-random-concept';
+    const oldFr = 'legacy-random-fr';
+    const oldKo = 'legacy-random-ko';
+    remote.lists.add({...draft.toRemoteMap(), 'id': oldList});
+    remote.concepts.add({
+      ...concept.toRemoteMap(),
+      'id': oldConcept,
+      'list_id': oldList,
+      'word_variants': [
+        {
+          ...fr.toRemoteMap(),
+          'id': oldFr,
+          'concept_id': oldConcept,
+          'word': fr.word,
+        },
+        {...ko.toRemoteMap(), 'id': oldKo, 'concept_id': oldConcept},
+      ],
+    });
+    final oldForm = newForm.copyWith(
+      id: 'old-form-progress',
+      variantId: oldFr,
+      direction: QuizDirection.frToKo,
+      reps: 12,
+      timesShown: 12,
+    );
+    remote.progress.add(oldForm.toRemoteMap());
+    remote.offline = false;
+
+    await repo.syncFromRemote();
+    final copies = (await repo.watchMyLists().first)
+        .where((row) => row.seedId == draft.seedId)
+        .toList();
+    expect(copies.single.id, oldList);
+    expect(
+      (await db.conceptDao.getVariantById(oldFr))!.word,
+      'Rewritten offline',
+    );
+    expect(await db.progressDao.getById(oldForm.id), isNull);
+    expect((await db.progressDao.getById(newForm.id))!.variantId, oldFr);
+  });
+
+  test('a starter word rewritten offline that matches no server variant '
+      'still resets its server pair (WORD-08)', () async {
+    final remote = _HistoricalStarterRemote();
+    repo = VocabularyRepositoryImpl(
+      db.vocabularyListDao,
+      db.conceptDao,
+      remote,
+      'u1',
+      db,
+    );
+    await expectLater(repo.syncFromRemote(), throwsA(isA<NetworkException>()));
+    await seed();
+    final draft = (await repo.watchMyLists().first).firstWhere(
+      (row) => row.seedId == 'starter-greetings:fr>ko',
+    );
+    final concept = (await db.conceptDao.getConceptsByList(draft.id)).first;
+    final words = await db.conceptDao.getVariantsByConcept(concept.id);
+    final fr = words.firstWhere((word) => word.langCode == 'fr');
+    final ko = words.firstWhere((word) => word.langCode == 'ko');
+    expect(
+      (await repo.updateVariantWord(fr.id, 'Rewritten offline')).isSuccess,
+      isTrue,
+    );
+    final now = DateTime.utc(2026, 11, 27);
+    final newForm = VariantProgress(
+      id: 'new-form-progress',
+      userId: 'u1',
+      variantId: fr.id,
+      direction: QuizDirection.frToKo,
+      reps: 2,
+      timesShown: 2,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.progressDao.upsertLocal(newForm.toLocalCompanion());
+
+    const oldList = 'legacy-random-list';
+    const oldConcept = 'legacy-random-concept';
+    const oldFr = 'legacy-random-fr';
+    const oldKo = 'legacy-random-ko';
+    remote.lists.add({...draft.toRemoteMap(), 'id': oldList});
+    remote.concepts.add({
+      ...concept.toRemoteMap(),
+      'id': oldConcept,
+      'list_id': oldList,
+      'word_variants': [
+        {
+          ...fr.toRemoteMap(),
+          'id': oldFr,
+          'concept_id': oldConcept,
+          'word': fr.word,
+          // Another slot: the draft variant matches no server variant.
+          'position': fr.position + 1,
+        },
+        {...ko.toRemoteMap(), 'id': oldKo, 'concept_id': oldConcept},
+      ],
+    });
+    final oldForm = newForm.copyWith(
+      id: 'old-form-progress',
+      variantId: oldKo,
+      direction: QuizDirection.koToFr,
+      reps: 12,
+      timesShown: 12,
+    );
+    remote.progress.add(oldForm.toRemoteMap());
+    remote.offline = false;
+
+    await repo.syncFromRemote();
+    final copies = (await repo.watchMyLists().first)
+        .where((row) => row.seedId == draft.seedId)
+        .toList();
+    expect(copies.single.id, oldList);
+    expect((await db.conceptDao.getVariantById(fr.id))!.conceptId, oldConcept);
+    expect(await db.progressDao.getById(oldForm.id), isNull);
+    expect((await db.progressDao.getById(newForm.id))!.variantId, fr.id);
+  });
+
+  test('a starter word whose language was changed then restored offline '
+      'keeps the server progress (WORD-08)', () async {
+    final remote = _HistoricalStarterRemote();
+    repo = VocabularyRepositoryImpl(
+      db.vocabularyListDao,
+      db.conceptDao,
+      remote,
+      'u1',
+      db,
+    );
+    await expectLater(repo.syncFromRemote(), throwsA(isA<NetworkException>()));
+    await seed();
+    final draft = (await repo.watchMyLists().first).firstWhere(
+      (row) => row.seedId == 'starter-greetings:fr>ko',
+    );
+    final concept = (await db.conceptDao.getConceptsByList(draft.id)).first;
+    final words = await db.conceptDao.getVariantsByConcept(concept.id);
+    final fr = words.firstWhere((word) => word.langCode == 'fr');
+    final ko = words.firstWhere((word) => word.langCode == 'ko');
+    for (final lang in ['en', 'fr']) {
+      expect(
+        (await repo.updateVariant(
+          fr.toDomain().copyWith(langCode: lang),
+        )).isSuccess,
+        isTrue,
+      );
+    }
+    final now = DateTime.utc(2026, 11, 27);
+    final newForm = VariantProgress(
+      id: 'new-form-progress',
+      userId: 'u1',
+      variantId: fr.id,
+      direction: QuizDirection.frToKo,
+      reps: 2,
+      timesShown: 2,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.progressDao.upsertLocal(newForm.toLocalCompanion());
+
+    const oldList = 'legacy-random-list';
+    const oldConcept = 'legacy-random-concept';
+    const oldFr = 'legacy-random-fr';
+    const oldKo = 'legacy-random-ko';
+    remote.lists.add({...draft.toRemoteMap(), 'id': oldList});
+    remote.concepts.add({
+      ...concept.toRemoteMap(),
+      'id': oldConcept,
+      'list_id': oldList,
+      'word_variants': [
+        {
+          ...fr.toRemoteMap(),
+          'id': oldFr,
+          'concept_id': oldConcept,
+          'word': fr.word,
+        },
+        {...ko.toRemoteMap(), 'id': oldKo, 'concept_id': oldConcept},
+      ],
+    });
+    final oldForm = newForm.copyWith(
+      id: 'old-form-progress',
+      variantId: oldKo,
+      direction: QuizDirection.koToFr,
+      reps: 12,
+      timesShown: 12,
+    );
+    remote.progress.add(oldForm.toRemoteMap());
+    remote.offline = false;
+
+    await repo.syncFromRemote();
+    final copies = (await repo.watchMyLists().first)
+        .where((row) => row.seedId == draft.seedId)
+        .toList();
+    expect(copies.single.id, oldList);
+    expect((await db.conceptDao.getVariantById(oldFr))!.word, fr.word);
+    expect((await db.progressDao.getById(oldForm.id))?.reps, 12);
+    expect((await db.progressDao.getById(newForm.id))!.variantId, oldFr);
+  });
+
   test('a held starter keeps divergent local FSRS off the shared ID', () async {
     final remote = _HistoricalStarterRemote()..offline = false;
     final otherDevice = AppDatabase.forTesting(NativeDatabase.memory());

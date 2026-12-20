@@ -127,6 +127,27 @@ class StarterDraftReconciliation {
       }
     }
 
+    // WORD-08: a word rewritten on this device starts again from zero, so the
+    // canonical copy's progress of its old form is no history to keep.
+    // A rewritten variant that matches no canonical variant still belongs
+    // to a canonical concept when its own concept matched one.
+    String? canonicalConcept(WordVariantsTableData variant) {
+      for (final entry in conceptMatches.entries) {
+        if (entry.key.id == variant.conceptId) return entry.value?.id;
+      }
+      return null;
+    }
+
+    final rewrittenConcepts = <String>{
+      for (final entry in variantMatches.entries)
+        if (switch (entry.value) {
+              final target? => target.isDeleted ? null : target.conceptId,
+              null => canonicalConcept(entry.key),
+            }
+            case final conceptId?)
+          if (await _rewroteWord(entry.key)) conceptId,
+    };
+
     // FSRS schedules cannot be combined without both chronological histories.
     // Keep both originals intact if the same card already has two histories.
     final targetIds = variantMatches.values
@@ -148,7 +169,11 @@ class StarterDraftReconciliation {
     };
     for (final entry in variantMatches.entries) {
       final target = entry.value;
-      if (target == null || removedVariants.contains(entry.key.id)) continue;
+      if (target == null ||
+          removedVariants.contains(entry.key.id) ||
+          rewrittenConcepts.contains(target.conceptId)) {
+        continue;
+      }
       if (progress.any(
         (row) =>
             row.variantId == entry.key.id &&
@@ -225,6 +250,16 @@ class StarterDraftReconciliation {
       removedConcepts.add(source.id);
     }
 
+    // WORD-08: the canonical copy's progress of a word rewritten on this
+    // device is removed before the draft's progress (recorded on the new form
+    // since the edit) moves over.
+    for (final conceptId in rewrittenConcepts) {
+      await _db.progressDao.deleteProgressForConcept(
+        userId: draft.ownerId,
+        conceptId: conceptId,
+      );
+    }
+
     for (final entry in variantMatches.entries) {
       final source = entry.key;
       final target = entry.value;
@@ -259,6 +294,7 @@ class StarterDraftReconciliation {
       ...removedConcepts,
       ...removedVariants,
     ]);
+    await lists.forgetWordRewritten(variantMatches.keys.map((row) => row.id));
     await lists.releaseStarterDraft(draft.id);
     await lists.establishStarterIdentity(canonical.id);
     if (draft.isDeleted && !canonical.isDeleted) {
@@ -325,6 +361,17 @@ class StarterDraftReconciliation {
       source.id,
       target.id,
     );
+  }
+
+  /// Whether the learner rewrote [variant] on this device since its import:
+  /// its word differs from the import base, or a text edit was recorded (an
+  /// edit then undone leaves the same word, but its progress was reset all
+  /// the same).
+  Future<bool> _rewroteWord(WordVariantsTableData variant) async {
+    final base = await _db.vocabularyListDao.getSharedImportBase(variant.id);
+    if (base == null) return false;
+    return variant.word != WordVariantsTableData.fromJson(base).word ||
+        await _db.vocabularyListDao.isWordRewritten(variant.id);
   }
 
   Future<Map<String, dynamic>> _edits(

@@ -2,11 +2,13 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/errors/app_exception.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/models/word_variant_dto.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/domain/entities/concept.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
@@ -426,5 +428,141 @@ void main() {
       expect(row, isNotNull);
       expect(row!.isDeleted, isTrue);
     });
+  });
+
+  // ── WORD-08: an edited word starts again from zero ────────────────────────
+
+  group('editing a word resets its progress (WORD-08)', () {
+    final now = DateTime.utc(2026, 12, 19, 10);
+
+    Future<void> studied(String variantId, String direction) =>
+        db.progressDao.upsert(
+          VariantProgressTableCompanion.insert(
+            id: 'p-$variantId-$direction',
+            userId: _kUserId,
+            variantId: variantId,
+            direction: direction,
+            reps: const Value(3),
+            state: const Value('review'),
+            lastReview: Value(now),
+            nextReview: Value(now.add(const Duration(days: 4))),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    Future<Set<String>> progressOf(Iterable<String> variantIds) async {
+      final rows = await (db.select(
+        db.variantProgressTable,
+      )..where((p) => p.variantId.isIn(variantIds))).get();
+      return {for (final row in rows) '${row.variantId}/${row.direction}'};
+    }
+
+    /// Adds the pair and records progress on both variants, both ways.
+    Future<List<WordVariantsTableData>> studiedPair(String a, String b) async {
+      final concept = (await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: a,
+        wordB: b,
+      )).valueOrNull!;
+      final variants = await db.conceptDao.getVariantsByConcept(concept.id);
+      for (final variant in variants) {
+        await studied(variant.id, 'frToKo');
+        await studied(variant.id, 'koToFr');
+      }
+      return variants;
+    }
+
+    test('rewriting one side removes the progress of the whole pair only, '
+        'and keeps the review history', () async {
+      final edited = await studiedPair('pomme', '사과');
+      final other = await studiedPair('poire', '배');
+      await db
+          .into(db.reviewEventsTable)
+          .insert(
+            ReviewEventsTableCompanion.insert(
+              id: 'event-pomme',
+              userId: _kUserId,
+              variantId: edited.first.id,
+              direction: 'fr>ko',
+              mode: 'typing',
+              correct: true,
+              rating: 'good',
+              createdAt: now,
+            ),
+          );
+      final french = edited.singleWhere((v) => v.langCode == 'fr');
+      final korean = edited.singleWhere((v) => v.langCode == 'ko');
+
+      final result = await repo.updateWordPair(
+        listId: list.id,
+        variantA: french.toDomain(),
+        variantB: korean.toDomain(),
+        wordA: 'pomme verte',
+        wordB: korean.word,
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(await progressOf(edited.map((v) => v.id)), isEmpty);
+      expect(await progressOf(other.map((v) => v.id)), hasLength(4));
+      expect(
+        await (db.select(db.reviewEventsTable)).get(),
+        hasLength(1),
+        reason: 'the history of past reviews stays, as for a deleted word',
+      );
+    });
+
+    test('rewriting a single variant resets its pair', () async {
+      final edited = await studiedPair('chat', '고양이');
+      final korean = edited.singleWhere((v) => v.langCode == 'ko');
+
+      final result = await repo.updateVariantWord(korean.id, '냥이');
+
+      expect(result.isSuccess, isTrue);
+      expect(await progressOf(edited.map((v) => v.id)), isEmpty);
+    });
+
+    test('saving the same words or changing only the register keeps the '
+        'progress', () async {
+      final pair = await studiedPair('chien', '개');
+      final french = pair.singleWhere((v) => v.langCode == 'fr');
+      final korean = pair.singleWhere((v) => v.langCode == 'ko');
+
+      expect(
+        (await repo.updateWordPair(
+          listId: list.id,
+          variantA: french.toDomain(),
+          variantB: korean.toDomain(),
+          wordA: french.word,
+          wordB: korean.word,
+        )).isSuccess,
+        isTrue,
+      );
+      expect(
+        (await repo.updateVariant(
+          french.toDomain().copyWith(registerTag: 'informal'),
+        )).isSuccess,
+        isTrue,
+      );
+
+      expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
+    });
+
+    test(
+      'changing only the language of a variant keeps the progress',
+      () async {
+        final pair = await studiedPair('maison', '집');
+        final french = pair.singleWhere((v) => v.langCode == 'fr');
+
+        expect(
+          (await repo.updateVariant(
+            french.toDomain().copyWith(langCode: 'en'),
+          )).isSuccess,
+          isTrue,
+        );
+
+        expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
+      },
+    );
   });
 }

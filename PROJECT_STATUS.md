@@ -32,7 +32,8 @@ link declarations and the cloud recognizer from the V1 path; Supabase stays a
 Dart dependency never started in V1
 ([native boundary](docs/decisions/2026-12-19-v1-native-boundary.md), accepted on
 19 December). V1-23 (19 December) asks the consent before the Whisper model
-download; V1-10 (19 December) translates the refusals of a list import. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+download; V1-10 (19 December) translates the refusals of a list import; V1-08
+(19 December) makes an edited word start again from zero. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -306,9 +307,9 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-143 verified, 1 partial, 3 recorded known defects (19 December, counted by
+144 verified, 1 partial, 2 recorded known defects (19 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
-verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10), **none without a test** and 2
+verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
@@ -334,8 +335,8 @@ by "added:" or "downgraded:". Since 9 December,
 `tool/check_empty_tests.py` refuses in CI a Dart test with no check or with a
 check that is always true
 ([decision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). An
-edited word keeps the progress of its old form, against Thomas's rule
-(recorded defect, WORD-08, fix in batch V1-08). The first launch
+edited word starts again from zero like a new word, as Thomas's rule asks
+(WORD-08, V1-08, 19 December). The first launch
 opens on the home screen with no account to create (OFF-02, V1-04). Since
 V1-06 no other screen outside V1 (account, subscription, AI, share link,
 social) is offered, and the 4th list is created like the others (OFF-12,

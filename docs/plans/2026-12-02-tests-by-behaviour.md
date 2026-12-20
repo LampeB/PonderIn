@@ -305,7 +305,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     drops to 0, end of lot B. IO-12 is verified: a write that fails in the
     middle of an import cancels the whole import
     (`test/integration/vocabulary_repository_test.dart`, mutation caught:
-    import without a transaction). WORD-08 is a known defect
+    import without a transaction). WORD-08 was a known defect (fixed by V1-08, see below)
     (`test/flows/word_change_flow_test.dart`): the edited pair keeps the
     progress of its old form, whereas Thomas's rule makes it
     start from zero; the test comes before the fix, with Thomas's agreement
@@ -315,6 +315,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     failure, the screen shows the raw technical message of the exception,
     like IO-09 and IO-10 (V1-10). Fixed on 19 December by V1-10: IO-08,
     IO-09 and IO-10 are ✅ and the write failure shows a translated message.
+    WORD-08 fixed on 19 December by V1-08: an edited pair starts again from
+    zero and the test now proves it.
 
 ### Lot C — The M behaviours
 In order of risk, starting with the 🟡 whose note says what is missing.
@@ -368,7 +370,7 @@ None for now.
   [targets per feature](../decisions/2026-12-06-coverage-by-feature.md); the
   global floor stays.*
 - **Batch for the fixes of WORD-08 and WORD-04**: the progress of an edited
-  word (WORD-08) goes to batch V1-08, which carries the durability of
+  word (WORD-08, fixed on 19 December) goes to batch V1-08, which carries the durability of
   progress; normalising words on save (WORD-04) is
   a follow-up of V1-09, already delivered for quiz input.
 

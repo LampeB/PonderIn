@@ -399,6 +399,29 @@ class VocabularyListDao extends DatabaseAccessor<AppDatabase>
   static const _starterDraftPrefix = 'starter-draft:';
   static const _starterEstablishedPrefix = 'starter-established:';
   static const _starterContentsPendingPrefix = 'starter-contents-pending:';
+  static const _wordRewrittenPrefix = 'word-rewritten:';
+
+  /// Records that the learner rewrote the text of [variantId] since its
+  /// import (WORD-08), even if a later edit restores the same text.
+  Future<void> markWordRewritten(String variantId) =>
+      into(db.sharedImportBootstrapTable).insert(
+        SharedImportBootstrapTableCompanion.insert(
+          id: '$_wordRewrittenPrefix$variantId',
+          snapshot: '{}',
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  Future<bool> isWordRewritten(String variantId) async =>
+      (await (select(db.sharedImportBootstrapTable)
+            ..where((t) => t.id.equals('$_wordRewrittenPrefix$variantId')))
+          .getSingleOrNull()) !=
+      null;
+
+  Future<void> forgetWordRewritten(Iterable<String> variantIds) =>
+      forgetSharedImportBases([
+        for (final id in variantIds) '$_wordRewrittenPrefix$id',
+      ]);
 
   String _starterAliasKey(StarterAliasKind kind, String ownerId, String id) =>
       'starter-alias:${kind.name}:$ownerId:$id';
