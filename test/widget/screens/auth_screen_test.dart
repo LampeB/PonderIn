@@ -126,7 +126,7 @@ void main() {
         }),
       ],
       routes: [
-        for (final r in ['/home', '/auth', '/welcome'])
+        for (final r in ['/home', '/auth', '/welcome', '/splash'])
           GoRoute(
             path: r,
             pageBuilder: (_, state) {
@@ -352,6 +352,27 @@ void main() {
       bootstrap.complete();
       await tester.pumpAndSettle();
       expect(navigatedTo, '/home');
+    });
+
+    // OFF-09 (V1-24), with accounts: a failed preparation after a
+    // successful sign-in goes to the splash, which offers « Réessayer ».
+    testWidgets('a failed preparation after sign-in opens the splash', (
+      tester,
+    ) async {
+      final bootstrap = Completer<void>();
+      await pump(tester, const AuthScreen(), bootstrap: bootstrap.future);
+      await tester.enterText(find.byKey(const Key('email_field')), 't@t.fr');
+      await tester.enterText(
+        find.byKey(const Key('password_field')),
+        'secret123',
+      );
+      await tester.tap(find.byKey(const Key('auth_submit_button')));
+      await tester.pump();
+      expect(navigatedTo, isNull);
+      bootstrap.completeError(StateError('seed failed'));
+      await tester.pumpAndSettle();
+      expect(bootstrapCalls, 1);
+      expect(navigatedTo, '/splash');
     });
 
     testWidgets('valid credentials call signIn and land on /home', (

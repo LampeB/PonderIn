@@ -188,15 +188,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         // The splash route normally performs the remote pull then starter
         // seeding. A direct successful auth previously skipped that bootstrap
         // and could open a fresh device on an empty local database.
+        var prepared = true;
         try {
           await ref.read(seedStarterListsProvider.future);
         } catch (_) {
-          // Authentication succeeds independently of an offline bootstrap;
-          // the home route will retry through the same provider.
+          // Authentication succeeded; the preparation did not. The splash
+          // shows its message and « Réessayer » (OFF-09, V1-24) rather than
+          // opening home without the starter lists.
+          prepared = false;
         }
         if (!mounted || !identity.matches(session, user.id)) return;
         TextInput.finishAutofillContext(shouldSave: true);
-        context.go('/home');
+        context.go(prepared ? '/home' : '/splash');
       } else {
         final key = switch (error) {
           NetworkException() => 'auth.error_network',
