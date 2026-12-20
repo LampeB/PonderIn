@@ -119,6 +119,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   /// Both providers keep their error until invalidated, so « Réessayer »
   /// clears the failed one and runs the whole preparation again.
   void _retry() {
+    // A second tap before the rebuild must not start a second run.
+    if (!_failed) return;
     if (ref.read(localProfileProvider).hasError) {
       ref.invalidate(localProfileProvider);
     }
