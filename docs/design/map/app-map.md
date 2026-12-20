@@ -25,7 +25,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 | Navigation & tabs | [[navigation]] | 🟢 | full model decided/validated 2026-08-07 |
 | Course (formerly Study): structure validated | [[course-home]] | 🟢 | only Q6 remains (skip test on a locked level) — node = in-place expansion, counters without CEFR: decided 2026-08-21 |
 | Today's path screen (S18) | [[daily-chain]] | 🟢 | visual details (base = dark panel, validated) |
-| Preload gate | [[preload-gate]] | 🟢 | (mocked up 2026-08-21) remaining: retry/offline cases, never simulated |
+| Preload gate | [[preload-gate]] | 🟢 | (mocked up 2026-08-21) retry after a failed preparation delivered (V1-24, OFF-09); remaining: offline design |
 | Today's path (mechanics) | [[daily-chain]] | 🟢 | V3 delivered as a recommendation; the frozen/persistent plan and completion are still to build |
 | Onboarding | [[onboarding]] | 🟠 | pace, placement |
 

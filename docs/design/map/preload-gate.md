@@ -5,7 +5,7 @@
 ## V3 implementation — 2026-09-29
 
 `SplashScreen` waits for authentication to be restored then, for a
-signed-in user, for `seedStarterListsProvider` before opening the home screen. The
+signed-in user, for the local profile then `seedStarterListsProvider` before opening the home screen. The
 "do not navigate before the real state" contract is therefore delivered. The visual does
 not yet reflect each real sub-step. Since V1-24 (20 December 2026), a
 failed preparation stays on this screen with a message and « Réessayer »
