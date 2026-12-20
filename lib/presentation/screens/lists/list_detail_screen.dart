@@ -244,10 +244,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       ),
                     ),
                   ),
-                  error: (e, _) => SliverFillRemaining(
+                  error: (_, _) => SliverFillRemaining(
                     child: Center(
                       child: Text(
-                        '$e',
+                        'common.error'.tr(),
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.rose,
                         ),

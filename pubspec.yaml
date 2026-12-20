@@ -99,6 +99,7 @@ dev_dependencies:
   freezed: ^2.5.7
   json_serializable: ^6.9.3
   drift_dev: ^2.22.1
+  analyzer: ^7.6.0
   analyzer_plugin: ^0.13.4
   patrol: ^4.6.1
 
