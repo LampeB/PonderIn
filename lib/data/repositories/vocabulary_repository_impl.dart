@@ -249,6 +249,9 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     String? notes,
     String? category,
   }) => _write(() async {
+    // WORD-04: words are saved in the composed Unicode form (NFC).
+    wordA = wordA.nfc;
+    wordB = wordB.nfc;
     final list = await _requireList(listId);
     _requireListPair(list, (langA, langB));
     if (await _hasWordPair(list.id, (langA, wordA), (langB, wordB))) {
@@ -405,6 +408,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     String registerTag = 'neutral',
     bool isPrimary = false,
   }) => _write(() async {
+    word = word.nfc;
     final concept = await _requireConcept(conceptId);
     final now = DateTime.now();
     final variantId = _uuid.v4();
@@ -452,6 +456,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     required String wordA,
     required String wordB,
   }) => _write(() async {
+    wordA = wordA.nfc;
+    wordB = wordB.nfc;
     final list = await _requireList(listId);
     _requireListPair(list, (variantA.langCode, variantB.langCode));
     final currentA = await _requireVariant(variantA.id);
@@ -463,20 +469,38 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         (currentA.langCode, currentB.langCode) != (list.langA, list.langB)) {
       throw const ValidationException('Variants no longer match the list pair');
     }
-    if (variantA.word != wordA && currentA.word != wordA) {
-      await _updateVariant(currentA, currentA.toDomain().copyWith(word: wordA));
-    }
-    if (variantB.word != wordB && currentB.word != wordB) {
-      await _updateVariant(currentB, currentB.toDomain().copyWith(word: wordB));
-    }
+    await _saveWordSide(currentA, variantA.word, wordA);
+    await _saveWordSide(currentB, variantB.word, wordB);
   });
+
+  /// Saves one side of an edited pair. The side is rewritten when the learner
+  /// changed it ([shown] is the text the edit screen started from) and the
+  /// stored text differs. A word stored decomposed before WORD-04 and saved
+  /// unchanged is not an edit: it is only rewritten in NFC, and
+  /// [_updateVariant] keeps its progress and audio.
+  Future<void> _saveWordSide(
+    WordVariantsTableData current,
+    String shown,
+    String word,
+  ) async {
+    final edited = shown.nfc != word && current.word.nfc != word;
+    if (edited || current.word != current.word.nfc) {
+      await _updateVariant(
+        current,
+        current.toDomain().copyWith(word: edited ? word : current.word.nfc),
+      );
+    }
+  }
 
   Future<WordVariant> _updateVariant(
     WordVariantsTableData current,
     WordVariant variant,
   ) async {
-    final rewritten =
-        current.word != variant.word || current.langCode != variant.langCode;
+    variant = variant.copyWith(word: variant.word.nfc);
+    // A word stored decomposed before WORD-04 and saved again in NFC keeps
+    // its progress and audio: only its Unicode form changes.
+    final textChanged = current.word.nfc != variant.word;
+    final rewritten = textChanged || current.langCode != variant.langCode;
     final updated = variant.copyWith(
       id: current.id,
       conceptId: current.conceptId,
@@ -496,7 +520,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       isDeleted: false,
     );
     await _conceptDao.upsertVariant(updated.toLocalCompanion());
-    if (current.word != variant.word) {
+    if (textChanged) {
       // WORD-08 (ADR of 4 December 2026): an edited word counts as deleted
       // then added, so the whole pair starts again from zero, like a new
       // word. The review history is kept, as when a word is deleted.
@@ -759,7 +783,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
           for (final variant in concept.words) {
             final vData = variant.data;
-            final word = vData['word'] as String? ?? '';
+            final word = (vData['word'] as String? ?? '').nfc;
             final langCode = variant.langCode;
             final variantId = ids.localId(
               SyncedVocabularyRow.variant,
@@ -1578,7 +1602,7 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     if (ids.isEmpty) return false;
     Future<Set<String>> holders((String, String) side) async => {
       for (final row in await _conceptDao.getVariantsByConceptIds(ids, side.$1))
-        if (row.word.normalized == side.$2.normalized) row.conceptId,
+        if (row.word.nfc.normalized == side.$2.nfc.normalized) row.conceptId,
     };
     final a = await holders(sideA);
     if (a.isEmpty) return false;

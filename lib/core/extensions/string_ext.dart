@@ -1,5 +1,13 @@
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 extension StringExt on String {
   String get normalized => trim().toLowerCase();
+
+  /// The Unicode composed form (NFC) of this text: "e" followed by a
+  /// combining accent becomes "é", and Hangul jamo become syllables. Words
+  /// are saved in this form (WORD-04, ADR of 4 December 2026), so a word
+  /// pasted in decomposed form matches the same word typed on a keyboard.
+  String get nfc => unorm.nfc(this);
 
   String removeAccents() {
     const src = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';

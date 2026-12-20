@@ -119,6 +119,20 @@ so never in V1; its WORD-08 cases are ready for the return of sync. Tests:
 `test/integration/seed_starter_lists_test.dart` and
 `test/flows/word_change_flow_test.dart`.
 
+## Follow-up of 20 December 2026
+
+WORD-04 is fixed (V1-09, PR 7 of the V1 defects plan): a word added,
+edited or imported is saved in the composed Unicode form (NFC), so a word
+pasted in decomposed form is the same text as the word typed on a keyboard,
+in the quiz and in the duplicate check. Apostrophes are saved as typed: the
+quiz already treats ’ and ' alike. A word saved decomposed before the fix and
+saved again unchanged keeps its progress and its audio, since only its form
+changes. Words received from a server copy are not normalised: V1 starts no
+server ([native boundary](2026-12-19-v1-native-boundary.md)); to handle with
+sync in V2. Tests: `test/integration/concept_variant_test.dart`,
+`test/integration/vocabulary_repository_test.dart` and
+`test/flows/word_change_flow_test.dart`.
+
 ## References
 
 - [Behaviour catalogue](../tests/behaviours.md): WORD-04, WORD-08, SRS-02.

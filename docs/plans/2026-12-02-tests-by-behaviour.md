@@ -130,7 +130,7 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
    NFC. The checking of vocabulary answers does not normalise this
    form: the same word typed normally ("été") is then refused in the quiz.
    Thomas chose to normalise on 4 December (see his decisions); the
-   fix belongs to a PR that touches `lib/`. The test also showed that the "Nouvelle liste" (new list) button
+   fix belongs to a PR that touches `lib/` (fixed on 20 December, V1-09: words are saved in NFC). The test also showed that the "Nouvelle liste" (new list) button
    covers the middle of the last list card on a phone screen:
    the new list can end up last, because the lists are sorted by their
    change date, to the second, without a second criterion. The test taps the
@@ -371,7 +371,7 @@ None for now.
   global floor stays.*
 - **Batch for the fixes of WORD-08 and WORD-04**: the progress of an edited
   word (WORD-08, fixed on 19 December) goes to batch V1-08, which carries the durability of
-  progress; normalising words on save (WORD-04) is
+  progress; normalising words on save (WORD-04, fixed on 20 December) is
   a follow-up of V1-09, already delivered for quiz input.
 
 ## Thomas's decisions of 4 December

@@ -307,9 +307,9 @@ which details the state of the B2 and B3 lists.
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (292 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
-144 verified, 1 partial, 2 recorded known defects (19 December, counted by
+145 verified, 1 partial, 1 recorded known defect (20 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
-verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08), **none without a test** and 2
+verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04), **none without a test** and 2
 device only. **Coverage by behaviour**
 (✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
@@ -352,8 +352,8 @@ database file, same preferences) keeps lists, words, sessions, review dates,
 edited or deleted starter lists, language and the streak (LIFE-05, V1-03 and
 V1-04: the streak counts the study days kept on the device). An edited word shows its new form in the next
 session and its old form is refused; a deleted word leaves the reviews and the
-home count. A word pasted in decomposed form is kept as is and the same word
-typed normally is refused in the quiz (recorded defect). A learned card comes
+home count. A word pasted in decomposed form is saved composed (NFC, V1-09,
+20 December) and the same word typed normally is accepted in the quiz. A learned card comes
 back on home and in the review on the planned day, not before; after 30 days
 away all cards are due, and a phone clock set back schedules no card in the
 past. An exported list goes to the share sheet and is imported again with the
