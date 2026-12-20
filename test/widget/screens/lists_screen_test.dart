@@ -496,6 +496,47 @@ void main() {
     await unmountScreen(tester);
   });
 
+  // UI-08 (V1-11): the empty library's button is a real button, 48 dp high,
+  // that Tab reaches and Enter activates.
+  testWidgets('no list: Tab then Enter on the empty state button opens the '
+      'creation', (tester) async {
+    await pump(tester);
+    final button = find.ancestor(
+      of: find.text('lists.empty_button'.tr()),
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    for (var tabs = 0; tabs < 20; tabs++) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      if (focused != null &&
+          find
+              .descendant(of: button, matching: find.byWidget(focused.widget))
+              .evaluate()
+              .isNotEmpty) {
+        break;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      tester.getSemantics(button),
+      matchesSemantics(
+        label: 'lists.empty_button'.tr(),
+        isButton: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+        isFocused: true,
+        hasEnabledState: true,
+        isEnabled: true,
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(byKey(WidgetKeys.listNameField), findsOneWidget);
+    await unmountScreen(tester);
+  }, semanticsEnabled: true);
+
   testWidgets('a failed creation keeps the dialog open and explains why', (
     tester,
   ) async {

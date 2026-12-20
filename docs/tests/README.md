@@ -746,9 +746,10 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `accessibility_flow_test.dart`: Flutter's screen-reader name, tap size and
   text contrast guidelines, and a focus check (every tappable element takes
   the keyboard focus), on each main tab and on the screens opened from them
-  (a list page and its menu, a session from its set-up to its summary,
-  settings, reminders, Level 0, a grammar lesson), in the light and the dark
-  theme (V1-11)
+  (an empty then a filled list page and its menu, a session from its set-up
+  to its summary, statistics after it, the profile with a streak, settings,
+  reminders, Level 0, a grammar lesson), each scrolled down to its end, in
+  the light and the dark theme (V1-11)
 - `navigation_flow_test.dart`: with no account, the sign-in screens are
   never shown and every screen opens; an unknown address shows a translated
   page with a button home (V1-06); the system Back on a tab

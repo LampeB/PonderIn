@@ -15,21 +15,50 @@ import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 import '../helpers/flow_app.dart';
 
-/// Measures the three guidelines on the screen on display and records, for
-/// [screen], the reason of each one that fails.
+/// Measures the guidelines on the screen on display and records, for
+/// [screen], the reason of each one that fails. A screen that scrolls is
+/// measured at each height, down to its end: a node off screen is not
+/// measured by the guidelines.
 Future<void> _measure(
   WidgetTester tester,
   String screen,
   Map<String, String> failures,
 ) async {
-  for (final (name, guideline) in [
-    ('names', labeledTapTargetGuideline),
-    ('size', androidTapTargetGuideline),
-    ('contrast', textContrastGuideline),
-    ('keyboard', const _KeyboardReachable()),
-  ]) {
-    final evaluation = await guideline.evaluate(tester);
-    if (!evaluation.passed) failures['$screen $name'] = evaluation.reason!;
+  ScrollPosition? page;
+  for (final state in tester.stateList<ScrollableState>(
+    find.byType(Scrollable),
+  )) {
+    final position = state.position;
+    if (state.axisDirection != AxisDirection.down ||
+        !position.hasContentDimensions ||
+        position.maxScrollExtent <= 0) {
+      continue;
+    }
+    if (page == null || position.viewportDimension > page.viewportDimension) {
+      page = position;
+    }
+  }
+  for (var step = 0; ; step++) {
+    for (final (name, guideline) in [
+      ('names', labeledTapTargetGuideline),
+      ('size', androidTapTargetGuideline),
+      ('contrast', textContrastGuideline),
+      ('keyboard', const _KeyboardReachable()),
+    ]) {
+      final evaluation = await guideline.evaluate(tester);
+      if (!evaluation.passed) {
+        failures['$screen $name${step == 0 ? '' : ' (scrolled $step)'}'] =
+            evaluation.reason!;
+      }
+    }
+    if (page == null || page.pixels >= page.maxScrollExtent) break;
+    page.jumpTo(
+      (page.pixels + page.viewportDimension * 0.7).clamp(
+        0,
+        page.maxScrollExtent,
+      ),
+    );
+    await settleFlow(tester);
   }
 }
 
@@ -53,6 +82,13 @@ void main() {
       for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
         await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
         await settleFlow(tester);
+        if (tab == 'grammar') {
+          // A locked lesson shows the bars that open its lists (UI-06).
+          expect(
+            byFlowKey(WidgetKeys.grammarPrerequisiteList('starter-greetings')),
+            findsWidgets,
+          );
+        }
         await _measure(tester, tab, failures);
       }
       await closeFlowApp(tester);
@@ -82,6 +118,7 @@ void main() {
       // A list of one's own, its page, the session set-up, a typed question,
       // a wrong then a right answer, and the summary.
       await openNewFlowList(tester, 'Au marché');
+      await measure('empty list page');
       await addFlowWord(tester, 'pomme', '사과');
       await measure('list page');
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
@@ -130,6 +167,12 @@ void main() {
         await tester.binding.handlePopRoute();
         await settleFlow(tester);
       }
+
+      // Statistics with a session, and the profile with a streak.
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+      await measure('statistics after a session');
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+      await measure('profile with a streak');
 
       // The profile's settings and reminders.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
