@@ -321,7 +321,14 @@ class _NavTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(active ? def.activeIcon : def.icon, color: color, size: 24),
+          Icon(
+            active ? def.activeIcon : def.icon,
+            color: color,
+            size: 24,
+            // Icon only: the icon carries the tab's name for screen readers
+            // (V1-11), the button merges it into its own node.
+            semanticLabel: showLabel ? null : label,
+          ),
           if (showLabel) ...[
             const SizedBox(height: 4),
             Text(
@@ -334,10 +341,13 @@ class _NavTile extends StatelessWidget {
         ],
       ),
     );
-    // Icon only: the tooltip also gives the tab its name for screen readers.
+    // Icon only: the tooltip shows the name on a long press; the icon
+    // already gives it to screen readers, so the tooltip is not read twice.
     return Semantics(
       selected: active,
-      child: showLabel ? button : Tooltip(message: label, child: button),
+      child: showLabel
+          ? button
+          : Tooltip(message: label, excludeFromSemantics: true, child: button),
     );
   }
 }

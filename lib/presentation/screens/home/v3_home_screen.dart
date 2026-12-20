@@ -401,31 +401,37 @@ class _TopBar extends StatelessWidget {
       Semantics(
         button: true,
         label: 'v3.profile'.tr(),
+        // A 32 dp avatar in a 48 dp touch target (V1-11).
         child: InkWell(
           onTap: () => context.go('/profile'),
-          borderRadius: BorderRadius.circular(99),
-          child: Ink(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: V3Colors.chip,
-            ),
+          customBorder: const CircleBorder(),
+          child: SizedBox.square(
+            dimension: 48,
             child: Center(
-              child: initial == null
-                  ? const Icon(
-                      Icons.person_rounded,
-                      size: 18,
-                      color: V3Colors.light,
-                    )
-                  : Text(
-                      initial!,
-                      style: AppTextStyles.fig(
-                        12,
-                        FontWeight.w700,
-                        color: V3Colors.light,
-                      ),
-                    ),
+              child: Ink(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: V3Colors.chip,
+                ),
+                child: Center(
+                  child: initial == null
+                      ? const Icon(
+                          Icons.person_rounded,
+                          size: 18,
+                          color: V3Colors.light,
+                        )
+                      : Text(
+                          initial!,
+                          style: AppTextStyles.fig(
+                            12,
+                            FontWeight.w700,
+                            color: V3Colors.light,
+                          ),
+                        ),
+                ),
+              ),
             ),
           ),
         ),

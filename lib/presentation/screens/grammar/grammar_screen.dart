@@ -313,13 +313,21 @@ class _Bar extends StatelessWidget {
     );
     return onTap == null
         ? child
-        : InkWell(
-            key: key,
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: child,
+        // A link to the list: a touch target of at least 48 dp (V1-11),
+        // announced as a button.
+        : Semantics(
+            button: true,
+            child: InkWell(
+              key: key,
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Center(child: child),
+                ),
+              ),
             ),
           );
   }

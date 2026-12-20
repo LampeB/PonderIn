@@ -1,53 +1,223 @@
-// Layer F — Accessibility of the main tabs: Flutter's guidelines for screen
-// reader names, tap target size and text contrast, measured on each tab of
-// the app as it starts (light theme, French).
-//
-// Known defects, recorded and not fixed here (V1-11): every tab has tappable
-// nodes without a screen-reader name, the home avatar and the lesson
-// progress bars are smaller than 48 dp, and two texts fall just under the
-// contrast ratio. When V1-11 lands, each tab must pass every guideline.
+// Layer F — Accessibility of the V1 screens: Flutter's guidelines for screen
+// reader names, tap target size and text contrast, measured on each main tab
+// of the app as it starts, then on the screens a learner opens from them, in
+// the light and the dark theme (French). V1-11: every screen passes every
+// guideline (UI-05, UI-06, UI-07).
 // Measured with the test font of `flutter test`, not the shipped fonts: see
 // the launch below.
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 import '../helpers/flow_app.dart';
 
+/// Measures the three guidelines on the screen on display and records, for
+/// [screen], the reason of each one that fails.
+Future<void> _measure(
+  WidgetTester tester,
+  String screen,
+  Map<String, String> failures,
+) async {
+  for (final (name, guideline) in [
+    ('names', labeledTapTargetGuideline),
+    ('size', androidTapTargetGuideline),
+    ('contrast', textContrastGuideline),
+    ('keyboard', const _KeyboardReachable()),
+  ]) {
+    final evaluation = await guideline.evaluate(tester);
+    if (!evaluation.passed) failures['$screen $name'] = evaluation.reason!;
+  }
+}
+
 void main() {
-  testWidgets('the main tabs still miss screen-reader names, tap sizes and '
-      'contrast (known defects)', (tester) async {
-    final semantics = tester.ensureSemantics();
-    // The test font (solid glyphs): with the shipped fonts, the contrast
-    // guideline's sampling of thin anti-aliased capitals changes between two
-    // runs (home "À TON RYTHME" measured 4.04 or passing), so this test
-    // measures colours with the test font of `flutter test`.
-    await launchFlowApp(tester, testFont: true);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-    await settleFlow(tester);
-    final failing = <String, Set<String>>{};
-    for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
-      await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
+  for (final theme in ['light', 'dark']) {
+    testWidgets('the main tabs give every button a name, a 48 dp target and '
+        'readable text ($theme theme)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      // The test font (solid glyphs): with the shipped fonts, the contrast
+      // guideline's sampling of thin anti-aliased capitals changes between
+      // two runs (home "À TON RYTHME" measured 4.04 or passing), so this
+      // test measures colours with the test font of `flutter test`.
+      await launchFlowApp(
+        tester,
+        testFont: true,
+        preferences: {'settings_theme_mode': theme},
+      );
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await settleFlow(tester);
-      for (final (name, guideline) in [
-        ('names', labeledTapTargetGuideline),
-        ('size', androidTapTargetGuideline),
-        ('contrast', textContrastGuideline),
-      ]) {
-        final evaluation = await guideline.evaluate(tester);
-        if (!evaluation.passed) failing.putIfAbsent(tab, () => {}).add(name);
+      final failures = <String, String>{};
+      for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
+        await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
+        await settleFlow(tester);
+        await _measure(tester, tab, failures);
+      }
+      await closeFlowApp(tester);
+      // Disposed here: a tear-down runs after the handle check.
+      semantics.dispose();
+
+      // UI-05, UI-06 and UI-07 (V1-11).
+      expect(failures, isEmpty);
+    });
+  }
+
+  for (final theme in ['light', 'dark']) {
+    testWidgets('the screens opened from the tabs give every button a name, '
+        'a 48 dp target and readable text ($theme theme)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await launchFlowApp(
+        tester,
+        testFont: true,
+        preferences: {'settings_theme_mode': theme, 'dev_grammar_unlock': true},
+      );
+      final failures = <String, String>{};
+      Future<void> measure(String screen) async {
+        await settleFlow(tester);
+        await _measure(tester, screen, failures);
+      }
+
+      // A list of one's own, its page, the session set-up, a typed question,
+      // a wrong then a right answer, and the summary.
+      await openNewFlowList(tester, 'Au marché');
+      await addFlowWord(tester, 'pomme', '사과');
+      await measure('list page');
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+      await measure('list menu');
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+      // Until the first scroll by hand, the "scroll to continue" cue covers
+      // the bottom of the set-up on purpose (recette V1, A3): the text under
+      // it is measured once it is gone.
+      await tester.drag(
+        find
+            .descendant(
+              of: byFlowKey(WidgetKeys.screenStartSession),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -40),
+      );
+      await measure('session set-up');
+      await tapFlow(tester, byFlowKey(WidgetKeys.startQuizType('typing')));
+      await tapFlow(
+        tester,
+        byFlowKey(WidgetKeys.startDirection(QuizDirectionChoice.frToKo.name)),
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.startCount(10)));
+      await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
+      await measure('write question');
+      var wrong = true;
+      while (byFlowKey(WidgetKeys.ecrireInput).evaluate().isNotEmpty) {
+        await tester.enterText(
+          byFlowKey(WidgetKeys.ecrireInput),
+          wrong ? 'xyz' : '사과',
+        );
+        await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
+        await measure(wrong ? 'wrong answer' : 'right answer');
+        wrong = false;
+        await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
+      }
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+      await measure('summary');
+      await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+      await settleFlow(tester);
+      while (byFlowKey(WidgetKeys.screenHome).evaluate().isEmpty &&
+          byFlowKey(WidgetKeys.screenLists).evaluate().isEmpty) {
+        await tester.binding.handlePopRoute();
+        await settleFlow(tester);
+      }
+
+      // The profile's settings and reminders.
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+      await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+      await measure('settings');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+      await measure('reminders');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+
+      // A grammar lesson, and the alphabet course.
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+      await tapFlow(tester, byFlowKey(WidgetKeys.grammarScriptEntry));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
+      await measure('alphabet course');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      await tester.scrollUntilVisible(
+        byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
+        300,
+        scrollable: find
+            .descendant(
+              of: byFlowKey(WidgetKeys.screenGrammar),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapFlow(
+        tester,
+        byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
+      );
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
+      await measure('grammar lesson');
+      await closeFlowApp(tester);
+      semantics.dispose();
+
+      // UI-05, UI-06 and UI-07 (V1-11).
+      expect(failures, isEmpty);
+    });
+  }
+}
+
+const _ruleId = 'particules-sujet-objet-i-ga-eul-reul';
+
+/// Every node a finger can tap is also one the keyboard's Tab key stops on:
+/// a node with a tap or long-press action is focusable (UI-08).
+class _KeyboardReachable extends AccessibilityGuideline {
+  const _KeyboardReachable();
+
+  @override
+  String get description => 'Tappable nodes can take the keyboard focus';
+
+  @override
+  Evaluation evaluate(WidgetTester tester) {
+    var result = const Evaluation.pass();
+    void visit(SemanticsNode node) {
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+      if (node.isMergedIntoParent ||
+          node.isInvisible ||
+          node.flagsCollection.isHidden ||
+          node.flagsCollection.isTextField) {
+        return;
+      }
+      final data = node.getSemanticsData();
+      // A menu's barrier closes with the Escape key: not a Tab stop.
+      if (data.hasAction(ui.SemanticsAction.dismiss) ||
+          (!data.hasAction(ui.SemanticsAction.tap) &&
+              !data.hasAction(ui.SemanticsAction.longPress))) {
+        return;
+      }
+      if (data.flagsCollection.isFocused == ui.Tristate.none) {
+        result += Evaluation.fail(
+          '$node: a tappable node the keyboard cannot reach.',
+        );
       }
     }
-    await closeFlowApp(tester);
-    // Disposed here: a tear-down runs after the handle check.
-    semantics.dispose();
 
-    // UI-05, UI-06 and UI-07, current behaviour (V1-11).
-    expect(failing, {
-      'home': {'names', 'size'},
-      'lists': {'names', 'contrast'},
-      'grammar': {'names', 'size'},
-      'stats': {'names'},
-      'profile': {'names', 'contrast'},
-    });
-  });
+    for (final view in tester.binding.renderViews) {
+      visit(view.owner!.semanticsOwner!.rootSemanticsNode!);
+    }
+    return result;
+  }
 }

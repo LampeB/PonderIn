@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 /// Solid-fill card surface — white/95% on light, white/8% on dark.
 /// No blur: BackdropFilter was removed for scroll and transition performance.
 /// [onDark] defaults to null = auto-detect from the ambient theme.
+/// With [onTap], the card is a button: announced as one by screen readers,
+/// reachable with the keyboard's Tab key, and showing the ink of a tap or of
+/// the focus over its fill (V1-11).
 class FrostedBox extends StatelessWidget {
   const FrostedBox({
     super.key,
@@ -11,6 +14,7 @@ class FrostedBox extends StatelessWidget {
     this.padding,
     this.borderOpacity = 0.18,
     this.onDark,
+    this.onTap,
   });
 
   final Widget child;
@@ -18,6 +22,7 @@ class FrostedBox extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double borderOpacity;
   final bool? onDark;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -31,14 +36,27 @@ class FrostedBox extends StatelessWidget {
         ? Color.fromRGBO(255, 255, 255, borderOpacity)
         : Color.fromRGBO(43, 38, 34, borderOpacity); // ink
 
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: radius,
-        border: Border.all(color: border, width: 1),
+    final decoration = BoxDecoration(
+      color: fill,
+      borderRadius: radius,
+      border: Border.all(color: border, width: 1),
+    );
+    final tap = onTap;
+    if (tap == null) {
+      return Container(padding: padding, decoration: decoration, child: child);
+    }
+    // Ink paints the fill on the Material, so the splash and the focus
+    // highlight show over it.
+    return Semantics(
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: tap,
+          borderRadius: radius,
+          child: Ink(padding: padding, decoration: decoration, child: child),
+        ),
       ),
-      child: child,
     );
   }
 }

@@ -311,7 +311,7 @@ Since 2 December, the main measure is the
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
 verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04, the hard-coded texts ticket moves UI-02), **none without a test** and 2
 device only. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+(✅ or 🐞, excluding ⏳): 277 / 290 = 95.5 % on 20 December (V1-11 moved UI-05 to UI-07 from known defect to verified and UI-08 from partial to verified), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it, except
 features 13 (hands-free), 19 (reminders) and 22 (bundled content), which

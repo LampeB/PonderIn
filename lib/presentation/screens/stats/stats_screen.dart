@@ -133,7 +133,7 @@ class StatsScreen extends ConsumerWidget {
                           'stats.sessions_empty'.tr(),
                           textAlign: TextAlign.center,
                           style: AppTextStyles.body.copyWith(
-                            color: AppColors.muted,
+                            color: _muted(context),
                           ),
                         ),
                       ),
@@ -178,7 +178,7 @@ class _StatChip extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               label,
-              style: AppTextStyles.eyebrowSm.copyWith(color: AppColors.muted),
+              style: AppTextStyles.eyebrowSm.copyWith(color: _muted(context)),
               textAlign: TextAlign.center,
             ),
           ],
@@ -198,7 +198,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: AppTextStyles.eyebrowSm.copyWith(color: AppColors.muted),
+      style: AppTextStyles.eyebrowSm.copyWith(color: _muted(context)),
     );
   }
 }
@@ -219,7 +219,7 @@ class _MasteredChart extends StatelessWidget {
           child: Text(
             'stats.chart_empty'.tr(),
             textAlign: TextAlign.center,
-            style: AppTextStyles.body.copyWith(color: AppColors.muted),
+            style: AppTextStyles.body.copyWith(color: _muted(context)),
           ),
         ),
       );
@@ -271,7 +271,7 @@ class _MasteredChart extends StatelessWidget {
                   getTitlesWidget: (v, _) => Text(
                     '${v.toInt()}',
                     style: AppTextStyles.eyebrowSm.copyWith(
-                      color: AppColors.muted,
+                      color: _muted(context),
                       fontSize: 10,
                     ),
                   ),
@@ -291,7 +291,7 @@ class _MasteredChart extends StatelessWidget {
                     return Text(
                       '${d.day}/${d.month}',
                       style: AppTextStyles.eyebrowSm.copyWith(
-                        color: AppColors.muted,
+                        color: _muted(context),
                         fontSize: 10,
                       ),
                     );
@@ -429,3 +429,10 @@ class _SessionTile extends StatelessWidget {
     );
   }
 }
+
+/// Secondary text in the theme on display: the light theme's muted is under
+/// 4.5:1 on the dark ground (V1-11).
+Color _muted(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? AppColors.onDarkMuted
+    : AppColors.muted;

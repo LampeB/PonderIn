@@ -118,7 +118,8 @@ class ListsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey(WidgetKeys.listsFab),
         onPressed: () => _showCreateDialog(context, ref),
-        backgroundColor: AppColors.clay,
+        // White text needs the darker clay of buttons (V1-11).
+        backgroundColor: AppColors.clayButton,
         foregroundColor: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
@@ -340,94 +341,92 @@ class _ListCard extends StatelessWidget {
     final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
     final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
 
-    return GestureDetector(
+    return FrostedBox(
       onTap: onTap,
-      child: FrostedBox(
-        borderRadius: BorderRadius.circular(20),
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-        child: Row(
-          children: [
-            // Palette accent dot
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: accentColor,
-                shape: BoxShape.circle,
-              ),
+      borderRadius: BorderRadius.circular(20),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      child: Row(
+        children: [
+          // Palette accent dot
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: accentColor,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 14),
-            // Name + count
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    list.name,
-                    style: AppTextStyles.fig(
-                      15,
-                      FontWeight.w600,
-                    ).copyWith(color: cs.onSurface),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    // Count first: it stays readable if the line is cut.
-                    '${list.wordCount} ${list.wordCount == 1 ? 'lists.list_word_count_one'.tr() : 'lists.list_word_count_other'.tr()}'
-                    ' · ${list.langA.toUpperCase()} → ${list.langB.toUpperCase()}',
-                    style: AppTextStyles.caption.copyWith(color: muted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            // Kebab menu
-            Builder(
-              builder: (trigger) => PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert, color: faint, size: 20),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          ),
+          const SizedBox(width: 14),
+          // Name + count
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  list.name,
+                  style: AppTextStyles.fig(
+                    15,
+                    FontWeight.w600,
+                  ).copyWith(color: cs.onSurface),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                itemBuilder: (ctx) => [
-                  _menuItem(
-                    ctx,
-                    'rename',
-                    Icons.edit_outlined,
-                    'lists.menu_rename'.tr(),
-                  ),
-                  _menuItem(
-                    ctx,
-                    'export',
-                    Icons.ios_share_outlined,
-                    'lists.menu_export'.tr(),
-                  ),
-                  if (onShare != null)
-                    _menuItem(
-                      ctx,
-                      'share',
-                      Icons.link_outlined,
-                      'lists.menu_share_link'.tr(),
-                    ),
-                  _menuItem(
-                    ctx,
-                    'delete',
-                    Icons.delete_outline,
-                    'lists.menu_delete'.tr(),
-                    isDestructive: true,
-                  ),
-                ],
-                onSelected: (v) {
-                  if (v == 'rename') onRename();
-                  if (v == 'export') onExport(trigger);
-                  if (v == 'share') onShare?.call(trigger);
-                  if (v == 'delete') onDelete();
-                },
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  // Count first: it stays readable if the line is cut.
+                  '${list.wordCount} ${list.wordCount == 1 ? 'lists.list_word_count_one'.tr() : 'lists.list_word_count_other'.tr()}'
+                  ' · ${list.langA.toUpperCase()} → ${list.langB.toUpperCase()}',
+                  style: AppTextStyles.caption.copyWith(color: muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          // Kebab menu
+          Builder(
+            builder: (trigger) => PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, color: faint, size: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              itemBuilder: (ctx) => [
+                _menuItem(
+                  ctx,
+                  'rename',
+                  Icons.edit_outlined,
+                  'lists.menu_rename'.tr(),
+                ),
+                _menuItem(
+                  ctx,
+                  'export',
+                  Icons.ios_share_outlined,
+                  'lists.menu_export'.tr(),
+                ),
+                if (onShare != null)
+                  _menuItem(
+                    ctx,
+                    'share',
+                    Icons.link_outlined,
+                    'lists.menu_share_link'.tr(),
+                  ),
+                _menuItem(
+                  ctx,
+                  'delete',
+                  Icons.delete_outline,
+                  'lists.menu_delete'.tr(),
+                  isDestructive: true,
+                ),
+              ],
+              onSelected: (v) {
+                if (v == 'rename') onRename();
+                if (v == 'export') onExport(trigger);
+                if (v == 'share') onShare?.call(trigger);
+                if (v == 'delete') onDelete();
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -531,7 +530,7 @@ class _EmptyState extends StatelessWidget {
                   vertical: 14,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.clay,
+                  color: AppColors.clayButton,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(

@@ -744,8 +744,11 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   the Hangul one included, is found in the app's assets (V1-07); no screen of
   the journey speaks of synchronisation (no offline banner since V1-06)
 - `accessibility_flow_test.dart`: Flutter's screen-reader name, tap size and
-  text contrast guidelines on each main tab, light theme; every tab still
-  fails at least one (known defects, V1-11)
+  text contrast guidelines, and a focus check (every tappable element takes
+  the keyboard focus), on each main tab and on the screens opened from them
+  (a list page and its menu, a session from its set-up to its summary,
+  settings, reminders, Level 0, a grammar lesson), in the light and the dark
+  theme (V1-11)
 - `navigation_flow_test.dart`: with no account, the sign-in screens are
   never shown and every screen opens; an unknown address shows a translated
   page with a button home (V1-06); the system Back on a tab
