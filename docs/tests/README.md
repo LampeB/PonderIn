@@ -747,7 +747,8 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   text contrast guidelines, and a focus check (every tappable element takes
   the keyboard focus), on each main tab and on the screens opened from them
   (an empty then a filled list page and its menu, a session from its set-up
-  to its summary, statistics after it, the profile with a streak, settings,
+  to its summary, the Lists tab with that list, a card of the cards mode,
+  statistics after it, the profile with a streak, settings,
   reminders, Level 0, a grammar lesson), each scrolled down to its end, in
   the light and the dark theme (V1-11)
 - `navigation_flow_test.dart`: with no account, the sign-in screens are

@@ -387,7 +387,7 @@ class _SessionTile extends StatelessWidget {
           builder: (ctx) {
             final isDark = Theme.of(ctx).brightness == Brightness.dark;
             final ink = isDark ? AppColors.onDark : AppColors.ink;
-            final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
+            final muted = _muted(ctx);
             return Row(
               children: [
                 Icon(_modeIcon(session.mode), size: 18, color: AppColors.clay),

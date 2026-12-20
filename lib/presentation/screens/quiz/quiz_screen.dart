@@ -1869,45 +1869,53 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         color: paperColor,
         borderRadius: const BorderRadius.all(V3Radii.card),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: back || _flashcardExiting
-              ? null
-              : () => ref.read(_quiz.notifier).flipCard(),
-          borderRadius: const BorderRadius.all(V3Radii.card),
-          child: LayoutBuilder(
-            builder: (context, constraints) => Scrollbar(
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                primary: true,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          back ? 'v3.card_answer'.tr() : 'v3.card_take'.tr(),
-                          textAlign: TextAlign.center,
-                          style: V3Text.mono(12),
-                        ),
-                        const SizedBox(height: 26),
-                        Text(
-                          word,
-                          textAlign: TextAlign.center,
-                          style: wordIsKorean
-                              ? V3Text.korean(40)
-                              : V3Text.title(38),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          back
-                              ? 'v3.card_grade_hint'.tr()
-                              : 'quiz.card_flip_hint'.tr(),
-                          textAlign: TextAlign.center,
-                          style: V3Text.body(14, color: V3Colors.ink60),
-                        ),
-                      ],
+        child: Semantics(
+          // The front turns on a tap: a button with a name for screen
+          // readers, the word itself is read inside (V1-11).
+          button: !back,
+          label: back ? null : 'quiz.card_flip_hint'.tr(),
+          child: InkWell(
+            onTap: back || _flashcardExiting
+                ? null
+                : () => ref.read(_quiz.notifier).flipCard(),
+            borderRadius: const BorderRadius.all(V3Radii.card),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Scrollbar(
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  primary: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            back ? 'v3.card_answer'.tr() : 'v3.card_take'.tr(),
+                            textAlign: TextAlign.center,
+                            style: V3Text.mono(12),
+                          ),
+                          const SizedBox(height: 26),
+                          Text(
+                            word,
+                            textAlign: TextAlign.center,
+                            style: wordIsKorean
+                                ? V3Text.korean(40)
+                                : V3Text.title(38),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            back
+                                ? 'v3.card_grade_hint'.tr()
+                                : 'quiz.card_flip_hint'.tr(),
+                            textAlign: TextAlign.center,
+                            style: V3Text.body(14, color: V3Colors.ink60),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

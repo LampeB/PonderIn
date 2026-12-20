@@ -168,6 +168,43 @@ void main() {
         await settleFlow(tester);
       }
 
+      // The same list in the cards mode: a card, turned, then graded.
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+      await measure('lists with a list of ones own');
+      await tapUncovered(tester, find.text('Au marché'));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+      await tapFlow(
+        tester,
+        byFlowKey(WidgetKeys.startQuizType(QuizMode.flashcard.name)),
+      );
+      await tapFlow(
+        tester,
+        byFlowKey(WidgetKeys.startDirection(QuizDirectionChoice.frToKo.name)),
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.startCount(10)));
+      await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
+      await measure('card question');
+      await tapFlow(tester, byFlowKey(WidgetKeys.cartesCard));
+      await measure('card answer');
+      while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {
+        if (byFlowKey(WidgetKeys.gradeKnew).evaluate().isEmpty) {
+          await tapFlow(tester, byFlowKey(WidgetKeys.cartesCard));
+        }
+        await tapFlow(tester, byFlowKey(WidgetKeys.gradeKnew));
+      }
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+      await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+      await settleFlow(tester);
+      while (byFlowKey(WidgetKeys.screenHome).evaluate().isEmpty &&
+          byFlowKey(WidgetKeys.screenLists).evaluate().isEmpty) {
+        await tester.binding.handlePopRoute();
+        await settleFlow(tester);
+      }
+
       // Statistics with a session, and the profile with a streak.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
       await measure('statistics after a session');
