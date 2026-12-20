@@ -7,7 +7,14 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'notification_schedule.dart';
 
-typedef _ReminderText = ({String title, String body});
+/// A reminder in the interface language, with the name and description of
+/// its Android channel, shown in the system notification settings (UI-02).
+typedef _ReminderText = ({
+  String title,
+  String body,
+  String channelName,
+  String channelDescription,
+});
 
 class NotificationService {
   NotificationService._();
@@ -17,9 +24,7 @@ class NotificationService {
   static const _streakWarningId = 2;
 
   static const _studyChannelId = 'study_reminders';
-  static const _studyChannelName = 'Study Reminders';
   static const _streakChannelId = 'streak_alerts';
-  static const _streakChannelName = 'Streak Alerts';
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -43,6 +48,9 @@ class NotificationService {
       return (
         title: strings['notifications.daily_title'] as String,
         body: strings['notifications.daily_body'] as String,
+        channelName: strings['notifications.daily_channel_name'] as String,
+        channelDescription:
+            strings['notifications.daily_channel_description'] as String,
       );
     }
     return (
@@ -51,6 +59,9 @@ class NotificationService {
         '{days}',
         '$streakDays',
       ),
+      channelName: strings['notifications.streak_channel_name'] as String,
+      channelDescription:
+          strings['notifications.streak_channel_description'] as String,
     );
   }
 
@@ -145,8 +156,8 @@ class NotificationService {
         NotificationDetails(
           android: AndroidNotificationDetails(
             _studyChannelId,
-            _studyChannelName,
-            channelDescription: 'Daily vocabulary study reminders',
+            text.channelName,
+            channelDescription: text.channelDescription,
             importance: Importance.high,
             priority: Priority.high,
           ),
@@ -191,8 +202,8 @@ class NotificationService {
         NotificationDetails(
           android: AndroidNotificationDetails(
             _streakChannelId,
-            _streakChannelName,
-            channelDescription: 'Alert when your daily streak is at risk',
+            text.channelName,
+            channelDescription: text.channelDescription,
             importance: Importance.high,
             priority: Priority.high,
           ),

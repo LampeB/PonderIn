@@ -321,6 +321,23 @@ void main() {
       expect(chip('stats.chip_cards', '10'), findsOneWidget);
     });
 
+    testWidgets('an unreadable history shows a translated error, never the '
+        'raw one (UI-02)', (tester) async {
+      await pumpScreen(
+        tester,
+        screen: const StatsScreen(),
+        overrides: [
+          ...signedInAs(_user()),
+          quizHistoryProvider.overrideWith(
+            (ref) async => throw StateError('disk'),
+          ),
+          masteredOverTimeProvider.overrideWith((ref) async => []),
+        ],
+      );
+      expect(find.text('common.error'.tr()), findsOneWidget);
+      expect(find.textContaining('disk'), findsNothing);
+    });
+
     testWidgets('an empty history says there is no session yet', (
       tester,
     ) async {

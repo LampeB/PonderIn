@@ -417,7 +417,7 @@ class ListActionsNotifier extends Notifier<void> {
       shareStarted = true;
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'application/json')],
-        subject: '$listName — PonderIn Export',
+        subject: '$listName — PonderIn',
         sharePositionOrigin: origin,
       );
       return null;

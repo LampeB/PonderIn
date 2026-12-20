@@ -48,7 +48,7 @@ class StatsScreen extends ConsumerWidget {
                 strokeWidth: 2,
               ),
             ),
-            error: (e, _) => Center(child: Text('$e')),
+            error: (_, _) => Center(child: Text('common.error'.tr())),
             data: (sessions) {
               final currentMastered = sessions.isEmpty
                   ? 0
