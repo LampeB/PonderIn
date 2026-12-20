@@ -371,7 +371,7 @@ None for now.
   global floor stays.*
 - **Batch for the fixes of WORD-08 and WORD-04**: the progress of an edited
   word (WORD-08, fixed on 19 December) goes to batch V1-08, which carries the durability of
-  progress; normalising words on save (WORD-04) is
+  progress; normalising words on save (WORD-04, fixed on 20 December) is
   a follow-up of V1-09, already delivered for quiz input.
 
 ## Thomas's decisions of 4 December

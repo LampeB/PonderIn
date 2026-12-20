@@ -972,5 +972,15 @@ void main() {
       final asked = await db.conceptDao.getVariantById(cards.single.variantId);
       expect((asked!.word, asked.langCode), ('cat', 'en'));
     });
+
+    test('saves its words in the composed Unicode form (WORD-04)', () async {
+      // "été" with combining accents, and 여름 written as Hangul jamo.
+      final list = (await repo.importFromJson(
+        file('fr', 'ko', [
+          ('e\u0301te\u0301', '\u110B\u1167\u1105\u1173\u11B7'),
+        ]),
+      )).valueOrNull!;
+      expect(await pairsOf(list.id, 'fr'), {('été', '여름')});
+    });
   });
 }

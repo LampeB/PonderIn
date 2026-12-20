@@ -37,14 +37,18 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  testWidgets('a word pasted in decomposed form is kept so and accepts the '
-      'same word typed composed', (tester) async {
+  testWidgets('a word pasted in decomposed form is saved composed and '
+      'accepts the same word typed composed', (tester) async {
     final app = await launchFlowApp(tester);
     await openNewFlowList(tester, 'Collé');
     // "été" as some sources paste it: each e followed by a combining accent.
     const pasted = 'e\u0301te\u0301';
     await addFlowWord(tester, pasted, '여름');
-    expect((await _liveWords(app, 'Collé')).keys, contains(pasted));
+    // WORD-04 (ADR of 4 December): words are saved in NFC.
+    final words = (await _liveWords(app, 'Collé')).keys;
+    expect(words, contains('été'));
+    expect(words, isNot(contains(pasted)));
+    expect(find.text('été'), findsOneWidget);
     await _startTyping(tester, QuizDirectionChoice.koToFr);
     final asked = <String>[];
     // V1-09: typed answers compare after Unicode normalisation.

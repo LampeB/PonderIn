@@ -564,5 +564,123 @@ void main() {
         expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
       },
     );
+
+    test('a word stored decomposed before WORD-04 and saved again keeps its '
+        'progress', () async {
+      final pair = await studiedPair('été', '여름');
+      final french = pair.singleWhere((v) => v.langCode == 'fr');
+      final korean = pair.singleWhere((v) => v.langCode == 'ko');
+      // A row saved before the fix, as some sources paste "été".
+      await (db.update(db.wordVariantsTable)
+            ..where((v) => v.id.equals(french.id)))
+          .write(const WordVariantsTableCompanion(word: Value(_eteNfd)));
+      final stored = (await db.conceptDao.getVariantById(french.id))!;
+
+      // The edit screen shows the stored text and the learner saves it.
+      expect(
+        (await repo.updateWordPair(
+          listId: list.id,
+          variantA: stored.toDomain(),
+          variantB: korean.toDomain(),
+          wordA: _eteNfd,
+          wordB: korean.word,
+        )).isSuccess,
+        isTrue,
+      );
+      expect((await repo.updateVariant(stored.toDomain())).isSuccess, isTrue);
+
+      expect(await progressOf(pair.map((v) => v.id)), hasLength(4));
+      final saved = (await db.conceptDao.getVariantById(french.id))!;
+      expect(saved.word, 'été');
+      expect(saved.audioPath, french.audioPath);
+    });
+  });
+
+  // ── WORD-04: words are saved in NFC ──────────────────────────────────────
+
+  group('words are saved in the composed Unicode form (WORD-04)', () {
+    Future<String> wordOf(String variantId) async =>
+        (await db.conceptDao.getVariantById(variantId))!.word;
+
+    test('a pair added in decomposed form is saved composed', () async {
+      final concept = (await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: _eteNfd,
+        wordB: _yeoreumJamo,
+      )).valueOrNull!;
+      final variants = await db.conceptDao.getVariantsByConcept(concept.id);
+      final french = variants.singleWhere((v) => v.langCode == 'fr');
+      final korean = variants.singleWhere((v) => v.langCode == 'ko');
+      expect(french.word, 'été');
+      expect(korean.word, '여름');
+      expect(
+        french.audioPath,
+        AudioAssetPath.user(
+          userId: _kUserId,
+          variantId: french.id,
+          text: 'été',
+          langCode: 'fr',
+        ),
+      );
+    });
+
+    test('the same word pasted decomposed is refused as a duplicate', () async {
+      await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'été',
+        wordB: '여름',
+      );
+      final result = await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: _eteNfd,
+        wordB: _yeoreumJamo,
+      );
+      expect(result.exceptionOrNull, isA<DuplicateException>());
+    });
+
+    test(
+      'a variant created or edited in decomposed form is saved composed',
+      () async {
+        final concept = (await repo.addConceptWithVariants(
+          listId: list.id,
+          wordA: 'saison',
+          wordB: '계절',
+        )).valueOrNull!;
+        final created = (await repo.createVariant(
+          conceptId: concept.id,
+          word: _eteNfd,
+          langCode: 'fr',
+        )).valueOrNull!;
+        expect(await wordOf(created.id), 'été');
+
+        final variants = await db.conceptDao.getVariantsByConcept(concept.id);
+        final french = variants.firstWhere((v) => v.word == 'saison');
+        final korean = variants.singleWhere((v) => v.langCode == 'ko');
+        expect(
+          (await repo.updateWordPair(
+            listId: list.id,
+            variantA: french.toDomain(),
+            variantB: korean.toDomain(),
+            wordA: 'a\u0300 l\u2019e\u0301te\u0301',
+            wordB: _yeoreumJamo,
+          )).isSuccess,
+          isTrue,
+        );
+        expect(await wordOf(french.id), 'à l’été');
+        expect(await wordOf(korean.id), '여름');
+
+        expect(
+          (await repo.updateVariantWord(created.id, 'ca\u0300')).isSuccess,
+          isTrue,
+        );
+        expect(await wordOf(created.id), 'cà');
+      },
+    );
   });
 }
+
+/// "été" as some sources paste it: each e followed by a combining accent.
+const _eteNfd = 'e\u0301te\u0301';
+
+/// 여름 written as conjoining Hangul jamo.
+const _yeoreumJamo = '\u110B\u1167\u1105\u1173\u11B7';

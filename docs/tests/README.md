@@ -567,10 +567,10 @@ Fuzzy answer matching (Dice-coefficient bigrams).
 - enum serialization: frToKo/koToFr/newCard/review
 - nullable dates: null→null in map, non-null→ISO 8601 string
 
-### `test/integration/vocabulary_repository_test.dart` (25 tests)
+### `test/integration/vocabulary_repository_test.dart` (32 tests)
 Import/export, Drift DB operations, and word count correctness.
 
-- importFromJson: returns Success, inserts concepts and variants, streams data, handles errors; a write failing midway rolls the whole import back (IO-12)
+- importFromJson: returns Success, inserts concepts and variants, streams data, handles errors; a write failing midway rolls the whole import back (IO-12); words are saved in NFC (WORD-04)
 - exportToJson: Failure for unknown id, correct data, round-trip preserves everything
 - createConcept / deleteConcept: appears/disappears in watchConcepts
 - wordCount: add 3→3, delete 1→2, delete all→0
@@ -583,14 +583,15 @@ List CRUD, soft-delete, and stream ordering.
 - deleteList: disappears from watchMyLists, raw row has isDeleted=true, its concepts are soft-deleted too (mastery-loss decision 2026-07-04)
 - watchMyLists ordering: most recently updated appears first (updatedAt DESC)
 
-### `test/integration/concept_variant_test.dart` (28 tests)
+### `test/integration/concept_variant_test.dart` (30 tests)
 Concept CRUD, variant CRUD, cascade behaviour.
 
 - addConceptWithVariants: atomic insert of 2 variants, wordCount++, langCodes correct
 - updateConcept: notes/category visible, updatedAt changes (>1s wait, second precision)
 - deleteConcept: disappears from watchConcepts, wordCount--, variants NOT cascade-deleted
 - variant CRUD: createVariant, updateVariant (word, isSynced=false), deleteVariant (isDeleted=true)
-- editing a word (WORD-08): a new text on either side removes the progress of the whole pair, keeps the review history; same words, register or language only keep it
+- editing a word (WORD-08): a new text on either side removes the progress of the whole pair, keeps the review history; same words, register or language only keep it; a word stored decomposed and saved again keeps it
+- words saved in NFC (WORD-04): a pair added, a variant created or edited in decomposed form is saved composed; the same word pasted decomposed is a duplicate
 
 ### `test/integration/progress_repository_test.dart` (26 tests)
 Progress/FSRS layer over in-memory DB.
@@ -651,8 +652,8 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   history
 - `word_change_flow_test.dart`: words typed with Hangul, accents and both
   apostrophes are saved and shown as typed; a word pasted in decomposed
-  form is kept so and the same word typed normally is refused (known
-  defect); a studied word rewritten in its
+  form is saved composed (NFC, WORD-04) and the same word typed normally is
+  accepted; a studied word rewritten in its
   list shows its new form in the next typed session, and its old form is
   refused, and it starts again from zero while the other words keep their
   progress (WORD-08, V1-08);
