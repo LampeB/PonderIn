@@ -110,6 +110,9 @@ checked, and V1-05 removed the store SDK and the link declarations
   removed address shows the not-found page: a translated message
   (`not_found.title`) and a button back to the home screen
   (`not_found.home`), never the router's raw error.
+- **System Back** (Android, V1-25): a stacked screen returns to the screen it
+  was opened from; the root of a tab other than home returns to home; home
+  closes the app, with no confirmation (standard Android behaviour).
 - **Links**: none. The app declares no `ponderin://` link (no Android intent
   filter, no iOS URL scheme) and does not listen for one (V1-05).
 - **Profile**: avatar with a person icon, no name and no `@username`; streak,

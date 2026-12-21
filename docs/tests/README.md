@@ -753,8 +753,9 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   the light and the dark theme (V1-11)
 - `navigation_flow_test.dart`: with no account, the sign-in screens are
   never shown and every screen opens; an unknown address shows a translated
-  page with a button home (V1-06); the system Back on a tab
-  root closes the app (known defect, V1-25)
+  page with a button home (V1-06); the system Back on each tab
+  root returns to home, on home it closes the app, and on a stacked screen
+  it returns to the previous one (V1-25)
 - `v1_scope_flow_test.dart`: a first launch without an account opens on the
   home screen with a new local profile; since V1-06 no screen outside V1: the
   settings have no account, subscription or sign-out section; the profile,
