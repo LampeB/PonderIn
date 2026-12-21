@@ -198,49 +198,52 @@ void main() {
     ));
   });
 
-  // REM-19: once Android allows exact alarms, both reminders are scheduled
-  // again, so neither stays approximate until the next launch.
-  test('allowing exact alarms arms both reminders again', () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    SharedPreferences.setMockInitialValues({});
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
-    await db
-        .into(db.quizStudyDaysTable)
-        .insert(
-          QuizStudyDaysTableCompanion.insert(
-            userId: 'u',
-            studyDate: '2026-11-29',
+  // REM-19: allowed, neither reminder stays approximate; refused, Android has
+  // cancelled the exact ones and both come back approximate.
+  for (final allowed in [true, false]) {
+    test('exact alarms ${allowed ? 'allowed' : 'refused'} since the last '
+        'check: both reminders are armed again', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db
+          .into(db.quizStudyDaysTable)
+          .insert(
+            QuizStudyDaysTableCompanion.insert(
+              userId: 'u',
+              studyDate: '2026-11-29',
+            ),
+          );
+      final reminders = _Reminders()..exactAllowed = !allowed;
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(reminders),
+          notificationClockProvider.overrideWithValue(() => monday),
+          ...signedInAs(
+            AppUser(id: 'u', email: '', username: 'u', createdAt: friday),
           ),
-        );
-    final reminders = _Reminders()..exactAllowed = false;
-    final container = ProviderContainer(
-      overrides: [
-        appDatabaseProvider.overrideWithValue(db),
-        notificationServiceProvider.overrideWithValue(reminders),
-        notificationClockProvider.overrideWithValue(() => monday),
-        ...signedInAs(
-          AppUser(id: 'u', email: '', username: 'u', createdAt: friday),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    final provider = authenticatedRemindersProvider(const Locale('en'));
-    container.listen(provider, (_, _) {});
-    await container.read(provider.future);
-    expect(reminders.warnings, [(1, 'en')]);
-    expect(await container.read(exactAlarmsAllowedProvider.future), isFalse);
-    final daily = reminders.daily;
+        ],
+      );
+      addTearDown(container.dispose);
+      final provider = authenticatedRemindersProvider(const Locale('en'));
+      container.listen(provider, (_, _) {});
+      await container.read(provider.future);
+      expect(reminders.warnings, [(1, 'en')]);
+      expect(await container.read(exactAlarmsAllowedProvider.future), !allowed);
+      final daily = reminders.daily;
 
-    reminders.exactAllowed = true;
-    container.invalidate(exactAlarmsAllowedProvider);
-    expect(await container.read(exactAlarmsAllowedProvider.future), isTrue);
-    await pumpEventQueue();
-    await container.read(provider.future);
+      reminders.exactAllowed = allowed;
+      container.invalidate(exactAlarmsAllowedProvider);
+      expect(await container.read(exactAlarmsAllowedProvider.future), allowed);
+      await pumpEventQueue();
+      await container.read(provider.future);
 
-    expect(reminders.daily, daily + 1);
-    expect(reminders.warnings, [(1, 'en'), (1, 'en')]);
-  });
+      expect(reminders.daily, daily + 1);
+      expect(reminders.warnings, [(1, 'en'), (1, 'en')]);
+    });
+  }
 
   // REM-08: no streak, or one that expired, arms no warning.
   test('no streak or an expired one arms no warning', () async {

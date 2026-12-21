@@ -169,6 +169,8 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
   /// Schedules both reminders again, exact or approximate as Android allows.
   Future<void> _rescheduleReminders() async {
     await restored;
+    // The whole family: Riverpod refuses a single member, which depends on
+    // this notifier.
     ref.invalidate(authenticatedRemindersProvider);
     await _applyDailyReminder();
   }

@@ -500,7 +500,7 @@ That a covered row stops being covered, it does see (see above).
 | REM-16 | Notification → tap → the app opens | M | 📵 (lot E E2E or V1-20 acceptance test) |  |
 | REM-17 | Exact alarm refused → schedule → the daily reminder and the streak warning are scheduled approximately, not dropped | M | ✅ | `unit/notifications/notification_schedule#a refused exact alarm schedules both reminders approximately` |
 | REM-18 | Exact alarm refused, a reminder on → open Notifications → `notifications.approximate_label` ("Approximate reminders") says so | M | ✅ | `widget/screens/notification_settings_screen#approximate reminders notice` |
-| REM-19 | Exact alarms allowed or refused in the system settings → back in the app → both reminders scheduled again, exact or approximate | M | ✅ | `unit/notifications/authenticated_reminders_policy#allowing exact alarms arms both reminders again`<br>`widget/screens/notification_settings_screen#only if the answer changed` (part: the return to the app, on any screen, in both directions) |
+| REM-19 | Exact alarms allowed or refused in the system settings → back in the app → both reminders scheduled again, exact or approximate | M | ✅ | `unit/notifications/authenticated_reminders_policy#check: both reminders are armed again`<br>`widget/screens/notification_settings_screen#only if the answer changed` (part: the return to the app with another screen open re-arms the daily reminder, only if the answer changed) |
 
 ## 20. Settings
 
