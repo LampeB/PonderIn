@@ -5,8 +5,10 @@
 //
 // Prints one JSON object: the zone's UTC offsets in January and July (they
 // differ only where the clocks change), then, for each review, the date the
-// card is scheduled for, whether it is due on the next calendar day, and the
-// date seven and thirty calendar days later (longer intervals, V1-26).
+// card is scheduled for, whether it is due on the next calendar day, the
+// date seven and thirty calendar days later (longer intervals, V1-26), and
+// the date a learning, review or relearning card graded "again" or "good"
+// is scheduled for, with its interval in days (every scheduling path).
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,5 +40,38 @@ Map<String, Object> _review(DateTime at) {
     'dueNextDay': dueOn(DateTime(at.year, at.month, at.day + 1, 8)),
     'inSevenDays': AppFsrs.addCalendarDays(at, 7).toIso8601String(),
     'inThirtyDays': AppFsrs.addCalendarDays(at, 30).toIso8601String(),
+    'otherStates': [
+      for (final state in [
+        CardState.learning,
+        CardState.review,
+        CardState.relearning,
+      ])
+        for (final rating in [FsrsRating.again, FsrsRating.good])
+          _scheduled(state, rating, at),
+    ],
+  };
+}
+
+Map<String, Object> _scheduled(
+  CardState state,
+  FsrsRating rating,
+  DateTime at,
+) {
+  final card = AppFsrs.schedule(
+    FsrsCard(
+      stability: 10,
+      difficulty: 5,
+      reps: 3,
+      state: state,
+      lastReview: AppFsrs.addCalendarDays(at, -10),
+    ),
+    rating,
+    at,
+  );
+  return {
+    'state': state.name,
+    'rating': rating.name,
+    'days': card.scheduledDays,
+    'scheduled': card.nextReview!.toIso8601String(),
   };
 }

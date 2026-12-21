@@ -89,4 +89,34 @@ void main() {
       expect(_at(out, 2)['inSevenDays'], '2026-03-29T03:30:00.000');
     },
   );
+
+  test(
+    'every card state and grade across a clock change lands on the n-th calendar day',
+    () async {
+      final out = await _probe([
+        '2026-03-28T23:30:00', // the evening before summer time
+        '2026-10-25T00:30:00', // just after midnight on winter time day
+      ]);
+      for (var i = 0; i < 2; i++) {
+        final review = DateTime.parse(_at(out, i)['review'] as String);
+        final scheduled = _at(out, i)['otherStates'] as List;
+        expect(scheduled, hasLength(6));
+        for (final entry in scheduled.cast<Map<String, dynamic>>()) {
+          // Calendar arithmetic in UTC, which has no clock change.
+          final day = DateTime.utc(
+            review.year,
+            review.month,
+            review.day + (entry['days'] as int),
+            review.hour,
+            review.minute,
+          );
+          expect(
+            entry['scheduled'],
+            day.toIso8601String().replaceFirst('Z', ''),
+            reason: '$entry',
+          );
+        }
+      }
+    },
+  );
 }

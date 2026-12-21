@@ -575,7 +575,7 @@ fails on a displayed text written in the code instead of the translation files.
 - FSRS delegation: new+Good→learning, learning+Good→review, FSRS reps/state set
 - isSynced: always false after update
 
-### `test/unit/quiz/clock_change_test.dart` (4 tests)
+### `test/unit/quiz/clock_change_test.dart` (5 tests)
 Scheduling across a change of time (SRS-10), run in a child process whose
 time zone is Europe/Paris (`test/fixtures/time_zone/clock_change_probe.dart`).
 
@@ -584,6 +584,8 @@ time zone is Europe/Paris (`test/fixtures/time_zone/clock_change_probe.dart`).
   day, a card is due the next calendar day, not a day late or the same day (V1-26)
 - an interval of 7 or 30 days lands on the 7th or 30th calendar day at the
   same clock time; a time in the skipped hour moves one hour later, same day
+- a learning, review or relearning card graded "again" or "good" across both
+  clock changes lands on the calendar day of its interval, at the same time
 
 ### `test/unit/data/variant_progress_dto_test.dart` (9 tests)
 `VariantProgressDto.toRemoteMap()` in `lib/data/models/variant_progress_dto.dart`.
