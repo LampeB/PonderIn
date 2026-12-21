@@ -112,6 +112,20 @@ reconciled by these ids (`concepts.seed_id`, `vocabulary_lists.seed_id`), and
 grammar prerequisites reference list ids. List display names live in the
 translation files; they are resolved once at seed time and user-editable after.
 
+### Content version
+
+Any change to `registry.json` or to a file of `assets/seed/vocab/lang/` raises
+the registry `version` by one, in the same PR. The app records, per pair, the
+version it seeded (`StarterSeeder.contentVersionKeyFor`); a higher version tops
+the starter lists of an install already seeded up once more, on the next
+launch: new lists, new concepts and missing language variants arrive, while
+the words and lists the learner rewrote or deleted stay as they are (existing
+variants are never rewritten, so a corrected form reaches new installs only).
+`test/seed/seed_content_version_test.dart` keeps the fingerprint of the
+published content in `test/seed/seed_content_version.json` and fails when the
+content changes without the version: its message gives the new version and
+fingerprint to record.
+
 ## Grammar article overrides
 
 Each key in `mechanics.article.overrides` matches the exact target word.

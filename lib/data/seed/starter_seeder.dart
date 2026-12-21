@@ -18,8 +18,11 @@ import '../../services/audio/audio_asset_path.dart';
 /// content from the per-language catalog layers (see [SeedCatalog]).
 ///
 /// Idempotent at three levels:
-/// - a per-user+pair SharedPreferences flag makes the whole run once-ever
-///   (deleting a starter list later does NOT bring it back);
+/// - a per-user+pair SharedPreferences flag, with the content version it
+///   was set for, makes the whole run once per content version: a release
+///   that raises the registry `version` tops the pair up once more (LIFE-14).
+///   Deleting a starter list or word still does NOT bring it back: its
+///   tombstone is kept and skipped;
 /// - lists are deduped by seed_id, never by their (localized, editable) name;
 /// - within an existing list, concepts/variants are topped up per registry
 ///   concept id, so rows that carry FSRS progress are never touched. This is
@@ -57,6 +60,14 @@ class StarterSeeder {
   static String flagKeyFor(String userId, String source, String target) =>
       'seeded_starter_v3_${userId}_$source>$target';
 
+  /// The content version the pair was last fully seeded with. Installs
+  /// seeded before this key existed have none and count as version 0.
+  static String contentVersionKeyFor(
+    String userId,
+    String source,
+    String target,
+  ) => 'seeded_starter_content_version_${userId}_$source>$target';
+
   Future<void> ensureSeededForPair(String source, String target) {
     final runs = _executions[_listDao] ??= <String, Future<void>>{};
     final key = flagKeyFor(_userId, source, target);
@@ -72,9 +83,12 @@ class StarterSeeder {
 
     final prefs = await SharedPreferences.getInstance();
     final flagKey = flagKeyFor(_userId, source, target);
-    if (prefs.getBool(flagKey) ?? false) return;
-
+    final versionKey = contentVersionKeyFor(_userId, source, target);
     final catalog = await SeedCatalog.load(_bundle);
+    if ((prefs.getBool(flagKey) ?? false) &&
+        (prefs.getInt(versionKey) ?? 0) >= catalog.version) {
+      return;
+    }
     final SeedLanguageLayer sourceLayer;
     final SeedLanguageLayer targetLayer;
     try {
@@ -137,7 +151,10 @@ class StarterSeeder {
       }
     }
 
-    if (complete) await prefs.setBool(flagKey, true);
+    if (complete) {
+      await prefs.setBool(flagKey, true);
+      await prefs.setInt(versionKey, catalog.version);
+    }
   }
 
   /// Stamps seed identities onto starter lists created before the catalog

@@ -31,7 +31,11 @@ writing a single entry.
    (`assets/translations/{fr,en,es,de,it,ja,ko}.json`).
 7. LLM-drafted content for a language you can't natively verify gets the
    file-header flag **pending native review** (see existing layer files).
-8. Levels/groups: once the schema carries them, every new list gets
+8. **Raise the registry `version`** in any PR that touches `registry.json`
+   or a vocab layer, and record the new fingerprint in
+   `test/seed/seed_content_version.json` (the test prints it). Without it,
+   installs already seeded never receive the new content.
+9. Levels/groups: once the schema carries them, every new list gets
    `level`, every new rule gets `level` + `group` (~5 rules per group).
 
 ## Sentence style guide (non-negotiable, user decision 2026-08-08)
@@ -71,6 +75,7 @@ could actually say.
 ```bash
 LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test \
   test/seed/seed_catalog_validity_test.dart \
+  test/seed/seed_content_version_test.dart \
   test/integration/seed_starter_lists_test.dart \
   test/unit/grammar/latin_grammar_test.dart \
   test/unit/grammar/korean_grammar_test.dart

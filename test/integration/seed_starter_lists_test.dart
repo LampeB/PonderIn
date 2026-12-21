@@ -1628,6 +1628,64 @@ void main() {
     expect(await repo.watchMyLists().first, isEmpty);
   });
 
+  test('a pair seeded with an older content version is topped up once, '
+      'and its deleted lists stay deleted (LIFE-14)', () async {
+    await seed();
+    final prefs = await SharedPreferences.getInstance();
+    final versionKey = StarterSeeder.contentVersionKeyFor('u1', 'fr', 'ko');
+    expect(prefs.getInt(versionKey), 1);
+
+    final lists = await repo.watchMyLists().first;
+    final deleted = lists.firstWhere(
+      (list) => list.seedId != 'starter-greetings:fr>ko',
+    );
+    await repo.deleteList(deleted.id);
+    // The older content had no 'oui' in the greetings list: its row never
+    // existed (no tombstone either).
+    final greetings = lists.singleWhere(
+      (list) => list.seedId == 'starter-greetings:fr>ko',
+    );
+    final oui = (await db.conceptDao.getConceptsByList(
+      greetings.id,
+    )).singleWhere((concept) => concept.seedId == 'oui');
+    await (db.delete(
+      db.wordVariantsTable,
+    )..where((t) => t.conceptId.equals(oui.id))).go();
+    await (db.delete(db.conceptsTable)..where((t) => t.id.equals(oui.id))).go();
+    // An install seeded before content versions were recorded: the flag is
+    // set but no version is stored, which counts as version 0.
+    await prefs.remove(versionKey);
+
+    await seed();
+    final after = await repo.watchMyLists().first;
+    expect(after, hasLength(5));
+    expect(after.map((list) => list.id), isNot(contains(deleted.id)));
+    final restored = (await db.conceptDao.getConceptsByList(
+      greetings.id,
+    )).where((concept) => concept.seedId == 'oui');
+    expect(restored, hasLength(1));
+    expect(
+      await db.conceptDao.getVariantsByConcept(restored.single.id),
+      isNotEmpty,
+    );
+    expect(prefs.getInt(versionKey), 1);
+    expect(prefs.getBool(StarterSeeder.flagKeyFor('u1', 'fr', 'ko')), isTrue);
+  });
+
+  test('a newer content version already recorded does not run again '
+      '(older bundle after a downgrade)', () async {
+    await seed();
+    for (final l in await repo.watchMyLists().first) {
+      await repo.deleteList(l.id);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final versionKey = StarterSeeder.contentVersionKeyFor('u1', 'fr', 'ko');
+    await prefs.setInt(versionKey, 99);
+    await seed();
+    expect(await repo.watchMyLists().first, isEmpty);
+    expect(prefs.getInt(versionKey), 99);
+  });
+
   test(
     'the seedStarterListsProvider seeds the persisted default pair',
     () async {
