@@ -97,15 +97,17 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 subtitle: 'notifications.test_subtitle'.tr(),
                 onTap: () async {
                   final svc = ref.read(notificationServiceProvider);
-                  await svc.scheduleDailyReminder(
-                    hour: DateTime.now().hour,
-                    minute: (DateTime.now().minute + 1) % 60,
+                  final scheduled = await svc.scheduleTestNotification(
                     locale: EasyLocalization.of(context)?.locale,
                   );
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('notifications.test_scheduled'.tr()),
+                        content: Text(
+                          scheduled
+                              ? 'notifications.test_scheduled'.tr()
+                              : 'notifications.test_failed'.tr(),
+                        ),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );

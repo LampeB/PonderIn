@@ -292,6 +292,7 @@
   "notifications.test_label": "테스트 알림 보내기",
   "notifications.test_subtitle": "약 1분 후 발동됩니다",
   "notifications.test_scheduled": "테스트 알림이 ~1분 후에 예약되었습니다",
+  "notifications.test_failed": "테스트 알림을 예약하지 못했습니다. 시스템 설정에서 '알람 및 리마인더'를 허용하세요.",
   "notifications.time_picker_help": "알림 시간 선택",
   "social.title": "친구",
   "social.add_friend_button": "추가",
