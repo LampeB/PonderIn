@@ -667,6 +667,6 @@ class ThenSteps {
     await $(
       find.byKey(const ValueKey(WidgetKeys.summary)),
     ).waitUntilVisible(timeout: const Duration(minutes: 4));
-    expect(find.text('$percent %'), findsOneWidget);
+    expect(find.text('$percent\u00a0%'), findsOneWidget);
   }
 }

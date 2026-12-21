@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/number_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widget_keys.dart';
@@ -75,21 +76,25 @@ class StatsScreen extends ConsumerWidget {
                     children: [
                       _StatChip(
                         label: 'stats.chip_sessions'.tr(),
-                        value: totals == null ? '—' : '${totals.sessions}',
+                        value: totals == null
+                            ? '—'
+                            : formatCount(context, totals.sessions),
                         color: AppColors.clayText,
                         darkColor: AppColors.clayDark,
                       ),
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_cards'.tr(),
-                        value: totals == null ? '—' : '${totals.cards}',
+                        value: totals == null
+                            ? '—'
+                            : formatCount(context, totals.cards),
                         color: AppColors.tealButton,
                         darkColor: AppColors.tealDark,
                       ),
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_mastered'.tr(),
-                        value: '$currentMastered',
+                        value: formatCount(context, currentMastered),
                         color: const Color(0xFF7C5CBF),
                         darkColor: const Color(0xFFA58BE0),
                       ),
@@ -97,7 +102,7 @@ class StatsScreen extends ConsumerWidget {
                       _StatChip(
                         label: 'stats.chip_streak'.tr(),
                         value: 'stats.streak_value'.tr(
-                          namedArgs: {'count': '$streak'},
+                          namedArgs: {'count': formatCount(context, streak)},
                         ),
                         color: AppColors.roseText,
                         darkColor: AppColors.roseDark,
@@ -279,7 +284,7 @@ class _MasteredChart extends StatelessWidget {
                     double.infinity,
                   )).roundToDouble(),
                   getTitlesWidget: (v, _) => Text(
-                    '${v.toInt()}',
+                    formatCount(context, v.toInt()),
                     style: AppTextStyles.eyebrowSm.copyWith(
                       color: _muted(context),
                       fontSize: 10,
@@ -299,7 +304,11 @@ class _MasteredChart extends StatelessWidget {
                     }
                     final d = points[idx].$1;
                     return Text(
-                      '${d.day}/${d.month}',
+                      // The language's numeric order ("7/14" in English,
+                      // "14/7" in French).
+                      'date.day_month_numeric'.tr(
+                        namedArgs: {'day': '${d.day}', 'month': '${d.month}'},
+                      ),
                       style: AppTextStyles.eyebrowSm.copyWith(
                         color: _muted(context),
                         fontSize: 10,
@@ -418,7 +427,7 @@ class _SessionTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${_dirLabel(session.direction)} · ${session.cardCount} ${'stats.session_cards_unit'.tr()} · ${_formatDate(session.completedAt)}',
+                        '${_dirLabel(session.direction)} · ${formatCount(context, session.cardCount)} ${'stats.session_cards_unit'.tr()} · ${_formatDate(session.completedAt)}',
                         style: AppTextStyles.caption.copyWith(color: muted),
                       ),
                     ],
@@ -426,7 +435,7 @@ class _SessionTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '$pct %',
+                  formatPercent(context, pct),
                   style: AppTextStyles.fig(
                     16,
                     FontWeight.w800,

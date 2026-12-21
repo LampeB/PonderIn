@@ -12,6 +12,7 @@ import '../../providers/audio/audio_provider.dart';
 import '../../providers/profile/local_profile_provider.dart';
 import '../../../core/languages.dart';
 import '../../../core/network/connectivity_status.dart';
+import '../../../core/number_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/stt_simulator.dart';
@@ -2647,7 +2648,7 @@ class _SummaryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '$pct %',
+                    formatPercent(context, pct),
                     style: V3Text.title(
                       64,
                       color: isGreat ? accent : foreground,

@@ -56,7 +56,8 @@ void main() {
 
       final cards = await answerFlashcards(tester);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
-      expect(find.text('100 %'), findsOneWidget);
+      // The French interface's score: no-break space before "%".
+      expect(find.text('100\u00a0%'), findsOneWidget);
       expect(find.text('$cards / $cards corrects'), findsOneWidget);
 
       final sessions = await app.db.select(app.db.quizSessionsTable).get();

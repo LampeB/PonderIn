@@ -2255,6 +2255,10 @@ void main() {
     testWidgets(
       'hands-free cues and summary score are readable in ${theme.name}',
       (tester) async {
+        // French interface: the score reads "100 %".
+        final previousLocale = Intl.defaultLocale;
+        Intl.defaultLocale = 'fr';
+        addTearDown(() => Intl.defaultLocale = previousLocale);
         final voice = _VoiceHarness();
         await pump(
           tester,
@@ -2292,7 +2296,10 @@ void main() {
         );
         voice.capture.session!.answer();
         await tick(tester, times: 6);
-        expect(tester.widget<Text>(find.text('100 %')).style!.color, accent);
+        expect(
+          tester.widget<Text>(find.text('100\u00a0%')).style!.color,
+          accent,
+        );
         await unmountScreen(tester);
         await tester.pump(const Duration(seconds: 3));
       },
@@ -5983,6 +5990,9 @@ void main() {
     });
 
     testWidgets('the summary score counts the cards shown', (tester) async {
+      final previousLocale = Intl.defaultLocale;
+      Intl.defaultLocale = 'fr';
+      addTearDown(() => Intl.defaultLocale = previousLocale);
       await pump(
         tester,
         mode: QuizMode.flashcard,
@@ -6002,7 +6012,7 @@ void main() {
       }
       expect(shown, ['chat', 'chien', 'pomme']);
       expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
-      expect(find.text('67 %'), findsOneWidget);
+      expect(find.text('67\u00a0%'), findsOneWidget);
       expect(
         find.text(
           'quiz.summary_correct_count'.tr(

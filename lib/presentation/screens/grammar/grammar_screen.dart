@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/languages.dart' show uiLocaleCode;
+import '../../../core/number_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widget_keys.dart';
@@ -294,7 +295,7 @@ class _Bar extends StatelessWidget {
               ),
             ),
             Text(
-              '$pct%',
+              formatPercent(context, pct),
               style: AppTextStyles.caption.copyWith(color: cs.onSurfaceVariant),
             ),
           ],

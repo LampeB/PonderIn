@@ -31,7 +31,7 @@ void main() {
     expect(session.cardCount - session.correctCount, missed);
     final percent = (100 * session.correctCount / session.cardCount).round();
     expect(percent, lessThan(100));
-    expect(find.text('$percent %'), findsOneWidget);
+    expect(find.text('$percent\u00a0%'), findsOneWidget);
     expect(
       find.text('${session.correctCount} / ${session.cardCount} corrects'),
       findsOneWidget,
@@ -42,7 +42,7 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.text('Salutations & politesse'), findsOneWidget);
-    expect(find.text('$percent %'), findsOneWidget);
+    expect(find.text('$percent\u00a0%'), findsOneWidget);
     expect(find.textContaining('${session.cardCount} cartes'), findsOneWidget);
     await closeFlowApp(tester);
   });

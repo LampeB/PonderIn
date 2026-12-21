@@ -46,7 +46,7 @@ steering card (private) links all the cards; V1-01 and V1-02 frame the
 decisions and the migration, V1-09 (false positives of typed answers) was
 delivered on 4 December: strict typing and declared variants. On 7 December,
 Thomas tightened typing (only the dictionary form: apostrophes, hyphens and spaces required, no added article or "to") and simplified voice: a single similarity score, with no meaning rule (V1, see `docs/seed-content-authoring.md`).
-V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); still to do: "Mastered", which takes over the last summary, number formatting and the measurement on a large volume.
+V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); still to do: "Mastered", which takes over the last summary, and the measurement on a large volume.
 Ticket tracking stays in a private Notion board, the documentation in the
 repository's Obsidian vault and the code/PRs/CI in GitHub.
 
@@ -322,7 +322,7 @@ became recorded known defects: SRS-10 under the new ticket V1-26 (review
 intervals across a clock change), UI-09 under the new ticket V1-27 (verified since V1-06 for the screens
 walked: the list page fits with the shipped fonts since V1-07, the profile
 since V1-06 removed its name and subscription card) and STAT-08 under V1-13
-(number and percentage formats). The global 90 % target was reached in six PRs
+(number and percentage formats, verified since 21 December). The global 90 % target was reached in six PRs
 by feature ([plan of 6 December](docs/plans/2026-12-06-behaviour-coverage-90.md),
 PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, session, spaced review and streak; PR 4: lists, words, import and export; PR 5: home, progress and settings; PR 6: grammar, reminders, data, startup, interface; then tickets V1-24 and V1-25); the script shows it, refuses that a covered row stops being covered without a new "downgraded:" reason, and that an uncovered row leaves the count without a new "reclassified:" reason. A
 behaviour is proven at the lowest level; a higher test that repeats the same
