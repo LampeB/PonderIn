@@ -11,8 +11,9 @@
 //
 // Two last tests go through the V1 screens on a small phone with the text
 // size doubled (UI-09): with the fonts the app ships (V1-07), a list page
-// keeps room for its words, and no other screen overflows (the profile did
-// until V1-06, V1-27).
+// keeps room for its words, and no screen overflows, from editing a word
+// and the four session modes to import (the profile did until V1-06,
+// V1-27).
 //
 // On each screen: no French interface text, and at least one text of the
 // chosen language (test/helpers/interface_language.dart), at each position
@@ -27,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/interface_language.dart';
@@ -81,11 +83,13 @@ void main() {
     await closeFlowApp(tester);
   });
   // UI-09, the other V1 screens on the same small phone with doubled text:
-  // each tab, the reminders, the settings, a grammar lesson, the Korean
-  // Level 0, the set-up of a session and a write session to its summary.
-  // Overflows are recorded by screen instead of failing at the first one.
-  // Every screen fits, the list page included (test above); the profile
-  // overflowed until V1-06 removed its name and subscription card (V1-27).
+  // editing a word of the list (edit mode and dialog), the set-up of a
+  // session and the write, cards, voice and hands-free sessions to their
+  // summaries, export and the import message, each tab, the reminders, the
+  // settings, a grammar lesson and the Korean Level 0 (V1-27). Overflows
+  // are recorded by screen instead of failing at the first one. Every
+  // screen fits, the list page included (test above); the profile
+  // overflowed until V1-06 removed its name and subscription card.
   testWidgets('on a small screen with doubled text, none of the other V1 '
       'screens overflows', (tester) async {
     var screen = 'first launch';
@@ -115,6 +119,24 @@ Future<void> _smallScreenWalk(
   WidgetTester tester,
   void Function(String) at,
 ) async {
+  final folder = (await tester.runAsync(
+    () => Directory.systemTemp.createTemp('flow-small-screen-'),
+  ))!;
+  addTearDown(() => folder.deleteSync(recursive: true));
+  final paths = PathProviderPlatform.instance;
+  PathProviderPlatform.instance = _TempPath(folder.path);
+  addTearDown(() => PathProviderPlatform.instance = paths);
+  final picker = FlowFilePicker();
+  FilePicker.platform = picker;
+  final shared = <MethodCall>[];
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const share = MethodChannel('dev.fluttercommunity.plus/share');
+  messenger.setMockMethodCallHandler(share, (call) async {
+    shared.add(call);
+    return '';
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(share, null));
   await launchFlowApp(tester, preferences: {'dev_grammar_unlock': true});
   // The list is made on the default screen (see the test above), then the
   // screen shrinks: from here on, every screen is on the small one.
@@ -125,28 +147,29 @@ Future<void> _smallScreenWalk(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await settleFlow(tester);
 
+  // Editing a word on the small screen: the edit mode, the edit dialog,
+  // and the new text on the page.
   at('list page');
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
-  at('session set-up');
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
-  await tester.scrollUntilVisible(
-    byFlowKey(WidgetKeys.startQuizType('typing')),
-    200,
-    scrollable: find
-        .descendant(
-          of: byFlowKey(WidgetKeys.screenStartSession),
-          matching: find.byType(Scrollable),
-        )
-        .first,
+  at('list edit mode');
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+  at('edit word dialog');
+  await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
+  await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
+  await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
+  at('list edit mode');
+  await pumpUntilFound(tester, find.text('pomme verte', skipOffstage: false));
+  await tapFlow(
+    tester,
+    find.text(interfaceText('fr', 'list_detail.action_done')),
   );
-  await tapFlow(tester, byFlowKey(WidgetKeys.startQuizType('typing')));
-  // The French interface of this walk: the direction chip by its label.
-  await tapFlow(tester, find.text('Les deux sens'));
-  final count = byFlowKey(WidgetKeys.startCount(10));
-  if (count.evaluate().isNotEmpty) await tapFlow(tester, count);
+  at('list page');
+  expect(find.text('pomme verte', skipOffstage: false), findsOneWidget);
+
+  // The four session modes, each to its summary.
+  await _smallSession(tester, at, QuizMode.typing);
   at('write question');
-  await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
   while (byFlowKey(WidgetKeys.ecrireInput).evaluate().isNotEmpty) {
     await tester.enterText(
@@ -156,17 +179,73 @@ Future<void> _smallScreenWalk(
     await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
     await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
   }
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
-  at('summary');
-  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+  await _leaveSmallSummary(tester, at);
+
+  await _smallSession(tester, at, QuizMode.flashcard);
+  at('card');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
+  await answerFlashcards(tester);
+  await _leaveSmallSummary(tester, at);
+
+  SttSimulator.mode = SttSimulator.correct;
+  addTearDown(() => SttSimulator.mode = '');
+  await _smallSession(tester, at, QuizMode.voice);
+  at('voice question');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.micButton));
+  for (var i = 0; i < 20; i++) {
+    if (byFlowKey(WidgetKeys.summary).evaluate().isNotEmpty) break;
+    if (byFlowKey(WidgetKeys.feedbackContinue).evaluate().isNotEmpty) {
+      at('voice verdict');
+      await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
+    } else if (byFlowKey(WidgetKeys.micButton).evaluate().isNotEmpty) {
+      at('voice question');
+      await tapFlow(tester, byFlowKey(WidgetKeys.micButton));
+    } else {
+      await settleFlow(tester);
+    }
+  }
+  await _leaveSmallSummary(tester, at);
+
+  await _smallSession(tester, at, QuizMode.handsFree);
+  at('hands-free session');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
+  await _leaveSmallSummary(tester, at);
+  SttSimulator.mode = '';
+
+  // Export from the list page, then import the file from the lists menu:
+  // the import message shows on the small screen.
+  at('list page');
+  await tapFlow(
+    tester,
+    find.byTooltip(interfaceText('fr', 'list_detail.tooltip_export')),
+  );
+  for (var i = 0; i < 100 && shared.isEmpty; i++) {
+    await settleFlow(tester, rounds: 1);
+  }
+  expect(shared, hasLength(1));
+  final exported = ((shared.single.arguments as Map)['paths'] as List).single;
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+  at('lists');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+  picker.paths.add(exported as String);
+  await tapFlow(
+    tester,
+    find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.more_vert),
+    ),
+  );
+  at('lists menu');
+  await tapFlow(tester, find.text(interfaceText('fr', 'lists.menu_import')));
+  at('import message');
+  await pumpUntilFound(
+    tester,
+    find.byType(SnackBar),
+    what: 'the import message',
+  );
+  await tester.pump(const Duration(seconds: 5));
   await settleFlow(tester);
-  if (byFlowKey(WidgetKeys.screenStartSession).evaluate().isNotEmpty) {
-    await tester.binding.handlePopRoute();
-    await settleFlow(tester);
-  }
-  if (byFlowKey(WidgetKeys.screenListDetail).evaluate().isNotEmpty) {
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
-  }
 
   at('home');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
@@ -231,6 +310,56 @@ Future<void> _smallScreenWalk(
 
   // The list page itself is the test above: only its menu is used here.
   at('end');
+}
+
+/// Opens "Configure a session" from the open list's menu on the small
+/// screen and starts [mode] on every card, both directions.
+Future<void> _smallSession(
+  WidgetTester tester,
+  void Function(String) at,
+  QuizMode mode,
+) async {
+  at('list page');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
+  at('session set-up');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+  final setUp = find
+      .descendant(
+        of: byFlowKey(WidgetKeys.screenStartSession),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(
+    byFlowKey(WidgetKeys.startQuizType(mode.name)),
+    200,
+    scrollable: setUp,
+  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.startQuizType(mode.name)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.startDirection('both')));
+  final count = byFlowKey(WidgetKeys.startCount(10));
+  if (count.evaluate().isNotEmpty) await tapFlow(tester, count);
+  await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+}
+
+/// Waits for the summary of the session on display, closes it and comes
+/// back to the list page.
+Future<void> _leaveSmallSummary(
+  WidgetTester tester,
+  void Function(String) at,
+) async {
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  at('summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+  await settleFlow(tester);
+  at('session set-up');
+  if (byFlowKey(WidgetKeys.screenStartSession).evaluate().isNotEmpty) {
+    await tester.binding.handlePopRoute();
+    await settleFlow(tester);
+  }
+  at('list page');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
 }
 
 Future<void> _journeys(WidgetTester tester, String language) async {
