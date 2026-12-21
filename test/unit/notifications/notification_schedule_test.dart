@@ -44,6 +44,9 @@ Future<NotificationService> _mockNotifications(
   return service;
 }
 
+String _scheduleMode(Object? arguments) =>
+    ((arguments as Map)['platformSpecifics'] as Map)['scheduleMode'] as String;
+
 String _zoneBeforeCutoff() => [
   'Europe/Paris',
   'Pacific/Tahiti',
@@ -404,8 +407,8 @@ void main() {
   );
 
   group('permission request', () {
-    // Reminders are exact alarms: an exact-alarm refusal is not a grant (M12,
-    // fixed by V1-14). "busy" is the plugin's error while another request is
+    // An exact-alarm refusal is not a grant, even if the reminders are then
+    // approximate (M12, fixed by V1-14). "busy" is the plugin's error while another request is
     // still open.
     for (final (notify, Object? exact, expected) in [
       (true, true, true),
@@ -483,20 +486,60 @@ void main() {
     }
   });
 
+  // V1-14, REM-17: Thomas accepted an approximate reminder on 21 December 2026
+  // (docs/plans/2026-11-29-offline-v1.md).
   testWidgets(
-    // V1-14 keeps no inexact fallback until Thomas decides on its tolerance
-    // (docs/plans/2026-11-29-offline-v1.md): the reminder is not scheduled and
-    // the permission tile no longer reports a grant (REM-11).
-    'a refused exact alarm drops both reminders without failing',
+    'a refused exact alarm schedules both reminders approximately',
     (tester) async {
-      final attempts = <int>[];
+      final attempts = <Map<Object?, Object?>>[];
       final service = await _mockNotifications(
         tester,
         timeZone: _zoneBeforeCutoff,
         onNotification: (call) {
           if (call.method == 'zonedSchedule') {
-            attempts.add(call.arguments['id'] as int);
-            throw PlatformException(code: 'exact_alarms_not_permitted');
+            attempts.add(call.arguments as Map<Object?, Object?>);
+            if (_scheduleMode(call.arguments) == 'exactAllowWhileIdle') {
+              throw PlatformException(code: 'exact_alarms_not_permitted');
+            }
+          }
+          return null;
+        },
+      );
+
+      await service.scheduleDailyReminder(hour: 7, minute: 45);
+      await service.scheduleStreakWarning(3);
+
+      expect(
+        [for (final args in attempts) (args['id'], _scheduleMode(args))],
+        [
+          (1, 'exactAllowWhileIdle'),
+          (1, 'inexactAllowWhileIdle'),
+          (2, 'exactAllowWhileIdle'),
+          (2, 'inexactAllowWhileIdle'),
+        ],
+      );
+      // Same reminder, same time, still repeated every day.
+      final daily = attempts[1];
+      expect(daily['scheduledDateTime'], endsWith('T07:45:00'));
+      expect(daily['matchDateTimeComponents'], DateTimeComponents.time.index);
+      // The streak warning keeps four hours of margin before midnight.
+      expect(attempts[3]['scheduledDateTime'], endsWith('T20:00:00'));
+      expect(attempts[3]['matchDateTimeComponents'], isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'another platform refusal is not retried and does not fail',
+    (tester) async {
+      final attempts = <Object?>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: _zoneBeforeCutoff,
+        onNotification: (call) {
+          if (call.method == 'zonedSchedule') {
+            attempts.add(call.arguments['id']);
+            throw PlatformException(code: 'invalid_icon');
           }
           return null;
         },
@@ -509,6 +552,27 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  for (final (Object? answer, allowed) in [
+    (true, true),
+    (false, false),
+    (null, true),
+  ]) {
+    testWidgets(
+      'exact alarms are reported refused only on a clear no (answer: $answer)',
+      (tester) async {
+        final service = await _mockNotifications(
+          tester,
+          timeZone: _zoneBeforeCutoff,
+          onNotification: (call) =>
+              call.method == 'canScheduleExactNotifications' ? answer : null,
+        );
+
+        expect(await service.exactAlarmsAllowed(), allowed);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  }
 
   testWidgets(
     'the test notification takes its own slot in one minute, once',
@@ -567,11 +631,13 @@ void main() {
   testWidgets(
     'a refused exact alarm reports the test notification as not scheduled',
     (tester) async {
+      var attempts = 0;
       final service = await _mockNotifications(
         tester,
         timeZone: _zoneBeforeCutoff,
         onNotification: (call) {
           if (call.method == 'zonedSchedule') {
+            attempts++;
             throw PlatformException(code: 'exact_alarms_not_permitted');
           }
           return null;
@@ -579,6 +645,8 @@ void main() {
       );
 
       expect(await service.scheduleTestNotification(), isFalse);
+      // "In 1 minute" is a promise only an exact alarm keeps: no fallback.
+      expect(attempts, 1);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );

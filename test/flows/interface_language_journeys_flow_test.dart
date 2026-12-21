@@ -137,7 +137,12 @@ Future<void> _smallScreenWalk(
     return '';
   });
   addTearDown(() => messenger.setMockMethodCallHandler(share, null));
-  await launchFlowApp(tester, preferences: {'dev_grammar_unlock': true});
+  await launchFlowApp(
+    tester,
+    preferences: {'dev_grammar_unlock': true},
+    // The reminders screen at its longest, with the approximate notice.
+    exactAlarms: false,
+  );
   // The list is made on the default screen (see the test above), then the
   // screen shrinks: from here on, every screen is on the small one.
   await openNewFlowList(tester, 'Au marché');
@@ -262,6 +267,16 @@ Future<void> _smallScreenWalk(
   at('reminders');
   await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+  await tester.scrollUntilVisible(
+    find.text('Rappels approximatifs'),
+    200,
+    scrollable: find
+        .descendant(
+          of: byFlowKey(WidgetKeys.screenNotifications),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
   at('profile');
   await tester.binding.handlePopRoute();
   await settleFlow(tester);

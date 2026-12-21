@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/notifications/notification_service.dart';
@@ -60,6 +60,14 @@ final notificationClockProvider = Provider<DateTime Function()>(
   (_) => DateTime.now,
 );
 
+/// Whether reminders can fire at the exact time, read again when the app comes
+/// back to the foreground: the learner changes it in the system settings.
+final exactAlarmsAllowedProvider = FutureProvider<bool>((ref) {
+  final resumed = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(resumed.dispose);
+  return ref.watch(notificationServiceProvider).exactAlarmsAllowed();
+});
+
 class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
   Future<void>? _restored;
   Future<void> get restored => _restored ?? Future<void>.value();
@@ -91,6 +99,21 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
             debugPrint('Daily reminder restoration failed: $error');
           }),
     );
+    // Listened to here, not on the Notifications screen: the learner may allow
+    // or refuse exact alarms from the system settings with any screen open.
+    // Allowed, the reminders go back to the exact time; refused, Android has
+    // cancelled the exact ones, so they come back approximate.
+    ref.listen(exactAlarmsAllowedProvider, (previous, next) {
+      final before = previous?.valueOrNull;
+      final now = next.valueOrNull;
+      if (before != null && now != null && before != now) {
+        unawaited(
+          _rescheduleReminders().catchError((Object error) {
+            debugPrint('Reminder rescheduling failed: $error');
+          }),
+        );
+      }
+    });
     return const StudyNotifSettings();
   }
 
@@ -141,6 +164,15 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
     } else {
       await _svc.cancelDailyReminder();
     }
+  }
+
+  /// Schedules both reminders again, exact or approximate as Android allows.
+  Future<void> _rescheduleReminders() async {
+    await restored;
+    // The whole family: Riverpod refuses a single member, which depends on
+    // this notifier.
+    ref.invalidate(authenticatedRemindersProvider);
+    await _applyDailyReminder();
   }
 
   // Called from home screen / on login, passing the user's current streak.

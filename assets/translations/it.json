@@ -267,6 +267,8 @@
   "notifications.permission_subtitle": "Richiesto per tutti i promemoria",
   "notifications.permission_granted": "Notifiche attivate!",
   "notifications.permission_denied": "Permesso negato — controlla le impostazioni di sistema.",
+  "notifications.approximate_label": "Promemoria approssimativi",
+  "notifications.approximate_subtitle": "Android può inviarli con un po' di ritardo. Consenti «Sveglie e promemoria» per riceverli all'ora esatta.",
   "notifications.test_label": "Invia una notifica di prova",
   "notifications.test_subtitle": "Si attiva in circa 1 minuto",
   "notifications.test_scheduled": "Notifica di prova programmata in ~1 min",

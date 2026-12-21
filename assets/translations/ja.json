@@ -267,6 +267,8 @@
   "notifications.permission_subtitle": "すべてのリマインダーに必要",
   "notifications.permission_granted": "通知が有効になりました！",
   "notifications.permission_denied": "権限が拒否されました — システム設定を確認してください。",
+  "notifications.approximate_label": "おおよその時刻のリマインダー",
+  "notifications.approximate_subtitle": "Androidでは少し遅れて届くことがあります。正確な時刻に受け取るには「アラームとリマインダー」を許可してください。",
   "notifications.test_label": "テスト通知を送信",
   "notifications.test_subtitle": "約1分後に発動します",
   "notifications.test_scheduled": "テスト通知を~1分後に予約しました",

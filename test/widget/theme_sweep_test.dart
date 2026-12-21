@@ -105,6 +105,9 @@ class _FakeNotifSettings extends NotificationSettingsNotifier {
 }
 
 class _FakeNotifService implements NotificationService {
+  // The approximate-reminders notice is part of the screen swept.
+  @override
+  Future<bool> exactAlarmsAllowed() async => false;
   @override
   Future<void> cancelStreakWarning() async {}
   @override

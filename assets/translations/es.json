@@ -267,6 +267,8 @@
   "notifications.permission_subtitle": "Requerido para todos los recordatorios",
   "notifications.permission_granted": "¡Notificaciones activadas!",
   "notifications.permission_denied": "Permiso denegado — verifica los ajustes del sistema.",
+  "notifications.approximate_label": "Recordatorios aproximados",
+  "notifications.approximate_subtitle": "Android puede enviarlos con un poco de retraso. Permite «Alarmas y recordatorios» para recibirlos a la hora exacta.",
   "notifications.test_label": "Enviar notificación de prueba",
   "notifications.test_subtitle": "Se activa en aproximadamente 1 minuto",
   "notifications.test_scheduled": "Notificación de prueba programada en ~1 min",

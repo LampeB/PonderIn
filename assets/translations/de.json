@@ -267,6 +267,8 @@
   "notifications.permission_subtitle": "Erforderlich für alle Erinnerungen",
   "notifications.permission_granted": "Benachrichtigungen aktiviert!",
   "notifications.permission_denied": "Berechtigung verweigert — überprüfe die Systemeinstellungen.",
+  "notifications.approximate_label": "Ungefähre Erinnerungen",
+  "notifications.approximate_subtitle": "Android kann sie etwas verspätet senden. Erlaube „Wecker und Erinnerungen“, um sie zur genauen Uhrzeit zu erhalten.",
   "notifications.test_label": "Testbenachrichtigung senden",
   "notifications.test_subtitle": "Wird in etwa 1 Minute ausgelöst",
   "notifications.test_scheduled": "Testbenachrichtigung in ~1 Min geplant",

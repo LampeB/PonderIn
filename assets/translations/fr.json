@@ -291,6 +291,8 @@
   "notifications.permission_subtitle": "Requis pour tous les rappels",
   "notifications.permission_granted": "Notifications activées !",
   "notifications.permission_denied": "Permission refusée — vérifie les réglages système.",
+  "notifications.approximate_label": "Rappels approximatifs",
+  "notifications.approximate_subtitle": "Android peut les envoyer un peu en retard. Autorise « Alarmes et rappels » pour les recevoir à l'heure exacte.",
   "notifications.test_label": "Envoyer une notification test",
   "notifications.test_subtitle": "Se déclenche dans environ 1 minute",
   "notifications.test_scheduled": "Notification test programmée dans ~1 min",

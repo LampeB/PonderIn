@@ -291,6 +291,8 @@
   "notifications.permission_subtitle": "Required for all reminders",
   "notifications.permission_granted": "Notifications enabled!",
   "notifications.permission_denied": "Permission denied — check system settings.",
+  "notifications.approximate_label": "Approximate reminders",
+  "notifications.approximate_subtitle": "Android may deliver them a little late. Allow “Alarms & reminders” to get them at the exact time.",
   "notifications.test_label": "Send a test notification",
   "notifications.test_subtitle": "Triggers in about 1 minute",
   "notifications.test_scheduled": "Test notification scheduled in ~1 min",

@@ -14,6 +14,10 @@ import '../../helpers/local_owner.dart';
 class _Reminders implements NotificationService {
   final warnings = <(int, String?)>[];
   int cancelled = 0;
+  int daily = 0;
+  bool exactAllowed = true;
+  @override
+  Future<bool> exactAlarmsAllowed() async => exactAllowed;
   bool failNextCancel = false;
   @override
   Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async =>
@@ -34,7 +38,7 @@ class _Reminders implements NotificationService {
     int hour = 9,
     int minute = 0,
     Locale? locale,
-  }) async {}
+  }) async => daily++;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -193,6 +197,53 @@ void main() {
       expected: 5,
     ));
   });
+
+  // REM-19: allowed, neither reminder stays approximate; refused, Android has
+  // cancelled the exact ones and both come back approximate.
+  for (final allowed in [true, false]) {
+    test('exact alarms ${allowed ? 'allowed' : 'refused'} since the last '
+        'check: both reminders are armed again', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db
+          .into(db.quizStudyDaysTable)
+          .insert(
+            QuizStudyDaysTableCompanion.insert(
+              userId: 'u',
+              studyDate: '2026-11-29',
+            ),
+          );
+      final reminders = _Reminders()..exactAllowed = !allowed;
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(reminders),
+          notificationClockProvider.overrideWithValue(() => monday),
+          ...signedInAs(
+            AppUser(id: 'u', email: '', username: 'u', createdAt: friday),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final provider = authenticatedRemindersProvider(const Locale('en'));
+      container.listen(provider, (_, _) {});
+      await container.read(provider.future);
+      expect(reminders.warnings, [(1, 'en')]);
+      expect(await container.read(exactAlarmsAllowedProvider.future), !allowed);
+      final daily = reminders.daily;
+
+      reminders.exactAllowed = allowed;
+      container.invalidate(exactAlarmsAllowedProvider);
+      expect(await container.read(exactAlarmsAllowedProvider.future), allowed);
+      await pumpEventQueue();
+      await container.read(provider.future);
+
+      expect(reminders.daily, daily + 1);
+      expect(reminders.warnings, [(1, 'en'), (1, 'en')]);
+    });
+  }
 
   // REM-08: no streak, or one that expired, arms no warning.
   test('no streak or an expired one arms no warning', () async {
