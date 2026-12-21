@@ -1433,7 +1433,7 @@ void main() {
     );
   });
 
-  test('seeding is once-ever per pair: a second run adds nothing', () async {
+  test('a second run with the same content version adds nothing', () async {
     await seed();
     await seed();
     expect((await repo.watchMyLists().first).length, 6);

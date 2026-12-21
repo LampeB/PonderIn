@@ -31,7 +31,12 @@ writing a single entry.
    (`assets/translations/{fr,en,es,de,it,ja,ko}.json`).
 7. LLM-drafted content for a language you can't natively verify gets the
    file-header flag **pending native review** (see existing layer files).
-8. Levels/groups: once the schema carries them, every new list gets
+8. **Raise the registry `version` by one** (against `main`) in any PR that
+   touches `registry.json` or a vocab layer, and only then: without it,
+   installs already seeded never receive the content. Grammar and script
+   files need no bump. `python3 tool/check_seed_content_version.py --base
+   origin/main` checks it (CI runs it on every PR).
+9. Levels/groups: once the schema carries them, every new list gets
    `level`, every new rule gets `level` + `group` (~5 rules per group).
 
 ## Sentence style guide (non-negotiable, user decision 2026-08-08)
@@ -77,7 +82,8 @@ LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH" flutter test \
 ```
 
 (The `LD_LIBRARY_PATH` prefix is required on this machine for the sqlite3
-native lib.) Also `python3 -m json.tool` every file you touched, and for
+native lib.) Also `python3 -m json.tool` every file you touched,
+`python3 tool/check_seed_content_version.py --base origin/main`, and for
 grammar edits run any `test/unit/grammar/*` file for that language.
 
 ## Done means

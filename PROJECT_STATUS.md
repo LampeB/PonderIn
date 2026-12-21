@@ -366,10 +366,10 @@ database intact (transaction, 3 December). The app killed during an import or
 a list deletion leaves the list whole or absent, never half done, and cards
 graded before a hard stop or a "Quit" stay graded. A starter word rewritten or
 deleted by the learner stays so when the starter content is applied again,
-and since 21 December (V1-15, LIFE-14) a new version of the content reaches an
-installation already served: each pair records the content version it was
-seeded with, and a higher registry `version` tops it up once more; a test
-fails if the content changes without the version going up. In English as in
+and since 21 December (V1-15, LIFE-14) a new version of the vocabulary starter
+content reaches an installation already served: each pair records the content version it was
+seeded with, and a higher registry `version` tops it up once more; CI refuses
+a content change without the version going up. In English as in
 Korean, the main screens and a card session show no French interface text
 (text shown, tooltips, screen reader) and nothing overflows; the dialogs and
 the other review modes are not walked through. The streak shown is computed on the
