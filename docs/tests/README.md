@@ -475,7 +475,7 @@ bundled Kotlin compiler and adds no runtime or test dependency. These checks
 do not exercise an OEM speech engine or physical audio. Dart channel/widget
 tests and the Android/iOS builds remain separate checks.
 
-### `test/unit/fsrs_algorithm_test.dart` (21 tests)
+### `test/unit/fsrs_algorithm_test.dart` (23 tests)
 Spaced-repetition scheduling (FSRS algorithm).
 
 - new card: Again / Hard / Good / Easy ratings
@@ -496,6 +496,8 @@ Spaced-repetition scheduling (FSRS algorithm).
 - retrievability: recently reviewed card has high retrievability
 - difficulty clamped: repeated Easy does not push below 1
 - difficulty clamped: repeated Again does not push above 10
+- calendar days: a UTC time adds whole 24-hour days; a local time keeps its
+  clock time on the n-th calendar day (V1-26)
 
 ### `test/unit/answer_validator_test.dart` (13 tests)
 Fuzzy answer matching (Dice-coefficient bigrams).
@@ -572,6 +574,18 @@ fails on a displayed text written in the code instead of the translation files.
 - masteryLevel: 0 when reps=0, calculated correctly when reps>0
 - FSRS delegation: new+Good→learning, learning+Good→review, FSRS reps/state set
 - isSynced: always false after update
+
+### `test/unit/quiz/clock_change_test.dart` (5 tests)
+Scheduling across a change of time (SRS-10), run in a child process whose
+time zone is Europe/Paris (`test/fixtures/time_zone/clock_change_probe.dart`).
+
+- graded at midday around both clock changes, a card is due the next day
+- graded at 23:30 the evening before summer time, or at 00:30 on winter time
+  day, a card is due the next calendar day, not a day late or the same day (V1-26)
+- an interval of 7 or 30 days lands on the 7th or 30th calendar day at the
+  same clock time; a time in the skipped hour moves one hour later, same day
+- a learning, review or relearning card graded "again" or "good" across both
+  clock changes lands on the calendar day of its interval, at the same time
 
 ### `test/unit/data/variant_progress_dto_test.dart` (9 tests)
 `VariantProgressDto.toRemoteMap()` in `lib/data/models/variant_progress_dto.dart`.

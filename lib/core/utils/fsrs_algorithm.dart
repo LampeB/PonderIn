@@ -92,6 +92,25 @@ abstract final class AppFsrs {
     0.4700,
   ];
 
+  /// The same local time, [days] calendar days after [from] (V1-26, SRS-10).
+  ///
+  /// Not `Duration(days: n)`, which adds n × 24 hours and lands an hour
+  /// early or late across a change of time. A local time that does not
+  /// exist that day (the skipped hour of summer time) moves one hour later,
+  /// the same day. UTC times have no change of time: plain addition.
+  static DateTime addCalendarDays(DateTime from, int days) => from.isUtc
+      ? from.add(Duration(days: days))
+      : DateTime(
+          from.year,
+          from.month,
+          from.day + days,
+          from.hour,
+          from.minute,
+          from.second,
+          from.millisecond,
+          from.microsecond,
+        );
+
   static FsrsCard schedule(FsrsCard rawCard, FsrsRating rating, DateTime now) {
     final card = _sanitize(rawCard);
     final elapsed = card._elapsedDaysAt(now);
@@ -149,7 +168,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 
@@ -175,7 +194,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 
@@ -212,7 +231,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 
@@ -238,7 +257,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 

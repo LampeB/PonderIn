@@ -1,5 +1,5 @@
 import '../../core/errors/failure.dart';
-import '../../core/utils/fsrs_algorithm.dart' show CardState;
+import '../../core/utils/fsrs_algorithm.dart' show AppFsrs, CardState;
 import '../../domain/entities/variant_progress.dart';
 import '../../domain/entities/vocabulary_list.dart';
 import '../../domain/repositories/progress_repository.dart';
@@ -65,7 +65,7 @@ class MarkListKnown {
           scheduledDays: scheduledDays,
           reps: reps,
           lastReview: now,
-          nextReview: now.add(const Duration(days: scheduledDays)),
+          nextReview: AppFsrs.addCalendarDays(now, scheduledDays),
           updatedAt: now,
         ),
       );

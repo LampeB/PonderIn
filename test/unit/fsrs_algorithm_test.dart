@@ -181,4 +181,20 @@ void main() {
       expect(card.difficulty, lessThanOrEqualTo(10.0));
     });
   });
+
+  group('AppFsrs.addCalendarDays', () {
+    test('a UTC time adds whole 24-hour days', () {
+      final at = DateTime.utc(2026, 3, 28, 23, 30);
+      expect(AppFsrs.addCalendarDays(at, 1), DateTime.utc(2026, 3, 29, 23, 30));
+      expect(AppFsrs.addCalendarDays(at, 1).isUtc, isTrue);
+    });
+
+    test('a local time keeps its clock time on the n-th day', () {
+      final at = DateTime(2026, 1, 31, 8, 15, 30, 250);
+      expect(
+        AppFsrs.addCalendarDays(at, 30),
+        DateTime(2026, 3, 2, 8, 15, 30, 250),
+      );
+    });
+  });
 }
