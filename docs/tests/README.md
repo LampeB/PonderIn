@@ -544,6 +544,17 @@ fails on a displayed text written in the code instead of the translation files.
   a `??` fallback and adjacent strings, and lets a translation key read with
   `.tr()`, a debug-only branch and the name PonderIn through
 
+### `test/unit/core/fsrs_time_zone_test.dart` (2 tests)
+A card graded in one time zone and read in another (SRS-11): Paris, Tokyo and
+New York, each to each. The test process changes zone in place
+(`test/helpers/time_zone.dart`, Linux and macOS; reported as skipped on
+Windows, where Dart ignores the TZ variable).
+
+- at every hour of a winter and a summer day, the card is due on the next local
+  day of the zone of arrival, neither the same day nor a day late
+- graded again just after landing, it has no negative elapsed time and its next
+  review is a whole number of days ahead
+
 ### `test/unit/core/result_test.dart` (10 tests)
 `Result<T>` sealed class in `lib/core/errors/failure.dart`.
 
@@ -704,6 +715,10 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   against the system clock); after 30 days away
   every card is due and the review runs to its summary; with the phone clock
   set two days back, a new review schedules no card in the past
+- `time_zone_flow_test.dart`: the app is closed in Paris, opened again in Tokyo
+  then in New York on the same database file; every card is there with the same
+  review instants, the home screen counts the due ones and the streak follows
+  the local days, also when the learner lands on the day before (SRS-11)
 - `list_delete_flow_test.dart`: cancelling a list deletion removes nothing;
   confirming it removes the list and its progress, and every other list,
   starter lists included, keeps its words and progress, and a practice of

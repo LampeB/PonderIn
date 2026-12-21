@@ -6,7 +6,6 @@
 // a clock set back): to the due cards and their scheduling, which only
 // compare those dates with the current time, it is the same as the days
 // going by. Study days and the streak are not moved.
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -51,7 +50,7 @@ void main() {
       later = lastMinute.isAfter(now) ? lastMinute : now;
     }
     final ahead = first.difference(later);
-    await _passTime(tester, app, ahead);
+    await passFlowTime(tester, app, ahead);
     final cardsOnFirstDay = (await _dueKeys(app)).length;
     expect(cardsOnFirstDay, greaterThan(0));
     await _openHome(tester);
@@ -86,7 +85,7 @@ void main() {
 
     // SRS-08: a month later the learner opens the app again; all the cards
     // are late and all are counted.
-    await _passTime(tester, app, const Duration(days: 30));
+    await passFlowTime(tester, app, const Duration(days: 30));
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await pumpUntilFound(tester, find.text('10 cartes à revoir'));
@@ -94,7 +93,7 @@ void main() {
 
     final shown = await _reviewDue(tester);
     expect(shown, 10);
-    _expectSoundSchedule(await _progress(app), reps: 4);
+    expectSoundSchedule(await _progress(app), cards: 10, reps: 4);
     await closeFlowApp(tester);
   });
 
@@ -115,7 +114,7 @@ void main() {
 
     // SRS-12: the learner opens the app again with the clock two days behind
     // the dates written so far, and practises once more.
-    await _passTime(tester, app, const Duration(days: -2));
+    await passFlowTime(tester, app, const Duration(days: -2));
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
@@ -123,37 +122,9 @@ void main() {
     await tapUncovered(tester, find.text('Au marché'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await _practiceOpenList(tester);
-    _expectSoundSchedule(await _progress(app), reps: 3);
+    expectSoundSchedule(await _progress(app), cards: 10, reps: 3);
     await closeFlowApp(tester);
   });
-}
-
-/// Each card was asked [reps] times, and its next review is a whole number
-/// of days ahead, with a finite positive stability.
-void _expectSoundSchedule(
-  List<VariantProgressTableData> rows, {
-  required int reps,
-}) {
-  final now = DateTime.now();
-  expect(rows, hasLength(10));
-  for (final row in rows) {
-    expect(row.reps, reps, reason: row.variantId);
-    expect(row.elapsedDays, greaterThanOrEqualTo(0), reason: row.variantId);
-    expect(row.scheduledDays, greaterThan(0), reason: row.variantId);
-    expect(row.stability.isFinite, isTrue, reason: row.variantId);
-    expect(row.stability, greaterThan(0), reason: row.variantId);
-    expect(row.difficulty.isFinite, isTrue, reason: row.variantId);
-    expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
-    expect(row.lastReview!.isAfter(now), isFalse, reason: row.variantId);
-    // Stored to the second, so allow the second the two dates may straddle.
-    final gap = row.nextReview!.difference(row.lastReview!);
-    final planned = Duration(days: row.scheduledDays);
-    expect(
-      (gap - planned).inSeconds.abs(),
-      lessThanOrEqualTo(1),
-      reason: '${row.variantId}: $gap for ${row.scheduledDays} days',
-    );
-  }
 }
 
 /// Creates "Au marché" with five words and opens it. Ten cards make one
@@ -219,41 +190,6 @@ Future<int> _reviewDue(WidgetTester tester) async {
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
   return shown;
 }
-
-/// Moves the stored dates of the learner's progress, sessions and answers
-/// back by [elapsed], as if that much time had passed for the review
-/// schedule. Study days, the streak and list or word dates are not moved:
-/// this stands in for a clock only on the paths of spaced review.
-Future<void> _passTime(WidgetTester tester, FlowApp app, Duration elapsed) =>
-    whileFlowSettles(
-      tester,
-      app.db.transaction(() async {
-        DateTime? back(DateTime? date) => date?.subtract(elapsed);
-        for (final row
-            in await app.db.select(app.db.variantProgressTable).get()) {
-          await app.db
-              .update(app.db.variantProgressTable)
-              .replace(
-                row.copyWith(
-                  lastReview: Value(back(row.lastReview)),
-                  nextReview: Value(back(row.nextReview)),
-                  createdAt: back(row.createdAt),
-                  updatedAt: back(row.updatedAt),
-                ),
-              );
-        }
-        for (final row in await app.db.select(app.db.quizSessionsTable).get()) {
-          await app.db
-              .update(app.db.quizSessionsTable)
-              .replace(row.copyWith(completedAt: back(row.completedAt)));
-        }
-        for (final row in await app.db.select(app.db.reviewEventsTable).get()) {
-          await app.db
-              .update(app.db.reviewEventsTable)
-              .replace(row.copyWith(createdAt: back(row.createdAt)));
-        }
-      }),
-    );
 
 Future<List<VariantProgressTableData>> _progress(FlowApp app) =>
     app.db.select(app.db.variantProgressTable).get();
