@@ -92,6 +92,29 @@ abstract final class AppFsrs {
     0.4700,
   ];
 
+  /// The same local time, [days] calendar days after [from] (V1-26, SRS-10).
+  ///
+  /// `Duration(days: n)` adds n × 24 hours: across a change of time the
+  /// result lands an hour early or late, so a card graded at 23:30 the
+  /// evening before summer time came back at 00:30 the day after next, and
+  /// one graded at 00:30 on winter time day came back at 23:30 the same day.
+  /// Counting calendar days keeps an interval of n days on the n-th day.
+  /// A local time that does not exist that day (the skipped hour of summer
+  /// time) moves one hour later, still on the same day. UTC times have no
+  /// change of time and keep the plain addition.
+  static DateTime addCalendarDays(DateTime from, int days) => from.isUtc
+      ? from.add(Duration(days: days))
+      : DateTime(
+          from.year,
+          from.month,
+          from.day + days,
+          from.hour,
+          from.minute,
+          from.second,
+          from.millisecond,
+          from.microsecond,
+        );
+
   static FsrsCard schedule(FsrsCard rawCard, FsrsRating rating, DateTime now) {
     final card = _sanitize(rawCard);
     final elapsed = card._elapsedDaysAt(now);
@@ -149,7 +172,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 
@@ -175,7 +198,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 
@@ -212,7 +235,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 
@@ -238,7 +261,7 @@ abstract final class AppFsrs {
       scheduledDays: days,
       elapsedDays: elapsed,
       lastReview: now,
-      nextReview: now.add(Duration(days: days)),
+      nextReview: addCalendarDays(now, days),
     );
   }
 

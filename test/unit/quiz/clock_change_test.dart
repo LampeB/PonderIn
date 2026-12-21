@@ -5,9 +5,9 @@
 // it is ignored, and the probe runs in the machine's own zone, which must
 // then change its clocks too (the test says so rather than passing).
 //
-// Known defect (V1-26): a "good" grade adds 24 hours, not one calendar day,
-// so around a clock change the card lands a day late (spring) or the same
-// day (autumn). These tests record today's behaviour; V1-26 inverts them.
+// V1-26: an interval of n days lands on the n-th calendar day at the same
+// local time. Until then a "good" grade added 24 hours, so around a clock
+// change the card landed a day late (spring) or the same day (autumn).
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,22 +52,41 @@ void main() {
   );
 
   test(
-    'graded late the evening before summer time, a card comes back a day late (defect V1-26)',
+    'graded late the evening before summer time, a card is due the next day',
     () async {
       final review = _at(await _probe(['2026-03-28T23:30:00']), 0);
-      // The 23-hour day: 24 hours later is already the day after next.
-      expect(review['scheduled'], '2026-03-30T00:30:00.000');
-      expect(review['dueNextDay'], isFalse);
+      // The 23-hour day: one calendar day later, not 24 hours later.
+      expect(review['scheduled'], '2026-03-29T23:30:00.000');
+      expect(review['dueSameDay'], isFalse);
+      expect(review['dueNextDay'], isTrue);
     },
   );
 
   test(
-    'graded just after midnight on winter time day, a card is due the same day (defect V1-26)',
+    'graded just after midnight on winter time day, a card is due the next day',
     () async {
       final review = _at(await _probe(['2026-10-25T00:30:00']), 0);
-      // The 25-hour day: 24 hours later is still the same day.
-      expect(review['scheduled'], '2026-10-25T23:30:00.000');
-      expect(review['dueSameDay'], isTrue);
+      // The 25-hour day: one calendar day later, not 24 hours later.
+      expect(review['scheduled'], '2026-10-26T00:30:00.000');
+      expect(review['dueSameDay'], isFalse);
+      expect(review['dueNextDay'], isTrue);
+    },
+  );
+
+  test(
+    'an interval of n days across a clock change lands on the n-th calendar day',
+    () async {
+      final out = await _probe([
+        '2026-03-28T23:30:00', // the evening before summer time
+        '2026-10-24T23:30:00', // the evening before winter time
+        '2026-03-22T02:30:00', // seven days later is the skipped hour
+      ]);
+      expect(_at(out, 0)['inSevenDays'], '2026-04-04T23:30:00.000');
+      expect(_at(out, 0)['inThirtyDays'], '2026-04-27T23:30:00.000');
+      expect(_at(out, 1)['inSevenDays'], '2026-10-31T23:30:00.000');
+      expect(_at(out, 1)['inThirtyDays'], '2026-11-23T23:30:00.000');
+      // 02:30 does not exist on 29 March: one hour later, the same day.
+      expect(_at(out, 2)['inSevenDays'], '2026-03-29T03:30:00.000');
     },
   );
 }

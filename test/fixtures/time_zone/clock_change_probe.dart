@@ -5,7 +5,8 @@
 //
 // Prints one JSON object: the zone's UTC offsets in January and July (they
 // differ only where the clocks change), then, for each review, the date the
-// card is scheduled for and whether it is due on the next calendar day.
+// card is scheduled for, whether it is due on the next calendar day, and the
+// date seven and thirty calendar days later (longer intervals, V1-26).
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,5 +36,7 @@ Map<String, Object> _review(DateTime at) {
     'scheduled': next.toIso8601String(),
     'dueSameDay': dueOn(DateTime(at.year, at.month, at.day, 23, 59)),
     'dueNextDay': dueOn(DateTime(at.year, at.month, at.day + 1, 8)),
+    'inSevenDays': AppFsrs.addCalendarDays(at, 7).toIso8601String(),
+    'inThirtyDays': AppFsrs.addCalendarDays(at, 30).toIso8601String(),
   };
 }
