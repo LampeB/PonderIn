@@ -178,6 +178,14 @@ void main() {
   });
 
   group('stats screen', () {
+    // The French interface the copy comes from: figures in French format
+    // (no-break space before "%", narrow no-break space between thousands).
+    setUp(() {
+      final previousLocale = Intl.defaultLocale;
+      Intl.defaultLocale = 'fr';
+      addTearDown(() => Intl.defaultLocale = previousLocale);
+    });
+
     Future<void> pump(
       WidgetTester tester, {
       List<QuizSession> sessions = const [],
@@ -261,7 +269,7 @@ void main() {
         ),
         findsOne,
       );
-      expect(inRow('Animaux', find.text('67 %')), findsOne);
+      expect(inRow('Animaux', find.text('67\u00a0%')), findsOne);
       expect(inRow('Fruits', find.byIcon(Icons.mic_rounded)), findsOne);
       expect(
         inRow(
@@ -270,7 +278,7 @@ void main() {
         ),
         findsOne,
       );
-      expect(inRow('Fruits', find.text('25 %')), findsOne);
+      expect(inRow('Fruits', find.text('25\u00a0%')), findsOne);
     });
 
     testWidgets('the summary counts every session and card and the mastered '
@@ -293,7 +301,7 @@ void main() {
         matching: find.text(value),
       );
       expect(chip('stats.chip_sessions', '120'), findsOneWidget);
-      expect(chip('stats.chip_cards', '1500'), findsOneWidget);
+      expect(chip('stats.chip_cards', '1\u202f500'), findsOneWidget);
       // The latest session's mastered-word count (5 in _session).
       expect(chip('stats.chip_mastered', '5'), findsOneWidget);
     });
@@ -322,9 +330,14 @@ void main() {
         }
 
         final figures = [
-          for (final text in ['100 %', '67 %', '25 %', '3', '10', '5']) ...[
-            ...tester.widgetList<Text>(find.text(text)),
-          ],
+          for (final text in [
+            '100\u00a0%',
+            '67\u00a0%',
+            '25\u00a0%',
+            '3',
+            '10',
+            '5',
+          ]) ...[...tester.widgetList<Text>(find.text(text))],
           // The streak value carries its unit.
           ...tester.widgetList<Text>(
             find.text('stats.streak_value'.tr(namedArgs: {'count': '0'})),
@@ -402,6 +415,9 @@ void main() {
         chart.data.lineBarsData.single.spots.map((spot) => (spot.x, spot.y)),
         [(0.0, 3.0), (1.0, 5.0)],
       );
+      // Its dates read day/month in French (STAT-08).
+      expect(find.text('1/7'), findsOneWidget);
+      expect(find.text('2/7'), findsOneWidget);
     });
   });
 
@@ -470,11 +486,11 @@ void main() {
       expect(shown, streak);
     });
 
-    // STAT-08, known defect (V1-13): whatever the language, numbers are not
-    // grouped and percentages keep the French space. V1-13 inverts these
-    // expectations.
-    testWidgets('numbers stay ungrouped and percentages French in the $locale '
-        'interface', (tester) async {
+    // STAT-08 (V1-13, fixed): numbers are grouped and percentages written
+    // the way the interface language writes them.
+    testWidgets('numbers and percentages follow the $locale interface', (
+      tester,
+    ) async {
       final copy =
           jsonDecode(
                 (await tester.runAsync(
@@ -490,6 +506,11 @@ void main() {
         fallbackTranslations: translations,
       );
       addTearDown(initTestLocalization);
+      // The interface language, as the screen reads it outside the app's
+      // EasyLocalization (uiLocaleCode falls back to Intl's default locale).
+      final previousLocale = Intl.defaultLocale;
+      Intl.defaultLocale = locale;
+      addTearDown(() => Intl.defaultLocale = previousLocale);
       await pumpScreen(
         tester,
         screen: const StatsScreen(),
@@ -502,15 +523,25 @@ void main() {
           statsTotalsProvider.overrideWith(
             (ref) async => (sessions: 1, cards: 1500),
           ),
-          masteredOverTimeProvider.overrideWith((ref) async => []),
+          masteredOverTimeProvider.overrideWith(
+            (ref) async => [
+              (DateTime(2026, 7, 14), 3),
+              (DateTime(2026, 7, 15), 5),
+            ],
+          ),
         ],
       );
-      // No digit grouping ("1,500" in English and in Korean).
-      expect(find.text('1500'), findsOneWidget);
-      // The French space before the percent sign ("25%" in both languages).
-      await tester.scrollUntilVisible(find.text('25 %'), 200);
-      expect(find.text('25 %'), findsOneWidget);
-      expect(find.text('25%'), findsNothing);
+      // The chart's dates read month/day in both languages.
+      expect(find.text('7/14'), findsOneWidget);
+      expect(find.text('14/7'), findsNothing);
+      // Digit grouping, as English and Korean write it.
+      expect(find.text('1,500'), findsOneWidget);
+      expect(find.text('1500'), findsNothing);
+      // No space before the percent sign in either language.
+      await tester.scrollUntilVisible(find.text('25%'), 200);
+      expect(find.text('25%'), findsOneWidget);
+      expect(find.textContaining(' %'), findsNothing);
+      expect(find.textContaining('\u00a0%'), findsNothing);
     });
   }
 

@@ -66,7 +66,7 @@ void main() {
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.text('Au café'), findsOneWidget);
     final percent = (100 * session.correctCount / session.cardCount).round();
-    expect(find.text('$percent %'), findsOneWidget);
+    expect(find.text('$percent\u00a0%'), findsOneWidget);
     await closeFlowApp(tester);
   });
 

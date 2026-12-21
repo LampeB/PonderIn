@@ -404,6 +404,7 @@
   "start_session.group_not_studied": "Non ancora studiate",
   "date.months_short": "gen,feb,mar,apr,mag,giu,lug,ago,set,ott,nov,dic",
   "date.day_month": "{day} {month}",
+  "date.day_month_numeric": "{day}/{month}",
   "settings.stt_engine_label": "Motore vocale",
   "settings.stt_engine_system": "Sistema",
   "settings.stt_engine_race": "Gara (beta)",

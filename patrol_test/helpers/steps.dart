@@ -667,6 +667,7 @@ class ThenSteps {
     await $(
       find.byKey(const ValueKey(WidgetKeys.summary)),
     ).waitUntilVisible(timeout: const Duration(minutes: 4));
-    expect(find.text('$percent %'), findsOneWidget);
+    // French interface (TEST_LOCALE=fr): no-break space before "%".
+    expect(find.text('$percent\u00a0%'), findsOneWidget);
   }
 }
