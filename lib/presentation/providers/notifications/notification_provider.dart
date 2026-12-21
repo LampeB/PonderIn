@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/notifications/notification_service.dart';
@@ -59,6 +59,14 @@ final notificationServiceProvider = Provider<NotificationService>(
 final notificationClockProvider = Provider<DateTime Function()>(
   (_) => DateTime.now,
 );
+
+/// Whether reminders can fire at the exact time, read again when the app comes
+/// back to the foreground: the learner changes it in the system settings.
+final exactAlarmsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
+  final resumed = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(resumed.dispose);
+  return ref.watch(notificationServiceProvider).exactAlarmsAllowed();
+});
 
 class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
   Future<void>? _restored;
@@ -141,6 +149,14 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
     } else {
       await _svc.cancelDailyReminder();
     }
+  }
+
+  /// Schedules both reminders again, for example at the exact time once
+  /// Android allows it.
+  Future<void> rescheduleReminders() async {
+    await restored;
+    ref.invalidate(authenticatedRemindersProvider);
+    await _applyDailyReminder();
   }
 
   // Called from home screen / on login, passing the user's current streak.

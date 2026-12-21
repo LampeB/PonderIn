@@ -15,6 +15,15 @@ class NotificationSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(notificationSettingsProvider);
     final notifier = ref.read(notificationSettingsProvider.notifier);
+    ref.listen(exactAlarmsAllowedProvider, (previous, next) {
+      // Allowed since the last check: back to the exact time.
+      if (previous?.valueOrNull == false && next.valueOrNull == true) {
+        notifier.rescheduleReminders();
+      }
+    });
+    final approximate =
+        ref.watch(exactAlarmsAllowedProvider).valueOrNull == false &&
+        (settings.dailyReminderEnabled || settings.streakWarningEnabled);
 
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenNotifications),
@@ -69,26 +78,20 @@ class NotificationSettingsScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               // ── Permissions ──────────────────────────────────────────────────
               _Eyebrow('notifications.section_permissions'.tr()),
+              if (approximate) ...[
+                _NavTile(
+                  icon: Icons.timelapse_outlined,
+                  label: 'notifications.approximate_label'.tr(),
+                  subtitle: 'notifications.approximate_subtitle'.tr(),
+                  onTap: () => _askPermission(context, ref),
+                ),
+                const SizedBox(height: 8),
+              ],
               _NavTile(
                 icon: Icons.notifications_active_outlined,
                 label: 'notifications.permission_label'.tr(),
                 subtitle: 'notifications.permission_subtitle'.tr(),
-                onTap: () async {
-                  final svc = ref.read(notificationServiceProvider);
-                  final granted = await svc.requestPermissions();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          granted
-                              ? 'notifications.permission_granted'.tr()
-                              : 'notifications.permission_denied'.tr(),
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  }
-                },
+                onTap: () => _askPermission(context, ref),
               ),
               const SizedBox(height: 8),
               _NavTile(
@@ -117,6 +120,23 @@ class NotificationSettingsScreen extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _askPermission(BuildContext context, WidgetRef ref) async {
+    final svc = ref.read(notificationServiceProvider);
+    final granted = await svc.requestPermissions();
+    if (!context.mounted) return;
+    ref.invalidate(exactAlarmsAllowedProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          granted
+              ? 'notifications.permission_granted'.tr()
+              : 'notifications.permission_denied'.tr(),
+        ),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }

@@ -14,6 +14,7 @@ import '../../helpers/local_owner.dart';
 class _Reminders implements NotificationService {
   final warnings = <(int, String?)>[];
   int cancelled = 0;
+  int daily = 0;
   bool failNextCancel = false;
   @override
   Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async =>
@@ -34,7 +35,7 @@ class _Reminders implements NotificationService {
     int hour = 9,
     int minute = 0,
     Locale? locale,
-  }) async {}
+  }) async => daily++;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -192,6 +193,47 @@ void main() {
       ack: false,
       expected: 5,
     ));
+  });
+
+  // REM-17: once Android allows exact alarms, both reminders are scheduled
+  // again, so neither stays approximate until the next launch.
+  test('rescheduling the reminders arms both again', () async {
+    SharedPreferences.setMockInitialValues({});
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.quizStudyDaysTable)
+        .insert(
+          QuizStudyDaysTableCompanion.insert(
+            userId: 'u',
+            studyDate: '2026-11-29',
+          ),
+        );
+    final reminders = _Reminders();
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(reminders),
+        notificationClockProvider.overrideWithValue(() => monday),
+        ...signedInAs(
+          AppUser(id: 'u', email: '', username: 'u', createdAt: friday),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = authenticatedRemindersProvider(const Locale('en'));
+    container.listen(provider, (_, _) {});
+    await container.read(provider.future);
+    expect(reminders.warnings, [(1, 'en')]);
+    final daily = reminders.daily;
+
+    await container
+        .read(notificationSettingsProvider.notifier)
+        .rescheduleReminders();
+    await container.read(provider.future);
+
+    expect(reminders.daily, daily + 1);
+    expect(reminders.warnings, [(1, 'en'), (1, 'en')]);
   });
 
   // REM-08: no streak, or one that expired, arms no warning.

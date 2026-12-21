@@ -498,6 +498,7 @@ That a covered row stops being covered, it does see (see above).
 | REM-14 | Phone restarted → reminders → still scheduled | M | 📵 (V1-20 physical acceptance test) |  |
 | REM-15 | Reminder time → arrives → the notification is shown | M | 📵 (lot E E2E or V1-20 acceptance test) |  |
 | REM-16 | Notification → tap → the app opens | M | 📵 (lot E E2E or V1-20 acceptance test) |  |
+| REM-17 | Exact alarm refused → schedule → the daily reminder and the streak warning are scheduled approximately, and `notifications.approximate_label` ("Approximate reminders") says so until exact alarms are allowed | M | ✅ | `unit/notifications/notification_schedule#a refused exact alarm schedules both reminders approximately`<br>`unit/notifications/authenticated_reminders_policy#rescheduling the reminders arms both again`<br>`widget/screens/notification_settings_screen#approximate reminders notice` (part: the notice shown on the screen, its tap, and its end once exact alarms are allowed) |
 
 ## 20. Settings
 

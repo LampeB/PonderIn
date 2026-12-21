@@ -291,6 +291,8 @@
   "notifications.permission_subtitle": "모든 리마인더에 필요합니다",
   "notifications.permission_granted": "알림이 활성화되었습니다!",
   "notifications.permission_denied": "권한이 거부되었습니다 — 시스템 설정을 확인하세요.",
+  "notifications.approximate_label": "대략적인 시간의 알림",
+  "notifications.approximate_subtitle": "Android에서 알림이 조금 늦게 올 수 있어요. 정확한 시간에 받으려면 '알람 및 리마인더'를 허용하세요.",
   "notifications.test_label": "테스트 알림 보내기",
   "notifications.test_subtitle": "약 1분 후 발동됩니다",
   "notifications.test_scheduled": "테스트 알림이 ~1분 후에 예약되었습니다",

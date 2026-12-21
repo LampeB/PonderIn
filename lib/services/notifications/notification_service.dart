@@ -30,6 +30,9 @@ class NotificationService {
   static const _studyChannelId = 'study_reminders';
   static const _streakChannelId = 'streak_alerts';
 
+  /// The plugin's error code when SCHEDULE_EXACT_ALARM is not granted.
+  static const _exactAlarmsRefused = 'exact_alarms_not_permitted';
+
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   final _scheduleGenerations = <int, int>{};
@@ -114,7 +117,7 @@ class NotificationService {
     if (android != null) {
       final ok = await android.requestNotificationsPermission();
       // Request exact alarms separately (Android 12+; the plugin answers true
-      // below). Reminders are exact alarms, so a refusal is not a grant (M12).
+      // below). A refusal leaves the reminders approximate: not a grant (M12).
       bool? exact;
       try {
         exact = await android.requestExactAlarmsPermission();
@@ -140,6 +143,17 @@ class NotificationService {
     return granted;
   }
 
+  /// False when Android refuses exact alarms: the daily reminder and the
+  /// streak warning are then approximate. An unknown answer, or a platform
+  /// without this permission, counts as allowed.
+  Future<bool> exactAlarmsAllowed() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.canScheduleExactNotifications() ?? true;
+  }
+
   // ─── Daily study reminder ─────────────────────────────────────────────────
 
   Future<void> scheduleDailyReminder({
@@ -157,8 +171,8 @@ class NotificationService {
     tz.TZDateTime next,
     _ReminderText text,
   ) async {
-    try {
-      await _plugin.zonedSchedule(
+    await _scheduleExactOrApproximate(
+      (mode) => _plugin.zonedSchedule(
         _dailyReminderId,
         text.title,
         text.body,
@@ -180,11 +194,9 @@ class NotificationService {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      );
-    } on PlatformException {
-      // SCHEDULE_EXACT_ALARM permission not granted (Android 12+). Silently skip.
-    }
+        androidScheduleMode: mode,
+      ),
+    );
   }
 
   // ─── Test notification ────────────────────────────────────────────────────
@@ -243,7 +255,8 @@ class NotificationService {
   // ─── Streak-at-risk warning ───────────────────────────────────────────────
 
   // Schedules a one-off warning for today at 20:00 if the user has a streak
-  // and hasn't studied yet. Call after app launch / profile load.
+  // and hasn't studied yet. Call after app launch / profile load. 20:00 leaves
+  // an approximate alarm four hours before the midnight its text announces.
   Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) =>
       _schedule(
         _streakWarningId,
@@ -256,8 +269,8 @@ class NotificationService {
     tz.TZDateTime warning,
     _ReminderText text,
   ) async {
-    try {
-      await _plugin.zonedSchedule(
+    await _scheduleExactOrApproximate(
+      (mode) => _plugin.zonedSchedule(
         _streakWarningId,
         text.title,
         text.body,
@@ -278,10 +291,26 @@ class NotificationService {
         ),
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      );
+        androidScheduleMode: mode,
+      ),
+    );
+  }
+
+  /// Schedules a reminder at the exact time or, when Android refuses exact
+  /// alarms, at an approximate one: late beats never (Thomas's choice of
+  /// 21 December 2026, V1-14).
+  Future<void> _scheduleExactOrApproximate(
+    Future<void> Function(AndroidScheduleMode mode) schedule,
+  ) async {
+    try {
+      try {
+        await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+      } on PlatformException catch (error) {
+        if (error.code != _exactAlarmsRefused) rethrow;
+        await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+      }
     } on PlatformException {
-      // SCHEDULE_EXACT_ALARM permission not granted (Android 12+). Silently skip.
+      // Any other platform refusal: the reminder is skipped.
     }
   }
 

@@ -91,6 +91,9 @@ class FlowReminders implements NotificationService {
   Future<void> cancelStreakWarning() async {}
 
   @override
+  Future<bool> exactAlarmsAllowed() async => true;
+
+  @override
   Future<bool> requestPermissions() async {
     permissionRequests++;
     return true;

@@ -32,6 +32,15 @@ class _RecordingNotifService implements NotificationService {
     calls.add('schedule:$hour:$minute');
   }
 
+  bool exactAllowed = true;
+
+  @override
+  Future<bool> exactAlarmsAllowed() async => exactAllowed;
+
+  @override
+  Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async =>
+      calls.add('streak:$streakDays');
+
   bool testScheduled = true;
 
   @override
@@ -206,4 +215,106 @@ void main() {
       );
     });
   }
+
+  // V1-14, REM-17: without exact alarms the reminders are approximate, and the
+  // screen says so for as long as it is true.
+  group('approximate reminders notice', () {
+    Finder notice() => find.text('notifications.approximate_label'.tr());
+
+    testWidgets('is shown when Android refuses exact alarms', (tester) async {
+      svc.exactAllowed = false;
+      await pump(tester);
+
+      expect(notice(), findsOneWidget);
+      expect(
+        find.text('notifications.approximate_subtitle'.tr()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is absent when exact alarms are allowed', (tester) async {
+      await pump(tester);
+
+      expect(notice(), findsNothing);
+    });
+
+    for (final (daily, streak) in [(true, false), (false, true)]) {
+      testWidgets('stays with one reminder on (daily: $daily)', (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'notif_daily_enabled': daily,
+          'notif_streak_enabled': streak,
+        });
+        svc.exactAllowed = false;
+        await pump(tester);
+
+        expect(notice(), findsOneWidget);
+      });
+    }
+
+    testWidgets('is absent when both reminders are off', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'notif_daily_enabled': false,
+        'notif_streak_enabled': false,
+      });
+      svc.exactAllowed = false;
+      await pump(tester);
+
+      expect(notice(), findsNothing);
+    });
+
+    testWidgets('its tap asks for the permission; once allowed, it goes away '
+        'and the reminder is scheduled again', (tester) async {
+      svc.exactAllowed = false;
+      await pump(tester);
+      svc.calls.clear();
+
+      svc.exactAllowed = true;
+      await tapTile(tester, 'notifications.approximate_label');
+
+      expect(svc.calls, ['requestPermissions', 'schedule:9:0']);
+      expect(notice(), findsNothing);
+    });
+
+    testWidgets('still refused after the tap, it stays and nothing is '
+        'scheduled again', (tester) async {
+      svc
+        ..exactAllowed = false
+        ..grantPermission = false;
+      await pump(tester);
+      svc.calls.clear();
+
+      await tapTile(tester, 'notifications.approximate_label');
+
+      expect(svc.calls, ['requestPermissions']);
+      expect(notice(), findsOneWidget);
+    });
+
+    testWidgets('allowed in the system settings, it goes away on return', (
+      tester,
+    ) async {
+      svc.exactAllowed = false;
+      await pump(tester);
+      svc.calls.clear();
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      svc.exactAllowed = true;
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+
+      expect(notice(), findsNothing);
+      expect(svc.calls, ['schedule:9:0']);
+    });
+  });
 }
