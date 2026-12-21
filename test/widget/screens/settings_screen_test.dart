@@ -139,6 +139,28 @@ void main() {
     expect(container.read(audioSettingsProvider).speechRate, 1.1);
   });
 
+  // SETG-07: audio_provider_test proves that the voice reading the words uses
+  // this stored pitch.
+  for (final (key, pitch) in [
+    ('settings.audio_pitch_low', 0.85),
+    ('settings.audio_pitch_high', 1.15),
+  ]) {
+    testWidgets('choosing $key stores the voice pitch $pitch', (tester) async {
+      await pump(tester);
+      await scrollToText(tester, 'settings.audio_pitch_label'.tr());
+
+      await tester.tap(find.text(key.tr()));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byKey(const ValueKey(WidgetKeys.screenSettings))),
+      );
+      expect(container.read(audioSettingsProvider).pitch, pitch);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getDouble('audio_pitch'), pitch);
+    });
+  }
+
   // VOICE-09 and VOICE-10: the quiz reads this stored value back (see
   // quiz_screen_test, "voice tolerance setting").
   for (final (key, threshold) in [

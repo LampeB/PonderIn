@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/errors/failure.dart';
 import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../domain/entities/quiz_session.dart';
@@ -20,6 +21,20 @@ final statsTotalsProvider =
       if (userId.isEmpty) return (sessions: 0, cards: 0);
       return ref.read(quizSessionDaoProvider).getTotals(userId);
     });
+
+// ── Words mastered now ───────────────────────────────────────────────────────
+
+/// Counted in the word progress each time the screen opens: a session's
+/// summary would keep counting the words of a list reset or deleted since
+/// (STAT-03). Null when the count cannot be read.
+final masteredWordsProvider = FutureProvider.autoDispose<int?>((ref) async {
+  final userId = ref.watch(localOwnerIdProvider) ?? '';
+  if (userId.isEmpty) return 0;
+  final count = await ref
+      .read(progressRepositoryProvider)
+      .countMasteredWords(userId);
+  return count.valueOrNull;
+});
 
 // ── Lists studied most recently ──────────────────────────────────────────────
 
