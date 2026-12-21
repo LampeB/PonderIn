@@ -15,7 +15,8 @@ import 'package:drift/drift.dart'
         BatchedStatements,
         QueryExecutor,
         QueryInterceptor,
-        TransactionExecutor;
+        TransactionExecutor,
+        Value;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
@@ -594,11 +595,13 @@ Future<FlowApp> launchFlowApp(
 /// launch opens that copy of the database instead, so nothing written after
 /// it, closing included, survives. (Saved preferences are still read at
 /// closing time.) The new launch writes no profile: the app reads the one
-/// the file holds, or creates it as a first V1 launch would.
+/// the file holds, or creates it as a first V1 launch would. [clock] is the
+/// one of [launchFlowApp]: without it, the new launch reads the system's.
 Future<FlowApp> relaunchFlowApp(
   WidgetTester tester,
   FlowApp app, {
   FlowSnapshot? killedAt,
+  DateTime Function()? clock,
 }) async {
   final file = killedAt?.file ?? app.databaseFile;
   if (file == null) {
@@ -616,6 +619,7 @@ Future<FlowApp> relaunchFlowApp(
     preferences: saved!,
     databaseFile: file,
     profileId: null,
+    clock: clock,
   );
 }
 
@@ -814,6 +818,95 @@ class FlowFilePicker extends FilePicker {
     return FilePickerResult([
       PlatformFile(path: path, name: path.split('/').last, size: 0),
     ]);
+  }
+}
+
+/// Creates "Au marché" with five words and opens it. Ten cards make one
+/// practice, so each practice asks every card exactly once.
+Future<void> openMarketList(WidgetTester tester) async {
+  await openNewFlowList(tester, 'Au marché');
+  for (final (french, korean) in [
+    ('pomme', '사과'),
+    ('poire', '배'),
+    ('raisin', '포도'),
+    ('fraise', '딸기'),
+    ('pêche', '복숭아'),
+  ]) {
+    await addFlowWord(tester, french, korean);
+  }
+}
+
+/// Moves the stored dates of the learner's progress, sessions and answers
+/// back by [elapsed], as if that much time had passed for the review
+/// schedule. Study days, the streak and list or word dates are not moved:
+/// this stands in for a clock only on the paths of spaced review.
+Future<void> passFlowTime(WidgetTester tester, FlowApp app, Duration elapsed) =>
+    whileFlowSettles(
+      tester,
+      app.db.transaction(() async {
+        DateTime? back(DateTime? date) => date?.subtract(elapsed);
+        for (final row
+            in await app.db.select(app.db.variantProgressTable).get()) {
+          await app.db
+              .update(app.db.variantProgressTable)
+              .replace(
+                row.copyWith(
+                  lastReview: Value(back(row.lastReview)),
+                  nextReview: Value(back(row.nextReview)),
+                  createdAt: back(row.createdAt),
+                  updatedAt: back(row.updatedAt),
+                ),
+              );
+        }
+        for (final row in await app.db.select(app.db.quizSessionsTable).get()) {
+          await app.db
+              .update(app.db.quizSessionsTable)
+              .replace(row.copyWith(completedAt: back(row.completedAt)));
+        }
+        for (final row in await app.db.select(app.db.reviewEventsTable).get()) {
+          await app.db
+              .update(app.db.reviewEventsTable)
+              .replace(row.copyWith(createdAt: back(row.createdAt)));
+        }
+      }),
+    );
+
+/// The [cards] rows of [rows], read in the time zone of the last grade: each
+/// card was asked [reps] times, and its next review is a whole number
+/// of days ahead, with a finite positive stability.
+void expectSoundSchedule(
+  List<VariantProgressTableData> rows, {
+  required int cards,
+  required int reps,
+}) {
+  final now = DateTime.now();
+  expect(rows, hasLength(cards));
+  for (final row in rows) {
+    expect(row.reps, reps, reason: row.variantId);
+    expect(row.elapsedDays, greaterThanOrEqualTo(0), reason: row.variantId);
+    expect(row.scheduledDays, greaterThan(0), reason: row.variantId);
+    expect(row.stability.isFinite, isTrue, reason: row.variantId);
+    expect(row.stability, greaterThan(0), reason: row.variantId);
+    expect(row.difficulty.isFinite, isTrue, reason: row.variantId);
+    expect(row.nextReview!.isAfter(now), isTrue, reason: row.variantId);
+    expect(row.lastReview!.isAfter(now), isFalse, reason: row.variantId);
+    // Stored to the second, so allow the second the two dates may straddle.
+    // Calendar days, not 24-hour ones: a clock change may be in between.
+    // Computed here, not with the scheduler's own function.
+    final last = row.lastReview!;
+    final planned = DateTime(
+      last.year,
+      last.month,
+      last.day + row.scheduledDays,
+      last.hour,
+      last.minute,
+      last.second,
+    );
+    expect(
+      row.nextReview!.difference(planned).inSeconds.abs(),
+      lessThanOrEqualTo(1),
+      reason: '${row.variantId}: ${row.nextReview} instead of $planned',
+    );
   }
 }
 
