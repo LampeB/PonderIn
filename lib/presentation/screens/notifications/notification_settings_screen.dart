@@ -15,12 +15,6 @@ class NotificationSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(notificationSettingsProvider);
     final notifier = ref.read(notificationSettingsProvider.notifier);
-    ref.listen(exactAlarmsAllowedProvider, (previous, next) {
-      // Allowed since the last check: back to the exact time.
-      if (previous?.valueOrNull == false && next.valueOrNull == true) {
-        notifier.rescheduleReminders();
-      }
-    });
     final approximate =
         ref.watch(exactAlarmsAllowedProvider).valueOrNull == false &&
         (settings.dailyReminderEnabled || settings.streakWarningEnabled);

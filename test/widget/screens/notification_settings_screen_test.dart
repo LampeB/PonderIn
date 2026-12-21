@@ -221,6 +221,27 @@ void main() {
   group('approximate reminders notice', () {
     Finder notice() => find.text('notifications.approximate_label'.tr());
 
+    /// The app goes to the background, the learner allows exact alarms, then
+    /// comes back.
+    Future<void> allowInSystemSettings(WidgetTester tester) async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      svc.exactAllowed = true;
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('is shown when Android refuses exact alarms', (tester) async {
       svc.exactAllowed = false;
       await pump(tester);
@@ -296,24 +317,30 @@ void main() {
       await pump(tester);
       svc.calls.clear();
 
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      svc.exactAllowed = true;
-      for (final state in [
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      await tester.pumpAndSettle();
+      await allowInSystemSettings(tester);
 
       expect(notice(), findsNothing);
+      expect(svc.calls, ['schedule:9:0']);
+    });
+
+    testWidgets('allowed while another screen is open, the reminder is '
+        'scheduled again', (tester) async {
+      svc.exactAllowed = false;
+      await pumpScreen(
+        tester,
+        // Any other screen: the app keeps the notifier alive from start-up.
+        screen: Consumer(
+          builder: (_, ref, _) {
+            ref.watch(notificationSettingsProvider);
+            return const SizedBox();
+          },
+        ),
+        overrides: [notificationServiceProvider.overrideWithValue(svc)],
+      );
+      svc.calls.clear();
+
+      await allowInSystemSettings(tester);
+
       expect(svc.calls, ['schedule:9:0']);
     });
   });

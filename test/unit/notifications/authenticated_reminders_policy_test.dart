@@ -15,6 +15,9 @@ class _Reminders implements NotificationService {
   final warnings = <(int, String?)>[];
   int cancelled = 0;
   int daily = 0;
+  bool exactAllowed = true;
+  @override
+  Future<bool> exactAlarmsAllowed() async => exactAllowed;
   bool failNextCancel = false;
   @override
   Future<void> scheduleStreakWarning(int streakDays, {Locale? locale}) async =>
@@ -197,7 +200,8 @@ void main() {
 
   // REM-17: once Android allows exact alarms, both reminders are scheduled
   // again, so neither stays approximate until the next launch.
-  test('rescheduling the reminders arms both again', () async {
+  test('allowing exact alarms arms both reminders again', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
@@ -209,7 +213,7 @@ void main() {
             studyDate: '2026-11-29',
           ),
         );
-    final reminders = _Reminders();
+    final reminders = _Reminders()..exactAllowed = false;
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
@@ -225,11 +229,13 @@ void main() {
     container.listen(provider, (_, _) {});
     await container.read(provider.future);
     expect(reminders.warnings, [(1, 'en')]);
+    expect(await container.read(exactAlarmsAllowedProvider.future), isFalse);
     final daily = reminders.daily;
 
-    await container
-        .read(notificationSettingsProvider.notifier)
-        .rescheduleReminders();
+    reminders.exactAllowed = true;
+    container.invalidate(exactAlarmsAllowedProvider);
+    expect(await container.read(exactAlarmsAllowedProvider.future), isTrue);
+    await pumpEventQueue();
     await container.read(provider.future);
 
     expect(reminders.daily, daily + 1);

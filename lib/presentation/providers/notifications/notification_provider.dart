@@ -62,7 +62,7 @@ final notificationClockProvider = Provider<DateTime Function()>(
 
 /// Whether reminders can fire at the exact time, read again when the app comes
 /// back to the foreground: the learner changes it in the system settings.
-final exactAlarmsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
+final exactAlarmsAllowedProvider = FutureProvider<bool>((ref) {
   final resumed = AppLifecycleListener(onResume: ref.invalidateSelf);
   ref.onDispose(resumed.dispose);
   return ref.watch(notificationServiceProvider).exactAlarmsAllowed();
@@ -99,6 +99,17 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
             debugPrint('Daily reminder restoration failed: $error');
           }),
     );
+    // Listened to here, not on the Notifications screen: the learner may allow
+    // exact alarms from the system settings with any screen open.
+    ref.listen(exactAlarmsAllowedProvider, (previous, next) {
+      if (previous?.valueOrNull == false && next.valueOrNull == true) {
+        unawaited(
+          _rescheduleReminders().catchError((Object error) {
+            debugPrint('Exact reminder scheduling failed: $error');
+          }),
+        );
+      }
+    });
     return const StudyNotifSettings();
   }
 
@@ -151,9 +162,8 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
     }
   }
 
-  /// Schedules both reminders again, for example at the exact time once
-  /// Android allows it.
-  Future<void> rescheduleReminders() async {
+  /// Schedules both reminders again, back at the exact time.
+  Future<void> _rescheduleReminders() async {
     await restored;
     ref.invalidate(authenticatedRemindersProvider);
     await _applyDailyReminder();
