@@ -36,6 +36,9 @@ void main() {
             instant.toLocal(),
           ).nextReview!;
 
+          // For example 21 December 00:00 UTC: graded at 09:00 on the 21st in
+          // Tokyo, it is due at 00:00 UTC on the 22nd. In New York it is then
+          // 19:00 on the 20th, and the card is due on the 21st there.
           travelTo(to);
           final here = instant.toLocal();
           final reason = 'graded at $instant in $from, opened in $to';
@@ -55,37 +58,43 @@ void main() {
     }
   });
 
-  test('a card graded again just after landing has a sound schedule', () {
+  test('a card graded again after the trip counts the days elapsed and lands '
+      'on a local day of the zone of arrival', () {
     if (!canChangeTimeZone) return markTestSkipped('no TZ on this platform');
     for (final from in _zones) {
       for (final to in _zones) {
-        travelTo(from);
-        final graded = DateTime.utc(2026, 12, 21, 18);
-        final before = AppFsrs.schedule(
-          const FsrsCard(),
-          FsrsRating.good,
-          graded.toLocal(),
-        );
+        for (final instant in _instants) {
+          travelTo(from);
+          final before = AppFsrs.schedule(
+            const FsrsCard(),
+            FsrsRating.good,
+            instant.toLocal(),
+          );
 
-        travelTo(to);
-        // The local clock of New York is hours behind the one of the grade.
-        final now = graded.add(const Duration(minutes: 1)).toLocal();
-        final after = AppFsrs.schedule(
-          before.copyWith(
-            lastReview: _reread(before.lastReview!),
-            nextReview: _reread(before.nextReview!),
-          ),
-          FsrsRating.good,
-          now,
-        );
-        final reason = 'from $from to $to';
-        expect(after.elapsedDays, 0, reason: reason);
-        expect(after.scheduledDays, greaterThan(0), reason: reason);
-        expect(
-          after.nextReview!.difference(now),
-          Duration(days: after.scheduledDays),
-          reason: reason,
-        );
+          travelTo(to);
+          final now = instant.add(const Duration(days: 2)).toLocal();
+          final after = AppFsrs.schedule(
+            before.copyWith(
+              lastReview: _reread(before.lastReview!),
+              nextReview: _reread(before.nextReview!),
+            ),
+            FsrsRating.good,
+            now,
+          );
+          final reason = 'graded at $instant in $from, again in $to';
+          expect(after.elapsedDays, 2, reason: reason);
+          expect(after.scheduledDays, greaterThan(0), reason: reason);
+          expect(
+            after.nextReview,
+            DateTime(
+              now.year,
+              now.month,
+              now.day + after.scheduledDays,
+              now.hour,
+            ),
+            reason: reason,
+          );
+        }
       }
     }
   });

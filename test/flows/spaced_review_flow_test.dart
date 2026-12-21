@@ -75,7 +75,7 @@ void main() {
     var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
     // Three practices leave the cards learned (review) and one card
     // forgotten again (relearning), as a learner who comes back would have.
-    await _openMarketList(tester);
+    await openMarketList(tester);
     await _practiceOpenList(tester);
     await _practiceOpenList(tester);
     await _practiceOpenList(tester, miss: (shown) => shown == 0);
@@ -104,7 +104,7 @@ void main() {
     var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
     // Two practices leave every card learned (review), the state whose
     // schedule depends on the time since the last review.
-    await _openMarketList(tester);
+    await openMarketList(tester);
     await _practiceOpenList(tester);
     await _practiceOpenList(tester);
     expect(
@@ -125,21 +125,6 @@ void main() {
     expectSoundSchedule(await _progress(app), cards: 10, reps: 3);
     await closeFlowApp(tester);
   });
-}
-
-/// Creates "Au marché" with five words and opens it. Ten cards make one
-/// practice, so each practice asks every card exactly once.
-Future<void> _openMarketList(WidgetTester tester) async {
-  await openNewFlowList(tester, 'Au marché');
-  for (final (french, korean) in [
-    ('pomme', '사과'),
-    ('poire', '배'),
-    ('raisin', '포도'),
-    ('fraise', '딸기'),
-    ('pêche', '복숭아'),
-  ]) {
-    await addFlowWord(tester, french, korean);
-  }
 }
 
 /// Practises the open list once with flashcards. [miss] picks the cards

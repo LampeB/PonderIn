@@ -33,7 +33,6 @@ import 'package:ponderin/data/datasources/local/daos/local_profile_dao.dart';
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/app.dart';
-import 'package:ponderin/core/utils/fsrs_algorithm.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
@@ -822,6 +821,21 @@ class FlowFilePicker extends FilePicker {
   }
 }
 
+/// Creates "Au marché" with five words and opens it. Ten cards make one
+/// practice, so each practice asks every card exactly once.
+Future<void> openMarketList(WidgetTester tester) async {
+  await openNewFlowList(tester, 'Au marché');
+  for (final (french, korean) in [
+    ('pomme', '사과'),
+    ('poire', '배'),
+    ('raisin', '포도'),
+    ('fraise', '딸기'),
+    ('pêche', '복숭아'),
+  ]) {
+    await addFlowWord(tester, french, korean);
+  }
+}
+
 /// Moves the stored dates of the learner's progress, sessions and answers
 /// back by [elapsed], as if that much time had passed for the review
 /// schedule. Study days, the streak and list or word dates are not moved:
@@ -878,7 +892,16 @@ void expectSoundSchedule(
     expect(row.lastReview!.isAfter(now), isFalse, reason: row.variantId);
     // Stored to the second, so allow the second the two dates may straddle.
     // Calendar days, not 24-hour ones: a clock change may be in between.
-    final planned = AppFsrs.addCalendarDays(row.lastReview!, row.scheduledDays);
+    // Computed here, not with the scheduler's own function.
+    final last = row.lastReview!;
+    final planned = DateTime(
+      last.year,
+      last.month,
+      last.day + row.scheduledDays,
+      last.hour,
+      last.minute,
+      last.second,
+    );
     expect(
       row.nextReview!.difference(planned).inSeconds.abs(),
       lessThanOrEqualTo(1),

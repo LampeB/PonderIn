@@ -552,8 +552,8 @@ Windows, where Dart ignores the TZ variable).
 
 - at every hour of a winter and a summer day, the card is due on the next local
   day of the zone of arrival, neither the same day nor a day late
-- graded again just after landing, it has no negative elapsed time and its next
-  review is a whole number of days ahead
+- graded again two days later in the zone of arrival, it counts two days elapsed
+  and its next review is a whole number of local days ahead, at the same time
 
 ### `test/unit/core/result_test.dart` (10 tests)
 `Result<T>` sealed class in `lib/core/errors/failure.dart`.

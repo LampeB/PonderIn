@@ -164,6 +164,8 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
    lot E. SRS-02 stays 🟡: the rule was set on 4 December (due from the start of the
    day), the fix remains to be done. Follow-up of 6 December: fixed in
    PR 3 of the [90 % plan](2026-12-06-behaviour-coverage-90.md), SRS-02 is verified.
+   Follow-up of 21 December: the test process changes zone in place
+   (`test/helpers/time_zone.dart`), SRS-11 is verified.
 6. **Export then import**: IO-04 (the file goes to sharing), IO-05 to IO-07
    through the interface, IO-09, IO-10, IO-12. Done on 4 December
    (`test/flows/export_import_flow_test.dart`): an English → Korean list

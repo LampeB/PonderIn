@@ -19,8 +19,7 @@ void main() {
     late DateTime instant;
     DateTime clock() => instant.toLocal();
 
-    // 21 December, 19:00 in Paris: five words, both directions. Ten cards
-    // make one practice, so each practice asks every card once.
+    // 21 December, 19:00 in Paris: ten cards, each asked once by a practice.
     travelTo('Europe/Paris');
     instant = DateTime.utc(2026, 12, 21, 18);
     var app = await launchFlowApp(
@@ -28,16 +27,7 @@ void main() {
       databaseFile: flowDatabaseFile(),
       clock: clock,
     );
-    await openNewFlowList(tester, _list);
-    for (final (french, korean) in [
-      ('pomme', '사과'),
-      ('poire', '배'),
-      ('raisin', '포도'),
-      ('fraise', '딸기'),
-      ('pêche', '복숭아'),
-    ]) {
-      await addFlowWord(tester, french, korean);
-    }
+    await openMarketList(tester);
     await _practise(tester);
     await _expectHomeStreak(tester, 1);
     final inParis = await _reviewDates(app);
