@@ -32,6 +32,14 @@ class _RecordingNotifService implements NotificationService {
     calls.add('schedule:$hour:$minute');
   }
 
+  bool testScheduled = true;
+
+  @override
+  Future<bool> scheduleTestNotification({Locale? locale}) async {
+    calls.add('test');
+    return testScheduled;
+  }
+
   @override
   Future<void> cancelDailyReminder() async => calls.add('cancelDaily');
   @override
@@ -158,36 +166,44 @@ void main() {
     });
   }
 
-  // Records the current behaviour, known defect M11 fixed by V1-14 (see
-  // docs/plans/2026-11-29-offline-v1.md and the "Défauts connus" section of
-  // docs/plans/2026-11-30-test-pyramid.md): the minute wraps without moving
-  // the hour, so at HH:59 the test lands tomorrow, and it reuses the
-  // repeating daily slot. Tighten this test when V1-14 lands.
-  testWidgets('the test tile schedules the daily slot at the current hour and '
-      'the next minute (known defects)', (tester) async {
-    await pump(tester);
-    svc.calls.clear();
-    final before = DateTime.now();
+  // M11, fixed by V1-14: the test tile has its own one-off slot (timing in
+  // unit/notifications/notification_schedule#the test notification takes its
+  // own slot), so it never reschedules or cancels the daily reminder.
+  for (final (dailyOn, scheduled) in [
+    (true, true),
+    (false, true),
+    (true, false),
+  ]) {
+    testWidgets('the test tile leaves the daily reminder alone and reports '
+        '${scheduled ? 'the test' : 'a refused exact alarm'} '
+        '(daily reminder ${dailyOn ? 'on' : 'off'})', (tester) async {
+      SharedPreferences.setMockInitialValues({'notif_daily_enabled': dailyOn});
+      svc.testScheduled = scheduled;
+      await pump(tester);
+      svc.calls.clear();
 
-    await tapTile(tester, 'notifications.test_label');
+      await tapTile(tester, 'notifications.test_label');
 
-    final schedules = svc.calls.where((c) => c.startsWith('schedule:'));
-    expect(schedules, hasLength(1));
-    final [_, hour, minute] = schedules.single.split(':');
-    final after = DateTime.now();
-    // Hour and minute are read at tap time; accept either side of a minute
-    // boundary crossed during the test.
-    expect(int.parse(hour), anyOf(before.hour, after.hour));
-    expect(
-      int.parse(minute),
-      anyOf((before.minute + 1) % 60, (after.minute + 1) % 60),
-    );
-    expect(
-      find.descendant(
-        of: find.byType(SnackBar),
-        matching: find.text('notifications.test_scheduled'.tr()),
-      ),
-      findsOneWidget,
-    );
-  });
+      expect(svc.calls, ['test']);
+      expect(
+        container(tester).read(notificationSettingsProvider),
+        isA<StudyNotifSettings>()
+            .having((s) => s.dailyReminderEnabled, 'daily', dailyOn)
+            .having((s) => s.reminderHour, 'hour', 9)
+            .having((s) => s.reminderMinute, 'minute', 0),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(
+            (scheduled
+                    ? 'notifications.test_scheduled'
+                    : 'notifications.test_failed')
+                .tr(),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 }

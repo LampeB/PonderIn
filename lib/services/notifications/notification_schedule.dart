@@ -41,3 +41,9 @@ tz.TZDateTime? streakWarningSlot(
   );
   return warning.isBefore(now) ? null : warning;
 }
+
+/// When the "test notification" fires: one minute after [now], on the real
+/// clock, so 09:59:30 gives 10:00:30 and 23:59:30 gives 00:00:30 the next day
+/// (M11: the minute used to wrap without moving the hour).
+tz.TZDateTime testNotificationSlot(tz.TZDateTime now) =>
+    now.add(const Duration(minutes: 1));

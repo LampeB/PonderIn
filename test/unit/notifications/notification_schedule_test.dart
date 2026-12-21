@@ -404,13 +404,16 @@ void main() {
   );
 
   group('permission request', () {
-    // The exact-alarm answer is ignored: a refusal still reports a grant.
-    // Known defect M12, fixed by V1-14: tighten the last case then.
-    for (final (notify, exact, expected) in [
+    // Reminders are exact alarms: an exact-alarm refusal is not a grant (M12,
+    // fixed by V1-14). "busy" is the plugin's error while another request is
+    // still open.
+    for (final (notify, Object? exact, expected) in [
       (true, true, true),
       (false, true, false),
       (null, true, false),
-      (true, false, true),
+      (true, false, false),
+      (true, null, false),
+      (true, 'busy', false),
     ]) {
       testWidgets('Android asks for notifications then exact alarms '
           '(notifications: $notify, exact alarms: $exact)', (tester) async {
@@ -423,7 +426,12 @@ void main() {
             if (call.method == 'requestNotificationsPermission') {
               return notify;
             }
-            if (call.method == 'requestExactAlarmsPermission') return exact;
+            if (call.method == 'requestExactAlarmsPermission') {
+              if (exact == 'busy') {
+                throw PlatformException(code: 'permissionRequestInProgress');
+              }
+              return exact;
+            }
             return null;
           },
         );
@@ -476,8 +484,9 @@ void main() {
   });
 
   testWidgets(
-    // Known defect M12, fixed by V1-14: the reminder is dropped without a
-    // fallback. Tighten this test when V1-14 lands.
+    // V1-14 keeps no inexact fallback until Thomas decides on its tolerance
+    // (docs/plans/2026-11-29-offline-v1.md): the reminder is not scheduled and
+    // the permission tile no longer reports a grant (REM-11).
     'a refused exact alarm drops both reminders without failing',
     (tester) async {
       final attempts = <int>[];
@@ -500,6 +509,154 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  testWidgets(
+    'the test notification takes its own slot in one minute, once',
+    (tester) async {
+      final calls = <(String, Object?)>[];
+      final zone = _zoneBeforeCutoff();
+      final service = await _mockNotifications(
+        tester,
+        timeZone: () => zone,
+        onNotification: (call) {
+          calls.add((call.method, call.arguments));
+          return null;
+        },
+      );
+      final before = tz.TZDateTime.now(tz.getLocation(zone));
+
+      expect(
+        await service.scheduleTestNotification(locale: const Locale('en')),
+        isTrue,
+      );
+
+      final after = tz.TZDateTime.now(tz.getLocation(zone));
+      // One call only: the daily reminder (id 1) is neither cancelled nor
+      // rescheduled, so an active one stays and a disabled one stays off.
+      expect(calls.map((c) => c.$1), [
+        'areNotificationsEnabled',
+        'zonedSchedule',
+      ]);
+      final args = calls.last.$2 as Map<Object?, Object?>;
+      expect(args['id'], 3);
+      // A one-off notice: no daily repeat.
+      expect(args['matchDateTimeComponents'], isNull);
+      // The plugin sends the wall-clock time of the zone, without offset.
+      final wall = DateTime.parse(args['scheduledDateTime'] as String);
+      expect(args['timeZoneName'], zone);
+      final at = tz.TZDateTime(
+        tz.getLocation(zone),
+        wall.year,
+        wall.month,
+        wall.day,
+        wall.hour,
+        wall.minute,
+        wall.second,
+      );
+      final latest = after.add(const Duration(minutes: 1));
+      expect(
+        at.isBefore(before.add(const Duration(seconds: 59))) ||
+            at.isAfter(latest.add(const Duration(seconds: 1))),
+        isFalse,
+        reason: 'scheduled at $at, tapped between $before and $after',
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'a refused exact alarm reports the test notification as not scheduled',
+    (tester) async {
+      final service = await _mockNotifications(
+        tester,
+        timeZone: _zoneBeforeCutoff,
+        onNotification: (call) {
+          if (call.method == 'zonedSchedule') {
+            throw PlatformException(code: 'exact_alarms_not_permitted');
+          }
+          return null;
+        },
+      );
+
+      expect(await service.scheduleTestNotification(), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'notifications turned off report the test notification as not scheduled',
+    (tester) async {
+      final calls = <String>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: _zoneBeforeCutoff,
+        onNotification: (call) {
+          calls.add(call.method);
+          if (call.method == 'areNotificationsEnabled') return false;
+          return null;
+        },
+      );
+
+      expect(await service.scheduleTestNotification(), isFalse);
+      expect(calls, ['areNotificationsEnabled']);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'cancelling everything supersedes a pending test notification',
+    (tester) async {
+      final zoneReply = Completer<String>();
+      final calls = <String>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: () => zoneReply.future,
+        onNotification: (call) {
+          calls.add(call.method);
+          return null;
+        },
+      );
+
+      final pending = service.scheduleTestNotification();
+      await tester.pump();
+      await service.cancelAll();
+      zoneReply.complete(_zoneBeforeCutoff());
+
+      expect(await pending, isFalse);
+      expect(calls, isNot(contains('zonedSchedule')));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  group('testNotificationSlot', () {
+    for (final (label, from, to) in [
+      (
+        'at 09:59:30 stays one minute away, not tomorrow',
+        (2026, 7, 2, 9, 59, 30),
+        (2026, 7, 2, 10, 0, 30),
+      ),
+      (
+        'at 23:59:30 moves to the next day',
+        (2026, 7, 31, 23, 59, 30),
+        (2026, 8, 1, 0, 0, 30),
+      ),
+      (
+        'across the spring clock change stays one real minute',
+        (2026, 3, 29, 1, 59, 30),
+        (2026, 3, 29, 3, 0, 30),
+      ),
+    ]) {
+      test(label, () {
+        final paris = tz.getLocation('Europe/Paris');
+        final (y, mo, d, h, mi, s) = from;
+        final (y2, mo2, d2, h2, mi2, s2) = to;
+        final now = tz.TZDateTime(paris, y, mo, d, h, mi, s);
+        final slot = testNotificationSlot(now);
+        expect(slot, tz.TZDateTime(paris, y2, mo2, d2, h2, mi2, s2));
+        expect(slot.difference(now), const Duration(minutes: 1));
+      });
+    }
+  });
 
   for (final (label, Object? Function() reply) in [
     ('a platform error', () => throw PlatformException(code: 'unavailable')),

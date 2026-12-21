@@ -292,6 +292,7 @@
   "notifications.test_label": "Send a test notification",
   "notifications.test_subtitle": "Triggers in about 1 minute",
   "notifications.test_scheduled": "Test notification scheduled in ~1 min",
+  "notifications.test_failed": "Test notification not scheduled: allow notifications and “Alarms & reminders” in system settings.",
   "notifications.time_picker_help": "Choose reminder time",
   "social.title": "Friends",
   "social.add_friend_button": "Add",

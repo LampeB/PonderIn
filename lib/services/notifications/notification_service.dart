@@ -23,6 +23,10 @@ class NotificationService {
   static const _dailyReminderId = 1;
   static const _streakWarningId = 2;
 
+  /// The test notification has its own slot: it never replaces, re-enables or
+  /// cancels the daily reminder (M11).
+  static const _testNotificationId = 3;
+
   static const _studyChannelId = 'study_reminders';
   static const _streakChannelId = 'streak_alerts';
 
@@ -109,9 +113,15 @@ class NotificationService {
         >();
     if (android != null) {
       final ok = await android.requestNotificationsPermission();
-      // Request exact alarms separately (Android 12+).
-      await android.requestExactAlarmsPermission();
-      granted = ok ?? false;
+      // Request exact alarms separately (Android 12+; the plugin answers true
+      // below). Reminders are exact alarms, so a refusal is not a grant (M12).
+      bool? exact;
+      try {
+        exact = await android.requestExactAlarmsPermission();
+      } on PlatformException {
+        // Another permission request is still open: nothing was granted.
+      }
+      granted = ok == true && exact == true;
     }
 
     final ios = _plugin
@@ -175,6 +185,59 @@ class NotificationService {
     } on PlatformException {
       // SCHEDULE_EXACT_ALARM permission not granted (Android 12+). Silently skip.
     }
+  }
+
+  // ─── Test notification ────────────────────────────────────────────────────
+
+  /// Schedules a one-off notice in one minute, in its own slot, with the daily
+  /// reminder's text. Returns false when Android has notifications turned off
+  /// for the app or refuses the exact alarm, or when [cancelAll] supersedes the
+  /// request, so the screen never reports a test that will not come (M11, M12).
+  Future<bool> scheduleTestNotification({Locale? locale}) async {
+    final generation = _invalidate(_testNotificationId);
+    bool current() => _scheduleGenerations[_testNotificationId] == generation;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    // Only a clear "off" blocks: an unknown answer keeps the exact-alarm check.
+    if (await android?.areNotificationsEnabled() == false) return false;
+    final now = await _nowForScheduling();
+    final text = await _reminderText(locale);
+    var scheduled = false;
+    await _orderPlatformOperation(_testNotificationId, () async {
+      if (!current()) return;
+      try {
+        await _plugin.zonedSchedule(
+          _testNotificationId,
+          text.title,
+          text.body,
+          testNotificationSlot(now),
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              _studyChannelId,
+              text.channelName,
+              channelDescription: text.channelDescription,
+              importance: Importance.high,
+              priority: Priority.high,
+            ),
+            iOS: const DarwinNotificationDetails(
+              presentAlert: true,
+              presentBadge: false,
+              presentSound: true,
+            ),
+          ),
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        );
+        scheduled = true;
+      } on PlatformException {
+        // SCHEDULE_EXACT_ALARM refused (Android 12+), or any other platform
+        // refusal: the screen says so.
+      }
+    });
+    return scheduled;
   }
 
   // ─── Streak-at-risk warning ───────────────────────────────────────────────
@@ -292,12 +355,14 @@ class NotificationService {
   Future<void> cancelAll() {
     _invalidate(_dailyReminderId);
     _invalidate(_streakWarningId);
+    _invalidate(_testNotificationId);
     final operation = Future.wait(
       _platformOperations.values,
     ).then((_) => _plugin.cancelAll());
     _trackPlatformOperation(operation, const [
       _dailyReminderId,
       _streakWarningId,
+      _testNotificationId,
     ]);
     return operation;
   }

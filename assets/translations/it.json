@@ -268,6 +268,7 @@
   "notifications.test_label": "Invia una notifica di prova",
   "notifications.test_subtitle": "Si attiva in circa 1 minuto",
   "notifications.test_scheduled": "Notifica di prova programmata in ~1 min",
+  "notifications.test_failed": "Notifica di prova non programmata: consenti le notifiche e «Sveglie e promemoria» nelle impostazioni di sistema.",
   "notifications.time_picker_help": "Scegli l'ora del promemoria",
   "social.title": "Amici",
   "social.add_friend_button": "Aggiungi",
