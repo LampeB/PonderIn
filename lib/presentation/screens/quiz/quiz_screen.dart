@@ -1217,6 +1217,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       if (!_quitting && _foregroundApplied) unawaited(_interruptTurn());
     });
     ref.listen<QuizState>(_quiz, (prev, next) {
+      // Once per session; the summary says it again.
+      if (next.notSaved && prev?.notSaved != true && !next.isComplete) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('quiz.session_not_saved'.tr())));
+      }
       if (_canInteract &&
           prev?.answerState == QuizAnswerState.idle &&
           next.answerState != QuizAnswerState.idle) {
@@ -1419,6 +1425,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       return _SummaryScreen(
         correct: quizState.correctCount,
         total: quizState.displayTotal,
+        notSaved: quizState.notSaved,
         onDone: _quit,
         onRestart: _loadSession,
       );
@@ -2599,11 +2606,13 @@ class _SummaryScreen extends StatelessWidget {
   const _SummaryScreen({
     required this.correct,
     required this.total,
+    required this.notSaved,
     required this.onDone,
     required this.onRestart,
   });
   final int correct;
   final int total;
+  final bool notSaved;
   final VoidCallback onDone;
   final VoidCallback onRestart;
 
@@ -2667,6 +2676,20 @@ class _SummaryScreen extends StatelessWidget {
                       FontWeight.w500,
                     ).copyWith(color: muted),
                   ),
+                  if (notSaved) ...[
+                    const SizedBox(height: 16),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'quiz.session_not_saved'.tr(),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.fig(
+                          14,
+                          FontWeight.w600,
+                        ).copyWith(color: foreground),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 48),
                   Row(
                     children: [
