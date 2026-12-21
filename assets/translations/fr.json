@@ -292,7 +292,7 @@
   "notifications.test_label": "Envoyer une notification test",
   "notifications.test_subtitle": "Se déclenche dans environ 1 minute",
   "notifications.test_scheduled": "Notification test programmée dans ~1 min",
-  "notifications.test_failed": "Notification test non programmée : autorise « Alarmes et rappels » dans les réglages système.",
+  "notifications.test_failed": "Notification test non programmée : autorise les notifications et « Alarmes et rappels » dans les réglages système.",
   "notifications.time_picker_help": "Choisir l'heure du rappel",
   "social.title": "Amis",
   "social.add_friend_button": "Ajouter",

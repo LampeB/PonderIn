@@ -533,8 +533,11 @@ void main() {
       final after = tz.TZDateTime.now(tz.getLocation(zone));
       // One call only: the daily reminder (id 1) is neither cancelled nor
       // rescheduled, so an active one stays and a disabled one stays off.
-      expect(calls.map((c) => c.$1), ['zonedSchedule']);
-      final args = calls.single.$2 as Map<Object?, Object?>;
+      expect(calls.map((c) => c.$1), [
+        'areNotificationsEnabled',
+        'zonedSchedule',
+      ]);
+      final args = calls.last.$2 as Map<Object?, Object?>;
       expect(args['id'], 3);
       // A one-off notice: no daily repeat.
       expect(args['matchDateTimeComponents'], isNull);
@@ -576,6 +579,51 @@ void main() {
       );
 
       expect(await service.scheduleTestNotification(), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'notifications turned off report the test notification as not scheduled',
+    (tester) async {
+      final calls = <String>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: _zoneBeforeCutoff,
+        onNotification: (call) {
+          calls.add(call.method);
+          if (call.method == 'areNotificationsEnabled') return false;
+          return null;
+        },
+      );
+
+      expect(await service.scheduleTestNotification(), isFalse);
+      expect(calls, ['areNotificationsEnabled']);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'cancelling everything supersedes a pending test notification',
+    (tester) async {
+      final zoneReply = Completer<String>();
+      final calls = <String>[];
+      final service = await _mockNotifications(
+        tester,
+        timeZone: () => zoneReply.future,
+        onNotification: (call) {
+          calls.add(call.method);
+          return null;
+        },
+      );
+
+      final pending = service.scheduleTestNotification();
+      await tester.pump();
+      await service.cancelAll();
+      zoneReply.complete(_zoneBeforeCutoff());
+
+      expect(await pending, isFalse);
+      expect(calls, isNot(contains('zonedSchedule')));
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );

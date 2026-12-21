@@ -268,7 +268,7 @@
   "notifications.test_label": "テスト通知を送信",
   "notifications.test_subtitle": "約1分後に発動します",
   "notifications.test_scheduled": "テスト通知を~1分後に予約しました",
-  "notifications.test_failed": "テスト通知を予約できませんでした。システム設定で「アラームとリマインダー」を許可してください。",
+  "notifications.test_failed": "テスト通知を予約できませんでした。システム設定で通知と「アラームとリマインダー」を許可してください。",
   "notifications.time_picker_help": "リマインダー時間を選択",
   "social.title": "フレンド",
   "social.add_friend_button": "追加",

@@ -190,13 +190,23 @@ class NotificationService {
   // ─── Test notification ────────────────────────────────────────────────────
 
   /// Schedules a one-off notice in one minute, in its own slot, with the daily
-  /// reminder's text. Returns false when the system refuses the exact alarm,
-  /// so the screen never reports a test that will not come (M11, M12).
+  /// reminder's text. Returns false when Android has notifications turned off
+  /// for the app or refuses the exact alarm, or when [cancelAll] supersedes the
+  /// request, so the screen never reports a test that will not come (M11, M12).
   Future<bool> scheduleTestNotification({Locale? locale}) async {
+    final generation = _invalidate(_testNotificationId);
+    bool current() => _scheduleGenerations[_testNotificationId] == generation;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    // Only a clear "off" blocks: an unknown answer keeps the exact-alarm check.
+    if (await android?.areNotificationsEnabled() == false) return false;
     final now = await _nowForScheduling();
     final text = await _reminderText(locale);
     var scheduled = false;
     await _orderPlatformOperation(_testNotificationId, () async {
+      if (!current()) return;
       try {
         await _plugin.zonedSchedule(
           _testNotificationId,
@@ -223,7 +233,8 @@ class NotificationService {
         );
         scheduled = true;
       } on PlatformException {
-        // SCHEDULE_EXACT_ALARM refused (Android 12+): the screen says so.
+        // SCHEDULE_EXACT_ALARM refused (Android 12+), or any other platform
+        // refusal: the screen says so.
       }
     });
     return scheduled;
@@ -344,6 +355,7 @@ class NotificationService {
   Future<void> cancelAll() {
     _invalidate(_dailyReminderId);
     _invalidate(_streakWarningId);
+    _invalidate(_testNotificationId);
     final operation = Future.wait(
       _platformOperations.values,
     ).then((_) => _plugin.cancelAll());
