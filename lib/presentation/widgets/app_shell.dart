@@ -125,8 +125,29 @@ class AppShell extends ConsumerWidget {
         : null;
     final offline = connectivity != null && isOffline(connectivity);
     final selected = _selectedIndex(context);
-    final inSession = GoRouterState.of(context).uri.path == '/quiz';
+    final path = GoRouterState.of(context).uri.path;
+    final inSession = path == '/quiz';
 
+    // System Back (UI-10, V1-25). A stacked screen goes back to the previous
+    // one: the shell's navigator pops it before this scope is asked. This
+    // scope is asked only when the screen has nothing under it, such as the
+    // root of a tab: outside home, Back returns to home instead of closing
+    // the app; on home it closes the app, the standard Android behaviour.
+    return PopScope(
+      canPop: path == '/home',
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/home');
+      },
+      child: _scaffold(context, offline, inSession, selected),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    bool offline,
+    bool inSession,
+    int selected,
+  ) {
     return Scaffold(
       // Background comes from the theme (paper in light, paperDark in dark) —
       // hardcoding AppColors.paper here forced a light shell in dark mode.
