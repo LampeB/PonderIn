@@ -64,6 +64,10 @@ class _BundledTranslations extends AssetLoader {
 
 /// Records what the app asks of the OS notification layer.
 class FlowReminders implements NotificationService {
+  FlowReminders({this.exactAlarms = true});
+
+  /// What Android answers about exact alarms.
+  final bool exactAlarms;
   final daily = <(int, int)>[];
 
   /// The interface language of each daily reminder scheduled, in order.
@@ -91,7 +95,7 @@ class FlowReminders implements NotificationService {
   Future<void> cancelStreakWarning() async {}
 
   @override
-  Future<bool> exactAlarmsAllowed() async => true;
+  Future<bool> exactAlarmsAllowed() async => exactAlarms;
 
   @override
   Future<bool> requestPermissions() async {
@@ -464,6 +468,7 @@ Future<FlowApp> launchFlowApp(
   FlowStorage? storage,
   DateTime Function()? clock,
   bool testFont = false,
+  bool exactAlarms = true,
 }) async {
   flowRequests.clear();
   // google_fonts keeps, for the whole process, every font it started to
@@ -556,7 +561,7 @@ Future<FlowApp> launchFlowApp(
     });
   }
   if (seed != null) await tester.runAsync(() => seed(db));
-  final reminders = FlowReminders();
+  final reminders = FlowReminders(exactAlarms: exactAlarms);
   final audio = FlowAudio();
   await tester.pumpWidget(
     EasyLocalization(

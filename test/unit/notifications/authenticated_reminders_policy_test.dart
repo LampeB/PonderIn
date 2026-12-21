@@ -198,7 +198,7 @@ void main() {
     ));
   });
 
-  // REM-17: once Android allows exact alarms, both reminders are scheduled
+  // REM-19: once Android allows exact alarms, both reminders are scheduled
   // again, so neither stays approximate until the next launch.
   test('allowing exact alarms arms both reminders again', () async {
     TestWidgetsFlutterBinding.ensureInitialized();

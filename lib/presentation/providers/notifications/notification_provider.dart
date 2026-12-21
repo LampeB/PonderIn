@@ -100,12 +100,16 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
           }),
     );
     // Listened to here, not on the Notifications screen: the learner may allow
-    // exact alarms from the system settings with any screen open.
+    // or refuse exact alarms from the system settings with any screen open.
+    // Allowed, the reminders go back to the exact time; refused, Android has
+    // cancelled the exact ones, so they come back approximate.
     ref.listen(exactAlarmsAllowedProvider, (previous, next) {
-      if (previous?.valueOrNull == false && next.valueOrNull == true) {
+      final before = previous?.valueOrNull;
+      final now = next.valueOrNull;
+      if (before != null && now != null && before != now) {
         unawaited(
           _rescheduleReminders().catchError((Object error) {
-            debugPrint('Exact reminder scheduling failed: $error');
+            debugPrint('Reminder rescheduling failed: $error');
           }),
         );
       }
@@ -162,7 +166,7 @@ class NotificationSettingsNotifier extends Notifier<StudyNotifSettings> {
     }
   }
 
-  /// Schedules both reminders again, back at the exact time.
+  /// Schedules both reminders again, exact or approximate as Android allows.
   Future<void> _rescheduleReminders() async {
     await restored;
     ref.invalidate(authenticatedRemindersProvider);

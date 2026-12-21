@@ -216,14 +216,17 @@ void main() {
     });
   }
 
-  // V1-14, REM-17: without exact alarms the reminders are approximate, and the
+  // V1-14, REM-18: without exact alarms the reminders are approximate, and the
   // screen says so for as long as it is true.
   group('approximate reminders notice', () {
     Finder notice() => find.text('notifications.approximate_label'.tr());
 
-    /// The app goes to the background, the learner allows exact alarms, then
-    /// comes back.
-    Future<void> allowInSystemSettings(WidgetTester tester) async {
+    /// The app goes to the background, the learner allows or refuses exact
+    /// alarms in the system settings, then comes back.
+    Future<void> visitSystemSettings(
+      WidgetTester tester, {
+      required bool allow,
+    }) async {
       for (final state in [
         AppLifecycleState.inactive,
         AppLifecycleState.hidden,
@@ -231,7 +234,7 @@ void main() {
       ]) {
         tester.binding.handleAppLifecycleStateChanged(state);
       }
-      svc.exactAllowed = true;
+      svc.exactAllowed = allow;
       for (final state in [
         AppLifecycleState.hidden,
         AppLifecycleState.inactive,
@@ -317,31 +320,38 @@ void main() {
       await pump(tester);
       svc.calls.clear();
 
-      await allowInSystemSettings(tester);
+      await visitSystemSettings(tester, allow: true);
 
       expect(notice(), findsNothing);
       expect(svc.calls, ['schedule:9:0']);
     });
 
-    testWidgets('allowed while another screen is open, the reminder is '
-        'scheduled again', (tester) async {
-      svc.exactAllowed = false;
-      await pumpScreen(
-        tester,
-        // Any other screen: the app keeps the notifier alive from start-up.
-        screen: Consumer(
-          builder: (_, ref, _) {
-            ref.watch(notificationSettingsProvider);
-            return const SizedBox();
-          },
-        ),
-        overrides: [notificationServiceProvider.overrideWithValue(svc)],
-      );
-      svc.calls.clear();
+    for (final (from, to, calls) in [
+      (false, true, ['schedule:9:0']),
+      (true, false, ['schedule:9:0']),
+      (true, true, <String>[]),
+      (false, false, <String>[]),
+    ]) {
+      testWidgets('back on another screen, the reminder is scheduled again '
+          'only if the answer changed ($from, then $to)', (tester) async {
+        svc.exactAllowed = from;
+        await pumpScreen(
+          tester,
+          // Any other screen: the app keeps the notifier alive from start-up.
+          screen: Consumer(
+            builder: (_, ref, _) {
+              ref.watch(notificationSettingsProvider);
+              return const SizedBox();
+            },
+          ),
+          overrides: [notificationServiceProvider.overrideWithValue(svc)],
+        );
+        svc.calls.clear();
 
-      await allowInSystemSettings(tester);
+        await visitSystemSettings(tester, allow: to);
 
-      expect(svc.calls, ['schedule:9:0']);
-    });
+        expect(svc.calls, calls);
+      });
+    }
   });
 }
