@@ -1,14 +1,12 @@
 // Layer F — Updated starter content: a new release of the app ships a new
 // version of the bundled starter content (a word added to a starter list,
-// and corrected forms of two words). The learner had already rewritten one
-// of those words and deleted the other.
+// and corrected forms of two words, with the registry `version` raised). The
+// learner had already rewritten one of those words and deleted the other.
 //
-// The app has no content version: the starter seeder runs once per language
-// pair, then a saved flag stops it for good (`StarterSeeder.flagKeyFor`), and
-// the registry's `version` field is read by nothing. So the new content does
-// not reach an install already seeded (known defect, LIFE-14). The second
-// test models the one way a release can make it run again, a new flag key,
-// by removing the saved flag before the relaunch.
+// The starter seeder records the content version each pair was seeded with
+// (`StarterSeeder.contentVersionKeyFor`): a release with a higher version
+// tops the pair up once more (LIFE-14), without overwriting what the learner
+// changed (LIFE-15). The same version on relaunch changes nothing.
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,12 +20,12 @@ import 'package:ponderin/data/seed/starter_seeder.dart';
 import '../helpers/flow_app.dart';
 
 void main() {
-  testWidgets('a new content version does not reach an install already '
-      'seeded (known defect)', (tester) async {
+  testWidgets('a relaunch with the same content version changes nothing', (
+    tester,
+  ) async {
     var app = await _learnerChangesGreetings(tester);
     final before = await _frenchWords(app);
 
-    serveFlowAssets(_newRelease());
     app = await relaunchFlowApp(tester, app);
     await _openGreetings(tester);
     // Leave the seeder the time it takes in the second test to add its word.
@@ -35,27 +33,33 @@ void main() {
       await settleFlow(tester);
     }
 
-    // LIFE-14, current behaviour: the added word is missing. Checked in the
-    // database: the list builds its rows lazily, so the screen cannot show
-    // the absence of a word at its end.
+    // Checked in the database: the list builds its rows lazily, so the
+    // screen cannot show the absence of a word at its end.
     expect(await _frenchWords(app), before);
+    expect(find.text(_rewritten), findsNothing);
+    expect(find.text(_deleted), findsNothing);
     await closeFlowApp(tester);
   });
 
-  testWidgets('new starter content run again adds its new word and keeps '
-      'the words the learner rewrote or deleted', (tester) async {
+  testWidgets('a new content version adds its new word and keeps the words '
+      'the learner rewrote or deleted', (tester) async {
     var app = await _learnerChangesGreetings(tester);
     final before = await _frenchWords(app);
     expect(before, contains(_learnerForm));
     expect(before, isNot(contains(_rewritten)));
     expect(before, isNot(contains(_deleted)));
+    final versionKey = StarterSeeder.contentVersionKeyFor(
+      flowUserId,
+      'fr',
+      'ko',
+    );
+    final seeded = await tester.runAsync(
+      () async => (await SharedPreferences.getInstance()).getInt(versionKey),
+    );
+    expect(seeded, _currentVersion());
 
-    // A release with a new flag key: the saved flag no longer counts.
+    // A release with a higher content version, the saved flag kept as is.
     serveFlowAssets(_newRelease());
-    await tester.runAsync(() async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(StarterSeeder.flagKeyFor(flowUserId, 'fr', 'ko'));
-    });
     app = await relaunchFlowApp(tester, app);
     await _openGreetings(tester);
     // The seeder runs after the launch: wait for its word in the database.
@@ -84,9 +88,18 @@ void main() {
           .first,
     );
     expect(find.text(_added), findsOneWidget);
+    final recorded = await tester.runAsync(
+      () async => (await SharedPreferences.getInstance()).getInt(versionKey),
+    );
+    expect(recorded, _currentVersion() + 1);
     await closeFlowApp(tester);
   });
 }
+
+int _currentVersion() =>
+    (jsonDecode(File('assets/seed/vocab/registry.json').readAsStringSync())
+            as Map<String, dynamic>)['version']
+        as int;
 
 const _greetings = 'Salutations & politesse';
 

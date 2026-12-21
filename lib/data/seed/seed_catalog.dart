@@ -11,9 +11,19 @@ import 'package:flutter/services.dart' show AssetBundle;
 /// example sentences and teaching notes. Any ordered pair (source, target) is
 /// composed at seed time by [StarterSeeder] from the two layers.
 class SeedCatalog {
-  const SeedCatalog({required this.lists, required this.conceptCategories});
+  const SeedCatalog({
+    required this.lists,
+    required this.conceptCategories,
+    this.version = 1,
+  });
 
   final List<SeedList> lists;
+
+  /// Content version of the bundled starter vocabulary (`version` in the
+  /// registry). Raised by every release that changes the registry or a
+  /// language layer, so installs seeded with an older version are topped up
+  /// once more (`StarterSeeder`).
+  final int version;
 
   /// Registry concept id → category ('nom', 'verbe', 'expression', …).
   final Map<String, String?> conceptCategories;
@@ -38,7 +48,11 @@ class SeedCatalog {
       for (final c in (raw['concepts'] as List).cast<Map<String, dynamic>>())
         c['id'] as String: c['category'] as String?,
     };
-    return SeedCatalog(lists: lists, conceptCategories: categories);
+    return SeedCatalog(
+      lists: lists,
+      conceptCategories: categories,
+      version: raw['version'] as int? ?? 1,
+    );
   }
 
   /// The curriculum lists that exist when studying [targetLang] —

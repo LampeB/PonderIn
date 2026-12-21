@@ -723,10 +723,10 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   recorded and the stats tab stays empty
 - `content_update_flow_test.dart`: a new release's starter content (a word
   added to the greetings list, two words corrected), served in place of the
-  bundled files; on an install already seeded it is not applied (known
-  defect: seeding runs once per pair and the content version is never
-  read); applied again, it adds its word and keeps the word the learner
-  rewrote and the one they deleted
+  bundled files with the registry `version` raised; on an install already
+  seeded, it adds its word and keeps the word the learner rewrote and the
+  one they deleted (LIFE-14, LIFE-15); a relaunch with the same version
+  changes nothing
 - `interface_language_flow_test.dart`: English, then Korean, chosen in the
   settings; each tab, the daily path, a new list with its words and a
   flashcard session to its summary show no French interface text (the

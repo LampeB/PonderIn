@@ -112,6 +112,29 @@ reconciled by these ids (`concepts.seed_id`, `vocabulary_lists.seed_id`), and
 grammar prerequisites reference list ids. List display names live in the
 translation files; they are resolved once at seed time and user-editable after.
 
+### Content version
+
+Any change to `registry.json` or to a file of `assets/seed/vocab/lang/` raises
+the registry `version` by one, in the same PR (grammar and script files are not
+versioned). The app records, per pair, the version it seeded
+(`StarterSeeder.contentVersionKeyFor`); a higher version tops the starter lists
+of an install already seeded up once more, when the pair is next seeded (the
+default pair at launch, another pair when a list is created for it): new
+lists, new concepts, and the words of a language a concept has none of, arrive;
+the words and lists the learner rewrote or deleted stay as they are.
+
+Limit: a concept that already has words in a language gets nothing more in that
+language. A corrected form, or a word added beside an existing one (a second
+synonym), reaches new installs only: existing variants are never rewritten
+(LIFE-15), and concepts adopted from before the catalogue carry variant ids that
+cannot be matched to the seed's.
+
+`tool/check_seed_content_version.py --base <commit>` enforces the rule against
+the base of every PR (CI, "Check the starter vocabulary version"): content
+changed (registry without `version`, or a vocab layer added, removed or
+changed, compared as parsed JSON) requires the base version plus one; content
+unchanged requires the base version.
+
 ## Grammar article overrides
 
 Each key in `mechanics.article.overrides` matches the exact target word.

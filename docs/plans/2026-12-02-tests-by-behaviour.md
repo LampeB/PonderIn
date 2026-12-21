@@ -216,7 +216,9 @@ Lots 0 to 3: done, see the [plan of 30 November](2026-11-30-test-pyramid.md)
     content does not reach an install already seeded: the starter
     content is applied only once per pair, again only if a
     version changes the flag key by hand, and the content version
-    is read nowhere (LIFE-14 becomes a known defect). When the content
+    is read nowhere (LIFE-14 becomes a known defect; fixed by V1-15 on
+    21 December: the content version is recorded per pair and a higher
+    one tops the pair up once more). When the content
     is applied again, its added word arrives and the words that
     the learner rewrote or deleted stay as they are: LIFE-15 verified.
     Mutations caught: content applied without recognising the existing
