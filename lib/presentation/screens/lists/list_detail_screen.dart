@@ -738,6 +738,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
       PermissionException() ||
       NotFoundException() => 'list_detail.word_pair_changed',
       DuplicateException() => 'list_detail.word_duplicate',
+      StorageException() => 'common.save_failed',
       _ => 'common.error',
     };
   });

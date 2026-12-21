@@ -201,7 +201,9 @@ mean that the exit definition of the complete V0 loop is met
   then replayed at start-up and on reconnection until the server acknowledges it. A
   second quiz on the same day shares this entry. If the local write fails,
   the score stays shown but the day and its reminder are not marked
-  as persisted. History older than SQLite 14 is kept without
+  as persisted, and the summary says that part of the session is not saved.
+  An answer that cannot be saved (storage full) is told once during the
+  session, which goes on, and again on the summary (LIFE-16). History older than SQLite 14 is kept without
   inferring its old time zone.
 - At the summary, the quiz captures the account, the results and the calendar day. Its
   SQLite history stays recorded when the user leaves the summary or

@@ -176,6 +176,7 @@ class QuizState {
     this.isComplete = false,
     this.errorMessage,
     this.scheduledDays,
+    this.notSaved = false,
   });
 
   final List<QuizCard> cards;
@@ -195,6 +196,10 @@ class QuizState {
 
   /// Interval saved by FSRS for the current answer, if one was scheduled.
   final int? scheduledDays;
+
+  /// Whether a write of this session was refused, as when the phone's storage
+  /// is full (LIFE-16). Stays true until the next session.
+  final bool notSaved;
 
   QuizCard? get currentCard =>
       currentIndex < cards.length ? cards[currentIndex] : null;
@@ -247,6 +252,7 @@ class QuizState {
     String? errorMessage,
     int? scheduledDays,
     bool clearSchedule = false,
+    bool? notSaved,
   }) => QuizState(
     cards: cards ?? this.cards,
     currentIndex: currentIndex ?? this.currentIndex,
@@ -264,6 +270,7 @@ class QuizState {
     isComplete: isComplete ?? this.isComplete,
     errorMessage: errorMessage,
     scheduledDays: clearSchedule ? null : scheduledDays ?? this.scheduledDays,
+    notSaved: notSaved ?? this.notSaved,
   );
 }
 
@@ -1081,7 +1088,10 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       progress,
       vocabulary,
     );
-    if (!recorded) return;
+    if (!recorded) {
+      _reportNotSaved(epoch);
+      return;
+    }
     if (isLocalOwner(ref, userId)) {
       final previousDay = localStudyDay.state;
       if (previousDay == null || studyDate.isAfter(previousDay)) {
@@ -1178,6 +1188,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       final saved = await ref
           .read(submitAnswerUseCaseProvider)
           .call(progress: card.progress, rating: rating);
+      if (saved.exceptionOrNull is StorageException) _reportNotSaved(epoch);
       final days = saved.valueOrNull?.scheduledDays;
       if (days != null &&
           _isCurrentSession(epoch) &&
@@ -1189,7 +1200,13 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       }
     } catch (error) {
       sttLog('[QUIZ] rating persistence failed: $error');
+      _reportNotSaved(epoch);
     }
+  }
+
+  /// The session goes on; the screen tells the learner.
+  void _reportNotSaved(int epoch) {
+    if (_isCurrentSession(epoch)) state = state.copyWith(notSaved: true);
   }
 
   /// Session positions for grammar exercises, variant ids for vocabulary.

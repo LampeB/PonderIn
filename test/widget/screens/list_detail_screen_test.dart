@@ -958,7 +958,8 @@ void main() {
             expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
             expect(
               find.text(
-                (themed ? 'list_detail.ai_add_error' : 'common.error').tr(),
+                (themed ? 'list_detail.ai_add_error' : 'common.save_failed')
+                    .tr(),
               ),
               findsOneWidget,
             );
@@ -1032,7 +1033,7 @@ void main() {
         expect(words, isNot(contains('le chat')));
         expect(words, isNot(contains('고양이 한 마리')));
         if (fails) {
-          expect(find.text('common.error'.tr()), findsOneWidget);
+          expect(find.text('common.save_failed'.tr()), findsOneWidget);
           expect(
             tester.widget<TextFormField>(first).controller!.text,
             'submitted source',

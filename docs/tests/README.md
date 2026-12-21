@@ -602,6 +602,14 @@ Import/export, Drift DB operations, and word count correctness.
 - createConcept / deleteConcept: appears/disappears in watchConcepts
 - wordCount: add 3→3, delete 1→2, delete all→0
 
+### `test/integration/storage_full_test.dart` (3 tests)
+The phone's storage is full (LIFE-16): SQLite itself refuses to grow the
+database file (`max_page_count`).
+
+- a grade, an added word and an import are each refused as a whole, with a
+  storage failure; every row saved before stays and the file stays sound; the
+  next write passes once there is room again
+
 ### `test/integration/vocabulary_list_test.dart` (11 tests)
 List CRUD, soft-delete, and stream ordering.
 
@@ -727,6 +735,12 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   seeded, it adds its word and keeps the word the learner rewrote and the
   one they deleted (LIFE-14, LIFE-15); a relaunch with the same version
   changes nothing
+- `storage_full_flow_test.dart`: the storage runs out (`FlowStorage` refuses
+  every write); a flashcard session says that part of it is not saved, goes on
+  and repeats it on the summary, as it does when only the end of the session
+  is refused; the add dialog says the word is not saved, keeps it typed and
+  saves it once there is room again; an import says that nothing was
+  imported; what was saved before stays (LIFE-16)
 - `interface_language_flow_test.dart`: English, then Korean, chosen in the
   settings; each tab, the daily path, a new list with its words and a
   flashcard session to its summary show no French interface text (the

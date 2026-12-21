@@ -348,6 +348,67 @@ class FlowCrashRecorder extends QueryInterceptor {
   ) => _write(super.runDelete(executor, statement, args));
 }
 
+/// A phone whose storage runs out: while [full], SQLite refuses every write
+/// of the app, as it does when the file cannot grow (SQLITE_FULL); reads
+/// still work. Pass it to [launchFlowApp]. `integration/storage_full` proves
+/// with SQLite's own refusal that such a write leaves nothing behind.
+class FlowStorage extends QueryInterceptor {
+  bool full = false;
+
+  /// The storage runs out at the first write to this table.
+  String? runsOutAt;
+
+  /// How many writes were refused.
+  int refused = 0;
+
+  Future<T> _write<T>(String statement, Future<T> Function() write) async {
+    if (runsOutAt case final table? when statement.contains(table)) full = true;
+    if (!full) return write();
+    refused++;
+    throw SqliteException(13, 'database or disk is full');
+  }
+
+  /// Drift runs `insertReturning` and its kin as a select: a write too.
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => statement.toUpperCase().contains('RETURNING')
+      ? _write(statement, () => super.runSelect(executor, statement, args))
+      : super.runSelect(executor, statement, args);
+
+  @override
+  Future<void> runBatched(
+    QueryExecutor executor,
+    BatchedStatements statements,
+  ) => _write(
+    statements.statements.join(';'),
+    () => super.runBatched(executor, statements),
+  );
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(statement, () => super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(statement, () => super.runUpdate(executor, statement, args));
+
+  @override
+  Future<int> runDelete(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _write(statement, () => super.runDelete(executor, statement, args));
+}
+
 /// Numbers the throwaway copies of [readFlowSnapshot].
 var _reads = 0;
 
@@ -388,6 +449,7 @@ Future<T> readFlowSnapshot<T>(
 /// [relaunchFlowApp] can reopen it. A [clock] replaces the one the app reads
 /// for the study day and the streak (not the one of review dates, which is
 /// the system's). [seed] writes rows in the database before the app starts.
+/// [storage] can run out during the flow (not together with [crashRecorder]).
 Future<FlowApp> launchFlowApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -395,6 +457,7 @@ Future<FlowApp> launchFlowApp(
   Future<void> Function(AppDatabase db)? seed,
   File? databaseFile,
   FlowCrashRecorder? crashRecorder,
+  FlowStorage? storage,
   DateTime Function()? clock,
   bool testFont = false,
 }) async {
@@ -469,8 +532,9 @@ Future<FlowApp> launchFlowApp(
   final executor = databaseFile == null
       ? NativeDatabase.memory()
       : NativeDatabase(databaseFile);
+  final interceptor = crashRecorder ?? storage;
   final db = AppDatabase.forTesting(
-    crashRecorder == null ? executor : executor.interceptWith(crashRecorder),
+    interceptor == null ? executor : executor.interceptWith(interceptor),
   );
   addTearDown(db.close);
   if (profileId != null) {
