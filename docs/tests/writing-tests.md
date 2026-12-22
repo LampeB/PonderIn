@@ -167,8 +167,10 @@ measured per folder of code. Test helpers in `_shared/` are named
 - **Behaviours first.** The main measure is the
   [V1 behaviour catalogue](behaviours.md): one action, one observable result,
   at least one test. A test that proves a behaviour is cited in the catalogue's
-  Proof column (`dir/file#title fragment`); change the row's status in the
-  same PR. A proof above the behaviour's lowest pyramid level says what it adds
+  Proof column (`dir/file#title fragment`, or `patrol_test/file#title fragment`
+  for an emulator test); change the row's status in the
+  same PR. What only a phone can prove is recorded in the
+  [acceptance sheet](v1-acceptance.md) and cited from there. A proof above the behaviour's lowest pyramid level says what it adds
   right after its reference, "(part: …)" or "(revalidation: …)" (French "(partie : …)" and
   "(revalidation : …)" until 12 December 2026; see
   "Level" in the catalogue). `tool/check-behaviours.ps1` checks every citation in CI.

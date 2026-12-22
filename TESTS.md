@@ -90,7 +90,11 @@ device only, not delivered) and references to the tests that prove it.
 
 `tool/check-behaviours.ps1` checks the catalogue on every PR:
 
-- each cited test must exist and be active (not skipped);
+- each cited test must exist and be active (not skipped), under `test/` or, for
+  an emulator test, `patrol_test/`;
+- a result on a phone counts only if its row in the
+  [acceptance sheet](docs/tests/v1-acceptance.md) holds `OK`, the date, the
+  device and the tested commit;
 - a verified row needs a proof, an untested row must not claim one;
 - a proof above the behaviour's lowest pyramid level says what it adds:
   "(part: …)" for another part of the outcome (it counts), or

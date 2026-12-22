@@ -58,6 +58,51 @@ New-Item -ItemType Directory -Force -Path (Join-Path $root 'widget'), (Join-Path
 "void main() { test('a test at the root of the test folder', () {}); }" |
   Set-Content -Encoding utf8 (Join-Path $root 'root_probe_test.dart')
 
+# The emulator tests (patrol_test/), with a homonym under test/ that must not be read instead.
+$patrolRoot = Join-Path $root 'patrol_test'
+New-Item -ItemType Directory -Force -Path (Join-Path $patrolRoot 'offline'), (Join-Path $patrolRoot 'helpers') | Out-Null
+@'
+void main() {
+  patrolTest('a journey on the emulator', ($) async {});
+  isolatedPatrolTest(
+    'a journey with its own account',
+    scenarioId: 'x',
+    ($) async {},
+  );
+  patrolTest('a skipped journey on the emulator', skip: true, ($) async {});
+  // patrolTest('a journey in a comment', ($) async {});
+  testWidgets('a host test lost among the journeys', (t) async {});
+}
+'@ | Set-Content -Encoding utf8 (Join-Path $patrolRoot 'probe_test.dart')
+"void main() { patrolTest('a journey in a subfolder', (`$) async {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $patrolRoot 'offline/probe_test.dart')
+"void main() { patrolTest('a journey kept among the helpers', (`$) async {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $patrolRoot 'helpers/probe_test.dart')
+"void main() { patrolTest('a journey outside its folder', (`$) async {}); test('a host test beside it', () {}); }" |
+  Set-Content -Encoding utf8 (Join-Path $root 'unit/patrol_probe_test.dart')
+
+# The phone acceptance sheet. $sha stands for the tested commit: without
+# -BaseRef the gate checks its form only.
+$sha = '0123456789abcdef0123456789abcdef01234567'
+$tomorrow = [datetime]::UtcNow.AddDays(1).ToString('yyyy-MM-dd')
+$later = [datetime]::UtcNow.AddDays(3).ToString('yyyy-MM-dd')
+$sheetHeader = "# Sheet`n`n| ID | Action and expected result | Result | Date | Device | Commit |`n|---|---|---|---|---|---|"
+$sheetRows = @(
+  "| D-01 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
+  "| D-02 | x | to do | | | |",
+  "| D-03 | x | KO | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
+  "| D-04 | x | OK | | Galaxy S22, Android 15 | $sha |",
+  "| D-05 | x | OK | 20/12/2026 | Galaxy S22, Android 15 | $sha |",
+  "| D-06 | x | OK | 2026-02-30 | Galaxy S22, Android 15 | $sha |",
+  "| D-07 | x | OK | $later | Galaxy S22, Android 15 | $sha |",
+  "| D-08 | x | OK | 2026-12-20 | - | $sha |",
+  "| D-09 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | |",
+  "| D-10 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | 0123456 |",
+  "| D-11 | x | OK | $tomorrow | Galaxy S22, Android 15 | $sha |"
+)
+$sheet = Join-Path $root 'v1-acceptance.md'
+@($sheetHeader) + $sheetRows | Set-Content -Encoding utf8 $sheet
+
 $verified = [char]::ConvertFromUtf32(0x2705)
 $defect = [char]::ConvertFromUtf32(0x1F41E)
 $untested = [char]::ConvertFromUtf32(0x274C)
@@ -66,10 +111,10 @@ $partial = [char]::ConvertFromUtf32(0x1F7E1)
 $pending = [char]::ConvertFromUtf32(0x23F3)
 $header = "| ID | B | R | S | P |`n|---|---|---|---|---|"
 
-function Invoke-Gate([string[]]$rows, [string]$withGate = $gate) {
+function Invoke-Gate([string[]]$rows, [string]$withGate = $gate, [string]$withSheet = $sheet) {
   $catalogue = Join-Path $root 'catalogue.md'
   (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $catalogue
-  $output = & pwsh -NoProfile -File $withGate -Catalogue $catalogue -TestRoot $root -MaxHighUntested 1 2>&1 | Out-String
+  $output = & pwsh -NoProfile -File $withGate -Catalogue $catalogue -TestRoot $root -PatrolRoot $patrolRoot -AcceptanceSheet $withSheet -MaxHighUntested 1 2>&1 | Out-String
   return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
 }
 
@@ -90,6 +135,17 @@ $acceptedLevels = @(
   "| A-12 | x | M | $verified | ``widget/probe_widget#a widget that shows the result``<br>``integration/probe_data#a real query under the screen`` (part: the real query) |",
   "| A-13 | x | M | $verified | ``golden/probe_golden#a golden capture of the screen`` (revalidation: the capture)<br>``seed/probe_seed#a seed file that holds the rule`` |",
   "| A-11 | x | M | $verified | ``unit/probe#an honest proof title``, ``flows/probe_flow#a flow that goes through`` (part:$([char]0x00A0)the screen) |"
+)
+# Proofs made on a device: a test on the emulator, or a row of the acceptance sheet.
+$onSheet = 'docs/tests/v1-acceptance'
+$acceptedDevice = @(
+  "| E-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |",
+  "| E-02 | x | M | $verified | ``patrol_test/probe#a journey with its own account`` |",
+  "| E-03 | x | M | $verified | ``patrol_test/offline/probe#a journey in a subfolder`` |",
+  "| E-04 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``patrol_test/probe#a journey on the emulator`` (part: the real system) |",
+  "| E-05 | x | M | $verified | ``patrol_test/probe#a journey on the emulator``<br>``golden/probe_golden#a golden capture of the screen`` (revalidation: the capture) |",
+  "| D-01 | x | M | $verified | ``$onSheet#D-01`` |",
+  "| D-11 | x | M | $partial (missing: the headset) | ``patrol_test/probe#a journey on the emulator``<br>``$onSheet#D-11`` (part: a real phone) |"
 )
 $refused = [ordered]@{
   'block comment' = "| R-01 | x | M | $verified | ``unit/probe#title inside a block comment`` |"
@@ -141,6 +197,27 @@ $refused = [ordered]@{
   'reason made of a Hangul filler' = "| R-49 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: $([char]0x3164)$([char]0x115F)) |"
   'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: x <BR> y) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
+  'skipped emulator test' = "| R-60 | x | M | $verified | ``patrol_test/probe#a skipped journey on the emulator`` |"
+  'emulator test in a comment' = "| R-61 | x | M | $verified | ``patrol_test/probe#a journey in a comment`` |"
+  'host test under patrol_test' = "| R-62 | x | M | $verified | ``patrol_test/probe#a host test lost among`` |"
+  'emulator test among the helpers' = "| R-63 | x | M | $verified | ``patrol_test/helpers/probe#a journey kept among the helpers`` |"
+  'emulator test under test' = "| R-64 | x | M | $verified | ``unit/patrol_probe#a journey outside its folder`` |"
+  'missing emulator test file' = "| R-65 | x | M | $verified | ``patrol_test/absent#a journey on the emulator`` |"
+  'emulator test above a host test without a note' = "| R-66 | x | M | $verified | ``flows/probe_flow#a flow that goes through``<br>``patrol_test/probe#a journey on the emulator`` |"
+  'acceptance above the emulator without a note' = "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator``<br>``$onSheet#D-01`` |"
+  'acceptance row to do' = "| D-02 | x | M | $verified | ``$onSheet#D-02`` |"
+  'acceptance row KO' = "| D-03 | x | M | $verified | ``$onSheet#D-03`` |"
+  'acceptance without a date' = "| D-04 | x | M | $verified | ``$onSheet#D-04`` |"
+  'acceptance date in another form' = "| D-05 | x | M | $verified | ``$onSheet#D-05`` |"
+  'acceptance date that does not exist' = "| D-06 | x | M | $verified | ``$onSheet#D-06`` |"
+  'acceptance date in the future' = "| D-07 | x | M | $verified | ``$onSheet#D-07`` |"
+  'acceptance without a device' = "| D-08 | x | M | $verified | ``$onSheet#D-08`` |"
+  'acceptance without a commit' = "| D-09 | x | M | $verified | ``$onSheet#D-09`` |"
+  'acceptance with a short commit' = "| D-10 | x | M | $verified | ``$onSheet#D-10`` |"
+  'acceptance row of another behaviour' = "| R-67 | x | M | $verified | ``$onSheet#D-01`` |"
+  'acceptance row absent from the sheet' = "| R-68 | x | M | $verified | ``$onSheet#R-68`` |"
+  'known defect proved by an acceptance' = "| D-01 | x | M | $defect (ticket V1-99) | ``$onSheet#D-01`` |"
+  'another document as a proof' = "| R-69 | x | M | $verified | ``docs/tests/behaviours#an honest proof title`` |"
   # The French words of before 12 December are refused in the catalogue being checked.
   'French part note' = "| R-50 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (partie : the screen) |"
   'French revalidation spacing' = "| R-53 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (revalidation : the real screens) |"
@@ -177,6 +254,27 @@ $expectedMessage = @{
   'reason made of punctuation' = 'malformed note'
   'reason made of a zero-width space' = 'malformed note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
+  'skipped emulator test' = 'is in no patrolTest'
+  'emulator test in a comment' = 'is in no patrolTest'
+  'host test under patrol_test' = 'is in no patrolTest'
+  'emulator test among the helpers' = 'a helper is no proof'
+  'emulator test under test' = 'is in no test, testWidgets or group title'
+  'missing emulator test file' = 'test file not found'
+  'emulator test above a host test without a note' = 'sits above the behaviour''s lowest level'
+  'acceptance above the emulator without a note' = 'sits above the behaviour''s lowest level'
+  'acceptance row to do' = "its result is 'to do', not OK"
+  'acceptance row KO' = "its result is 'KO', not OK"
+  'acceptance without a date' = "date '' is not"
+  'acceptance date in another form' = "date '20/12/2026' is not"
+  'acceptance date that does not exist' = "date '2026-02-30' is not"
+  'acceptance date in the future' = "date '$later' is not"
+  'acceptance without a device' = 'names no device'
+  'acceptance without a commit' = "commit '' is not a full commit id"
+  'acceptance with a short commit' = "commit '0123456' is not a full commit id"
+  'acceptance row of another behaviour' = 'must cite its own row'
+  'acceptance row absent from the sheet' = 'no row R-68'
+  'known defect proved by an acceptance' = 'cannot record a known defect'
+  'another document as a proof' = 'no pyramid level for the folder'
   'French part note' = 'malformed note'
   'French revalidation spacing' = 'malformed note'
   'French risk letter E' = 'unknown risk'
@@ -187,7 +285,7 @@ $failures = @()
 foreach ($key in $expectedMessage.Keys) {
   if (-not $refused.Contains($key)) { $failures += "expected message for an unknown case: $key" }
 }
-$result = Invoke-Gate ($accepted + $acceptedLevels)
+$result = Invoke-Gate ($accepted + $acceptedLevels + $acceptedDevice)
 if (-not $result.Passed) { $failures += "honest rows were refused:`n$($result.Output)" }
 foreach ($case in $refused.GetEnumerator()) {
   $result = Invoke-Gate ($accepted + $case.Value)
@@ -195,6 +293,26 @@ foreach ($case in $refused.GetEnumerator()) {
   elseif ($expectedMessage.ContainsKey($case.Key) -and
     -not $result.Output.Contains($expectedMessage[$case.Key])) {
     $failures += "refused for another reason: $($case.Key)`n$($result.Output)"
+  }
+}
+
+# A sheet that is missing or ambiguous proves nothing.
+$sheetCases = @(
+  @{ Name = 'missing sheet'; Rows = $null; Expect = 'acceptance sheet not found' },
+  @{ Name = 'two rows for one behaviour'; Rows = @($sheetRows[0], $sheetRows[0]); Expect = 'two rows for D-01' },
+  @{ Name = 'a row with a missing cell'; Rows = @("| D-01 | x | OK | 2026-12-20 | $sha |"); Expect = 'expected 6 cells' },
+  @{ Name = 'an unknown result'; Rows = @($sheetRows[0], '| D-02 | x | almost | | | |'); Expect = "unknown result 'almost'" },
+  @{ Name = 'a row inside a comment'; Rows = @('<!--', $sheetRows[0], '-->'); Expect = 'no row D-01' },
+  @{ Name = 'a row inside a code block'; Rows = @('```', $sheetRows[0], '```'); Expect = 'no row D-01' }
+)
+foreach ($case in $sheetCases) {
+  $caseSheet = Join-Path $root 'case-sheet.md'
+  Remove-Item -Force -ErrorAction SilentlyContinue $caseSheet
+  if ($case.Rows) { @($sheetHeader) + $case.Rows | Set-Content -Encoding utf8 $caseSheet }
+  $result = Invoke-Gate ($accepted + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |") $gate $caseSheet
+  if ($result.Passed) { $failures += "acceptance sheet, $($case.Name): accepted" }
+  elseif (-not $result.Output.Contains($case.Expect)) {
+    $failures += "acceptance sheet, $($case.Name): refused for another reason than '$($case.Expect)'`n$($result.Output)"
   }
 }
 
@@ -243,6 +361,15 @@ try {
   git init -q 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
+  # The tested commit must be in the history of the base: D-01 names the base
+  # itself, D-02 a commit nobody has, D-03 one that no branch of the base holds.
+  $baseCommit = git rev-parse HEAD
+  $strayCommit = git -c user.name=gate -c user.email=gate@example.invalid commit-tree 'HEAD^{tree}' -p HEAD -m stray
+  $baseSheet = Join-Path $root 'base-sheet.md'
+  @($sheetHeader,
+    "| D-01 | x | OK | 2026-12-20 | Galaxy S22 | $baseCommit |",
+    "| D-02 | x | OK | 2026-12-20 | Galaxy S22 | $sha |",
+    "| D-03 | x | OK | 2026-12-20 | Galaxy S22 | $strayCommit |") | Set-Content -Encoding utf8 $baseSheet
   function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow, [bool]$latin1, [string]$withGate = $gate) {
     # A case with its own base row (it stands in for A-01) commits that base on
     # top, runs, then goes back to the honest base.
@@ -256,9 +383,9 @@ try {
       (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
       $output = if ($latin1) {
         # A console that does not decode UTF-8 (Git Bash on Windows).
-        & pwsh -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::Latin1; & '$withGate' -Catalogue '$repoCatalogue' -TestRoot '$root' -MaxHighUntested $ceiling -BaseRef HEAD; exit `$LASTEXITCODE" 2>&1 | Out-String
+        & pwsh -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::Latin1; & '$withGate' -Catalogue '$repoCatalogue' -TestRoot '$root' -PatrolRoot '$patrolRoot' -AcceptanceSheet '$baseSheet' -MaxHighUntested $ceiling -BaseRef HEAD; exit `$LASTEXITCODE" 2>&1 | Out-String
       } else {
-        & pwsh -NoProfile -File $withGate -Catalogue $repoCatalogue -TestRoot $root -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
+        & pwsh -NoProfile -File $withGate -Catalogue $repoCatalogue -TestRoot $root -PatrolRoot $patrolRoot -AcceptanceSheet $baseSheet -MaxHighUntested $ceiling -BaseRef HEAD 2>&1 | Out-String
       }
       return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
     } finally {
@@ -268,6 +395,9 @@ try {
   $honest = $accepted[0..3]
   $baseCases = @(
     @{ Name = 'unchanged rows'; Rows = $accepted; Ceiling = 1; Pass = $true },
+    @{ Name = 'acceptance on a commit of the base'; Rows = $accepted + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'acceptance on an unknown commit'; Expect = 'D-02: .* is not in the history of the base'; Rows = $accepted + "| D-02 | x | M | $verified | ``$onSheet#D-02`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'acceptance on a commit outside the base'; Expect = 'D-03: .* is not in the history of the base'; Rows = $accepted + "| D-03 | x | M | $verified | ``$onSheet#D-03`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'base H untested removed'; Rows = $honest; Ceiling = 0; Pass = $false },
     @{ Name = 'base H untested moved to M without note'; Rows = $honest + "| A-05 | x | M | $untested | |"; Ceiling = 0; Pass = $false },
     @{ Name = 'base H untested moved to M with reclassified'; Rows = $honest + "| A-05 | x | M | $untested (reclassified: test) | |"; Ceiling = 0; Pass = $true },
@@ -347,4 +477,4 @@ if ($failures.Count -gt 0) {
   $failures | ForEach-Object { Write-Host "FAIL: $_" }
   throw "Behaviour gate self-test failed ($($failures.Count))."
 }
-Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses refused, $($featureCases.Count) feature cases and $($baseCases.Count) base comparisons as expected."
+Write-Host "Behaviour gate self-test passed: honest rows accepted, $($refused.Count) bypasses and $($sheetCases.Count) broken sheets refused, $($featureCases.Count) feature cases and $($baseCases.Count) base comparisons as expected."

@@ -1,0 +1,27 @@
+# V1 acceptance on a phone
+
+Results of the V1 behaviours that neither a host test nor the Android emulator
+can prove. This sheet starts ticket
+[V1-20](../plans/2026-11-29-offline-v1.md#v1-20-run-the-physical-acceptance-test-of-the-offline-core);
+its full acceptance test will add rows here.
+
+A row with an `OK` result is a proof: the behaviour's row in the
+[catalogue](behaviours.md) cites it as `` `docs/tests/v1-acceptance#ID` ``.
+`tool/check-behaviours.ps1` refuses the citation unless the row holds all of:
+
+- **Result**: `OK` (`KO` when it failed, `to do` before the test);
+- **Date**: the day of the test, `YYYY-MM-DD`;
+- **Device**: the phone and its Android version, plus the headset or keyboard used;
+- **Commit**: the full id (40 characters) of the commit of `main` the tested app was built from.
+
+One row per behaviour. A new test of the same behaviour replaces its row; the
+history of this file keeps the old result. A `KO` row says nothing more here:
+open a ticket for the defect. The check reads what is written; it cannot know
+that the test took place, so only the person who held the phone gives the
+result.
+
+| ID | Action and expected result | Result | Date | Device | Commit |
+|---|---|---|---|---|---|
+| TYPE-12 | Write mode, Korean answer: type it with the phone's Korean keyboard; the syllables compose in the field and the right answer is accepted | to do |  |  |  |
+| VOICE-15 | Voice mode, microphone allowed: say the right answer aloud; it is recognised and counted right | to do |  |  |  |
+| HF-25 | Hands-free session with a Bluetooth headset or a car: the questions play in the headset and an answer said into its microphone is recognised | to do |  |  |  |

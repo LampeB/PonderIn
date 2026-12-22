@@ -331,7 +331,9 @@ PR 1: voice and hands-free; PR 2: write and cards; PR 3: preparing a session, se
 behaviour is proven at the lowest level; a higher test that repeats the same
 check is a "revalidation" that does not count, and a higher test that proves
 another part (the screen when the rule is proven lower down) counts (Thomas's
-rules of 6 and 8 December, "Level" in `docs/tests/behaviours.md`). `tool/check-behaviours.ps1` checks
+rules of 6 and 8 December, "Level" in `docs/tests/behaviours.md`). Since 22 December a proof may also be an
+emulator test (`patrol_test/`) or a complete `OK` row of the [phone acceptance sheet](docs/tests/v1-acceptance.md);
+no row uses either yet. `tool/check-behaviours.ps1` checks
 each proof in CI and refuses any rise above 0 high-risk behaviours without a
 test (ceiling 0 since 5 December, end of batch B), except for a row justified
 by "added:" or "downgraded:". Since 9 December,

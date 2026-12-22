@@ -49,9 +49,22 @@ title split over two lines reads as one piece; an interpolation
 `$x` stays as it is, so cite a piece without it). One test may prove several
 behaviours; tests are not renamed.
 
+Two other references exist for what the host cannot prove (22 December 2026):
+- `` `patrol_test/file#fragment` ``: a test on an emulator. `file` is the path
+  under `patrol_test/`, without `_test.dart` and outside `helpers/`; the
+  fragment is a piece of the title of a `patrolTest`, `isolatedPatrolTest` or
+  `group` call. The check only sees that the test exists and is not skipped:
+  a PR does not run every emulator test, so the PR that first cites one links
+  to a run where it passed;
+- `` `docs/tests/v1-acceptance#ID` ``: the result of a test on a phone, in the
+  [acceptance sheet](v1-acceptance.md). `ID` is the behaviour's own ID, and its
+  row there must hold `OK`, the date, the device and the full id of the
+  tested commit. It proves a ✅ or a 🟡, never a 🐞.
+
 **Level** (Thomas's rules of 6 and 8 December): a behaviour is proved
 at the lowest level that can prove it (Unit, then Widget, Data,
-Flow; Golden above Flow, as on the test page). That proof
+Flow, E2E on an emulator; Golden above them, as on the test page; the phone
+acceptance sheet last). That proof
 carries no note. A higher proof says right after its reference
 what it adds ([revalidations](../plans/2026-12-07-revalidations.md) plan):
 - `` `widget/x#fragment` (part: what it proves on top) `` when it
@@ -74,11 +87,12 @@ is not cited.
 
 `tool/check-behaviours.ps1` reads this file on every PR and every push to
 `main`. It fails if:
-- a proof reference does not find its file, its fragment is shorter than 12 characters, or no active test title contains it (comments, strings, tests marked `skip:`, those of a group marked `skip:` and those of a file marked `@Skip` or `@TestOn` do not count); the path must be a plain path under `test/` (lowercase, no `..` and no absolute path);
+- a proof reference does not find its file, its fragment is shorter than 12 characters, or no active test title contains it (comments, strings, tests marked `skip:`, those of a group marked `skip:` and those of a file marked `@Skip` or `@TestOn` do not count); the path must be a plain path under `test/` or `patrol_test/` (lowercase, no `..` and no absolute path);
+- a proof cites the acceptance sheet and its row there is missing, is another behaviour's, is not `OK`, or lacks a valid date (not in the future), a device or a full commit id; on a PR, that commit must also be in the history of the base, so the tested app was built from `main`; a row of the sheet with a missing cell, an unknown result or a second row for the same ID fails too, cited or not;
 - a ✅, 🟡 or 🐞 row has no proof, or a ❌ or ⏳ row has one;
 - a 🟡, 📵 or ⏳ row has no note in parentheses (what is missing, or where it will be proved);
 - a table row does not start with `|` in the first column (indented, quoted with `>`, or without a leading bar), has no valid ID, has a duplicate ID or an unknown status;
-- a proof above the behaviour's lowest level has no "(part: <reason>)" or "(revalidation: <reason>)" note, a note is empty (no letter or digit), malformed (any parenthesis right after a proof must be an exact note), placed on the lowest level or does not directly follow its proof (after a `<br>` or a comma), or every proof of a row carries a note, or a proof is outside the pyramid folders (root of `test/`, unit, seed, widget, integration, flows, golden; for example `helpers/`) (see "Level");
+- a proof above the behaviour's lowest level has no "(part: <reason>)" or "(revalidation: <reason>)" note, a note is empty (no letter or digit), malformed (any parenthesis right after a proof must be an exact note), placed on the lowest level or does not directly follow its proof (after a `<br>` or a comma), or every proof of a row carries a note, or a proof is outside the pyramid folders (root of `test/`, unit, seed, widget, integration, flows, golden, and `patrol_test/`; for example `helpers/`) (see "Level");
 - the number of **H** ❌ behaviours exceeds the script's ceiling.
 
 It also computes the **behaviour coverage**, the main measure:

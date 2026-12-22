@@ -1,6 +1,10 @@
 param(
   [string]$Catalogue = 'docs/tests/behaviours.md',
   [string]$TestRoot = 'test',
+  # The proofs made on a device: tests on an emulator, and the results of the
+  # acceptance test on a phone.
+  [string]$PatrolRoot = 'patrol_test',
+  [string]$AcceptanceSheet = 'docs/tests/v1-acceptance.md',
   # Ratchet on High-risk behaviours with no test. Lower it in the same PR as
   # the test that turns one of them green; never raise it. It reaches 0 at the
   # end of lot B of docs/plans/2026-12-02-tests-by-behaviour.md.
@@ -32,7 +36,9 @@ $BelowTarget = @{
 
 # Behaviour gate. Reads the V1 behaviour catalogue and checks that every
 # proof reference (`dir/file#fragment`, a path under test/ without the
-# _test.dart suffix and a literal piece of a test, testWidgets or group title)
+# _test.dart suffix and a literal piece of a test, testWidgets or group title;
+# `patrol_test/file#fragment` for a test on an emulator;
+# `docs/tests/v1-acceptance#ID` for a row of the phone acceptance sheet)
 # resolves, that each status agrees with its proofs, that High-risk
 # behaviours with no test do not grow, and that the number of covered
 # behaviours never drops below the base's (row by row). Prints a table by risk and the
@@ -88,7 +94,8 @@ $risks = @('H', 'M', 'L')
 $baseRiskOf = @{ E = 'H'; F = 'L' }
 $forbidsProof = @($untested, $pending)
 
-# Titles of the active test(), testWidgets() and group() calls of a Dart file.
+# Titles of the active test(), testWidgets() and group() calls of a Dart file
+# (under patrol_test/: patrolTest(), its wrapper isolatedPatrolTest() and group()).
 # Comments are blanked and string literals masked (same length) so brackets
 # can be paired; a title is the run of adjacent string literals that opens the
 # call. A call is inactive when its own arguments hold `skip:` (not false or
@@ -99,9 +106,10 @@ $token = [regex]('(?s)/\*.*?\*/|//[^\n]*' +
   '|r?''(?:[^''\\$\n]|\\.|\$(?!\{)|\$\{[^{}]*\})*''' +
   '|r?"(?:[^"\\$\n]|\\.|\$(?!\{)|\$\{[^{}]*\})*"')
 $callStart = [regex]'(?<![\w.$])(?:test|testWidgets|group)\s*\('
+$patrolCallStart = [regex]'(?<![\w.$])(?:patrolTest|isolatedPatrolTest|group)\s*\('
 $activeSkip = [regex]'\bskip\s*:(?!\s*(?:false|null)\b)'
 $brackets = [char[]]'()[]{}'
-function Get-TestTitles([string]$source) {
+function Get-TestTitles([string]$source, [regex]$callStart) {
   $literals = @{}
   $masked = $token.Replace($source, {
       param($m)
@@ -162,7 +170,10 @@ $minimumFragment = 12
 # A test at the root of test/ counts as unit. Numbers follow LEVELS and
 # FLUTTER_FOLDERS in tool/test_report.py; this gate is stricter and refuses a
 # folder outside the pyramid (test/helpers/), which the report counts as unit.
-$levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; golden = 5 }
+# patrol_test/ is the E2E level. The phone acceptance sheet, a result written
+# by hand, comes after every test.
+$acceptanceProof = 'docs/tests/v1-acceptance'
+$levelOf = @{ '' = 0; unit = 0; seed = 0; widget = 1; integration = 2; flows = 3; patrol_test = 4; golden = 5; $acceptanceProof = 6 }
 $levelNote = [regex]'^\s*\(\s*(revalidation|part):\s*((?:(?!(?i:<br))[^()\s])(?:(?!(?i:<br))[^()])*)\)'
 # A reason needs a letter or a digit once HTML entities are dropped: spaces,
 # entities such as &nbsp;, punctuation or the invisible Hangul fillers alone
@@ -177,6 +188,51 @@ $levelMarker = [regex]'(?i)\(\s*(revalidation|part)\w*'
 $levelWord = [regex]'^\s*\('
 
 $errors = [System.Collections.Generic.List[string]]::new()
+
+# The acceptance sheet: ID -> its row. Every table of the sheet is a table of
+# results; what sits in an HTML comment or a code block is not a result.
+$acceptance = @{}
+$hasSheet = Test-Path -LiteralPath $AcceptanceSheet
+if ($hasSheet) {
+  $sheetText = (Get-Content -LiteralPath $AcceptanceSheet -Raw -Encoding utf8) -replace '(?s)<!--.*?(?:-->|\z)', '' -replace '(?sm)^[ \t]*```.*?(?:^[ \t]*```|\z)', ''
+  foreach ($line in $sheetText -split '\r?\n') {
+    if ($line -notmatch '^\s*\|' -or $line -match '^\|\s*ID\s*\|' -or $line -match '^\|[-\s|]+\|\s*$') { continue }
+    $cells = @($line.Trim() -replace '^\||\|$', '' -split '\|' | ForEach-Object { $_.Trim() })
+    $rowId = $cells[0]
+    if ($cells.Count -ne 6) {
+      $errors.Add("${AcceptanceSheet}, ${rowId}: expected 6 cells (ID, action and expected result, result, date, device, commit), found $($cells.Count)")
+      continue
+    }
+    if ($rowId -cnotmatch '^[A-Z]+-\d+$') { $errors.Add("${AcceptanceSheet}: '$rowId' is not a behaviour ID"); continue }
+    if ($cells[2] -cnotin @('OK', 'KO', 'to do')) { $errors.Add("${AcceptanceSheet}, ${rowId}: unknown result '$($cells[2])' (OK, KO or to do)") }
+    if ($acceptance.ContainsKey($rowId)) { $errors.Add("${AcceptanceSheet}: two rows for $rowId"); continue }
+    $acceptance[$rowId] = @{ Result = $cells[2]; Date = $cells[3]; Device = $cells[4]; Commit = $cells[5] }
+  }
+}
+# Why the sheet does not prove the behaviour $id (nothing when it does): its
+# row holds OK, a past day, a device and the full id of the tested commit,
+# which on a pull request is in the history of the base (a commit left on a
+# branch disappears when its pull request is squashed).
+function Get-AcceptanceErrors([string]$id) {
+  if (-not $hasSheet) { return "acceptance sheet not found: $AcceptanceSheet" }
+  $row = $acceptance[$id]
+  if (-not $row) { return "no row $id in $AcceptanceSheet" }
+  if ($row.Result -cne 'OK') { return "no proof in ${AcceptanceSheet}: its result is '$($row.Result)', not OK" }
+  $day = [datetime]::MinValue
+  $isDay = [datetime]::TryParseExact($row.Date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref]$day)
+  # One day of margin: the tester's day may be ahead of UTC.
+  if (-not $isDay -or $day -gt [datetime]::UtcNow.Date.AddDays(1)) {
+    "no proof in ${AcceptanceSheet}: its date '$($row.Date)' is not a past day (YYYY-MM-DD)"
+  }
+  if (-not $realReason.IsMatch($htmlEntity.Replace($row.Device, ''))) { "no proof in ${AcceptanceSheet}: it names no device" }
+  if ($row.Commit -cnotmatch '^[0-9a-f]{40}$') {
+    "no proof in ${AcceptanceSheet}: its commit '$($row.Commit)' is not a full commit id (40 characters)"
+  } elseif ($BaseRef) {
+    git merge-base --is-ancestor $row.Commit $BaseRef 2>$null
+    if ($LASTEXITCODE -ne 0) { "no proof in ${AcceptanceSheet}: its commit $($row.Commit) is not in the history of the base" }
+  }
+}
+
 $seen = @{}
 $rows = @{}
 $sources = @{}
@@ -261,7 +317,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
       $end = if ($r + 1 -lt $references.Count) { $references[$r + 1].Index } else { $proofCell.Length }
       $after = $proofCell.Substring($start, $end - $start)
       $parts = @($references[$r].Groups[1].Value -split '/')
-      $top = if ($parts.Count -gt 1) { $parts[0] } else { '' }
+      $top = if ($references[$r].Groups[1].Value -ceq $acceptanceProof) { $acceptanceProof } elseif ($parts.Count -gt 1) { $parts[0] } else { '' }
       $note = $levelNote.Match($after)
       if ($note.Success -and -not $realReason.IsMatch($htmlEntity.Replace($note.Groups[2].Value, ''))) { $note = [System.Text.RegularExpressions.Match]::Empty }
       if ($levelWord.IsMatch($after) -and -not $note.Success) {
@@ -303,6 +359,12 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   foreach ($reference in $references) {
     $file = $reference.Groups[1].Value
     $fragment = $reference.Groups[2].Value
+    if ($file -ceq $acceptanceProof) {
+      if ($status -eq $defect) { $errors.Add("${id}: an acceptance result cannot record a known defect; cite the test that pins it") }
+      if ($fragment -cne $id) { $errors.Add("${id}: a behaviour must cite its own row of the acceptance sheet, ``$acceptanceProof#$id``") }
+      foreach ($problem in Get-AcceptanceErrors $fragment) { $errors.Add("${id}: $problem") }
+      continue
+    }
     if ($file -notmatch '^[a-z0-9_]+(/[a-z0-9_]+)*$') {
       $errors.Add("${id}: test path '$file' must be a plain path under $TestRoot (lowercase folders, no .., no absolute path)")
       continue
@@ -310,16 +372,21 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     if ($fragment.Length -lt $minimumFragment) {
       $errors.Add("${id}: fragment '$fragment' is shorter than $minimumFragment characters")
     }
-    $path = Join-Path $TestRoot "${file}_test.dart"
+    $onEmulator = $file.StartsWith('patrol_test/')
+    if ($onEmulator -and $file -match '/helpers/') {
+      $errors.Add("${id}: '$file' is under helpers/; a helper is no proof")
+      continue
+    }
+    $path = if ($onEmulator) { Join-Path $PatrolRoot "$($file.Substring('patrol_test/'.Length))_test.dart" } else { Join-Path $TestRoot "${file}_test.dart" }
     if (-not $sources.ContainsKey($path)) {
       $sources[$path] = if (Test-Path -LiteralPath $path) {
-        @(Get-TestTitles (Get-Content -LiteralPath $path -Raw -Encoding utf8))
+        @(Get-TestTitles (Get-Content -LiteralPath $path -Raw -Encoding utf8) $(if ($onEmulator) { $patrolCallStart } else { $callStart }))
       } else { $null }
     }
     if ($null -eq $sources[$path]) {
       $errors.Add("${id}: test file not found: $path")
     } elseif (-not ($sources[$path] | Where-Object { $_.Contains($fragment) })) {
-      $errors.Add("${id}: '$fragment' is in no test, testWidgets or group title of $path")
+      $errors.Add("${id}: '$fragment' is in no $(if ($onEmulator) { 'patrolTest' } else { 'test, testWidgets' }) or group title of $path")
     }
   }
 }
