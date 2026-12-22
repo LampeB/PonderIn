@@ -35,7 +35,7 @@ quoted literally and never translated.
 - **L** low: comfort.
 
 **Status** (the first symbol of the column counts, the parenthesis is a note):
-- ✅ verified: the cited tests check the whole outcome written in the row, where the row places it (a screen, a saved grade, a relaunch). A chain of tests counts if each link is proved; a test of a pure rule is not enough for a displayed or saved outcome;
+- ✅ verified: the cited proofs check the whole outcome written in the row, where the row places it (a screen, a saved grade, a relaunch). A chain of tests counts if each link is proved; a test of a pure rule is not enough for a displayed or saved outcome;
 - 🟡 partial: only part is verified, the note says what is missing;
 - 🐞 known defect: a test records the current behaviour, which is wrong, and points to the V1 batch that will fix it;
 - ❌ not tested (searched, nothing found). A probable defect with no test that records it stays ❌, with a note;
@@ -49,9 +49,23 @@ title split over two lines reads as one piece; an interpolation
 `$x` stays as it is, so cite a piece without it). One test may prove several
 behaviours; tests are not renamed.
 
+Two other references exist for what the host cannot prove (22 December 2026):
+- `` `patrol_test/file#fragment` ``: a test on an emulator. `file` is the path
+  under `patrol_test/`, without `_test.dart` and outside `helpers/`; the
+  fragment is a piece of the title of a `patrolTest` or `isolatedPatrolTest`
+  call, not of a `group`. The check only sees that the test exists and is not skipped:
+  a PR does not run every emulator test, and some files are in no nightly
+  suite (`tool/e2e/matrix.py`), so the PR that first cites one links
+  to a run where it passed;
+- `` `docs/tests/v1-acceptance#ID` ``: the result of a test on a phone, in the
+  [acceptance sheet](v1-acceptance.md). `ID` is the behaviour's own ID, and its
+  row there must hold `OK`, the date, the device and the full id of the
+  tested commit. It proves a ✅ or a 🟡, never a 🐞.
+
 **Level** (Thomas's rules of 6 and 8 December): a behaviour is proved
 at the lowest level that can prove it (Unit, then Widget, Data,
-Flow; Golden above Flow, as on the test page). That proof
+Flow, E2E on an emulator; Golden above them, as on the test page; the phone
+acceptance sheet last). That proof
 carries no note. A higher proof says right after its reference
 what it adds ([revalidations](../plans/2026-12-07-revalidations.md) plan):
 - `` `widget/x#fragment` (part: what it proves on top) `` when it
@@ -70,19 +84,27 @@ nothing more, and an off-topic test are not cited. On a 🐞 row, the
 test that pins the defect counts: a passing test, lower down or off topic,
 is not cited.
 
+A proof made on a device completes a proof the row already has under `test/`,
+it does not replace it: on a PR, a row proved by a host test at base keeps one,
+a row proved on an emulator is not left with the acceptance sheet alone,
+and a row that cited a proof does not become 📵 or ❌ without one, unless its
+status note gives a new "downgraded: <reason>" (the old proof proved nothing,
+or the phone test failed since).
+
 ## The CI check
 
 `tool/check-behaviours.ps1` reads this file on every PR and every push to
 `main`. It fails if:
-- a proof reference does not find its file, its fragment is shorter than 12 characters, or no active test title contains it (comments, strings, tests marked `skip:`, those of a group marked `skip:` and those of a file marked `@Skip` or `@TestOn` do not count); the path must be a plain path under `test/` (lowercase, no `..` and no absolute path);
+- a proof reference does not find its file, its fragment is shorter than 12 characters, or no active test title contains it (comments, strings, tests marked `skip:`, those of a group marked `skip:` and those of a file marked `@Skip` or `@TestOn` do not count); the path must be a plain path under `test/` or `patrol_test/` (lowercase, no `..` and no absolute path);
+- a proof cites the acceptance sheet and its row there is missing, is another behaviour's, is not `OK`, or lacks a valid date (at the latest tomorrow in UTC, for a tester ahead of it), a device written "phone, Android version" (plus a third part with the word "keyboard" for TYPE-12, "headset" or "car" for HF-25) or a full commit id; on a PR, that commit must also be in the history of the base (a commit of `main`), and the date not before it (one day of margin for the time zone); a row of the sheet with a missing cell, no "action → expected result" (at least 12 characters each), an unknown result, an ID that is no behaviour's or already has a row, or that does not start with `|` in the first column fails too, cited or not, as does a comment or a code block in the sheet;
 - a ✅, 🟡 or 🐞 row has no proof, or a ❌ or ⏳ row has one;
 - a 🟡, 📵 or ⏳ row has no note in parentheses (what is missing, or where it will be proved);
 - a table row does not start with `|` in the first column (indented, quoted with `>`, or without a leading bar), has no valid ID, has a duplicate ID or an unknown status;
-- a proof above the behaviour's lowest level has no "(part: <reason>)" or "(revalidation: <reason>)" note, a note is empty (no letter or digit), malformed (any parenthesis right after a proof must be an exact note), placed on the lowest level or does not directly follow its proof (after a `<br>` or a comma), or every proof of a row carries a note, or a proof is outside the pyramid folders (root of `test/`, unit, seed, widget, integration, flows, golden; for example `helpers/`) (see "Level");
+- a proof above the behaviour's lowest level has no "(part: <reason>)" or "(revalidation: <reason>)" note, a note is empty (no letter or digit), malformed (any parenthesis right after a proof must be an exact note), placed on the lowest level or does not directly follow its proof (after a `<br>` or a comma), or every proof of a row carries a note, or a proof is outside the pyramid folders (root of `test/`, unit, seed, widget, integration, flows, golden, and `patrol_test/`; for example `helpers/`) (see "Level");
 - the number of **H** ❌ behaviours exceeds the script's ceiling.
 
 It also computes the **behaviour coverage**, the main measure:
-a behaviour is covered if it is ✅ or 🐞 (a test proves it, or
+a behaviour is covered if it is ✅ or 🐞 (a proof shows it, or a test
 records its defect with its ticket); ⏳ rows are left out of the count, 🟡,
 ❌ and 📵 rows are not covered. Target: 90 %
 ([plan of 6 December](../plans/2026-12-06-behaviour-coverage-90.md)).

@@ -78,6 +78,17 @@ class Catalogue(unittest.TestCase):
         feature = cover['features'][1]
         self.assertEqual((feature['high_untested'], feature['failing']), (['UPG-02'], ['UPG-03']))
 
+    def test_links_follow_the_proofs_made_on_a_device(self):
+        # patrol_test/ is read as it is written, not under test/; a row of the acceptance sheet has no test
+        rows = [{'id': 'REM-15', 'proofs': [('patrol_test/offline/reminders', 'the notification shows')]},
+                {'id': 'VOICE-15', 'proofs': [('docs/tests/v1-acceptance', 'VOICE-15')]}]
+        tests = [test('the notification shows on time', 'patrol_test/offline/reminders_test.dart', level='e2e',
+                      platform='android'),
+                 test('the notification shows on time', 'test/patrol_test/offline/reminders_test.dart'),
+                 test('VOICE-15', 'test/docs/tests/v1-acceptance_test.dart')]
+        links = dash.link_behaviours(rows, tests)
+        self.assertEqual(links, {'REM-15': [tests[0]['key']], 'VOICE-15': []})
+
     def test_real_catalogue_and_ceiling(self):
         rows = dash.read_catalogue(dash.CATALOGUE)
         text = dash.CATALOGUE.read_text(encoding='utf-8')
@@ -477,6 +488,35 @@ class Page(unittest.TestCase):
         # the table's levels are the pyramid's, server aside
         self.assertEqual([level for level, _ in dash.MATRIX_LEVELS],
                          [level for level in test_report.LEVELS if level != 'server'])
+
+    def test_a_behaviour_proved_on_a_device_shows_its_proof(self):
+        catalogue = CATALOGUE.replace(
+            '📵 (acceptance test) |  |', '✅ | `docs/tests/v1-acceptance#STRK-02` |').replace(
+            '| UPG-02 | Settings kept | H | ❌ |  |',
+            '| UPG-02 | Settings kept | H | ✅ | `patrol_test/offline/upgrade#the settings are kept` |')
+        # the emulator test of STRK-01 did not run tonight: the sheet is not its only proof
+        catalogue = catalogue.replace('`flows/relaunch_flow#a 4-day streak`',
+                                      '`patrol_test/streak#a streak on a phone`<br>`docs/tests/v1-acceptance#STRK-01` '
+                                      '(part: a real phone)')
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / 'behaviours.md'
+        path.write_text(catalogue, encoding='utf-8')
+        data = report([test('the settings are kept', 'patrol_test/offline/upgrade_test.dart', level='e2e',
+                            platform='android')])
+        rows = dash.read_catalogue(path)
+        links = dash.link_behaviours(rows, data['tests'])
+        cover = dash.coverage(rows, links, {t['key']: t['status'] for t in data['tests']})
+        page = dash.build(data, dash.add_night(dash.empty_history(), data, '2026-12-05', cover), rows, 0, '2026-12-05')
+        panel = page[page.index('id="panel-behaviours"'):]
+        line = {i: re.search(rf'<tr[^>]*><td><code>{i}</code>.*?</tr>', panel, re.S).group(0)
+                for i in ('UPG-02', 'STRK-02', 'UPG-03', 'STRK-01')}
+        self.assertIn('✔ 1', line['UPG-02'])
+        self.assertIn('phone acceptance sheet', line['STRK-02'])   # no test runs it at night
+        self.assertNotIn('phone acceptance sheet', line['UPG-03'])
+        self.assertNotIn('phone acceptance sheet', line['STRK-01'])
+        # the emulator test counts in the E2E level
+        self.assertIn('<span class="seg lv-e2e" data-level="e2e" data-count="1"', page)
 
     def test_the_stacked_bar_by_level_platform_and_pair(self):
         # UPG-03: an integration test on the host and a flow test on Android; its lowest level is Integration

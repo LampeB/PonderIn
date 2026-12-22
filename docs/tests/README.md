@@ -5,6 +5,8 @@ Single entry point for testing in this repository.
 - [Writing tests](writing-tests.md) — the test pyramid, fixtures and rules for each layer.
 - [V1 behaviours](behaviours.md) — every V1 behaviour with its risk, status and
   the tests that prove it; checked in CI by `tool/check-behaviours.ps1`.
+- [V1 acceptance on a phone](v1-acceptance.md) — results of the behaviours only a
+  phone can prove; a complete `OK` row counts as a proof.
 - [Backend inventory](backend-inventory.md) — Edge functions, tables, SQL
   functions and migrations with their tests (lists B2 and B3), and the
   critical files of the app and the backend.
@@ -271,9 +273,10 @@ shows:
   (another part of the outcome; "partie" until 12 December 2026) counts too, and one marked "revalidation"
   (the same check redone) never does. The counts by level
   are written under each bar, and each segment names its level and count on
-  hover and for screen readers. Proofs cite `test/…_test.dart` files only: golden stays at 0, since
-  the nightly run skips the `test/golden/` tests (only `golden.yml` runs them), and E2E, which lives in `patrol_test/`,
-  cannot be cited yet. A line-coverage measure needs a files → feature
+  hover and for screen readers. Golden stays at 0, since
+  the nightly run skips the `test/golden/` tests (only `golden.yml` runs them). E2E counts the `patrol_test/`
+  tests that proofs cite. A behaviour proved only by the [phone acceptance sheet](v1-acceptance.md) has no
+  nightly test: it counts by its status in Coverage, in no level here, and the Behaviours tab names the sheet. A line-coverage measure needs a files → feature
   table first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with

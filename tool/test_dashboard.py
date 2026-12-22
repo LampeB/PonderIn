@@ -36,6 +36,8 @@ import test_report  # noqa: E402  (LEVELS, the pyramid order)
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / 'docs' / 'tests' / 'behaviours.md'
 CHECK_SCRIPT = ROOT / 'tool' / 'check-behaviours.ps1'
+# A proof `docs/tests/v1-acceptance#ID` cites a row of the phone acceptance sheet, not a test.
+ACCEPTANCE_PROOF = 'docs/tests/v1-acceptance'
 HISTORY_SCHEMA = 1
 MAX_NIGHTS = 365
 PAGE_NIGHTS = 30          # nights drawn on the page
@@ -183,8 +185,8 @@ BLOCK_TITLES = {
     'list': {'source': [(k, title) for k, _, title, _ in LIST_SOURCES]},
 }
 # The pyramid levels of the feature × level table, in order (test_report.LEVELS without server). A
-# behaviour's proofs cite test/…_test.dart files only: golden counts once they cite test/golden/ tests, E2E
-# (patrol_test/) cannot be cited yet.
+# behaviour's proofs cite test/…_test.dart files (golden counts once they cite test/golden/ tests),
+# patrol_test/…_test.dart files (E2E) or a row of the phone acceptance sheet, which no level counts.
 MATRIX_LEVELS = (('unit', 'Unit'), ('widget', 'Widget'), ('data', 'Integration'), ('flow', 'Flow'),
                  ('e2e', 'E2E'), ('golden', 'Golden'))
 # The colour of each level in the stacked bar, light and dark: the reference palette of Claude's dataviz skill, in
@@ -214,16 +216,17 @@ BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least on
                    'does not count). One bar per row: a behaviour counts once, in the lowest level of the pyramid '
                    'that tests it (tested by a unit and an integration test, it counts in Unit). Golden stays at 0 '
                    'while the dashboard does not read the <code>test-report-golden</code> report: the nightly '
-                   'flutter run only skips those tests. E2E stays at 0: the proofs only cite tests of '
-                   '<code>test/</code>, and the E2E lives in <code>patrol_test/</code>. Integration = the pyramid’s '
+                   'flutter run only skips those tests. E2E counts the tests of <code>patrol_test/</code> the proofs '
+                   'cite. A behaviour proved only by the phone acceptance sheet '
+                   '(<code>docs/tests/v1-acceptance.md</code>) has no test here. Integration = the pyramid’s '
                    '“Data” level (<code>test/integration/</code>). A line-coverage measure will come once a '
                    'files → feature table exists.')
 PLATFORM_BEHAVIOURS_NOTE = ('By behaviour: n / N = behaviours of the row with at least one test of this platform, '
                             'cited by their proofs in <code>docs/tests/behaviours.md</code>, that ran tonight (passed or '
                             'failed; a skipped test does not count). A behaviour counts in every platform with a test '
                             'of its lowest level of the pyramid; a test higher up only revalidates and counts nowhere. '
-                            'The proofs only cite tests of <code>test/</code>, which run on the host: the other '
-                            'platforms stay at 0.')
+                            'Tests of <code>test/</code> run on the host, those of <code>patrol_test/</code> on '
+                            'Android; no proof cites a server test.')
 BOARD_JS = Path(__file__).resolve().parent / 'test_dashboard_board.js'
 # The look of the dashboard Thomas provided, verbatim: its stylesheet (dashboard.css) and its named themes
 # (themes.css, without the secret themes). The page's own CSS (CSS below) comes after them.
@@ -335,10 +338,18 @@ def read_ceiling(path: Path) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def proof_test_file(file: str) -> str | None:
+    """The test file a proof cites, or None for a row of the phone acceptance sheet."""
+    if file == ACCEPTANCE_PROOF:
+        return None
+    return f'{file}_test.dart' if file.startswith('patrol_test/') else f'test/{file}_test.dart'
+
+
 def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]:
     """Behaviour id → keys of tonight's tests that its proofs cite.
 
-    A proof `folder/file#fragment` names test/folder/file_test.dart and a
+    A proof `folder/file#fragment` names test/folder/file_test.dart (or
+    patrol_test/file_test.dart when it starts with patrol_test/) and a
     literal piece of a test or group title (behaviours.md, "Proof").
     """
     by_file: dict[str, list[dict]] = {}
@@ -348,7 +359,7 @@ def link_behaviours(rows: list[dict], tests: list[dict]) -> dict[str, list[str]]
     for row in rows:
         keys: list[str] = []
         for file, fragment in row['proofs']:
-            for test in by_file.get(f'test/{file}_test.dart', []):
+            for test in by_file.get(proof_test_file(file), []):
                 if fragment in test['name'] and test['key'] not in keys:
                     keys.append(test['key'])
         links[row['id']] = keys
@@ -1347,7 +1358,9 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         for row in feature['rows']:
             linked = links.get(row['id'], [])
             states = [results.get(k) for k in linked]
-            if not linked:
+            if row['proofs'] and all(file == ACCEPTANCE_PROOF for file, _ in row['proofs']):
+                tonight = '<span class="muted">phone acceptance sheet</span>'
+            elif not linked:
                 tonight = '<span class="muted">—</span>'
             elif 'failed' in states:
                 tonight = f'<span class="flag">✖ {states.count("failed")} failed / {len(linked)}</span>'
@@ -1485,15 +1498,15 @@ def demo(folder: Path) -> None:
              'data': 'test/integration/demo/store_test.dart', 'flow': 'test/flows/demo_flow_test.dart',
              'server': 'supabase/functions/_shared/demo_test.ts', 'e2e': 'patrol_test/demo_test.dart'}
     platform = {'server': 'deno', 'e2e': 'android'}
-    proofs = [(f, frag) for row in catalogue for f, frag in row['proofs']][:12]
+    proofs = [(f'test/{f}_test.dart', frag) for row in catalogue for f, frag in row['proofs']
+              if proof_test_file(f) == f'test/{f}_test.dart'][:12]   # host tests
     tests = []
     for level, file in files.items():
         for i in range(12 if level in ('unit', 'widget') else 5):
             tests.append({'level': level, 'platform': platform.get(level, 'host'), 'file': file,
                           'name': f'demo {level} {i + 1}'})
     for file, fragment in proofs:   # some tests prove catalogue behaviours
-        level = test_report.flutter_level(f'test/{file}_test.dart')
-        tests.append({'level': level, 'platform': 'host', 'file': f'test/{file}_test.dart',
+        tests.append({'level': test_report.flutter_level(file), 'platform': 'host', 'file': file,
                       'name': f'{fragment} (demo)'})
     errors = ['Expected: <2>\n  Actual: <1>', 'TimeoutException after 0:00:30.000000',
               'Null check operator used on a null value']
