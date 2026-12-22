@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
@@ -12,12 +14,18 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/theme/app_colors.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/repositories/progress_repository_impl.dart';
+import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/quiz_session.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
+import 'package:ponderin/core/utils/fsrs_algorithm.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart'
     show accountsEnabledProvider;
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
@@ -29,6 +37,7 @@ import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
 import 'package:ponderin/presentation/widgets/frosted_box.dart';
 import 'package:ponderin/presentation/screens/profile/profile_screen.dart';
 import 'package:ponderin/presentation/screens/stats/stats_screen.dart';
+import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/local_owner.dart';
 
@@ -190,6 +199,7 @@ void main() {
       WidgetTester tester, {
       List<QuizSession> sessions = const [],
       ({int sessions, int cards})? totals,
+      int? mastered = 5,
       ThemeMode themeMode = ThemeMode.light,
     }) {
       return pumpScreen(
@@ -198,6 +208,7 @@ void main() {
         themeMode: themeMode,
         overrides: [
           ...signedInAs(_user()),
+          masteredWordsProvider.overrideWith((ref) async => mastered),
           quizHistoryProvider.overrideWith((ref) async => sessions),
           statsTotalsProvider.overrideWith(
             (ref) async =>
@@ -292,6 +303,7 @@ void main() {
         ],
         // The whole history, beyond the sessions listed (V1-13).
         totals: (sessions: 120, cards: 1500),
+        mastered: 7,
       );
       // The value sits in the same small column as its label.
       Finder chip(String label, String value) => find.descendant(
@@ -302,8 +314,23 @@ void main() {
       );
       expect(chip('stats.chip_sessions', '120'), findsOneWidget);
       expect(chip('stats.chip_cards', '1\u202f500'), findsOneWidget);
-      // The latest session's mastered-word count (5 in _session).
-      expect(chip('stats.chip_mastered', '5'), findsOneWidget);
+      // Not the latest session's own count (5 in _session).
+      expect(chip('stats.chip_mastered', '7'), findsOneWidget);
+    });
+
+    testWidgets('an unreadable mastered count shows a dash, never the last '
+        "session's count", (tester) async {
+      await pump(tester, sessions: [_session()], mastered: null);
+      final chip = find
+          .ancestor(
+            of: find.text('stats.chip_mastered'.tr()),
+            matching: find.byType(Column),
+          )
+          .first;
+      expect(
+        find.descendant(of: chip, matching: find.text('—')),
+        findsOneWidget,
+      );
     });
 
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
@@ -363,6 +390,7 @@ void main() {
         screen: const StatsScreen(),
         overrides: [
           ...signedInAs(_user()),
+          masteredWordsProvider.overrideWith((ref) async => 0),
           quizHistoryProvider.overrideWith(
             (ref) async => [_session(total: 4), _session(id: 's2', total: 6)],
           ),
@@ -389,6 +417,7 @@ void main() {
         screen: const StatsScreen(),
         overrides: [
           ...signedInAs(_user()),
+          masteredWordsProvider.overrideWith((ref) async => 0),
           quizHistoryProvider.overrideWith(
             (ref) async => throw StateError('disk'),
           ),
@@ -421,6 +450,106 @@ void main() {
     });
   });
 
+  // STAT-03: "Mastered" is counted in the database each time Progress opens.
+  // The last session's summary (2) must not show again once a list is reset
+  // or deleted.
+  testWidgets('the mastered figure follows a reset list and a deleted list '
+      'without a new session', (tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final vocabulary = VocabularyRepositoryImpl(
+      db.vocabularyListDao,
+      db.conceptDao,
+      FakeRemote(),
+      'u',
+      db,
+    );
+    final progress = ProgressRepositoryImpl(
+      db.progressDao,
+      db.conceptDao,
+      FakeRemote(),
+      'u',
+    );
+    Future<String> listWithMasteredWord(String name, String a, String b) async {
+      final list = (await vocabulary.createList(name: name)).valueOrNull!;
+      final concept = (await vocabulary.addConceptWithVariants(
+        listId: list.id,
+        wordA: a,
+        wordB: b,
+      )).valueOrNull!;
+      final variants = await db.conceptDao.getVariantsByConcept(concept.id);
+      final fresh = (await progress.getProgress(
+        variantId: variants.firstWhere((v) => v.langCode == 'fr').id,
+        direction: QuizDirection.frToKo,
+      )).valueOrNull!;
+      await progress.updateProgress(
+        fresh.copyWith(state: CardState.review, scheduledDays: 30, reps: 2),
+      );
+      return list.id;
+    }
+
+    final animals = await listWithMasteredWord('Animaux', 'chat', '고양이');
+    final fruits = await listWithMasteredWord('Fruits', 'pomme', '사과');
+    await db.quizSessionDao.insertSession(
+      QuizSessionsTableCompanion.insert(
+        id: 's1',
+        userId: 'u',
+        listId: Value(animals),
+        listName: 'Animaux',
+        mode: QuizMode.typing.name,
+        direction: QuizDirectionChoice.frToKo.name,
+        cardCount: 2,
+        correctCount: 2,
+        durationSeconds: 61,
+        masteredWordCount: 2,
+        completedAt: _now,
+      ),
+      studyDate: _now,
+    );
+
+    await pumpScreen(
+      tester,
+      screen: const ProfileScreen(),
+      overrides: [
+        ...signedInAs(_user()),
+        isPremiumProvider.overrideWithValue(false),
+        displayedStreakProvider.overrideWith((ref) => 5),
+        appDatabaseProvider.overrideWithValue(db),
+        progressRepositoryProvider.overrideWithValue(progress),
+      ],
+      routes: [GoRoute(path: '/stats', builder: (_, _) => const StatsScreen())],
+    );
+    // Opens Progress from the profile, reads the figure and comes back.
+    Future<String> masteredShown() async {
+      final tile = find.byKey(const ValueKey(WidgetKeys.profileTileStats));
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final chip = find
+          .ancestor(
+            of: find.text('stats.chip_mastered'.tr()),
+            matching: find.byType(Column),
+          )
+          .first;
+      final value = tester
+          .widgetList<Text>(
+            find.descendant(of: chip, matching: find.byType(Text)),
+          )
+          .first
+          .data!;
+      await tester.tap(find.byTooltip('common.back'.tr()));
+      await tester.pumpAndSettle();
+      return value;
+    }
+
+    expect(await masteredShown(), '2');
+    expect((await progress.resetProgress(animals)).isSuccess, isTrue);
+    expect(await masteredShown(), '1');
+    expect((await vocabulary.deleteList(fruits)).isSuccess, isTrue);
+    expect(await masteredShown(), '0');
+    await unmountScreen(tester);
+  });
+
   // STAT-08 (V1-13, fixed): the streak unit follows the interface language,
   // like the dates.
   for (final (locale, streak) in [('en', '5 d'), ('ko', '5일')]) {
@@ -448,6 +577,7 @@ void main() {
         overrides: [
           ...signedInAs(_user()),
           displayedStreakProvider.overrideWith((ref) => 5),
+          masteredWordsProvider.overrideWith((ref) async => 0),
           quizHistoryProvider.overrideWith((ref) async => [_session()]),
           statsTotalsProvider.overrideWith(
             (ref) async => (sessions: 1, cards: 3),
@@ -517,6 +647,7 @@ void main() {
         overrides: [
           ...signedInAs(_user()),
           displayedStreakProvider.overrideWith((ref) => 5),
+          masteredWordsProvider.overrideWith((ref) async => 0),
           quizHistoryProvider.overrideWith(
             (ref) async => [_session(correct: 1, total: 4)],
           ),
@@ -551,6 +682,7 @@ void main() {
     List<Override> overrides() => [
       ...signedInAs(_user()),
       isPremiumProvider.overrideWithValue(false),
+      masteredWordsProvider.overrideWith((ref) async => 0),
       quizHistoryProvider.overrideWith((ref) async => const []),
       masteredOverTimeProvider.overrideWith((ref) async => []),
       statsTotalsProvider.overrideWith((ref) async => (sessions: 0, cards: 0)),
@@ -648,6 +780,7 @@ void main() {
         overrides: [
           ...signedInAs(_user(streak: 2)),
           streakOf,
+          masteredWordsProvider.overrideWith((ref) async => 0),
           quizHistoryProvider.overrideWith((ref) async => const []),
           masteredOverTimeProvider.overrideWith((ref) async => const []),
           statsTotalsProvider.overrideWith(

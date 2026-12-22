@@ -22,6 +22,7 @@ class StatsScreen extends ConsumerWidget {
     final historyAsync = ref.watch(quizHistoryProvider);
     final masteredAsync = ref.watch(masteredOverTimeProvider);
     final totalsAsync = ref.watch(statsTotalsProvider);
+    final masteredWords = ref.watch(masteredWordsProvider).valueOrNull;
     final streak = ref.watch(displayedStreakProvider);
 
     return Scaffold(
@@ -51,9 +52,6 @@ class StatsScreen extends ConsumerWidget {
             ),
             error: (_, _) => Center(child: Text('common.error'.tr())),
             data: (sessions) {
-              final currentMastered = sessions.isEmpty
-                  ? 0
-                  : sessions.first.masteredWordCount;
               // If the totals cannot be read, fall back to the listed
               // history rather than a dash that never resolves.
               final totals =
@@ -94,7 +92,10 @@ class StatsScreen extends ConsumerWidget {
                       const SizedBox(width: 10),
                       _StatChip(
                         label: 'stats.chip_mastered'.tr(),
-                        value: formatCount(context, currentMastered),
+                        // No fallback: the last session's count may be wrong.
+                        value: masteredWords == null
+                            ? '—'
+                            : formatCount(context, masteredWords),
                         color: const Color(0xFF7C5CBF),
                         darkColor: const Color(0xFFA58BE0),
                       ),
