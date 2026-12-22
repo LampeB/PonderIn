@@ -189,14 +189,16 @@ $levelWord = [regex]'^\s*\('
 
 $errors = [System.Collections.Generic.List[string]]::new()
 
-# The acceptance sheet: ID -> its row. Every table of the sheet is a table of
-# results; what sits in an HTML comment or a code block is not a result.
+# The acceptance sheet: ID -> its row. Every line with a | is a row of results,
+# and starts with it: a row written any other way (indented, quoted, without
+# the leading bar, in a comment or a code block) could hide a newer result.
 $acceptance = @{}
 $hasSheet = Test-Path -LiteralPath $AcceptanceSheet
 if ($hasSheet) {
-  $sheetText = (Get-Content -LiteralPath $AcceptanceSheet -Raw -Encoding utf8) -replace '(?s)<!--.*?(?:-->|\z)', '' -replace '(?sm)^[ \t]*```.*?(?:^[ \t]*```|\z)', ''
-  foreach ($line in $sheetText -split '\r?\n') {
-    if ($line -notmatch '^\s*\|' -or $line -match '^\|\s*ID\s*\|' -or $line -match '^\|[-\s|]+\|\s*$') { continue }
+  foreach ($line in Get-Content -LiteralPath $AcceptanceSheet -Encoding utf8) {
+    if ($line -match '<!--|```|~~~') { $errors.Add("${AcceptanceSheet}: no comment nor code block in the sheet, a row inside would be ambiguous: '$line'"); continue }
+    if (-not $line.Contains('|') -or $line -match '^\|\s*ID\s*\|' -or $line -match '^\|[-\s|]+\|\s*$') { continue }
+    if (-not $line.StartsWith('|')) { $errors.Add("${AcceptanceSheet}: a table row must start with | in the first column: '$line'"); continue }
     $cells = @($line.Trim() -replace '^\||\|$', '' -split '\|' | ForEach-Object { $_.Trim() })
     $rowId = $cells[0]
     if ($cells.Count -ne 6) {
@@ -205,12 +207,15 @@ if ($hasSheet) {
     }
     if ($rowId -cnotmatch '^[A-Z]+-\d+$') { $errors.Add("${AcceptanceSheet}: '$rowId' is not a behaviour ID"); continue }
     if ($cells[2] -cnotin @('OK', 'KO', 'to do')) { $errors.Add("${AcceptanceSheet}, ${rowId}: unknown result '$($cells[2])' (OK, KO or to do)") }
+    if (-not $realReason.IsMatch($htmlEntity.Replace($cells[1], ''))) { $errors.Add("${AcceptanceSheet}, ${rowId}: the row says no action and expected result") }
     if ($acceptance.ContainsKey($rowId)) { $errors.Add("${AcceptanceSheet}: two rows for $rowId"); continue }
     $acceptance[$rowId] = @{ Result = $cells[2]; Date = $cells[3]; Device = $cells[4]; Commit = $cells[5] }
   }
 }
+# Behaviours whose device cell also names the headset, car or keyboard used.
+$needsAccessory = @('TYPE-12', 'HF-25')
 # Why the sheet does not prove the behaviour $id (nothing when it does): its
-# row holds OK, a past day, a device and the full id of the tested commit,
+# row holds OK, a past day, "phone, Android version[, accessory]" and the full id of the tested commit,
 # which on a pull request is in the history of the base (a commit left on a
 # branch disappears when its pull request is squashed).
 function Get-AcceptanceErrors([string]$id) {
@@ -224,7 +229,12 @@ function Get-AcceptanceErrors([string]$id) {
   if (-not $isDay -or $day -gt [datetime]::UtcNow.Date.AddDays(1)) {
     "no proof in ${AcceptanceSheet}: its date '$($row.Date)' is not a past day (YYYY-MM-DD)"
   }
-  if (-not $realReason.IsMatch($htmlEntity.Replace($row.Device, ''))) { "no proof in ${AcceptanceSheet}: it names no device" }
+  $phone, $system, $accessory = $htmlEntity.Replace($row.Device, '') -split ',', 3 | ForEach-Object { $_.Trim() }
+  if (-not $realReason.IsMatch("$phone") -or "$system" -cnotmatch '^Android \d+(\.\d+)*$') {
+    "no proof in ${AcceptanceSheet}: its device '$($row.Device)' is not a phone and its Android version (`"Galaxy S22, Android 15`")"
+  } elseif ($id -in $needsAccessory -and -not $realReason.IsMatch("$accessory")) {
+    "no proof in ${AcceptanceSheet}: its device '$($row.Device)' names no headset or keyboard after the Android version"
+  }
   if ($row.Commit -cnotmatch '^[0-9a-f]{40}$') {
     "no proof in ${AcceptanceSheet}: its commit '$($row.Commit)' is not a full commit id (40 characters)"
   } elseif ($BaseRef) {
@@ -288,7 +298,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     continue
   }
   $counts[$risk][$status]++
-  $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell; Feature = $feature }
+  $rows[$id] = @{ Risk = $risk; Status = $status; Note = $statusCell; Feature = $feature; Proof = $proofCell }
   # Once the features begin, a row outside a numbered section would escape
   # the per-feature target.
   if ($featureTitles.Count -and -not $feature) {
@@ -455,6 +465,17 @@ if ($env:GITHUB_STEP_SUMMARY) {
   $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 }
 
+# Where the closest proof of a proof cell runs: 0 under test/ (the host), 1 on
+# an emulator, 2 on a phone (the acceptance sheet), $null without a proof.
+$proofPlaces = @('a test under test/', 'an emulator test')
+function Get-ProofPlace([string]$cell) {
+  $places = foreach ($reference in [regex]::Matches($cell, '`([^`#]+)#([^`]+)`')) {
+    $file = $reference.Groups[1].Value
+    if ($file -ceq $acceptanceProof) { 2 } elseif ($file.StartsWith('patrol_test/')) { 1 } else { 0 }
+  }
+  return ($places | Measure-Object -Minimum).Minimum
+}
+
 if ($BaseRef) {
   git cat-file -e "${BaseRef}^{commit}" 2>$null
   if ($LASTEXITCODE -ne 0) {
@@ -475,7 +496,7 @@ if ($BaseRef) {
     $cells = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
     if ($line.TrimStart() -match '^\|\s*([A-Z]+-\d+)\s*\|' -and $cells.Count -eq 5) {
       $baseRisk = if ($baseRiskOf.ContainsKey($cells[2])) { $baseRiskOf[$cells[2]] } else { $cells[2] }
-      $baseById[$Matches[1]] = @{ Risk = $baseRisk; Status = $cells[3] }
+      $baseById[$Matches[1]] = @{ Risk = $baseRisk; Status = $cells[3]; Proof = $cells[4] }
     }
   }
   # The list of features below the target may only shrink, and a floor only rise.
@@ -527,6 +548,15 @@ if ($BaseRef) {
   foreach ($id in $baseById.Keys) {
     $was = $baseById[$id].Status
     $now = $rows[$id]
+    # A proof made on a device completes a proof that runs on every PR, it does
+    # not take its place, unless a new "downgraded:" says that one proved nothing.
+    if ($now) {
+      $wasPlace = Get-ProofPlace $baseById[$id].Proof
+      $nowPlace = Get-ProofPlace $now.Proof
+      if ($null -ne $wasPlace -and $null -ne $nowPlace -and $nowPlace -gt $wasPlace -and -not (Test-NewNote $now.Note $was 'downgraded')) {
+        $errors.Add("${id}: proved by $($proofPlaces[$wasPlace]) at base, now only on $(if ($nowPlace -eq 1) { 'an emulator' } else { 'a phone' }); keep that proof, or write a new `"downgraded: <reason>`" in its status note")
+      }
+    }
     if ($was.StartsWith($verified) -or $was.StartsWith($defect)) {
       if (-not $now) {
         $errors.Add("${id}: covered at base, removed from the catalogue (or no longer a valid row)")

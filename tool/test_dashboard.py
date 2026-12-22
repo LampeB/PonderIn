@@ -1358,7 +1358,7 @@ def build(report: dict, history: dict, rows: list[dict], ceiling: int | None, ni
         for row in feature['rows']:
             linked = links.get(row['id'], [])
             states = [results.get(k) for k in linked]
-            if not linked and any(file == ACCEPTANCE_PROOF for file, _ in row['proofs']):
+            if row['proofs'] and all(file == ACCEPTANCE_PROOF for file, _ in row['proofs']):
                 tonight = '<span class="muted">phone acceptance sheet</span>'
             elif not linked:
                 tonight = '<span class="muted">—</span>'

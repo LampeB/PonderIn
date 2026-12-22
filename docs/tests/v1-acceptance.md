@@ -3,7 +3,8 @@
 Results of the V1 behaviours that neither a host test nor the Android emulator
 can prove. This sheet starts ticket
 [V1-20](../plans/2026-11-29-offline-v1.md#v1-20-run-the-physical-acceptance-test-of-the-offline-core);
-its full acceptance test will add rows here.
+its full acceptance test may add behaviours here. Behaviours that the emulator
+may prove (HF-23, HF-24, REM-14 to REM-16) are tried there first.
 
 A row with an `OK` result is a proof: the behaviour's row in the
 [catalogue](behaviours.md) cites it as `` `docs/tests/v1-acceptance#ID` ``.
@@ -11,10 +12,12 @@ A row with an `OK` result is a proof: the behaviour's row in the
 
 - **Result**: `OK` (`KO` when it failed, `to do` before the test);
 - **Date**: the day of the test, `YYYY-MM-DD`;
-- **Device**: the phone and its Android version, plus the headset or keyboard used;
+- **Device**: the phone, a comma, its Android version (`Galaxy S22, Android 15`), then after another comma the keyboard used for TYPE-12, the headset or car for HF-25;
 - **Commit**: the full id (40 characters) of the commit of `main` the tested app was built from.
 
-One row per behaviour. A new test of the same behaviour replaces its row; the
+One row per behaviour, starting in the first column, with no vertical bar
+inside a cell, no comment and no code block in this file: the check refuses
+anything else. A new test of the same behaviour replaces its row; the
 history of this file keeps the old result. A `KO` row says nothing more here:
 open a ticket for the defect. The check reads what is written; it cannot know
 that the test took place, so only the person who held the phone gives the

@@ -54,7 +54,8 @@ Two other references exist for what the host cannot prove (22 December 2026):
   under `patrol_test/`, without `_test.dart` and outside `helpers/`; the
   fragment is a piece of the title of a `patrolTest`, `isolatedPatrolTest` or
   `group` call. The check only sees that the test exists and is not skipped:
-  a PR does not run every emulator test, so the PR that first cites one links
+  a PR does not run every emulator test, and some files are in no nightly
+  suite (`tool/e2e/matrix.py`), so the PR that first cites one links
   to a run where it passed;
 - `` `docs/tests/v1-acceptance#ID` ``: the result of a test on a phone, in the
   [acceptance sheet](v1-acceptance.md). `ID` is the behaviour's own ID, and its
@@ -83,12 +84,18 @@ nothing more, and an off-topic test are not cited. On a 🐞 row, the
 test that pins the defect counts: a passing test, lower down or off topic,
 is not cited.
 
+A proof made on a device completes a proof the row already has under `test/`,
+it does not replace it: on a PR, a row proved by a host test at base keeps one,
+and a row proved on an emulator is not left with the acceptance sheet alone,
+unless its status note gives a new "downgraded: <reason>" (the old proof
+proved nothing).
+
 ## The CI check
 
 `tool/check-behaviours.ps1` reads this file on every PR and every push to
 `main`. It fails if:
 - a proof reference does not find its file, its fragment is shorter than 12 characters, or no active test title contains it (comments, strings, tests marked `skip:`, those of a group marked `skip:` and those of a file marked `@Skip` or `@TestOn` do not count); the path must be a plain path under `test/` or `patrol_test/` (lowercase, no `..` and no absolute path);
-- a proof cites the acceptance sheet and its row there is missing, is another behaviour's, is not `OK`, or lacks a valid date (not in the future), a device or a full commit id; on a PR, that commit must also be in the history of the base, so the tested app was built from `main`; a row of the sheet with a missing cell, an unknown result or a second row for the same ID fails too, cited or not;
+- a proof cites the acceptance sheet and its row there is missing, is another behaviour's, is not `OK`, or lacks a valid date (at the latest tomorrow in UTC, for a tester ahead of it), a device written "phone, Android version" (plus the keyboard for TYPE-12, the headset or car for HF-25) or a full commit id; on a PR, that commit must also be in the history of the base, so the tested app was built from `main`; a row of the sheet with a missing cell, no action, an unknown result, an ID that is no behaviour's or already has a row, or that does not start with `|` in the first column fails too, cited or not, as does a comment or a code block in the sheet;
 - a ✅, 🟡 or 🐞 row has no proof, or a ❌ or ⏳ row has one;
 - a 🟡, 📵 or ⏳ row has no note in parentheses (what is missing, or where it will be proved);
 - a table row does not start with `|` in the first column (indented, quoted with `>`, or without a leading bar), has no valid ID, has a duplicate ID or an unknown status;

@@ -494,6 +494,10 @@ class Page(unittest.TestCase):
             '📵 (acceptance test) |  |', '✅ | `docs/tests/v1-acceptance#STRK-02` |').replace(
             '| UPG-02 | Settings kept | H | ❌ |  |',
             '| UPG-02 | Settings kept | H | ✅ | `patrol_test/offline/upgrade#the settings are kept` |')
+        # the emulator test of STRK-01 did not run tonight: the sheet is not its only proof
+        catalogue = catalogue.replace('`flows/relaunch_flow#a 4-day streak`',
+                                      '`patrol_test/streak#a streak on a phone`<br>`docs/tests/v1-acceptance#STRK-01` '
+                                      '(part: a real phone)')
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / 'behaviours.md'
@@ -506,10 +510,11 @@ class Page(unittest.TestCase):
         page = dash.build(data, dash.add_night(dash.empty_history(), data, '2026-12-05', cover), rows, 0, '2026-12-05')
         panel = page[page.index('id="panel-behaviours"'):]
         line = {i: re.search(rf'<tr[^>]*><td><code>{i}</code>.*?</tr>', panel, re.S).group(0)
-                for i in ('UPG-02', 'STRK-02', 'UPG-03')}
+                for i in ('UPG-02', 'STRK-02', 'UPG-03', 'STRK-01')}
         self.assertIn('✔ 1', line['UPG-02'])
         self.assertIn('phone acceptance sheet', line['STRK-02'])   # no test runs it at night
         self.assertNotIn('phone acceptance sheet', line['UPG-03'])
+        self.assertNotIn('phone acceptance sheet', line['STRK-01'])
         # the emulator test counts in the E2E level
         self.assertIn('<span class="seg lv-e2e" data-level="e2e" data-count="1"', page)
 
