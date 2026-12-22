@@ -49,7 +49,7 @@ steering card (private) links all the cards; V1-01 and V1-02 frame the
 decisions and the migration, V1-09 (false positives of typed answers) was
 delivered on 4 December: strict typing and declared variants. On 7 December,
 Thomas tightened typing (only the dictionary form: apostrophes, hyphens and spaces required, no added article or "to") and simplified voice: a single similarity score, with no meaning rule (V1, see `docs/seed-content-authoring.md`).
-V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, on Statistics (STAT-03) and on the profile (STAT-12); still to do: the measurement on a large volume.
+V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, on Statistics (STAT-03) and on the profile (STAT-12); the profile's best streak counts the study days kept on the device since 22 December, so a break no longer erases it (STRK-07); still to do: the measurement on a large volume.
 Ticket tracking stays in a private Notion board, the documentation in the
 repository's Obsidian vault and the code/PRs/CI in GitHub.
 
