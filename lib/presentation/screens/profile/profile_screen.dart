@@ -1,5 +1,3 @@
-import 'dart:math' show max;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,8 +30,8 @@ class ProfileScreen extends ConsumerWidget {
     // Counted on the device, like Statistics: the account's total stays at 0
     // without an account (STAT-12).
     final mastered = ref.watch(masteredWordsProvider).valueOrNull;
-    // The best streak cannot trail a current one counted on the device.
-    final best = max(user?.longestStreak ?? 0, streak);
+    // Counted on the device too: V1 has no account to keep it (STRK-07).
+    final best = ref.watch(bestStreakProvider).valueOrNull;
 
     final cs = Theme.of(context).colorScheme;
     final isDark = cs.brightness == Brightness.dark;
@@ -162,10 +160,10 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 10),
                     _StatCard(
-                      value: '$best',
+                      value: best == null ? '—' : '$best',
                       label: 'profile.stat_best_streak'.tr(),
                       accent: warmFigure,
-                      suffix: 'profile.streak_unit'.tr(),
+                      suffix: best == null ? '' : 'profile.streak_unit'.tr(),
                     ),
                   ],
                 ),

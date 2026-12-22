@@ -144,6 +144,34 @@ void main() {
     expect(row.listName, 'Brouillon');
   });
 
+  test('the longest run of study days counts one owner, up to a day, across '
+      'months and years', () async {
+    Future<void> study(String userId, List<String> days) => db.batch(
+      (batch) => batch.insertAll(db.quizStudyDaysTable, [
+        for (final day in days)
+          QuizStudyDaysTableCompanion.insert(userId: userId, studyDate: day),
+      ]),
+    );
+    Future<int> longest(String userId, DateTime through) =>
+        db.quizSessionDao.watchLongestStudyDayRun(userId, through).first;
+    final today = DateTime.utc(2027, 3, 2);
+
+    expect(await longest('u', today), 0);
+    await study('u', ['2027-02-10']);
+    expect(await longest('u', today), 1);
+    // Four days over the new year, then two over the end of February, then
+    // three days dated after today (a time zone further east).
+    await study('u', ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    await study('u', ['2027-02-28', '2027-03-01']);
+    await study('u', ['2027-03-03', '2027-03-04', '2027-03-05']);
+    await study('other', [for (var day = 10; day < 20; day++) '2027-01-$day']);
+    expect(await longest('u', today), 4);
+    // Today joins the two last runs: six days once they are all past.
+    await study('u', ['2027-03-02']);
+    expect(await longest('u', today), 4);
+    expect(await longest('u', DateTime.utc(2027, 3, 5)), 6);
+  });
+
   test('the mastered-over-time series is oldest first', () async {
     for (final (id, day) in [('late', 3), ('early', 1), ('middle', 2)]) {
       final at = DateTime.utc(2026, 11, day, 9);

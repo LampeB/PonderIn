@@ -54,6 +54,9 @@ server.
   from the local study days only, with no server chain (decision 3 of the
   [local identity](../plans/2026-12-18-local-identity.md)); V2 brings the
   server chain back.
+- Update of 22 December: for the same reason, the profile's best streak
+  (`bestStreakProvider`) is the longest run of local study days, no longer the
+  account's `longest_streak`. V2 will have to bring the account's record back.
 
 ## References
 

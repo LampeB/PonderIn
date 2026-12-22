@@ -53,3 +53,16 @@ final displayedStreakProvider = Provider.autoDispose<int>((ref) {
     localStudyRun: localRun,
   );
 });
+
+/// The longest streak ever reached, from the same local study days as
+/// [displayedStreakProvider]: it stays after a break, and grows with the
+/// current streak once that one is the longest (STRK-07). An error when the
+/// days cannot be read.
+final bestStreakProvider = StreamProvider.autoDispose<int>((ref) {
+  final ownerId = ref.watch(localOwnerIdProvider);
+  if (ownerId == null) return Stream.value(0);
+  return ref
+      .watch(appDatabaseProvider)
+      .quizSessionDao
+      .watchLongestStudyDayRun(ownerId, ref.watch(currentStudyDayProvider));
+});

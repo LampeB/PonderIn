@@ -111,6 +111,28 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
         : (first: DateTime.parse(first), last: DateTime.parse(last));
   }
 
+  /// Length in days of the longest run of study days up to [through], again
+  /// each time a study day is recorded; 0 without any. The days of one run
+  /// share the same difference between their date and their rank.
+  Stream<int> watchLongestStudyDayRun(String userId, DateTime through) =>
+      customSelect(
+        '''
+      SELECT COALESCE(MAX(days), 0) AS longest FROM (
+        SELECT COUNT(*) AS days FROM (
+          SELECT julianday(study_date)
+              - ROW_NUMBER() OVER (ORDER BY study_date) AS run
+            FROM quiz_study_days
+            WHERE user_id = ? AND study_date <= ?
+        ) GROUP BY run
+      )
+      ''',
+        variables: [
+          Variable(userId),
+          Variable(through.toIso8601String().split('T').first),
+        ],
+        readsFrom: {quizStudyDaysTable},
+      ).watchSingle().map((row) => row.read<int>('longest'));
+
   Future<List<QuizSessionsTableData>> getSessionsByUser(
     String userId, {
     int limit = 100,

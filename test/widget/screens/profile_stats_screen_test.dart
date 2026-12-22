@@ -31,6 +31,8 @@ import 'package:ponderin/presentation/providers/auth/auth_provider.dart'
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/notifications/notification_provider.dart'
+    show notificationClockProvider;
 import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
 import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
@@ -82,17 +84,32 @@ QuizSession _session({
   completedAt: _now,
 );
 
+/// The texts of the profile card labelled [label], top to bottom.
+Iterable<String> _profileCard(WidgetTester tester, String label) => tester
+    .widgetList<Text>(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(label),
+          matching: find.byType(FrostedBox),
+        ),
+        matching: find.byType(Text),
+      ),
+    )
+    .map((text) => text.data!);
+
 /// The "Mastered words" figure on the profile, above its label.
-String _profileMastered(WidgetTester tester) {
-  final card = find.ancestor(
-    of: find.text('profile.stat_mastered'.tr()),
-    matching: find.byType(FrostedBox),
-  );
-  return tester
-      .widgetList<Text>(find.descendant(of: card, matching: find.byType(Text)))
-      .first
-      .data!;
+String _profileMastered(WidgetTester tester) =>
+    _profileCard(tester, 'profile.stat_mastered'.tr()).first;
+
+/// The "Best streak" figure on the profile with its unit, above its label.
+String _profileBestStreak(WidgetTester tester) {
+  final label = 'profile.stat_best_streak'.tr();
+  return _profileCard(tester, label).takeWhile((text) => text != label).join();
 }
+
+Future<void> _studyOn(AppDatabase db, String day) => db
+    .into(db.quizStudyDaysTable)
+    .insert(QuizStudyDaysTableCompanion.insert(userId: 'u', studyDate: day));
 
 void main() {
   setUpAll(initTestLocalization);
@@ -629,23 +646,13 @@ void main() {
         screen: const ProfileScreen(),
         overrides: [
           masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
-          ...signedInAs(_user(longest: 5)),
+          ...signedInAs(_user()),
+          bestStreakProvider.overrideWith((ref) => Stream.value(5)),
           isPremiumProvider.overrideWithValue(false),
           displayedStreakProvider.overrideWith((ref) => 5),
         ],
       );
-      final card = find.ancestor(
-        of: find.text(copy['profile.stat_best_streak'] as String),
-        matching: find.byType(FrostedBox),
-      );
-      final shown = tester
-          .widgetList<Text>(
-            find.descendant(of: card, matching: find.byType(Text)),
-          )
-          .take(2)
-          .map((text) => text.data)
-          .join();
-      expect(shown, streak);
+      expect(_profileBestStreak(tester), streak);
     });
 
     // STAT-08 (V1-13, fixed): numbers are grouped and percentages written
@@ -838,39 +845,78 @@ void main() {
       expect(find.text('5 j'), findsOneWidget);
     });
 
-    Future<String> bestStreak(
-      WidgetTester tester, {
-      required int longest,
-      required int current,
-    }) async {
+    // STRK-07: the record comes from the study days kept on the device, not
+    // from the account (a record of 12 days in _user below).
+    Future<AppDatabase> pumpProfile(
+      WidgetTester tester,
+      List<String> studyDays,
+    ) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      for (final day in studyDays) {
+        await _studyOn(db, day);
+      }
       await pumpScreen(
         tester,
         screen: const ProfileScreen(),
         overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationClockProvider.overrideWithValue(
+            () => DateTime(2026, 12, 22, 12),
+          ),
           masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
-          ...signedInAs(_user(longest: longest)),
+          ...signedInAs(_user(longest: 12)),
           isPremiumProvider.overrideWithValue(false),
-          displayedStreakProvider.overrideWith((ref) => current),
         ],
       );
-      final card = find.ancestor(
-        of: find.text('profile.stat_best_streak'.tr()),
-        matching: find.byType(FrostedBox),
-      );
-      final values = tester
-          .widgetList<Text>(
-            find.descendant(of: card, matching: find.byType(Text)),
-          )
-          .map((text) => text.data)
-          .toList();
-      await unmountScreen(tester);
-      return values.take(2).join();
+      return db;
     }
 
-    testWidgets('the profile best streak is the longest one, never below '
-        'the current streak', (tester) async {
-      expect(await bestStreak(tester, longest: 12, current: 5), '12 j');
-      expect(await bestStreak(tester, longest: 3, current: 5), '5 j');
+    testWidgets('the profile best streak is the longest run of study days, '
+        'kept after a break', (tester) async {
+      await pumpProfile(tester, [
+        for (final day in ['11-27', '11-28', '11-29', '11-30', '12-01'])
+          '2026-$day',
+        '2026-12-20',
+        '2026-12-21',
+      ]);
+      expect(_profileBestStreak(tester), '5 j');
+      expect(find.text('2'), findsOneWidget); // the current streak
+      await unmountScreen(tester);
+    });
+
+    testWidgets('the profile best streak grows with the current streak while '
+        'the profile stays open', (tester) async {
+      final db = await pumpProfile(tester, [
+        '2026-12-15',
+        '2026-12-16',
+        '2026-12-20',
+        '2026-12-21',
+      ]);
+      expect(_profileBestStreak(tester), '2 j');
+      await _studyOn(db, '2026-12-22');
+      await tester.pumpAndSettle();
+      expect(_profileBestStreak(tester), '3 j');
+      await unmountScreen(tester);
+    });
+
+    testWidgets('an unreadable best streak shows a dash on the profile', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        screen: const ProfileScreen(),
+        overrides: [
+          bestStreakProvider.overrideWith(
+            (ref) => Stream.error(StateError('disk')),
+          ),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
+          ...signedInAs(_user(longest: 12)),
+          isPremiumProvider.overrideWithValue(false),
+          displayedStreakProvider.overrideWith((ref) => 5),
+        ],
+      );
+      expect(_profileBestStreak(tester), '—');
     });
   });
 }
