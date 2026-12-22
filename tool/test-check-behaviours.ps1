@@ -74,6 +74,12 @@ void main() {
   );
   patrolTest('a skipped journey on the emulator', skip: true, ($) async {});
   // patrolTest('a journey in a comment', ($) async {});
+  group('a group of journeys that are skipped', () {
+    patrolTest('x', skip: true, ($) async {});
+  });
+  group('a skipped group of journeys', () {
+    patrolTest('a journey of a skipped group', ($) async {});
+  }, skip: 'flaky');
   testWidgets('a host test lost among the journeys', (t) async {});
 }
 '@ | Set-Content -Encoding utf8 (Join-Path $patrolRoot 'probe_test.dart')
@@ -215,6 +221,8 @@ $refused = [ordered]@{
   'upper-case separator inside a reason' = "| R-44 | x | M | $verified | ``unit/probe#an honest proof title``<br>``flows/probe_flow#a flow that goes through`` (part: x <BR> y) |"
   'folder outside the pyramid' = "| R-28 | x | M | $verified | ``helpers/probe#a helper outside the pyramid`` |"
   'skipped emulator test' = "| R-60 | x | M | $verified | ``patrol_test/probe#a skipped journey on the emulator`` |"
+  'group of emulator tests' = "| R-71 | x | M | $verified | ``patrol_test/probe#a group of journeys that are skipped`` |"
+  'emulator test of a skipped group' = "| R-72 | x | M | $verified | ``patrol_test/probe#a journey of a skipped group`` |"
   'emulator test in a comment' = "| R-61 | x | M | $verified | ``patrol_test/probe#a journey in a comment`` |"
   'host test under patrol_test' = "| R-62 | x | M | $verified | ``patrol_test/probe#a host test lost among`` |"
   'emulator test among the helpers' = "| R-63 | x | M | $verified | ``patrol_test/helpers/probe#a journey kept among the helpers`` |"
@@ -280,6 +288,8 @@ $expectedMessage = @{
   'reason made of a zero-width space' = 'malformed note'
   'folder outside the pyramid' = 'no pyramid level for the folder'
   'skipped emulator test' = 'is in no patrolTest'
+  'group of emulator tests' = 'is in no patrolTest'
+  'emulator test of a skipped group' = 'is in no patrolTest'
   'emulator test in a comment' = 'is in no patrolTest'
   'host test under patrol_test' = 'is in no patrolTest'
   'emulator test among the helpers' = 'a helper is no proof'
@@ -339,6 +349,8 @@ $sheetCases = @(
   @{ Name = 'a placeholder for the action'; Rows = @($sheetRows[0].Replace($action, 'x')); Expect = 'action → expected result' },
   @{ Name = 'an action without its result'; Rows = @($sheetRows[0].Replace($action, 'Say the right answer aloud')); Expect = 'action → expected result' },
   @{ Name = 'a placeholder on each side'; Rows = @($sheetRows[0].Replace($action, 'test → works')); Expect = 'action → expected result' },
+  @{ Name = 'three parts'; Rows = @($sheetRows[0].Replace($action, "$action → the session goes on")); Expect = 'action → expected result' },
+  @{ Name = 'punctuation on each side'; Rows = @($sheetRows[0].Replace($action, '-------------- → ..............')); Expect = 'action → expected result' },
   @{ Name = 'a result in lower case'; Rows = @($sheetRows[0].Replace('| OK |', '| ok |')); Expect = "unknown result 'ok'" },
   @{ Name = 'a row that is no behaviour'; Rows = @($sheetRows[0], "| Locales | $action | to do | | | |"); Expect = "'Locales' is not a behaviour ID" },
   @{ Name = 'a newer result under an unknown ID'; Rows = @($sheetRows[0], "| D-99 | $action | KO | | | |"); Expect = 'D-99: no such behaviour' },
@@ -470,6 +482,8 @@ try {
     @{ Name = 'emulator proof replaced by the sheet'; Expect = 'D-01: proved by an emulator test at base'; Base = "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'host proof dropped for device only'; Expect = 'D-01: cited a proof at base, now none'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (V1-20) | |"; Ceiling = 1; Pass = $false },
     @{ Name = 'host proof dropped for untested'; Expect = 'D-01: cited a proof at base, now none'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $untested | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'host proof replaced under a stale downgraded reason'; Expect = 'D-01: proved by a test under test/ at base'; Base = "| D-01 | x | M | $verified (downgraded: old, proved since) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified (downgraded: old, proved since) | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'host proof dropped under a stale downgraded reason'; Expect = 'D-01: cited a proof at base, now none'; Base = "| D-01 | x | M | $partial (downgraded: old) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (downgraded: old) | |"; Ceiling = 1; Pass = $false },
     @{ Name = 'host proof dropped with a new downgraded reason'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (downgraded: the host test proved nothing) | |"; Ceiling = 1; Pass = $true },
     @{ Name = 'host proof completed by the sheet'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``unit/probe#an honest proof title``<br>``$onSheet#D-01`` (part: a real phone) |"; Ceiling = 1; Pass = $true },
     @{ Name = 'sheet proof replaced by an emulator test'; Base = "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Ceiling = 1; Pass = $true },

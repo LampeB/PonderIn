@@ -96,7 +96,8 @@ $baseRiskOf = @{ E = 'H'; F = 'L' }
 $forbidsProof = @($untested, $pending)
 
 # Titles of the active test(), testWidgets() and group() calls of a Dart file
-# (under patrol_test/: patrolTest(), its wrapper isolatedPatrolTest() and group()).
+# (under patrol_test/: patrolTest() and its wrapper isolatedPatrolTest(), not
+# group(), whose tests may all be skipped).
 # Comments are blanked and string literals masked (same length) so brackets
 # can be paired; a title is the run of adjacent string literals that opens the
 # call. A call is inactive when its own arguments hold `skip:` (not false or
@@ -153,16 +154,19 @@ function Get-TestTitles([string]$source, [regex]$callStart) {
       $title += $literals[$j].Text
       $j = $literals[$j].End
     }
-    [pscustomobject]@{ Open = $open; Close = $close; Title = $title; Skipped = $activeSkip.IsMatch($top.ToString()) }
+    $cited = -not ($callStart -eq $patrolCallStart -and $m.Value.StartsWith('group'))
+    [pscustomobject]@{ Open = $open; Close = $close; Cited = $cited; Title = $title; Skipped = $activeSkip.IsMatch($top.ToString()) }
   }
   $inactive = @($calls | Where-Object Skipped)
   foreach ($call in $calls) {
-    if ($call.Skipped -or -not $call.Title) { continue }
+    if ($call.Skipped -or -not $call.Title -or -not $call.Cited) { continue }
     if ($inactive | Where-Object { $_.Open -lt $call.Open -and $call.Close -lt $_.Close }) { continue }
     $call.Title
   }
 }
 $minimumFragment = 12
+# A proof of a proof cell: `file#fragment`.
+$proofReference = [regex]'`([^`#]+)#([^`]+)`'
 # Pyramid level of a proof by its top folder under test/ (docs/tests/README.md).
 # The lowest proof of a behaviour takes no note; a proof higher up says right
 # after it what it adds (Thomas's rules, docs/plans/2026-12-07-revalidations.md):
@@ -210,7 +214,7 @@ if ($hasSheet) {
     if ($cells[2] -cnotin @('OK', 'KO', 'to do')) { $errors.Add("${AcceptanceSheet}, ${rowId}: unknown result '$($cells[2])' (OK, KO or to do)") }
     # Both sides of the arrow, as in the catalogue, and long enough to say something.
     $steps = @($htmlEntity.Replace($cells[1], '') -split $arrow | ForEach-Object { $_.Trim() })
-    if ($steps.Count -lt 2 -or @($steps | Where-Object { $_.Length -lt $minimumFragment -or -not $realReason.IsMatch($_) }).Count) {
+    if ($steps.Count -ne 2 -or @($steps | Where-Object { $_.Length -lt $minimumFragment -or -not $realReason.IsMatch($_) }).Count) {
       $errors.Add("${AcceptanceSheet}, ${rowId}: write `"action $arrow expected result`", at least $minimumFragment characters each, not '$($cells[1])'")
     }
     if ($acceptance.ContainsKey($rowId)) { $errors.Add("${AcceptanceSheet}: two rows for $rowId"); continue }
@@ -319,7 +323,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     $errors.Add("${id}: status $status needs a note in parentheses saying what is missing")
   }
 
-  $references = [regex]::Matches($proofCell, '`([^`#]+)#([^`]+)`')
+  $references = $proofReference.Matches($proofCell)
   if ($proofCell -and $references.Count -eq 0) {
     $errors.Add("${id}: proof cell has no ``dir/file#fragment`` reference")
   }
@@ -404,7 +408,7 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
     if ($null -eq $sources[$path]) {
       $errors.Add("${id}: test file not found: $path")
     } elseif (-not ($sources[$path] | Where-Object { $_.Contains($fragment) })) {
-      $errors.Add("${id}: '$fragment' is in no $(if ($onEmulator) { 'patrolTest' } else { 'test, testWidgets' }) or group title of $path")
+      $errors.Add("${id}: '$fragment' is in no $(if ($onEmulator) { 'patrolTest or isolatedPatrolTest' } else { 'test, testWidgets or group' }) title of $path")
     }
   }
 }
@@ -481,7 +485,7 @@ if ($env:GITHUB_STEP_SUMMARY) {
 # an emulator, 2 on a phone (the acceptance sheet), $null without a proof.
 $proofPlaces = @('a test under test/', 'an emulator test')
 function Get-ProofPlace([string]$cell) {
-  $places = foreach ($reference in [regex]::Matches($cell, '`([^`#]+)#([^`]+)`')) {
+  $places = foreach ($reference in $proofReference.Matches($cell)) {
     $file = $reference.Groups[1].Value
     if ($file -ceq $acceptanceProof) { 2 } elseif ($file.StartsWith('patrol_test/')) { 1 } else { 0 }
   }

@@ -35,7 +35,7 @@ quoted literally and never translated.
 - **L** low: comfort.
 
 **Status** (the first symbol of the column counts, the parenthesis is a note):
-- ✅ verified: the cited tests check the whole outcome written in the row, where the row places it (a screen, a saved grade, a relaunch). A chain of tests counts if each link is proved; a test of a pure rule is not enough for a displayed or saved outcome;
+- ✅ verified: the cited proofs check the whole outcome written in the row, where the row places it (a screen, a saved grade, a relaunch). A chain of tests counts if each link is proved; a test of a pure rule is not enough for a displayed or saved outcome;
 - 🟡 partial: only part is verified, the note says what is missing;
 - 🐞 known defect: a test records the current behaviour, which is wrong, and points to the V1 batch that will fix it;
 - ❌ not tested (searched, nothing found). A probable defect with no test that records it stays ❌, with a note;
@@ -52,8 +52,8 @@ behaviours; tests are not renamed.
 Two other references exist for what the host cannot prove (22 December 2026):
 - `` `patrol_test/file#fragment` ``: a test on an emulator. `file` is the path
   under `patrol_test/`, without `_test.dart` and outside `helpers/`; the
-  fragment is a piece of the title of a `patrolTest`, `isolatedPatrolTest` or
-  `group` call. The check only sees that the test exists and is not skipped:
+  fragment is a piece of the title of a `patrolTest` or `isolatedPatrolTest`
+  call, not of a `group`. The check only sees that the test exists and is not skipped:
   a PR does not run every emulator test, and some files are in no nightly
   suite (`tool/e2e/matrix.py`), so the PR that first cites one links
   to a run where it passed;
@@ -104,7 +104,7 @@ or the phone test failed since).
 - the number of **H** ❌ behaviours exceeds the script's ceiling.
 
 It also computes the **behaviour coverage**, the main measure:
-a behaviour is covered if it is ✅ or 🐞 (a test proves it, or
+a behaviour is covered if it is ✅ or 🐞 (a proof shows it, or a test
 records its defect with its ticket); ⏳ rows are left out of the count, 🟡,
 ❌ and 📵 rows are not covered. Target: 90 %
 ([plan of 6 December](../plans/2026-12-06-behaviour-coverage-90.md)).

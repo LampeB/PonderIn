@@ -10,7 +10,7 @@ A row with an `OK` result is a proof: the behaviour's row in the
 [catalogue](behaviours.md) cites it as `` `docs/tests/v1-acceptance#ID` ``.
 `tool/check-behaviours.ps1` refuses the citation unless the row holds all of:
 
-- **Action and expected result**: both, separated by `→`, precise enough to redo the test;
+- **Action and expected result**: both, separated by one `→`, precise enough to redo the test;
 - **Result**: `OK` (`KO` when it failed, `to do` before the test);
 - **Date**: the day of the test, `YYYY-MM-DD`;
 - **Device**: the phone, a comma, its Android version (`Galaxy S22, Android 15`), then after another comma the accessory used, with the word `keyboard` for TYPE-12 (`Gboard Korean keyboard`), `headset` or `car` for HF-25 (`Sony WH-1000XM5 headset`);
