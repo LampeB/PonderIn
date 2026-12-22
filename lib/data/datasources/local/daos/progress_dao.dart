@@ -879,24 +879,29 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   Future<int> countMasteredConcepts({
     required String userId,
     int minScheduledDays = kMasteryThresholdDays,
-  }) async {
-    final row = await customSelect(
-      'SELECT COUNT(DISTINCT c.id) AS n FROM variant_progress p '
-      'JOIN word_variants v ON v.id = p.variant_id AND v.is_deleted = 0 '
-      'JOIN concepts c ON c.id = v.concept_id AND c.is_deleted = 0 '
-      'JOIN vocabulary_lists l ON l.id = c.list_id AND l.is_deleted = 0 '
-      'AND l.owner_id = p.user_id '
-      "WHERE p.user_id = ? AND p.state = 'review' AND p.scheduled_days >= ?",
-      variables: [Variable(userId), Variable(minScheduledDays)],
-      readsFrom: {
-        variantProgressTable,
-        wordVariantsTable,
-        db.conceptsTable,
-        db.vocabularyListsTable,
-      },
-    ).getSingle();
-    return row.read<int>('n');
-  }
+  }) => _masteredConcepts(userId, minScheduledDays).getSingle();
+
+  /// [countMasteredConcepts], again after each change: a list reset or
+  /// deleted while a screen shows the figure.
+  Stream<int> watchMasteredConcepts(String userId) =>
+      _masteredConcepts(userId, kMasteryThresholdDays).watchSingle();
+
+  Selectable<int> _masteredConcepts(String userId, int minScheduledDays) =>
+      customSelect(
+        'SELECT COUNT(DISTINCT c.id) AS n FROM variant_progress p '
+        'JOIN word_variants v ON v.id = p.variant_id AND v.is_deleted = 0 '
+        'JOIN concepts c ON c.id = v.concept_id AND c.is_deleted = 0 '
+        'JOIN vocabulary_lists l ON l.id = c.list_id AND l.is_deleted = 0 '
+        'AND l.owner_id = p.user_id '
+        "WHERE p.user_id = ? AND p.state = 'review' AND p.scheduled_days >= ?",
+        variables: [Variable(userId), Variable(minScheduledDays)],
+        readsFrom: {
+          variantProgressTable,
+          wordVariantsTable,
+          db.conceptsTable,
+          db.vocabularyListsTable,
+        },
+      ).map((row) => row.read<int>('n'));
 
   Future<int> markProgressSynced(List<String> ids) =>
       (update(variantProgressTable)..where((t) => t.id.isIn(ids))).write(

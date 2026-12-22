@@ -49,7 +49,7 @@ steering card (private) links all the cards; V1-01 and V1-02 frame the
 decisions and the migration, V1-09 (false positives of typed answers) was
 delivered on 4 December: strict typing and declared variants. On 7 December,
 Thomas tightened typing (only the dictionary form: apostrophes, hyphens and spaces required, no added article or "to") and simplified voice: a single similarity score, with no meaning rule (V1, see `docs/seed-content-authoring.md`).
-V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" on Statistics is counted live since 22 December (STAT-03); still to do: "Mastered" on the profile, which reads the account and shows 0 in V1, and the measurement on a large volume.
+V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, on Statistics (STAT-03) and on the profile (STAT-12); still to do: the measurement on a large volume.
 Ticket tracking stays in a private Notion board, the documentation in the
 repository's Obsidian vault and the code/PRs/CI in GitHub.
 
@@ -308,13 +308,13 @@ to the backend on 3 December, and the [backend inventory](docs/tests/backend-inv
 which details the state of the B2 and B3 lists.
 
 Since 2 December, the main measure is the
-[V1 behaviour catalogue](docs/tests/behaviours.md) (295 behaviours,
+[V1 behaviour catalogue](docs/tests/behaviours.md) (296 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 149 high-risk, of which
 146 verified, 1 partial, no recorded known defect (20 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
 verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04, the hard-coded texts ticket moves UI-02), **none without a test** and 2
 device only. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 284 / 293 = 96.9 % on 22 December (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+(✅ or 🐞, excluding ⏳): 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it, except
 features 13 (hands-free), 19 (reminders) and 22 (bundled content), which
