@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/errors/failure.dart';
 import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../domain/entities/quiz_session.dart';
 import 'quiz_provider.dart';
 import '../profile/local_profile_provider.dart';
-import '../lists/vocabulary_provider.dart' show appDatabaseProvider;
+import '../lists/vocabulary_provider.dart'
+    show appDatabaseProvider, progressDaoProvider;
 
 // ── DAO provider ──────────────────────────────────────────────────────────────
 
@@ -24,16 +24,13 @@ final statsTotalsProvider =
 
 // ── Words mastered now ───────────────────────────────────────────────────────
 
-/// Counted in the word progress each time the screen opens: a session's
-/// summary would keep counting the words of a list reset or deleted since
-/// (STAT-03). Null when the count cannot be read.
-final masteredWordsProvider = FutureProvider.autoDispose<int?>((ref) async {
+/// Counted live in the word progress, for Statistics and the profile: a
+/// session's summary would keep counting the words of a list reset or deleted
+/// since (STAT-03, STAT-12). An error when the count cannot be read.
+final masteredWordsProvider = StreamProvider.autoDispose<int>((ref) {
   final userId = ref.watch(localOwnerIdProvider) ?? '';
-  if (userId.isEmpty) return 0;
-  final count = await ref
-      .read(progressRepositoryProvider)
-      .countMasteredWords(userId);
-  return count.valueOrNull;
+  if (userId.isEmpty) return Stream.value(0);
+  return ref.watch(progressDaoProvider).watchMasteredConcepts(userId);
 });
 
 // ── Lists studied most recently ──────────────────────────────────────────────

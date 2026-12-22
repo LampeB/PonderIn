@@ -82,6 +82,18 @@ QuizSession _session({
   completedAt: _now,
 );
 
+/// The "Mastered words" figure on the profile, above its label.
+String _profileMastered(WidgetTester tester) {
+  final card = find.ancestor(
+    of: find.text('profile.stat_mastered'.tr()),
+    matching: find.byType(FrostedBox),
+  );
+  return tester
+      .widgetList<Text>(find.descendant(of: card, matching: find.byType(Text)))
+      .first
+      .data!;
+}
+
 void main() {
   setUpAll(initTestLocalization);
 
@@ -100,6 +112,7 @@ void main() {
       WidgetTester tester, {
       bool premium = false,
       bool accounts = false,
+      Stream<int>? mastered,
     }) {
       navigatedTo = null;
       return pumpScreen(
@@ -113,6 +126,9 @@ void main() {
             ),
           ),
           isPremiumProvider.overrideWithValue(premium),
+          masteredWordsProvider.overrideWith(
+            (ref) => mastered ?? Stream.value(0),
+          ),
         ],
         routes: [stub('/stats'), stub('/settings'), stub('/notifications')],
       );
@@ -163,6 +179,14 @@ void main() {
       );
     });
 
+    // STAT-12: neither 0 nor the account's total (42 in _user).
+    testWidgets('an unreadable mastered count shows a dash on the profile', (
+      tester,
+    ) async {
+      await pump(tester, mastered: Stream.error(StateError('disk')));
+      expect(_profileMastered(tester), '—');
+    });
+
     testWidgets('stats tile navigates to /stats', (tester) async {
       await pump(tester);
       await tester.ensureVisible(
@@ -208,7 +232,11 @@ void main() {
         themeMode: themeMode,
         overrides: [
           ...signedInAs(_user()),
-          masteredWordsProvider.overrideWith((ref) async => mastered),
+          masteredWordsProvider.overrideWith(
+            (ref) => mastered == null
+                ? Stream.error(StateError('disk'))
+                : Stream.value(mastered),
+          ),
           quizHistoryProvider.overrideWith((ref) async => sessions),
           statsTotalsProvider.overrideWith(
             (ref) async =>
@@ -390,7 +418,7 @@ void main() {
         screen: const StatsScreen(),
         overrides: [
           ...signedInAs(_user()),
-          masteredWordsProvider.overrideWith((ref) async => 0),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           quizHistoryProvider.overrideWith(
             (ref) async => [_session(total: 4), _session(id: 's2', total: 6)],
           ),
@@ -417,7 +445,7 @@ void main() {
         screen: const StatsScreen(),
         overrides: [
           ...signedInAs(_user()),
-          masteredWordsProvider.overrideWith((ref) async => 0),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           quizHistoryProvider.overrideWith(
             (ref) async => throw StateError('disk'),
           ),
@@ -450,11 +478,11 @@ void main() {
     });
   });
 
-  // STAT-03: "Mastered" is counted in the database each time Progress opens.
-  // The last session's summary (2) must not show again once a list is reset
-  // or deleted.
+  // STAT-03, STAT-12: "Mastered" is counted in the database, on Progress and
+  // on the profile. Neither the last session's summary (2) nor the account's
+  // total (42 in _user) may show once a list is reset or deleted.
   testWidgets('the mastered figure follows a reset list and a deleted list '
-      'without a new session', (tester) async {
+      'without a new session, on Progress and on the profile', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final vocabulary = VocabularyRepositoryImpl(
@@ -519,8 +547,11 @@ void main() {
       ],
       routes: [GoRoute(path: '/stats', builder: (_, _) => const StatsScreen())],
     );
-    // Opens Progress from the profile, reads the figure and comes back.
-    Future<String> masteredShown() async {
+    // Reads the profile, which stays open, then opens Progress from it, reads
+    // the figure there and comes back.
+    Future<(String, String)> masteredShown() async {
+      await tester.pumpAndSettle();
+      final onProfile = _profileMastered(tester);
       final tile = find.byKey(const ValueKey(WidgetKeys.profileTileStats));
       await tester.ensureVisible(tile);
       await tester.tap(tile);
@@ -539,14 +570,14 @@ void main() {
           .data!;
       await tester.tap(find.byTooltip('common.back'.tr()));
       await tester.pumpAndSettle();
-      return value;
+      return (onProfile, value);
     }
 
-    expect(await masteredShown(), '2');
+    expect(await masteredShown(), ('2', '2'));
     expect((await progress.resetProgress(animals)).isSuccess, isTrue);
-    expect(await masteredShown(), '1');
+    expect(await masteredShown(), ('1', '1'));
     expect((await vocabulary.deleteList(fruits)).isSuccess, isTrue);
-    expect(await masteredShown(), '0');
+    expect(await masteredShown(), ('0', '0'));
     await unmountScreen(tester);
   });
 
@@ -577,7 +608,7 @@ void main() {
         overrides: [
           ...signedInAs(_user()),
           displayedStreakProvider.overrideWith((ref) => 5),
-          masteredWordsProvider.overrideWith((ref) async => 0),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           quizHistoryProvider.overrideWith((ref) async => [_session()]),
           statsTotalsProvider.overrideWith(
             (ref) async => (sessions: 1, cards: 3),
@@ -597,6 +628,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           ...signedInAs(_user(longest: 5)),
           isPremiumProvider.overrideWithValue(false),
           displayedStreakProvider.overrideWith((ref) => 5),
@@ -647,7 +679,7 @@ void main() {
         overrides: [
           ...signedInAs(_user()),
           displayedStreakProvider.overrideWith((ref) => 5),
-          masteredWordsProvider.overrideWith((ref) async => 0),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           quizHistoryProvider.overrideWith(
             (ref) async => [_session(correct: 1, total: 4)],
           ),
@@ -673,6 +705,20 @@ void main() {
       expect(find.text('25%'), findsOneWidget);
       expect(find.textContaining(' %'), findsNothing);
       expect(find.textContaining('\u00a0%'), findsNothing);
+      await unmountScreen(tester);
+
+      // The profile's mastered words use the same format.
+      await pumpScreen(
+        tester,
+        screen: const ProfileScreen(),
+        overrides: [
+          ...signedInAs(_user()),
+          isPremiumProvider.overrideWithValue(false),
+          displayedStreakProvider.overrideWith((ref) => 5),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(1500)),
+        ],
+      );
+      expect(_profileMastered(tester), '1,500');
     });
   }
 
@@ -682,7 +728,7 @@ void main() {
     List<Override> overrides() => [
       ...signedInAs(_user()),
       isPremiumProvider.overrideWithValue(false),
-      masteredWordsProvider.overrideWith((ref) async => 0),
+      masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
       quizHistoryProvider.overrideWith((ref) async => const []),
       masteredOverTimeProvider.overrideWith((ref) async => []),
       statsTotalsProvider.overrideWith((ref) async => (sessions: 0, cards: 0)),
@@ -764,6 +810,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           ...signedInAs(_user(streak: 2)),
           isPremiumProvider.overrideWithValue(false),
           streakOf,
@@ -780,7 +827,7 @@ void main() {
         overrides: [
           ...signedInAs(_user(streak: 2)),
           streakOf,
-          masteredWordsProvider.overrideWith((ref) async => 0),
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           quizHistoryProvider.overrideWith((ref) async => const []),
           masteredOverTimeProvider.overrideWith((ref) async => const []),
           statsTotalsProvider.overrideWith(
@@ -800,6 +847,7 @@ void main() {
         tester,
         screen: const ProfileScreen(),
         overrides: [
+          masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
           ...signedInAs(_user(longest: longest)),
           isPremiumProvider.overrideWithValue(false),
           displayedStreakProvider.overrideWith((ref) => current),

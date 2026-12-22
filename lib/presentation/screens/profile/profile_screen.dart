@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/purchases/purchase_provider.dart';
+import '../../providers/quiz/quiz_history_provider.dart';
 import '../../providers/quiz/streak_provider.dart';
 import '../../../domain/entities/subscription_type.dart';
+import '../../../core/number_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widget_keys.dart';
@@ -27,7 +29,9 @@ class ProfileScreen extends ConsumerWidget {
     final name = user?.displayName ?? user?.username ?? '';
     final username = user?.username ?? '';
     final streak = ref.watch(displayedStreakProvider);
-    final mastered = user?.totalWordsMastered ?? 0;
+    // Counted on the device, like Statistics: the account's total stays at 0
+    // without an account (STAT-12).
+    final mastered = ref.watch(masteredWordsProvider).valueOrNull;
     // The best streak cannot trail a current one counted on the device.
     final best = max(user?.longestStreak ?? 0, streak);
 
@@ -150,7 +154,9 @@ class ProfileScreen extends ConsumerWidget {
                 Row(
                   children: [
                     _StatCard(
-                      value: '$mastered',
+                      value: mastered == null
+                          ? '—'
+                          : formatCount(context, mastered),
                       label: 'profile.stat_mastered'.tr(),
                       accent: AppColors.teal,
                     ),

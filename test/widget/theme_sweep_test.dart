@@ -221,6 +221,7 @@ void main() {
     dueCountProvider.overrideWith((ref) => Stream.value(0)),
     quizHistoryProvider.overrideWith((ref) async => const []),
     masteredOverTimeProvider.overrideWith((ref) async => const []),
+    masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
     statsTotalsProvider.overrideWith((ref) async => (sessions: 0, cards: 0)),
     connectivityStreamProvider.overrideWith(
       (ref) => Stream.value([ConnectivityResult.wifi]),
