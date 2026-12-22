@@ -12,7 +12,7 @@ A row with an `OK` result is a proof: the behaviour's row in the
 
 - **Result**: `OK` (`KO` when it failed, `to do` before the test);
 - **Date**: the day of the test, `YYYY-MM-DD`;
-- **Device**: the phone, a comma, its Android version (`Galaxy S22, Android 15`), then after another comma the keyboard used for TYPE-12, the headset or car for HF-25;
+- **Device**: the phone, a comma, its Android version (`Galaxy S22, Android 15`), then after another comma the accessory used, with the word `keyboard` for TYPE-12 (`Gboard Korean keyboard`), `headset` or `car` for HF-25 (`Sony WH-1000XM5 headset`);
 - **Commit**: the full id (40 characters) of the commit of `main` the tested app was built from.
 
 One row per behaviour, starting in the first column, with no vertical bar

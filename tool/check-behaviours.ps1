@@ -212,8 +212,8 @@ if ($hasSheet) {
     $acceptance[$rowId] = @{ Result = $cells[2]; Date = $cells[3]; Device = $cells[4]; Commit = $cells[5] }
   }
 }
-# Behaviours whose device cell also names the headset, car or keyboard used.
-$needsAccessory = @('TYPE-12', 'HF-25')
+# Behaviours whose device cell also names the accessory used, by its kind.
+$accessoryOf = @{ 'TYPE-12' = @('keyboard'); 'HF-25' = @('headset', 'car') }
 # Why the sheet does not prove the behaviour $id (nothing when it does): its
 # row holds OK, a past day, "phone, Android version[, accessory]" and the full id of the tested commit,
 # which on a pull request is in the history of the base (a commit left on a
@@ -232,14 +232,17 @@ function Get-AcceptanceErrors([string]$id) {
   $phone, $system, $accessory = $htmlEntity.Replace($row.Device, '') -split ',', 3 | ForEach-Object { $_.Trim() }
   if (-not $realReason.IsMatch("$phone") -or "$system" -cnotmatch '^Android \d+(\.\d+)*$') {
     "no proof in ${AcceptanceSheet}: its device '$($row.Device)' is not a phone and its Android version (`"Galaxy S22, Android 15`")"
-  } elseif ($id -in $needsAccessory -and -not $realReason.IsMatch("$accessory")) {
-    "no proof in ${AcceptanceSheet}: its device '$($row.Device)' names no headset or keyboard after the Android version"
+  } elseif ($accessoryOf.ContainsKey($id) -and "$accessory" -notmatch "\b(?:$($accessoryOf[$id] -join '|'))\b") {
+    "no proof in ${AcceptanceSheet}: its device '$($row.Device)' names no $($accessoryOf[$id] -join ' or ') after the Android version"
   }
   if ($row.Commit -cnotmatch '^[0-9a-f]{40}$') {
     "no proof in ${AcceptanceSheet}: its commit '$($row.Commit)' is not a full commit id (40 characters)"
   } elseif ($BaseRef) {
     git merge-base --is-ancestor $row.Commit $BaseRef 2>$null
-    if ($LASTEXITCODE -ne 0) { "no proof in ${AcceptanceSheet}: its commit $($row.Commit) is not in the history of the base" }
+    if ($LASTEXITCODE -ne 0) { return "no proof in ${AcceptanceSheet}: its commit $($row.Commit) is not in the history of the base" }
+    # Same day of margin, for a tester behind UTC.
+    $built = [DateTimeOffset]::FromUnixTimeSeconds([long](git show -s --format=%ct $row.Commit)).UtcDateTime.Date
+    if ($isDay -and $day.AddDays(1) -lt $built) { "no proof in ${AcceptanceSheet}: its date '$($row.Date)' is before its commit ($($built.ToString('yyyy-MM-dd')))" }
   }
 }
 
@@ -401,6 +404,10 @@ foreach ($line in Get-Content -LiteralPath $Catalogue -Encoding utf8) {
   }
 }
 
+foreach ($rowId in $acceptance.Keys) {
+  if (-not $seen.ContainsKey($rowId)) { $errors.Add("${AcceptanceSheet}, ${rowId}: no such behaviour in $Catalogue") }
+}
+
 if ($seen.Count -eq 0) {
   throw "No behaviour rows found in $Catalogue"
 }
@@ -553,6 +560,9 @@ if ($BaseRef) {
     if ($now) {
       $wasPlace = Get-ProofPlace $baseById[$id].Proof
       $nowPlace = Get-ProofPlace $now.Proof
+      if ($null -ne $wasPlace -and $now.Status -in @($device, $untested) -and $null -eq $nowPlace -and -not (Test-NewNote $now.Note $was 'downgraded')) {
+        $errors.Add("${id}: cited a proof at base, now none; keep it, or write a new `"downgraded: <reason>`" in its status note")
+      }
       if ($null -ne $wasPlace -and $null -ne $nowPlace -and $nowPlace -gt $wasPlace -and -not (Test-NewNote $now.Note $was 'downgraded')) {
         $errors.Add("${id}: proved by $($proofPlaces[$wasPlace]) at base, now only on $(if ($nowPlace -eq 1) { 'an emulator' } else { 'a phone' }); keep that proof, or write a new `"downgraded: <reason>`" in its status note")
       }

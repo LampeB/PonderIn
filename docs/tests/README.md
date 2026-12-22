@@ -276,7 +276,7 @@ shows:
   hover and for screen readers. Golden stays at 0, since
   the nightly run skips the `test/golden/` tests (only `golden.yml` runs them). E2E counts the `patrol_test/`
   tests that proofs cite. A behaviour proved only by the [phone acceptance sheet](v1-acceptance.md) has no
-  nightly test: it counts as verified in Coverage, in no level here, and the Behaviours tab names the sheet. A line-coverage measure needs a files → feature
+  nightly test: it counts by its status in Coverage, in no level here, and the Behaviours tab names the sheet. A line-coverage measure needs a files → feature
   table first;
 - since the night before: new failures (tests that did not fail the night
   before, first-seen tests included) and recovered tests; flaky tests with

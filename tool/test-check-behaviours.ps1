@@ -108,10 +108,14 @@ $sheetRows = @(
   "| D-15 | x | OK | 2026-12-20 | Android 15 | $sha |",
   "| D-16 | x | OK | 2026-12-20 | -, Android 15 | $sha |",
   "| HF-25 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
-  "| TYPE-12 | x | OK | 2026-12-20 | Galaxy S22, Android 15, Gboard Korean 2-set | $sha |"
+  "| TYPE-12 | x | OK | 2026-12-20 | Galaxy S22, Android 15, Gboard Korean keyboard | $sha |"
 )
 $sheet = Join-Path $root 'v1-acceptance.md'
-@($sheetHeader) + $sheetRows | Set-Content -Encoding utf8 $sheet
+# The rows of a sheet whose behaviour is in the catalogue of the case: any other row is refused.
+function Select-SheetRows([string[]]$from, [string[]]$rows) {
+  $ids = @($rows | ForEach-Object { if ($_ -match '^\|\s*([A-Z]+-\d+)\s*\|') { $Matches[1] } })
+  return @($from | Where-Object { ($_ -split '\|')[1].Trim() -in $ids })
+}
 
 $verified = [char]::ConvertFromUtf32(0x2705)
 $defect = [char]::ConvertFromUtf32(0x1F41E)
@@ -124,6 +128,7 @@ $header = "| ID | B | R | S | P |`n|---|---|---|---|---|"
 function Invoke-Gate([string[]]$rows, [string]$withGate = $gate, [string]$withSheet = $sheet) {
   $catalogue = Join-Path $root 'catalogue.md'
   (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $catalogue
+  if ($withSheet -eq $sheet) { @($sheetHeader) + (Select-SheetRows $sheetRows $rows) | Set-Content -Encoding utf8 $sheet }
   $output = & pwsh -NoProfile -File $withGate -Catalogue $catalogue -TestRoot $root -PatrolRoot $patrolRoot -AcceptanceSheet $withSheet -MaxHighUntested 1 2>&1 | Out-String
   return @{ Passed = $LASTEXITCODE -eq 0; Output = $output }
 }
@@ -291,7 +296,7 @@ $expectedMessage = @{
   'acceptance without the Android version' = 'is not a phone and its Android version'
   'acceptance without the phone' = 'is not a phone and its Android version'
   'acceptance with a dash for the phone' = 'is not a phone and its Android version'
-  'headset acceptance without the headset' = 'names no headset or keyboard'
+  'headset acceptance without the headset' = 'names no headset or car'
   'acceptance without a commit' = "commit '' is not a full commit id"
   'acceptance with a short commit' = "commit '0123456' is not a full commit id"
   'emulator test of a homonym under test' = 'is in no patrolTest'
@@ -332,6 +337,7 @@ $sheetCases = @(
   @{ Name = 'a row without an expected result'; Rows = @($sheetRows[0].Replace('| x |', '| |')); Expect = 'says no action' },
   @{ Name = 'a result in lower case'; Rows = @($sheetRows[0].Replace('| OK |', '| ok |')); Expect = "unknown result 'ok'" },
   @{ Name = 'a row that is no behaviour'; Rows = @($sheetRows[0], '| Locales | x | to do | | | |'); Expect = "'Locales' is not a behaviour ID" },
+  @{ Name = 'a newer result under an unknown ID'; Rows = @($sheetRows[0], '| D-99 | x | KO | | | |'); Expect = 'D-99: no such behaviour' },
   @{ Name = 'a row inside a comment'; Rows = @('<!--', $sheetRows[0], '-->'); Expect = 'no comment nor code block' },
   @{ Name = 'a row inside a code block'; Rows = @('```', $sheetRows[0], '```'); Expect = 'no comment nor code block' },
   @{ Name = 'a row inside a code block with tildes'; Rows = @('~~~', $sheetRows[0], '~~~'); Expect = 'no comment nor code block' },
@@ -339,6 +345,23 @@ $sheetCases = @(
   @{ Name = 'a newer quoted row'; Rows = @($sheetRows[0], '> | D-01 | x | KO | | | |'); Expect = 'must start with |' },
   @{ Name = 'a newer row without the leading bar'; Rows = @($sheetRows[0], 'D-01 | x | KO | | | |'); Expect = 'must start with |' }
 )
+# The accessory of the behaviours that need one, as the last part of the device cell.
+$accessoryCases = @(
+  @{ Id = 'TYPE-12'; With = ''; Expect = 'names no keyboard' },
+  @{ Id = 'TYPE-12'; With = 'Sony headset'; Expect = 'names no keyboard' },
+  @{ Id = 'HF-25'; With = 'Gboard Korean keyboard'; Expect = 'names no headset or car' },
+  @{ Id = 'HF-25'; With = 'Cardo'; Expect = 'names no headset or car' },
+  @{ Id = 'HF-25'; With = 'Sony WH-1000XM5 headset' },
+  @{ Id = 'HF-25'; With = 'Renault Clio car' }
+)
+foreach ($case in $accessoryCases) {
+  $caseSheet = Join-Path $root 'accessory-sheet.md'
+  @($sheetHeader, "| $($case.Id) | x | OK | 2026-12-20 | Galaxy S22, Android 15, $($case.With) | $sha |") | Set-Content -Encoding utf8 $caseSheet
+  $result = Invoke-Gate ($accepted + "| $($case.Id) | x | M | $verified | ``$onSheet#$($case.Id)`` |") $gate $caseSheet
+  if ($result.Passed -eq [bool]$case.Expect -or ($case.Expect -and -not $result.Output.Contains($case.Expect))) {
+    $failures += "accessory '$($case.With)' of $($case.Id): expected $(if ($case.Expect) { "'$($case.Expect)'" } else { 'pass' })`n$($result.Output)"
+  }
+}
 foreach ($case in $sheetCases) {
   $caseSheet = Join-Path $root 'case-sheet.md'
   Remove-Item -Force -ErrorAction SilentlyContinue $caseSheet
@@ -394,16 +417,20 @@ Push-Location $repo
 try {
   git init -q 2>&1 | Out-Null
   git -c user.name=gate -c user.email=gate@example.invalid add -A 2>&1 | Out-Null
+  $env:GIT_COMMITTER_DATE = '2026-12-19T12:00:00Z'
   git -c user.name=gate -c user.email=gate@example.invalid commit -q -m base 2>&1 | Out-Null
+  $env:GIT_COMMITTER_DATE = $null
   # The tested commit must be in the history of the base: D-01 names the base
   # itself, D-02 a commit nobody has, D-03 one that no branch of the base holds.
   $baseCommit = git rev-parse HEAD
   $strayCommit = git -c user.name=gate -c user.email=gate@example.invalid commit-tree 'HEAD^{tree}' -p HEAD -m stray
   $baseSheet = Join-Path $root 'base-sheet.md'
-  @($sheetHeader,
+  $baseSheetRows = @(
     "| D-01 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $baseCommit |",
     "| D-02 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
-    "| D-03 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $strayCommit |") | Set-Content -Encoding utf8 $baseSheet
+    "| D-03 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $strayCommit |",
+    "| D-04 | x | OK | 2026-12-17 | Galaxy S22, Android 15 | $baseCommit |",
+    "| D-05 | x | OK | 2026-12-18 | Galaxy S22, Android 15 | $baseCommit |")
   function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow, [bool]$latin1, [string]$withGate = $gate) {
     # A case with its own base row (it stands in for A-01) commits that base on
     # top, runs, then goes back to the honest base.
@@ -415,6 +442,7 @@ try {
     }
     try {
       (@($header) + $rows) -join "`n" | Set-Content -Encoding utf8 $repoCatalogue
+      @($sheetHeader) + (Select-SheetRows $baseSheetRows $rows) | Set-Content -Encoding utf8 $baseSheet
       $output = if ($latin1) {
         # A console that does not decode UTF-8 (Git Bash on Windows).
         & pwsh -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::Latin1; & '$withGate' -Catalogue '$repoCatalogue' -TestRoot '$root' -PatrolRoot '$patrolRoot' -AcceptanceSheet '$baseSheet' -MaxHighUntested $ceiling -BaseRef HEAD; exit `$LASTEXITCODE" 2>&1 | Out-String
@@ -430,10 +458,14 @@ try {
   $baseCases = @(
     @{ Name = 'unchanged rows'; Rows = $accepted; Ceiling = 1; Pass = $true },
     @{ Name = 'acceptance on a commit of the base'; Rows = $accepted + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $true },
+    @{ Name = 'acceptance older than its commit'; Expect = 'D-04: .* is before its commit'; Rows = $accepted + "| D-04 | x | M | $verified | ``$onSheet#D-04`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'acceptance the day before its commit in UTC'; Rows = $accepted + "| D-05 | x | M | $verified | ``$onSheet#D-05`` |"; Ceiling = 1; Pass = $true },
     # A device proof may complete a host proof, not take its place (nor the sheet an emulator test's).
     @{ Name = 'host proof replaced by the sheet'; Expect = 'D-01: proved by a test under test/ at base'; Base = "| D-01 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'host proof replaced by an emulator test'; Expect = 'D-01: proved by a test under test/ at base'; Base = "| D-01 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'emulator proof replaced by the sheet'; Expect = 'D-01: proved by an emulator test at base'; Base = "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'host proof dropped for device only'; Expect = 'D-01: cited a proof at base, now none'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (V1-20) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'host proof dropped with a new downgraded reason'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (downgraded: the host test proved nothing) | |"; Ceiling = 1; Pass = $true },
     @{ Name = 'host proof completed by the sheet'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``unit/probe#an honest proof title``<br>``$onSheet#D-01`` (part: a real phone) |"; Ceiling = 1; Pass = $true },
     @{ Name = 'sheet proof replaced by an emulator test'; Base = "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Ceiling = 1; Pass = $true },
     @{ Name = 'host proof replaced with a new downgraded reason'; Base = "| D-01 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified (downgraded: the host test proved nothing) | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $true },
