@@ -87,15 +87,16 @@ is not cited.
 A proof made on a device completes a proof the row already has under `test/`,
 it does not replace it: on a PR, a row proved by a host test at base keeps one,
 a row proved on an emulator is not left with the acceptance sheet alone,
-and a row that cited a proof does not become 📵 or ❌ without one, unless its status note gives a new "downgraded: <reason>" (the old proof
-proved nothing).
+and a row that cited a proof does not become 📵 or ❌ without one, unless its
+status note gives a new "downgraded: <reason>" (the old proof proved nothing,
+or the phone test failed since).
 
 ## The CI check
 
 `tool/check-behaviours.ps1` reads this file on every PR and every push to
 `main`. It fails if:
 - a proof reference does not find its file, its fragment is shorter than 12 characters, or no active test title contains it (comments, strings, tests marked `skip:`, those of a group marked `skip:` and those of a file marked `@Skip` or `@TestOn` do not count); the path must be a plain path under `test/` or `patrol_test/` (lowercase, no `..` and no absolute path);
-- a proof cites the acceptance sheet and its row there is missing, is another behaviour's, is not `OK`, or lacks a valid date (at the latest tomorrow in UTC, for a tester ahead of it), a device written "phone, Android version" (plus a third part with the word "keyboard" for TYPE-12, "headset" or "car" for HF-25) or a full commit id; on a PR, that commit must also be in the history of the base, so the tested app was built from `main`, and the date not before it (one day of margin for the time zone); a row of the sheet with a missing cell, no action, an unknown result, an ID that is no behaviour's or already has a row, or that does not start with `|` in the first column fails too, cited or not, as does a comment or a code block in the sheet;
+- a proof cites the acceptance sheet and its row there is missing, is another behaviour's, is not `OK`, or lacks a valid date (at the latest tomorrow in UTC, for a tester ahead of it), a device written "phone, Android version" (plus a third part with the word "keyboard" for TYPE-12, "headset" or "car" for HF-25) or a full commit id; on a PR, that commit must also be in the history of the base (a commit of `main`), and the date not before it (one day of margin for the time zone); a row of the sheet with a missing cell, no "action → expected result" (at least 12 characters each), an unknown result, an ID that is no behaviour's or already has a row, or that does not start with `|` in the first column fails too, cited or not, as does a comment or a code block in the sheet;
 - a ✅, 🟡 or 🐞 row has no proof, or a ❌ or ⏳ row has one;
 - a 🟡, 📵 or ⏳ row has no note in parentheses (what is missing, or where it will be proved);
 - a table row does not start with `|` in the first column (indented, quoted with `>`, or without a leading bar), has no valid ID, has a duplicate ID or an unknown status;

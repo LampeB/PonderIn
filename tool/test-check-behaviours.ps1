@@ -89,26 +89,27 @@ void main() {
 $sha = '0123456789abcdef0123456789abcdef01234567'
 $tomorrow = [datetime]::UtcNow.AddDays(1).ToString('yyyy-MM-dd')
 $later = [datetime]::UtcNow.AddDays(3).ToString('yyyy-MM-dd')
+$action = 'Say the right answer aloud → it is recognised'
 $sheetHeader = "# Sheet`n`n| ID | Action and expected result | Result | Date | Device | Commit |`n|---|---|---|---|---|---|"
 $sheetRows = @(
-  "| D-01 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
-  "| D-02 | x | to do | | | |",
-  "| D-03 | x | KO | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
-  "| D-04 | x | OK | | Galaxy S22, Android 15 | $sha |",
-  "| D-05 | x | OK | 20/12/2026 | Galaxy S22, Android 15 | $sha |",
-  "| D-06 | x | OK | 2026-02-30 | Galaxy S22, Android 15 | $sha |",
-  "| D-07 | x | OK | $later | Galaxy S22, Android 15 | $sha |",
-  "| D-08 | x | OK | 2026-12-20 | - | $sha |",
-  "| D-09 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | |",
-  "| D-10 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | 0123456 |",
-  "| D-11 | x | OK | $tomorrow | Galaxy S22, Android 15 | $sha |",
-  "| D-12 | x | OK | 2026-12-20 | &nbsp; | $sha |",
-  "| D-13 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $($sha.ToUpperInvariant()) |",
-  "| D-14 | x | OK | 2026-12-20 | Galaxy S22 | $sha |",
-  "| D-15 | x | OK | 2026-12-20 | Android 15 | $sha |",
-  "| D-16 | x | OK | 2026-12-20 | -, Android 15 | $sha |",
-  "| HF-25 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
-  "| TYPE-12 | x | OK | 2026-12-20 | Galaxy S22, Android 15, Gboard Korean keyboard | $sha |"
+  "| D-01 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
+  "| D-02 | $action | to do | | | |",
+  "| D-03 | $action | KO | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
+  "| D-04 | $action | OK | | Galaxy S22, Android 15 | $sha |",
+  "| D-05 | $action | OK | 20/12/2026 | Galaxy S22, Android 15 | $sha |",
+  "| D-06 | $action | OK | 2026-02-30 | Galaxy S22, Android 15 | $sha |",
+  "| D-07 | $action | OK | $later | Galaxy S22, Android 15 | $sha |",
+  "| D-08 | $action | OK | 2026-12-20 | - | $sha |",
+  "| D-09 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | |",
+  "| D-10 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | 0123456 |",
+  "| D-11 | $action | OK | $tomorrow | Galaxy S22, Android 15 | $sha |",
+  "| D-12 | $action | OK | 2026-12-20 | &nbsp; | $sha |",
+  "| D-13 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | $($sha.ToUpperInvariant()) |",
+  "| D-14 | $action | OK | 2026-12-20 | Galaxy S22 | $sha |",
+  "| D-15 | $action | OK | 2026-12-20 | Android 15 | $sha |",
+  "| D-16 | $action | OK | 2026-12-20 | -, Android 15 | $sha |",
+  "| HF-25 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
+  "| TYPE-12 | $action | OK | 2026-12-20 | Galaxy S22, Android 15, Gboard Korean keyboard | $sha |"
 )
 $sheet = Join-Path $root 'v1-acceptance.md'
 # The rows of a sheet whose behaviour is in the catalogue of the case: any other row is refused.
@@ -332,18 +333,21 @@ foreach ($case in $refused.GetEnumerator()) {
 $sheetCases = @(
   @{ Name = 'missing sheet'; Rows = $null; Expect = 'acceptance sheet not found' },
   @{ Name = 'two rows for one behaviour'; Rows = @($sheetRows[0], $sheetRows[0]); Expect = 'two rows for D-01' },
-  @{ Name = 'a row with a missing cell'; Rows = @("| D-01 | x | OK | 2026-12-20 | $sha |"); Expect = 'expected 6 cells' },
-  @{ Name = 'an unknown result'; Rows = @($sheetRows[0], '| D-02 | x | almost | | | |'); Expect = "unknown result 'almost'" },
-  @{ Name = 'a row without an expected result'; Rows = @($sheetRows[0].Replace('| x |', '| |')); Expect = 'says no action' },
+  @{ Name = 'a row with a missing cell'; Rows = @("| D-01 | $action | OK | 2026-12-20 | $sha |"); Expect = 'expected 6 cells' },
+  @{ Name = 'an unknown result'; Rows = @($sheetRows[0], "| D-02 | $action | almost | | | |"); Expect = "unknown result 'almost'" },
+  @{ Name = 'a row without an expected result'; Rows = @($sheetRows[0].Replace($action, '')); Expect = 'action → expected result' },
+  @{ Name = 'a placeholder for the action'; Rows = @($sheetRows[0].Replace($action, 'x')); Expect = 'action → expected result' },
+  @{ Name = 'an action without its result'; Rows = @($sheetRows[0].Replace($action, 'Say the right answer aloud')); Expect = 'action → expected result' },
+  @{ Name = 'a placeholder on each side'; Rows = @($sheetRows[0].Replace($action, 'test → works')); Expect = 'action → expected result' },
   @{ Name = 'a result in lower case'; Rows = @($sheetRows[0].Replace('| OK |', '| ok |')); Expect = "unknown result 'ok'" },
-  @{ Name = 'a row that is no behaviour'; Rows = @($sheetRows[0], '| Locales | x | to do | | | |'); Expect = "'Locales' is not a behaviour ID" },
-  @{ Name = 'a newer result under an unknown ID'; Rows = @($sheetRows[0], '| D-99 | x | KO | | | |'); Expect = 'D-99: no such behaviour' },
+  @{ Name = 'a row that is no behaviour'; Rows = @($sheetRows[0], "| Locales | $action | to do | | | |"); Expect = "'Locales' is not a behaviour ID" },
+  @{ Name = 'a newer result under an unknown ID'; Rows = @($sheetRows[0], "| D-99 | $action | KO | | | |"); Expect = 'D-99: no such behaviour' },
   @{ Name = 'a row inside a comment'; Rows = @('<!--', $sheetRows[0], '-->'); Expect = 'no comment nor code block' },
   @{ Name = 'a row inside a code block'; Rows = @('```', $sheetRows[0], '```'); Expect = 'no comment nor code block' },
   @{ Name = 'a row inside a code block with tildes'; Rows = @('~~~', $sheetRows[0], '~~~'); Expect = 'no comment nor code block' },
-  @{ Name = 'a newer indented row'; Rows = @($sheetRows[0], '    | D-01 | x | KO | | | |'); Expect = 'must start with |' },
-  @{ Name = 'a newer quoted row'; Rows = @($sheetRows[0], '> | D-01 | x | KO | | | |'); Expect = 'must start with |' },
-  @{ Name = 'a newer row without the leading bar'; Rows = @($sheetRows[0], 'D-01 | x | KO | | | |'); Expect = 'must start with |' }
+  @{ Name = 'a newer indented row'; Rows = @($sheetRows[0], "    | D-01 | $action | KO | | | |"); Expect = 'must start with |' },
+  @{ Name = 'a newer quoted row'; Rows = @($sheetRows[0], "> | D-01 | $action | KO | | | |"); Expect = 'must start with |' },
+  @{ Name = 'a newer row without the leading bar'; Rows = @($sheetRows[0], "D-01 | $action | KO | | | |"); Expect = 'must start with |' }
 )
 # The accessory of the behaviours that need one, as the last part of the device cell.
 $accessoryCases = @(
@@ -356,7 +360,7 @@ $accessoryCases = @(
 )
 foreach ($case in $accessoryCases) {
   $caseSheet = Join-Path $root 'accessory-sheet.md'
-  @($sheetHeader, "| $($case.Id) | x | OK | 2026-12-20 | Galaxy S22, Android 15, $($case.With) | $sha |") | Set-Content -Encoding utf8 $caseSheet
+  @($sheetHeader, "| $($case.Id) | $action | OK | 2026-12-20 | Galaxy S22, Android 15, $($case.With) | $sha |") | Set-Content -Encoding utf8 $caseSheet
   $result = Invoke-Gate ($accepted + "| $($case.Id) | x | M | $verified | ``$onSheet#$($case.Id)`` |") $gate $caseSheet
   if ($result.Passed -eq [bool]$case.Expect -or ($case.Expect -and -not $result.Output.Contains($case.Expect))) {
     $failures += "accessory '$($case.With)' of $($case.Id): expected $(if ($case.Expect) { "'$($case.Expect)'" } else { 'pass' })`n$($result.Output)"
@@ -426,11 +430,11 @@ try {
   $strayCommit = git -c user.name=gate -c user.email=gate@example.invalid commit-tree 'HEAD^{tree}' -p HEAD -m stray
   $baseSheet = Join-Path $root 'base-sheet.md'
   $baseSheetRows = @(
-    "| D-01 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $baseCommit |",
-    "| D-02 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
-    "| D-03 | x | OK | 2026-12-20 | Galaxy S22, Android 15 | $strayCommit |",
-    "| D-04 | x | OK | 2026-12-17 | Galaxy S22, Android 15 | $baseCommit |",
-    "| D-05 | x | OK | 2026-12-18 | Galaxy S22, Android 15 | $baseCommit |")
+    "| D-01 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | $baseCommit |",
+    "| D-02 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | $sha |",
+    "| D-03 | $action | OK | 2026-12-20 | Galaxy S22, Android 15 | $strayCommit |",
+    "| D-04 | $action | OK | 2026-12-17 | Galaxy S22, Android 15 | $baseCommit |",
+    "| D-05 | $action | OK | 2026-12-18 | Galaxy S22, Android 15 | $baseCommit |")
   function Invoke-BaseGate([string[]]$rows, [int]$ceiling, [string]$baseRow, [bool]$latin1, [string]$withGate = $gate) {
     # A case with its own base row (it stands in for A-01) commits that base on
     # top, runs, then goes back to the honest base.
@@ -465,6 +469,7 @@ try {
     @{ Name = 'host proof replaced by an emulator test'; Expect = 'D-01: proved by a test under test/ at base'; Base = "| D-01 | x | M | $verified | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'emulator proof replaced by the sheet'; Expect = 'D-01: proved by an emulator test at base'; Base = "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Ceiling = 1; Pass = $false },
     @{ Name = 'host proof dropped for device only'; Expect = 'D-01: cited a proof at base, now none'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (V1-20) | |"; Ceiling = 1; Pass = $false },
+    @{ Name = 'host proof dropped for untested'; Expect = 'D-01: cited a proof at base, now none'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $untested | |"; Ceiling = 1; Pass = $false },
     @{ Name = 'host proof dropped with a new downgraded reason'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $device (downgraded: the host test proved nothing) | |"; Ceiling = 1; Pass = $true },
     @{ Name = 'host proof completed by the sheet'; Base = "| D-01 | x | M | $partial (missing: a phone) | ``unit/probe#an honest proof title`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``unit/probe#an honest proof title``<br>``$onSheet#D-01`` (part: a real phone) |"; Ceiling = 1; Pass = $true },
     @{ Name = 'sheet proof replaced by an emulator test'; Base = "| D-01 | x | M | $verified | ``$onSheet#D-01`` |"; Rows = @($accepted[1..4]) + "| D-01 | x | M | $verified | ``patrol_test/probe#a journey on the emulator`` |"; Ceiling = 1; Pass = $true },

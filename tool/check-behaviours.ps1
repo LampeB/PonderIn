@@ -61,6 +61,7 @@ $defect = [char]::ConvertFromUtf32(0x1F41E)
 $untested = [char]::ConvertFromUtf32(0x274C)
 $device = [char]::ConvertFromUtf32(0x1F4F5)
 $pending = [char]::ConvertFromUtf32(0x23F3)
+$arrow = [char]::ConvertFromUtf32(0x2192)
 $statuses = @($verified, $partial, $defect, $untested, $device, $pending)
 $needsProof = @($verified, $partial, $defect)
 # "downgraded: <reason>", "reclassified: <reason>" and "added: <reason>"
@@ -207,7 +208,11 @@ if ($hasSheet) {
     }
     if ($rowId -cnotmatch '^[A-Z]+-\d+$') { $errors.Add("${AcceptanceSheet}: '$rowId' is not a behaviour ID"); continue }
     if ($cells[2] -cnotin @('OK', 'KO', 'to do')) { $errors.Add("${AcceptanceSheet}, ${rowId}: unknown result '$($cells[2])' (OK, KO or to do)") }
-    if (-not $realReason.IsMatch($htmlEntity.Replace($cells[1], ''))) { $errors.Add("${AcceptanceSheet}, ${rowId}: the row says no action and expected result") }
+    # Both sides of the arrow, as in the catalogue, and long enough to say something.
+    $steps = @($htmlEntity.Replace($cells[1], '') -split $arrow | ForEach-Object { $_.Trim() })
+    if ($steps.Count -lt 2 -or @($steps | Where-Object { $_.Length -lt $minimumFragment -or -not $realReason.IsMatch($_) }).Count) {
+      $errors.Add("${AcceptanceSheet}, ${rowId}: write `"action $arrow expected result`", at least $minimumFragment characters each, not '$($cells[1])'")
+    }
     if ($acceptance.ContainsKey($rowId)) { $errors.Add("${AcceptanceSheet}: two rows for $rowId"); continue }
     $acceptance[$rowId] = @{ Result = $cells[2]; Date = $cells[3]; Device = $cells[4]; Commit = $cells[5] }
   }
