@@ -109,8 +109,8 @@ The Golden layer is described in [§5.1](#51-golden-layer-testgolden).
 *Planned* layers do not exist yet. Flow tests launch the whole app through
 `test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
 [the tests README](README.md#flow-layer).
-The current Patrol suites still depend on Supabase accounts and are paused; the
-offline Device E2E layer replaces them for V1.
+The Patrol suites at the root of `patrol_test/` still depend on Supabase
+accounts and are paused; the offline Device E2E layer (§2.10) replaces them for V1.
 
 ### 1.3 Backend pyramid (Supabase)
 
@@ -206,7 +206,7 @@ small U/W/D tests, one Flow test per journey, and few E2E tests.
 
 ### 2.1 Anatomy of a scenario
 
-Every scenario is one `isolatedPatrolTest(...)` with three readable phases. Example
+Every scenario of the account suites (the offline one is in §2.10) is one `isolatedPatrolTest(...)` with three readable phases. Example
 ([`patrol_test/quiz_test.dart`](../../patrol_test/quiz_test.dart)):
 
 ```dart
@@ -383,7 +383,7 @@ patrol test --target patrol_test/quiz_test.dart \
 
 # Cloud (no device): GitHub Actions → "E2E (emulator)" workflow_dispatch.
 ```
-New scenario files must be added to the target list in
+New scenario files of the account suites must be added to the target list in
 [`tool/e2e/matrix.py`](../../tool/e2e/matrix.py) to run in CI.
 
 ### 2.9 Test data isolation & cleanup
@@ -416,8 +416,8 @@ restart the phone between two tests, which `patrol test` cannot do.
 
 - Tests are plain `patrolTest`s: `isolatedPatrolTest` needs an account. The
   script clears the app data and grants the permissions before each scenario.
-- A new test is added to `run_offline.sh`, which names each test it runs. No
-  comma, quote or `/` in its title.
+- A new test is added to `run_offline.sh`, which names each test it runs and
+  stops if it does not name one of the file. No comma, quote or `/` in its title.
 - The test after a restart never calls `app.main()`: the app arms its
   reminders when it starts, and would hide one lost by the restart.
 - A scenario that fails before any Dart test failed is retried once and shown

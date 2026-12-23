@@ -332,7 +332,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.5.2 | Change UI language (locale) updates visible copy | 🔧 keys on language picker; prefer asserting a keyed label changes |
 | 4.5.3 | Notification daily-reminder toggle on → time picker enabled | 🔧 `when.opensNotificationSettings()`, keys on toggles |
 
-> Sending a real OS notification / permission prompts are **🖐️ device-only**.
+> Sending a real OS notification / permission prompts are **🖐️ device-only**, except the daily reminder (`patrol_test/offline/`).
 
 ### 4.6 Stats after a session — new file `stats_test.dart`
 
@@ -387,7 +387,7 @@ assumed:
 - Real **TTS** answer audio: Typing/Voice always play; Hands-free plays only when wrong; Flashcard plays nothing.
 - **Microphone permission** grant/deny paths.
 - **RevenueCat** purchase, restore-purchases, entitlement unlock (V3: the store SDK left the code with V1-05).
-- **Push notifications**: daily reminder fires at chosen time; streak-protection warning; test-notification button.
+- **Push notifications** (the daily reminder shown at its time, its tap and a phone restart are tested on an emulator, `patrol_test/offline/`): streak-protection warning; test-notification button.
 - **Offline → online sync**: go offline (offline banner shows), make edits, come back online, edits push and `isSynced` clears. (The queue mechanics themselves are CI-testable — see 2.4.)
 - **OAuth** (Google/Apple) and **password reset** email flows.
 

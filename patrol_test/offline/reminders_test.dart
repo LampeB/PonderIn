@@ -35,10 +35,7 @@ void main() {
 
       await $.platform.mobile.openNotifications();
       final title = await _reminderTitle();
-      final early = await _isOnScreen($, title);
-      if (DateTime.now().isBefore(at)) expect(early, isFalse);
-      await _waitForReminder($, title, const Duration(minutes: 3));
-      expect(DateTime.now().isBefore(at), isFalse);
+      await _waitForReminder($, title, at);
       expect(_appIsOnScreen, isFalse);
 
       await $.platform.mobile.tap(Selector(text: title));
@@ -75,11 +72,7 @@ void main() {
       );
       final title = await _reminderTitle();
       await $.platform.mobile.openNotifications();
-      final early = await _isOnScreen($, title);
-      expect(DateTime.now().isBefore(at), isTrue, reason: 'restart too slow');
-      expect(early, isFalse);
-      await _waitForReminder($, title, const Duration(minutes: 7));
-      expect(DateTime.now().isBefore(at), isFalse);
+      await _waitForReminder($, title, at);
     },
   );
 }
@@ -127,20 +120,25 @@ Future<bool> _isOnScreen(PatrolIntegrationTester $, String text) async {
   return views.roots.isNotEmpty;
 }
 
-/// Polls the open notification shade: one Patrol call may not wait longer
-/// than its connection, one minute.
+/// Checks in the open notification shade that the reminder is absent before
+/// [at] and shown within the minute after it. Polls: one Patrol call may not
+/// wait longer than its connection, one minute.
 Future<void> _waitForReminder(
   PatrolIntegrationTester $,
   String title,
-  Duration limit,
+  DateTime at,
 ) async {
-  final deadline = DateTime.now().add(limit);
+  final early = await _isOnScreen($, title);
+  expect(DateTime.now().isBefore(at), isTrue, reason: 'first look too late');
+  expect(early, isFalse, reason: 'shown before its time');
+  final deadline = at.add(const Duration(minutes: 1));
   while (!await _isOnScreen($, title)) {
     if (DateTime.now().isAfter(deadline)) {
-      fail('No reminder in the notification shade after $limit.');
+      fail('No reminder in the notification shade one minute after $at.');
     }
     await Future<void>.delayed(const Duration(seconds: 1));
   }
+  expect(DateTime.now().isBefore(at), isFalse, reason: 'shown too early');
 }
 
 /// Polls without pumping: Flutter draws no frame while the app is hidden.

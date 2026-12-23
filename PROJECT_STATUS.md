@@ -1,6 +1,6 @@
 # PonderIn — current status
 
-**Updated: 22 December 2026**
+**Updated: 23 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,
@@ -333,7 +333,7 @@ check is a "revalidation" that does not count, and a higher test that proves
 another part (the screen when the rule is proven lower down) counts (Thomas's
 rules of 6 and 8 December, "Level" in `docs/tests/behaviours.md`). Since 22 December a proof may also be an
 emulator test (`patrol_test/`) or a complete `OK` row of the [phone acceptance sheet](docs/tests/v1-acceptance.md);
-no row uses either yet. `tool/check-behaviours.ps1` checks
+REM-14 to REM-16 are proved on the emulator (`patrol_test/offline/`), no row uses the sheet yet. `tool/check-behaviours.ps1` checks
 each proof in CI and refuses any rise above 0 high-risk behaviours without a
 test (ceiling 0 since 5 December, end of batch B), except for a row justified
 by "added:" or "downgraded:". Since 9 December,

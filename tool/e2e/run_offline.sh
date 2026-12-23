@@ -10,11 +10,26 @@ set -euo pipefail
 
 app=com.lampeb.ponderin.debug
 suite=offline.reminders_test
+target=patrol_test/offline/reminders_test.dart
 logs=${E2E_LOGS:-build/e2e-offline}
 mkdir -p "$logs"
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 
-patrol build android --target patrol_test/offline/reminders_test.dart \
+# This script erases the app's data and restarts the device: never a phone.
+if [[ "$(adb get-serialno)" != emulator-* ]]; then
+  echo 'Not an emulator: nothing was run.' >&2
+  exit 2
+fi
+
+# A test of the file that is not started below would never run.
+while read -r title; do
+  if ! grep -qF "run_test $title" "$0"; then
+    echo "Test not started by $0: $title" >&2
+    exit 2
+  fi
+done < <(grep -A1 'patrolTest($' "$target" | grep -o "'.*'")
+
+patrol build android --target "$target" \
   --dart-define TEST_MODE=true --dart-define TEST_LOCALE=fr
 apks=build/app/outputs/apk
 adb install -r "$apks/debug/app-debug.apk"
@@ -91,7 +106,7 @@ scenario() {
   attempt=1
   "$1" && return 0
   [ "$dart_failed" = false ] || return 1
-  echo "::warning title=E2E retried::$1: failed before any test result; second and last attempt."
+  echo "::warning title=E2E retried::$1: failed but no Dart test did; second and last attempt."
   echo "- ⚠️ $1: second attempt" >> "$summary"
   attempt=2
   "$1"
