@@ -2,7 +2,8 @@ name: E2E offline (emulator)
 
 # Device E2E of V1 (docs/tests/writing-tests.md §2.10): what only a real
 # Android system can prove, on an emulator, with no account and no secret.
-# - pull request: when it touches the reminders, the Android app or this suite;
+# - pull request: when it touches the reminders, the quiz, the Android app or
+#   this suite;
 # - nightly on main, and by hand.
 on:
   pull_request:
@@ -11,7 +12,11 @@ on:
       - 'lib/services/notifications/**'
       - 'lib/presentation/providers/notifications/**'
       - 'lib/presentation/screens/notifications/**'
+      - 'lib/services/quiz_orchestration/**'
+      - 'lib/presentation/providers/quiz/**'
+      - 'lib/presentation/screens/quiz/**'
       - 'lib/presentation/widgets/session_bootstrap.dart'
+      - 'lib/core/stt_simulator.dart'
       - 'lib/core/widget_keys.dart'
       - 'lib/app.dart'
       - 'lib/main.dart'
@@ -36,8 +41,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reminders:
-    name: ${{ github.event_name == 'pull_request' && 'PR / Reminders on the emulator' || github.event_name == 'schedule' && 'Nightly / Reminders on the emulator' || 'Manual / Reminders on the emulator' }}
+  offline:
+    name: ${{ github.event_name == 'pull_request' && 'PR / Offline E2E on the emulator' || github.event_name == 'schedule' && 'Nightly / Offline E2E on the emulator' || 'Manual / Offline E2E on the emulator' }}
     if: github.event_name != 'schedule' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60

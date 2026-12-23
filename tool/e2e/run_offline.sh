@@ -48,13 +48,6 @@ obey_orders() {
       'E2E_PHONE unlock') adb shell wm dismiss-keyguard ;;
       'E2E_PHONE call') adb emu gsm call 5550100 ;;
       'E2E_PHONE hang up') adb emu gsm cancel 5550100 ;;
-      'E2E_PHONE look')
-        adb exec-out screencap -p > "$logs/look.png"
-        { echo "LOOK_BEGIN $SECONDS"; base64 -w 4000 "$logs/look.png"; echo LOOK_END
-          adb shell dumpsys activity activities | grep -i 'ResumedActivity\|Keyguard\|sleeping'
-          adb shell dumpsys window | grep -i 'keyguard\|mCurrentFocus'
-          adb shell dumpsys telecom | grep -i 'state' | head -20
-          adb shell dumpsys audio | grep -i 'mode' | head -20; } >> "$logs/trial.txt" 2>&1 ;;
     esac < /dev/null || true
   done
 }
@@ -71,7 +64,6 @@ run_test() {
     -e class 'com.lampeb.ponderin.MainActivityTest#runDartTest[offline.$file $title]' \
     $app.test/pl.leancode.patrol.PatrolJUnitRunner" 2>&1 | tee "$log" || true
   kill "$orders" || true
-  adb logcat -d -v time -s flutter:I | grep E2E_ || true; cat "$logs/trial.txt" || true; rm -f "$logs/trial.txt"
   if grep -q '^OK (1 test)' "$log"; then
     echo "- ✅ $title" >> "$summary"
     junit "$file" "$title" $((SECONDS - start)) ''
@@ -139,9 +131,10 @@ survives_restart() {
     run_test reminders_test 'after a phone restart the daily reminder is still shown at its time'
 }
 
+# The emulator starts with its lock screen turned off.
 locks() {
-  adb shell locksettings get-disabled; adb shell locksettings set-disabled false
-  fresh_app &&
+  adb shell locksettings set-disabled false &&
+    fresh_app &&
     run_test hands_free_test 'a locked screen pauses the hands-free session until it is unlocked'
 }
 
@@ -177,8 +170,8 @@ adb install -r "$apks/debug/app-debug.apk"
 adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
 
 status=0
-: trial # scenario locks || status=1
+scenario locks || status=1
 scenario is_called || status=1
-: trial # scenario shown_and_opens || status=1
-: trial # scenario survives_restart || status=1
+scenario shown_and_opens || status=1
+scenario survives_restart || status=1
 exit "$status"

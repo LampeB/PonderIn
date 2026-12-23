@@ -41,9 +41,6 @@ void main() {
 
       // The lock screen, not only a dark one: the app stays behind it.
       _askPhone('wake');
-      await Future<void>.delayed(const Duration(seconds: 2));
-      debugPrint('E2E_TRIAL wake ${WidgetsBinding.instance.lifecycleState}');
-      _askPhone('look');
       await _expectPaused(db);
       expect(appIsOnScreen, isFalse);
 
@@ -59,36 +56,19 @@ void main() {
     timeout: const Timeout(Duration(minutes: 5)),
     ($) async {
       final db = await _startHandsFree($);
-      await waitFor(() async => await _answers(db) >= 1, 'an answer');
-      Future<void> note(String when) async => debugPrint(
-        'E2E_TRIAL $when: ${WidgetsBinding.instance.lifecycleState} '
-        'answers=${await _answers(db)}',
-      );
+      await waitFor(() async => await _answers(db) >= 2, 'two answers');
 
+      // It rings in a banner above the app, which stays on screen.
       _askPhone('call');
-      await note('called');
       await waitFor(
         () async => (await $.platform.android.getNativeViews(
           AndroidSelector(text: 'Answer'),
         )).roots.isNotEmpty,
-        'the banner',
+        'the call to ring',
       );
-      await note('banner');
-      _askPhone('look');
-      await $.platform.mobile.tap(Selector(text: 'Answer'));
-      await note('answered');
-      for (var i = 0; i < 8; i++) {
-        await Future<void>.delayed(const Duration(seconds: 1));
-        await note('in call $i');
-        if (i == 3) _askPhone('look');
-      }
+      await _expectPaused(db);
+
       _askPhone('hang up');
-      for (var i = 0; i < 12; i++) {
-        await Future<void>.delayed(const Duration(seconds: 1));
-        await note('after $i');
-      }
-      _askPhone('look');
-      await Future<void>.delayed(const Duration(seconds: 5));
       await _expectRunsToItsSummary($, db);
     },
   );
