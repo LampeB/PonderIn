@@ -30,9 +30,13 @@ if [ "$written" != "$started" ]; then
   exit 2
 fi
 
-# An app as just installed, with what the learner allows in the system settings.
+# An app as just installed, with what the learner allows in the system settings,
+# on a phone that a failed test may have left locked or ringing.
 fresh_app() {
-  adb shell pm clear "$app" &&
+  adb emu gsm cancel 5550100 || true # refused when there is no call
+  adb shell input keyevent KEYCODE_WAKEUP &&
+    adb shell wm dismiss-keyguard &&
+    adb shell pm clear "$app" &&
     adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS &&
     adb shell appops set "$app" SCHEDULE_EXACT_ALARM allow
 }

@@ -66,6 +66,7 @@ void main() {
         seconds: 40,
       );
       await _expectPaused(db);
+      expect(appIsOnScreen, isTrue, reason: 'paused by the background instead');
 
       _askPhone('answer');
       await waitFor(

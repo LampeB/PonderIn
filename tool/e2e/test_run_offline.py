@@ -26,8 +26,9 @@ case "$*" in
         crash) [ -e crashed ] || { touch crashed; echo 'Process crashed.'; exit 0; } ;;
       esac
     fi
+    [ -z "$FAKE_ORDER" ] || until [ -e ordered ]; do :; done
     echo 'OK (1 test)' ;;
-  'logcat -v raw'*) [ -z "$FAKE_ORDER" ] || echo "$FAKE_ORDER" ;;
+  'logcat -v raw'*) [ -z "$FAKE_ORDER" ] || { echo "$FAKE_ORDER"; touch ordered; } ;;
   *"svc power reboot"*) [ -n "$FAKE_NO_RESTART" ] || echo x >> restarts; exit 255 ;;
   *boot_id*) echo "boot $(cat restarts 2> /dev/null | wc -l)" ;;
   *boot_completed*) echo 1 ;;
@@ -81,6 +82,8 @@ class RunOfflineTest(unittest.TestCase):
         self.assertFalse(self.retried)
 
     def test_what_a_test_asks_of_the_phone_is_done(self):
+        self.run_script()
+        without = self.calls  # each scenario also resets the phone
         for order, command in (('lock', 'shell input keyevent KEYCODE_SLEEP'),
                                ('wake', 'shell input keyevent KEYCODE_WAKEUP'),
                                ('unlock', 'shell wm dismiss-keyguard'),
@@ -89,7 +92,7 @@ class RunOfflineTest(unittest.TestCase):
                                ('hang up', 'emu gsm cancel 5550100')):
             with self.subTest(order):
                 self.assertEqual(self.run_script(FAKE_ORDER=f'E2E_PHONE {order}'), 0)
-                self.assertIn(command, self.calls)
+                self.assertGreater(self.calls.count(command), without.count(command))
 
     def test_a_failed_dart_test_is_never_retried(self):
         self.assertEqual(self.run_script(FAKE_FAIL=AFTER, FAKE_HOW='dart'), 1)
