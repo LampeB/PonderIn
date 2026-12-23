@@ -60,11 +60,18 @@ void main() {
 
       // It rings in a banner above the app, which stays on screen.
       _askPhone('call');
-      await waitFor(() => _isRinging($), 'the call to ring', seconds: 40);
+      await waitFor(
+        () async => await _isRinging($) == true,
+        'the call to ring',
+        seconds: 40,
+      );
       await _expectPaused(db);
 
       _askPhone('answer');
-      await waitFor(() async => !await _isRinging($), 'the call to start');
+      await waitFor(
+        () async => await _isRinging($) == false,
+        'the call to start',
+      );
       await _expectPaused(db);
 
       _askPhone('hang up');
@@ -77,11 +84,18 @@ void main() {
 /// cannot do from inside it.
 void _askPhone(String order) => debugPrint('E2E_PHONE $order');
 
-Future<bool> _isRinging(PatrolIntegrationTester $) async {
-  final views = await $.platform.android.getNativeViews(
-    AndroidSelector(text: 'Answer'),
-  );
-  return views.roots.isNotEmpty;
+/// Null when the banner changed while it was read: the phone must be read
+/// again, this says nothing about the call.
+Future<bool?> _isRinging(PatrolIntegrationTester $) async {
+  try {
+    final views = await $.platform.android.getNativeViews(
+      AndroidSelector(text: 'Answer'),
+    );
+    return views.roots.isNotEmpty;
+  } on PatrolActionException catch (error) {
+    if (error.message.contains('StaleObjectException')) return null;
+    rethrow;
+  }
 }
 
 /// Starts the app and a hands-free session on a new list, from its page.

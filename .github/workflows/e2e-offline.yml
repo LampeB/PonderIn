@@ -16,6 +16,8 @@ on:
       - 'lib/presentation/providers/quiz/**'
       - 'lib/presentation/screens/quiz/**'
       - 'lib/presentation/widgets/session_bootstrap.dart'
+      - 'lib/services/speech/phone_call_monitor.dart'
+      - 'lib/presentation/providers/speech/phone_call_provider.dart'
       - 'lib/core/stt_simulator.dart'
       - 'lib/core/widget_keys.dart'
       - 'lib/app.dart'
