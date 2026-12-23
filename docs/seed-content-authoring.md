@@ -301,6 +301,25 @@ disputed}. A non-draft unit needs a reviewer different from its author, at
 least one cited reference and an existing report file. A disputed unit is
 escalated to Thomas before integration.
 
+`docs/reviews/content/reviewed-texts.json` holds, under the unit that reviewed
+it, the fingerprint of every V1 content text in French, English and Korean:
+each vocabulary concept (`vocab/<concept>`: words, accepted forms, example,
+notes), each grammar rule (`grammar/<rule>`), each Level 0 cluster
+(`script/<cluster>`), and each list name, list description and drill
+instruction (`ui/<key>`, the `seed.` and `grammar.` keys of
+`assets/translations/`). The other interface texts, and the de, es, it and ja
+layers, are not listed.
+
+The test fails as soon as one of these texts is added or changed. Then:
+
+1. have the other model review the three languages of that text;
+2. add its report and its unit to the manifest, or extend a unit;
+3. copy the fingerprint printed by the test into `reviewed-texts.json`, under
+   that unit (a text is listed once: remove its old line).
+
+Never copy a fingerprint without the review: it is the record that the review
+took place. The test cannot tell whether a translation is right.
+
 ## Niveau 0 hangul (`assets/seed/script/ko.json`)
 
 The writing course of a language with its own script (design:

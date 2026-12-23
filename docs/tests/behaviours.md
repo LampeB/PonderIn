@@ -114,7 +114,7 @@ to the whole catalogue ([Thomas's decision of 6 December 2026](../decisions/2026
 writes the table by feature in the CI summary and fails when a feature is
 below 90 %, unless it is listed in `$BelowTarget` at the top of the script.
 That list holds the features that cannot reach 90 % on the host yet, each
-with a floor (its current rate) and the reason: today 22 (bundled content: CONT-04 is a human proofreading). A listed feature may not fall below its floor, and must leave the list as soon
+with a floor (its current rate) and the reason: none today (22, bundled content, left it with CONT-04). A listed feature may not fall below its floor, and must leave the list as soon
 as it reaches 90 %. Once the first numbered section begins, a row outside
 one is refused, as is a feature number given to two sections. On a PR, the
 list may not grow, a floor may not go down and the 90 % target may not be
@@ -562,6 +562,6 @@ That a covered row stops being covered, it does see (see above).
 | CONT-01 | Each starter list of the 6 directions → read → words present in both languages | H | ✅ | `seed/seed_catalog_validity#every studyable language fully covers the registry`<br>`seed/seed_catalog_validity#registry: list ids unique, concept ids unique` |
 | CONT-02 | Each starter word → read → no empty translation | H | ✅ | `seed/seed_catalog_validity#every studyable language fully covers the registry` |
 | CONT-03 | Each lesson → each interface language → texts present | M | ✅ | `seed/seed_catalog_validity#grammar curricula` |
-| CONT-04 | Examples and translations → proofreading → no mistranslation | M | 🟡 (human proofreading) | `seed/v1_content_matrix#content review manifest` |
+| CONT-04 | Content texts in French, English and Korean → cross-review → each one reviewed by the other model in its current wording | M | ✅ (Thomas's decision of 21 December: the cross-review by Claude and Codex counts, no human proofreading; covers the words, examples, notes, lessons, Level 0, list names and drill instructions, the other interface texts are not in it; the test proves that each text was reviewed, not that a translation is right: two models can share a mistake) | `seed/v1_content_matrix#every V1 content text was cross-reviewed in its current wording`<br>`seed/v1_content_matrix#a new, changed or removed text shows as not reviewed`<br>`seed/v1_content_matrix#content review manifest` |
 
 ---

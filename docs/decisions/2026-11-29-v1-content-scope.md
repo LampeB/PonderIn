@@ -59,6 +59,10 @@ The "full backup" part of V1-01 is not settled by this decision.
   content of the jamo clusters.
 - Accepted limit: two models can share the same mistake. A human pass on the
   Korean texts remains desirable but is not an exit condition.
+- Confirmed by Thomas on 21 December 2026: the cross-review is what proves
+  behaviour CONT-04. Each V1 content text has the fingerprint of its reviewed
+  wording in [`reviewed-texts.json`](../reviews/content/reviewed-texts.json),
+  and a test fails when a text is new or changed.
 
 ## References
 
