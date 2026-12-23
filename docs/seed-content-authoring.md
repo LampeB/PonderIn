@@ -305,9 +305,9 @@ escalated to Thomas before integration.
 it, the fingerprint of every V1 content text in French, English and Korean:
 each vocabulary concept (`vocab/<concept>`: words, accepted forms, example,
 notes), each grammar rule (`grammar/<language>/<rule>`), each Level 0 cluster
-(`script/<cluster>`), and each list name, list description and drill
-instruction (`ui/<key>`, the `seed.` and `grammar.` keys of
-`assets/translations/`). The other interface texts, and the de, es, it and ja
+(`script/<cluster>`), and each list name, list description, drill instruction
+and Level 0 course text (`ui/<key>`, the `seed.`, `grammar.` and `script.`
+keys of `assets/translations/`). The other interface texts, and the de, es, it and ja
 layers, are not listed.
 
 The test fails as soon as one of these texts is added or changed. Then:

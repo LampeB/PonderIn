@@ -387,13 +387,15 @@ void main() {
     for (final cluster in clusters.cast<Map<String, dynamic>>()) {
       texts['script/${cluster['id']}'] = v1Only(cluster);
     }
-    // List names and drill instructions live with the interface texts.
+    // List names, drill instructions and the Level 0 course live with the
+    // interface texts.
+    const prefixes = {'seed.', 'grammar.', 'script.'};
     final ui = {
       for (final lang in locales)
         lang: readJson('assets/translations/$lang.json'),
     };
     for (final key in ui.values.expand((t) => t.keys).toSet()) {
-      if (!key.startsWith('seed.') && !key.startsWith('grammar.')) continue;
+      if (!prefixes.any(key.startsWith)) continue;
       texts['ui/$key'] = {
         for (final MapEntry(key: lang, value: t) in ui.entries) lang: t[key],
       };
@@ -469,13 +471,22 @@ void main() {
 
     final entry = jsonDecode(jsonEncode(texts['vocab/bonjour'])) as Map;
     (entry['ko'] as Map)['example'] = '안녕히 가세요, 선생님!';
+    final prompt = {
+      ...texts['ui/script.prompt_read'] as Map<String, dynamic>,
+      'ko': '이 단어는 무엇입니까?',
+    };
     final problems = reviewProblems(
-      {...texts, 'vocab/bonjour': entry, 'vocab/new-word': entry}
-        ..remove('script/basic-vowels'),
+      {
+        ...texts,
+        'vocab/bonjour': entry,
+        'vocab/new-word': entry,
+        'ui/script.prompt_read': prompt,
+      }..remove('script/basic-vowels'),
       reviewed,
     );
     expect(problems, [
       startsWith('script/basic-vowels no longer exists'),
+      startsWith('ui/script.prompt_read changed since its cross-review'),
       startsWith('vocab/bonjour changed since its cross-review'),
       startsWith('vocab/new-word was never cross-reviewed'),
     ]);

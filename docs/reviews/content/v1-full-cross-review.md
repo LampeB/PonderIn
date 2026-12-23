@@ -3,21 +3,25 @@
 - Unit: `v1-full-cross-review`, every V1 content text in French, English and
   Korean: 111 vocabulary concepts (words, accepted forms, examples, notes), 13
   grammar rules with their lessons and the forms the engine expects, 5 Level 0
-  clusters, list names and descriptions, drill instructions.
+  clusters and the texts of their course, list names and descriptions, drill
+  instructions.
 - Author: Claude, which also read everything again before the corrections.
 - Reviewer: Codex (codex-cli 0.172.0, read-only), 23 December 2026.
 - References: King Sejong Institute curriculum, level 1, and Revised
   Romanization of Korean (ko); CEFR A1 (fr, en).
-- Not covered: the other interface texts, and the de, es, it and ja layers.
+- Not covered: the other interface texts (buttons, labels and messages of the
+  screens, those of the quiz, lesson and course screens included), and the de,
+  es, it and ja layers.
 
 ## Passes
 
 | Pass | Commit | Read by Codex | Findings (Important) |
 |---|---|---|---|
-| 1 | a5afb44 | all the texts, in five parts | 24 lines, 4 of them in the discarded part |
+| 1 | a5afb44 | all the texts except those of pass 5, in five parts | 24 lines, 4 of them in the discarded part |
 | 2 | 9b30d8c | the texts changed after pass 1, the forms of the 13 rules, and the discarded part again | 6 |
 | 3 | 549eda9 | the two texts changed after pass 2 and one reason not to apply a finding, given in the prompt | none |
 | 4 | after e22ed3f | the texts added during the review of the pull request, given in the prompt: have and has in a lesson page and in the expected forms, photos in the expected forms | 2, on the two languages of the lesson page; the replacement texts of Codex were taken word for word |
+| 5 | after 16675f8 | the 20 texts of the Level 0 course (`script.*`), left out until then, and the Korean note of `bonne-nuit`, made as precise as the English one, given in the prompt | none |
 
 In pass 1, the part with the first 36 concepts (greetings, numbers and time)
 was discarded: three of its four findings quoted sentences that are not in the
