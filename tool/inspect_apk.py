@@ -148,6 +148,8 @@ def inspect(path, mapping=None):
         elements = manifest_elements(archive.read('AndroidManifest.xml'))
         dex_files = [archive.read(name) for name in names
                      if re.fullmatch(r'classes\d*\.dex', name)]
+    if not dex_files:
+        raise ValueError('no classes.dex file')
     manifest = next(attributes for tag, attributes in elements if tag == 'manifest')
     sdk = next((attributes for tag, attributes in elements if tag == 'uses-sdk'), {})
     package = manifest['package']

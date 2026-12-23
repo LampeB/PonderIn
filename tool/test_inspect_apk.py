@@ -190,6 +190,15 @@ class InspectApkTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('another build', errors)
 
+    def test_an_apk_without_classes_fails(self):
+        path = self.folder / 'app.apk'
+        with zipfile.ZipFile(path, 'w') as archive:
+            archive.writestr('AndroidManifest.xml',
+                             compiled_manifest([('manifest', {'package': 'com.lampeb.ponderin'})]))
+        code, _, errors = self.run_tool(path)
+        self.assertEqual(code, 1)
+        self.assertIn('no classes.dex', errors)
+
     def test_a_file_that_is_not_an_apk_fails_with_a_message(self):
         path = self.folder / 'app.apk'
         path.write_bytes(b'not a zip')

@@ -197,7 +197,9 @@ counts of step 1 are still written to the log, without content.
 - **Takeover.** `LocalProfileDao.ensureProfile` runs the inventory, the
   choice and the insert in one transaction. The last signed-in session is read
   from what supabase_flutter left in SharedPreferences
-  (`sb-<project>-auth-token`), without initialising Supabase. Precision on
+  (`sb-<project>-auth-token`), without initialising Supabase. Since V1-19
+  (23 December) the V1 build has no Supabase address, so the session of any
+  project counts; sessions of several projects count as none. Precision on
   decision 2: that session's owner is taken over only if it owns rows in the
   database (any row of the inventoried tables, soft-deleted ones included:
   they stay with their owner either way); otherwise the most recent activity
