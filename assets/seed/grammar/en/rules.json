@@ -203,7 +203,8 @@
             "persons": ["p1sg", "p3sg"],
             "irregulars": {
               "to be busy|p1sg": "am busy",
-              "to be busy|p3sg": "is busy"
+              "to be busy|p3sg": "is busy",
+              "to have|p3sg": "has"
             }
           }
         },
@@ -279,8 +280,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Le verbe be (être) est complètement irrégulier : I am ; you, we, they are ; he, she, it is.",
-              "ko": "be 동사는 완전히 불규칙합니다. I am, you/we/they are, he/she/it is."
+              "fr": "À la troisième personne du singulier, le verbe have (avoir) devient has : he has. Le verbe be (être) est complètement irrégulier : I am ; you, we, they are ; he, she, it is.",
+              "ko": "3인칭 단수에서는 have가 has가 됩니다: he has. be 동사는 완전히 불규칙합니다. I am, you/we/they are, he/she/it is."
             },
             "example": {
               "target": "I'm from Paris, and she is from Seoul.",
@@ -339,6 +340,7 @@
           { "input": "to get up", "context": "p3sg phrasal", "expected": "gets up" },
           { "input": "to be busy", "context": "p1sg irregular", "expected": "am busy" },
           { "input": "to be busy", "context": "p3sg irregular", "expected": "is busy" },
+          { "input": "to have", "context": "p3sg irregular", "expected": "has" },
           { "input": "to read", "context": "p1sg", "expected": "read" }
         ]
       }
@@ -537,6 +539,7 @@
           "plural": {
             "irregulars": {
               "person": "people",
+              "photo": "photos",
               "water": "water",
               "kimchi": "kimchi",
               "milk": "milk",
@@ -675,6 +678,7 @@
           { "input": "apple", "context": "-s", "expected": "apples" },
           { "input": "bus", "context": "-es", "expected": "buses" },
           { "input": "person", "context": "irregular", "expected": "people" },
+          { "input": "photo", "context": "irregular", "expected": "photos" },
           { "input": "cell phone", "context": "compound", "expected": "cell phones" },
           { "input": "water", "context": "uncountable", "expected": "water" },
           { "input": "kimchi", "context": "uncountable food", "expected": "kimchi" },

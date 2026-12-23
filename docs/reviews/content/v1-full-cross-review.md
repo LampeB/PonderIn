@@ -16,7 +16,8 @@
 |---|---|---|---|
 | 1 | a5afb44 | all the texts, in five parts | 24 lines, 4 of them in the discarded part |
 | 2 | 9b30d8c | the texts changed after pass 1, the forms of the 13 rules, and the discarded part again | 6 |
-| 3 | 549eda9 | the two texts changed after pass 2, given in the prompt | none |
+| 3 | 549eda9 | the two texts changed after pass 2 and one reason not to apply a finding, given in the prompt | none |
+| 4 | after e22ed3f | the texts added during the review of the pull request, given in the prompt: have and has in a lesson page and in the expected forms, photos in the expected forms | 2, on the two languages of the lesson page; the replacement texts of Codex were taken word for word |
 
 In pass 1, the part with the first 36 concepts (greetings, numbers and time)
 was discarded: three of its four findings quoted sentences that are not in the
@@ -46,8 +47,8 @@ Found by Codex:
 | 아저씨 (Level 0) | a middle-aged man, not any man |
 | `seed.list.starter-ko-particles.desc` | not every Korean sentence has a particle |
 | `grammar.drill.spoken_particle` (fr) | did not say to choose the right form |
-| `en-present-3sg-s`, description and explanation | be and have are irregular |
-| `en-plural-s-es`, description, explanation, lesson | not every noun in -o takes -es |
+| `en-present-3sg-s`, description, explanation, lesson, expected forms | be and have are irregular; the exercise expected "haves" |
+| `en-plural-s-es`, description, explanation, lesson, expected forms | not every noun in -o takes -es; the exercise expected "photoes" |
 
 ## Not applied, then accepted by Codex
 

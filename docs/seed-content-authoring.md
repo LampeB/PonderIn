@@ -304,7 +304,7 @@ escalated to Thomas before integration.
 `docs/reviews/content/reviewed-texts.json` holds, under the unit that reviewed
 it, the fingerprint of every V1 content text in French, English and Korean:
 each vocabulary concept (`vocab/<concept>`: words, accepted forms, example,
-notes), each grammar rule (`grammar/<rule>`), each Level 0 cluster
+notes), each grammar rule (`grammar/<language>/<rule>`), each Level 0 cluster
 (`script/<cluster>`), and each list name, list description and drill
 instruction (`ui/<key>`, the `seed.` and `grammar.` keys of
 `assets/translations/`). The other interface texts, and the de, es, it and ja

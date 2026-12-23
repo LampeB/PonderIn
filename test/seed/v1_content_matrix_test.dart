@@ -346,10 +346,13 @@ void main() {
   Map<String, Object?> contentTexts() {
     const locales = {'fr', 'en', 'ko'};
     const otherLocales = {'de', 'es', 'it', 'ja'};
+    // Only a map that holds a V1 language is a localized text: elsewhere,
+    // « es » or « it » can be a word.
     Object? v1Only(Object? node) => switch (node) {
       Map() => {
         for (final e in node.entries)
-          if (!otherLocales.contains(e.key)) e.key as String: v1Only(e.value),
+          if (!otherLocales.contains(e.key) || !node.keys.any(locales.contains))
+            e.key as String: v1Only(e.value),
       },
       List() => [for (final e in node) v1Only(e)],
       _ => node,
@@ -363,18 +366,20 @@ void main() {
           lang: entries[id],
       });
     }
+    // Everything else in a rule reaches the learner or grades the answers, so
+    // a field added later is covered without a change here.
+    const notShown = {
+      'id',
+      'prerequisite_lists',
+      'min_known_words',
+      'applies_to_categories',
+      'test_vectors',
+    };
     for (final lang in locales) {
       for (final rule in rules(lang)) {
-        texts['grammar/${rule['id']}'] = v1Only({
-          for (final field in const [
-            'title',
-            'description',
-            'explanation',
-            'mechanics',
-            'worked_examples',
-            'lesson_pages',
-          ])
-            field: rule[field],
+        texts['grammar/$lang/${rule['id']}'] = v1Only({
+          for (final MapEntry(key: field, :value) in rule.entries)
+            if (!notShown.contains(field)) field: value,
         });
       }
     }
