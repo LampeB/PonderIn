@@ -154,7 +154,9 @@ Future<void> _waitForReminder(
     }
     await Future<void>.delayed(const Duration(seconds: 1));
   }
-  expect(DateTime.now().isBefore(at), isFalse, reason: 'shown too early');
+  final shown = DateTime.now();
+  expect(shown.isBefore(at), isFalse, reason: 'shown too early');
+  expect(shown.isAfter(deadline), isFalse, reason: 'shown too late');
 }
 
 /// Polls without pumping: Flutter draws no frame while the app is hidden.
