@@ -3,7 +3,6 @@
 // survives a phone restart. Run by tool/e2e/run_offline.sh, which clears the
 // app data, grants the permissions and restarts the emulator between the two
 // restart tests.
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';

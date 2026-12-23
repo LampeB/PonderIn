@@ -3,11 +3,11 @@
 // simulated (SttSimulator) and nothing is read aloud: these tests prove the
 // pause and the resume, not the microphone. Run by tool/e2e/run_offline.sh,
 // which locks the emulator and places the call when a test asks for it.
-import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
+import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -111,10 +111,9 @@ Future<AppDatabase> _startHandsFree(PatrolIntegrationTester $) async {
   return container.read(appDatabaseProvider);
 }
 
-Future<List<ReviewEventsTableData>> _reviews(AppDatabase db) =>
-    (db.select(db.reviewEventsTable)
-          ..where((e) => e.mode.equals(QuizMode.handsFree.name)))
-        .get();
+Future<List<ReviewEventsTableData>> _reviews(AppDatabase db) => (db.select(
+  db.reviewEventsTable,
+)..where((e) => e.mode.equals(QuizMode.handsFree.name))).get();
 
 Future<int> _answers(AppDatabase db) async => (await _reviews(db)).length;
 
