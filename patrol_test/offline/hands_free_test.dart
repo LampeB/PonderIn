@@ -60,12 +60,11 @@ void main() {
 
       // It rings in a banner above the app, which stays on screen.
       _askPhone('call');
-      await waitFor(
-        () async => (await $.platform.android.getNativeViews(
-          AndroidSelector(text: 'Answer'),
-        )).roots.isNotEmpty,
-        'the call to ring',
-      );
+      await waitFor(() => _isRinging($), 'the call to ring', seconds: 40);
+      await _expectPaused(db);
+
+      _askPhone('answer');
+      await waitFor(() async => !await _isRinging($), 'the call to start');
       await _expectPaused(db);
 
       _askPhone('hang up');
@@ -77,6 +76,13 @@ void main() {
 /// Asks run_offline.sh, which reads the log of the phone, for what a test
 /// cannot do from inside it.
 void _askPhone(String order) => debugPrint('E2E_PHONE $order');
+
+Future<bool> _isRinging(PatrolIntegrationTester $) async {
+  final views = await $.platform.android.getNativeViews(
+    AndroidSelector(text: 'Answer'),
+  );
+  return views.roots.isNotEmpty;
+}
 
 /// Starts the app and a hands-free session on a new list, from its page.
 Future<AppDatabase> _startHandsFree(PatrolIntegrationTester $) async {

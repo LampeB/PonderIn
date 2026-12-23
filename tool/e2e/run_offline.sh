@@ -47,6 +47,7 @@ obey_orders() {
       'E2E_PHONE wake') adb shell input keyevent KEYCODE_WAKEUP ;;
       'E2E_PHONE unlock') adb shell wm dismiss-keyguard ;;
       'E2E_PHONE call') adb emu gsm call 5550100 ;;
+      'E2E_PHONE answer') adb shell input keyevent KEYCODE_CALL ;;
       'E2E_PHONE hang up') adb emu gsm cancel 5550100 ;;
     esac < /dev/null || true
   done

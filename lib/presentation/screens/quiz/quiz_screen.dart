@@ -10,6 +10,7 @@ import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/audio/audio_provider.dart';
 import '../../providers/profile/local_profile_provider.dart';
+import '../../providers/speech/phone_call_provider.dart';
 import '../../../core/languages.dart';
 import '../../../core/network/connectivity_status.dart';
 import '../../../core/number_format.dart';
@@ -137,6 +138,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _appForeground &&
       (_quizRoute?.isCurrent ?? true) &&
       (_shellRoute?.isCurrent ?? true);
+  // Hands-free only: the phone rings or is in a call, often with the app
+  // still in front. The turn stops as in the background; the learner can
+  // still pause or leave.
+  bool _phoneCall = false;
+  bool get _canRun => _canInteract && !_phoneCall;
   bool _quitting = false;
   bool _quitReady = false;
   String? _quitDestination;
@@ -236,7 +242,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     _voiceKbIndex = null;
     _flashcardExiting = false;
     _flashcardDragProgress = 0;
-    _foregroundApplied = _canInteract;
+    _foregroundApplied = _canRun;
     final quiz = ref.read(_quiz.notifier);
     final loading = quiz.loadCards(
       widget.args,
@@ -287,10 +293,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _finishQuitIfVisible();
       return;
     }
-    if (!_sessionStarted || _canInteract == _foregroundApplied) {
+    if (!_sessionStarted || _canRun == _foregroundApplied) {
       return;
     }
-    _foregroundApplied = _canInteract;
+    _foregroundApplied = _canRun;
     ref.read(_quiz.notifier).setForeground(_foregroundApplied);
     if (!_foregroundApplied) {
       unawaited(_interruptTurn());
@@ -672,7 +678,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   /// machine's own turn/terminal guards back this up.
   bool _turnStale(int turn, QuizCard card) {
     if (!mounted ||
-        !_canInteract ||
+        !_canRun ||
         _hfPaused ||
         _quitting ||
         turn != _listenToken) {
@@ -1213,6 +1219,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final quizState = ref.watch(_quiz);
     _sessionDirector = ref.watch(audioDirectorProvider);
 
+    if (widget.args.mode == QuizMode.handsFree) {
+      ref.listen(phoneCallProvider, (_, next) {
+        setState(() => _phoneCall = next.valueOrNull ?? false);
+        _syncForeground();
+      });
+    }
     ref.listen(localOwnerIdProvider, (_, _) {
       if (!_quitting && _foregroundApplied) unawaited(_interruptTurn());
     });
@@ -1265,7 +1277,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                   requirePlayback: handsFree,
                   keepGoing: () =>
                       mounted &&
-                      _canInteract &&
+                      _canRun &&
                       !_quitting &&
                       identical(ref.read(_quiz).currentCard, card),
                 )
@@ -1547,6 +1559,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final langName = 'lang.${_answerLangCode(card)}'.tr();
     final cue = switch (hfCue) {
       HfCue.none => null,
+      HfCue.reading when _phoneCall => 'quiz.hf_paused'.tr(),
       HfCue.reading => 'quiz.hf_reading'.tr(),
       HfCue.countdown => 'quiz.stt_get_ready'.tr(),
       HfCue.opening => 'quiz.stt_opening'.tr(),
@@ -1576,7 +1589,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           ? _buildPausedHandsFree(foreground)
           : Stack(
               children: [
-                if (hfCue == HfCue.reading && failure == null && _canInteract)
+                if (hfCue == HfCue.reading && failure == null && _canRun)
                   Positioned.fill(
                     child: IgnorePointer(
                       child: reduceMotion || _kTestMode

@@ -22,10 +22,14 @@ Future<void> openApp(PatrolIntegrationTester $) async {
 }
 
 /// Polls without pumping: Flutter draws no frame while the app is hidden.
-Future<void> waitFor(FutureOr<bool> Function() condition, String what) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 20));
+Future<void> waitFor(
+  FutureOr<bool> Function() condition,
+  String what, {
+  int seconds = 20,
+}) async {
+  final deadline = DateTime.now().add(Duration(seconds: seconds));
   while (!await condition()) {
-    if (DateTime.now().isAfter(deadline)) fail('Waited 20 s for $what.');
+    if (DateTime.now().isAfter(deadline)) fail('Waited $seconds s for $what.');
     await Future<void>.delayed(const Duration(milliseconds: 200));
   }
 }

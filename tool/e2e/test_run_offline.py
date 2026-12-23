@@ -85,6 +85,7 @@ class RunOfflineTest(unittest.TestCase):
                                ('wake', 'shell input keyevent KEYCODE_WAKEUP'),
                                ('unlock', 'shell wm dismiss-keyguard'),
                                ('call', 'emu gsm call 5550100'),
+                               ('answer', 'shell input keyevent KEYCODE_CALL'),
                                ('hang up', 'emu gsm cancel 5550100')):
             with self.subTest(order):
                 self.assertEqual(self.run_script(FAKE_ORDER=f'E2E_PHONE {order}'), 0)
