@@ -241,7 +241,7 @@ batch 1 delivered, each test job for the app, the Edge functions and Android
 E2E writes a JSON report per level (`test-report-*` artifacts, see
 [Test report](docs/tests/README.md#test-report)). The Android Patrol suites
 count as the app's E2E (Thomas's decision of 5 December). Since V1-04 (no
-account) they are not valid: they still sign in and seed a Supabase test
+account) those at the root of `patrol_test/` are not valid: they still sign in and seed a Supabase test
 account, so a manual or nightly run fails until V1-18 adapts them to the
 local profile. B3 and B4 are not
 measured yet (separate thread); iOS E2E has no run in CI. Batch 2 delivered:

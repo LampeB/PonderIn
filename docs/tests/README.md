@@ -31,7 +31,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (active on the hosted test project since 5 December), the offline suite also on the PRs that touch the reminders; iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | offline suite (reminders): Android nightly, on demand and on the PRs that touch the reminders; account suites: nightly + on demand, not valid since V1-04 (below); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
 | 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
@@ -84,8 +84,9 @@ its tests are `tool/test_test_report.py`.
 | `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
 | `golden` (`test/golden/`) | `host` | `flutter test --tags golden --run-skipped --file-reporter json:…` | `golden.yml`, `test-report-golden` |
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
+| `e2e` | `android` | `run_offline.sh`'s JUnit files, one per test | `e2e-offline.yml`, `test-report-e2e-offline`, kept 7 days |
 
-The `e2e` reports come from today's Patrol suites, which depend on Supabase
+The `e2e` reports of `e2e.yml` come from today's Patrol suites, which depend on Supabase
 accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set. It has
 been set since 5 December. A skipped night turns the nightly dispatch red,
 unless the variable is `paused`. Thomas decided on 5 December that the dashboard counts them as the

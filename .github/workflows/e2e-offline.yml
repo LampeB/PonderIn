@@ -71,6 +71,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Offline E2E on the emulator
+        id: offline
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
         with:
           api-level: 34
@@ -80,6 +81,29 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           script: bash tool/e2e/run_offline.sh
+
+      # Test report of this suite (docs/tests/README.md, "Test report").
+      - name: Write the E2E test report
+        if: always()
+        env:
+          OUTCOME: ${{ steps.offline.outcome }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          shopt -s nullglob
+          retried=$(cat build/e2e-offline/retried.txt 2>/dev/null || true)
+          python3 tool/test_report.py junit build/e2e-offline/junit/TEST-*.xml \
+            --level e2e --platform android --expect-results \
+            --runner-outcome "$OUTCOME" --retried "$retried" \
+            --file patrol_test/offline/reminders_test.dart -o test-reports/e2e-offline.json
+
+      - name: Upload the E2E test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report-e2e-offline
+          path: test-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload the logs of the run
         if: always()
