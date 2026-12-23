@@ -324,8 +324,9 @@ The test fails as soon as one of these texts is added or changed. Then:
 Never copy a fingerprint without the review: it is the record that the review
 took place. The test cannot tell whether a translation is right.
 Nor does it see a change of the grammar engine (`lib/core/grammar`), which can
-alter the forms an exercise expects: the `test_vectors` of the rules check
-those.
+alter the forms an exercise expects: `latin_grammar_test.dart` and
+`korean_grammar_test.dart` (`test/unit/grammar/`) run every `test_vectors` line
+of the bundled rules through the engine for that.
 
 ## Niveau 0 hangul (`assets/seed/script/ko.json`)
 
