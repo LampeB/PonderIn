@@ -5,25 +5,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../data/datasources/local/app_database.dart';
 import '../lists/vocabulary_provider.dart';
 
 /// The key under which supabase_flutter keeps the signed-in session in
-/// SharedPreferences (`sb-<project ref>-auth-token`).
-String lastSessionStorageKey(String supabaseUrl) =>
-    'sb-${Uri.parse(supabaseUrl).host.split('.').first}-auth-token';
+/// SharedPreferences: `sb-<project ref>-auth-token`. The V1 build does not
+/// know the project (V1-19: no Supabase address), so any project matches.
+final _sessionStorageKey = RegExp(r'^sb-.+-auth-token$');
 
 /// The user id of the last signed-in session still stored on the device, read
 /// from what supabase_flutter left in SharedPreferences, without initialising
-/// Supabase and without any request. Null when there is none, or when it
-/// cannot be read.
-Future<String?> readLastSessionOwner({
-  String supabaseUrl = AppConfig.supabaseUrl,
-}) async {
+/// Supabase and without any request. Null when there is none, when sessions of
+/// several projects are stored (nothing tells which one is the last), or when
+/// it cannot be read.
+Future<String?> readLastSessionOwner() async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString(lastSessionStorageKey(supabaseUrl));
+    final keys = prefs.getKeys().where(_sessionStorageKey.hasMatch).toList();
+    if (keys.length != 1) return null;
+    final stored = prefs.getString(keys.single);
     if (stored == null) return null;
     final session = jsonDecode(stored);
     if (session is! Map) return null;

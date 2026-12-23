@@ -222,8 +222,9 @@ decision in [`docs/decisions/`](docs/decisions/README.md).
   board can be customised. <https://lampeb.github.io/PonderIn/tests/> The
   published page is rebuilt from the latest night, so it can lag the
   features of the tool on `main`.
-- **Release build.** `build-apk.yml`, on manual dispatch, validates the Android release build with
-  `.env.json` from repository secrets. iOS delivery is deferred until
+- **Release build.** `build-apk.yml`, on manual dispatch, validates the Android release build
+  without any key and inspects the APK (permissions, native SDKs:
+  [`tool/inspect_apk.py`](tool/inspect_apk.py)). iOS delivery is deferred until
   archive, signing and device testing are validated.
 - **Device acceptance (recette).** Manual runs of a release build on an
   Android phone, pointed at the hosted dev/test Supabase project through a

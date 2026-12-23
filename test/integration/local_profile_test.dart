@@ -256,57 +256,50 @@ void main() {
       expect(c.read(localOwnerIdProvider), profile.id);
     });
 
-    // supabase_flutter 2.x stores its session under this key
-    // (sb-<first label of the host>-auth-token); an SDK upgrade that changes
-    // it would silently skip the last-session rule.
-    test('the session key is the one supabase_flutter writes', () {
-      expect(
-        lastSessionStorageKey('https://abcd.supabase.co'),
-        'sb-abcd-auth-token',
-      );
-    });
-
+    // supabase_flutter 2.x stores its session under sb-<first label of the
+    // host>-auth-token. The V1 build has no Supabase address (V1-19), so any
+    // project's session is found.
     test('takes over the owner of the session supabase_flutter left on the '
         'device, without Supabase', () async {
       await _ownerRows(db, 'account-a', at: _newer);
       await _ownerRows(db, 'account-b', at: _older);
       SharedPreferences.setMockInitialValues({
-        lastSessionStorageKey('https://abcd.supabase.co'): jsonEncode({
+        'sb-abcd-auth-token': jsonEncode({
           'access_token': 'x',
           'user': {'id': 'account-b'},
         }),
       });
-      expect(
-        await readLastSessionOwner(supabaseUrl: 'https://abcd.supabase.co'),
-        'account-b',
-      );
+      expect(await readLastSessionOwner(), 'account-b');
       final c = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          lastSessionOwnerReaderProvider.overrideWithValue(
-            () => readLastSessionOwner(supabaseUrl: 'https://abcd.supabase.co'),
-          ),
-        ],
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
       );
       addTearDown(c.dispose);
       expect((await c.read(localProfileProvider.future)).id, 'account-b');
+    });
+
+    test('sessions of two projects count as none: nothing tells which one '
+        'is the last', () async {
+      SharedPreferences.setMockInitialValues({
+        for (final project in ['abcd', 'efgh'])
+          'sb-$project-auth-token': jsonEncode({
+            'user': {'id': 'account-$project'},
+          }),
+      });
+      expect(await readLastSessionOwner(), isNull);
     });
 
     test('an unreadable stored session counts as none, and its content '
         'never reaches the log', () async {
       // A session cut in the middle of a write still holds its token.
       SharedPreferences.setMockInitialValues({
-        lastSessionStorageKey('https://abcd.supabase.co'):
+        'sb-abcd-auth-token':
             '{"access_token": "secret-token-value", "user": {"id": "acc',
       });
       final logged = <String?>[];
       final previous = debugPrint;
       debugPrint = (message, {wrapWidth}) => logged.add(message);
       addTearDown(() => debugPrint = previous);
-      expect(
-        await readLastSessionOwner(supabaseUrl: 'https://abcd.supabase.co'),
-        isNull,
-      );
+      expect(await readLastSessionOwner(), isNull);
       expect(logged, ['local profile: last session unreadable']);
     });
   });

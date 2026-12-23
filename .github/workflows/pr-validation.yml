@@ -186,6 +186,8 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_deploy_edge_functions.py'
       - name: Test the V1 native surface check
         run: python3 -m unittest discover -s tool -p 'test_check_v1_native_surface.py'
+      - name: Test the APK inspection
+        run: python3 -m unittest discover -s tool -p 'test_inspect_apk.py'
       - name: Verify E2E credentials are scoped to each Patrol target
         run: python3 -m unittest discover -s tool/e2e -p 'test_*.py'
       - name: Verify the seed publisher stops at redirects
