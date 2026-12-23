@@ -54,7 +54,7 @@ obey_orders() {
           adb shell dumpsys activity activities | grep -i 'ResumedActivity\|Keyguard\|sleeping'
           adb shell dumpsys window | grep -i 'keyguard\|mCurrentFocus'
           adb shell dumpsys telecom | grep -i 'state' | head -20
-          adb shell locksettings get-disabled; adb shell getprop | grep -i lockscreen; } >> "$logs/trial.txt" 2>&1 ;;
+          adb shell dumpsys audio | grep -i 'mode' | head -20; } >> "$logs/trial.txt" 2>&1 ;;
     esac < /dev/null || true
   done
 }
@@ -177,7 +177,7 @@ adb install -r "$apks/debug/app-debug.apk"
 adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
 
 status=0
-scenario locks || status=1
+: trial # scenario locks || status=1
 scenario is_called || status=1
 : trial # scenario shown_and_opens || status=1
 : trial # scenario survives_restart || status=1

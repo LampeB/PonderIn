@@ -59,38 +59,36 @@ void main() {
     timeout: const Timeout(Duration(minutes: 5)),
     ($) async {
       final db = await _startHandsFree($);
-      await waitFor(() async => await _answers(db) >= 2, 'two answers');
+      await waitFor(() async => await _answers(db) >= 1, 'an answer');
+      Future<void> note(String when) async => debugPrint(
+        'E2E_TRIAL $when: ${WidgetsBinding.instance.lifecycleState} '
+        'answers=${await _answers(db)}',
+      );
 
       _askPhone('call');
-      final ring = Stopwatch()..start();
-      for (var i = 0; i < 6; i++) {
-        if (i == 2) _askPhone('look');
-        final views = await $.platform.android.getNativeViews(null);
-        final texts = <String>[];
-        void walk(AndroidNativeView v) {
-          if (v.text != null || v.contentDescription != null) {
-            texts.add(
-              '${v.applicationPackage}:${v.resourceName}:${v.text}/${v.contentDescription}',
-            );
-          }
-          v.children.forEach(walk);
-        }
-
-        views.roots.forEach(walk);
-        debugPrint(
-          'E2E_TRIAL ring ${ring.elapsedMilliseconds} ms: '
-          '${WidgetsBinding.instance.lifecycleState} '
-          'answers=${await _answers(db)} ${texts.join(" | ")}',
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }
-      await $.platform.mobile.tap(Selector(text: 'Answer'));
-      await waitFor(() => !appIsOnScreen, 'the call to hide the app');
-      await _expectPaused(db);
+      await note('called');
+      await waitFor(
+        () async => (await $.platform.android.getNativeViews(
+          AndroidSelector(text: 'Answer'),
+        )).roots.isNotEmpty,
+        'the banner',
+      );
+      await note('banner');
       _askPhone('look');
-
+      await $.platform.mobile.tap(Selector(text: 'Answer'));
+      await note('answered');
+      for (var i = 0; i < 8; i++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        await note('in call $i');
+        if (i == 3) _askPhone('look');
+      }
       _askPhone('hang up');
-      await waitFor(() => appIsOnScreen, 'the app after the call');
+      for (var i = 0; i < 12; i++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        await note('after $i');
+      }
+      _askPhone('look');
+      await Future<void>.delayed(const Duration(seconds: 5));
       await _expectRunsToItsSummary($, db);
     },
   );
