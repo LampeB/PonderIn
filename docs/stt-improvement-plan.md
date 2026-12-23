@@ -41,7 +41,7 @@ App labels below are given by their English value; the key is in
 | `SttRace` | Coordinates the engines' hypotheses, rejects stale callbacks and accepts the first validated answer. Exposes the live state (`SttRaceStatus`). |
 | `SharedPcmCapture` | The PCM decoders transcribe the same capture (user decision 2026-10-02). The exclusive system recognizer opens its own microphone when it is selected. |
 | `PhoneSttEngine` / `PcmSpeechRecognizer.kt` | Phone recognition applied to OUR recording (Android 13+ `EXTRA_AUDIO_SOURCE`, channel `ponderin/pcm_speech`). |
-| `phoneCallProvider` / `PhoneCallMonitor.kt` | Tells a hands-free session that the phone rings or is in a call (Android, channel `ponderin/phone_call`). It reads the audio mode, which needs no permission. The turn stops as in the background, "Paused" (`quiz.hf_paused`) is shown, and the card is read again after the call. A phone set to silent may not report its ringing. |
+| `phone_call_monitor.dart` / `PhoneCallMonitor.kt` | Tells a hands-free session that the phone rings or is in a call (Android, channel `ponderin/phone_call`). It reads the audio mode, which needs no permission. The turn stops as in the background, "Paused" (`quiz.hf_paused`) is shown, and the card is read again after the call. A phone set to silent may not report its ringing. |
 | `SttStatusStrip` | Shows the learner whether they are being listened to, heard, or whether each engine is sending/analysing/failing. |
 | `hf_cue.dart` | Visible hands-free sequence: reading → 3·2·1 → beep "Listening" (`quiz.stt_listening`) + a draining bar (duration set in the settings). |
 | `answer_validator.dart` | Compares the hypothesis with the expected word and its variants, including Korean normalisations. |
