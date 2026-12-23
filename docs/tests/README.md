@@ -123,10 +123,11 @@ passed by the workflow with `--runner-outcome`, is anything but `success`
 newer push) while its results show no failed test (a Deno module that throws
 while loading is left out of its JUnit) adds one failed test named
 `runner failed`. So a broken run is never an empty or green level. An E2E
-suite retried once by `tool/e2e/run.sh` or, for one scenario or the app build,
-by `tool/e2e/run_offline.sh` passes `--retried <reason>`: each of its
+suite retried once by `tool/e2e/run.sh` passes `--retried <reason>`: each of its
 tests carries `retried`, the reason its first attempt failed, and the nightly
-page shows a suite green on that second attempt as flaky in a banner. Two
+page shows a suite green on that second attempt as flaky in a banner.
+`e2e-offline.yml` passes it too when `tool/e2e/run_offline.sh` retried a
+scenario or the app build, but the nightly page does not read that report. Two
 tests with the same name in one file get `#2`, `#3` after their name, in run
 order, so that every key is unique. A manual E2E run of the umbrella target
 `patrol_test/quiz_all_test.dart` files its cases under that file, so their

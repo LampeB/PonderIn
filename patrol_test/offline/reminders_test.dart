@@ -20,6 +20,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Written by the test before the restart, read by the one after it.
 const _armedForKey = 'e2e_restart_reminder_at';
 
+/// Named here: run_offline.sh does not go through `patrol test`, which sets it.
+const _appId = 'com.lampeb.ponderin.debug';
+
 final _home = find.byKey(const ValueKey(WidgetKeys.screenHome));
 
 void main() {
@@ -68,7 +71,7 @@ void main() {
         'the app to stop',
       );
       // Back on screen: the end of a test needs a frame.
-      await $.platform.mobile.openApp();
+      await $.platform.mobile.openApp(appId: _appId);
       await _waitFor(() => _appIsOnScreen, 'the app to come back');
     },
   );

@@ -418,12 +418,13 @@ restart the phone between two tests, which `patrol test` cannot do.
   script clears the app data and grants the permissions before each scenario.
 - A new test is added to `run_offline.sh`, which names each test it runs and
   stops if the folder holds more or fewer tests than it starts. No comma, quote
-  or `/` in its title. The script builds `reminders_test.dart` only: a test in
-  another file also needs its `suite` and `target` changed.
+  or `/` in its title. The script builds and reports `reminders_test.dart` only: a
+  second file needs a change in the script and in the workflow's report step.
 - The test after a restart never calls `app.main()`: the app arms its
   reminders when it starts, and would hide one lost by the restart.
-- The test before it ends by leaving the app: the plugin saves a reminder on
-  disk a moment after arming it, and the end of a test kills the app.
+- The test before it leaves the app, waits for it to stop, then comes back: the
+  plugin saves a reminder on disk a moment after arming it, and the end of a
+  test kills the app.
 - An app build that fails, and a scenario that fails with no failed Dart test,
   are retried once and shown as retried in the job summary.
 - Not covered: a phone whose maker stops background apps, and approximate
