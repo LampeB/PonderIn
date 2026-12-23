@@ -486,7 +486,7 @@
   "seed.list.starter-getting-around.name": "Getting around",
   "seed.list.starter-getting-around.desc": "Transport, places and movement verbs for travelling.",
   "seed.list.starter-ko-particles.name": "Essential particles",
-  "seed.list.starter-ko-particles.desc": "The essential grammatical particles that structure every Korean sentence.",
+  "seed.list.starter-ko-particles.desc": "The essential grammatical particles for building Korean sentences.",
   "grammar.no_curriculum": "The grammar curriculum for this language is coming soon. Meanwhile, your vocabulary lists work as usual!",
   "grammar.drill.article": "Add the article — {rule}: {word}",
   "grammar.drill.plural": "Make it plural: {word}",

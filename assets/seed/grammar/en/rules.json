@@ -185,14 +185,14 @@
           "ko": "단순 현재와 3인칭 단수 -s"
         },
         "description": {
-          "en": "The verb keeps its base form, except he/she/it which adds -s (-es, -ies).",
-          "fr": "Le verbe garde sa forme de base, sauf he/she/it qui ajoute -s (-es, -ies).",
-          "ko": "동사는 원형을 그대로 쓰지만, he/she/it 뒤에서는 -s(-es, -ies)를 붙입니다."
+          "en": "The verb keeps its base form; with he/she/it, it adds -s (-es, -ies). be and have are irregular.",
+          "fr": "Le verbe garde sa forme de base ; avec he/she/it, il prend -s (-es, -ies). be et have sont irréguliers.",
+          "ko": "동사는 원형을 그대로 쓰지만, he/she/it 뒤에서는 -s(-es, -ies)를 붙입니다. be와 have는 불규칙합니다."
         },
         "explanation": {
-          "en": "In the present simple, the verb is the bare form for I/you/we/they: I work, you eat. Only the third person singular (he/she/it) changes, adding -s: he works. Spelling: verbs in -s, -sh, -ch, -x, -o add -es (he goes, she watches); verbs in consonant + y change to -ies (he studies). The verb be is fully irregular: I am, you are, he is.",
-          "fr": "Au présent simple, le verbe garde sa forme de base pour I/you/we/they : I work, you eat. Seule la troisième personne du singulier (he/she/it) change, en ajoutant -s : he works. Orthographe : les verbes en -s, -sh, -ch, -x, -o ajoutent -es (he goes, she watches) ; les verbes en consonne + y passent à -ies (he studies). Le verbe be est complètement irrégulier : I am, you are, he is.",
-          "ko": "단순 현재에서 I/you/we/they 뒤에는 동사 원형을 씁니다. 예: I work, you eat. 3인칭 단수(he/she/it) 뒤에서만 형태가 바뀌어 -s가 붙습니다. 예: he works. 철자 규칙: -s, -sh, -ch, -x, -o로 끝나는 동사는 -es를 붙입니다(he goes, she watches). 자음 + y로 끝나는 동사는 y를 -ies로 바꿉니다(he studies). be 동사는 완전히 불규칙합니다. 예: I am, you are, he is."
+          "en": "In the present simple, the verb is the bare form for I/you/we/they: I work, you eat. Only the third person singular (he/she/it) changes, adding -s: he works. Spelling: verbs in -s, -sh, -ch, -x, -o add -es (he goes, she watches); verbs in consonant + y change to -ies (he studies). The verb have becomes has (he has). The verb be is fully irregular: I am, you are, he is.",
+          "fr": "Au présent simple, le verbe garde sa forme de base pour I/you/we/they : I work, you eat. Seule la troisième personne du singulier (he/she/it) change, en ajoutant -s : he works. Orthographe : les verbes en -s, -sh, -ch, -x, -o ajoutent -es (he goes, she watches) ; les verbes en consonne + y passent à -ies (he studies). Le verbe have devient has (he has). Le verbe be est complètement irrégulier : I am, you are, he is.",
+          "ko": "단순 현재에서 I/you/we/they 뒤에는 동사 원형을 씁니다. 예: I work, you eat. 3인칭 단수(he/she/it) 뒤에서만 형태가 바뀌어 -s가 붙습니다. 예: he works. 철자 규칙: -s, -sh, -ch, -x, -o로 끝나는 동사는 -es를 붙입니다(he goes, she watches). 자음 + y로 끝나는 동사는 y를 -ies로 바꿉니다(he studies). have는 has가 됩니다(he has). be 동사는 완전히 불규칙합니다. 예: I am, you are, he is."
         },
         "prerequisite_lists": ["starter-daily-life"],
         "min_known_words": { "verbe": 5 },
@@ -203,7 +203,8 @@
             "persons": ["p1sg", "p3sg"],
             "irregulars": {
               "to be busy|p1sg": "am busy",
-              "to be busy|p3sg": "is busy"
+              "to be busy|p3sg": "is busy",
+              "to have|p3sg": "has"
             }
           }
         },
@@ -279,8 +280,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Le verbe be (être) est complètement irrégulier : I am ; you, we, they are ; he, she, it is.",
-              "ko": "be 동사는 완전히 불규칙합니다. I am, you/we/they are, he/she/it is."
+              "fr": "À la troisième personne du singulier, le verbe have (avoir) devient has : he has. Le verbe be (être) est complètement irrégulier : I am ; you, we, they are ; he, she, it is.",
+              "ko": "3인칭 단수에서는 have가 has가 됩니다: he has. be 동사는 완전히 불규칙합니다. I am, you/we/they are, he/she/it is."
             },
             "example": {
               "target": "I'm from Paris, and she is from Seoul.",
@@ -339,6 +340,7 @@
           { "input": "to get up", "context": "p3sg phrasal", "expected": "gets up" },
           { "input": "to be busy", "context": "p1sg irregular", "expected": "am busy" },
           { "input": "to be busy", "context": "p3sg irregular", "expected": "is busy" },
+          { "input": "to have", "context": "p3sg irregular", "expected": "has" },
           { "input": "to read", "context": "p1sg", "expected": "read" }
         ]
       }
@@ -520,14 +522,14 @@
           "ko": "복수형: -s / -es"
         },
         "description": {
-          "en": "Add -s; -es after s/sh/ch/x/o; -ies after consonant + y; some nouns are irregular or uncountable.",
-          "fr": "Ajouter -s ; -es après s/sh/ch/x/o ; -ies après consonne + y ; certains noms sont irréguliers ou indénombrables.",
-          "ko": "대부분의 명사에는 -s를 붙입니다. -s, -sh, -ch, -x, -o로 끝나는 명사에는 -es를 붙이고, 자음 + y로 끝나는 명사는 y를 -ies로 바꿉니다. 불규칙 복수형과 셀 수 없는 명사도 있습니다."
+          "en": "Add -s; -es after s/sh/ch/x and many nouns in -o; -ies after consonant + y; some nouns are irregular or uncountable.",
+          "fr": "Ajouter -s ; -es après s/sh/ch/x et pour beaucoup de noms en -o ; -ies après consonne + y ; certains noms sont irréguliers ou indénombrables.",
+          "ko": "대부분의 명사에는 -s를 붙입니다. -s, -sh, -ch, -x로 끝나는 명사와 -o로 끝나는 많은 명사에는 -es를 붙이고, 자음 + y로 끝나는 명사는 y를 -ies로 바꿉니다. 불규칙 복수형과 셀 수 없는 명사도 있습니다."
         },
         "explanation": {
-          "en": "Most nouns add -s: book → books. Nouns in -s, -sh, -ch, -x, -o add -es: bus → buses. Consonant + y becomes -ies: city → cities. Some plurals are irregular: person → people. And uncountable nouns (water, milk, bread, rice…) normally have no plural at all — they stay the same. When ordering, a coffee means one cup. To order two, say “Two coffees, please.”",
-          "fr": "La plupart des noms ajoutent -s : book → books. Les noms en -s, -sh, -ch, -x, -o ajoutent -es : bus → buses. Consonne + y devient -ies : city → cities. Certains pluriels sont irréguliers : person → people. Et les indénombrables (water, milk, bread, rice…) n'ont normalement pas de pluriel — ils restent identiques. Quand tu commandes, a coffee désigne une tasse de café. Pour en commander deux, dis « Two coffees, please. »",
-          "ko": "대부분의 명사는 -s를 붙입니다: book → books. -s, -sh, -ch, -x, -o로 끝나는 명사는 -es를 붙입니다: bus → buses. 자음 + y로 끝나는 명사는 y를 -ies로 바꿉니다: city → cities. 불규칙한 복수형도 있습니다: person → people. 셀 수 없는 명사(water, milk, bread, rice 등)는 보통 복수형이 없고 형태가 그대로입니다. 한국어에서는 ‘-들’을 자주 생략하지만, 영어에서는 셀 수 있는 명사가 둘 이상이면 복수형을 씁니다. 주문할 때 a coffee는 커피 한 잔입니다. 두 잔을 주문할 때는 “Two coffees, please.”라고 말합니다."
+          "en": "Most nouns add -s: book → books. Nouns in -s, -sh, -ch, -x add -es: bus → buses. Many nouns in -o do too: tomato → tomatoes, but photo → photos. Consonant + y becomes -ies: city → cities. Some plurals are irregular: person → people. And uncountable nouns (water, milk, bread, rice…) normally have no plural at all — they stay the same. When ordering, a coffee means one cup. To order two, say “Two coffees, please.”",
+          "fr": "La plupart des noms ajoutent -s : book → books. Les noms en -s, -sh, -ch, -x ajoutent -es : bus → buses. Beaucoup de noms en -o aussi : tomato → tomatoes, mais photo → photos. Consonne + y devient -ies : city → cities. Certains pluriels sont irréguliers : person → people. Et les indénombrables (water, milk, bread, rice…) n'ont normalement pas de pluriel — ils restent identiques. Quand tu commandes, a coffee désigne une tasse de café. Pour en commander deux, dis « Two coffees, please. »",
+          "ko": "대부분의 명사는 -s를 붙입니다: book → books. -s, -sh, -ch, -x로 끝나는 명사는 -es를 붙입니다: bus → buses. -o로 끝나는 많은 명사도 -es를 붙이지만(tomato → tomatoes), photo → photos처럼 -s만 붙이는 명사도 있습니다. 자음 + y로 끝나는 명사는 y를 -ies로 바꿉니다: city → cities. 불규칙한 복수형도 있습니다: person → people. 셀 수 없는 명사(water, milk, bread, rice 등)는 보통 복수형이 없고 형태가 그대로입니다. 한국어에서는 ‘-들’을 자주 생략하지만, 영어에서는 셀 수 있는 명사가 둘 이상이면 복수형을 씁니다. 주문할 때 a coffee는 커피 한 잔입니다. 두 잔을 주문할 때는 “Two coffees, please.”라고 말합니다."
         },
         "prerequisite_lists": ["starter-food"],
         "min_known_words": { "nom": 5 },
@@ -537,6 +539,7 @@
           "plural": {
             "irregulars": {
               "person": "people",
+              "photo": "photos",
               "water": "water",
               "kimchi": "kimchi",
               "milk": "milk",
@@ -585,8 +588,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Les noms en -s, -sh, -ch, -x ou -o prennent -es : bus → buses, box → boxes, tomato → tomatoes. Quelques noms en -o prennent seulement -s, comme photo → photos.",
-              "ko": "-s, -sh, -ch, -x, -o로 끝나는 명사에는 -es를 붙입니다. bus → buses, box → boxes, tomato → tomatoes. photo → photos처럼 -o로 끝나도 -s만 붙이는 명사도 있습니다."
+              "fr": "Les noms en -s, -sh, -ch ou -x prennent -es : bus → buses, box → boxes. Beaucoup de noms en -o aussi : tomato → tomatoes. Mais quelques-uns prennent seulement -s : photo → photos.",
+              "ko": "-s, -sh, -ch, -x로 끝나는 명사에는 -es를 붙입니다. bus → buses, box → boxes. -o로 끝나는 많은 명사에도 -es를 붙입니다. tomato → tomatoes. 하지만 photo → photos처럼 -s만 붙이는 명사도 있습니다."
             },
             "example": {
               "target": "The buses stop here.",
@@ -675,6 +678,7 @@
           { "input": "apple", "context": "-s", "expected": "apples" },
           { "input": "bus", "context": "-es", "expected": "buses" },
           { "input": "person", "context": "irregular", "expected": "people" },
+          { "input": "photo", "context": "irregular", "expected": "photos" },
           { "input": "cell phone", "context": "compound", "expected": "cell phones" },
           { "input": "water", "context": "uncountable", "expected": "water" },
           { "input": "kimchi", "context": "uncountable food", "expected": "kimchi" },

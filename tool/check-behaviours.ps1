@@ -29,7 +29,6 @@ $FeatureTarget = 90
 # reaches the target, and the list may not grow nor a floor go down (checked
 # against the base on a pull request). Each entry says why it is below.
 $BelowTarget = @{
-  '22' = 75 # Bundled content: CONT-04 needs a human proofreading of the content, no test can prove it
 }
 
 # Behaviour gate. Reads the V1 behaviour catalogue and checks that every

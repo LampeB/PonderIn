@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:ponderin/core/utils/answer_validator.dart';
@@ -25,6 +26,9 @@ import 'package:ponderin/presentation/providers/settings/default_pair_provider.d
 ///    concept of the same list.
 /// 5. **Review manifest** — `docs/reviews/content/manifest.json` follows the
 ///    cross-review contract (two different models per reviewed unit).
+/// 6. **Reviewed texts** — `docs/reviews/content/reviewed-texts.json` holds the
+///    fingerprint of every V1 content text as it was cross-reviewed: a new or
+///    changed text fails until it has been reviewed again.
 void main() {
   const releaseGate = bool.fromEnvironment('V1_RELEASE_GATE');
 
@@ -334,5 +338,162 @@ void main() {
         reason: '$id report file must exist',
       );
     }
+  });
+
+  /// Every V1 content text in French, English and Korean, by id. The three
+  /// languages of a text share one entry: changing one side of a translation
+  /// asks for a new review of the whole. The other languages are not in V1.
+  Map<String, Object?> contentTexts() {
+    const locales = {'fr', 'en', 'ko'};
+    const otherLocales = {'de', 'es', 'it', 'ja'};
+    // Only a map that holds a V1 language is a localized text: elsewhere,
+    // « es » or « it » can be a word.
+    Object? v1Only(Object? node) => switch (node) {
+      Map() => {
+        for (final e in node.entries)
+          if (!otherLocales.contains(e.key) || !node.keys.any(locales.contains))
+            e.key as String: v1Only(e.value),
+      },
+      List() => [for (final e in node) v1Only(e)],
+      _ => node,
+    };
+
+    final texts = <String, Object?>{};
+    final layers = {for (final lang in locales) lang: layer(lang)};
+    for (final id in layers.values.expand((l) => l.keys).toSet()) {
+      texts['vocab/$id'] = v1Only({
+        for (final MapEntry(key: lang, value: entries) in layers.entries)
+          lang: entries[id],
+      });
+    }
+    // Everything else in a rule reaches the learner or grades the answers, so
+    // a field added later is covered without a change here.
+    const notShown = {
+      'id',
+      'prerequisite_lists',
+      'min_known_words',
+      'applies_to_categories',
+      'test_vectors',
+    };
+    for (final lang in locales) {
+      for (final rule in rules(lang)) {
+        texts['grammar/$lang/${rule['id']}'] = v1Only({
+          for (final MapEntry(key: field, :value) in rule.entries)
+            if (!notShown.contains(field)) field: value,
+        });
+      }
+    }
+    final clusters = readJson('assets/seed/script/ko.json')['clusters'] as List;
+    for (final cluster in clusters.cast<Map<String, dynamic>>()) {
+      texts['script/${cluster['id']}'] = v1Only(cluster);
+    }
+    // List names, drill instructions and the Level 0 course live with the
+    // interface texts.
+    const sections = {'seed', 'grammar', 'script'};
+    final ui = {
+      for (final lang in locales)
+        lang: readJson('assets/translations/$lang.json'),
+    };
+    for (final key in ui.values.expand((t) => t.keys).toSet()) {
+      if (!sections.contains(key.split('.').first)) continue;
+      texts['ui/$key'] = {
+        for (final MapEntry(key: lang, value: t) in ui.entries) lang: t[key],
+      };
+    }
+    return texts;
+  }
+
+  /// Same text, same fingerprint, whatever the order of the JSON keys.
+  String fingerprint(Object? text) {
+    Object? sorted(Object? node) => switch (node) {
+      Map() => {
+        for (final key in node.keys.cast<String>().toList()..sort())
+          key: sorted(node[key]),
+      },
+      List() => [for (final e in node) sorted(e)],
+      _ => node,
+    };
+    return sha256.convert(utf8.encode(jsonEncode(sorted(text)))).toString();
+  }
+
+  /// What separates the shipped [texts] from the [reviewed] fingerprints.
+  List<String> reviewProblems(
+    Map<String, Object?> texts,
+    Map<String, String> reviewed,
+  ) => [
+    for (final MapEntry(key: id, value: text) in texts.entries)
+      if (reviewed[id] == null)
+        '$id was never cross-reviewed (${fingerprint(text)})'
+      else if (reviewed[id] != fingerprint(text))
+        '$id changed since its cross-review (${fingerprint(text)})',
+    for (final id in reviewed.keys)
+      if (!texts.containsKey(id)) '$id no longer exists: remove its line',
+  ]..sort();
+
+  test('every V1 content text was cross-reviewed in its current wording', () {
+    final units = {
+      for (final u
+          in (readJson('docs/reviews/content/manifest.json')['units'] as List)
+              .cast<Map<String, dynamic>>())
+        u['id']: u['status'],
+    };
+    final ledger = readJson('docs/reviews/content/reviewed-texts.json');
+    expect(ledger['version'], 1);
+    final reviewed = <String, String>{};
+    for (final MapEntry(key: unit, value: lines)
+        in (ledger['units'] as Map<String, dynamic>).entries) {
+      expect(units[unit], 'reviewed', reason: '$unit in the review manifest');
+      for (final MapEntry(key: id, value: hash)
+          in (lines as Map<String, dynamic>).entries) {
+        expect(reviewed, isNot(contains(id)), reason: '$id is listed twice');
+        reviewed[id] = hash as String;
+      }
+    }
+
+    final problems = reviewProblems(contentTexts(), reviewed);
+    expect(
+      problems,
+      isEmpty,
+      reason:
+          'Have the other model review these texts, then record the '
+          'fingerprint in parentheses in '
+          'docs/reviews/content/reviewed-texts.json (see '
+          'docs/seed-content-authoring.md):\n${problems.join('\n')}',
+    );
+  });
+
+  test('a new, changed or removed text shows as not reviewed', () {
+    final texts = contentTexts();
+    final reviewed = {
+      for (final e in texts.entries) e.key: fingerprint(e.value),
+    };
+    expect(reviewProblems(texts, reviewed), isEmpty);
+
+    final entry = jsonDecode(jsonEncode(texts['vocab/bonjour'])) as Map;
+    (entry['ko'] as Map)['example'] = '안녕히 가세요, 선생님!';
+    final prompt = {
+      ...texts['ui/script.prompt_read'] as Map<String, dynamic>,
+      'ko': '이 단어는 무엇입니까?',
+    };
+    const plural = 'grammar/en/en-plural-s-es';
+    final rule = jsonDecode(jsonEncode(texts[plural])) as Map;
+    (rule['mechanics'] as Map)['irregulars'] = {'photo': 'photoes'};
+    final problems = reviewProblems(
+      {
+        ...texts,
+        'vocab/bonjour': entry,
+        'vocab/new-word': entry,
+        plural: rule,
+        'ui/script.prompt_read': prompt,
+      }..remove('script/basic-vowels'),
+      reviewed,
+    );
+    expect(problems, [
+      startsWith('$plural changed since its cross-review'),
+      startsWith('script/basic-vowels no longer exists'),
+      startsWith('ui/script.prompt_read changed since its cross-review'),
+      startsWith('vocab/bonjour changed since its cross-review'),
+      startsWith('vocab/new-word was never cross-reviewed'),
+    ]);
   });
 }

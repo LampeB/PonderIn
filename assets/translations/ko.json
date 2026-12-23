@@ -486,7 +486,7 @@
   "seed.list.starter-getting-around.name": "이동하기",
   "seed.list.starter-getting-around.desc": "여행에 필요한 교통수단, 장소, 이동 동사.",
   "seed.list.starter-ko-particles.name": "필수 조사",
-  "seed.list.starter-ko-particles.desc": "모든 한국어 문장을 구성하는 필수 문법 조사.",
+  "seed.list.starter-ko-particles.desc": "한국어 문장을 만드는 데 필요한 필수 문법 조사.",
   "grammar.no_curriculum": "이 언어의 문법 커리큘럼은 곧 제공될 예정입니다. 그동안 단어장은 정상적으로 사용할 수 있습니다.",
   "grammar.drill.article": "관사를 붙이세요 — {rule}: {word}",
   "grammar.drill.plural": "복수형으로 바꾸세요: {word}",

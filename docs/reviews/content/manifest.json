@@ -150,6 +150,20 @@
       ],
       "reviewer": "codex",
       "report": "docs/reviews/content/u10b-script-clusters-codex-review.md"
+    },
+    {
+      "id": "v1-full-cross-review",
+      "scope": [
+        "every V1 content text in fr, en and ko, listed one by one in docs/reviews/content/reviewed-texts.json: vocabulary, grammar rules and lessons, Level 0, list names, drill instructions"
+      ],
+      "author": "claude",
+      "status": "reviewed",
+      "references": [
+        "King Sejong Institute curriculum, level 1; Revised Romanization of Korean (National Institute of Korean Language, 2000)",
+        "CEFR A1 (fr, en)"
+      ],
+      "reviewer": "codex",
+      "report": "docs/reviews/content/v1-full-cross-review.md"
     }
   ]
 }

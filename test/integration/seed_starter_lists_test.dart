@@ -1633,7 +1633,11 @@ void main() {
     await seed();
     final prefs = await SharedPreferences.getInstance();
     final versionKey = StarterSeeder.contentVersionKeyFor('u1', 'fr', 'ko');
-    expect(prefs.getInt(versionKey), 1);
+    final registry =
+        jsonDecode(File('assets/seed/vocab/registry.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final bundledVersion = registry['version'] as int;
+    expect(prefs.getInt(versionKey), bundledVersion);
 
     final lists = await repo.watchMyLists().first;
     final deleted = lists.firstWhere(
@@ -1668,7 +1672,7 @@ void main() {
       await db.conceptDao.getVariantsByConcept(restored.single.id),
       isNotEmpty,
     );
-    expect(prefs.getInt(versionKey), 1);
+    expect(prefs.getInt(versionKey), bundledVersion);
     expect(prefs.getBool(StarterSeeder.flagKeyFor('u1', 'fr', 'ko')), isTrue);
   });
 

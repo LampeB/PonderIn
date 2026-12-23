@@ -22,7 +22,8 @@ assets/seed/vocab/lang/<code>.json   one per studyable language (fr en it de es 
 
 `tool/seed/` holds the one-shot generators that produced the initial layers
 (fr/ko converted from the legacy fr→ko asset; en/it/de/es LLM-generated
-2026-08-08, **pending native review**; English ko-note fallbacks likewise).
+2026-08-08; it/de/es are **pending native review**, fr/en/ko were cross-reviewed
+on 2026-12-23, see `docs/reviews/content/v1-full-cross-review.md`).
 
 ### The `seed-content` skill
 
@@ -147,7 +148,7 @@ provide enough eligible nouns.
 Use the aligned vocabulary examples to check the taught sense. In
 `starter-food`, coffee keeps its countable serving sense for the a/an rule
 because the English example is “A coffee, please.” The revised English
-article card copy is pending native review.
+article card copy was cross-reviewed on 23 December 2026.
 
 By the 2026-11-27 decision, `en-articles-a-an` requires `starter-food`
 and `starter-greetings`, with a minimum of five known eligible nouns.
@@ -172,7 +173,7 @@ drill. Keep the `coffee` → `coffees` override and the ordering example
 “Two coffees, please.” aligned with the catalog example “A coffee, please.”
 
 The revised English negation and plural teaching text and the Korean
-negation prompt are pending native review.
+negation prompt were cross-reviewed on 23 December 2026.
 
 The English module's plural exercise instruction explicitly asks for the
 plural **when one exists**, and otherwise asks the learner to repeat the
@@ -183,8 +184,8 @@ and keep their form. The example “Kimchi is delicious!” uses the name of the
 food in general. The catalog serving sense of `coffee` requires `coffees`.
 The quiz expects the same forms in writing and by voice. The clarified
 FR/EN/KO UI prompt leaves the rule's prerequisites, minimum known words,
-and authored vocabulary senses intact. The Korean copy remains pending
-native review.
+and authored vocabulary senses intact. The Korean copy was
+cross-reviewed on 23 December 2026.
 
 ## Korean A1 subject and object particles
 
@@ -194,7 +195,7 @@ appears in a particle lesson. The subject/object lesson uses `저` from
 for the object. The topic lesson uses `저는`.
 
 The revised French and English explanations and the Korean worked
-example “제가 할게요.” are pending native review.
+example “제가 할게요.” were cross-reviewed on 23 December 2026.
 
 ## Grammar lesson pages (P3)
 
@@ -300,6 +301,33 @@ translations carry identical keys, and the review manifest below.
 disputed}. A non-draft unit needs a reviewer different from its author, at
 least one cited reference and an existing report file. A disputed unit is
 escalated to Thomas before integration.
+
+`docs/reviews/content/reviewed-texts.json` holds, under the unit that reviewed
+it, the fingerprint of every V1 content text in French, English and Korean:
+each vocabulary concept (`vocab/<concept>`: words, accepted forms, example,
+notes), each grammar rule (`grammar/<language>/<rule>`), each Level 0 cluster
+(`script/<cluster>`), and each list name, list description, drill instruction
+and Level 0 course text (`ui/<key>`, the `seed.`, `grammar.` and `script.`
+keys of `assets/translations/`, buttons and labels included). The other
+interface texts, and the de, es, it and ja layers, are not listed.
+
+The romanizations in the notes are the Revised Romanization: they follow the
+pronunciation, linking included (맛없다 madeopda), but never write a consonant
+that becomes tense (식당 sikdang, 학교 hakgyo, not "sikttang" or "hakkyo").
+
+The test fails as soon as one of these texts is added or changed. Then:
+
+1. have the other model review the three languages of that text;
+2. add its report and its unit to the manifest, or extend a unit;
+3. copy the fingerprint printed by the test into `reviewed-texts.json`, under
+   that unit (a text is listed once: remove its old line).
+
+Never copy a fingerprint without the review: it is the record that the review
+took place. The test cannot tell whether a translation is right.
+Nor does it see a change of the grammar engine (`lib/core/grammar`), which can
+alter the forms an exercise expects: `latin_grammar_test.dart` and
+`korean_grammar_test.dart` (`test/unit/grammar/`) run every `test_vectors` line
+of the bundled rules through the engine for that.
 
 ## Niveau 0 hangul (`assets/seed/script/ko.json`)
 

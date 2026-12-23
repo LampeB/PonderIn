@@ -2,8 +2,8 @@
   "lang": "ko",
   "_pending_native_review": [
     "starter-greetings examples added 2026-09-12",
-    "starter-numbers-time + 10 starter-food examples added 2026-11-29 (draft, cross-review pending)",
-    "starter-daily-life + starter-getting-around examples added 2026-11-29 (draft, cross-review pending)"
+    "starter-numbers-time + 10 starter-food examples added 2026-11-29 (cross-reviewed by Codex, u3-examples-batch-1)",
+    "starter-daily-life + starter-getting-around examples added 2026-11-29 (cross-reviewed by Codex, u3-examples-batch-2)"
   ],
   "entries": {
     "bonjour": {
@@ -572,8 +572,8 @@
       ],
       "example": "김치 맛있어요!",
       "notes": {
-        "fr": "kimchi — chou fermenté pimenté, accompagnement de chaque repas",
-        "en": "kimchi — spicy fermented cabbage, served with every meal"
+        "fr": "gimchi — légumes fermentés, souvent du chou pimenté ; accompagnement très courant (on écrit d'habitude « kimchi »)",
+        "en": "gimchi — fermented vegetables, often spicy cabbage; a very common side dish (usually spelled \"kimchi\")"
       }
     },
     "viande": {
@@ -713,7 +713,7 @@
           "position": 0
         }
       ],
-      "example": "아침 빵 먹어요.",
+      "example": "아침에 빵을 먹어요.",
       "notes": {
         "fr": "meokda — manger ; radical 먹- (consonne finale)",
         "en": "meokda — to eat; stem 먹- (ends in a consonant)"
@@ -757,8 +757,8 @@
       ],
       "example": "이 커피는 맛없어요.",
       "notes": {
-        "fr": "maseopda — mauvais au goût ; littéralement « ne pas avoir de goût »",
-        "en": "maseopda — tastes bad; literally \"to have no taste\""
+        "fr": "madeopda — mauvais au goût ; littéralement « ne pas avoir de goût »",
+        "en": "madeopda — tastes bad; literally \"to have no taste\""
       }
     },
     "avoir-faim": {
@@ -785,8 +785,8 @@
       ],
       "example": "이 근처에 좋은 식당 있어요?",
       "notes": {
-        "fr": "sikdang — restaurant, cantine ; plutôt cuisine coréenne simple",
-        "en": "sikdang — restaurant, canteen; usually simple Korean food"
+        "fr": "sikdang — restaurant, cantine",
+        "en": "sikdang — restaurant, canteen"
       }
     },
     "maison": {
@@ -813,8 +813,8 @@
       ],
       "example": "우리 학교는 이 근처에 있어요.",
       "notes": {
-        "fr": "hakgyo — école",
-        "en": "hakgyo — school"
+        "fr": "hakgyo — école ; « 우리 학교 » (« notre école ») est la façon naturelle de dire « mon école »",
+        "en": "hakgyo — school; \"우리 학교\" (\"our school\") is the natural way to say \"my school\""
       }
     },
     "entreprise-bureau": {
@@ -923,7 +923,7 @@
           "position": 0
         }
       ],
-      "example": "아침 공부해요.",
+      "example": "아침에 공부해요.",
       "notes": {
         "fr": "gongbuhada — étudier ; verbe en 하다, donc 공부해요 au présent",
         "en": "gongbuhada — to study; a 하다 verb, so 공부해요 in the present"
@@ -1529,7 +1529,7 @@
           "position": 0
         }
       ],
-      "example": "친구의 책",
+      "example": "제 친구의 책",
       "notes": {
         "fr": "ui — particule de possession (« de ») ; se prononce souvent « e »",
         "en": "ui — possession particle (\"of\"); often pronounced \"e\""

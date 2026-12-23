@@ -149,7 +149,7 @@
         {"glyph": "토끼", "rr": "tokki", "meaning": {"fr": "lapin", "en": "rabbit"}},
         {"glyph": "치마", "rr": "chima", "meaning": {"fr": "jupe", "en": "skirt"}},
         {"glyph": "피자", "rr": "pija", "meaning": {"fr": "pizza", "en": "pizza"}},
-        {"glyph": "아저씨", "rr": "ajeossi", "meaning": {"fr": "homme", "en": "man"}}
+        {"glyph": "아저씨", "rr": "ajeossi", "meaning": {"fr": "homme d'âge mûr", "en": "middle-aged man"}}
       ]
     },
     {

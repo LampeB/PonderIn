@@ -24,8 +24,8 @@ agent: `seed-content-author`
   then A2 (U2+U5), then polish (U4/U8/U9)
 
 ## To decide 🔴
-- Where the lesson texts live (P3) — blocks U7
-- Native review: who, when (en/it/de/es layers still flagged)
+- Native review: who, when (it/de/es layers still flagged; fr/en/ko
+  cross-reviewed for V1). Lesson texts live in `lesson_pages` (P3, delivered)
 
 Links: [[grammar-flow]] · [[vocab-flow]] · [[course-home]] ·
 [[lesson-viewer]] · [[multi-language]]
