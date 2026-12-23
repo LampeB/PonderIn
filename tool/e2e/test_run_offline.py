@@ -168,7 +168,9 @@ class RunOfflineTest(unittest.TestCase):
     def test_a_counter_that_breaks_during_the_journey_proves_nothing(self):
         self.assertEqual(self.run_script(FAKE_AFTER='unreadable', FAKE_SENDS='1'), 1)
         self.assertIn('the packets of the app could not be read', self.output)
+        self.assertEqual(''.join(self.reports).count('<failure'), 1)
         self.assertEqual(self.run_script(FAKE_AFTER='blind'), 1)
+        self.assertEqual(''.join(self.reports).count('<failure'), 1)
         self.assertIn('what the app sends is not counted', self.output)
 
     def test_the_offline_journey_runs_on_the_app_without_test_mode(self):

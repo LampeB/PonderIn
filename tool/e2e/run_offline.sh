@@ -32,11 +32,13 @@ fi
 
 # An app as just installed, with what the learner allows in the system settings,
 # on a phone that the test before it may have left locked, ringing, with no
-# network, or with the lock screen that the emulator starts without.
+# network, with its notifications open, or with the lock screen that the
+# emulator starts without.
 fresh_app() {
   adb shell cmd connectivity airplane-mode disable || true
   adb emu gsm cancel 5550100 || true # refused when there is no call
   adb shell input keyevent KEYCODE_WAKEUP &&
+    adb shell cmd statusbar collapse &&
     adb shell wm dismiss-keyguard &&
     adb shell locksettings set-disabled true &&
     adb shell pm clear "$app" &&
@@ -190,7 +192,8 @@ works_offline() {
 # Counts what the app sends outside the phone, from Dart or native code. The
 # kernel hands all of it to e2e0, an interface that leads nowhere and counts:
 # connections by their owner, and the name lookups that Android sends for the
-# app, which it marks as the app's. No other app is concerned.
+# app, which it marks as the app's. No other app is concerned. The interface has
+# no address of its own (they are on lo): Android would announce itself on it.
 # The phone's own list of names lacks the IPv6 localhost of the test tool, which
 # would otherwise be looked up on the network.
 watch_app() {
@@ -201,17 +204,18 @@ watch_app() {
     ip link add e2e0 type dummy &&
       echo 0 > /proc/sys/net/ipv6/conf/e2e0/router_solicitations &&
       ip link set e2e0 addrgenmode none && ip link set e2e0 up &&
-      ip addr add 192.0.2.1/32 dev e2e0 && ip addr add 2001:db8::1/128 dev e2e0 nodad || exit 1
-    for family in -4 -6; do
+      ip addr replace 192.0.2.1/32 dev lo && ip addr replace 2001:db8::1/128 dev lo nodad || exit 1
+    for address in 192.0.2.1 2001:db8::1; do
+      case \$address in *:*) family=-6 ;; *) family=-4 ;; esac
       ip \$family rule del pref 100 2> /dev/null
-      ip \$family route add default dev e2e0 table 7777 &&
+      ip \$family route add default dev e2e0 src \$address table 7777 &&
         ip \$family rule add pref 100 uidrange $uid-$uid lookup 7777 || exit 1
     done
     hosts=/data/local/tmp/hosts
     printf '127.0.0.1 localhost\n::1 localhost ip6-localhost\n' > \$hosts &&
       chmod 644 \$hosts && chcon u:object_r:system_file:s0 \$hosts &&
       mount -o bind \$hosts /system/etc/hosts" || return 1
-  sleep 20 # the phone announces the new interface on it
+  sleep 20 # what the kernel itself sends on a new interface is over
 }
 
 # Packets sent so far; nothing at all when the counter cannot be read.
@@ -235,7 +239,7 @@ counter_works() {
 # Needs root, which the emulator gives: the last scenario, so that the others
 # run on a phone as it is sold.
 sends_nothing() {
-  local before after passed=true title='a whole journey with the network on asks nothing of it'
+  local before after problem passed=true title='a whole journey with the network on asks nothing of it'
   adb root && adb wait-for-device &&
     fresh_app &&
     file_to_import &&
@@ -248,16 +252,18 @@ sends_nothing() {
   after=$(sent)
   echo "- packets sent by the app: $before before the journey, $after after it" | tee -a "$summary"
   if [[ -z "$before" || -z "$after" ]]; then
-    echo '- ❌ the packets of the app could not be read' | tee -a "$summary"
-    return 1
-  fi
-  if [ "$after" = "$before" ]; then
-    counter_works && "$passed"
+    problem='the packets of the app could not be read'
+  elif [ "$after" != "$before" ]; then
+    problem='the app used the network'
+    dart_failed=true # what the app does, not a trouble of the runner: no retry
+  elif ! counter_works; then
+    problem='the counter stopped during the journey'
+  else
+    "$passed"
     return
   fi
-  dart_failed=true # what the app does, not a trouble of the runner: no retry
-  echo "- ❌ $title" >> "$summary"
-  junit no_network_test "$title" 0 '<failure message="The app used the network."/>'
+  echo "- ❌ $title: $problem" | tee -a "$summary"
+  junit no_network_test "$title" 0 "<failure message=\"$problem\"/>"
   return 1
 }
 
