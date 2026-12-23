@@ -1,10 +1,8 @@
 name: Validate release APK build
 
-# Manual trigger only — run it from the Actions tab once the two secrets below
-# are set (Settings → Secrets and variables → Actions):
-#   SUPABASE_URL        e.g. https://<project>.supabase.co
-#   SUPABASE_ANON_KEY   the project's anon/publishable key
-# V1 has no store SDK (V1-05): no RevenueCat key.
+# Manual trigger only: run it from the Actions tab. V1 has no account, store or
+# AI, so the build needs no key (V1-19). The APK is checked and not published:
+# docs/runbooks/whisper-gpl-distribution.md.
 on:
   workflow_dispatch:
 
@@ -31,19 +29,18 @@ jobs:
           flutter-version: 3.44.9
           cache: true
 
-      - name: Write build-time secrets to .env.json
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          python3 -c 'import json,os; json.dump({key: os.environ[key] for key in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(".env.json", "w"))'
-
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build release APK
-        run: flutter build apk --release --dart-define-from-file=.env.json
+        run: flutter build apk --release
 
       # V1 ships no custom link and no store billing (V1-05).
       - name: Verify the release manifest declares no custom link or store billing
         run: python3 tool/check-v1-native-surface.py --android-build-dir build/app/intermediates --android-variants release
+
+      # Reads the APK itself: permissions, native SDKs and libraries (V1-19).
+      - name: Inspect the release APK
+        run: >-
+          python3 tool/inspect_apk.py build/app/outputs/flutter-apk/app-release.apk
+          --mapping build/app/outputs/mapping/release/mapping.txt

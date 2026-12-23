@@ -1,4 +1,5 @@
 # Build a sideloadable release APK and optionally install it on the connected device.
+# V1 needs no key: no account, store or AI (V1-19).
 # Usage:
 #   .\build_release.ps1          # build only
 #   .\build_release.ps1 -Install # build + adb install
@@ -11,22 +12,11 @@ $ErrorActionPreference = 'Stop'
 # Paths below are relative to the repository root, wherever the script is run from.
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
-$EnvFile = ".env.json"
-$ApkOut  = "build\app\outputs\flutter-apk\app-release.apk"
-
-# Guard: .env.json must exist and contain the required keys
-if (-not (Test-Path $EnvFile)) {
-    Write-Error "Missing $EnvFile - the Supabase keys will be empty and the app will hang on startup."
-}
-$env = Get-Content $EnvFile | ConvertFrom-Json
-foreach ($key in @('SUPABASE_URL','SUPABASE_ANON_KEY')) {
-    if (-not $env.$key) {
-        Write-Error "$EnvFile is missing or has an empty '$key' - the app will hang or crash at startup."
-    }
-}
+$ApkOut  = "build/app/outputs/flutter-apk/app-release.apk"
+$Mapping = "build/app/outputs/mapping/release/mapping.txt"
 
 Write-Host "Building release APK..."
-flutter build apk --release --dart-define-from-file=$EnvFile
+flutter build apk --release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # V1 ships no custom link and no store billing (V1-05). Windows has `py`
@@ -44,11 +34,15 @@ foreach ($candidate in @(@('py', '-3'), @('python3'), @('python'))) {
     if ($LASTEXITCODE -eq 0) { $python = $candidate; break }
 }
 if (-not $python) {
-    Write-Error "Python 3 not found (py, python or python3): the release manifest check cannot run."
+    Write-Error "Python 3 not found (py, python or python3): the release checks cannot run."
     exit 1
 }
 $prefix = @($python | Select-Object -Skip 1)
 & $python[0] @prefix tool/check-v1-native-surface.py --android-build-dir build/app/intermediates --android-variants release
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# Permissions, native SDKs and libraries of the APK itself (V1-19).
+& $python[0] @prefix tool/inspect_apk.py $ApkOut --mapping $Mapping
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $size = [math]::Round((Get-Item $ApkOut).Length / 1MB, 1)
