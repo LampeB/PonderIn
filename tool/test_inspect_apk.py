@@ -112,11 +112,13 @@ class InspectApkTest(unittest.TestCase):
             with self.subTest(utf8=utf8):
                 apk = self.apk(utf8=utf8, dexes=[
                     dex(['com.lampeb.ponderin.MainActivity']),
-                    dex(['androidx.core.app.A', 'androidx.core.app.B'])])
+                    dex(['androidx.core.app.A', 'androidx.core.app.B',
+                         'com.google.android.play.core.review.C'])])
                 code, output, errors = self.run_tool(apk)
                 self.assertEqual((code, errors), (0, ''))
                 for line in ('com.lampeb.ponderin 1.2.0 (build 4)', 'minSdk 24, targetSdk 36',
                              INTERNET, 'com.lampeb.ponderin (1)', 'androidx.core.app (2)',
+                             'com.google.android.play (1)',
                              'arm64-v8a/libflutter.so'):
                     self.assertIn(line, output)
 

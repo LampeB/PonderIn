@@ -36,7 +36,10 @@ download; V1-10 (19 December) translates the refusals of a list import; V1-08
 (19 December) makes an edited word start again from zero. Since 21 December, a
 grade, a word or an import that the phone cannot save (storage full) is told to
 the learner, and nothing already saved is lost (LIFE-16). A change of time zone
-is tested too: no card is lost and no review date moves (SRS-11). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+is tested too: no card is lost and no review date moves (SRS-11). Since
+23 December (V1-19), the release APK builds without any key, with a Gradle
+pinned by its checksum, and `tool/inspect_apk.py` refuses an unexpected
+permission or a remote service SDK in it. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.

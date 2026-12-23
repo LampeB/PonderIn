@@ -29,6 +29,8 @@ EXPECTED_PERMISSIONS = {
     'android.permission.SCHEDULE_EXACT_ALARM': 'reminders',
     'android.permission.RECEIVE_BOOT_COMPLETED': 'reminders after a restart',
     'android.permission.RECORD_AUDIO': 'voice answers and hands-free quiz',
+    'android.permission.VIBRATE': 'reminders (flutter_local_notifications)',
+    'android.permission.ACCESS_NETWORK_STATE': 'online or not (connectivity_plus)',
 }
 # AndroidX declares this one for the app alone, under the app's own package.
 OWN_RECEIVER_PERMISSION = '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
@@ -133,6 +135,12 @@ def real_names(classes, dex_files, mapping):
     return {originals.get(name, name) for name in classes}
 
 
+def package_group(name):
+    """The start of the package of the class [name], long enough to tell SDKs apart."""
+    depth = 4 if name.startswith('com.google.android.') else 3
+    return '.'.join(name.split('.')[:-1][:depth]) or '(no package)'
+
+
 def inspect(path, mapping=None):
     """Print the report of the APK at [path]; return what V1 must not ship."""
     with zipfile.ZipFile(path) as archive:
@@ -146,7 +154,7 @@ def inspect(path, mapping=None):
     permissions = sorted({attributes['name'] for tag, attributes in elements
                           if tag in PERMISSION_TAGS})
     classes = real_names(set().union(*map(dex_classes, dex_files)), dex_files, mapping)
-    packages = Counter('.'.join(name.split('.')[:-1][:3]) or '(no package)' for name in classes)
+    packages = Counter(map(package_group, classes))
     libraries = sorted(name.removeprefix('lib/') for name in names if name.startswith('lib/'))
 
     print(f'{package} {manifest.get("versionName")} (build {manifest.get("versionCode")})')

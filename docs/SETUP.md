@@ -10,8 +10,7 @@ V1 targets a fully offline app, without AI, remote speech, accounts, social
 features or subscriptions; FSRS and the hands-free quiz stay. V1 lots are
 being delivered one by one. The code on `main` still holds the V2 account
 implementation (Supabase auth and sync, Edge functions, remote speech), off
-in V1 (`AppConfig.accountsEnabled`), which is why a build still takes the
-Supabase keys below. The store SDK (RevenueCat) left the code with V1-05:
+in V1 (`AppConfig.accountsEnabled`): a V1 build needs no key. The store SDK (RevenueCat) left the code with V1-05:
 see the [decision](decisions/2026-12-19-v1-native-boundary.md). See
 [`PROJECT_STATUS.md`](../PROJECT_STATUS.md), the
 [release roadmap](release-roadmap.md) and the
@@ -21,7 +20,10 @@ see the [decision](decisions/2026-12-19-v1-native-boundary.md). See
 
 - **Flutter** 3.44.0 or later, with Dart 3.12.0 or later. CI uses Flutter **3.44.9**
   (Dart **3.12.2**). Check both versions with `flutter --version`.
-- **Android SDK** + `adb` for device runs. iOS delivery remains deferred.
+- **Java 17** (the version of CI) and the **Android SDK** + `adb` for device
+  runs. Android is the V1 delivery target. iOS delivery remains deferred: no
+  Mac has validated its build, signing or a device yet, and `Podfile.lock` is
+  not versioned until a Mac generates it.
 - **libsqlite3** — the test suite runs Drift against the native
   library:
   - Debian/Ubuntu/Mint: `sudo apt install libsqlite3-dev` (CI does this)
@@ -29,7 +31,8 @@ see the [decision](decisions/2026-12-19-v1-native-boundary.md). See
     prefix test runs with `LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH"`
 - **Python 3** (`py -3`, `python3` or `python`) for the one-shot generators in
   `tool/seed/` and for `tool/build_release.ps1`, which checks the release
-  manifest after the build (no custom link, no store billing: V1-05)
+  manifest (no custom link, no store billing: V1-05) and the APK (permissions,
+  native SDKs: V1-19) after the build
 
 ## Getting started
 
@@ -42,26 +45,36 @@ flutter pub get
 In an existing clone, run `git submodule update --init --recursive` from the
 repository root to install the pinned Whisper engine before building.
 
-Create **`.env.json`** at the repo root (gitignored; take the values from the
-Supabase dashboard):
+V1 needs no key and no configuration file:
+
+```bash
+# run on a device/emulator
+flutter run
+
+# release APK
+flutter build apk --release
+
+# what the APK holds: permissions, native SDKs and libraries, SHA-256
+python3 tool/inspect_apk.py build/app/outputs/flutter-apk/app-release.apk --mapping build/app/outputs/mapping/release/mapping.txt
+```
+
+On Windows, `tool/build_release.ps1` builds the release APK and runs both
+checks; `-Install` then installs it on the connected phone. The first Android
+build downloads Gradle, whose SHA-256 is pinned in
+`android/gradle/wrapper/gradle-wrapper.properties`: a different file stops the
+build. An update of Gradle changes the version and the checksum together, from
+the [official list](https://gradle.org/release-checksums/).
+
+Only work on the V2 account code (`AppConfig.accountsEnabled` on), the
+account-based Patrol suites and the [staging build](runbooks/recette-staging.md)
+need **`.env.json`** at the repo root (gitignored; values from the Supabase
+dashboard), passed with `--dart-define-from-file=.env.json`:
 
 ```json
 {
   "SUPABASE_URL": "https://<project>.supabase.co",
   "SUPABASE_ANON_KEY": "<anon key>"
 }
-```
-
-⚠️ Every run/build needs `--dart-define-from-file=.env.json`. Without
-it the app compiles with a placeholder Supabase URL and login fails
-with a network error (errno 7).
-
-```bash
-# run on a device/emulator
-flutter run --dart-define-from-file=.env.json
-
-# release APK
-flutter build apk --release --dart-define-from-file=.env.json
 ```
 
 Debug builds use the application id `com.lampeb.ponderin.debug`
@@ -79,7 +92,8 @@ for every layer (Deno, local Supabase, Patrol E2E; the SQL suite runs in CI) are
 [`tests/README.md`](tests/README.md).
 
 CI runs the host tests on every push and pull request; `build-apk.yml`
-(manual dispatch) validates an Android release build with `.env.json` from repository secrets.
+(manual dispatch) validates an Android release build without any key and
+inspects its APK, which it does not publish.
 iOS delivery is deferred.
 
 Discipline: run the suite and read its verdict **before** building or

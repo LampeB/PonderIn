@@ -6,7 +6,7 @@ They never contain secrets.
 | Procedure | Use |
 | --- | --- |
 | [Documentation and commits](documentation-and-commits.md) | Install the documentation guard and prepare a commit |
-| [Local setup](../SETUP.md#getting-started) | Install the dependencies, configure `.env.json`, run the app |
+| [Local setup](../SETUP.md#getting-started) | Install the dependencies, run the app, build and inspect the release APK |
 | [Acceptance testing on staging](recette-staging.md) | Set up the test relay and build the acceptance-testing app |
 | [E2E accounts](e2e-account.md) | Turn on the per-scenario reset and the nightly E2E |
 | [Tests](../tests/README.md) | Choose and run the right suite |
