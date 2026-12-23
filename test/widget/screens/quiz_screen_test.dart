@@ -5395,6 +5395,66 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     });
 
+    /// What Android says of the phone (PhoneCallMonitor.kt).
+    Future<void> phoneCall(WidgetTester tester, {required bool active}) async {
+      const codec = StandardMethodCodec();
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'ponderin/phone_call',
+        codec.encodeMethodCall(MethodCall('changed', active)),
+        null,
+      );
+      await tick(tester, times: 2);
+    }
+
+    testWidgets('a ringing phone closes the microphone and the card is read '
+        'again after the call', (tester) async {
+      final (voice, audio) = await listening(tester);
+      await phoneCall(tester, active: true);
+      expect(voice.systemStops, 1);
+      expect(find.text('quiz.hf_paused'.tr()), findsOneWidget);
+      // 5 s on the test clock, past the machine's 3.5 s retry pacing.
+      await tick(tester, times: 20);
+      expect(voice.systemListens, 1);
+      expect(audio.spoken, ['chat']);
+
+      await phoneCall(tester, active: false);
+      for (var i = 0; i < 20 && voice.systemListens < 2; i++) {
+        await tick(tester);
+      }
+      expect(voice.systemListens, 2);
+      expect(audio.spoken, ['chat', 'chat']);
+      expect(find.text('quiz.hf_paused'.tr()), findsNothing);
+      expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('the end of a call does not resume a session paused by hand', (
+      tester,
+    ) async {
+      final (voice, _) = await listening(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
+      await tick(tester, times: 2);
+      await phoneCall(tester, active: true);
+      await phoneCall(tester, active: false);
+      await tick(tester, times: 20);
+      expect(voice.systemListens, 1);
+      expect(find.byKey(const ValueKey(WidgetKeys.hfResume)), findsOneWidget);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('a phone that rings during a session can still be left', (
+      tester,
+    ) async {
+      await listening(tester);
+      await phoneCall(tester, active: true);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tick(tester, times: 3);
+      expect(navigatedTo, '/home');
+      await tester.pump(const Duration(seconds: 8));
+    });
+
     testWidgets('Répéter reads the word again before any failed attempt', (
       tester,
     ) async {

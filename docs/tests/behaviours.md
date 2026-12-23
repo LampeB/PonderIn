@@ -114,9 +114,7 @@ to the whole catalogue ([Thomas's decision of 6 December 2026](../decisions/2026
 writes the table by feature in the CI summary and fails when a feature is
 below 90 %, unless it is listed in `$BelowTarget` at the top of the script.
 That list holds the features that cannot reach 90 % on the host yet, each
-with a floor (its current rate) and the reason: today 13 (hands-free: HF-23,
-HF-24 and HF-25 need a real phone) and 22 (bundled content: CONT-04 is a
-human proofreading). A listed feature may not fall below its floor, and must leave the list as soon
+with a floor (its current rate) and the reason: today 22 (bundled content: CONT-04 is a human proofreading). A listed feature may not fall below its floor, and must leave the list as soon
 as it reaches 90 %. Once the first numbered section begins, a row outside
 one is refused, as is a feature number given to two sections. On a PR, the
 list may not grow, a floor may not go down and the 90 % target may not be
@@ -416,8 +414,8 @@ That a covered row stops being covered, it does see (see above).
 | HF-20 | Grammar lesson in hands-free → card → instruction read | M | ✅ | `widget/screens/quiz_screen#hands-free awaits the grammar instruction and word on both cards` |
 | HF-21 | Reading the instruction fails → card → message and `quiz.hf_repeat` ("Repeat") | M | ✅ | `widget/screens/quiz_screen#grammar TTS failure permits a retry` |
 | HF-22 | End of session → history → the hands-free session is there | H | ✅ | `flows/hands_free_flow#a hands-free review chosen on the daily path runs to its` |
-| HF-23 | Incoming call during the session → end of the call → clean pause then resume | H | 🟡 (moving to the background only, not a real call) | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume` |
-| HF-24 | Screen locked → session → continues or pauses cleanly | H | 📵 (V1-20 physical acceptance test) |  |
+| HF-23 | Incoming call during the session → end of the call → clean pause then resume | H | ✅ (on Android, 23 December: a call often rings in a banner with the app still in front, and the session went on; it now stops as soon as the phone rings and reads the card again after the call; a phone set to silent may only pause it once the call is answered; the answers are simulated on the emulator, the real microphone is VOICE-15) | `widget/screens/quiz_screen#a hands-free verdict advances once after background and resume`<br>`widget/screens/quiz_screen#a ringing phone closes the microphone`<br>`patrol_test/offline/hands_free#a call pauses the hands-free session until it ends` (part: a call that rings, is answered and ends on a real Android system) |
+| HF-24 | Screen locked → session → continues or pauses cleanly | H | ✅ (it pauses, and resumes once unlocked; the answers are simulated, the real microphone is VOICE-15) | `patrol_test/offline/hands_free#a locked screen pauses the hands-free session until it is` |
 | HF-25 | Bluetooth headset or car → session → sound and microphone through the headset | M | 📵 (V1-20 physical acceptance test) |  |
 
 ## 14. Spaced review over time

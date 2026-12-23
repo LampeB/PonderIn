@@ -9,8 +9,7 @@
 set -euo pipefail
 
 app=com.lampeb.ponderin.debug
-suite=offline.reminders_test
-target=patrol_test/offline/reminders_test.dart
+targets=(patrol_test/offline/*_test.dart)
 logs=${E2E_LOGS:-build/e2e-offline}
 rm -rf "$logs"
 mkdir -p "$logs/junit"
@@ -25,46 +24,73 @@ fi
 # A test that no line below starts would never run: as many tests in the
 # folder as titles in the `run_test` lines here (each run checks its title).
 written=$(grep -rhoi --include='*.dart' 'patrolTest(' patrol_test/offline | wc -l)
-started=$(grep -o "^ *run_test '[^']*'" "$0" | sort -u | wc -l)
+started=$(grep -o "^ *run_test [a-z_]* '[^']*'" "$0" | sort -u | wc -l)
 if [ "$written" != "$started" ]; then
   echo "$written tests in patrol_test/offline/, $started started by $0." >&2
   exit 2
 fi
 
-# An app as just installed, with what the learner allows in the system settings.
+# An app as just installed, with what the learner allows in the system settings,
+# on a phone that the test before it may have left locked, ringing, or with the
+# lock screen that the emulator starts without.
 fresh_app() {
-  adb shell pm clear "$app" &&
+  adb emu gsm cancel 5550100 || true # refused when there is no call
+  adb shell input keyevent KEYCODE_WAKEUP &&
+    adb shell wm dismiss-keyguard &&
+    adb shell locksettings set-disabled true &&
+    adb shell pm clear "$app" &&
     adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS &&
     adb shell appops set "$app" SCHEDULE_EXACT_ALARM allow
 }
 
-# run_test <title>: true only when exactly this test ran and passed.
+# What a test cannot do from inside the phone: it prints `E2E_PHONE <order>`,
+# read here in the log of the device. `< /dev/null`: adb would eat the orders.
+obey_orders() {
+  local line
+  while read -r line; do
+    case "$line" in
+      'E2E_PHONE lock') adb shell input keyevent KEYCODE_SLEEP ;;
+      'E2E_PHONE wake') adb shell input keyevent KEYCODE_WAKEUP ;;
+      'E2E_PHONE unlock') adb shell wm dismiss-keyguard ;;
+      'E2E_PHONE call') adb emu gsm call 5550100 ;;
+      'E2E_PHONE answer') adb shell input keyevent KEYCODE_CALL ;;
+      'E2E_PHONE hang up') adb emu gsm cancel 5550100 ;;
+    esac < /dev/null || true
+  done
+}
+
+# run_test <file> <title>: true only when exactly this test ran and passed.
 # `am instrument` always exits 0: its output is the result.
 run_test() {
-  local log="$logs/$attempt-${1// /-}.log" start=$SECONDS
+  local file=$1 title=$2 start=$SECONDS orders
+  local log="$logs/$attempt-${title// /-}.log"
   adb logcat -c || true
+  adb logcat -v raw -s flutter:I > >(obey_orders) &
+  orders=$!
   timeout --kill-after=10s 11m adb shell "am instrument -w \
-    -e class 'com.lampeb.ponderin.MainActivityTest#runDartTest[$suite $1]' \
+    -e class 'com.lampeb.ponderin.MainActivityTest#runDartTest[offline.$file $title]' \
     $app.test/pl.leancode.patrol.PatrolJUnitRunner" 2>&1 | tee "$log" || true
+  kill "$orders" || true
   if grep -q '^OK (1 test)' "$log"; then
-    echo "- ✅ $1" >> "$summary"
-    junit "$1" $((SECONDS - start)) ''
+    echo "- ✅ $title" >> "$summary"
+    junit "$file" "$title" $((SECONDS - start)) ''
     return 0
   fi
   if grep -q 'Dart test failed' "$log"; then dart_failed=true; fi
   adb logcat -d -t 20000 > "${log%.log}-logcat.txt" || true
   adb shell dumpsys alarm > "${log%.log}-alarms.txt" || true
+  adb shell dumpsys notification > "${log%.log}-notifications.txt" || true
   adb exec-out screencap -p > "${log%.log}.png" || true
-  echo "- ❌ $1" >> "$summary"
-  junit "$1" $((SECONDS - start)) '<failure message="See the logs of the run."/>'
+  echo "- ❌ $title" >> "$summary"
+  junit "$file" "$title" $((SECONDS - start)) '<failure message="See the logs of the run."/>'
   return 1
 }
 
-# junit <title> <seconds> <failure or nothing>: one JUnit file per test, for
+# junit <file> <title> <seconds> <failure or nothing>: one JUnit file per test, for
 # tool/test_report.py; a second attempt replaces the first.
 junit() {
-  printf '<testsuite><testcase name="runDartTest[%s %s]" time="%s">%s</testcase></testsuite>\n' \
-    "$suite" "$1" "$2" "$3" > "$logs/junit/TEST-${1// /-}.xml"
+  printf '<testsuite><testcase classname="%s.dart" name="runDartTest[offline.%s %s]" time="%s">%s</testcase></testsuite>\n' \
+    "$1" "$1" "$2" "$3" "$4" > "$logs/junit/TEST-${2// /-}.xml"
 }
 
 # retried <what>: reports a second attempt in the run, its summary and its report.
@@ -93,6 +119,10 @@ restart_phone() {
     now=$(boot_id 2> /dev/null) || continue
     if [ "$now" != "$before" ] && [ "$(timeout 10s adb shell getprop sys.boot_completed)" = 1 ]; then
       settle
+      if [[ $(adb shell dumpsys package "$app") != *'POST_NOTIFICATIONS: granted=true'* ]]; then
+        echo '- ❌ the phone forgot the notification permission' | tee -a "$summary"
+        return 1
+      fi
       adb shell svc power stayon true && adb shell wm dismiss-keyguard
       return
     fi
@@ -103,14 +133,28 @@ restart_phone() {
 
 shown_and_opens() {
   fresh_app &&
-    run_test 'the daily reminder is shown at its time and a tap on it opens the app'
+    run_test reminders_test 'the daily reminder is shown at its time and a tap on it opens the app'
 }
 
+# Android saves a permission on disk only some seconds after it is granted: a
+# restart that comes too soon loses it, and the reminder is then blocked.
 survives_restart() {
   fresh_app &&
-    run_test 'before a phone restart the daily reminder is armed' &&
+    sleep 20 &&
+    run_test reminders_test 'before a phone restart the daily reminder is armed' &&
     restart_phone &&
-    run_test 'after a phone restart the daily reminder is still shown at its time'
+    run_test reminders_test 'after a phone restart the daily reminder is still shown at its time'
+}
+
+locks() {
+  fresh_app &&
+    adb shell locksettings set-disabled false &&
+    run_test hands_free_test 'a locked screen pauses the hands-free session until it is unlocked'
+}
+
+is_called() {
+  fresh_app &&
+    run_test hands_free_test 'a call pauses the hands-free session until it ends'
 }
 
 # One retry when no Dart test failed (emulator or runner trouble), reported as
@@ -126,7 +170,7 @@ scenario() {
 }
 
 build() {
-  patrol build android --target "$target" \
+  patrol build android "${targets[@]/#/--target=}" \
     --dart-define TEST_MODE=true --dart-define TEST_LOCALE=fr
 }
 # Maven Central sometimes refuses a download (429): one retry, as in run.sh.
@@ -140,6 +184,8 @@ adb install -r "$apks/debug/app-debug.apk"
 adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
 
 status=0
+scenario locks || status=1
+scenario is_called || status=1
 scenario shown_and_opens || status=1
 scenario survives_restart || status=1
 exit "$status"

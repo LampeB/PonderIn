@@ -29,7 +29,6 @@ $FeatureTarget = 90
 # reaches the target, and the list may not grow nor a floor go down (checked
 # against the base on a pull request). Each entry says why it is below.
 $BelowTarget = @{
-  '13' = 88 # Hands-free: the three missing rows need a real phone (HF-23 a phone call, HF-24 a locked screen, HF-25 a Bluetooth headset); batch 4 tries HF-23 and HF-24 on the emulator
   '22' = 75 # Bundled content: CONT-04 needs a human proofreading of the content, no test can prove it
 }
 
