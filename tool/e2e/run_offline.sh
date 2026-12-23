@@ -23,9 +23,9 @@ if [[ "$(adb get-serialno)" != emulator-* ]]; then
 fi
 
 # A test that no line below starts would never run: as many tests in the
-# folder as `run_test` lines here (each one checks that its title exists).
-written=$(cat patrol_test/offline/*.dart | grep -o 'patrolTest(' | wc -l)
-started=$(grep -c "^ *run_test '" "$0")
+# folder as titles in the `run_test` lines here (each run checks its title).
+written=$(grep -rhoi --include='*.dart' 'patrolTest(' patrol_test/offline | wc -l)
+started=$(grep -o "^ *run_test '[^']*'" "$0" | sort -u | wc -l)
 if [ "$written" != "$started" ]; then
   echo "$written tests in patrol_test/offline/, $started started by $0." >&2
   exit 2
@@ -82,12 +82,12 @@ boot_id() { timeout 10s adb shell cat /proc/sys/kernel/random/boot_id; }
 
 # A clean restart, as from the power menu: `adb reboot` skips Android's own
 # shutdown. The screen then stays on, so that the shade can be read. At most
-# 3 minutes with settle: the reminder is armed 4 minutes ahead.
+# 3 and a half minutes with settle: the reminder is armed 4 minutes ahead.
 restart_phone() {
   local before now deadline
   before=$(boot_id) || return 1
   adb shell svc power reboot || true # the connection drops: any status
-  deadline=$((SECONDS + 120))
+  deadline=$((SECONDS + ${E2E_RESTART_LIMIT:-120}))
   while [ "$SECONDS" -lt "$deadline" ]; do
     sleep 4
     now=$(boot_id 2> /dev/null) || continue

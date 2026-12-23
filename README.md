@@ -69,7 +69,8 @@ safeguards are mechanical and independent:
   documentation checks; a red check blocks the merge, and a change that
   touches code without updating its documentation is rejected. The local
   Supabase stack runs on backend changes and every night; the Android E2E
-  tests (Patrol) run on demand.
+  tests (Patrol) that need an account run on demand, those of the reminders
+  every night and when a pull request touches them.
 - **Test coverage as a gate.** Two test pyramids, app and backend: 2,065
   Flutter and Deno tests per run, plus SQL tests, a local Supabase stack and
   device E2E tests. App line coverage is **91.3 %** (both figures from

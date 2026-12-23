@@ -25,7 +25,7 @@ case "$*" in
       esac
     fi
     echo 'OK (1 test)' ;;
-  *"svc power reboot"*) echo x >> restarts; exit 255 ;;
+  *"svc power reboot"*) [ -n "$FAKE_NO_RESTART" ] || echo x >> restarts; exit 255 ;;
   *boot_id*) echo "boot $(cat restarts 2> /dev/null | wc -l)" ;;
   *boot_completed*) echo 1 ;;
 esac
@@ -87,6 +87,11 @@ class RunOfflineTest(unittest.TestCase):
     def test_a_test_that_did_not_run_is_a_failure(self):
         self.assertEqual(self.run_script(FAKE_FAIL=SHOWN, FAKE_HOW='none'), 1)
         self.assertEqual(self.count(SHOWN), 2)
+
+    def test_a_phone_that_does_not_restart_never_starts_the_test_after_it(self):
+        self.assertEqual(self.run_script(FAKE_NO_RESTART='1', E2E_RESTART_LIMIT='1'), 1)
+        self.assertEqual([self.count(BEFORE), self.count(AFTER)], [2, 0])
+        self.assertIn('the phone did not restart', self.output)
 
     def test_a_failed_build_is_retried_once(self):
         self.assertEqual(self.run_script(FAKE_BUILD='fails-once'), 0)

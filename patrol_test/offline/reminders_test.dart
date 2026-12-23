@@ -57,6 +57,19 @@ void main() {
       final pending = await FlutterLocalNotificationsPlugin()
           .pendingNotificationRequests();
       expect(pending.map((r) => r.title), [await _reminderTitle()]);
+
+      // The plugin saves the reminder on disk a moment later, and the end of a
+      // test kills the app: leave it first, as a learner does. Android writes
+      // what is pending before the app counts as stopped.
+      await $.platform.mobile.pressHome();
+      await _waitFor(
+        () =>
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused,
+        'the app to stop',
+      );
+      // Back on screen: the end of a test needs a frame.
+      await $.platform.mobile.openApp();
+      await _waitFor(() => _appIsOnScreen, 'the app to come back');
     },
   );
 
