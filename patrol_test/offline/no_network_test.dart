@@ -153,14 +153,13 @@ Future<Map<String, String?>> _studied(AppDatabase db) async {
   return {for (final row in rows) row.id: row.nextReview?.toIso8601String()};
 }
 
+/// A practice asks ten cards: a short list comes back until there are ten.
 Future<void> _answerFlashcards(PatrolIntegrationTester $) async {
-  final summary = _byKey($, WidgetKeys.summary);
-  await _byKey($, WidgetKeys.cartesCard).waitUntilVisible();
-  for (var shown = 0; !summary.exists; shown++) {
-    expect(shown, lessThan(40), reason: 'the session never ended');
+  for (var card = 0; card < 10; card++) {
     await _byKey($, WidgetKeys.cartesCard).tap();
     await _byKey($, WidgetKeys.gradeKnew).tap();
   }
+  await _byKey($, WidgetKeys.summary).waitUntilVisible();
 }
 
 /// The session of the journey is in the statistics.

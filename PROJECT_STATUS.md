@@ -236,7 +236,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **started**: the reminders, and a hands-free session through a locked screen and a call, run every night on an emulator with no account (`patrol_test/offline/`, `e2e-offline.yml`), the critical journeys are not written yet:
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **started**: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call, run every night on an emulator with no account (`patrol_test/offline/`, `e2e-offline.yml`), the other critical journeys are not written yet:
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes

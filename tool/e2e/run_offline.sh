@@ -182,76 +182,80 @@ works_offline() {
     adb shell cmd connectivity airplane-mode enable &&
     network off &&
     run_test no_network_test 'a first launch and a whole journey work with no network' &&
+    adb shell am force-stop "$app" && # what it kept in memory is gone
     run_test no_network_test 'what was made with no network is there when the app opens again' &&
     network off
 }
 
-# Counts what the app sends outside the phone, from Dart or native code: the
-# kernel knows the app that owns a connection, and Android's resolver logs the
-# app that asks for each name lookup (it sends the lookup itself).
+# Counts what the app sends outside the phone, from Dart or native code. The
+# kernel hands all of it to e2e0, an interface that leads nowhere and counts:
+# connections by their owner, and the name lookups that Android sends for the
+# app, which it marks as the app's. No other app is concerned.
+# The phone's own list of names lacks the IPv6 localhost of the test tool, which
+# would otherwise be looked up on the network.
 watch_app() {
-  local table
   uid=$(adb shell cmd package list packages -U | tr -d '\r' | sed -n "s/^package:$app uid://p")
   [[ $uid =~ ^[0-9]+$ ]] || return 1
-  for table in iptables ip6tables; do
-    adb shell "$table -N e2e_app 2> /dev/null; $table -F e2e_app &&
-      $table -A e2e_app -j RETURN &&
-      { $table -C OUTPUT ! -o lo -m owner --uid-owner $uid -j e2e_app 2> /dev/null ||
-        $table -I OUTPUT ! -o lo -m owner --uid-owner $uid -j e2e_app; }" || return 1
+  adb shell "
+    ip link del e2e0 2> /dev/null
+    ip link add e2e0 type dummy &&
+      echo 0 > /proc/sys/net/ipv6/conf/e2e0/router_solicitations &&
+      ip link set e2e0 addrgenmode none && ip link set e2e0 up &&
+      ip addr add 192.0.2.1/32 dev e2e0 && ip addr add 2001:db8::1/128 dev e2e0 nodad || exit 1
+    for family in -4 -6; do
+      ip \$family rule del pref 100 2> /dev/null
+      ip \$family route add default dev e2e0 table 7777 &&
+        ip \$family rule add pref 100 uidrange $uid-$uid lookup 7777 || exit 1
+    done
+    hosts=/data/local/tmp/hosts
+    printf '127.0.0.1 localhost\n::1 localhost ip6-localhost\n' > \$hosts &&
+      chmod 644 \$hosts && chcon u:object_r:system_file:s0 \$hosts &&
+      mount -o bind \$hosts /system/etc/hosts" || return 1
+  sleep 20 # the phone announces the new interface on it
+}
+
+# Packets sent so far; nothing at all when the counter cannot be read.
+sent() { adb shell cat /sys/class/net/e2e0/statistics/tx_packets | tr -cd '0-9'; }
+
+# The counter works: what is sent under the app's number is seen, whether by
+# IPv4, by IPv6 or to look up a name.
+counter_works() {
+  local before after order
+  for order in 'ping -c 1 -W 2 10.0.2.2' 'ping6 -c 1 -W 2 2001:db8::2' \
+    "ping -c 1 -W 2 ponderin-$SECONDS.invalid"; do
+    before=$(sent)
+    adb shell su "$uid" "$order" > /dev/null 2>&1 || true
+    after=$(sent)
+    [[ -n "$before" && -n "$after" ]] && [ "$after" -gt "$before" ] && continue
+    echo "- ❌ what the app sends is not counted ($order)" | tee -a "$summary"
+    return 1
   done
-  adb logcat -v raw -s resolv:I > "$logs/lookups.txt" &
-  resolver_log=$!
-}
-
-# Packets sent so far; nothing at all when a counter cannot be read.
-packets() {
-  { adb shell iptables -nvxL e2e_app && adb shell ip6tables -nvxL e2e_app; } |
-    awk '$3 == "RETURN" { sum += $1; found++ } END { if (found == 2) print sum }'
-}
-
-lookups() { grep -c "Handler::run: {.* $uid [0-9]*}" "$logs/lookups.txt" || true; }
-
-# Both counters work: a packet and a lookup made under the app's number are seen.
-counters_work() {
-  local packets_before lookups_before
-  packets_before=$(packets) lookups_before=$(lookups)
-  adb shell su "$uid" ping -c 1 -W 2 10.0.2.2 > /dev/null 2>&1 || true
-  adb shell su "$uid" ping -c 1 -W 2 "ponderin-$SECONDS.invalid" > /dev/null 2>&1 || true
-  sleep 3 # the log arrives a moment later
-  [ -n "$packets_before" ] && [ "$(packets)" -gt "$packets_before" ] &&
-    [ "$(lookups)" -gt "$lookups_before" ] && return 0
-  echo '- ❌ what the app sends is not counted' | tee -a "$summary"
-  return 1
-}
-
-watched_journey() {
-  local before after title='a whole journey with the network on asks nothing of it'
-  adb root && adb wait-for-device &&
-    fresh_app &&
-    file_to_import &&
-    network on &&
-    watch_app &&
-    counters_work || return 1
-  before="$(packets) packets, $(lookups) lookups"
-  run_test no_network_test 'a whole journey with the network on asks nothing of it' || return 1
-  after="$(packets) packets, $(lookups) lookups"
-  counters_work || return 1
-  echo "- sent by the app: $before before the journey, $after after it" | tee -a "$summary"
-  [ "$after" != "$before" ] || return 0
-  dart_failed=true # what the app does, not a trouble of the runner: no retry
-  echo "- ❌ $title" >> "$summary"
-  junit no_network_test "$title" 0 '<failure message="The app used the network."/>'
-  return 1
 }
 
 # Needs root, which the emulator gives: the last scenario, so that the others
 # run on a phone as it is sold.
 sends_nothing() {
-  local result=0
-  resolver_log=
-  watched_journey || result=1
-  [ -z "$resolver_log" ] || kill "$resolver_log" || true
-  return "$result"
+  local before after passed=true title='a whole journey with the network on asks nothing of it'
+  adb root && adb wait-for-device &&
+    fresh_app &&
+    file_to_import &&
+    network on &&
+    watch_app &&
+    counter_works || return 1
+  before=$(sent)
+  run_test no_network_test 'a whole journey with the network on asks nothing of it' || passed=false
+  sleep 10 # what it sent last is counted too
+  after=$(sent)
+  echo "- packets sent by the app: $before before the journey, $after after it" | tee -a "$summary"
+  # Nothing more, or a phone that no longer answers: the counter tells which.
+  if [[ -z "$after" || "$after" == "$before" ]]; then
+    counter_works && "$passed"
+    return
+  fi
+  dart_failed=true # what the app does, not a trouble of the runner: no retry
+  echo "- ❌ $title" >> "$summary"
+  junit no_network_test "$title" 0 '<failure message="The app used the network."/>'
+  return 1
 }
 
 # One retry when no Dart test failed (emulator or runner trouble), reported as

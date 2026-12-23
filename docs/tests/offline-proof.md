@@ -4,21 +4,22 @@ Ticket [V1-17](../plans/2026-11-29-offline-v1.md#v1-17-prove-that-the-app-works-
 The Flow tests see only the requests of Dart code, on a computer. This proof
 runs the real app on an Android 14 emulator and also watches its native code.
 It is part of the [offline suite](writing-tests.md#210-offline-suite-patrol_testoffline),
-`e2e-offline.yml`: every night, by hand, and on the PRs that touch its paths.
+`e2e-offline.yml`: every night, by hand, and on the PRs that touch the paths it
+lists, among them the data, the services and the core of the app. A PR that
+touches only another screen waits for the night.
 
 ## What is proved, and how
 
 | Question | Proof |
 |---|---|
 | Does a fresh install work with no network? | The script erases the app's data, turns airplane mode on and checks that the phone no longer reaches the machine that runs it. Then `no_network_test.dart` opens the app, creates a list, adds two words, does a flashcard session, imports a file through Android's file app, reads the statistics and changes the theme. |
-| Is everything kept? | A second test, in a new process and still with no network, finds the words, the imported list, the session in the statistics, the theme and the same review dates. |
-| Does the app try to use the network? | The same journey runs on a fresh install with the network **on**. The emulator's firewall counts every packet that leaves the phone under the app's Android number, and Android's own log of name lookups gives those the app asked for. Both see Dart and native code alike. One packet or one lookup fails the test. |
-| Does the counter see anything? | Before and after the journey, the script sends a packet and looks up a name under the app's number. If either count does not rise, the test fails. |
-| What is in the tested app? | The app is built with no key and no server address. `tool/inspect_apk.py` reads the APK of the run and refuses an unexpected permission or a known remote service SDK. |
+| Is everything kept? | A second test, after the app is stopped and still with no network, finds the words, the imported list, the session in the statistics, the theme and the same review dates. |
+| Does the app try to use the network? | The same journey runs on a fresh install on a phone that has a network. The phone hands everything that leaves it under the app's Android number, from Dart or native code, to an interface that leads nowhere and counts the packets. The name lookups that Android sends for the app are among them. One packet fails the test. The app therefore believes it is connected, and a request would get no answer. |
+| Does the counter see anything? | Before and after the journey, the script sends a packet by IPv4, another by IPv6, and looks up a name, all under the app's number. If the count does not rise each time, the test fails. |
+| What is in the app? | Neither build is given a key or a server address: the one in the code is a placeholder. `build-apk.yml` builds the release APK and `tool/inspect_apk.py` refuses in it an unexpected permission or a known remote service SDK (V1-19). The tested app is not inspected: it also holds the test tools (Patrol), with a permission and libraries that the release does not have. |
 
-Each run keeps `apk.txt` for 7 days in its `e2e-offline-logs` file: the commit,
-the SHA-256 of the APK, its permissions and its native libraries. The job
-summary shows the commit, the SHA-256 and the two counts.
+Each run shows in its log and its summary the commit, the SHA-256 of the tested
+APK, and the count before and after the journey.
 
 ## The one use of the network in V1
 
@@ -37,6 +38,9 @@ in the APK. The journey above does not use voice, so it never asks.
   aloud and its recogniser listens to the answers in their own processes:
   whether they work with no network depends on the phone and its installed
   languages.
+- For this test, the script adds the IPv6 address of `localhost` to the phone's
+  own list of names: the test tool asks for it, and Android would otherwise look
+  it up on the network under the app's number.
 - The Whisper download, and voice answers in general, are checked on a phone
   (V1-20).
 - The app is closed and opened again; the phone is not restarted here (the
