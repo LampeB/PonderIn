@@ -585,8 +585,8 @@
           {
             "type": "explain",
             "text": {
-              "fr": "Les noms en -s, -sh, -ch, -x ou -o prennent -es : bus → buses, box → boxes, tomato → tomatoes. Quelques noms en -o prennent seulement -s, comme photo → photos.",
-              "ko": "-s, -sh, -ch, -x, -o로 끝나는 명사에는 -es를 붙입니다. bus → buses, box → boxes, tomato → tomatoes. photo → photos처럼 -o로 끝나도 -s만 붙이는 명사도 있습니다."
+              "fr": "Les noms en -s, -sh, -ch ou -x prennent -es : bus → buses, box → boxes. Beaucoup de noms en -o aussi : tomato → tomatoes. Mais quelques-uns prennent seulement -s : photo → photos.",
+              "ko": "-s, -sh, -ch, -x로 끝나는 명사에는 -es를 붙입니다. bus → buses, box → boxes. -o로 끝나는 많은 명사에도 -es를 붙입니다. tomato → tomatoes. 하지만 photo → photos처럼 -s만 붙이는 명사도 있습니다."
             },
             "example": {
               "target": "The buses stop here.",
