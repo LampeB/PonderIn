@@ -10,12 +10,17 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = 'patrol_test/offline'
 LOCKED, CALLED = 'a locked screen pauses', 'a call pauses'
+OFFLINE, AGAIN = 'work with no network', 'is there when the app opens again'
+WATCHED = 'asks nothing of it'
 SHOWN, BEFORE, AFTER = 'shown at its time and', 'before a phone restart', 'after a phone restart'
 
 # FAKE_FAIL names the test that fails, FAKE_HOW its output; a crash happens once.
+# The phone reaches the network unless the file `airplane` exists; `packets` and
+# `lookups` count what the app sent, FAKE_SENDS adds one to that file.
 # FAKE_ORDER is what the tests print for the script in the log of the phone.
 ADB = r'''#!/bin/bash
 echo "$*" >> calls
+LOOKUP='GetAddrInfoHandler::run: {101 101 101 983141 10190 0}'
 case "$*" in
   get-serialno) echo "${FAKE_SERIAL:-emulator-5554}" ;;
   *"am instrument"*)
@@ -26,9 +31,21 @@ case "$*" in
         crash) [ -e crashed ] || { touch crashed; echo 'Process crashed.'; exit 0; } ;;
       esac
     fi
+    if [ -n "$FAKE_SENDS" ] && [[ "$*" == *'asks nothing of it'* ]]; then echo "$LOOKUP" >> "$FAKE_SENDS"; /bin/sleep 0.3; fi
     [ -z "$FAKE_ORDER" ] || until [ -e ordered ]; do :; done
     echo 'OK (1 test)' ;;
+  *"-s resolv:I") touch lookups; exec tail -n +1 -f lookups ;;
   'logcat -v raw'*) [ -z "$FAKE_ORDER" ] || { echo "$FAKE_ORDER"; touch ordered; } ;;
+  *"airplane-mode enable") touch airplane ;;
+  *"airplane-mode disable") [ -n "$FAKE_NO_NETWORK" ] || rm -f airplane ;;
+  "shell ping -c 1 -W 2 10.0.2.2") [ ! -e airplane ] || [ -n "$FAKE_STAYS_ON" ] ;;
+  *"su 10190 ping"*invalid) [ "$FAKE_BLIND" = lookups ] || echo "$LOOKUP" >> lookups; exit 2 ;;
+  *"su 10190 ping"*) [ "$FAKE_BLIND" = packets ] || echo x >> packets ;;
+  *"list packages -U") printf 'package:%s.test uid:10191\r\npackage:%s uid:10190\r\n' com.lampeb.ponderin.debug{,} ;;
+  *"ip6tables -nvxL"*) echo ' 0 0 RETURN all * * ::/0 ::/0' ;;
+  *"iptables -nvxL"*) [ -z "$FAKE_NO_COUNTER" ] || exit 1
+    printf 'Chain e2e_app (1 references)\n pkts bytes target prot opt in out source destination\n'
+    echo " $(cat packets 2> /dev/null | wc -l) 60 RETURN all -- * * 0.0.0.0/0 0.0.0.0/0" ;;
   *"svc power reboot"*) [ -n "$FAKE_NO_RESTART" ] || echo x >> restarts; exit 255 ;;
   *boot_id*) echo "boot $(cat restarts 2> /dev/null | wc -l)" ;;
   *boot_completed*) echo 1 ;;
@@ -50,7 +67,7 @@ class RunOfflineTest(unittest.TestCase):
         with (work / FOLDER / 'reminders_test.dart').open('a', encoding='utf-8') as suite:
             suite.write(extra_test)
         (work / 'bin').mkdir()
-        for name, body in (('adb', ADB), ('patrol', PATROL), ('sleep', '#!/bin/bash\n')):
+        for name, body in (('adb', ADB), ('patrol', PATROL), ('sleep', '#!/bin/bash\n[ "$1" != 3 ] || /bin/sleep 0.3\n')):
             (work / 'bin' / name).write_text(body)
             (work / 'bin' / name).chmod(0o755)
         result = subprocess.run(
@@ -69,15 +86,16 @@ class RunOfflineTest(unittest.TestCase):
     def count(self, title):
         return sum(title in call for call in self.started)
 
-    def test_every_test_passes_once_with_a_restart_between_the_last_two(self):
+    def test_every_test_passes_once_with_a_restart_between_the_reminder_tests(self):
         self.assertEqual(self.run_script(), 0)
-        self.assertEqual([self.count(t) for t in (LOCKED, CALLED, SHOWN, BEFORE, AFTER)], [1] * 5)
+        self.assertEqual([self.count(t) for t in (LOCKED, CALLED, SHOWN, BEFORE, AFTER, OFFLINE, AGAIN, WATCHED)],
+                         [1] * 8)
         order = [i for i, c in enumerate(self.calls) if BEFORE in c or 'power reboot' in c or AFTER in c]
         self.assertIn('power reboot', self.calls[order[1]])
-        self.assertEqual(len(self.reports), 5)
+        self.assertEqual(len(self.reports), 8)
         self.assertEqual(sum('classname="hands_free_test.dart"' in r for r in self.reports), 2)
         build = next(c for c in self.calls if c.startswith('patrol build'))
-        for file in ('hands_free_test', 'reminders_test'):
+        for file in ('hands_free_test', 'no_network_test', 'reminders_test'):
             self.assertIn(f'--target={FOLDER}/{file}.dart', build)
         self.assertNotIn('failure', ''.join(self.reports))
         self.assertFalse(self.retried)
@@ -94,6 +112,46 @@ class RunOfflineTest(unittest.TestCase):
             with self.subTest(order):
                 self.assertEqual(self.run_script(FAKE_ORDER=f'E2E_PHONE {order}'), 0)
                 self.assertGreater(self.calls.count(command), without.count(command))
+
+    def test_the_network_is_cut_for_the_offline_journey_and_on_for_the_watched_one(self):
+        self.assertEqual(self.run_script(), 0)
+        cut = self.calls.index('shell cmd connectivity airplane-mode enable')
+        offline, again, watched = (next(i for i, c in enumerate(self.calls) if t in c)
+                                   for t in (OFFLINE, AGAIN, WATCHED))
+        back = self.calls.index('shell cmd connectivity airplane-mode disable', cut)
+        self.assertTrue(cut < offline < again < back < watched)
+        self.assertIn('sent by the app: 1 packets, 1 lookups before the journey, 1 packets, 1 lookups after', self.output)
+
+    def test_a_phone_that_stays_online_never_starts_the_offline_journey(self):
+        self.assertEqual(self.run_script(FAKE_STAYS_ON='1'), 1)
+        self.assertEqual(self.count(OFFLINE), 0)
+        self.assertIn('did not turn off', self.output)
+
+    def test_a_phone_with_no_network_never_starts_the_watched_journey(self):
+        self.assertEqual(self.run_script(FAKE_NO_NETWORK='1'), 1)
+        self.assertEqual(self.count(WATCHED), 0)
+
+    def test_what_the_app_sends_fails_the_watched_journey_with_no_retry(self):
+        for sent in ('packets', 'lookups'):
+            with self.subTest(sent):
+                self.assertEqual(self.run_script(FAKE_SENDS=sent), 1)
+                self.assertEqual(self.count(WATCHED), 1)
+                self.assertEqual(''.join(self.reports).count('<failure'), 1)
+                self.assertFalse(self.retried)
+
+    def test_a_counter_that_sees_nothing_or_cannot_be_read_proves_nothing(self):
+        for broken in ({'FAKE_BLIND': 'packets'}, {'FAKE_BLIND': 'lookups'}, {'FAKE_NO_COUNTER': '1'}):
+            with self.subTest(broken):
+                self.assertEqual(self.run_script(**broken), 1)
+                self.assertEqual(self.count(WATCHED), 0)
+                self.assertIn('what the app sends is not counted', self.output)
+
+    def test_the_offline_journey_runs_on_the_app_without_test_mode(self):
+        self.run_script()
+        builds = [i for i, c in enumerate(self.calls) if c.startswith('patrol build')]
+        self.assertEqual(['TEST_MODE' in self.calls[i] for i in builds], [True, False])
+        journeys = [i for i, c in enumerate(self.calls) if 'no_network_test ' in c]
+        self.assertGreater(min(journeys), builds[1])
 
     def test_a_failed_dart_test_is_never_retried(self):
         self.assertEqual(self.run_script(FAKE_FAIL=AFTER, FAKE_HOW='dart'), 1)

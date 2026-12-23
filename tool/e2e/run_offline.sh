@@ -4,8 +4,8 @@
 #
 # `patrol test` cannot restart the phone between two tests, and reinstalling
 # the app would arm its reminders again (MY_PACKAGE_REPLACED). So the app is
-# built and installed once, then each test is started by name in its own
-# process, as the Android Test Orchestrator does.
+# built and installed before a group of tests, then each test is started by name
+# in its own process, as the Android Test Orchestrator does.
 set -euo pipefail
 
 app=com.lampeb.ponderin.debug
@@ -31,9 +31,10 @@ if [ "$written" != "$started" ]; then
 fi
 
 # An app as just installed, with what the learner allows in the system settings,
-# on a phone that the test before it may have left locked, ringing, or with the
-# lock screen that the emulator starts without.
+# on a phone that the test before it may have left locked, ringing, with no
+# network, or with the lock screen that the emulator starts without.
 fresh_app() {
+  adb shell cmd connectivity airplane-mode disable || true
   adb emu gsm cancel 5550100 || true # refused when there is no call
   adb shell input keyevent KEYCODE_WAKEUP &&
     adb shell wm dismiss-keyguard &&
@@ -157,6 +158,102 @@ is_called() {
     run_test hands_free_test 'a call pauses the hands-free session until it ends'
 }
 
+# network <on|off>: waits until the phone reaches the machine that runs it, or
+# no longer does.
+network() {
+  local state
+  for _ in {1..30}; do
+    state=off
+    if adb shell ping -c 1 -W 2 10.0.2.2 > /dev/null 2>&1; then state=on; fi
+    if [ "$state" = "$1" ]; then return 0; fi
+    sleep 2
+  done
+  echo "- ❌ the network of the phone did not turn $1" | tee -a "$summary"
+  return 1
+}
+
+file_to_import() {
+  adb push patrol_test/offline/imported_list.json /sdcard/Download/
+}
+
+works_offline() {
+  fresh_app &&
+    file_to_import &&
+    adb shell cmd connectivity airplane-mode enable &&
+    network off &&
+    run_test no_network_test 'a first launch and a whole journey work with no network' &&
+    run_test no_network_test 'what was made with no network is there when the app opens again' &&
+    network off
+}
+
+# Counts what the app sends outside the phone, from Dart or native code: the
+# kernel knows the app that owns a connection, and Android's resolver logs the
+# app that asks for each name lookup (it sends the lookup itself).
+watch_app() {
+  local table
+  uid=$(adb shell cmd package list packages -U | tr -d '\r' | sed -n "s/^package:$app uid://p")
+  [[ $uid =~ ^[0-9]+$ ]] || return 1
+  for table in iptables ip6tables; do
+    adb shell "$table -N e2e_app 2> /dev/null; $table -F e2e_app &&
+      $table -A e2e_app -j RETURN &&
+      { $table -C OUTPUT ! -o lo -m owner --uid-owner $uid -j e2e_app 2> /dev/null ||
+        $table -I OUTPUT ! -o lo -m owner --uid-owner $uid -j e2e_app; }" || return 1
+  done
+  adb logcat -v raw -s resolv:I > "$logs/lookups.txt" &
+  resolver_log=$!
+}
+
+# Packets sent so far; nothing at all when a counter cannot be read.
+packets() {
+  { adb shell iptables -nvxL e2e_app && adb shell ip6tables -nvxL e2e_app; } |
+    awk '$3 == "RETURN" { sum += $1; found++ } END { if (found == 2) print sum }'
+}
+
+lookups() { grep -c "Handler::run: {.* $uid [0-9]*}" "$logs/lookups.txt" || true; }
+
+# Both counters work: a packet and a lookup made under the app's number are seen.
+counters_work() {
+  local packets_before lookups_before
+  packets_before=$(packets) lookups_before=$(lookups)
+  adb shell su "$uid" ping -c 1 -W 2 10.0.2.2 > /dev/null 2>&1 || true
+  adb shell su "$uid" ping -c 1 -W 2 "ponderin-$SECONDS.invalid" > /dev/null 2>&1 || true
+  sleep 3 # the log arrives a moment later
+  [ -n "$packets_before" ] && [ "$(packets)" -gt "$packets_before" ] &&
+    [ "$(lookups)" -gt "$lookups_before" ] && return 0
+  echo '- ❌ what the app sends is not counted' | tee -a "$summary"
+  return 1
+}
+
+watched_journey() {
+  local before after title='a whole journey with the network on asks nothing of it'
+  adb root && adb wait-for-device &&
+    fresh_app &&
+    file_to_import &&
+    network on &&
+    watch_app &&
+    counters_work || return 1
+  before="$(packets) packets, $(lookups) lookups"
+  run_test no_network_test 'a whole journey with the network on asks nothing of it' || return 1
+  after="$(packets) packets, $(lookups) lookups"
+  counters_work || return 1
+  echo "- sent by the app: $before before the journey, $after after it" | tee -a "$summary"
+  [ "$after" != "$before" ] || return 0
+  dart_failed=true # what the app does, not a trouble of the runner: no retry
+  echo "- ❌ $title" >> "$summary"
+  junit no_network_test "$title" 0 '<failure message="The app used the network."/>'
+  return 1
+}
+
+# Needs root, which the emulator gives: the last scenario, so that the others
+# run on a phone as it is sold.
+sends_nothing() {
+  local result=0
+  resolver_log=
+  watched_journey || result=1
+  [ -z "$resolver_log" ] || kill "$resolver_log" || true
+  return "$result"
+}
+
 # One retry when no Dart test failed (emulator or runner trouble), reported as
 # in run.sh. A test that fails on its own check is never retried.
 scenario() {
@@ -170,22 +267,31 @@ scenario() {
 }
 
 build() {
-  patrol build android "${targets[@]/#/--target=}" \
-    --dart-define TEST_MODE=true --dart-define TEST_LOCALE=fr
+  patrol build android "${targets[@]/#/--target=}" --dart-define TEST_LOCALE=fr "$@"
 }
-# Maven Central sometimes refuses a download (429): one retry, as in run.sh.
-if ! build; then
-  retried 'The app build failed'
-  sleep 60
-  build
-fi
-apks=build/app/outputs/apk
-adb install -r "$apks/debug/app-debug.apk"
-adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
+
+# install_app [option of the build]...
+install_app() {
+  local apks=build/app/outputs/apk
+  # Maven Central sometimes refuses a download (429): one retry, as in run.sh.
+  if ! build "$@"; then
+    retried 'The app build failed'
+    sleep 60
+    build "$@"
+  fi
+  adb install -r "$apks/debug/app-debug.apk"
+  adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
+}
 
 status=0
+install_app --dart-define TEST_MODE=true
 scenario locks || status=1
 scenario is_called || status=1
 scenario shown_and_opens || status=1
 scenario survives_restart || status=1
+# TEST_MODE skips the starter lists, the voice and more: the proof with no
+# network runs on the app as learners have it.
+install_app
+scenario works_offline || status=1
+scenario sends_nothing || status=1
 exit "$status"

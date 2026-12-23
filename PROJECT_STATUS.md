@@ -39,7 +39,10 @@ the learner, and nothing already saved is lost (LIFE-16). A change of time zone
 is tested too: no card is lost and no review date moves (SRS-11). Since
 23 December (V1-19), the release APK builds without any key, with a Gradle
 pinned by its checksum, and `tool/inspect_apk.py` refuses an unexpected
-permission or a remote service SDK in it. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+permission or a remote service SDK in it. Since the same day (V1-17), an
+Android emulator proves that a fresh install works in airplane mode and that a
+whole journey sends nothing, native code included
+([offline proof](docs/tests/offline-proof.md)). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.

@@ -2,8 +2,8 @@ name: E2E offline (emulator)
 
 # Device E2E of V1 (docs/tests/writing-tests.md §2.10): what only a real
 # Android system can prove, on an emulator, with no account and no secret.
-# - pull request: when it touches the reminders, the quiz, the Android app or
-#   this suite;
+# - pull request: when it touches the reminders, the quiz, the lists, the
+#   Android app or this suite;
 # - nightly on main, and by hand.
 on:
   pull_request:
@@ -34,6 +34,7 @@ on:
       - 'patrol.toml'
       - 'patrol_test/offline/**'
       - 'tool/e2e/run_offline.sh'
+      - 'tool/inspect_apk.py'
       - '.github/workflows/e2e-offline.yml'
   schedule:
     - cron: '47 15 * * *' # 00:47 Asia/Seoul
@@ -92,6 +93,19 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           script: bash tool/e2e/run_offline.sh
+
+      # The app the tests ran on: its commit, its SHA-256, its permissions and
+      # its native SDKs (docs/tests/offline-proof.md).
+      - name: Inspect the tested APK
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          { echo "commit $(git rev-parse HEAD) (PR head ${PR_HEAD_SHA:-none})"
+            python3 tool/inspect_apk.py build/app/outputs/apk/debug/app-debug.apk
+          } | tee build/e2e-offline/apk.txt
+          { echo '```'; head -n 4 build/e2e-offline/apk.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
       # Test report of this suite (docs/tests/README.md, "Test report").
       - name: Write the E2E test report

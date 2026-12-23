@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "list": {
+    "name": "Au marché E2E",
+    "langA": "fr",
+    "langB": "ko",
+    "concepts": [
+      {
+        "category": "noun",
+        "variants": [
+          {"word": "pomme", "langCode": "fr", "contextTags": [], "isPrimary": true, "position": 0},
+          {"word": "사과", "langCode": "ko", "contextTags": [], "isPrimary": true, "position": 0}
+        ]
+      }
+    ]
+  }
+}
