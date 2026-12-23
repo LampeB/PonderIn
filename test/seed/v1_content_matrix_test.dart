@@ -389,13 +389,13 @@ void main() {
     }
     // List names, drill instructions and the Level 0 course live with the
     // interface texts.
-    const prefixes = {'seed.', 'grammar.', 'script.'};
+    const sections = {'seed', 'grammar', 'script'};
     final ui = {
       for (final lang in locales)
         lang: readJson('assets/translations/$lang.json'),
     };
     for (final key in ui.values.expand((t) => t.keys).toSet()) {
-      if (!prefixes.any(key.startsWith)) continue;
+      if (!sections.contains(key.split('.').first)) continue;
       texts['ui/$key'] = {
         for (final MapEntry(key: lang, value: t) in ui.entries) lang: t[key],
       };
@@ -475,16 +475,21 @@ void main() {
       ...texts['ui/script.prompt_read'] as Map<String, dynamic>,
       'ko': '이 단어는 무엇입니까?',
     };
+    const plural = 'grammar/en/en-plural-s-es';
+    final rule = jsonDecode(jsonEncode(texts[plural])) as Map;
+    (rule['mechanics'] as Map)['irregulars'] = {'photo': 'photoes'};
     final problems = reviewProblems(
       {
         ...texts,
         'vocab/bonjour': entry,
         'vocab/new-word': entry,
+        plural: rule,
         'ui/script.prompt_read': prompt,
       }..remove('script/basic-vowels'),
       reviewed,
     );
     expect(problems, [
+      startsWith('$plural changed since its cross-review'),
       startsWith('script/basic-vowels no longer exists'),
       startsWith('ui/script.prompt_read changed since its cross-review'),
       startsWith('vocab/bonjour changed since its cross-review'),

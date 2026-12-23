@@ -307,8 +307,12 @@ each vocabulary concept (`vocab/<concept>`: words, accepted forms, example,
 notes), each grammar rule (`grammar/<language>/<rule>`), each Level 0 cluster
 (`script/<cluster>`), and each list name, list description, drill instruction
 and Level 0 course text (`ui/<key>`, the `seed.`, `grammar.` and `script.`
-keys of `assets/translations/`). The other interface texts, and the de, es, it and ja
-layers, are not listed.
+keys of `assets/translations/`, buttons and labels included). The other
+interface texts, and the de, es, it and ja layers, are not listed.
+
+The romanizations in the notes are the Revised Romanization: they follow the
+pronunciation, linking included (맛없다 madeopda), but never write a consonant
+that becomes tense (식당 sikdang, 학교 hakgyo, not "sikttang" or "hakkyo").
 
 The test fails as soon as one of these texts is added or changed. Then:
 
@@ -319,6 +323,9 @@ The test fails as soon as one of these texts is added or changed. Then:
 
 Never copy a fingerprint without the review: it is the record that the review
 took place. The test cannot tell whether a translation is right.
+Nor does it see a change of the grammar engine (`lib/core/grammar`), which can
+alter the forms an exercise expects: the `test_vectors` of the rules check
+those.
 
 ## Niveau 0 hangul (`assets/seed/script/ko.json`)
 

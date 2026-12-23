@@ -9,9 +9,10 @@
 - Reviewer: Codex (codex-cli 0.172.0, read-only), 23 December 2026.
 - References: King Sejong Institute curriculum, level 1, and Revised
   Romanization of Korean (ko); CEFR A1 (fr, en).
-- Not covered: the other interface texts (buttons, labels and messages of the
-  screens, those of the quiz, lesson and course screens included), and the de,
-  es, it and ja layers.
+- Not covered: the interface texts outside the `seed.`, `grammar.` and
+  `script.` keys, and the de, es, it and ja layers. Every key under these three
+  prefixes is covered, the buttons and labels of the grammar and Level 0
+  screens included.
 
 ## Passes
 
@@ -73,6 +74,15 @@ In pass 3:
 
 - `je-moi-forme-humble`, "(humble)" on the French and English cards: it
   describes the Korean word to find, 저 and not 나.
+
+Raised while the pull request was reviewed, not applied:
+
+- `mauvais-au-gout`, "madeoptta" instead of "madeopda" (one Codex reviewer of
+  the code, on 9a5cfc4): 맛없다 is said [마덥따], but the Revised Romanization
+  does not write a consonant that becomes tense, as in 압구정 Apgujeong or
+  낙동강 Nakdonggang ([National Institute of Korean
+  Language](https://www.korean.go.kr/front_eng/roman/roman_01.do), section
+  3(1)). The other notes follow the same rule: 식당 sikdang, 학교 hakgyo.
 
 ## Limit
 
