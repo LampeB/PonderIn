@@ -2,8 +2,8 @@ name: E2E offline (emulator)
 
 # Device E2E of V1 (docs/tests/writing-tests.md §2.10): what only a real
 # Android system can prove, on an emulator, with no account and no secret.
-# - pull request: when it touches the reminders, the quiz, the lists, the
-#   Android app, the code that could use the network or this suite;
+# - pull request: when it touches the core, the data or the services, the
+#   reminders, the quiz, the lists, the Android app or this suite;
 # - nightly on main, and by hand.
 on:
   pull_request:

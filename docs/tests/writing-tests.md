@@ -409,8 +409,8 @@ strict list-only helper for a scenario; it is not a full-account reset.
 What only a real Android system can prove, with no account and no secret. It
 runs on an Android 14 emulator in
 [`e2e-offline.yml`](../../.github/workflows/e2e-offline.yml): every night, by
-hand, and on the PRs that touch the reminders, the quiz, the lists or the
-Android app.
+hand, and on the PRs that touch the core, the data, the services, the
+reminders, the quiz, the lists or the Android app.
 [`tool/e2e/run_offline.sh`](../../tool/e2e/run_offline.sh) builds and installs
 the app, then starts each test by name in its own process. That lets it
 restart the phone between two tests, which `patrol test` cannot do.

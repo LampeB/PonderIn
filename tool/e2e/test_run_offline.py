@@ -17,13 +17,18 @@ SHOWN, BEFORE, AFTER = 'shown at its time and', 'before a phone restart', 'after
 # FAKE_FAIL names the test that fails, FAKE_HOW its output; a crash happens once.
 # The phone reaches the network unless the file `airplane` exists; FAKE_SENDS
 # makes the watched journey send something, FAKE_BLIND is what the counter misses.
+# FAKE_AFTER breaks the counter during the watched journey: `unreadable` once, or
+# `blind` for good.
 # FAKE_ORDER is what the tests print for the script in the log of the phone.
 ADB = r'''#!/bin/bash
 echo "$*" >> calls
 case "$*" in
   get-serialno) echo "${FAKE_SERIAL:-emulator-5554}" ;;
   *"am instrument"*)
-    if [ -n "$FAKE_SENDS" ] && [[ "$*" == *'asks nothing of it'* ]]; then echo x >> packets; fi
+    if [[ "$*" == *'asks nothing of it'* ]]; then
+      [ -z "$FAKE_SENDS" ] || echo x >> packets
+      [ -z "$FAKE_AFTER" ] || touch "$FAKE_AFTER"
+    fi
     if [ -n "$FAKE_FAIL" ] && [[ "$*" == *"$FAKE_FAIL"* ]]; then
       case "$FAKE_HOW" in
         dart) echo 'java.lang.AssertionError: Dart test failed: x'; exit 0 ;;
@@ -37,12 +42,14 @@ case "$*" in
   *"airplane-mode enable") touch airplane ;;
   *"airplane-mode disable") [ -n "$FAKE_NO_NETWORK" ] || rm -f airplane ;;
   "shell ping -c 1 -W 2 10.0.2.2") [ ! -e airplane ] || [ -n "$FAKE_STAYS_ON" ] ;;
+  *"su 10190 ping"*) [ ! -e blind ] || exit 1 ;;&
   *"su 10190 ping "*invalid) [ "$FAKE_BLIND" = names ] || echo x >> packets; exit 2 ;;
   *"su 10190 ping6 "*) [ "$FAKE_BLIND" = ipv6 ] || echo x >> packets; exit 1 ;;
   *"su 10190 ping "*) [ "$FAKE_BLIND" = ipv4 ] || echo x >> packets; exit 1 ;;
   *"list packages -U") printf 'package:%s.test uid:10191\r\npackage:%s uid:10190\r\n' com.lampeb.ponderin.debug{,} ;;
   *"ip link add"*) [ "$FAKE_NO_COUNTER" != refused ] ;;
-  *tx_packets) [ "$FAKE_NO_COUNTER" != unread ] || exit 1; printf '%s\r\n' "$(cat packets 2> /dev/null | wc -l)" ;;
+  *tx_packets) ! rm unreadable 2> /dev/null || exit 1 # one read only
+    [ "$FAKE_NO_COUNTER" != unread ] || exit 1; printf '%s\r\n' "$(cat packets 2> /dev/null | wc -l)" ;;
   *"svc power reboot"*) [ -n "$FAKE_NO_RESTART" ] || echo x >> restarts; exit 255 ;;
   *boot_id*) echo "boot $(cat restarts 2> /dev/null | wc -l)" ;;
   *boot_completed*) echo 1 ;;
@@ -157,6 +164,12 @@ class RunOfflineTest(unittest.TestCase):
             with self.subTest(broken):
                 self.assertEqual(self.run_script(FAKE_NO_COUNTER=broken), 1)
                 self.assertEqual(self.count(WATCHED), 0)
+
+    def test_a_counter_that_breaks_during_the_journey_proves_nothing(self):
+        self.assertEqual(self.run_script(FAKE_AFTER='unreadable', FAKE_SENDS='1'), 1)
+        self.assertIn('the packets of the app could not be read', self.output)
+        self.assertEqual(self.run_script(FAKE_AFTER='blind'), 1)
+        self.assertIn('what the app sends is not counted', self.output)
 
     def test_the_offline_journey_runs_on_the_app_without_test_mode(self):
         self.run_script()

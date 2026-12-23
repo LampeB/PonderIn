@@ -83,6 +83,8 @@ void main() {
         isNot(contains(ConnectivityResult.none)),
       );
       await _journey($);
+      // The app closes with the test: leave it the time to ask something late.
+      await Future<void>.delayed(const Duration(seconds: 10));
     },
   );
 }

@@ -41,6 +41,8 @@ in the APK. The journey above does not use voice, so it never asks.
 - For this test, the script adds the IPv6 address of `localhost` to the phone's
   own list of names: the test tool asks for it, and Android would otherwise look
   it up on the network under the app's number.
+- The app stays open 10 seconds after the watched journey: a request that it
+  would make later is not seen.
 - The Whisper download, and voice answers in general, are checked on a phone
   (V1-20).
 - The app is closed and opened again; the phone is not restarted here (the

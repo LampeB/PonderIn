@@ -244,11 +244,14 @@ sends_nothing() {
     counter_works || return 1
   before=$(sent)
   run_test no_network_test 'a whole journey with the network on asks nothing of it' || passed=false
-  sleep 10 # what it sent last is counted too
+  sleep 10 # the lookups that Android still repeats for it are counted too
   after=$(sent)
   echo "- packets sent by the app: $before before the journey, $after after it" | tee -a "$summary"
-  # Nothing more, or a phone that no longer answers: the counter tells which.
-  if [[ -z "$after" || "$after" == "$before" ]]; then
+  if [[ -z "$before" || -z "$after" ]]; then
+    echo '- ❌ the packets of the app could not be read' | tee -a "$summary"
+    return 1
+  fi
+  if [ "$after" = "$before" ]; then
     counter_works && "$passed"
     return
   fi
@@ -277,6 +280,7 @@ build() {
 # install_app [option of the build]...
 install_app() {
   local apks=build/app/outputs/apk
+  rm -rf "$apks" # a build that fails leaves no other app in its place
   # Maven Central sometimes refuses a download (429): one retry, as in run.sh.
   if ! build "$@"; then
     retried 'The app build failed'
