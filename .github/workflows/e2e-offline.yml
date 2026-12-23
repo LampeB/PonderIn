@@ -94,7 +94,7 @@ jobs:
           python3 tool/test_report.py junit build/e2e-offline/junit/TEST-*.xml \
             --level e2e --platform android --expect-results \
             --runner-outcome "$OUTCOME" --retried "$retried" \
-            --file patrol_test/offline/reminders_test.dart -o test-reports/e2e-offline.json
+            --prefix patrol_test/offline -o test-reports/e2e-offline.json
 
       - name: Upload the E2E test report
         if: always()
