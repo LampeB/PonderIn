@@ -48,7 +48,13 @@ obey_orders() {
       'E2E_PHONE unlock') adb shell wm dismiss-keyguard ;;
       'E2E_PHONE call') adb emu gsm call 5550100 ;;
       'E2E_PHONE hang up') adb emu gsm cancel 5550100 ;;
-      'E2E_PHONE look') adb exec-out screencap -p > "$logs/look-$SECONDS.png"; adb shell dumpsys telecom > "$logs/look-$SECONDS.txt" ;;
+      'E2E_PHONE look')
+        adb exec-out screencap -p > "$logs/look.png"
+        { echo "LOOK_BEGIN $SECONDS"; base64 -w 4000 "$logs/look.png"; echo LOOK_END
+          adb shell dumpsys activity activities | grep -i 'ResumedActivity\|Keyguard\|sleeping'
+          adb shell dumpsys window | grep -i 'keyguard\|mCurrentFocus'
+          adb shell dumpsys telecom | grep -i 'state' | head -20
+          adb shell locksettings get-disabled; adb shell getprop | grep -i lockscreen; } >> "$logs/trial.txt" 2>&1 ;;
     esac < /dev/null || true
   done
 }
@@ -65,6 +71,7 @@ run_test() {
     -e class 'com.lampeb.ponderin.MainActivityTest#runDartTest[offline.$file $title]' \
     $app.test/pl.leancode.patrol.PatrolJUnitRunner" 2>&1 | tee "$log" || true
   kill "$orders" || true
+  adb logcat -d -v time -s flutter:I | grep E2E_ || true; cat "$logs/trial.txt" || true; rm -f "$logs/trial.txt"
   if grep -q '^OK (1 test)' "$log"; then
     echo "- ✅ $title" >> "$summary"
     junit "$file" "$title" $((SECONDS - start)) ''
@@ -133,6 +140,7 @@ survives_restart() {
 }
 
 locks() {
+  adb shell locksettings get-disabled; adb shell locksettings set-disabled false
   fresh_app &&
     run_test hands_free_test 'a locked screen pauses the hands-free session until it is unlocked'
 }

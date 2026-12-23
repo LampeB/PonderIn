@@ -41,6 +41,9 @@ void main() {
 
       // The lock screen, not only a dark one: the app stays behind it.
       _askPhone('wake');
+      await Future<void>.delayed(const Duration(seconds: 2));
+      debugPrint('E2E_TRIAL wake ${WidgetsBinding.instance.lifecycleState}');
+      _askPhone('look');
       await _expectPaused(db);
       expect(appIsOnScreen, isFalse);
 
@@ -60,17 +63,25 @@ void main() {
 
       _askPhone('call');
       final ring = Stopwatch()..start();
-      // TRIAL: what the app does while the phone rings.
-      for (var i = 0; i < 8; i++) {
-        final views = await $.platform.android.getNativeViews(
-          AndroidSelector(text: 'Answer'),
-        );
+      for (var i = 0; i < 6; i++) {
+        if (i == 2) _askPhone('look');
+        final views = await $.platform.android.getNativeViews(null);
+        final texts = <String>[];
+        void walk(AndroidNativeView v) {
+          if (v.text != null || v.contentDescription != null) {
+            texts.add(
+              '${v.applicationPackage}:${v.resourceName}:${v.text}/${v.contentDescription}',
+            );
+          }
+          v.children.forEach(walk);
+        }
+
+        views.roots.forEach(walk);
         debugPrint(
           'E2E_TRIAL ring ${ring.elapsedMilliseconds} ms: '
           '${WidgetsBinding.instance.lifecycleState} '
-          'answers=${await _answers(db)} banner=${views.roots.length}',
+          'answers=${await _answers(db)} ${texts.join(" | ")}',
         );
-        if (i == 3) _askPhone('look');
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
       await $.platform.mobile.tap(Selector(text: 'Answer'));
