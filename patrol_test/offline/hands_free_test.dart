@@ -13,6 +13,7 @@ import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/providers/speech/phone_call_provider.dart';
 
 import 'offline_app.dart';
 
@@ -32,7 +33,8 @@ void main() {
     'a locked screen pauses the hands-free session until it is unlocked',
     timeout: const Timeout(Duration(minutes: 5)),
     ($) async {
-      final db = await _startHandsFree($);
+      final app = await _startHandsFree($);
+      final db = app.read(appDatabaseProvider);
       await waitFor(() async => await _answers(db) >= 2, 'two answers');
 
       _askPhone('lock');
@@ -55,10 +57,15 @@ void main() {
     'a call pauses the hands-free session until it ends',
     timeout: const Timeout(Duration(minutes: 5)),
     ($) async {
-      final db = await _startHandsFree($);
+      final app = await _startHandsFree($);
+      final db = app.read(appDatabaseProvider);
       await waitFor(() async => await _answers(db) >= 2, 'two answers');
 
-      // It rings in a banner above the app, which stays on screen.
+      // It rings in a banner, or full screen: Android chooses. The full screen
+      // would pause the session on its own, so the app must also say that it
+      // knows of the call, which is what pauses it under a banner.
+      bool? callSeen() => app.read(phoneCallProvider).valueOrNull;
+      expect(callSeen(), isNot(isTrue), reason: 'a call before the call');
       _askPhone('call');
       await waitFor(
         () async => await _isRinging($) == true,
@@ -66,7 +73,7 @@ void main() {
         seconds: 40,
       );
       await _expectPaused(db);
-      expect(appIsOnScreen, isTrue, reason: 'paused by the background instead');
+      expect(callSeen(), isTrue, reason: 'the ringing was not seen');
 
       _askPhone('answer');
       await waitFor(
@@ -74,6 +81,7 @@ void main() {
         'the call to start',
       );
       await _expectPaused(db);
+      expect(callSeen(), isTrue, reason: 'the answered call was not seen');
 
       _askPhone('hang up');
       await _expectRunsToItsSummary($, db);
@@ -100,7 +108,7 @@ Future<bool?> _isRinging(PatrolIntegrationTester $) async {
 }
 
 /// Starts the app and a hands-free session on a new list, from its page.
-Future<AppDatabase> _startHandsFree(PatrolIntegrationTester $) async {
+Future<ProviderContainer> _startHandsFree(PatrolIntegrationTester $) async {
   SttSimulator.mode = SttSimulator.correct;
   await openApp($);
   final container = ProviderScope.containerOf($.tester.element(homeScreen));
@@ -118,7 +126,7 @@ Future<AppDatabase> _startHandsFree(PatrolIntegrationTester $) async {
   await $(find.byKey(ValueKey(WidgetKeys.navTab('lists')))).tap();
   await $(find.text(name)).tap();
   await $(find.byKey(const ValueKey(WidgetKeys.listDetailHandsFree))).tap();
-  return container.read(appDatabaseProvider);
+  return container;
 }
 
 Future<List<ReviewEventsTableData>> _reviews(AppDatabase db) => (db.select(
