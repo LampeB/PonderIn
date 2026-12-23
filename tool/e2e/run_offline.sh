@@ -119,6 +119,10 @@ restart_phone() {
     now=$(boot_id 2> /dev/null) || continue
     if [ "$now" != "$before" ] && [ "$(timeout 10s adb shell getprop sys.boot_completed)" = 1 ]; then
       settle
+      if [[ $(adb shell dumpsys package "$app") != *'POST_NOTIFICATIONS: granted=true'* ]]; then
+        echo '- ❌ the phone forgot the notification permission' | tee -a "$summary"
+        return 1
+      fi
       adb shell svc power stayon true && adb shell wm dismiss-keyguard
       return
     fi
@@ -132,8 +136,11 @@ shown_and_opens() {
     run_test reminders_test 'the daily reminder is shown at its time and a tap on it opens the app'
 }
 
+# Android saves a permission on disk only some seconds after it is granted: a
+# restart that comes too soon loses it, and the reminder is then blocked.
 survives_restart() {
   fresh_app &&
+    sleep 20 &&
     run_test reminders_test 'before a phone restart the daily reminder is armed' &&
     restart_phone &&
     run_test reminders_test 'after a phone restart the daily reminder is still shown at its time'

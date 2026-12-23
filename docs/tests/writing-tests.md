@@ -428,6 +428,9 @@ restart the phone between two tests, which `patrol test` cannot do.
 - The test before it leaves the app, waits for it to stop, then comes back: the
   plugin saves a reminder on disk a moment after arming it, and the end of a
   test kills the app.
+- Android saves a permission on disk some seconds after it is granted. A phone
+  restarted too soon forgets it and blocks the reminder: the script waits, then
+  checks the permission after the restart.
 - An app build that fails, and a scenario that fails with no failed Dart test,
   are retried once and shown as retried in the job summary.
 - Not covered: a phone whose maker stops background apps, and approximate

@@ -32,6 +32,7 @@ case "$*" in
   *"svc power reboot"*) [ -n "$FAKE_NO_RESTART" ] || echo x >> restarts; exit 255 ;;
   *boot_id*) echo "boot $(cat restarts 2> /dev/null | wc -l)" ;;
   *boot_completed*) echo 1 ;;
+  *"dumpsys package"*) [ -n "$FAKE_NO_PERMISSION" ] || echo 'android.permission.POST_NOTIFICATIONS: granted=true' ;;
 esac
 '''
 PATROL = '''#!/bin/bash
@@ -114,6 +115,11 @@ class RunOfflineTest(unittest.TestCase):
         self.assertEqual(self.run_script(FAKE_NO_RESTART='1', E2E_RESTART_LIMIT='1'), 1)
         self.assertEqual([self.count(BEFORE), self.count(AFTER)], [2, 0])
         self.assertIn('the phone did not restart', self.output)
+
+    def test_a_permission_lost_by_the_restart_never_starts_the_test_after_it(self):
+        self.assertEqual(self.run_script(FAKE_NO_PERMISSION='1'), 1)
+        self.assertEqual([self.count(BEFORE), self.count(AFTER)], [2, 0])
+        self.assertIn('the phone forgot the notification permission', self.output)
 
     def test_a_failed_build_is_retried_once(self):
         self.assertEqual(self.run_script(FAKE_BUILD='fails-once'), 0)
