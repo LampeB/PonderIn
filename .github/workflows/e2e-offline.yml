@@ -2,28 +2,15 @@ name: E2E offline (emulator)
 
 # Device E2E of V1 (docs/tests/writing-tests.md §2.10): what only a real
 # Android system can prove, on an emulator, with no account and no secret.
-# - pull request: when it touches the core, the data or the services, the
-#   reminders, the quiz, the lists, the Android app or this suite;
+# - pull request: when it touches the app, its assets, its packages or this
+#   suite: the no-network journey crosses the whole app;
 # - nightly on main, and by hand.
 on:
   pull_request:
     branches: [main]
     paths:
-      - 'lib/core/**'
-      - 'lib/data/**'
-      - 'lib/services/**'
-      - 'lib/presentation/providers/notifications/**'
-      - 'lib/presentation/screens/notifications/**'
-      - 'lib/presentation/providers/quiz/**'
-      - 'lib/presentation/screens/quiz/**'
-      - 'lib/presentation/providers/lists/**'
-      - 'lib/presentation/screens/lists/**'
-      - 'lib/presentation/widgets/session_bootstrap.dart'
-      - 'lib/presentation/providers/speech/**'
-      - 'lib/presentation/providers/audio/**'
-      - 'lib/app.dart'
-      - 'lib/main.dart'
-      - 'assets/translations/**'
+      - 'lib/**'
+      - 'assets/**'
       - 'android/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'

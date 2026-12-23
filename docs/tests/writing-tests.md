@@ -409,8 +409,7 @@ strict list-only helper for a scenario; it is not a full-account reset.
 What only a real Android system can prove, with no account and no secret. It
 runs on an Android 14 emulator in
 [`e2e-offline.yml`](../../.github/workflows/e2e-offline.yml): every night, by
-hand, and on the PRs that touch the core, the data, the services, the
-reminders, the quiz, the lists or the Android app.
+hand, and on the PRs that touch the app or its assets.
 [`tool/e2e/run_offline.sh`](../../tool/e2e/run_offline.sh) builds and installs
 the app, then starts each test by name in its own process. That lets it
 restart the phone between two tests, which `patrol test` cannot do.
@@ -420,7 +419,7 @@ restart the phone between two tests, which `patrol test` cannot do.
 - A new test is added to `run_offline.sh`, which names each test it runs and
   stops if the folder holds more or fewer tests than it starts. No comma, quote
   or `/` in its title. A new `*_test.dart` file of the folder is built with the
-  others; add what it covers to the paths of the workflow.
+  others.
 - What a test cannot do from inside the phone (lock it, place a call), it asks
   of the script by printing `E2E_PHONE <order>`; the orders are in
   `obey_orders`. Check in the test that the order took effect.

@@ -4,9 +4,8 @@ Ticket [V1-17](../plans/2026-11-29-offline-v1.md#v1-17-prove-that-the-app-works-
 The Flow tests see only the requests of Dart code, on a computer. This proof
 runs the real app on an Android 14 emulator and also watches its native code.
 It is part of the [offline suite](writing-tests.md#210-offline-suite-patrol_testoffline),
-`e2e-offline.yml`: every night, by hand, and on the PRs that touch the paths it
-lists, among them the data, the services and the core of the app. A PR that
-touches only another screen waits for the night.
+`e2e-offline.yml`: every night, by hand, and on the PRs that touch the app, its
+assets or its packages, because the journey crosses the whole app.
 
 ## What is proved, and how
 
