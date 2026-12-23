@@ -31,11 +31,13 @@ if [ "$written" != "$started" ]; then
 fi
 
 # An app as just installed, with what the learner allows in the system settings,
-# on a phone that a failed test may have left locked or ringing.
+# on a phone that the test before it may have left locked, ringing, or with the
+# lock screen that the emulator starts without.
 fresh_app() {
   adb emu gsm cancel 5550100 || true # refused when there is no call
   adb shell input keyevent KEYCODE_WAKEUP &&
     adb shell wm dismiss-keyguard &&
+    adb shell locksettings set-disabled true &&
     adb shell pm clear "$app" &&
     adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS &&
     adb shell appops set "$app" SCHEDULE_EXACT_ALARM allow
@@ -77,6 +79,7 @@ run_test() {
   if grep -q 'Dart test failed' "$log"; then dart_failed=true; fi
   adb logcat -d -t 20000 > "${log%.log}-logcat.txt" || true
   adb shell dumpsys alarm > "${log%.log}-alarms.txt" || true
+  adb shell dumpsys notification > "${log%.log}-notifications.txt" || true
   adb exec-out screencap -p > "${log%.log}.png" || true
   echo "- ❌ $title" >> "$summary"
   junit "$file" "$title" $((SECONDS - start)) '<failure message="See the logs of the run."/>'
@@ -136,10 +139,9 @@ survives_restart() {
     run_test reminders_test 'after a phone restart the daily reminder is still shown at its time'
 }
 
-# The emulator starts with its lock screen turned off.
 locks() {
-  adb shell locksettings set-disabled false &&
-    fresh_app &&
+  fresh_app &&
+    adb shell locksettings set-disabled false &&
     run_test hands_free_test 'a locked screen pauses the hands-free session until it is unlocked'
 }
 
