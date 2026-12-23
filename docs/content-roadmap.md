@@ -6,19 +6,19 @@ enough that a single agent run can generate one and pass the validity gate.
 
 How to order a unit: invoke the `seed-content` skill (or the
 `seed-content-author` agent, which loads it) with the unit id and its
-parameters, e.g. *"U3: backfill examples for the 71 concepts without one"*
+parameters, e.g. *"U4: write teaching notes for the Spanish layer"*
 or *"U5: generate the A2 grammar group for Spanish"*.
 
-## Current content inventory (2026-11-27; delivery status in `PROJECT_STATUS.md`)
+## Current content inventory (2026-12-23; delivery status in `PROJECT_STATUS.md`)
 
 | Asset | Have | Missing |
 |---|---|---|
 | Vocab lists | 5 universal A1 lists + 1 ko particles list (111 concepts) | Everything A2→C2 |
-| Language layers | 6 (fr en it de es ko), 111/111 entries each | New languages; native review of en/it/de/es (LLM-drafted) |
+| Language layers | 6 (fr en it de es ko), 111/111 entries each | New languages; native review of it/de/es (LLM-drafted; fr/en/ko cross-reviewed on 2026-12-23) |
 | Example sentences | 111/111 concepts across all 6 layers (56 added 2026-11-29 as U3 batches 1–2) | Native review of the de/es/it examples (fr/en/ko cross-reviewed on 2026-12-23) |
-| Teaching notes | ko: 111/111 (fr+en); fr: 72 selected entries (en+ko); en: 49 selected entries (fr+ko), added 2026-12-04 (lot 8) | de/es/it: 0 notes; native review of the Korean notes on the fr/en layers |
-| Grammar rules | A1: 4/lang (latin), 5 (ko), texts fr+en; four French A1 rule cards also have Korean teaching text | A2→C2 groups; native review of Korean French-rule text; other locale coverage |
-| Lesson texts (viewer) | none (🔴 in map) | All levels, all languages |
+| Teaching notes | ko: 111/111 (fr+en); fr: 72 selected entries (en+ko); en: 49 selected entries (fr+ko), added 2026-12-04 (lot 8) | de/es/it: 0 notes |
+| Grammar rules | A1: 4/lang (latin), 5 (ko), texts fr+en; the four French and four English rules also have Korean teaching text; cross-reviewed on 2026-12-23 | A2→C2 groups; Korean titles of the five Korean rules (U8); other locale coverage |
+| Lesson texts (viewer) | `lesson_pages` for the 13 V1 A1 rules (fr, en, ko), each in its two base languages (26 lessons), cross-reviewed on 2026-12-23 | de/es/it A1 rules; A2→C2, all languages |
 | Level tests | design only | Generated at runtime from vocab+rules — no seed content needed, but rules/lists must be level-tagged |
 
 ## V1 content scope (decision 2026-11-29)
@@ -49,6 +49,10 @@ Supersedes the V0 focus below for release scope. See the
   [seed-content-authoring.md](seed-content-authoring.md#v1-direction-matrix-and-review-manifest-2026-11-29).
 
 ## V0 content focus (decision 2026-09-12)
+
+> **Superseded** by the V1 content scope above. Kept as history: the examples
+> and Korean cards below are delivered, and for V1 the cross-review by Claude
+> and Codex replaces the teacher's review (`reviews/content/`).
 
 The V0 is deliberately narrower than the seed catalogue. Its shipped pairs
 are **fr → ko**, **en → ko**, and **ko → fr**; the first learner validation is
@@ -91,8 +95,7 @@ need re-touching:
   group per language.
 - **P3 — lesson text slot**: ✅ implemented 2026-09-12 as the optional
   `lesson_pages` array on each grammar rule. The documented locale-aware page
-  and contextual-example contract is ready; it deliberately contains no
-  unreviewed lesson copy. U7 can now add one reviewed unit at a time.
+  and contextual-example contract is used by the 13 V1 rules (U7).
 
 ## Units of work (the orderable menu)
 
@@ -118,14 +121,14 @@ Each unit = one agent run, one reviewable diff, gate green
 - **Order**: one list per run is the comfortable diff size; a level is
   ~8–10 runs.
 
-### U3 — Examples backfill (A1)
-- **Input**: the 56 remaining example-less concept ids (inventory above).
+### U3 — Examples backfill (A1), done 2026-11-29
+- **Input**: the 56 example-less concept ids of that time.
 - **Output**: aligned `example` in all 6 layers per concept. Do in 2–3
   batches. Should ship **before** the intro screens (they lean on
   examples for first contact).
 
 ### U4 — Teaching notes for a language layer
-- **Input**: language (de/en/es/fr/it — ko is done); which concepts need
+- **Input**: language (de/es/it — ko, fr and en are done); which concepts need
   notes (function words, false friends, register traps — not every noun).
 - **Output**: `notes` (fr + en minimum) on the selected entries.
 
@@ -153,17 +156,17 @@ Each unit = one agent run, one reviewable diff, gate green
   eligible nouns minimum; keep the usual 80 %-weighted gate and 70 % floor
   per list. See [the article contract](seed-content-authoring.md#grammar-article-overrides).
 
-### U7 — Lesson texts (schema available; reviewed writing remains open)
+### U7 — Lesson texts (done for the 13 V1 rules; open for the others)
 - **Input**: rule/group ids for a language × level.
 - **Output**: short lesson pages (locale cards) per the lesson-viewer
   design — "less of a quiz, more of a lesson".
-- P3's optional `lesson_pages` slot is delivered. U7 can author one reviewed
-  unit now; teacher/native review and the V0 scope above still apply.
+- The 13 A1 rules of fr, en and ko have theirs, cross-reviewed. What remains:
+  the de, es and it rules, then each new group of U5.
 
 ### U8 — Grammar texts in more UI locales
-- Rule titles/descriptions/explanations exist in fr+en. The four French A1
-  rules also include Korean titles, descriptions, explanations and examples,
-  awaiting native review; do not regenerate those translations as missing.
+- Rule titles/descriptions/explanations exist in fr+en. The four French
+  and the four English A1 rules also include Korean titles, descriptions,
+  explanations and examples, cross-reviewed; do not regenerate them as missing.
   U8 adds only missing locale maps in other rules/curricula. Missing de/es/it/ja/ko
   teaching text uses the en fallback. One run per added locale.
 - To do (Thomas's decision of 4 December 2026): the rules in
@@ -186,19 +189,20 @@ Each unit = one agent run, one reviewable diff, gate green
   mechanics are in place — code ticket first).
 
 ### U9 — Native review pass
-- en/it/de/es layers are LLM-drafted (`tool/seed/generate_layers.py`,
-  flagged pending review). A review unit = one language: check register,
-  gender tags, example naturalness; clear the pending flag in the file
-  header.
+- it/de/es layers are LLM-drafted (`tool/seed/generate_layers.py`,
+  flagged pending review). fr, en and ko are cross-reviewed for V1; a native
+  pass on them stays welcome, not required. A review unit = one language:
+  check register, gender tags, example naturalness; clear the pending flag in
+  the file header.
 
 ## Suggested order
 
-1. **U6** (audit cluster prerequisites) + **U3** (examples backfill) — content-only,
-   immediate pedagogy wins on what's already shipped.
+1. **U6** (audit cluster prerequisites) — content-only. **U3** (examples
+   backfill) is done.
 2. **P1/P2** schema tags, then **U2 × A2** for the launch languages and
    **U5 × A2** groups — kills the ~2-week content cliff.
 3. **U4** notes + **U8** locales + **U9** native review — polish.
-4. **U7** reviewed lesson writing using the available P3 schema.
+4. **U7** lesson writing for the de, es and it rules (done for fr, en and ko).
 5. A3/B1… repeat U2+U5 per level; **U1** whenever a new language is
    wanted.
 

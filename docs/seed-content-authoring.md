@@ -22,7 +22,8 @@ assets/seed/vocab/lang/<code>.json   one per studyable language (fr en it de es 
 
 `tool/seed/` holds the one-shot generators that produced the initial layers
 (fr/ko converted from the legacy fr→ko asset; en/it/de/es LLM-generated
-2026-08-08, **pending native review**; English ko-note fallbacks likewise).
+2026-08-08; it/de/es are **pending native review**, fr/en/ko were cross-reviewed
+on 2026-12-23, see `docs/reviews/content/v1-full-cross-review.md`).
 
 ### The `seed-content` skill
 
@@ -147,7 +148,7 @@ provide enough eligible nouns.
 Use the aligned vocabulary examples to check the taught sense. In
 `starter-food`, coffee keeps its countable serving sense for the a/an rule
 because the English example is “A coffee, please.” The revised English
-article card copy is pending native review.
+article card copy was cross-reviewed on 23 December 2026.
 
 By the 2026-11-27 decision, `en-articles-a-an` requires `starter-food`
 and `starter-greetings`, with a minimum of five known eligible nouns.
@@ -172,7 +173,7 @@ drill. Keep the `coffee` → `coffees` override and the ordering example
 “Two coffees, please.” aligned with the catalog example “A coffee, please.”
 
 The revised English negation and plural teaching text and the Korean
-negation prompt are pending native review.
+negation prompt were cross-reviewed on 23 December 2026.
 
 The English module's plural exercise instruction explicitly asks for the
 plural **when one exists**, and otherwise asks the learner to repeat the
@@ -183,8 +184,8 @@ and keep their form. The example “Kimchi is delicious!” uses the name of the
 food in general. The catalog serving sense of `coffee` requires `coffees`.
 The quiz expects the same forms in writing and by voice. The clarified
 FR/EN/KO UI prompt leaves the rule's prerequisites, minimum known words,
-and authored vocabulary senses intact. The Korean copy remains pending
-native review.
+and authored vocabulary senses intact. The Korean copy was
+cross-reviewed on 23 December 2026.
 
 ## Korean A1 subject and object particles
 
@@ -194,7 +195,7 @@ appears in a particle lesson. The subject/object lesson uses `저` from
 for the object. The topic lesson uses `저는`.
 
 The revised French and English explanations and the Korean worked
-example “제가 할게요.” are pending native review.
+example “제가 할게요.” were cross-reviewed on 23 December 2026.
 
 ## Grammar lesson pages (P3)
 

@@ -164,8 +164,8 @@ yet. Missing in particular: truly sequenced discovery, an ungraded echo, a
 frozen/persistent daily plan, completion, and physical validation on the
 three pairs.
 
-Lesson pages and examples written and reviewed for KO→FR are still a content
-blocker before a learning beta.
+The lesson pages and examples for KO→FR are delivered and cross-reviewed by
+Claude and Codex (23 December): no longer a content blocker.
 
 ### V3 finish
 

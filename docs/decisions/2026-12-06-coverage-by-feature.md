@@ -30,6 +30,8 @@ on (recorded on 13 December, with its PR 1).
    rise. On 13 December: 13 hands-free (three rows need a real phone), 19
    reminders (three rows are device-only, PR 4 of the plan proves two in
    E2E), 22 bundled content (one row is a human proofreading).
+   Since 23 December none is left: that row, CONT-04, is now a cross-review by
+   Claude and Codex (Thomas's decision of 21 December).
 2. **Lines, per feature, displayed then blocking.** The lines of each
    feature's code ([`feature-code.toml`](../tests/feature-code.toml)) are
    covered at 95 % for its logic (`lib/domain`, `lib/core`) and at 90 % for

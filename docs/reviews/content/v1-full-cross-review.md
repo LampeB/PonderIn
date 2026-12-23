@@ -57,7 +57,7 @@ Found by Codex:
 
 ## Not applied, then accepted by Codex
 
-In pass 2:
+Findings of pass 1, whose reasons Codex accepted in pass 2:
 
 - `ecole`, 우리 학교 for "my school": it is the natural phrase; the note now
   explains it.
@@ -70,7 +70,7 @@ In pass 2:
 - `donnez-moi-s-il-vous-plait`, "please give me…": the ellipsis marks the
   missing object, and the example has it.
 
-In pass 3:
+Accepted in pass 3:
 
 - `je-moi-forme-humble`, "(humble)" on the French and English cards: it
   describes the Korean word to find, 저 and not 나.
