@@ -31,7 +31,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly + on demand (active on the hosted test project since 5 December); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | offline suite (reminders): Android nightly, on demand and on the PRs that touch the reminders; account suites: nightly + on demand, not valid since V1-04 (below); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
 | 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
@@ -84,8 +84,9 @@ its tests are `tool/test_test_report.py`.
 | `server` (B1, B2) | `deno` | `deno test --junit-path` through `DENO_JUNIT_PATH` in `tool/check-deno-coverage.py` | `pr-validation.yml`, `test-report-server` |
 | `golden` (`test/golden/`) | `host` | `flutter test --tags golden --run-skipped --file-reporter json:…` | `golden.yml`, `test-report-golden` |
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
+| `e2e` | `android` | `run_offline.sh`'s JUnit files, one per test | `e2e-offline.yml`, `test-report-e2e-offline`, kept 7 days |
 
-The `e2e` reports come from today's Patrol suites, which depend on Supabase
+The `e2e` reports of `e2e.yml` come from today's Patrol suites, which depend on Supabase
 accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set. It has
 been set since 5 December. A skipped night turns the nightly dispatch red,
 unless the variable is `paused`. Thomas decided on 5 December that the dashboard counts them as the
@@ -124,7 +125,9 @@ while loading is left out of its JUnit) adds one failed test named
 `runner failed`. So a broken run is never an empty or green level. An E2E
 suite retried once by `tool/e2e/run.sh` passes `--retried <reason>`: each of its
 tests carries `retried`, the reason its first attempt failed, and the nightly
-page shows a suite green on that second attempt as flaky in a banner. Two
+page shows a suite green on that second attempt as flaky in a banner.
+`e2e-offline.yml` passes it too when `tool/e2e/run_offline.sh` retried a
+scenario or the app build, but the nightly page does not read that report. Two
 tests with the same name in one file get `#2`, `#3` after their name, in run
 order, so that every key is unique. A manual E2E run of the umbrella target
 `patrol_test/quiz_all_test.dart` files its cases under that file, so their
@@ -405,7 +408,7 @@ Dart scenario (Gradle build, instrumentation process crash, hang) is retried
 once in the same job and, green on that attempt, is marked flaky (see the
 [runbook](../runbooks/e2e-account.md)). Each job has a 60-minute budget, each
 Patrol attempt 22 minutes and each scenario a 3-minute timeout.
-Every scenario uses `isolatedPatrolTest`: a verified server/local reset before
+Every scenario of these suites uses `isolatedPatrolTest`: a verified server/local reset before
 app startup (database, preferences, app folders, notifications: Android no
 longer wipes the app data between scenarios), followed by its explicit `given.*` fixtures. Each scenario reuses its own permanent
 account, with server-side enrollment binding it to its stable scenario ID.
@@ -419,6 +422,17 @@ standalone targets; the maintained coverage lives in the suites above.
 
 Real-STT ("nosim") timeout/retry checks are exercised manually on-device (leave
 the simulator off — don't call a `given.theLearnerWillAnswer…` step).
+
+### Offline suite
+
+`patrol_test/offline/reminders_test.dart` (REM-14 to REM-16) needs no account
+and stays valid: the daily reminder is shown at its time, a tap on it opens
+the app, and it is still shown after a phone restart. It runs in
+`e2e-offline.yml`, every night at 00:47 Asia/Seoul, by hand and on the PRs
+that touch the reminders or the Android app; on a started emulator:
+`bash tool/e2e/run_offline.sh`. How it works:
+[writing guide §2.10](writing-tests.md#210-offline-suite-patrol_testoffline).
+The nightly dashboard does not read its results yet.
 
 ### Env files
 

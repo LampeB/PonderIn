@@ -1,0 +1,110 @@
+"""run_offline.sh with fake adb and patrol: what is run, retried and reported."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SUITE = 'patrol_test/offline/reminders_test.dart'
+SHOWN, BEFORE, AFTER = 'shown at its time and', 'before a phone restart', 'after a phone restart'
+
+# FAKE_FAIL names the test that fails, FAKE_HOW its output; a crash happens once.
+ADB = r'''#!/bin/bash
+echo "$*" >> calls
+case "$*" in
+  get-serialno) echo "${FAKE_SERIAL:-emulator-5554}" ;;
+  *"am instrument"*)
+    if [ -n "$FAKE_FAIL" ] && [[ "$*" == *"$FAKE_FAIL"* ]]; then
+      case "$FAKE_HOW" in
+        dart) echo 'java.lang.AssertionError: Dart test failed: x'; exit 0 ;;
+        none) echo 'OK (0 tests)'; exit 0 ;;
+        crash) [ -e crashed ] || { touch crashed; echo 'Process crashed.'; exit 0; } ;;
+      esac
+    fi
+    echo 'OK (1 test)' ;;
+  *"svc power reboot"*) [ -n "$FAKE_NO_RESTART" ] || echo x >> restarts; exit 255 ;;
+  *boot_id*) echo "boot $(cat restarts 2> /dev/null | wc -l)" ;;
+  *boot_completed*) echo 1 ;;
+esac
+'''
+PATROL = '''#!/bin/bash
+echo "patrol $*" >> calls
+[ "$FAKE_BUILD" != fails-once ] || [ -e built ] || { touch built; exit 1; }
+'''
+
+
+@unittest.skipIf(sys.platform == 'win32', 'needs bash and executable fakes')
+class RunOfflineTest(unittest.TestCase):
+    def run_script(self, extra_test='', **env):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work)
+        (work / 'patrol_test/offline').mkdir(parents=True)
+        (work / SUITE).write_text((ROOT / SUITE).read_text(encoding='utf-8') + extra_test, encoding='utf-8')
+        (work / 'bin').mkdir()
+        for name, body in (('adb', ADB), ('patrol', PATROL), ('sleep', '#!/bin/bash\n')):
+            (work / 'bin' / name).write_text(body)
+            (work / 'bin' / name).chmod(0o755)
+        result = subprocess.run(
+            ['bash', str(ROOT / 'tool/e2e/run_offline.sh')], cwd=work, capture_output=True, text=True,
+            env={**os.environ, 'PATH': f"{work / 'bin'}:{os.environ['PATH']}",
+                 'GITHUB_STEP_SUMMARY': str(work / 'summary'), **env})
+        calls = (work / 'calls').read_text().splitlines()
+        self.started = [c for c in calls if 'am instrument' in c]
+        self.calls = calls
+        self.output = result.stdout + result.stderr
+        logs = work / 'build/e2e-offline'
+        self.reports = [p.read_text() for p in sorted(logs.glob('junit/*.xml'))]
+        self.retried = (logs / 'retried.txt').is_file()
+        return result.returncode
+
+    def count(self, title):
+        return sum(title in call for call in self.started)
+
+    def test_every_test_passes_once_with_a_restart_between_the_last_two(self):
+        self.assertEqual(self.run_script(), 0)
+        self.assertEqual([self.count(t) for t in (SHOWN, BEFORE, AFTER)], [1, 1, 1])
+        order = [i for i, c in enumerate(self.calls) if BEFORE in c or 'power reboot' in c or AFTER in c]
+        self.assertIn('power reboot', self.calls[order[1]])
+        self.assertEqual(len(self.reports), 3)
+        self.assertNotIn('failure', ''.join(self.reports))
+        self.assertFalse(self.retried)
+
+    def test_a_failed_dart_test_is_never_retried(self):
+        self.assertEqual(self.run_script(FAKE_FAIL=AFTER, FAKE_HOW='dart'), 1)
+        self.assertEqual(self.count(AFTER), 1)
+        self.assertEqual(''.join(self.reports).count('<failure'), 1)
+        self.assertFalse(self.retried)
+
+    def test_a_crash_is_retried_once_and_reported(self):
+        self.assertEqual(self.run_script(FAKE_FAIL=AFTER, FAKE_HOW='crash'), 0)
+        self.assertEqual([self.count(BEFORE), self.count(AFTER)], [2, 2])
+        self.assertNotIn('failure', ''.join(self.reports))
+        self.assertTrue(self.retried)
+
+    def test_a_test_that_did_not_run_is_a_failure(self):
+        self.assertEqual(self.run_script(FAKE_FAIL=SHOWN, FAKE_HOW='none'), 1)
+        self.assertEqual(self.count(SHOWN), 2)
+
+    def test_a_phone_that_does_not_restart_never_starts_the_test_after_it(self):
+        self.assertEqual(self.run_script(FAKE_NO_RESTART='1', E2E_RESTART_LIMIT='1'), 1)
+        self.assertEqual([self.count(BEFORE), self.count(AFTER)], [2, 0])
+        self.assertIn('the phone did not restart', self.output)
+
+    def test_a_failed_build_is_retried_once(self):
+        self.assertEqual(self.run_script(FAKE_BUILD='fails-once'), 0)
+        self.assertTrue(self.retried)
+
+    def test_a_test_the_script_does_not_start_stops_it(self):
+        self.assertEqual(self.run_script("\nvoid more() => patrolTest('x', ($) async {});\n"), 2)
+        self.assertEqual(self.started, [])
+
+    def test_a_real_phone_is_refused(self):
+        self.assertEqual(self.run_script(FAKE_SERIAL='R5CT1234'), 2)
+        self.assertEqual(self.calls, ['get-serialno'])
+
+
+if __name__ == '__main__':
+    unittest.main()

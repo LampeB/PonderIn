@@ -115,9 +115,8 @@ writes the table by feature in the CI summary and fails when a feature is
 below 90 %, unless it is listed in `$BelowTarget` at the top of the script.
 That list holds the features that cannot reach 90 % on the host yet, each
 with a floor (its current rate) and the reason: today 13 (hands-free: HF-23,
-HF-24 and HF-25 need a real phone), 19 (reminders: REM-14 to REM-16 are
-device-only) and 22 (bundled content: CONT-04 is a human proofreading). A
-listed feature may not fall below its floor, and must leave the list as soon
+HF-24 and HF-25 need a real phone) and 22 (bundled content: CONT-04 is a
+human proofreading). A listed feature may not fall below its floor, and must leave the list as soon
 as it reaches 90 %. Once the first numbered section begins, a row outside
 one is refused, as is a feature number given to two sections. On a PR, the
 list may not grow, a floor may not go down and the 90 % target may not be
@@ -518,9 +517,9 @@ That a covered row stops being covered, it does see (see above).
 | REM-11 | Exact alarm refused → ask → no false "granted" (M12) | M | ✅ | `unit/notifications/notification_schedule#Android asks for notifications then exact alarms`<br>`widget/screens/notification_settings_screen#the permission tile asks the OS and reports` (part: a request that is not granted shows `notifications.permission_denied`, not the grant message) |
 | REM-12 | Test notification → tap → scheduled in 1 minute, without touching the daily reminder (M11) | L | ✅ | `unit/notifications/notification_schedule#the test notification takes its own slot`<br>`unit/notifications/notification_schedule#testNotificationSlot`<br>`widget/screens/notification_settings_screen#the test tile leaves the daily reminder alone` (part: the tap leaves the daily reminder and its setting as they were, on or off, and the message says whether the test was scheduled) |
 | REM-13 | Interface language changed → reminders → texts rescheduled in that language | M | ✅ | `flows/settings_flow#the dark theme and the English language apply` (part: the language changed on screen reschedules the reminder)<br>`unit/notifications/authenticated_reminders_policy#a streak not studied today arms its warning`<br>`unit/notifications/notification_schedule#Android schedules both notices in` |
-| REM-14 | Phone restarted → reminders → still scheduled | M | 📵 (V1-20 physical acceptance test) |  |
-| REM-15 | Reminder time → arrives → the notification is shown | M | 📵 (lot E E2E or V1-20 acceptance test) |  |
-| REM-16 | Notification → tap → the app opens | M | 📵 (lot E E2E or V1-20 acceptance test) |  |
+| REM-14 | Phone restarted → reminders → still scheduled | M | ✅ (seen on the daily reminder; the streak warning is kept by the same plugin and boot receiver) | `patrol_test/offline/reminders#after a phone restart the daily reminder is still shown` |
+| REM-15 | Reminder time → arrives → the notification is shown | M | ✅ | `patrol_test/offline/reminders#the daily reminder is shown at its time` |
+| REM-16 | Notification → tap → the app opens | M | ✅ | `patrol_test/offline/reminders#a tap on it opens the app` |
 | REM-17 | Exact alarm refused → schedule → the daily reminder and the streak warning are scheduled approximately, not dropped | M | ✅ | `unit/notifications/notification_schedule#a refused exact alarm schedules both reminders approximately` |
 | REM-18 | Exact alarm refused, a reminder on → open Notifications → `notifications.approximate_label` ("Approximate reminders") says so | M | ✅ | `widget/screens/notification_settings_screen#approximate reminders notice` |
 | REM-19 | Exact alarms allowed or refused in the system settings → back in the app → both reminders scheduled again, exact or approximate | M | ✅ | `unit/notifications/authenticated_reminders_policy#check: both reminders are armed again`<br>`widget/screens/notification_settings_screen#only if the answer changed` (part: the return to the app with another screen open re-arms the daily reminder, only if the answer changed) |

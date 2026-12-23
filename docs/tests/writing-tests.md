@@ -99,7 +99,7 @@ delivers the missing layers and measurements one PR at a time.
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#flow-layer) keep their test |
-| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | paused (no offline suite yet) |
+| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | offline: reminders only (§2.10), nightly and on the PRs that touch them; the account suites are paused |
 | 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 31 screens, 186 captures, every feature of the catalogue; dialogs not captured yet (§5.1) |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
@@ -109,8 +109,8 @@ The Golden layer is described in [§5.1](#51-golden-layer-testgolden).
 *Planned* layers do not exist yet. Flow tests launch the whole app through
 `test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
 [the tests README](README.md#flow-layer).
-The current Patrol suites still depend on Supabase accounts and are paused; the
-offline Device E2E layer replaces them for V1.
+The Patrol suites at the root of `patrol_test/` still depend on Supabase
+accounts and are paused; the offline Device E2E layer (§2.10) replaces them for V1.
 
 ### 1.3 Backend pyramid (Supabase)
 
@@ -206,7 +206,7 @@ small U/W/D tests, one Flow test per journey, and few E2E tests.
 
 ### 2.1 Anatomy of a scenario
 
-Every scenario is one `isolatedPatrolTest(...)` with three readable phases. Example
+Every scenario of the account suites (the offline one is in §2.10) is one `isolatedPatrolTest(...)` with three readable phases. Example
 ([`patrol_test/quiz_test.dart`](../../patrol_test/quiz_test.dart)):
 
 ```dart
@@ -383,7 +383,7 @@ patrol test --target patrol_test/quiz_test.dart \
 
 # Cloud (no device): GitHub Actions → "E2E (emulator)" workflow_dispatch.
 ```
-New scenario files must be added to the target list in
+New scenario files of the account suites must be added to the target list in
 [`tool/e2e/matrix.py`](../../tool/e2e/matrix.py) to run in CI.
 
 ### 2.9 Test data isolation & cleanup
@@ -403,6 +403,32 @@ See [the account runbook](../runbooks/e2e-account.md) for the administrator allo
 reset scope, activation, nightly schedule and concurrency restrictions. Local
 runs must not overlap CI runs. The existing `given.aCleanSlate()` remains a
 strict list-only helper for a scenario; it is not a full-account reset.
+
+### 2.10 Offline suite (`patrol_test/offline/`)
+
+What only a real Android system can prove, with no account and no secret. It
+runs on an Android 14 emulator in
+[`e2e-offline.yml`](../../.github/workflows/e2e-offline.yml): every night, by
+hand, and on the PRs that touch the reminders or the Android app.
+[`tool/e2e/run_offline.sh`](../../tool/e2e/run_offline.sh) builds and installs
+the app once, then starts each test by name in its own process. That lets it
+restart the phone between two tests, which `patrol test` cannot do.
+
+- Tests are plain `patrolTest`s: `isolatedPatrolTest` needs an account. The
+  script clears the app data and grants the permissions before each scenario.
+- A new test is added to `run_offline.sh`, which names each test it runs and
+  stops if the folder holds more or fewer tests than it starts. No comma, quote
+  or `/` in its title. The script builds and reports `reminders_test.dart` only: a
+  second file needs a change in the script and in the workflow's report step.
+- The test after a restart never calls `app.main()`: the app arms its
+  reminders when it starts, and would hide one lost by the restart.
+- The test before it leaves the app, waits for it to stop, then comes back: the
+  plugin saves a reminder on disk a moment after arming it, and the end of a
+  test kills the app.
+- An app build that fails, and a scenario that fails with no failed Dart test,
+  are retried once and shown as retried in the job summary.
+- Not covered: a phone whose maker stops background apps, and approximate
+  alarms (the script allows exact ones).
 
 ---
 
