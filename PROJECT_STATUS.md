@@ -229,7 +229,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **planned, not delivered**:
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **started**: the reminders run every night on an emulator with no account (`patrol_test/offline/`, `e2e-offline.yml`), the critical journeys are not written yet:
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes
@@ -314,10 +314,10 @@ Since 2 December, the main measure is the
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
 verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04, the hard-coded texts ticket moves UI-02), **none without a test** and 2
 device only. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+(✅ or 🐞, excluding ⏳): 288 / 294 = 98.0 % on 23 December (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it, except
-features 13 (hands-free), 19 (reminders) and 22 (bundled content), which
+features 13 (hands-free) and 22 (bundled content), which
 need a real phone or a human proofreading and may not fall below their
 current rate; the line coverage of each feature's code is shown in the CI
 summary (`tool/feature_line_coverage.py`, not blocking yet). Three rows

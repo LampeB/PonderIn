@@ -4,7 +4,7 @@ Results of the V1 behaviours that neither a host test nor the Android emulator
 can prove. This sheet starts ticket
 [V1-20](../plans/2026-11-29-offline-v1.md#v1-20-run-the-physical-acceptance-test-of-the-offline-core);
 its full acceptance test may add behaviours here. Behaviours that the emulator
-may prove (HF-23, HF-24, REM-14 to REM-16) are tried there first.
+may prove (HF-23, HF-24) are tried there first; it proves REM-14 to REM-16.
 
 A row with an `OK` result is a proof: the behaviour's row in the
 [catalogue](behaviours.md) cites it as `` `docs/tests/v1-acceptance#ID` ``.

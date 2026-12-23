@@ -420,6 +420,17 @@ standalone targets; the maintained coverage lives in the suites above.
 Real-STT ("nosim") timeout/retry checks are exercised manually on-device (leave
 the simulator off — don't call a `given.theLearnerWillAnswer…` step).
 
+### Offline suite
+
+`patrol_test/offline/reminders_test.dart` (REM-14 to REM-16) needs no account
+and stays valid: the daily reminder is shown at its time, a tap on it opens
+the app, and it is still shown after a phone restart. It runs in
+`e2e-offline.yml`, every night at 00:47 Asia/Seoul, by hand and on the PRs
+that touch the reminders or the Android app; on a started emulator:
+`bash tool/e2e/run_offline.sh`. How it works:
+[writing guide §2.10](writing-tests.md#210-offline-suite-patrol_testoffline).
+The nightly dashboard does not read its results yet.
+
 ### Env files
 
 | File | Use |

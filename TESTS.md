@@ -234,8 +234,10 @@ decision in [`docs/decisions/`](docs/decisions/README.md).
 
 The strategy is written down before it is complete. Open items:
 
-- Device E2E suites still depend on Supabase test accounts: they run on
-  demand, and the nightly run stays gated until the offline V1 suite lands.
+- Most Device E2E suites still depend on Supabase test accounts: they run on
+  demand, and their nightly run stays gated until the offline V1 suite is
+  complete. It has the reminders so far (`patrol_test/offline/`, every night
+  and on the PRs that touch them).
   iOS E2E is not in CI yet.
 - The contract layer is planned, not built. The golden layer runs in its own
   workflow; the nightly dashboard does not read its report yet.
