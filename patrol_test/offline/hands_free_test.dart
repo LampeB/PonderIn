@@ -72,8 +72,9 @@ void main() {
         'the call to ring',
         seconds: 40,
       );
+      await waitFor(() => callSeen() == true, 'the ringing seen', seconds: 2);
       await _expectPaused(db);
-      expect(callSeen(), isTrue, reason: 'the ringing was not seen');
+      expect(callSeen(), isTrue, reason: 'the call was lost while it rings');
 
       _askPhone('answer');
       await waitFor(
@@ -136,8 +137,10 @@ Future<List<ReviewEventsTableData>> _reviews(AppDatabase db) => (db.select(
 Future<int> _answers(AppDatabase db) async => (await _reviews(db)).length;
 
 /// No card is answered for eight seconds: enough for three of them otherwise.
+/// Counted from the start of the pause; the short wait lets an answer given
+/// just before it reach the database.
 Future<void> _expectPaused(AppDatabase db) async {
-  await Future<void>.delayed(const Duration(seconds: 1));
+  await Future<void>.delayed(const Duration(milliseconds: 300));
   final before = await _answers(db);
   expect(before, lessThan(_cards), reason: 'the session was already over');
   await Future<void>.delayed(const Duration(seconds: 8));
