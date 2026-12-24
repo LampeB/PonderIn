@@ -175,7 +175,7 @@ valider le Store sandbox.
 |---|---|---|
 | Five V0 tabs and contextual list/lesson/quiz navigation | ✅ | widgets `app_shell`, `start_session`, import and list detail; Patrol source exists, hosted execution remains pending per PROJECT_STATUS |
 | App shell: five equal tabs, keyboard/selection, contrast, offline banner | ✅ | widget `app_shell`: 320px/double text, keyboard route change and both-theme text contrast; no central study button in the active shell |
-| Legacy patrol files (`auth_test`, `sign_up_test`, `vocab_list_test`) | ⚠️ | exist but are not in the maintained nine-suite workflow — superseded by auth_flows/user_flows; delete or fold in |
+| Legacy patrol files (`auth_test`, `sign_up_test`, `vocab_list_test`) | ⚠️ | exist but are not in the maintained nine-suite workflow — superseded by auth_flows/user_flows; delete or fold in. **Done on 2026-12-24 (V1-18)**: `auth_test` and `sign_up_test` moved to `patrol_test/accounts/`, outside V1; `vocab_list_test` removed |
 
 ---
 
@@ -196,4 +196,5 @@ same day — see the ✅ rows above.
 - **Stubs awaiting implementation (test with the feature):** challenges.
 - Housekeeping: legacy patrol files (`auth_test`, `sign_up_test`,
   `vocab_list_test`) are not in the maintained workflow — fold in or delete
-  (owner call).
+  (owner call). Done on 2026-12-24 (V1-18): the first two are in
+  `patrol_test/accounts/`, outside V1, and `vocab_list_test` is removed.

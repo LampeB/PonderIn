@@ -26,6 +26,8 @@ plan. The app code is not touched.
    does not exist. Thomas's decision of 5 December: the Android Patrol suites
    (with Supabase accounts, run only on `main` with
    `PATROL_E2E_ACTIVATION`, set since 5 December) count as the app's E2E (level `e2e`).
+   Since V1-18 (24 December), these suites use no account, no secret and
+   no activation variable: see [nightly E2E](../nightly-e2e.md).
 2. **Page** — a single static page, adapted from the files provided, for the
    PonderIn team only. Dimensions: platform, test level and
    behaviour of the [catalogue](../tests/behaviours.md) (ids such as `DATA-01`).

@@ -11,10 +11,15 @@ on:
     paths:
       - 'patrol_test/*'
       - 'patrol_test/helpers/**'
+      - 'patrol.toml'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'android/app/build.gradle.kts'
       - 'tool/e2e/matrix.py'
       - 'tool/e2e/run.sh'
       - 'tool/e2e/retry.py'
       - 'tool/e2e/collect_reports.py'
+      - 'tool/test_report.py'
       - '.github/workflows/e2e.yml'
   workflow_dispatch:
     inputs:

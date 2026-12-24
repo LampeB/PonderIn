@@ -11,7 +11,8 @@ V1 has no account, so its E2E suites need no account, no secret and no server
 [`e2e-nightly.yml`](../.github/workflows/e2e-nightly.yml) starts `e2e.yml` on
 `main` at 22:17 Asia/Seoul (13:17 UTC), with no variable to set. Its success only
 says that the run started: read the **E2E (emulator)** run for the results. To
-pause the nights, disable that workflow in the Actions tab.
+pause these nights, disable that workflow in the Actions tab; `e2e-offline.yml`
+has its own schedule.
 
 ## What proves each V1 flow
 
@@ -27,7 +28,7 @@ pause the nights, disable that workflow in the Actions tab.
 | Navigation and daily path | `navigation_test.dart`, `daily_path_test.dart` | by touch, except the session setup, opened by its route |
 
 The error messages (refused import, storage full, wrong file) are proved on the
-host, not on the emulator: see IO-12 and LIFE-16 in the
+host, not on the emulator: see IO-08 to IO-10, IO-12 and LIFE-16 in the
 [catalogue](tests/behaviours.md).
 
 ## Run a suite

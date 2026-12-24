@@ -252,12 +252,12 @@ V1 has no account: these scenarios wait for V2 and fail until then.
 
 | # | Scenario (one-line behaviour) | Status |
 |---|-------------------------------|--------|
-| 4.1.1 | Sign in → lands on Today/home | ✅ |
-| 4.1.2 | Profile data loaded after sign-in | ✅ |
-| 4.1.3 | Sign-up duplicate email → inline error | ✅ |
-| 4.1.4 | Sign-up duplicate username → inline error | ✅ |
+| 4.1.1 | Sign in → lands on Today/home | ⏸️ V2 |
+| 4.1.2 | Profile data loaded after sign-in | ⏸️ V2 |
+| 4.1.3 | Sign-up duplicate email → inline error | ⏸️ V2 |
+| 4.1.4 | Sign-up duplicate username → inline error | ⏸️ V2 |
 | 4.1.5 | Sign-up invalid username (too short / bad chars) → inline validation error, no account | 🔧 `when.submitsSignUp(...)`, `then.signUpErrorShown()` + keys on auth fields |
-| 4.1.6 | Sign out from Profile → returns to Welcome | ✅ `auth_flows_test.dart`, `when.signsOut()` and `then.onScreen(Screen.welcome)` |
+| 4.1.6 | Sign out from Profile → returns to Welcome | ⏸️ V2 `auth_flows_test.dart`, `when.signsOut()` and `then.onScreen(Screen.welcome)` |
 
 ### 4.2 List & word management
 
@@ -411,7 +411,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `when.switchesToKeyboardInVoice()` / `when.typesCurrentAnswer(word)` — keys `voiceKeyboard`, `ecrireInput` exist (4.3.12).
 - `when.skipsHandsFreeCard()` / `when.repeatsHandsFreeCard()` — keys `hfSkip`, `hfRepeat` exist (4.3.13).
 - `when.renamesList(old, new)` / `when.exportsList()` — need rename/export menu keys (4.2.7/4.2.9).
-- `when.signsOut()` — already used by `auth_flows_test.dart` (4.1.6).
+- `when.signsOut()` — outside V1, in `patrol_test/accounts/helpers/account.dart` (4.1.6).
 - `when.submitsSignUp({email, username, password})` — keys on auth fields (4.1.5).
 - `when.opensSettings()` / `when.choosesTheme()` / `when.opensNotificationSettings()` (4.5).
 - `when.opensStats()` (4.6); `when.opensSocial()` (4.7).
@@ -439,7 +439,9 @@ state must be reset between runs) — note this when implementing 4.4.
 - [ ] New selector is a `WidgetKeys` constant wired into the widget.
 - [ ] Seeded data torn down with `addTearDown`.
 - [ ] One-line comment states the behaviour proven.
-- [ ] New independent suite registered in the CI matrix and scenario catalogue;
+- [ ] New V1 suite (root of `patrol_test/`) registered in `tool/e2e/matrix.py`;
       imported by `quiz_all_test.dart` if it belongs to the local umbrella.
+- [ ] New account suite (`patrol_test/accounts/`, outside V1) registered in
+      `tool/e2e/scenarios.json`.
 - [ ] `flutter analyze` clean; host tests pass with `LD_LIBRARY_PATH="$HOME/.local/lib:…"`.
 - [ ] Row checked off here (✅) with the test file name.

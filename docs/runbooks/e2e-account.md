@@ -236,8 +236,9 @@ patrol test --target patrol_test/accounts/auth_test.dart \
 ```
 
 `e2e-accounts.yml` runs one suite per run, chosen by hand, on `main` only. Its
-retry, timeouts and reports are those of the V1 suites
-([E2E suites of V1](../nightly-e2e.md)). Its lock stops two runs from using the
+retry and timeouts are those of the V1 suites
+([E2E suites of V1](../nightly-e2e.md)); it keeps Android's text reports for 7 days
+and writes no report for the test page. Its lock stops two runs from using the
 same scenario's account at once.
 
 CI pins `patrol_cli` to **4.4.0**, compatible with `patrol` **4.6.1**.

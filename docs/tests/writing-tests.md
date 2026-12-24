@@ -251,7 +251,7 @@ Rules:
 
 ### 2.2 The step library — your vocabulary
 
-All steps live in [`patrol_test/helpers/steps.dart`](../../patrol_test/helpers/steps.dart),
+All steps of V1 live in [`patrol_test/helpers/steps.dart`](../../patrol_test/helpers/steps.dart),
 grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 
 **given (preconditions)**

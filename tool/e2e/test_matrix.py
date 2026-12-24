@@ -28,10 +28,11 @@ class MatrixTest(unittest.TestCase):
 
 class NoAccountTest(unittest.TestCase):
     def test_the_suites_use_no_account_and_no_server(self):
-        files = [*SUITES.glob('*.dart'), *(SUITES / 'helpers').glob('*.dart')]
+        files = [path for path in SUITES.rglob('*.dart')
+                 if 'accounts' not in path.relative_to(SUITES).parts]
         self.assertGreater(len(files), len(targets('all')))
         for path in files:
-            imports = re.findall(r"^import '([^']+)'", path.read_text(encoding='utf-8'), re.M)
+            imports = re.findall(r"""^(?:import|export)\s+['"]([^'"]+)""", path.read_text(encoding='utf-8'), re.M)
             for name in imports:
                 with self.subTest(file=path.name, name=name):
                     self.assertNotRegex(name, r'accounts/|supabase|/remote/|providers/auth/')
@@ -40,7 +41,8 @@ class NoAccountTest(unittest.TestCase):
         for name in ('e2e.yml', 'e2e-nightly.yml', 'e2e-offline.yml'):
             with self.subTest(name):
                 workflow = (WORKFLOWS / name).read_text(encoding='utf-8')
-                self.assertNotRegex(workflow, r'secrets\s*[.\[]|vars\s*[.\[]|environment:|SUPABASE')
+                code = re.sub(r'^\s*#.*$', '', workflow, flags=re.M)
+                self.assertNotRegex(code, r'\bsecrets\b|\bvars\b|\benvironment:|SUPABASE')
 
     def test_the_settings_hold_no_credential(self):
         self.assertEqual(set(e2e_settings()), {'TEST_MODE', 'TEST_LOCALE', 'TEST_CARD_LIMIT', 'SIMULATE_SPEECH'})
