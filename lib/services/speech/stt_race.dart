@@ -20,6 +20,8 @@ class SttRaceOutcome {
     this.micReleaseFailed = false,
     this.captureInterrupted = false,
     this.startupRefused = false,
+    this.languageUnavailable = const {},
+    this.enginesFailed = false,
   });
 
   /// A guess validated against the accepted answers.
@@ -56,6 +58,14 @@ class SttRaceOutcome {
 
   /// The selected mic-owning engine could not start this capture.
   final bool startupRefused;
+
+  /// The engines (ids) that do not have the asked language. With an engine
+  /// that owns the microphone, [startupRefused] is true too.
+  final Set<String> languageUnavailable;
+
+  /// Something was said, and every engine failed to analyse it: nothing says
+  /// that the learner was silent or wrong.
+  final bool enginesFailed;
 
   static const noEngines = SttRaceOutcome(matched: false);
 }
@@ -325,7 +335,10 @@ class SttRace {
         finish(
           SttRaceOutcome(
             matched: false,
-            startupRefused: failure == SttSessionFailure.startRefused,
+            startupRefused: failure != SttSessionFailure.interrupted,
+            languageUnavailable: {
+              if (failure == SttSessionFailure.languageUnavailable) engine.id,
+            },
             captureInterrupted: failure == SttSessionFailure.interrupted,
           ),
         ),
@@ -475,6 +488,7 @@ class SttRace {
     final localRacers = racers.where((e) => !e.requiresNetwork).toList();
     final cloudRacers = racers.where((e) => e.requiresNetwork).toList();
     final captured = <PcmSegment>[];
+    final languageUnavailable = <String>{};
     var fallbackStarted = false;
     var fallbackRunning = false;
     var cloudTimedOut = false;
@@ -593,6 +607,12 @@ class SttRace {
             bestTranscript: _bestTranscript(seen, finalOnly: preserveGrammar),
             hypotheses: List.of(seen),
             hadRealSession: true,
+            languageUnavailable: languageUnavailable,
+            enginesFailed:
+                seen.isEmpty &&
+                chips.values.every(
+                  (chip) => chip.state == SttEngineState.failed,
+                ),
           ),
         ),
       );
@@ -655,6 +675,9 @@ class SttRace {
         // of this turn's cloud queue if a request may still be active.
         if (engine.requiresNetwork && error is TimeoutException) {
           cloudTimedOut = true;
+        }
+        if (error is SttLanguageUnavailableException) {
+          languageUnavailable.add(engine.id);
         }
         sttLog('[RACE] "${engine.id}" failed: $error');
         chips[engine.id] = chips[engine.id]!.copyWith(

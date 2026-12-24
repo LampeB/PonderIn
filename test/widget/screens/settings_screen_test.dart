@@ -260,6 +260,22 @@ void main() {
     expect(prefs.getString('settings_whisper_model_consent'), 'refused');
   });
 
+  // VOICE-19: the answer about the online speech service can be changed.
+  testWidgets('the online speech row stores the consent', (tester) async {
+    await pump(tester);
+    await scrollToText(tester, 'settings.online_speech_label'.tr());
+    final prefs = await SharedPreferences.getInstance();
+    for (final (option, saved) in [
+      ('settings.online_speech_on', 'granted'),
+      ('settings.online_speech_off', 'refused'),
+    ]) {
+      await tester.ensureVisible(find.text(option.tr()));
+      await tester.tap(find.text(option.tr()));
+      await tester.pumpAndSettle();
+      expect(prefs.getString('settings_online_speech_consent'), saved);
+    }
+  });
+
   // VOICE-17 and VOICE-18: the row tells where the model stands.
   testWidgets('the speech model row shows the download, its end and its '
       'failure', (tester) async {

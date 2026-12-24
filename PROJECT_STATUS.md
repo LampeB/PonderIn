@@ -127,7 +127,11 @@ for other languages.
   since 2026-10-02 the PCM decoders (Whisper, the phone through the bridge and
   ElevenLabs) transcribe the same shared capture. The exclusive system
   recognizer has its own microphone in System mode or as a Race fallback
-  without a compatible local decoder. Each engine's state is shown live.
+  without a compatible local decoder. A language the phone does not have
+  passes at once to the next ready engine, then to a message and the keyboard
+  (VOICE-20). The phone's speech service, which may work online, is used only
+  after the phone's engines and with the learner's consent (VOICE-19,
+  [decision of 24 December](docs/decisions/2026-12-24-online-speech-fallback.md)). Each engine's state is shown live.
 - Corpus recordings and the STT lab allow comparing the engines on a device.
 - Quiz audio is provisioned at creation/publication, then downloaded into the
   local cache; a quiz does not generate ElevenLabs TTS for every card.
@@ -317,12 +321,12 @@ which details the state of the B2 and B3 lists.
 
 Since 2 December, the main measure is the
 [V1 behaviour catalogue](docs/tests/behaviours.md) (298 behaviours,
-[plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 150 high-risk, of which
-149 verified, none partial, no recorded known defect (24 December, counted by
+[plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 152 high-risk, of which
+151 verified, none partial, no recorded known defect (24 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
 verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04, the emulator moves HF-23 and HF-24, the hard-coded texts ticket moves UI-02), **none without a test** and 1
 device only. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 293 / 296 = 99.0 % on 24 December (VOICE-17 and VOICE-18, the speech model download shown and never repeated in a loop, added as verified), 291 / 294 = 99.0 % on 23 December (CONT-04, the cross-review of the content texts, moves from partial to verified), 290 / 294 = 98.6 % earlier that day (HF-23, a call during a hands-free session, and HF-24, the locked screen, verified on the emulator), 288 / 294 = 98.0 % before that (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+(✅ or 🐞, excluding ⏳): 295 / 298 = 99.0 % on 24 December (VOICE-19, the consent to the online speech service, and VOICE-20, a language the phone does not have, added as verified), 293 / 296 = 99.0 % earlier that day (VOICE-17 and VOICE-18, the speech model download shown and never repeated in a loop, added as verified), 291 / 294 = 99.0 % on 23 December (CONT-04, the cross-review of the content texts, moves from partial to verified), 290 / 294 = 98.6 % earlier that day (HF-23, a call during a hands-free session, and HF-24, the locked screen, verified on the emulator), 288 / 294 = 98.0 % before that (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it (no
 exception left since 23 December, when CONT-04 took feature 22, bundled

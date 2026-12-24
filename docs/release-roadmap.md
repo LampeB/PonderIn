@@ -55,7 +55,9 @@ unavailable:
 - data kept after closing and restarting, including on a write failure;
 - no account, purchase, AI or remote voice SDK initialised by the V1 journey;
 - no provider request; microphone capture only in a started voice or hands-free quiz,
-  Whisper model downloaded only after consent;
+  Whisper model downloaded only after consent, voice sent to the phone's online
+  speech service only after consent and after the phone's own engines failed
+  ([decision of 24 December](decisions/2026-12-24-online-speech-fallback.md));
 - no menus, paywalls or offer quotas leading to a postponed feature, with
   consistent navigation and texts.
 

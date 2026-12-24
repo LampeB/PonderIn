@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import '../../core/languages.dart';
 import '../../core/utils/pcm_segmenter.dart';
 import '../../core/utils/stt_debug_log.dart';
@@ -14,7 +16,7 @@ import 'stt_engine.dart';
 ///
 /// It is marked [requiresNetwork]: Google's service transcribes fed audio
 /// online unless an offline pack is installed, so offline it would mostly
-/// fail.
+/// fail. The quiz uses it only with the learner's consent (VOICE-19).
 class PhoneSttEngine implements CancellablePcmSttEngine {
   PhoneSttEngine(this._recognizer);
 
@@ -56,13 +58,20 @@ class PhoneSttEngine implements CancellablePcmSttEngine {
     final result = _chain.then((_) async {
       if (turn.isCompleted) return null;
       final sw = Stopwatch()..start();
-      final (:texts, :isFinal) = await Future.any([
-        _recognizer.recognize(
-          segment.bytes,
-          Languages.speechLocaleFor(langCode),
-        ),
-        turn.future,
-      ]);
+      final PhonePcmTranscript transcript;
+      try {
+        transcript = await Future.any([
+          _recognizer.recognize(
+            segment.bytes,
+            Languages.speechLocaleFor(langCode),
+          ),
+          turn.future,
+        ]);
+      } on PlatformException catch (error) {
+        if (!isLanguageUnavailableError(error.code)) rethrow;
+        throw SttLanguageUnavailableException(id);
+      }
+      final (:texts, :isFinal) = transcript;
       if (turn.isCompleted) return null;
       sttLog(
         '[PHN] ${segment.durationMs}ms in ${sw.elapsedMilliseconds}ms: '

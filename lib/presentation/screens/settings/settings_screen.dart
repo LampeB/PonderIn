@@ -9,6 +9,7 @@ import '../../providers/settings/settings_provider.dart';
 import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
 import '../../providers/settings/whisper_consent_provider.dart';
+import '../../providers/settings/online_speech_consent_provider.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 import '../../../domain/entities/subscription_type.dart';
 import '../../../core/theme/app_colors.dart';
@@ -267,6 +268,31 @@ class SettingsScreen extends ConsumerWidget {
                         },
                       ),
                       const _SpeechModelState(),
+                    ],
+                    // Consent to the phone's online speech service (VOICE-19).
+                    if (ref.watch(onlineSpeechSupportedProvider)) ...[
+                      const SizedBox(height: 12),
+                      _AudioSettingRow(
+                        icon: Icons.cloud_outlined,
+                        label: 'settings.online_speech_label'.tr(),
+                        options: [
+                          'settings.online_speech_off'.tr(),
+                          'settings.online_speech_on'.tr(),
+                        ],
+                        values: const [0, 1],
+                        current:
+                            ref.watch(onlineSpeechConsentProvider) ==
+                                OnlineSpeechConsent.granted
+                            ? 1
+                            : 0,
+                        onSelect: (v) => ref
+                            .read(onlineSpeechConsentProvider.notifier)
+                            .set(
+                              v == 1
+                                  ? OnlineSpeechConsent.granted
+                                  : OnlineSpeechConsent.refused,
+                            ),
+                      ),
                     ],
                     const SizedBox(height: 12),
                     // How long a voice quiz listens for the answer (user

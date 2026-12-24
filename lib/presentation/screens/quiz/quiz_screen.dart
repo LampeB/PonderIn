@@ -44,6 +44,7 @@ import '../../../services/quiz_orchestration/unsure_miss.dart';
 import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
 import '../../providers/settings/whisper_consent_provider.dart';
+import '../../providers/settings/online_speech_consent_provider.dart';
 import 'hf_cue.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 import '../../providers/auth/auth_provider.dart' show accountsEnabledProvider;
@@ -105,6 +106,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   SystemSttEngine? _systemModeEngine;
   WhisperSttEngine? _raceWhisperEngine;
 
+  /// The engines that do not have a language, learnt during this session: they
+  /// are not tried again for it.
+  final _missingLanguages = <(SttEngine, String)>{};
+
   /// The card on screen when the speech model finished installing.
   int? _modelInstalledCard;
   ElevenLabsSttEngine? _raceElevenLabsEngine;
@@ -130,9 +135,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // Incremented every time _startListening is called; onListeningDone
   // only acts if the token still matches.
   int _listenToken = 0;
-  // Voice "Clavier" escape: when equal to the current card index, that card
-  // shows a text-input fallback instead of the mic.
+  // Voice "Clavier" escape, and the fallback when nothing can listen: when
+  // equal to the current card index, that card shows a text input instead of
+  // the mic.
   int? _voiceKbIndex;
+  // Hands-free: why the current card shows the keyboard.
+  String? _hfKeyboardReason;
   // Hands-free pause state.
   bool _hfPaused = false;
   late bool _appForeground;
@@ -209,21 +217,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // The Whisper consent (V1-23) comes before the session starts, so the
-      // dialog never interrupts a turn. Without a question to ask, the
-      // session loads at once.
-      final consent =
-          _usesRealStt &&
-              !_kTestMode &&
-              !_whisper.isReady &&
-              _whisper.isSupported
-          ? _askWhisperConsent()
-          : null;
-      if (consent == null) {
+      // The questions about the speech engines come before the session
+      // starts, so a dialog never interrupts a turn.
+      if (!_usesRealStt || _kTestMode) {
         unawaited(_loadSession());
       } else {
         unawaited(
-          consent.whenComplete(() {
+          _askSpeechConsents().whenComplete(() {
             if (mounted) unawaited(_loadSession());
           }),
         );
@@ -692,8 +692,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final quiz = ref.read(_quiz);
     return !identical(quiz.currentCard, card) ||
         quiz.isComplete ||
-        (widget.args.mode == QuizMode.voice &&
-            _voiceKbIndex == quiz.currentIndex) ||
+        _voiceKbIndex == quiz.currentIndex ||
         quiz.answerState != QuizAnswerState.idle;
   }
 
@@ -844,31 +843,96 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
   }
 
+  String _languageUnavailableText(String langCode) =>
+      'quiz.stt_language_unavailable'.tr(
+        namedArgs: {'lang': 'lang.$langCode'.tr()},
+      );
+
+  /// Nothing can listen to this card: say why and let the learner type.
+  void _fallBackToKeyboard(String message) {
+    _listenBarCtrl.stop();
+    ref.read(_quiz.notifier).setListening(false);
+    final handsFree = widget.args.mode == QuizMode.handsFree;
+    setState(() {
+      _voiceKbIndex = ref.read(_quiz).currentIndex;
+      _hfKeyboardReason = handsFree ? message : null;
+      _hfCountdown = null;
+      _hfAnalyzing = false;
+      _hfNotHeard = false;
+      _hfMisheard = false;
+    });
+    if (!handsFree) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  /// Waits, for a few seconds at most, until an installed speech model is
+  /// loaded. False when there was nothing to wait for. Never downloads.
+  Future<bool> _waitForInstalledModel() async {
+    if (_whisper.isReady || !_whisper.isSupported || _kTestMode) return false;
+    try {
+      if (!await _whisper.isModelInstalled()) return false;
+      await _whisper.ensureModel().timeout(const Duration(seconds: 8));
+    } catch (error) {
+      sttLog('[WSP] the installed model did not load in time: $error');
+    }
+    return true;
+  }
+
   Future<void> _runRaceAttempt(
     QuizCard card,
     String langCode,
     VoiceTurnMachine m,
     bool Function() stale, {
     required bool rescue,
-    SttEngine? refusedEngine,
+    Set<SttEngine> refused = const {},
   }) async {
     final turn = m.turn;
+    bool usable(SttEngine engine) =>
+        !refused.contains(engine) &&
+        !_missingLanguages.contains((engine, langCode));
     // System mode has no external speech service to check.
     final online = !_turnCourseMode || await _raceNetworkAvailable();
     if (stale()) return;
-    final system = _turnCourseMode ? _raceSystemEngine! : _systemModeEngine!;
-    if (!identical(system, refusedEngine)) {
-      await system.prepare(langCode: langCode);
+    // Without the learner's consent no engine may use the network (VOICE-19).
+    final onlineAllowed =
+        await ref.read(onlineSpeechConsentProvider.notifier).restored ==
+        OnlineSpeechConsent.granted;
+    if (stale()) return;
+    // The phone's own recognizer first; under System, its default service,
+    // which may use the network, comes second.
+    var system = _raceSystemEngine!;
+    if (usable(system)) await system.prepare(langCode: langCode);
+    if (stale()) return;
+    if (!_turnCourseMode &&
+        onlineAllowed &&
+        !(usable(system) && system.isReady)) {
+      system = _systemModeEngine!;
+      if (usable(system)) await system.prepare(langCode: langCode);
+      if (stale()) return;
     }
+    final systemReady = usable(system) && system.isReady;
+    // An installed model that is still loading is worth waiting for when it
+    // is the only engine of the phone for this language.
+    final waited =
+        _turnCourseMode &&
+        !systemReady &&
+        !system.microphoneDenied &&
+        await _waitForInstalledModel();
     if (stale()) return;
     final engines = _turnCourseMode
         ? _sttRegistry!.select(
             langCode: langCode,
-            online: online,
+            online: online && onlineAllowed,
             rescue: rescue,
-            refusedEngineId: refusedEngine?.id,
+            excludedEngineIds: {
+              for (final engine in _sttRegistry!.all)
+                if (!usable(engine)) engine.id,
+            },
           )
-        : [if (system.isReady) system];
+        : [if (systemReady) system];
     final recorder =
         _sharedCapture ?? ref.read<SharedPcmCapture>(sharedPcmCaptureProvider);
     _sharedCapture = recorder;
@@ -882,28 +946,37 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final canOpen = engines.isNotEmpty && micAllowed;
     if (stale()) return;
     if (!canOpen) {
-      if (refusedEngine != null) {
+      final languageMissing = _missingLanguages.any((m) => m.$2 == langCode);
+      if (refused.isNotEmpty && !languageMissing) {
         _showVoiceAttemptFailure('quiz.voice_prepare_failed');
         return;
       }
       // Nothing was heard because nothing could listen: say why (VOICE-05,
-      // VOICE-06). Voice mode falls back to the keyboard; hands-free shows
-      // the message on the card like its other microphone failures, without
-      // grading or skipping the card.
+      // VOICE-06, VOICE-20), then fall back to the keyboard. Hands-free with a
+      // refused microphone shows the message on the card like its other
+      // microphone failures, without grading or skipping the card.
       final micDenied =
           !micAllowed || (engines.isEmpty && system.microphoneDenied);
-      _showVoiceAttemptFailure(
-        micDenied ? 'quiz.stt_unavailable' : 'quiz.stt_no_engine',
-      );
-      if (widget.args.mode == QuizMode.voice && mounted) {
-        setState(() => _voiceKbIndex = ref.read(_quiz).currentIndex);
+      if (micDenied && widget.args.mode == QuizMode.handsFree) {
+        _showVoiceAttemptFailure('quiz.stt_unavailable');
+        return;
       }
+      _fallBackToKeyboard(
+        micDenied
+            ? 'quiz.stt_unavailable'.tr()
+            : languageMissing
+            ? _languageUnavailableText(langCode)
+            : 'quiz.stt_no_engine'.tr(),
+      );
       return;
     }
 
     // All lanes are ready before the learner hears the opening cue. The
-    // microphone opens only after the cue has cleared.
-    if (widget.args.mode == QuizMode.handsFree && !_kTestMode) {
+    // microphone opens only after the cue has cleared. An engine that takes
+    // over from one that refused to start opens it at once: the learner has
+    // already heard the cue, unless the change took time.
+    final cued = refused.isNotEmpty && !waited;
+    if (widget.args.mode == QuizMode.handsFree && !_kTestMode && !cued) {
       if (!await _runCountdown(stale)) return;
       if (stale()) return;
       HapticFeedback.selectionClick();
@@ -1018,19 +1091,33 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _showVoiceAttemptFailure('quiz.voice_capture_interrupted');
       return;
     }
-    if (outcome.startupRefused && widget.args.mode == QuizMode.voice) {
-      if (_turnCourseMode && !rescue) {
-        await _runRaceAttempt(
-          card,
-          langCode,
-          m,
-          stale,
-          rescue: true,
-          refusedEngine: engines.single,
-        );
-      } else {
-        _showVoiceAttemptFailure('quiz.voice_prepare_failed');
+    for (final engine in engines) {
+      if (outcome.languageUnavailable.contains(engine.id)) {
+        _missingLanguages.add((engine, langCode));
       }
+    }
+    // A language that the engine does not have is not a silence: pass to the
+    // next engine without asking the learner to repeat. In voice mode any
+    // refusal to start does the same; in hands-free the others may be
+    // passing, and the retries of the turn machine handle them.
+    if (!engines.any(usable) ||
+        (outcome.startupRefused && widget.args.mode == QuizMode.voice)) {
+      // The screen says that the microphone opens, not that it listens.
+      setState(() => _sttStatus = null);
+      await _runRaceAttempt(
+        card,
+        langCode,
+        m,
+        stale,
+        rescue: true,
+        refused: {...refused, ...engines},
+      );
+      return;
+    }
+    // The online service was the last resort for this language and it failed.
+    if (outcome.enginesFailed &&
+        _missingLanguages.contains((_raceSystemEngine!, langCode))) {
+      _fallBackToKeyboard(_languageUnavailableText(langCode));
       return;
     }
     final hadReal = outcome.hadRealSession;
@@ -1135,6 +1222,47 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       mode,
       stale,
     );
+  }
+
+  /// The questions a voice or hands-free quiz asks once, before the
+  /// microphone: the model download, then the online speech service.
+  Future<void> _askSpeechConsents() async {
+    if (!_whisper.isReady && _whisper.isSupported) await _askWhisperConsent();
+    if (mounted) await _askOnlineSpeechConsent();
+  }
+
+  /// Asks whether a spoken answer may go to the phone's online speech service
+  /// (VOICE-19, Thomas's decision of 24 December). Closing the question with
+  /// Android's Back is not an answer: nothing is sent, and the next quiz asks
+  /// again.
+  Future<void> _askOnlineSpeechConsent() async {
+    if (!ref.read(onlineSpeechSupportedProvider)) return;
+    final notifier = ref.read(onlineSpeechConsentProvider.notifier);
+    if (await notifier.restored != OnlineSpeechConsent.unknown || !mounted) {
+      return;
+    }
+    final answer = await showDialog<OnlineSpeechConsent>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text('quiz.online_speech_title'.tr()),
+        content: Text('quiz.online_speech_body'.tr()),
+        actions: [
+          TextButton(
+            key: const ValueKey(WidgetKeys.onlineSpeechRefuse),
+            onPressed: () => Navigator.pop(ctx, OnlineSpeechConsent.refused),
+            child: Text('quiz.online_speech_refuse'.tr()),
+          ),
+          TextButton(
+            key: const ValueKey(WidgetKeys.onlineSpeechAccept),
+            onPressed: () => Navigator.pop(ctx, OnlineSpeechConsent.granted),
+            child: Text('quiz.online_speech_accept'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (answer != null) await notifier.set(answer);
   }
 
   /// Asks, before the 142 MB Whisper download, whether the user agrees
@@ -1562,6 +1690,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       );
     }
 
+    if (_voiceKbIndex == s.currentIndex) {
+      return _buildHandsFreeKeyboard(s, card);
+    }
+
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final listening = s.isListening && !_hfPaused;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1756,6 +1888,98 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                 ),
               ],
             ),
+    );
+  }
+
+  /// Hands-free when nothing can listen to the card (VOICE-06, VOICE-20): the
+  /// reason and the text input. The session goes on by itself afterwards.
+  Widget _buildHandsFreeKeyboard(QuizState s, QuizCard card) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return V3StudyScaffold(
+      remaining: s.inReviewTail
+          ? s.total - s.currentIndex
+          : s.displayTotal - s.position + 1,
+      counterOverride: s.inReviewTail
+          ? 'quiz.review_tail'.tr(
+              namedArgs: {'n': '${s.reviewPosition}', 'm': '${s.reviewTotal}'},
+            )
+          : null,
+      onQuit: _quit,
+      child: _voiceKeyboard(
+        prompt: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WordInWave(
+              word: card.questionWord,
+              isKorean: Languages.usesHangul(
+                card.progress.direction.questionLang,
+              ),
+              wordColor: dark ? V3Colors.inkLight : V3Colors.ink,
+              waveActive: false,
+            ),
+            if (_hfKeyboardReason case final reason?)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    reason,
+                    key: const ValueKey(WidgetKeys.speechUnavailable),
+                    style: V3Text.body(
+                      14,
+                      color: dark ? V3Colors.inkLight70 : V3Colors.ink60,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 12),
+            _speechModelLine(s.currentIndex),
+            _EscapePill(
+              key: const ValueKey(WidgetKeys.hfSkip),
+              icon: Icons.skip_next_rounded,
+              label: 'quiz.hf_skip'.tr(),
+              onTap: () {
+                _answerCtrl.clear();
+                ref.read(_quiz.notifier).skipCurrentCard();
+              },
+            ),
+          ],
+        ),
+        autoAdvance: true,
+      ),
+    );
+  }
+
+  /// The text input that replaces the microphone on a card.
+  Widget _voiceKeyboard({required Widget prompt, bool autoAdvance = false}) {
+    void submit() {
+      // An empty field is not an answer (TYPE-10): nothing happens.
+      if (_answerCtrl.text.trim().isEmpty) return;
+      ref
+          .read(_quiz.notifier)
+          .submitTextAnswer(_answerCtrl.text, autoAdvance: autoAdvance);
+      _answerCtrl.clear();
+    }
+
+    return _KeyboardStudyLayout(
+      prompt: prompt,
+      input: KeyedSubtree(
+        key: _typingFieldKey,
+        child: TextField(
+          key: const ValueKey(WidgetKeys.voiceInput),
+          controller: _answerCtrl,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(hintText: 'quiz.typing_hint'.tr()),
+          onSubmitted: (_) => submit(),
+        ),
+      ),
+      validate: FilledButton(
+        key: const ValueKey(WidgetKeys.voiceValidate),
+        onPressed: submit,
+        child: Text('quiz.validate'.tr()),
+      ),
     );
   }
 
@@ -2259,12 +2483,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       cueColor: cueColor,
       waveActive: s.isListening,
     );
-    void submit() {
-      // An empty field is not an answer (TYPE-10): nothing happens.
-      if (_answerCtrl.text.trim().isEmpty) return;
-      ref.read(_quiz.notifier).submitTextAnswer(_answerCtrl.text);
-      _answerCtrl.clear();
-    }
 
     return StudyScaffold(
       current: s.position,
@@ -2276,27 +2494,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           : null,
       onQuit: _quit,
       child: kbOn
-          ? _KeyboardStudyLayout(
-              prompt: prompt,
-              input: KeyedSubtree(
-                key: _typingFieldKey,
-                child: TextField(
-                  key: const ValueKey(WidgetKeys.voiceInput),
-                  controller: _answerCtrl,
-                  autofocus: true,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    hintText: 'quiz.typing_hint'.tr(),
-                  ),
-                  onSubmitted: (_) => submit(),
-                ),
-              ),
-              validate: FilledButton(
-                key: const ValueKey(WidgetKeys.voiceValidate),
-                onPressed: submit,
-                child: Text('quiz.validate'.tr()),
-              ),
-            )
+          ? _voiceKeyboard(prompt: prompt)
           : ScrollAffordance(
               key: const ValueKey(WidgetKeys.quizPrompt),
               hint: 'v3.scroll_hint'.tr(),

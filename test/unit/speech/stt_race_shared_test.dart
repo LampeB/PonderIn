@@ -125,8 +125,10 @@ class _SharedEngine implements SttEngine {
 
   void answer(String? text, {int call = -1}) =>
       calls[call < 0 ? calls.length + call : call].complete(text);
-  void fail({int call = -1}) => calls[call < 0 ? calls.length + call : call]
-      .completeError(Exception('offline'));
+  void fail({int call = -1, Object? error}) =>
+      calls[call < 0 ? calls.length + call : call].completeError(
+        error ?? Exception('offline'),
+      );
 
   @override
   Future<void> stop() async => stopped = true;
@@ -700,6 +702,52 @@ void main() {
         },
       );
     }
+  });
+
+  for (final (first, second, failed) in [
+    ('fails', 'fails', true),
+    ('fails', 'hears nothing', false),
+    ('hears a wrong answer', 'fails', false),
+  ]) {
+    test('the engines failed only when none of them analysed the answer '
+        '($first, $second)', () async {
+      final source = _FakeSource();
+      final local = _SharedEngine('whisper');
+      final phone = _SharedEngine('phone', requiresNetwork: true);
+      void reply(_SharedEngine engine, String what) => switch (what) {
+        'fails' => engine.fail(
+          error: SttLanguageUnavailableException(engine.id),
+        ),
+        'hears nothing' => engine.answer(null),
+        _ => engine.answer('빵'),
+      };
+      final verdict = SttRace([local, phone], capture: source).run(
+        langCode: 'ko',
+        acceptedAnswers: ['고양이'],
+        timeout: const Duration(milliseconds: 20),
+      );
+      await _pump();
+      source.session!.finishUtterance();
+      reply(local, first);
+      await _wait(40);
+      reply(phone, second);
+      final outcome = await verdict;
+      expect(outcome.enginesFailed, failed);
+      expect(outcome.languageUnavailable, {
+        if (first == 'fails') 'whisper',
+        if (second == 'fails') 'phone',
+      });
+    });
+  }
+
+  test('silence is not a failure of the engines', () async {
+    final outcome =
+        await SttRace([_SharedEngine('whisper')], capture: _FakeSource()).run(
+          langCode: 'ko',
+          acceptedAnswers: ['고양이'],
+          timeout: const Duration(milliseconds: 20),
+        );
+    expect(outcome.enginesFailed, isFalse);
   });
 
   test(

@@ -82,6 +82,18 @@ void main() {
       );
     });
 
+    for (final code in ['error_12', 'error_13']) {
+      test('a language the service does not have is named ($code)', () async {
+        final rec = _FakeRecognizer()..error = PlatformException(code: code);
+        expect(
+          PhoneSttEngine(
+            rec,
+          ).recognize(_seg(), langCode: 'ko', promptHints: const []),
+          throwsA(isA<SttLanguageUnavailableException>()),
+        );
+      });
+    }
+
     test(
       'one recognition at a time; a failure does not jam the queue',
       () async {

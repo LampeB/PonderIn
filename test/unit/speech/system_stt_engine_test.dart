@@ -26,6 +26,7 @@ class _FakeSystemCapture implements SystemSpeechCapture {
   void dispose() => disposals++;
 
   bool microphonePermission = true;
+  void Function(String)? failureHandler;
 
   @override
   Future<bool> initialize() async {
@@ -48,6 +49,7 @@ class _FakeSystemCapture implements SystemSpeechCapture {
     void Function(String primary, List<String> candidates)? onPartial,
     void Function(String message)? onSessionFailure,
   }) async {
+    failureHandler = onSessionFailure;
     language = langCode;
     this.onDevice = onDevice;
     finalHandler = onResult;
@@ -163,6 +165,27 @@ void main() {
       await engine.prepare();
       expect(engine.isReady, isFalse);
       expect(capture.initializations, 1);
+    });
+
+    test('a language the phone does not have is not an interruption', () async {
+      final capture = _FakeSystemCapture();
+      final engine = SystemSttEngine(capture, onDevice: true);
+      await engine.prepare();
+      final failures = <SttSessionFailure>[];
+      await engine.start(
+        langCode: 'ko',
+        promptHints: const [],
+        onHypothesis: (_) {},
+        onSessionFailure: failures.add,
+      );
+      for (final message in ['error_12', 'error_13', 'error_3']) {
+        capture.failureHandler!(message);
+      }
+      expect(failures, [
+        SttSessionFailure.languageUnavailable,
+        SttSessionFailure.languageUnavailable,
+        SttSessionFailure.interrupted,
+      ]);
     });
 
     test('a failed start says whether the microphone was refused', () async {

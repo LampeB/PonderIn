@@ -34,7 +34,10 @@ to keep **phone + Whisper** rather than the phone's engine alone.
 2. **Speech synthesis: the phone's voice only** (`flutter_tts`). No ElevenLabs
    call and no remote audio in V1.
 3. **Recognition: the phone's engine + on-device Whisper** ("Race" mode). No
-   remote recognition service (ElevenLabs STT) in V1.
+   remote recognition service (ElevenLabs STT) in V1. Since 24 December the
+   phone's own speech service, usually Google's and possibly online, is a
+   fallback after these engines, only with the learner's consent
+   ([decision](2026-12-24-online-speech-fallback.md)).
 4. **Framed exception to the "no downloaded model" rule**: only the Whisper
    model may be downloaded, and only after the user's explicit consent (size
    shown). Without this model, or without network, the hands-free mode works
@@ -52,8 +55,8 @@ to keep **phone + Whisper** rather than the phone's engine alone.
 
 - V1 plan: the target, V1-01, V1-05, V1-06 and the acceptance (V1-20) are
   updated; a batch **V1-23** carries the remaining work.
-- The network stays required for the optional download of the Whisper model
-  only; the `INTERNET` permission therefore cannot be removed for that reason,
+- The network stays required for the optional download of the Whisper model and,
+  since 24 December, for the optional online speech fallback only; the `INTERNET` permission therefore cannot be removed for that reason,
   and the origin of the model must be documented.
 - Depending on the device, the phone's recognition may need an offline
   language pack; that case is handled as "recognition unavailable".
