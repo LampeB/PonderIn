@@ -4,8 +4,8 @@
 #
 # `patrol test` cannot restart the phone between two tests, and reinstalling
 # the app would arm its reminders again (MY_PACKAGE_REPLACED). So the app is
-# built and installed once, then each test is started by name in its own
-# process, as the Android Test Orchestrator does.
+# built and installed before a group of tests, then each test is started by name
+# in its own process, as the Android Test Orchestrator does.
 set -euo pipefail
 
 app=com.lampeb.ponderin.debug
@@ -31,11 +31,14 @@ if [ "$written" != "$started" ]; then
 fi
 
 # An app as just installed, with what the learner allows in the system settings,
-# on a phone that the test before it may have left locked, ringing, or with the
-# lock screen that the emulator starts without.
+# on a phone that the test before it may have left locked, ringing, with no
+# network, with its notifications open, or with the lock screen that the
+# emulator starts without.
 fresh_app() {
+  adb shell cmd connectivity airplane-mode disable || true
   adb emu gsm cancel 5550100 || true # refused when there is no call
   adb shell input keyevent KEYCODE_WAKEUP &&
+    adb shell cmd statusbar collapse &&
     adb shell wm dismiss-keyguard &&
     adb shell locksettings set-disabled true &&
     adb shell pm clear "$app" &&
@@ -157,6 +160,113 @@ is_called() {
     run_test hands_free_test 'a call pauses the hands-free session until it ends'
 }
 
+# network <on|off>: waits until the phone reaches the machine that runs it, or
+# no longer does.
+network() {
+  local state
+  for _ in {1..30}; do
+    state=off
+    if adb shell ping -c 1 -W 2 10.0.2.2 > /dev/null 2>&1; then state=on; fi
+    if [ "$state" = "$1" ]; then return 0; fi
+    sleep 2
+  done
+  echo "- ❌ the network of the phone did not turn $1" | tee -a "$summary"
+  return 1
+}
+
+file_to_import() {
+  adb push patrol_test/offline/imported_list.json /sdcard/Download/
+}
+
+works_offline() {
+  fresh_app &&
+    file_to_import &&
+    adb shell cmd connectivity airplane-mode enable &&
+    network off &&
+    run_test no_network_test 'a first launch and a whole journey work with no network' &&
+    adb shell am force-stop "$app" && # what it kept in memory is gone
+    run_test no_network_test 'what was made with no network is there when the app opens again' &&
+    network off
+}
+
+# Counts what the app sends outside the phone, from Dart or native code. The
+# kernel hands all of it to e2e0, an interface that leads nowhere and counts:
+# connections by their owner, and the name lookups that Android sends for the
+# app, which it marks as the app's. No other app is concerned. The interface has
+# no address of its own (they are on lo): Android would announce itself on it.
+# The phone's own list of names lacks the IPv6 localhost of the test tool, which
+# would otherwise be looked up on the network.
+watch_app() {
+  uid=$(adb shell cmd package list packages -U | tr -d '\r' | sed -n "s/^package:$app uid://p")
+  [[ $uid =~ ^[0-9]+$ ]] || return 1
+  adb shell "
+    ip link del e2e0 2> /dev/null
+    ip link add e2e0 type dummy &&
+      echo 0 > /proc/sys/net/ipv6/conf/e2e0/router_solicitations &&
+      ip link set e2e0 addrgenmode none && ip link set e2e0 up &&
+      ip addr replace 192.0.2.1/32 dev lo && ip addr replace 2001:db8::1/128 dev lo nodad || exit 1
+    for address in 192.0.2.1 2001:db8::1; do
+      case \$address in *:*) family=-6 ;; *) family=-4 ;; esac
+      ip \$family rule del pref 100 2> /dev/null
+      ip \$family route add default dev e2e0 src \$address table 7777 &&
+        ip \$family rule add pref 100 uidrange $uid-$uid lookup 7777 || exit 1
+    done
+    hosts=/data/local/tmp/hosts
+    printf '127.0.0.1 localhost\n::1 localhost ip6-localhost\n' > \$hosts &&
+      chmod 644 \$hosts && chcon u:object_r:system_file:s0 \$hosts &&
+      mount -o bind \$hosts /system/etc/hosts" || return 1
+  sleep 20 # what the kernel itself sends on a new interface is over
+}
+
+# Packets sent so far; nothing at all when the counter cannot be read.
+sent() { adb shell cat /sys/class/net/e2e0/statistics/tx_packets | tr -cd '0-9'; }
+
+# The counter works: what is sent under the app's number is seen, whether by
+# IPv4, by IPv6 or to look up a name.
+counter_works() {
+  local before after order
+  for order in 'ping -c 1 -W 2 10.0.2.2' 'ping6 -c 1 -W 2 2001:db8::2' \
+    "ping -c 1 -W 2 ponderin-$SECONDS.invalid"; do
+    before=$(sent)
+    adb shell su "$uid" "$order" > /dev/null 2>&1 || true
+    after=$(sent)
+    [[ -n "$before" && -n "$after" ]] && [ "$after" -gt "$before" ] && continue
+    echo "- ❌ what the app sends is not counted ($order)" | tee -a "$summary"
+    return 1
+  done
+}
+
+# Needs root, which the emulator gives: the last scenario, so that the others
+# run on a phone as it is sold.
+sends_nothing() {
+  local before after problem passed=true title='a whole journey with the network on asks nothing of it'
+  adb root && adb wait-for-device &&
+    fresh_app &&
+    file_to_import &&
+    network on &&
+    watch_app &&
+    counter_works || return 1
+  before=$(sent)
+  run_test no_network_test 'a whole journey with the network on asks nothing of it' || passed=false
+  sleep 10 # the lookups that Android still repeats for it are counted too
+  after=$(sent)
+  echo "- packets sent by the app: $before before the journey, $after after it" | tee -a "$summary"
+  if [[ -z "$before" || -z "$after" ]]; then
+    problem='the packets of the app could not be read'
+  elif [ "$after" != "$before" ]; then
+    problem='the app used the network'
+    dart_failed=true # what the app does, not a trouble of the runner: no retry
+  elif ! counter_works; then
+    problem='the counter stopped during the journey'
+  else
+    "$passed"
+    return
+  fi
+  echo "- ❌ $title: $problem" | tee -a "$summary"
+  junit no_network_test "$title" 0 "<failure message=\"$problem\"/>"
+  return 1
+}
+
 # One retry when no Dart test failed (emulator or runner trouble), reported as
 # in run.sh. A test that fails on its own check is never retried.
 scenario() {
@@ -170,22 +280,32 @@ scenario() {
 }
 
 build() {
-  patrol build android "${targets[@]/#/--target=}" \
-    --dart-define TEST_MODE=true --dart-define TEST_LOCALE=fr
+  patrol build android "${targets[@]/#/--target=}" --dart-define TEST_LOCALE=fr "$@"
 }
-# Maven Central sometimes refuses a download (429): one retry, as in run.sh.
-if ! build; then
-  retried 'The app build failed'
-  sleep 60
-  build
-fi
-apks=build/app/outputs/apk
-adb install -r "$apks/debug/app-debug.apk"
-adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
+
+# install_app [option of the build]...
+install_app() {
+  local apks=build/app/outputs/apk
+  rm -rf "$apks" # a build that fails leaves no other app in its place
+  # Maven Central sometimes refuses a download (429): one retry, as in run.sh.
+  if ! build "$@"; then
+    retried 'The app build failed'
+    sleep 60
+    build "$@"
+  fi
+  adb install -r "$apks/debug/app-debug.apk"
+  adb install -r "$apks/androidTest/debug/app-debug-androidTest.apk"
+}
 
 status=0
+install_app --dart-define TEST_MODE=true
 scenario locks || status=1
 scenario is_called || status=1
 scenario shown_and_opens || status=1
 scenario survives_restart || status=1
+# TEST_MODE skips the starter lists, the voice and more: the proof with no
+# network runs on the app as learners have it.
+install_app
+scenario works_offline || status=1
+scenario sends_nothing || status=1
 exit "$status"

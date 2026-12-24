@@ -39,7 +39,10 @@ the learner, and nothing already saved is lost (LIFE-16). A change of time zone
 is tested too: no card is lost and no review date moves (SRS-11). Since
 23 December (V1-19), the release APK builds without any key, with a Gradle
 pinned by its checksum, and `tool/inspect_apk.py` refuses an unexpected
-permission or a remote service SDK in it. The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+permission or a remote service SDK in it. Since the same day (V1-17), an
+Android emulator proves that a fresh install works in airplane mode and that a
+whole journey without voice answers sends nothing, native code included
+([offline proof](docs/tests/offline-proof.md)). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -233,7 +236,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **started**: the reminders, and a hands-free session through a locked screen and a call, run every night on an emulator with no account (`patrol_test/offline/`, `e2e-offline.yml`), the critical journeys are not written yet:
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **started**: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call, run every night on an emulator with no account (`patrol_test/offline/`, `e2e-offline.yml`), the other critical journeys are not written yet:
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes

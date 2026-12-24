@@ -31,7 +31,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | offline suite (reminders, hands-free): Android nightly, on demand and on the PRs that touch the reminders or the quiz; account suites: nightly + on demand, not valid since V1-04 (below); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | offline suite (no network, reminders, hands-free): Android nightly, on demand and on the PRs that touch the app or its assets; account suites: nightly + on demand, not valid since V1-04 (below); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
 | 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
@@ -427,6 +427,9 @@ the simulator off — don't call a `given.theLearnerWillAnswer…` step).
 
 `patrol_test/offline/` needs no account and stays valid:
 
+- `no_network_test.dart` (OFF-01, OFF-05, LIFE-01 to LIFE-04): a fresh install
+  works in airplane mode and keeps everything, and the same journey with the
+  network on sends no packet ([offline proof](offline-proof.md));
 - `reminders_test.dart` (REM-14 to REM-16): the daily reminder is shown at its
   time, a tap on it opens the app, and it is still shown after a phone restart;
 - `hands_free_test.dart` (HF-23, HF-24): a hands-free session, with simulated
@@ -434,7 +437,7 @@ the simulator off — don't call a `given.theLearnerWillAnswer…` step).
   call, then resumes and answers each card once.
 
 It runs in `e2e-offline.yml`, every night at 00:47 Asia/Seoul, by hand and on
-the PRs that touch the reminders, the quiz or the Android app; on a started emulator:
+the PRs that touch the app or its assets; on a started emulator:
 `bash tool/e2e/run_offline.sh`. How it works:
 [writing guide §2.10](writing-tests.md#210-offline-suite-patrol_testoffline).
 The nightly dashboard does not read its results yet.

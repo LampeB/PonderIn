@@ -5,7 +5,6 @@
 // restart tests.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,18 +54,8 @@ void main() {
           .pendingNotificationRequests();
       expect(pending.map((r) => r.title), [await _reminderTitle()]);
 
-      // The plugin saves the reminder on disk a moment later, and the end of a
-      // test kills the app: leave it first, as a learner does. Android writes
-      // what is pending before the app counts as stopped.
-      await $.platform.mobile.pressHome();
-      await waitFor(
-        () =>
-            WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused,
-        'the app to stop',
-      );
-      // Back on screen: the end of a test needs a frame.
-      await $.platform.mobile.openApp(appId: offlineAppId);
-      await waitFor(() => appIsOnScreen, 'the app to come back');
+      // The plugin saves the reminder on disk a moment after arming it.
+      await leaveAndComeBack($);
     },
   );
 

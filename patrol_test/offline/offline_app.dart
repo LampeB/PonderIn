@@ -17,8 +17,25 @@ bool get appIsOnScreen =>
     WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
 Future<void> openApp(PatrolIntegrationTester $) async {
+  // Without TEST_MODE, main() takes over the errors, which the test must see.
+  final onError = FlutterError.onError;
   unawaited(app.main());
+  FlutterError.onError = onError;
   await $(homeScreen).waitUntilVisible(timeout: const Duration(minutes: 2));
+}
+
+/// The end of a test kills the app before Android has written what the app just
+/// saved: leave it first, as a learner does. Android writes what is pending
+/// before the app counts as stopped. Then back on screen: the end of a test
+/// needs a frame.
+Future<void> leaveAndComeBack(PatrolIntegrationTester $) async {
+  await $.platform.mobile.pressHome();
+  await waitFor(
+    () => WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused,
+    'the app to stop',
+  );
+  await $.platform.mobile.openApp(appId: offlineAppId);
+  await waitFor(() => appIsOnScreen, 'the app to come back');
 }
 
 /// Polls without pumping: Flutter draws no frame while the app is hidden.
