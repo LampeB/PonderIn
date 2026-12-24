@@ -147,6 +147,27 @@ void main() {
 
   // VOICE-18: a refused file is never downloaded in a loop, even after the app
   // restarts (the refusal is a file).
+  // The settings then a quiz: the 142 MB are read once per run.
+  test('a verified file is read again only once it has changed', () async {
+    final written = DateTime(2026, 12, 24);
+    await destination.writeAsBytes(model);
+    await destination.setLastModified(written);
+    expect(
+      await VerifiedModelStore.isVerified(destination, checksum, model.length),
+      isTrue,
+    );
+
+    // Same size and date: a second read would refuse this content.
+    await destination.writeAsBytes(List.filled(model.length, 0));
+    await destination.setLastModified(written);
+    await download(allowDownload: false);
+    await download();
+    expect(requests, 0);
+
+    await destination.setLastModified(written.add(const Duration(minutes: 1)));
+    await expectLater(download(allowDownload: false), throwsStateError);
+  });
+
   test('a refused file is not downloaded again without a request', () async {
     payload = List.filled(model.length, 0);
     final refused = throwsA(isA<ModelRejectedException>());

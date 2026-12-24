@@ -44,6 +44,9 @@ class ModelDownloadCancellation {
 class VerifiedModelStore {
   static final _pending = <String, Future<File>>{};
 
+  /// The files verified in this run: their checksum and modification date.
+  static final _verified = <String, (String, DateTime)>{};
+
   /// Whether a file of the pinned size is already installed. This is a cheap
   /// check for the consent question (V1-23): [ensure] still verifies the
   /// checksum before the file is used.
@@ -51,12 +54,12 @@ class VerifiedModelStore {
       await destination.exists() && await destination.length() == expectedBytes;
 
   /// Whether the installed file is the pinned one, checksum included. Reads the
-  /// whole file, in another isolate.
+  /// whole file, in another isolate, unless this run already verified it.
   static Future<bool> isVerified(
     File destination,
     String checksum,
     int expectedBytes,
-  ) => _matches(destination, checksum, expectedBytes);
+  ) => _installedMatches(destination, checksum, expectedBytes);
 
   /// Whether a download of this pinned [checksum] was refused: [ensure] makes no
   /// request until its `retry` is true.
@@ -95,7 +98,7 @@ class VerifiedModelStore {
     final pending = _pending[key];
     if (pending != null) return pending;
     if (!allowDownload) {
-      return _matches(destination, checksum, expectedBytes).then(
+      return _installedMatches(destination, checksum, expectedBytes).then(
         (valid) => valid ? destination : throw ModelNotInstalledException(),
       );
     }
@@ -133,7 +136,7 @@ class VerifiedModelStore {
     required ModelDownloadCancellation cancellation,
     required void Function(int receivedBytes)? onProgress,
   }) async {
-    if (await _matches(destination, checksum, expectedBytes)) {
+    if (await _installedMatches(destination, checksum, expectedBytes)) {
       return destination;
     }
     if (!retry && await isRejected(destination, checksum)) {
@@ -196,6 +199,22 @@ class VerifiedModelStore {
       client.close(force: true);
       if (await partial.exists()) await partial.delete();
     }
+  }
+
+  /// [_matches], without reading again a file that has not changed since it was
+  /// verified.
+  static Future<bool> _installedMatches(
+    File destination,
+    String checksum,
+    int expectedBytes,
+  ) async {
+    if (!await isInstalled(destination, expectedBytes)) return false;
+    final key = destination.absolute.path;
+    final verified = (checksum, await destination.lastModified());
+    if (_verified[key] == verified) return true;
+    if (!await _matches(destination, checksum, expectedBytes)) return false;
+    _verified[key] = verified;
+    return true;
   }
 
   static Future<bool> _matches(File file, String expected, int bytes) async {

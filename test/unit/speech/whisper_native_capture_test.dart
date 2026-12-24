@@ -290,5 +290,33 @@ void main() {
       expect(statuses.last.phase, SpeechModelPhase.failed);
       expect(whisper.downloadsAllowed, hasLength(2));
     });
+
+    test('a retry stopped by Off keeps the failure', () async {
+      whisper.load.completeError(const SocketException('off'));
+      await service.ensureModel(allowDownload: true);
+      whisper.load = Completer();
+      final retry = service.ensureModel(allowDownload: true, retry: true);
+      whisper.progress!(PonderInWhisperModel.base.bytes ~/ 2);
+      service.cancelModelDownload();
+      whisper.load.completeError(const ModelDownloadCancelledException());
+      await retry;
+      expect(
+        statuses.last,
+        const SpeechModelStatus.failed(SpeechModelFailure.network),
+      );
+
+      // On again, next cards: only "Try again" downloads (VOICE-18).
+      await service.ensureModel(allowDownload: true);
+      expect(whisper.downloadsAllowed, hasLength(2));
+    });
+
+    test('closing the service stops its download', () async {
+      final loading = service.ensureModel(allowDownload: true);
+      service.dispose();
+      expect(whisper.cancellation!.isCancelled, isTrue);
+      whisper.load.completeError(const ModelDownloadCancelledException());
+      await loading;
+      expect(statuses, isEmpty);
+    });
   });
 }

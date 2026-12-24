@@ -128,8 +128,10 @@ checked, and V1-05 removed the store SDK and the link declarations
   line tells where the model stands: the download starts with the next voice
   session, percentage, installing, installed, or the reason of a failure with
   "Try again" (VOICE-17, VOICE-18). The first note shows only under Race, and
-  with the row Off only "installed" shows. The quiz shows the same line, except
-  the first note. Setting the row to Off stops a download in progress.
+  with the row Off only "installed" shows. A voice or hands-free quiz under
+  Race shows the same line, except the first note; "installed" shows only on
+  the card where the installation ends. Setting the row to Off stops a download
+  in progress; a failure already told stays until "Try again" or a restart.
 - **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
   a list's menu, no "Share link" in the list of lists. Export and import of a
   file stay.

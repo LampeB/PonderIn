@@ -286,7 +286,8 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       if (retry) _setModelStatus(previousStatus);
     } on ModelDownloadCancelledException {
       sttLog('[WSP] model download cancelled');
-      _setModelStatus(SpeechModelStatus.idle);
+      // A stopped retry leaves the failure: only another one may download.
+      _setModelStatus(retry ? previousStatus : SpeechModelStatus.idle);
     } catch (e) {
       sttLog('[WSP] 💥 ensureModel failed: $e');
       _setModelStatus(SpeechModelStatus.failed(SpeechModelFailure.of(e)));
