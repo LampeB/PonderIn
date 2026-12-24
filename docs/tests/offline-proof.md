@@ -25,7 +25,8 @@ APK, and the count before and after the journey.
 The app keeps the `INTERNET` permission for one feature: downloading the
 Whisper model (about 142 MB, from huggingface.co), which recognises speech on
 the phone. The app asks first (V1-23, VOICE-13); after a refusal nothing is
-downloaded and the phone's own recogniser is used (VOICE-14). The model is not
+downloaded and the phone's own recogniser is used (VOICE-14). A failed download
+is not started again until the learner asks (VOICE-18). The model is not
 in the APK. The journey above has no voice answer, so it never asks.
 
 ## Limits

@@ -10,6 +10,7 @@ import '../../core/utils/pcm_segmenter.dart';
 import '../../core/utils/stt_debug_log.dart';
 import '../../core/utils/wav_writer.dart';
 import 'pcm_microphone.dart';
+import 'speech_model_status.dart';
 
 /// The Whisper capabilities used by the hybrid STT coordinator.
 ///
@@ -29,7 +30,13 @@ abstract interface class WhisperSpeechCapture {
   /// Loads the model. The 142 MB download happens only when [allowDownload]
   /// is true, which the app passes only after the user's consent (V1-23);
   /// otherwise a missing model leaves [isReady] false and nothing is fetched.
-  Future<void> ensureModel({bool allowDownload = false});
+  /// After a failure, calls do nothing until [retry] is true, which the app
+  /// passes only when the user asks (VOICE-18).
+  Future<void> ensureModel({bool allowDownload = false, bool retry = false});
+
+  /// Stops a model download in progress and forgets an earlier failure: the
+  /// user withdrew the consent.
+  Future<void> cancelModelDownload();
   Future<bool> startListening({
     required String langCode,
     required void Function(String text, int segmentMs) onFinal,
@@ -78,6 +85,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     this._segmentTranscriber,
     this._whisper,
     this._modelReady = false,
+    this._onModelStatus,
   }) : _microphone = microphone ?? RecordPcmMicrophone();
 
   /// ggml-base multilingual (~142MB): tiny's French on short words was
@@ -90,6 +98,8 @@ class WhisperSpeechService implements WhisperSpeechCapture {
 
   PonderInWhisper? _whisper;
   bool _modelReady;
+  final void Function(SpeechModelStatus status)? _onModelStatus;
+  SpeechModelStatus _modelStatus = SpeechModelStatus.idle;
   Future<void>? _preparing;
   bool _preparingAllowsDownload = false;
   bool _disposed = false;
@@ -123,7 +133,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   /// This is used by the debug corpus lab to measure the exact model and
   /// decoder configuration that hands-free quizzes use on a real speaker.
   /// It deliberately stays on-device: [path] is given directly to whisper.cpp.
-  // The actual model/file boundary is exercised by the device corpus lab.
+  // The device corpus lab exercises this path with the real model.
   // coverage:ignore-start
   Future<WhisperFileResult?> transcribeFile({
     required String path,
@@ -160,6 +170,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       return null;
     }
   }
+  // coverage:ignore-end
 
   @override
   bool get isSupported => _whisper != null || PonderInWhisper.isSupported;
@@ -182,17 +193,24 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   /// true), then warms the native context with a 200ms silent clip so the
   /// first real inference isn't paying initialization costs.
   /// Fire-and-forget; gate on [isReady].
+  ///
+  /// Every listening calls this, so a failure stops here until the user asks
+  /// again ([retry]) or restarts the app: the 142 MB are never downloaded in a
+  /// loop.
   @override
-  Future<void> ensureModel({bool allowDownload = false}) {
+  Future<void> ensureModel({bool allowDownload = false, bool retry = false}) {
     if (_modelReady || _disposed) return Future.value();
     if (!isSupported) return Future.value();
+    if (_modelStatus.phase == SpeechModelPhase.failed && !retry) {
+      return Future.value();
+    }
     // One preparation at a time. A call that allows the download replaces
     // only a load-only one in flight (the store shares the download itself).
     if (_preparing case final preparing?
         when !allowDownload || _preparingAllowsDownload) {
       return preparing;
     }
-    final next = _prepareModel(allowDownload);
+    final next = _prepareModel(allowDownload, retry);
     _preparing = next;
     _preparingAllowsDownload = allowDownload;
     return next.whenComplete(() {
@@ -203,7 +221,32 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     });
   }
 
-  Future<void> _prepareModel(bool allowDownload) async {
+  @override
+  Future<void> cancelModelDownload() async {
+    if (_modelStatus.phase == SpeechModelPhase.failed) {
+      _setModelStatus(SpeechModelStatus.idle);
+    }
+    await _whisper?.cancelDownload();
+  }
+
+  void _setModelStatus(SpeechModelStatus status) {
+    if (_disposed || status == _modelStatus) return;
+    _modelStatus = status;
+    _onModelStatus?.call(status);
+  }
+
+  void _onDownloadProgress(int receivedBytes) {
+    if (receivedBytes >= _model.bytes) {
+      _setModelStatus(SpeechModelStatus.preparing);
+    } else {
+      _setModelStatus(
+        SpeechModelStatus.downloading(receivedBytes * 100 ~/ _model.bytes),
+      );
+    }
+  }
+
+  Future<void> _prepareModel(bool allowDownload, bool retry) async {
+    if (retry) _setModelStatus(SpeechModelStatus.idle);
     try {
       _whisper ??= PonderInWhisper(model: _model);
       sttLog(
@@ -211,7 +254,11 @@ class WhisperSpeechService implements WhisperSpeechCapture {
         '(download allowed: $allowDownload)',
       );
       final sw = Stopwatch()..start();
-      await _whisper!.ensureModel(allowDownload: allowDownload);
+      await _whisper!.ensureModel(
+        allowDownload: allowDownload,
+        retry: retry,
+        onProgress: _onDownloadProgress,
+      );
       if (_disposed) return;
       final silence = pcm16ToWav(
         // 200ms of silence.
@@ -228,16 +275,21 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       }
       if (_disposed) return;
       _modelReady = true;
+      // An already installed model loads silently.
+      if (_modelStatus.phase == SpeechModelPhase.preparing) {
+        _setModelStatus(SpeechModelStatus.installed);
+      }
       sttLog('[WSP] ✅ model ready in ${sw.elapsed.inSeconds}s');
+    } on ModelNotInstalledException catch (e) {
+      sttLog('[WSP] no usable installed model, download not allowed: $e');
+    } on ModelDownloadCancelledException {
+      sttLog('[WSP] model download cancelled');
+      _setModelStatus(SpeechModelStatus.idle);
     } catch (e) {
-      sttLog(
-        allowDownload
-            ? '[WSP] 💥 ensureModel failed: $e'
-            : '[WSP] no usable installed model, download not allowed: $e',
-      );
+      sttLog('[WSP] 💥 ensureModel failed: $e');
+      _setModelStatus(SpeechModelStatus.failed(SpeechModelFailure.of(e)));
     }
   }
-  // coverage:ignore-end
 
   /// Whisper hallucinates boilerplate on noise/near-silence (training-data
   /// artifacts: subtitle credits, "thanks for watching", …). Any transcript

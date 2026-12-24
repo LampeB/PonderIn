@@ -34,10 +34,16 @@ class _FakeWhisperCapture implements WhisperSpeechCapture {
   Future<bool> isModelInstalled() async => ready;
 
   @override
-  Future<void> ensureModel({bool allowDownload = false}) async {
+  Future<void> ensureModel({
+    bool allowDownload = false,
+    bool retry = false,
+  }) async {
     prepares++;
     downloadsAllowed.add(allowDownload);
   }
+
+  @override
+  Future<void> cancelModelDownload() async {}
 
   @override
   Future<bool> startListening({

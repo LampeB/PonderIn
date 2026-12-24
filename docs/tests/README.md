@@ -67,6 +67,13 @@ repository. The stack needs the network at start: Docker images, and the Node
 type definitions that the Edge runtime fetches from npm for bundles that
 import `node:` modules.
 
+The real speech model (142 MB) is outside the layers: `speech-model.yml`
+downloads it every night, on demand and on the PRs that touch
+`packages/ponderin_whisper/`, with the app's code and pinned values
+(`tool/check_speech_model.dart`), then transcribes an English clip with the
+native engine built for the CI computer (`tool/check_speech_model_native.py`).
+The host tests use a small fixture, so they cannot see a wrong pinned value.
+
 ## Test report
 
 Every CI job that runs the app, Edge function or Android E2E tests also

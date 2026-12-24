@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import '../../../core/languages.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,8 @@ import '../../../core/utils/stt_diagnostics.dart';
 import '../../../core/widget_keys.dart';
 import '../../widgets/dotted_ground.dart';
 import '../../widgets/frosted_box.dart';
+import '../../widgets/study/speech_model_status_line.dart';
+import '../../../services/speech/speech_model_status.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -248,14 +252,25 @@ class SettingsScreen extends ConsumerWidget {
                                 WhisperConsent.granted
                             ? 1
                             : 0,
-                        onSelect: (v) => ref
-                            .read(whisperConsentProvider.notifier)
-                            .set(
-                              v == 1
-                                  ? WhisperConsent.granted
-                                  : WhisperConsent.refused,
-                            ),
+                        onSelect: (v) {
+                          final granted = v == 1;
+                          ref
+                              .read(whisperConsentProvider.notifier)
+                              .set(
+                                granted
+                                    ? WhisperConsent.granted
+                                    : WhisperConsent.refused,
+                              );
+                          if (!granted && ref.exists(whisperSpeechProvider)) {
+                            unawaited(
+                              ref
+                                  .read(whisperSpeechProvider)
+                                  .cancelModelDownload(),
+                            );
+                          }
+                        },
                       ),
+                      const _SpeechModelState(),
                     ],
                     const SizedBox(height: 12),
                     // How long a voice quiz listens for the answer (user
@@ -587,6 +602,38 @@ class _NavTile extends StatelessWidget {
 }
 
 // ── Audio setting row ─────────────────────────────────────────────────────────
+
+/// Under the speech model row: installed or not, progress, failure (D3 of the
+/// December 2026 acceptance test).
+class _SpeechModelState extends ConsumerWidget {
+  const _SpeechModelState();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(speechModelStatusProvider);
+    final installed =
+        status.phase == SpeechModelPhase.installed ||
+        (status.phase == SpeechModelPhase.idle &&
+            (ref.watch(speechModelInstalledProvider).valueOrNull ?? false));
+    final waits =
+        ref.watch(whisperConsentProvider) == WhisperConsent.granted &&
+        ref.watch(sttEngineModeProvider) == SttEngineMode.race;
+    final Widget line;
+    if (installed) {
+      line = const SpeechModelStatusLine(status: SpeechModelStatus.installed);
+    } else if (status.phase != SpeechModelPhase.idle) {
+      line = SpeechModelStatusLine(status: status);
+    } else if (waits) {
+      line = SpeechModelStatusLine.text('speech_model.pending'.tr());
+    } else {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 50, top: 8),
+      child: line,
+    );
+  }
+}
 
 class _AudioSettingRow extends StatelessWidget {
   const _AudioSettingRow({

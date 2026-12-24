@@ -12,7 +12,7 @@ MIT ; son texte complet est conservé dans `src/whisper.cpp/LICENSE`.
 Le modèle multilingue téléchargé à la demande est fourni par
 [`ggerganov/whisper.cpp`](https://huggingface.co/ggerganov/whisper.cpp), révision
 `5359861c739e955e79d9a303bcbc70fb988958b1`, déclarée MIT par son éditeur. Le
-téléchargement vérifie SHA-256 `2f62d18b50c3f3feafbf990eec23a93d319660b1efbdd3fff55e52b7cde2e374`
+téléchargement vérifie SHA-256 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`
 avant de rendre le modèle disponible.
 
 Ce paquet ne reprend aucun code de `whisper_flutter_new` ni de son wrapper GPL.

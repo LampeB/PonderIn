@@ -124,7 +124,11 @@ checked, and V1-05 removed the store SDK and the link declarations
   row: the consent to the Whisper download (V1-23). It shows Off until the
   user allows the download. A voice or hands-free quiz under Race asks before
   the session starts while the model is missing and no answer is saved; a
-  closed dialog saves nothing, so the next quiz asks again.
+  closed dialog saves nothing, so the next quiz asks again. Under the row, one
+  line tells where the model stands: the download starts with the next voice
+  session, percentage, installing, installed, or the reason of a failure with
+  "Try again" (VOICE-17, VOICE-18). The quiz shows the same line, except the
+  first note. Setting the row to Off stops a download in progress.
 - **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
   a list's menu, no "Share link" in the list of lists. Export and import of a
   file stay.

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:ponderin_whisper/ponderin_whisper.dart';
 import 'package:ponderin/services/speech/pcm_microphone.dart';
+import 'package:ponderin/services/speech/speech_model_status.dart';
 import 'package:ponderin/services/speech/whisper_speech_service.dart';
 
 class _TestPaths extends PathProviderPlatform {
@@ -51,14 +52,26 @@ class _PendingWhisper extends PonderInWhisper {
 class _ModelWhisper extends PonderInWhisper {
   _ModelWhisper() : super(model: PonderInWhisperModel.base);
   final downloadsAllowed = <bool>[];
-  final load = Completer<void>();
+  final retries = <bool>[];
+  var load = Completer<void>();
   int warmups = 0;
+  int cancels = 0;
+  void Function(int receivedBytes)? progress;
 
   @override
-  Future<void> ensureModel({bool allowDownload = false}) {
+  Future<void> ensureModel({
+    bool allowDownload = false,
+    bool retry = false,
+    void Function(int receivedBytes)? onProgress,
+  }) {
     downloadsAllowed.add(allowDownload);
+    retries.add(retry);
+    progress = onProgress;
     return load.future;
   }
+
+  @override
+  Future<void> cancelDownload() async => cancels++;
 
   @override
   Future<String> transcribe({
@@ -156,7 +169,7 @@ void main() {
         microphone: _UnusedMicrophone(),
         whisper: whisper,
       );
-      whisper.load.completeError(StateError('Whisper model is not installed'));
+      whisper.load.completeError(ModelNotInstalledException());
       final result = await service.transcribeFile(
         path: '${directory.path}/sample.wav',
         langCode: 'fr',
@@ -165,6 +178,100 @@ void main() {
       expect(whisper.downloadsAllowed, [false]);
       expect(whisper.warmups, 0);
       expect(service.isReady, isFalse);
+    });
+  });
+
+  // VOICE-17 and VOICE-18: what the learner is told, and no download loop.
+  group('model installation status', () {
+    late _ModelWhisper whisper;
+    late List<SpeechModelStatus> statuses;
+    late WhisperSpeechService service;
+
+    setUp(() {
+      whisper = _ModelWhisper();
+      statuses = [];
+      service = WhisperSpeechService(
+        microphone: _UnusedMicrophone(),
+        whisper: whisper,
+        onModelStatus: statuses.add,
+      );
+    });
+
+    test(
+      'a download reports each percent once, then the installation',
+      () async {
+        final bytes = PonderInWhisperModel.base.bytes;
+        final loading = service.ensureModel(allowDownload: true);
+        whisper.progress!(1000);
+        whisper.progress!(2000);
+        whisper.progress!(bytes ~/ 2 + 1);
+        whisper.progress!(bytes);
+        whisper.load.complete();
+        await loading;
+        expect(statuses, const [
+          SpeechModelStatus.downloading(0),
+          SpeechModelStatus.downloading(50),
+          SpeechModelStatus.preparing,
+          SpeechModelStatus.installed,
+        ]);
+        expect(service.isReady, isTrue);
+      },
+    );
+
+    test('an installed or missing model reports nothing', () async {
+      whisper.load.completeError(ModelNotInstalledException());
+      await service.ensureModel();
+      whisper.load = Completer()..complete();
+      await service.ensureModel();
+      expect(service.isReady, isTrue);
+      expect(statuses, isEmpty);
+    });
+
+    for (final (error, failure) in [
+      (ModelRejectedException('checksum'), SpeechModelFailure.rejected),
+      (const SocketException('offline'), SpeechModelFailure.network),
+      (const HttpException('503'), SpeechModelFailure.network),
+      (const HandshakeException('tls'), SpeechModelFailure.network),
+      (TimeoutException('slow'), SpeechModelFailure.network),
+      (const FileSystemException('full'), SpeechModelFailure.device),
+      (StateError('native load failed'), SpeechModelFailure.device),
+    ]) {
+      test('a failure is told and not repeated until the user asks '
+          '(${error.runtimeType})', () async {
+        whisper.load.completeError(error);
+        await service.ensureModel(allowDownload: true);
+        expect(statuses, [SpeechModelStatus.failed(failure)]);
+
+        // The next cards ask again: nothing starts.
+        await service.ensureModel(allowDownload: true);
+        await service.ensureModel(allowDownload: true);
+        expect(whisper.downloadsAllowed, [true]);
+
+        whisper.load = Completer()..complete();
+        await service.ensureModel(allowDownload: true, retry: true);
+        expect(whisper.retries, [false, true]);
+        expect(statuses.last, SpeechModelStatus.idle);
+        expect(service.isReady, isTrue);
+      });
+    }
+
+    test('withdrawing the consent stops the download and forgets a '
+        'failure', () async {
+      final loading = service.ensureModel(allowDownload: true);
+      whisper.progress!(1000);
+      await service.cancelModelDownload();
+      expect(whisper.cancels, 1);
+      whisper.load.completeError(const ModelDownloadCancelledException());
+      await loading;
+      expect(statuses.last, SpeechModelStatus.idle);
+
+      whisper.load = Completer()..completeError(const SocketException('off'));
+      await service.ensureModel(allowDownload: true);
+      expect(statuses.last.phase, SpeechModelPhase.failed);
+      await service.cancelModelDownload();
+      expect(statuses.last, SpeechModelStatus.idle);
+      await service.ensureModel(allowDownload: true);
+      expect(whisper.downloadsAllowed, hasLength(3));
     });
   });
 }

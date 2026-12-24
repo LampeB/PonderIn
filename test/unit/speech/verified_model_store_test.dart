@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin_whisper/src/verified_model_store.dart';
+import 'package:ponderin_whisper/src/whisper_model.dart';
 
 void main() {
   late Directory directory;
@@ -37,14 +38,20 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  Future<File> download({bool allowDownload = true}) =>
-      VerifiedModelStore().ensure(
-        destination: destination,
-        source: source,
-        checksum: checksum,
-        expectedBytes: model.length,
-        allowDownload: allowDownload,
-      );
+  Future<File> download({
+    bool allowDownload = true,
+    bool retry = false,
+    String? expected,
+    void Function(int)? onProgress,
+  }) => VerifiedModelStore().ensure(
+    destination: destination,
+    source: source,
+    checksum: expected ?? checksum,
+    expectedBytes: model.length,
+    allowDownload: allowDownload,
+    retry: retry,
+    onProgress: onProgress,
+  );
 
   test(
     'concurrent preparations share one download and reuse verified cache',
@@ -59,23 +66,21 @@ void main() {
     },
   );
 
-  test(
-    'checksum failure preserves the installed file and can be retried',
-    () async {
-      final oldModel = utf8.encode('old file');
-      await destination.writeAsBytes(oldModel);
-      payload = List.filled(model.length, 0);
+  test('checksum failure preserves the installed file and can be retried on '
+      'request', () async {
+    final oldModel = utf8.encode('old file');
+    await destination.writeAsBytes(oldModel);
+    payload = List.filled(model.length, 0);
 
-      await expectLater(download(), throwsStateError);
-      expect(await destination.readAsBytes(), oldModel);
-      expect(await File('${destination.path}.part').exists(), isFalse);
+    await expectLater(download(), throwsStateError);
+    expect(await destination.readAsBytes(), oldModel);
+    expect(await File('${destination.path}.part').exists(), isFalse);
 
-      payload = model;
-      await download();
-      expect(requests, 2);
-      expect(await destination.readAsBytes(), model);
-    },
-  );
+    payload = model;
+    await download(retry: true);
+    expect(requests, 2);
+    expect(await destination.readAsBytes(), model);
+  });
 
   test(
     'oversized response is rejected without installing a partial model',
@@ -127,5 +132,78 @@ void main() {
     final file = await download(allowDownload: false);
     expect(requests, 1);
     expect(await file.readAsBytes(), model);
+  });
+
+  // VOICE-18: a refused file is never downloaded in a loop, even after the app
+  // restarts (the refusal is a file).
+  test('a refused file is not downloaded again without a request', () async {
+    payload = List.filled(model.length, 0);
+    final refused = throwsA(isA<ModelRejectedException>());
+    await expectLater(download(), refused);
+    await expectLater(download(), refused);
+    expect(requests, 1);
+
+    await expectLater(download(retry: true), refused);
+    await expectLater(download(), refused);
+    expect(requests, 2);
+
+    payload = model;
+    await download(retry: true);
+    expect(await File('${destination.path}.rejected').exists(), isFalse);
+  });
+
+  test('an app update with another checksum downloads again', () async {
+    await expectLater(
+      download(expected: '0' * 64),
+      throwsA(isA<ModelRejectedException>()),
+    );
+    await download();
+    expect(requests, 2);
+    expect(await destination.readAsBytes(), model);
+  });
+
+  test('a download cut short is a network failure, not a refusal', () async {
+    payload = model.sublist(0, 4);
+    await expectLater(download(), throwsA(isA<HttpException>()));
+    payload = model;
+    await download();
+    expect(requests, 2);
+  });
+
+  test('progress reaches the size of the model', () async {
+    final received = <int>[];
+    await download(onProgress: received.add);
+    expect(received.last, model.length);
+  });
+
+  test('a cancelled download stops and leaves nothing behind', () async {
+    await server.close(force: true);
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    source = Uri.parse('http://127.0.0.1:${server.port}/model');
+    server.listen((request) async {
+      request.response
+        ..bufferOutput = false
+        ..add(model.sublist(0, 4));
+      // Never ends: only the cancellation stops the transfer.
+      await request.response.flush();
+    });
+    await expectLater(
+      download(onProgress: (_) => VerifiedModelStore.cancel(destination)),
+      throwsA(isA<ModelDownloadCancelledException>()),
+    );
+    expect(await destination.exists(), isFalse);
+    expect(await File('${destination.path}.part').exists(), isFalse);
+    expect(await File('${destination.path}.rejected').exists(), isFalse);
+  });
+
+  // The other tests use a fixture with its own checksum. This one pins the
+  // values computed on the real file (24 December 2026); the nightly
+  // speech-model.yml checks them against the file on Hugging Face.
+  test('the pinned model is the one measured on the real file', () {
+    expect(PonderInWhisperModel.base.bytes, 147951465);
+    expect(
+      PonderInWhisperModel.base.sha256,
+      '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',
+    );
   });
 }
