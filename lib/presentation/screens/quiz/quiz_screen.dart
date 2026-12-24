@@ -93,7 +93,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // here would first resolve in dispose(), where ref is no longer usable.
   late final WhisperSpeechService _whisper;
   // Null in V1 (no account server): the cloud recognizer is never built or
-  // registered, so no answer can be sent off the phone (V1-05).
+  // registered, so no answer can be sent to it (V1-05).
   ElevenLabsSpeechService? _elevenLabs;
   final _answerCtrl = TextEditingController();
   final _typingFieldKey = GlobalKey();
@@ -869,9 +869,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   }
 
   /// Waits, for a few seconds at most, until an installed speech model is
-  /// loaded. False when there was nothing to wait for. Never downloads.
+  /// loaded. False when there was nothing to wait for, or when its loading
+  /// already failed. Never downloads.
   Future<bool> _waitForInstalledModel() async {
-    if (_whisper.isReady || !_whisper.isSupported || _kTestMode) return false;
+    if (_whisper.isReady ||
+        !_whisper.isSupported ||
+        _kTestMode ||
+        ref.read(speechModelStatusProvider).phase == SpeechModelPhase.failed) {
+      return false;
+    }
     try {
       if (!await _whisper.isModelInstalled()) return false;
       await _whisper.ensureModel().timeout(const Duration(seconds: 8));
@@ -888,6 +894,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     bool Function() stale, {
     required bool rescue,
     Set<SttEngine> refused = const {},
+    bool cueHeard = false,
   }) async {
     final turn = m.turn;
     bool usable(SttEngine engine) =>
@@ -947,7 +954,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     if (stale()) return;
     if (!canOpen) {
       final languageMissing = _missingLanguages.any((m) => m.$2 == langCode);
-      if (refused.isNotEmpty && !languageMissing) {
+      if (refused.any((e) => !_missingLanguages.contains((e, langCode)))) {
         _showVoiceAttemptFailure('quiz.voice_prepare_failed');
         return;
       }
@@ -974,8 +981,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     // All lanes are ready before the learner hears the opening cue. The
     // microphone opens only after the cue has cleared. An engine that takes
     // over from one that refused to start opens it at once: the learner has
-    // already heard the cue, unless the change took time.
-    final cued = refused.isNotEmpty && !waited;
+    // already heard the cue, unless the change took time or came after the
+    // learner had spoken.
+    final cued = cueHeard && !waited;
     if (widget.args.mode == QuizMode.handsFree && !_kTestMode && !cued) {
       if (!await _runCountdown(stale)) return;
       if (stale()) return;
@@ -1087,14 +1095,25 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _showReleaseFailure();
       return;
     }
-    if (outcome.captureInterrupted) {
-      _showVoiceAttemptFailure('quiz.voice_capture_interrupted');
-      return;
-    }
     for (final engine in engines) {
       if (outcome.languageUnavailable.contains(engine.id)) {
         _missingLanguages.add((engine, langCode));
       }
+    }
+    // The phone does not have the language, and the online service, the last
+    // resort, failed for another reason: trying again would ask the learner to
+    // repeat for nothing.
+    if (_missingLanguages.contains((_raceSystemEngine!, langCode)) &&
+        engines.every((e) => e.requiresNetwork && usable(e)) &&
+        (outcome.enginesFailed ||
+            (!shared &&
+                (outcome.captureInterrupted || outcome.startupRefused)))) {
+      _fallBackToKeyboard('quiz.stt_online_failed'.tr());
+      return;
+    }
+    if (outcome.captureInterrupted) {
+      _showVoiceAttemptFailure('quiz.voice_capture_interrupted');
+      return;
     }
     // A language that the engine does not have is not a silence: pass to the
     // next engine without asking the learner to repeat. In voice mode any
@@ -1103,7 +1122,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     if (!engines.any(usable) ||
         (outcome.startupRefused && widget.args.mode == QuizMode.voice)) {
       // The screen says that the microphone opens, not that it listens.
-      setState(() => _sttStatus = null);
+      setState(() {
+        _sttStatus = null;
+        _hfAnalyzing = false;
+      });
       await _runRaceAttempt(
         card,
         langCode,
@@ -1111,13 +1133,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         stale,
         rescue: true,
         refused: {...refused, ...engines},
+        // A shared recording is analysed after the learner has spoken.
+        cueHeard: !shared,
       );
-      return;
-    }
-    // The online service was the last resort for this language and it failed.
-    if (outcome.enginesFailed &&
-        _missingLanguages.contains((_raceSystemEngine!, langCode))) {
-      _fallBackToKeyboard(_languageUnavailableText(langCode));
       return;
     }
     final hadReal = outcome.hadRealSession;

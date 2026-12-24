@@ -394,6 +394,7 @@
   "quiz.online_speech_accept": "Accept",
   "quiz.online_speech_refuse": "Stay offline",
   "quiz.stt_language_unavailable": "Your phone can't recognise {lang} by voice right now. Type your answer.",
+  "quiz.stt_online_failed": "Online speech recognition isn't working right now. Type your answer.",
   "quiz.stt_offline": "Offline",
   "quiz.stt_no_engine": "No speech recognizer available",
   "quiz.hf_misheard": "I didn't quite get that — say it again",

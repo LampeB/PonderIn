@@ -34,7 +34,9 @@ announced a single use of the network, the Whisper model download.
    engine that is ready, without a new cue, and does not try the refused engine
    again during the session. An installed Whisper model that is still loading
    is waited for, 8 seconds at most. With no engine left, a message names the
-   language and the card shows the keyboard, in hands-free too.
+   language and the card shows the keyboard, in hands-free too. If the online
+   service was the last one left and fails for another reason, the message says
+   so and the keyboard shows too.
 
 ## Consequences
 

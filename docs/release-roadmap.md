@@ -14,7 +14,7 @@ followed in Notion and the contracts stay in Obsidian/Git.
 
 | Version | Decided scope |
 | --- | --- |
-| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition; no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
+| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition (the phone's online speech service only as a fallback, with consent); no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
 | **V2** | Return of accounts and AI, as additions to the local foundation. |
 | **V3** | Subscription tiers added. Prices, tiers and caps to be defined later. |
 

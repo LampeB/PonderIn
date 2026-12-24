@@ -394,6 +394,7 @@
   "quiz.online_speech_accept": "동의",
   "quiz.online_speech_refuse": "오프라인 유지",
   "quiz.stt_language_unavailable": "지금은 이 휴대폰에서 음성으로 인식할 수 없는 언어예요: {lang}. 답을 입력해 주세요.",
+  "quiz.stt_online_failed": "지금은 온라인 음성 인식을 사용할 수 없어요. 답을 입력해 주세요.",
   "quiz.stt_offline": "오프라인",
   "quiz.stt_no_engine": "사용 가능한 음성 인식기가 없어요",
   "quiz.hf_misheard": "잘 알아듣지 못했어요 — 다시 말해 주세요",

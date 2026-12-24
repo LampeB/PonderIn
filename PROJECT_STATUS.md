@@ -13,7 +13,8 @@ App labels are given by their English value (the keys are in
 The [product roadmap](docs/release-roadmap.md) becomes the scope reference:
 **V1 100 % offline**, with no AI, remote TTS/STT, adaptive exercises, social,
 subscription or account/sign-in; **FSRS kept**. The **hands-free quiz mode**
-stays in V1 with the phone's voice and recognition and on-device Whisper
+stays in V1 with the phone's voice and recognition and on-device Whisper; the phone's online
+speech service is only a fallback, with consent
 ([decision of 30 November](docs/decisions/2026-11-30-v1-hands-free-quiz.md), batch V1-23). V2 brings back accounts
 and AI; V3 adds subscription tiers. The return of social is not decided.
 
@@ -397,7 +398,7 @@ device from the local study days only since V1-04 (decision 3 of the
 [local identity](docs/plans/2026-12-18-local-identity.md), which replaces in V1
 the server chain of the [ADR of 4 December](docs/decisions/2026-12-04-offline-streak.md)):
 a session counts right away (first streak, next day, two sessions on the same
-day, missed day). A V1 journey sends no network request: no account server
+day, missed day). A V1 journey without a spoken answer sends no network request: no account server
 since V1-04, and since V1-07 (18 December) every interface font, Hangul
 included, ships in `assets/google_fonts/` and is never downloaded
 (OFF-05, OFF-06, OFF-07; [bundled fonts](docs/design/bundled-fonts.md)).

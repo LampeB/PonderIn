@@ -5945,11 +5945,121 @@ void main() {
         }
         expect(voice.phoneRequests, 1);
         expect(kbInput, findsOneWidget);
-        expect(find.text(unavailable()), findsOneWidget);
+        // Only a missing language is called one.
+        expect(
+          find.text(
+            code == 'error_13' ? unavailable() : 'quiz.stt_online_failed'.tr(),
+          ),
+          findsOneWidget,
+        );
         expect(progressRepo.saved, isEmpty);
         await close(tester);
       });
     }
+
+    testWidgets('a decoding failure of the speech model is not a missing '
+        'language: the learner tries again', (tester) async {
+      final voice = phoneWithoutKorean();
+      voice.whisper
+        ..installed = true
+        ..pendingLoad = Completer<void>();
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      voice.whisper.pendingLoad!.complete();
+      await tick(tester, times: 8);
+      expect(voice.capture.opens, 1);
+      final decode = Completer<String?>();
+      voice.whisper.pendingDecode = decode;
+      voice.capture.session!.answer();
+      await tick(tester, times: 2);
+      decode.completeError(StateError('decoder'));
+      for (var i = 0; i < 80 && voice.capture.opens == 1; i++) {
+        await tick(tester);
+      }
+      expect(voice.capture.opens, 2);
+      expect(find.text(unavailable()), findsNothing);
+      expect(kbInput, findsNothing);
+      await close(tester);
+    });
+
+    for (final mode in [QuizMode.handsFree, QuizMode.voice]) {
+      testWidgets('System: a network error of the online service leads to the '
+          'keyboard (${mode.name})', (tester) async {
+        final voice = phoneWithoutKorean();
+        await start(
+          tester,
+          voice,
+          mode: mode,
+          engine: 'system',
+          onlineSpeech: 'granted',
+        );
+        await refuseLanguage(tester, voice);
+        expect(voice.systemOnDevice, [true, false]);
+        await voice.systemEvent('error', {'message': 'error_2'});
+        await tick(tester, times: 4);
+        expect(find.text('quiz.stt_online_failed'.tr()), findsOneWidget);
+        expect(kbInput, findsOneWidget);
+        expect(find.text(unavailable()), findsNothing);
+        expect(progressRepo.saved, isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets('a refusal after the learner has spoken gives a new cue', (
+      tester,
+    ) async {
+      final reply = Completer<Map<String, Object>?>();
+      final voice = phoneWithoutKorean()..phoneReply = () => reply.future;
+      await start(tester, voice, onlineSpeech: 'granted');
+      // The phone's own recognizer hears nothing until the online service has
+      // its turn, then listens again when that service lacks the language.
+      for (var i = 0; i < 400 && voice.capture.opens == 0; i++) {
+        await tick(tester);
+      }
+      expect(voice.capture.opens, 1);
+      final cues = voice.director.cues;
+      final listens = voice.systemListens;
+      final analyzing = find.text('quiz.hf_analyzing'.tr().toUpperCase());
+      // Late in the listening window: the analysis outlives it.
+      await tick(tester, times: 16);
+      voice.capture.session!.answer();
+      for (var i = 0; i < 80 && analyzing.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(analyzing, findsOneWidget);
+      reply.completeError(PlatformException(code: 'error_13'));
+      for (var i = 0; i < 80 && voice.systemListens == listens; i++) {
+        await tick(tester);
+      }
+      expect(voice.systemListens, listens + 1);
+      expect(voice.director.cues, cues + 1);
+      expect(analyzing, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('hands-free with no engine at all shows the keyboard too', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness()
+        ..whisper.ready = false
+        ..whisper.installed = false;
+      SharedPreferences.setMockInitialValues({
+        'settings_whisper_model_consent': 'refused',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+        onlineSpeech: 'refused',
+      );
+      for (var i = 0; i < 20 && kbInput.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(find.text('quiz.stt_no_engine'.tr()), findsOneWidget);
+      expect(kbInput, findsOneWidget);
+      await close(tester);
+    });
 
     for (final onlineSpeech in ['granted', 'refused']) {
       testWidgets('System listens on the phone first, then online only with '

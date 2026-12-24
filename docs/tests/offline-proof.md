@@ -24,9 +24,8 @@ APK, and the count before and after the journey.
 
 Both need the learner's consent, asked before the first microphone.
 
-**The speech model.** The app keeps the `INTERNET` permission for one feature:
-downloading the
-Whisper model (about 142 MB, from huggingface.co), which recognises speech on
+**The speech model.** The app itself uses the `INTERNET` permission for one
+feature: downloading the Whisper model (about 142 MB, from huggingface.co), which recognises speech on
 the phone. The app asks first (V1-23, VOICE-13); after a refusal nothing is
 downloaded and the phone's own recogniser is used (VOICE-14). A file refused by
 its checksum is not downloaded again until the learner asks; any other failure

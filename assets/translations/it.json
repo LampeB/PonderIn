@@ -370,6 +370,7 @@
   "quiz.online_speech_accept": "Accetta",
   "quiz.online_speech_refuse": "Resta offline",
   "quiz.stt_language_unavailable": "Il telefono non può riconoscere questa lingua a voce in questo momento: {lang}. Scrivi la risposta.",
+  "quiz.stt_online_failed": "Il riconoscimento vocale online non funziona in questo momento. Scrivi la risposta.",
   "quiz.stt_offline": "Offline",
   "quiz.stt_no_engine": "Nessun riconoscimento vocale disponibile",
   "quiz.hf_misheard": "Non ho capito bene — ripetilo",
