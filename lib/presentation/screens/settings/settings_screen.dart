@@ -17,6 +17,8 @@ import '../../../core/utils/stt_diagnostics.dart';
 import '../../../core/widget_keys.dart';
 import '../../widgets/dotted_ground.dart';
 import '../../widgets/frosted_box.dart';
+import '../../widgets/study/speech_model_status_line.dart';
+import '../../../services/speech/speech_model_status.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -248,14 +250,23 @@ class SettingsScreen extends ConsumerWidget {
                                 WhisperConsent.granted
                             ? 1
                             : 0,
-                        onSelect: (v) => ref
-                            .read(whisperConsentProvider.notifier)
-                            .set(
-                              v == 1
-                                  ? WhisperConsent.granted
-                                  : WhisperConsent.refused,
-                            ),
+                        onSelect: (v) {
+                          final granted = v == 1;
+                          ref
+                              .read(whisperConsentProvider.notifier)
+                              .set(
+                                granted
+                                    ? WhisperConsent.granted
+                                    : WhisperConsent.refused,
+                              );
+                          if (!granted && ref.exists(whisperSpeechProvider)) {
+                            ref
+                                .read(whisperSpeechProvider)
+                                .cancelModelDownload();
+                          }
+                        },
                       ),
+                      const _SpeechModelState(),
                     ],
                     const SizedBox(height: 12),
                     // How long a voice quiz listens for the answer (user
@@ -587,6 +598,40 @@ class _NavTile extends StatelessWidget {
 }
 
 // ── Audio setting row ─────────────────────────────────────────────────────────
+
+/// Under the speech model row: installed or not, progress, failure (D3 of the
+/// December 2026 acceptance test).
+class _SpeechModelState extends ConsumerWidget {
+  const _SpeechModelState();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    var status = ref.watch(speechModelStatusProvider);
+    if (status.phase == SpeechModelPhase.idle) {
+      final stored = ref.watch(storedSpeechModelStatusProvider);
+      // Nothing to tell while the file on the device is checked.
+      if (stored.isLoading && !stored.hasValue) return const SizedBox.shrink();
+      status = stored.valueOrNull ?? status;
+    }
+    // Without the consent only an installed model is worth telling.
+    if (ref.watch(whisperConsentProvider) != WhisperConsent.granted &&
+        status.phase != SpeechModelPhase.installed) {
+      return const SizedBox.shrink();
+    }
+    final Widget line;
+    if (status.phase != SpeechModelPhase.idle) {
+      line = SpeechModelStatusLine(status: status);
+    } else if (ref.watch(sttEngineModeProvider) == SttEngineMode.race) {
+      line = SpeechModelStatusLine.text('speech_model.pending'.tr());
+    } else {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 50, top: 8),
+      child: line,
+    );
+  }
+}
 
 class _AudioSettingRow extends StatelessWidget {
   const _AudioSettingRow({

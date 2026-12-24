@@ -25,6 +25,7 @@ import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import '../../../services/audio/audio_ports.dart';
 import '../../../services/speech/speech_recognition_service.dart';
+import '../../../services/speech/speech_model_status.dart';
 import '../../../services/speech/whisper_speech_service.dart';
 import '../../../services/speech/elevenlabs_speech_service.dart';
 import '../../../services/speech/phone_pcm_recognizer.dart';
@@ -54,6 +55,7 @@ import '../../widgets/mic_button.dart';
 import '../../widgets/scroll_affordance.dart';
 import '../../widgets/study/study_scaffold.dart';
 import '../../widgets/study/word_in_wave.dart';
+import '../../widgets/study/speech_model_status_line.dart';
 import '../../widgets/study/stt_status_strip.dart';
 import '../../widgets/study/study_feedback_flood.dart';
 import '../../design/v3/v3_study_scaffold.dart';
@@ -102,6 +104,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   SystemSttEngine? _raceSystemEngine;
   SystemSttEngine? _systemModeEngine;
   WhisperSttEngine? _raceWhisperEngine;
+
+  /// The card on screen when the speech model finished installing.
+  int? _modelInstalledCard;
   ElevenLabsSttEngine? _raceElevenLabsEngine;
   // The phone's recognizer fed with OUR recording (Android 13+ bridge).
   PhoneSttEngine? _racePhoneEngine;
@@ -1178,6 +1183,27 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
   }
 
+  /// The speech model installation, above the recognizers' strip: progress,
+  /// then "installed" until the next card, or the failure with "Try again".
+  Widget _speechModelLine(int cardIndex) => Consumer(
+    builder: (context, ref, _) {
+      final status = ref.watch(speechModelStatusProvider);
+      if (ref.watch(sttEngineModeProvider) != SttEngineMode.race ||
+          status.phase == SpeechModelPhase.idle ||
+          // Without the consent there is no download to tell or try again.
+          (status.phase != SpeechModelPhase.installed &&
+              ref.watch(whisperConsentProvider) != WhisperConsent.granted) ||
+          (status.phase == SpeechModelPhase.installed &&
+              _modelInstalledCard != cardIndex)) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: SpeechModelStatusLine(status: status),
+      );
+    },
+  );
+
   Future<void> _withCurrentDirector(
     bool Function() stale,
     Future<void> Function(AudioDirector) action,
@@ -1227,6 +1253,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
     ref.listen(localOwnerIdProvider, (_, _) {
       if (!_quitting && _foregroundApplied) unawaited(_interruptTurn());
+    });
+    ref.listen(speechModelStatusProvider, (_, next) {
+      if (next.phase == SpeechModelPhase.installed) {
+        setState(() => _modelInstalledCard = ref.read(_quiz).currentIndex);
+      }
     });
     ref.listen<QuizState>(_quiz, (prev, next) {
       // Once per session; the summary says it again.
@@ -1649,6 +1680,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                               ).copyWith(color: accent),
                             ),
                           ),
+                        _speechModelLine(s.currentIndex),
                         if (listening || !_sttOnline)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
@@ -2290,6 +2322,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                         ).copyWith(color: cueColor),
                       ),
                     ),
+                  _speechModelLine(s.currentIndex),
                   if (s.isListening || !_sttOnline)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),

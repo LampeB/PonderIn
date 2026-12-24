@@ -17,6 +17,8 @@ import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart
 import 'package:ponderin/presentation/providers/settings/settings_provider.dart';
 import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
 import 'package:ponderin/presentation/screens/settings/settings_screen.dart';
+import 'package:ponderin/services/speech/speech_model_status.dart';
+import 'package:ponderin/services/speech/whisper_speech_service.dart';
 import '../../helpers/pump_screen.dart';
 
 /// Settings screen: theme pills drive themeModeProvider, audio rows drive
@@ -41,6 +43,23 @@ class _FakeAuthNotifier extends AuthNotifier {
   }
 }
 
+class _FakeWhisper implements WhisperSpeechService {
+  final retries = <bool>[];
+  int cancels = 0;
+
+  @override
+  Future<void> ensureModel({
+    bool allowDownload = false,
+    bool retry = false,
+  }) async => retries.add(retry && allowDownload);
+
+  @override
+  void cancelModelDownload() => cancels++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   setUpAll(initTestLocalization);
 
@@ -60,6 +79,8 @@ void main() {
     bool accounts = false,
     bool subscriptions = false,
     bool whisperSupported = false,
+    SpeechModelStatus storedModel = SpeechModelStatus.idle,
+    WhisperSpeechService? whisper,
   }) {
     pushedRoute = null;
     Page<void> stub(String name) =>
@@ -73,6 +94,10 @@ void main() {
         accountsEnabledProvider.overrideWithValue(accounts),
         subscriptionsEnabledProvider.overrideWithValue(subscriptions),
         if (whisperSupported) whisperSupportedProvider.overrideWithValue(true),
+        storedSpeechModelStatusProvider.overrideWith(
+          (ref) async => storedModel,
+        ),
+        if (whisper != null) whisperSpeechProvider.overrideWithValue(whisper),
       ],
       routes: [
         for (final r in ['/notifications', '/paywall', '/welcome'])
@@ -233,6 +258,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(whisperConsentProvider), WhisperConsent.refused);
     expect(prefs.getString('settings_whisper_model_consent'), 'refused');
+  });
+
+  // VOICE-17 and VOICE-18: the row tells where the model stands.
+  testWidgets('the speech model row shows the download, its end and its '
+      'failure', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final whisper = _FakeWhisper();
+    await pump(tester, whisperSupported: true, whisper: whisper);
+    final line = find.byKey(const ValueKey(WidgetKeys.speechModelStatus));
+    await scrollToText(tester, 'settings.whisper_model_label'.tr());
+    expect(line, findsNothing);
+
+    await tester.tap(find.text('settings.whisper_model_on'.tr()));
+    await tester.pumpAndSettle();
+    expect(find.text('speech_model.pending'.tr()), findsOneWidget);
+
+    final container = ProviderScope.containerOf(tester.element(line));
+    // The quiz builds the service; the settings only read what it reports.
+    container.read(whisperSpeechProvider);
+    final status = container.read(speechModelStatusProvider.notifier);
+    status.set(const SpeechModelStatus.downloading(12));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('speech_model.downloading'.tr(namedArgs: {'percent': '12'})),
+      findsOneWidget,
+    );
+    status.set(const SpeechModelStatus.failed(SpeechModelFailure.rejected));
+    await tester.pumpAndSettle();
+    expect(find.text('speech_model.failed_rejected'.tr()), findsOneWidget);
+    final retry = find.byKey(const ValueKey(WidgetKeys.speechModelRetry));
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    expect(whisper.retries, [true]);
+    status.set(SpeechModelStatus.installed);
+    await tester.pumpAndSettle();
+    expect(find.text('speech_model.installed'.tr()), findsOneWidget);
+
+    await tester.tap(find.text('settings.whisper_model_off'.tr()));
+    await tester.pumpAndSettle();
+    expect(whisper.cancels, 1);
+  });
+
+  testWidgets('the speech model row says when the model is installed', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      whisperSupported: true,
+      storedModel: SpeechModelStatus.installed,
+    );
+    await scrollToText(tester, 'speech_model.installed'.tr());
+    expect(find.text('speech_model.installed'.tr()), findsOneWidget);
+  });
+
+  // After a restart, or Off then Download: the refusal is kept on the device,
+  // so the row must not announce a download that would not start.
+  testWidgets('the speech model row still tells a refused file later', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final whisper = _FakeWhisper();
+    await pump(
+      tester,
+      whisperSupported: true,
+      whisper: whisper,
+      storedModel: const SpeechModelStatus.failed(SpeechModelFailure.rejected),
+    );
+    expect(find.text('speech_model.failed_rejected'.tr()), findsNothing);
+    await tester.tap(find.text('settings.whisper_model_on'.tr()));
+    await tester.pumpAndSettle();
+    expect(find.text('speech_model.failed_rejected'.tr()), findsOneWidget);
+    expect(find.text('speech_model.pending'.tr()), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.speechModelRetry)));
+    expect(whisper.retries, [true]);
   });
 
   testWidgets('no speech model row where Whisper cannot run', (tester) async {

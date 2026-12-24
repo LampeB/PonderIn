@@ -1,0 +1,59 @@
+name: Speech model
+
+# The real 142 MB speech model, as the app downloads it: address, size and
+# SHA-256, then a transcription by the app's native engine. The host tests use
+# a small fixture, so only this workflow sees a wrong pinned value (D4 of the
+# December 2026 acceptance test) or a file gone from Hugging Face.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/ponderin_whisper/**'
+      - 'tool/check_speech_model.dart'
+      - 'tool/check_speech_model_native.py'
+      - '.github/workflows/speech-model.yml'
+      - '.gitmodules'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speech-model-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  speech-model:
+    name: Real speech model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.44.9
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Download the model with the app's code and pinned values
+        run: dart run tool/check_speech_model.dart "$RUNNER_TEMP/model"
+      - name: Build the native engine
+        run: |
+          cmake -S packages/ponderin_whisper/src -B "$RUNNER_TEMP/engine" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/engine" --target ponderin_whisper --parallel 4
+      # An English clip shipped with whisper.cpp. Korean speech is checked on a
+      # phone (VOICE-15).
+      - name: Transcribe a clip with the real model
+        run: |
+          library=$(find "$RUNNER_TEMP/engine" -name libponderin_whisper.so -print -quit)
+          python3 tool/check_speech_model_native.py "$library" \
+            "$RUNNER_TEMP/model/ggml-base.bin" \
+            packages/ponderin_whisper/src/whisper.cpp/samples/jfk.wav \
+            en 'ask what you can do for your country'

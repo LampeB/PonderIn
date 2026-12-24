@@ -8,20 +8,15 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import 'src/verified_model_store.dart';
+import 'src/whisper_model.dart';
 
-enum PonderInWhisperModel {
-  base(
-    'ggml-base.bin',
-    'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin',
-    '2f62d18b50c3f3feafbf990eec23a93d319660b1efbdd3fff55e52b7cde2e374',
-  );
-
-  const PonderInWhisperModel(this.fileName, this.downloadUrl, this.sha256);
-
-  final String fileName;
-  final String downloadUrl;
-  final String sha256;
-}
+export 'src/verified_model_store.dart'
+    show
+        ModelDownloadCancellation,
+        ModelDownloadCancelledException,
+        ModelNotInstalledException,
+        ModelRejectedException;
+export 'src/whisper_model.dart';
 
 /// A small Flutter-facing boundary for PonderIn's native `whisper.cpp` bridge.
 /// It deliberately exposes only the operations the app needs: an integrity
@@ -36,11 +31,11 @@ class PonderInWhisper {
 
   static bool get isSupported => Platform.isAndroid;
 
-  static const _expectedBytes = 147951465;
-
   Future<File> _destination() async {
     final directory = await getApplicationSupportDirectory();
-    return File(path.join(directory.path, 'ponderin-whisper', model.fileName));
+    return File(
+      path.join(directory.path, PonderInWhisperModel.folder, model.fileName),
+    );
   }
 
   /// Whether the model file is already on the device (size check only; the
@@ -48,13 +43,39 @@ class PonderInWhisper {
   Future<bool> isModelInstalled() async {
     if (!isSupported) return false;
     if (_modelPath != null) return true;
-    return VerifiedModelStore.isInstalled(await _destination(), _expectedBytes);
+    return VerifiedModelStore.isInstalled(await _destination(), model.bytes);
   }
+
+  /// Whether the installed file is the right one, checksum included: slower
+  /// than [isModelInstalled] (142 MB to read). Never touches the network.
+  Future<bool> isModelVerified() async =>
+      isSupported &&
+      await VerifiedModelStore.isVerified(
+        await _destination(),
+        model.sha256,
+        model.bytes,
+      );
+
+  /// Whether the last download of this model was refused by its checksum, so
+  /// that only [ensureModel] with `retry` downloads it again. Never touches the
+  /// network.
+  Future<bool> isModelRejected() async =>
+      isSupported &&
+      await VerifiedModelStore.isRejected(await _destination(), model.sha256);
 
   /// Loads the model, downloading it (about 142 MB) only when [allowDownload]
   /// is true. The app passes true only after the user's consent (V1-23);
   /// without it a missing model fails and nothing is downloaded.
-  Future<void> ensureModel({bool allowDownload = false}) {
+  ///
+  /// A file refused by the checksum is not downloaded again until [retry] is
+  /// true, which the app passes only when the user asks. [onProgress] receives
+  /// the bytes downloaded so far; [cancellation] stops the download.
+  Future<void> ensureModel({
+    bool allowDownload = false,
+    bool retry = false,
+    ModelDownloadCancellation? cancellation,
+    void Function(int receivedBytes)? onProgress,
+  }) {
     if (!isSupported) {
       return Future.error(
         UnsupportedError(
@@ -70,7 +91,7 @@ class PonderInWhisper {
         when !allowDownload || _preparingAllowsDownload) {
       return preparing;
     }
-    final next = _prepareModel(allowDownload);
+    final next = _prepareModel(allowDownload, retry, cancellation, onProgress);
     _preparing = next;
     _preparingAllowsDownload = allowDownload;
     return next.whenComplete(() {
@@ -81,14 +102,22 @@ class PonderInWhisper {
     });
   }
 
-  Future<void> _prepareModel(bool allowDownload) async {
+  Future<void> _prepareModel(
+    bool allowDownload,
+    bool retry,
+    ModelDownloadCancellation? cancellation,
+    void Function(int receivedBytes)? onProgress,
+  ) async {
     final destination = await _destination();
     await VerifiedModelStore().ensure(
       destination: destination,
       source: Uri.parse(model.downloadUrl),
       checksum: model.sha256,
-      expectedBytes: _expectedBytes,
+      expectedBytes: model.bytes,
       allowDownload: allowDownload,
+      retry: retry,
+      cancellation: cancellation,
+      onProgress: onProgress,
     );
     _modelPath = destination.path;
   }

@@ -94,6 +94,8 @@ abstract final class WidgetKeys {
   // ── Whisper model consent (V1-23) ──────────────────────────────────────────
   static const whisperConsentDownload = 'study.whisper_consent.download';
   static const whisperConsentRefuse = 'study.whisper_consent.refuse';
+  static const speechModelStatus = 'speech_model.status';
+  static const speechModelRetry = 'speech_model.retry';
 
   // ── Summary ────────────────────────────────────────────────────────────────
   static const summary = 'summary';
