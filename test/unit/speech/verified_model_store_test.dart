@@ -6,6 +6,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin_whisper/src/verified_model_store.dart';
 import 'package:ponderin_whisper/src/whisper_model.dart';
 
+/// A nearly full phone: the refusal can only be written once the refused file
+/// has given its room back.
+final class _FullDisk extends IOOverrides {
+  _FullDisk(this.partial);
+  final String partial;
+
+  @override
+  File createFile(String path) {
+    final file = super.createFile(path);
+    return path.endsWith('.rejected') ? _Refusal(file, this) : file;
+  }
+}
+
+class _Refusal implements File {
+  _Refusal(this.file, this.disk);
+  final File file;
+  final _FullDisk disk;
+
+  @override
+  Future<bool> exists() => file.exists();
+
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) async {
+    if (await disk.createFile(disk.partial).exists()) {
+      throw FileSystemException('No space left on device', file.path);
+    }
+    return file.writeAsString(contents, flush: flush);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   late Directory directory;
   late HttpServer server;
@@ -187,6 +225,24 @@ void main() {
     await download(retry: true);
     expect(await File('${destination.path}.rejected').exists(), isFalse);
   });
+
+  test(
+    'a refusal is kept even when the refused file fills the phone',
+    () async {
+      payload = List.filled(model.length, 0);
+      await expectLater(
+        IOOverrides.runWithIOOverrides(
+          download,
+          _FullDisk('${destination.path}.part'),
+        ),
+        throwsA(isA<ModelRejectedException>()),
+      );
+      expect(
+        await VerifiedModelStore.isRejected(destination, checksum),
+        isTrue,
+      );
+    },
+  );
 
   test('a retry cut short keeps the refusal', () async {
     payload = List.filled(model.length, 0);

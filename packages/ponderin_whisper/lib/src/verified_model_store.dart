@@ -189,6 +189,8 @@ class VerifiedModelStore {
       if (await refusal.exists()) await refusal.delete();
       return destination;
     } on ModelRejectedException {
+      // First: on a full phone the refusal needs the room of the refused file.
+      if (await partial.exists()) await partial.delete();
       await _refusal(destination).writeAsString(checksum, flush: true);
       rethrow;
     } catch (_) {

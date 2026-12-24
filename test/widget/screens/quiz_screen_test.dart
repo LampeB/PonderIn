@@ -2886,7 +2886,12 @@ void main() {
       voice.whisper
         ..ready = false
         ..installed = false;
-      await pump(tester, mode: mode, words: [('chat', '고양이')], voice: voice);
+      await pump(
+        tester,
+        mode: mode,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+      );
       await tick(tester, times: 4);
       final line = find.byKey(const ValueKey(WidgetKeys.speechModelStatus));
       expect(line, findsNothing);
@@ -2906,6 +2911,12 @@ void main() {
       status.set(SpeechModelStatus.installed);
       await tick(tester);
       expect(find.text('speech_model.installed'.tr()), findsOneWidget);
+      if (mode == QuizMode.handsFree) {
+        // Told once: the next card no longer says it.
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+        await tick(tester, times: 4);
+        expect(line, findsNothing);
+      }
 
       for (final (failure, key) in [
         (SpeechModelFailure.network, 'speech_model.failed_network'),

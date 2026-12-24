@@ -16,6 +16,8 @@ on:
       - 'tool/check_speech_model_native.py'
       - '.github/workflows/speech-model.yml'
       - '.gitmodules'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
 
 permissions:
   contents: read
