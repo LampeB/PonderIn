@@ -246,7 +246,8 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   }
 
   Future<void> _prepareModel(bool allowDownload, bool retry) async {
-    if (retry) _setModelStatus(SpeechModelStatus.idle);
+    // The tap on "Try again" shows at once, before the first byte.
+    if (retry) _setModelStatus(SpeechModelStatus.preparing);
     try {
       _whisper ??= PonderInWhisper(model: _model);
       sttLog(
@@ -282,6 +283,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       sttLog('[WSP] ✅ model ready in ${sw.elapsed.inSeconds}s');
     } on ModelNotInstalledException catch (e) {
       sttLog('[WSP] no usable installed model, download not allowed: $e');
+      if (retry) _setModelStatus(SpeechModelStatus.idle);
     } on ModelDownloadCancelledException {
       sttLog('[WSP] model download cancelled');
       _setModelStatus(SpeechModelStatus.idle);

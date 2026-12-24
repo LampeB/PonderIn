@@ -250,10 +250,22 @@ void main() {
         whisper.load = Completer()..complete();
         await service.ensureModel(allowDownload: true, retry: true);
         expect(whisper.retries, [false, true]);
-        expect(statuses.last, SpeechModelStatus.idle);
+        expect(statuses.sublist(1), const [
+          SpeechModelStatus.preparing,
+          SpeechModelStatus.installed,
+        ]);
         expect(service.isReady, isTrue);
       });
     }
+
+    test('trying again without the consent only loads', () async {
+      whisper.load.completeError(const FileSystemException('full'));
+      await service.ensureModel(allowDownload: true);
+      whisper.load = Completer()..completeError(ModelNotInstalledException());
+      await service.ensureModel(retry: true);
+      expect(whisper.downloadsAllowed, [true, false]);
+      expect(statuses.last, SpeechModelStatus.idle);
+    });
 
     test('withdrawing the consent stops the download and forgets a '
         'failure', () async {

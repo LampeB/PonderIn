@@ -610,20 +610,19 @@ class _SpeechModelState extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(speechModelStatusProvider);
-    final installed =
-        status.phase == SpeechModelPhase.installed ||
-        (status.phase == SpeechModelPhase.idle &&
-            (ref.watch(speechModelInstalledProvider).valueOrNull ?? false));
-    final waits =
-        ref.watch(whisperConsentProvider) == WhisperConsent.granted &&
-        ref.watch(sttEngineModeProvider) == SttEngineMode.race;
+    var status = ref.watch(speechModelStatusProvider);
+    if (status.phase == SpeechModelPhase.idle) {
+      status = ref.watch(storedSpeechModelStatusProvider).valueOrNull ?? status;
+    }
+    // Without the consent only an installed model is worth telling.
+    if (ref.watch(whisperConsentProvider) != WhisperConsent.granted &&
+        status.phase != SpeechModelPhase.installed) {
+      return const SizedBox.shrink();
+    }
     final Widget line;
-    if (installed) {
-      line = const SpeechModelStatusLine(status: SpeechModelStatus.installed);
-    } else if (status.phase != SpeechModelPhase.idle) {
+    if (status.phase != SpeechModelPhase.idle) {
       line = SpeechModelStatusLine(status: status);
-    } else if (waits) {
+    } else if (ref.watch(sttEngineModeProvider) == SttEngineMode.race) {
       line = SpeechModelStatusLine.text('speech_model.pending'.tr());
     } else {
       return const SizedBox.shrink();

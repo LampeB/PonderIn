@@ -36,8 +36,18 @@ class SpeechModelStatusNotifier extends Notifier<SpeechModelStatus> {
   void set(SpeechModelStatus status) => state = status;
 }
 
-/// Whether the model file is on the device. Like [whisperSupportedProvider],
-/// it does not build the service.
-final speechModelInstalledProvider = FutureProvider.autoDispose<bool>(
-  (ref) => PonderInWhisper(model: PonderInWhisperModel.base).isModelInstalled(),
-);
+/// What the device itself says while [speechModelStatusProvider] is idle, such
+/// as after a restart: installed (its checksum is verified again), refused by
+/// its checksum, or nothing. Like
+/// [whisperSupportedProvider], it does not build the service.
+final storedSpeechModelStatusProvider =
+    FutureProvider.autoDispose<SpeechModelStatus>((ref) async {
+      // Read again after each step of an installation.
+      ref.watch(speechModelStatusProvider.select((status) => status.phase));
+      final whisper = PonderInWhisper(model: PonderInWhisperModel.base);
+      if (await whisper.isModelVerified()) return SpeechModelStatus.installed;
+      if (await whisper.isModelRejected()) {
+        return const SpeechModelStatus.failed(SpeechModelFailure.rejected);
+      }
+      return SpeechModelStatus.idle;
+    });

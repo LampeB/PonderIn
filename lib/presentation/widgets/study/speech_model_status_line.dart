@@ -12,8 +12,7 @@ import '../../providers/settings/whisper_consent_provider.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 
 /// Tells where the 142 MB speech model stands: progress while it downloads,
-/// installed, or failed with a "Try again" button. After a failure nothing is
-/// downloaded again until that button is tapped (VOICE-17, VOICE-18).
+/// installed, or failed with a "Try again" button (VOICE-17, VOICE-18).
 class SpeechModelStatusLine extends ConsumerWidget {
   const SpeechModelStatusLine({super.key, required this.status}) : _text = null;
 

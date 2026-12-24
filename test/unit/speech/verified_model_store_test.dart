@@ -139,9 +139,13 @@ void main() {
   test('a refused file is not downloaded again without a request', () async {
     payload = List.filled(model.length, 0);
     final refused = throwsA(isA<ModelRejectedException>());
+    expect(await VerifiedModelStore.isRejected(destination, checksum), isFalse);
     await expectLater(download(), refused);
     await expectLater(download(), refused);
     expect(requests, 1);
+    expect(await VerifiedModelStore.isRejected(destination, checksum), isTrue);
+    // Another pinned checksum (app update) is not refused.
+    expect(await VerifiedModelStore.isRejected(destination, '0'), isFalse);
 
     await expectLater(download(retry: true), refused);
     await expectLater(download(), refused);
@@ -170,9 +174,10 @@ void main() {
     expect(requests, 2);
   });
 
-  test('progress reaches the size of the model', () async {
+  test('progress starts at 0 and reaches the size of the model', () async {
     final received = <int>[];
     await download(onProgress: received.add);
+    expect(received.first, 0);
     expect(received.last, model.length);
   });
 

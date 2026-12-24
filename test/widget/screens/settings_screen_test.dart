@@ -79,7 +79,7 @@ void main() {
     bool accounts = false,
     bool subscriptions = false,
     bool whisperSupported = false,
-    bool whisperInstalled = false,
+    SpeechModelStatus storedModel = SpeechModelStatus.idle,
     WhisperSpeechService? whisper,
   }) {
     pushedRoute = null;
@@ -94,8 +94,8 @@ void main() {
         accountsEnabledProvider.overrideWithValue(accounts),
         subscriptionsEnabledProvider.overrideWithValue(subscriptions),
         if (whisperSupported) whisperSupportedProvider.overrideWithValue(true),
-        speechModelInstalledProvider.overrideWith(
-          (ref) async => whisperInstalled,
+        storedSpeechModelStatusProvider.overrideWith(
+          (ref) async => storedModel,
         ),
         if (whisper != null) whisperSpeechProvider.overrideWithValue(whisper),
       ],
@@ -304,9 +304,36 @@ void main() {
   testWidgets('the speech model row says when the model is installed', (
     tester,
   ) async {
-    await pump(tester, whisperSupported: true, whisperInstalled: true);
+    await pump(
+      tester,
+      whisperSupported: true,
+      storedModel: SpeechModelStatus.installed,
+    );
     await scrollToText(tester, 'speech_model.installed'.tr());
     expect(find.text('speech_model.installed'.tr()), findsOneWidget);
+  });
+
+  // After a restart, or Off then Download: the refusal is kept on the device,
+  // so the row must not announce a download that would not start.
+  testWidgets('the speech model row still tells a refused file later', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final whisper = _FakeWhisper();
+    await pump(
+      tester,
+      whisperSupported: true,
+      whisper: whisper,
+      storedModel: const SpeechModelStatus.failed(SpeechModelFailure.rejected),
+    );
+    expect(find.text('speech_model.failed_rejected'.tr()), findsNothing);
+    await tester.tap(find.text('settings.whisper_model_on'.tr()));
+    await tester.pumpAndSettle();
+    expect(find.text('speech_model.failed_rejected'.tr()), findsOneWidget);
+    expect(find.text('speech_model.pending'.tr()), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.speechModelRetry)));
+    expect(whisper.retries, [true]);
   });
 
   testWidgets('no speech model row where Whisper cannot run', (tester) async {

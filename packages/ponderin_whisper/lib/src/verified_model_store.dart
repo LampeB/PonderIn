@@ -32,6 +32,24 @@ class VerifiedModelStore {
   static Future<bool> isInstalled(File destination, int expectedBytes) async =>
       await destination.exists() && await destination.length() == expectedBytes;
 
+  /// Whether the installed file is the pinned one, checksum included. Reads the
+  /// whole file, in another isolate.
+  static Future<bool> isVerified(
+    File destination,
+    String checksum,
+    int expectedBytes,
+  ) => _matches(destination, checksum, expectedBytes);
+
+  /// Whether a download of this pinned [checksum] was refused: [ensure] makes no
+  /// request until its `retry` is true.
+  static Future<bool> isRejected(File destination, String checksum) async {
+    final refusal = _refusal(destination);
+    return await refusal.exists() && await refusal.readAsString() == checksum;
+  }
+
+  static File _refusal(File destination) =>
+      File('${destination.path}.rejected');
+
   /// Stops the download of [destination], if one is in progress. Its callers
   /// get a [ModelDownloadCancelledException].
   static void cancel(File destination) =>
@@ -46,7 +64,7 @@ class VerifiedModelStore {
   /// restarts: later calls fail the same way with no network request, until
   /// [retry] is true or the pinned checksum changes (app update).
   ///
-  /// [onProgress] receives the bytes downloaded so far. A caller that joins a
+  /// [onProgress] receives the bytes downloaded so far, 0 when it starts. A caller that joins a
   /// download in progress gets no progress of its own.
   Future<File> ensure({
     required File destination,
@@ -103,17 +121,16 @@ class VerifiedModelStore {
     if (await _matches(destination, checksum, expectedBytes)) {
       return destination;
     }
-    final refusal = File('${destination.path}.rejected');
-    if (await refusal.exists()) {
-      if (!retry && await refusal.readAsString() == checksum) {
-        throw ModelRejectedException('Whisper model was already rejected');
-      }
-      await refusal.delete();
+    if (!retry && await isRejected(destination, checksum)) {
+      throw ModelRejectedException('Whisper model was already rejected');
     }
+    final refusal = _refusal(destination);
+    if (await refusal.exists()) await refusal.delete();
     await destination.parent.create(recursive: true);
     final partial = File('${destination.path}.part');
     try {
       download.throwIfCancelled();
+      onProgress?.call(0);
       final response = await (await download.client.getUrl(
         source,
       )).close().timeout(const Duration(seconds: 30));

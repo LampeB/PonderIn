@@ -43,6 +43,23 @@ class PonderInWhisper {
     return VerifiedModelStore.isInstalled(await _destination(), model.bytes);
   }
 
+  /// Whether the installed file is the right one, checksum included: slower
+  /// than [isModelInstalled] (142 MB to read). Never touches the network.
+  Future<bool> isModelVerified() async =>
+      isSupported &&
+      await VerifiedModelStore.isVerified(
+        await _destination(),
+        model.sha256,
+        model.bytes,
+      );
+
+  /// Whether the last download of this model was refused by its checksum, so
+  /// that only [ensureModel] with `retry` downloads it again. Never touches the
+  /// network.
+  Future<bool> isModelRejected() async =>
+      isSupported &&
+      await VerifiedModelStore.isRejected(await _destination(), model.sha256);
+
   /// Loads the model, downloading it (about 142 MB) only when [allowDownload]
   /// is true. The app passes true only after the user's consent (V1-23);
   /// without it a missing model fails and nothing is downloaded.

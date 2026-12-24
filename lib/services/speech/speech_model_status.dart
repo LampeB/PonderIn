@@ -6,12 +6,11 @@ import 'package:ponderin_whisper/ponderin_whisper.dart';
 
 /// Where the installation of the on-device speech model stands.
 enum SpeechModelPhase {
-  /// Nothing to tell: no installation was attempted since the app started, or
-  /// an installed model simply loads.
+  /// Nothing to tell since the app started.
   idle,
   downloading,
 
-  /// Downloaded and checked; the engine loads it for the first time.
+  /// Downloaded; it is checked, then loaded for the first time.
   preparing,
   installed,
   failed,
