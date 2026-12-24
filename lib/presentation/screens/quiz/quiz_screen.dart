@@ -851,6 +851,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   /// Nothing can listen to this card: say why and let the learner type.
   void _fallBackToKeyboard(String message) {
     _listenBarCtrl.stop();
+    // The learner answers by hand: the next silent card is not a second one
+    // in a row.
+    _turnMachine?.resetSilenceStreak();
     ref.read(_quiz.notifier).setListening(false);
     final handsFree = widget.args.mode == QuizMode.handsFree;
     setState(() {
@@ -1122,7 +1125,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     // passing, and the retries of the turn machine handle them.
     if (!engines.any(usable) ||
         (outcome.startupRefused && widget.args.mode == QuizMode.voice)) {
-      // The screen says that the microphone opens, not that it listens.
+      // The screen must not say that it listens until the microphone opens
+      // again. Hands-free then says that it opens.
+      if (widget.args.mode == QuizMode.voice) {
+        ref.read(_quiz.notifier).setListening(false);
+      }
       setState(() {
         _sttStatus = null;
         _hfAnalyzing = false;

@@ -131,7 +131,8 @@ for other languages.
   without a compatible local decoder. A language the phone does not have
   passes at once to the next ready engine, then to a message and the keyboard
   (VOICE-20). The phone's speech service, which may work online, is used only
-  after the phone's engines and with the learner's consent (VOICE-19,
+  after the engine that listens on the phone, or when the phone has none, and
+  with the learner's consent (VOICE-19,
   [decision of 24 December](docs/decisions/2026-12-24-online-speech-fallback.md)). Each engine's state is shown live.
 - Corpus recordings and the STT lab allow comparing the engines on a device.
 - Quiz audio is provisioned at creation/publication, then downloaded into the

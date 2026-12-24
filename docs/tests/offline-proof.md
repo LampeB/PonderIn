@@ -34,7 +34,7 @@ its checksum is not downloaded again until the learner asks; any other failure
 is not tried again on its own before a restart of the app (VOICE-18). The model is not
 in the APK.
 
-**The online speech service.** When the phone's own engines fail, a spoken
+**The online speech service.** When the engine that listens on the phone fails, a spoken
 answer can go to the phone's speech service, usually Google's, which may work
 online ([decision of 24 December](../decisions/2026-12-24-online-speech-fallback.md)).
 The app asks once; without the consent it never calls that service (VOICE-19).

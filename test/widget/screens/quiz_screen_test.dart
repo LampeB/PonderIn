@@ -6009,6 +6009,70 @@ void main() {
       });
     }
 
+    testWidgets('voice does not say that it listens while the installed speech '
+        'model loads', (tester) async {
+      final voice = phoneWithoutKorean();
+      voice.whisper
+        ..installed = true
+        ..pendingLoad = Completer<void>();
+      await start(tester, voice, mode: QuizMode.voice, onlineSpeech: 'refused');
+      final listening = find.byKey(const ValueKey(WidgetKeys.voiceListening));
+      expect(listening, findsOneWidget);
+      await refuseLanguage(tester, voice);
+      expect(voice.capture.opens, 0);
+      expect(listening, findsNothing);
+
+      voice.whisper.pendingLoad!.complete();
+      await tick(tester, times: 4);
+      expect(voice.capture.opens, 1);
+      expect(listening, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a typed card separates two silent ones: no automatic pause', (
+      tester,
+    ) async {
+      final voice = phoneWithoutKorean()
+        ..phoneReply = () => throw PlatformException(code: 'error_2');
+      SharedPreferences.setMockInitialValues({
+        'settings_whisper_model_consent': 'refused',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개'), ('eau', '물'), ('pain', '빵')],
+        voice: voice,
+        onlineSpeech: 'granted',
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      for (var i = 0; i < 20 && voice.systemListens == 0; i++) {
+        await tick(tester);
+      }
+      await refuseLanguage(tester, voice);
+      Future<void> until(Finder word) async {
+        for (var i = 0; i < 400 && word.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(word, findsOneWidget);
+      }
+
+      // The first card stays silent, the second one is typed.
+      await until(find.text('chien'));
+      final opens = voice.capture.opens;
+      for (var i = 0; i < 40 && voice.capture.opens == opens; i++) {
+        await tick(tester);
+      }
+      voice.capture.session!.answer();
+      await until(kbInput);
+      await tester.enterText(kbInput, '개');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceValidate)));
+      // The third one stays silent too: the session goes on.
+      await until(find.text('eau'));
+      await until(find.text('pain'));
+      expect(find.text('quiz.hf_paused_silence'.tr()), findsNothing);
+      await close(tester);
+    });
+
     for (final engine in ['race', 'system']) {
       testWidgets('a phone with no recognizer of its own: a failure of the '
           'online service leads to the keyboard ($engine)', (tester) async {
@@ -6178,6 +6242,7 @@ void main() {
           'with the consent ($answer)', (tester) async {
         final voice = _VoiceHarness(
           checkConnectivity: () => ['wifi'],
+          localSystemSupport: (_) => true,
           probePhone: () => true,
         );
         voice.whisper.pendingDecode = Completer()..complete(null);
@@ -6194,6 +6259,10 @@ void main() {
         await tick(tester, times: 80);
         expect(voice.whisper.decodes, 1);
         expect(voice.phoneRequests, sent);
+        // The same recording: the learner is not asked to repeat for the
+        // phone's own recognizer, which cannot read it.
+        expect(voice.capture.opens, 1);
+        expect(voice.systemListens, 0);
         await unmountScreen(tester);
         await tester.pump(const Duration(seconds: 8));
       });

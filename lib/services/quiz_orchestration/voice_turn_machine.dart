@@ -354,6 +354,7 @@ class VoiceTurnMachine {
 
   /// Manual session resume: the user says the environment is OK again, so
   /// the consecutive-silence streak starts over (mirrors the legacy unpause).
+  /// A card answered on the keyboard starts it over too.
   void resetSilenceStreak() => _consecutiveSilentCards = 0;
 
   /// The host reports the mic closed while a verdict is still possible

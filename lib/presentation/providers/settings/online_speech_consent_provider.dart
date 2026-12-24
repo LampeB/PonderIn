@@ -6,8 +6,8 @@ const _keyOnlineSpeechConsent = 'settings_online_speech_consent';
 
 /// The learner's answer about the phone's online speech service, usually
 /// Google's (Thomas's decision of 24 December 2026). A spoken answer may leave
-/// the phone only with [granted], and only after the phone's own engines
-/// failed.
+/// the phone only with [granted], and only after the engine that listens on
+/// the phone failed, or when the phone has none.
 ///
 ///  * [unknown]: never answered. A voice or hands-free quiz asks before the
 ///    microphone; until then nothing is sent.

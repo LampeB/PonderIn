@@ -20,7 +20,11 @@ announced a single use of the network, the Whisper model download.
 ## Decision
 
 1. **The phone's speech service stays as a fallback** (Thomas, 24 December),
-   only after the engines of the phone failed or when it has none, and, under Race, with a network.
+   only after the engine that listens on the phone failed or when the phone has
+   none, and, under Race, with a network. When Whisper listens and does not
+   recognise the right answer, the same recording goes to the service: the
+   phone's own recognizer cannot read a recording, and trying it would ask the
+   learner to repeat.
 2. **The app asks first.** Before the first microphone, a voice or hands-free
    quiz says that the voice can be sent to that service and offers "Accept" or
    "Stay offline" (`quiz.online_speech_accept`, `quiz.online_speech_refuse`).
