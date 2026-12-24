@@ -370,7 +370,7 @@
   "quiz.online_speech_accept": "Zustimmen",
   "quiz.online_speech_refuse": "Offline bleiben",
   "quiz.stt_language_unavailable": "Dein Telefon kann diese Sprache gerade nicht per Stimme erkennen: {lang}. Schreib deine Antwort.",
-  "quiz.stt_online_failed": "Die Online-Spracherkennung funktioniert gerade nicht. Schreib deine Antwort.",
+  "quiz.stt_failed": "Die Spracherkennung funktioniert gerade nicht. Schreib deine Antwort.",
   "quiz.stt_offline": "Offline",
   "quiz.stt_no_engine": "Keine Spracherkennung verfügbar",
   "quiz.hf_misheard": "Das habe ich nicht verstanden — sag es nochmal",

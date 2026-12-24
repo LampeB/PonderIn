@@ -20,7 +20,7 @@ announced a single use of the network, the Whisper model download.
 ## Decision
 
 1. **The phone's speech service stays as a fallback** (Thomas, 24 December),
-   only after the engines of the phone failed and, under Race, with a network.
+   only after the engines of the phone failed or when it has none, and, under Race, with a network.
 2. **The app asks first.** Before the first microphone, a voice or hands-free
    quiz says that the voice can be sent to that service and offers "Accept" or
    "Stay offline" (`quiz.online_speech_accept`, `quiz.online_speech_refuse`).
@@ -31,7 +31,8 @@ announced a single use of the network, the Whisper model download.
    Closing the question with Android's Back is not an answer: nothing is sent
    and the next quiz asks again.
 4. **A missing language is not a silence.** The app passes at once to the next
-   engine that is ready, without a new cue, and does not try the refused engine
+   engine that is ready, without a new cue unless the learner has already
+   spoken, and does not try the refused engine
    again during the session. An installed Whisper model that is still loading
    is waited for, 8 seconds at most. With no engine left, a message names the
    language and the card shows the keyboard, in hands-free too. If the online

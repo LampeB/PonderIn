@@ -22,7 +22,9 @@ APK, and the count before and after the journey.
 
 ## The two uses of the network in V1
 
-Both need the learner's consent, asked before the first microphone.
+Both need the learner's consent, asked before the first microphone when they
+can be useful: the model only under Course while it is not installed, the online
+service only on Android.
 
 **The speech model.** The app itself uses the `INTERNET` permission for one
 feature: downloading the Whisper model (about 142 MB, from huggingface.co), which recognises speech on

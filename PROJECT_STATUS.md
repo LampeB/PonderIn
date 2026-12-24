@@ -321,7 +321,7 @@ to the backend on 3 December, and the [backend inventory](docs/tests/backend-inv
 which details the state of the B2 and B3 lists.
 
 Since 2 December, the main measure is the
-[V1 behaviour catalogue](docs/tests/behaviours.md) (298 behaviours,
+[V1 behaviour catalogue](docs/tests/behaviours.md) (300 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 152 high-risk, of which
 151 verified, none partial, no recorded known defect (24 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
@@ -398,7 +398,7 @@ device from the local study days only since V1-04 (decision 3 of the
 [local identity](docs/plans/2026-12-18-local-identity.md), which replaces in V1
 the server chain of the [ADR of 4 December](docs/decisions/2026-12-04-offline-streak.md)):
 a session counts right away (first streak, next day, two sessions on the same
-day, missed day). A V1 journey without a spoken answer sends no network request: no account server
+day, missed day). A V1 journey without a voice or hands-free quiz sends no network request: no account server
 since V1-04, and since V1-07 (18 December) every interface font, Hangul
 included, ships in `assets/google_fonts/` and is never downloaded
 (OFF-05, OFF-06, OFF-07; [bundled fonts](docs/design/bundled-fonts.md)).

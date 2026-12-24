@@ -205,12 +205,13 @@ On iOS, the preflight of the on-device recognizer is about the answer's
 locale, like its start. After a start refusal, Voice/Race can pick another
 eligible engine only after the previous one is released. A language that the
 engine does not have (Android errors 12 and 13) does the same in hands-free:
-it is never counted as a silence, no new cue plays, and that engine is not
+it is never counted as a silence, no new cue plays (unless the learner has
+already spoken, when a shared recording is refused), and that engine is not
 tried again for that language during the session. An installed Whisper model
 still loading is waited for (8 s at most, then a new cue). With no engine left,
 the card shows `quiz.stt_language_unavailable` and the keyboard. When the
 online service was the last one left and fails for another reason, the card
-shows `quiz.stt_online_failed` and the keyboard (VOICE-20). Without network, no
+shows `quiz.stt_failed` and the keyboard (VOICE-20). Without network, no
 cloud fallback is chosen; without the learner's consent, none is chosen either
 (VOICE-19). Android keeps its global availability API on 31/32
 and handles language refusals at start; no API 33 capability request is added

@@ -56,7 +56,9 @@ to keep **phone + Whisper** rather than the phone's engine alone.
 - V1 plan: the target, V1-01, V1-05, V1-06 and the acceptance (V1-20) are
   updated; a batch **V1-23** carries the remaining work.
 - The network stays required for the optional download of the Whisper model and,
-  since 24 December, for the optional online speech fallback only; the `INTERNET` permission therefore cannot be removed for that reason,
+  since 24 December, for the optional online speech fallback only; the
+  `INTERNET` permission stays for the model (the phone's service sends the voice
+  from its own process),
   and the origin of the model must be documented.
 - Depending on the device, the phone's recognition may need an offline
   language pack; that case is handled as "recognition unavailable".

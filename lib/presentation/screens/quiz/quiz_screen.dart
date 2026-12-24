@@ -913,9 +913,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     var system = _raceSystemEngine!;
     if (usable(system)) await system.prepare(langCode: langCode);
     if (stale()) return;
-    if (!_turnCourseMode &&
-        onlineAllowed &&
-        !(usable(system) && system.isReady)) {
+    final phoneListens = usable(system) && system.isReady;
+    if (!_turnCourseMode && onlineAllowed && !phoneListens) {
       system = _systemModeEngine!;
       if (usable(system)) await system.prepare(langCode: langCode);
       if (stale()) return;
@@ -953,7 +952,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final canOpen = engines.isNotEmpty && micAllowed;
     if (stale()) return;
     if (!canOpen) {
-      final languageMissing = _missingLanguages.any((m) => m.$2 == langCode);
+      final languageMissing = _missingLanguages.any(
+        (missing) => missing.$2 == langCode,
+      );
       if (refused.any((e) => !_missingLanguages.contains((e, langCode)))) {
         _showVoiceAttemptFailure('quiz.voice_prepare_failed');
         return;
@@ -1100,15 +1101,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         _missingLanguages.add((engine, langCode));
       }
     }
-    // The phone does not have the language, and the online service, the last
-    // resort, failed for another reason: trying again would ask the learner to
-    // repeat for nothing.
-    if (_missingLanguages.contains((_raceSystemEngine!, langCode)) &&
+    // The phone cannot recognise the language itself, and the online service,
+    // the last resort, failed for another reason: trying again would ask the
+    // learner to repeat for nothing.
+    if (!phoneListens &&
         engines.every((e) => e.requiresNetwork && usable(e)) &&
         (outcome.enginesFailed ||
             (!shared &&
                 (outcome.captureInterrupted || outcome.startupRefused)))) {
-      _fallBackToKeyboard('quiz.stt_online_failed'.tr());
+      _fallBackToKeyboard('quiz.stt_failed'.tr());
       return;
     }
     if (outcome.captureInterrupted) {

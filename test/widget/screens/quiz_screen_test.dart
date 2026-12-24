@@ -53,6 +53,7 @@ import 'package:ponderin/presentation/providers/speech/elevenlabs_speech_provide
 import 'package:ponderin/presentation/providers/speech/shared_pcm_capture_provider.dart';
 import 'package:ponderin/presentation/providers/speech/system_speech_recognition_provider.dart';
 import 'package:ponderin/presentation/providers/settings/whisper_consent_provider.dart';
+import 'package:ponderin/presentation/providers/settings/online_speech_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
@@ -1947,7 +1948,10 @@ void main() {
       tester,
     ) async {
       final release = Completer<void>();
-      final voice = _VoiceHarness(systemRelease: release.future);
+      final voice = _VoiceHarness(
+        systemRelease: release.future,
+        localSystemSupport: (_) => true,
+      );
       SharedPreferences.setMockInitialValues({
         'settings_stt_engine_mode': 'system',
       });
@@ -5948,7 +5952,7 @@ void main() {
         // Only a missing language is called one.
         expect(
           find.text(
-            code == 'error_13' ? unavailable() : 'quiz.stt_online_failed'.tr(),
+            code == 'error_13' ? unavailable() : 'quiz.stt_failed'.tr(),
           ),
           findsOneWidget,
         );
@@ -5997,13 +6001,92 @@ void main() {
         expect(voice.systemOnDevice, [true, false]);
         await voice.systemEvent('error', {'message': 'error_2'});
         await tick(tester, times: 4);
-        expect(find.text('quiz.stt_online_failed'.tr()), findsOneWidget);
+        expect(find.text('quiz.stt_failed'.tr()), findsOneWidget);
         expect(kbInput, findsOneWidget);
         expect(find.text(unavailable()), findsNothing);
         expect(progressRepo.saved, isEmpty);
         await close(tester);
       });
     }
+
+    for (final engine in ['race', 'system']) {
+      testWidgets('a phone with no recognizer of its own: a failure of the '
+          'online service leads to the keyboard ($engine)', (tester) async {
+        final voice =
+            _VoiceHarness(
+                checkConnectivity: () => ['wifi'],
+                localSystemSupport: (_) => false,
+                probePhone: () => true,
+              )
+              ..whisper.ready = false
+              ..whisper.installed = false
+              ..phoneReply = () => throw PlatformException(code: 'error_2');
+        SharedPreferences.setMockInitialValues({
+          'settings_whisper_model_consent': 'refused',
+          'settings_stt_engine_mode': engine,
+        });
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: 'granted',
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (
+          var i = 0;
+          i < 20 && voice.systemListens + voice.capture.opens == 0;
+          i++
+        ) {
+          await tick(tester);
+        }
+        if (engine == 'system') {
+          expect(voice.systemOnDevice, [false]);
+          await voice.systemEvent('error', {'message': 'error_2'});
+        } else {
+          voice.capture.session!.answer();
+        }
+        for (var i = 0; i < 80 && kbInput.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(find.text('quiz.stt_failed'.tr()), findsOneWidget);
+        expect(kbInput, findsOneWidget);
+        // Not after a second try: nothing asked the learner to repeat.
+        expect(voice.capture.opens, engine == 'system' ? 0 : 1);
+        expect(progressRepo.saved, isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets('a consent withdrawn between two cards stops the sending', (
+      tester,
+    ) async {
+      final voice = phoneWithoutKorean()
+        ..phoneReply = () => {
+          'texts': ['고양이'],
+          'isFinal': true,
+        };
+      await start(tester, voice, onlineSpeech: 'granted');
+      await refuseLanguage(tester, voice);
+      voice.capture.session!.answer();
+      await tick(tester, times: 2);
+      expect(voice.phoneRequests, 1);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      await container
+          .read(onlineSpeechConsentProvider.notifier)
+          .set(OnlineSpeechConsent.refused);
+      for (var i = 0; i < 60 && kbInput.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(find.text('chien'), findsOneWidget);
+      expect(find.text(unavailable()), findsOneWidget);
+      expect(voice.capture.opens, 1);
+      expect(voice.phoneRequests, 1);
+      await close(tester);
+    });
 
     testWidgets('a refusal after the learner has spoken gives a new cue', (
       tester,

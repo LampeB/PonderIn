@@ -394,7 +394,7 @@
   "quiz.online_speech_accept": "Accepter",
   "quiz.online_speech_refuse": "Rester hors ligne",
   "quiz.stt_language_unavailable": "Ton téléphone ne peut pas reconnaître cette langue à la voix pour le moment : {lang}. Écris ta réponse.",
-  "quiz.stt_online_failed": "La reconnaissance vocale en ligne ne marche pas pour le moment. Écris ta réponse.",
+  "quiz.stt_failed": "La reconnaissance vocale ne marche pas pour le moment. Écris ta réponse.",
   "quiz.stt_offline": "Hors ligne",
   "quiz.stt_no_engine": "Aucun moteur de reconnaissance disponible",
   "quiz.hf_misheard": "Je n'ai pas bien compris — répète",

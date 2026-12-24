@@ -370,7 +370,7 @@
   "quiz.online_speech_accept": "同意する",
   "quiz.online_speech_refuse": "オフラインのまま",
   "quiz.stt_language_unavailable": "この端末では今、{lang}を声で認識できません。答えを入力してください。",
-  "quiz.stt_online_failed": "オンラインの音声認識は今使えません。答えを入力してください。",
+  "quiz.stt_failed": "音声認識は今使えません。答えを入力してください。",
   "quiz.stt_offline": "オフライン",
   "quiz.stt_no_engine": "利用できる音声認識がありません",
   "quiz.hf_misheard": "うまく聞き取れませんでした — もう一度",
