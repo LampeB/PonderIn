@@ -121,6 +121,11 @@ void main() {
       await VerifiedModelStore.isInstalled(destination, model.length),
       isTrue,
     );
+    // The settings never call it installed.
+    expect(
+      await VerifiedModelStore.isVerified(destination, checksum, model.length),
+      isFalse,
+    );
     await expectLater(download(allowDownload: false), throwsStateError);
     expect(requests, 0);
     expect(await destination.readAsBytes(), wrong);
@@ -129,6 +134,10 @@ void main() {
   test('without consent an installed model loads with no request', () async {
     await download();
     expect(requests, 1);
+    expect(
+      await VerifiedModelStore.isVerified(destination, checksum, model.length),
+      isTrue,
+    );
     final file = await download(allowDownload: false);
     expect(requests, 1);
     expect(await file.readAsBytes(), model);

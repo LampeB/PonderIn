@@ -612,7 +612,10 @@ class _SpeechModelState extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     var status = ref.watch(speechModelStatusProvider);
     if (status.phase == SpeechModelPhase.idle) {
-      status = ref.watch(storedSpeechModelStatusProvider).valueOrNull ?? status;
+      final stored = ref.watch(storedSpeechModelStatusProvider);
+      // Nothing to tell while the file on the device is checked.
+      if (stored.isLoading && !stored.hasValue) return const SizedBox.shrink();
+      status = stored.valueOrNull ?? status;
     }
     // Without the consent only an installed model is worth telling.
     if (ref.watch(whisperConsentProvider) != WhisperConsent.granted &&
