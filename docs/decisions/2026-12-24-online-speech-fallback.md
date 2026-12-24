@@ -21,10 +21,7 @@ announced a single use of the network, the Whisper model download.
 
 1. **The phone's speech service stays as a fallback** (Thomas, 24 December),
    only after the engine that listens on the phone failed or when the phone has
-   none, and, under Race, with a network. When Whisper listens and does not
-   recognise the right answer, the same recording goes to the service: the
-   phone's own recognizer cannot read a recording, and trying it would ask the
-   learner to repeat.
+   none, and, under Race, with a network.
 2. **The app asks first.** Before the first microphone, a voice or hands-free
    quiz says that the voice can be sent to that service and offers "Accept" or
    "Stay offline" (`quiz.online_speech_accept`, `quiz.online_speech_refuse`).
@@ -36,15 +33,21 @@ announced a single use of the network, the Whisper model download.
    and the next quiz asks again.
 4. **A missing language is not a silence.** The app passes at once to the next
    engine that is ready, without a new cue unless the learner has already
-   spoken, and does not try the refused engine
-   again during the session. An installed Whisper model that is still loading
-   is waited for, 8 seconds at most. With no engine left, a message names the
+   spoken or waited, and does not try the refused engine again during the
+   session. An installed Whisper model that is still loading is waited for,
+   8 seconds at most. With no engine left, a message names the
    language and the card shows the keyboard, in hands-free too. If the online
    service was the last one left and fails for another reason, the message says
    so and the keyboard shows too.
 
 ## Consequences
 
+- Under Race, the order of the engines does not change: when Whisper listens
+  and does not recognise the right answer, the same recording goes to the
+  service. The phone's own recognizer cannot read a recording, and trying it
+  would ask the learner to repeat.
+- Under Race, the service needs Android 13: an older phone goes to the
+  keyboard. System can use it on any version.
 - System no longer opens the phone's default service directly: it listens on
   the phone first, and uses that service only with the consent. The default
   service may work offline or online: the app cannot tell which.

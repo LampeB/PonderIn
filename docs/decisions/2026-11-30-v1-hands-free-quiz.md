@@ -36,7 +36,8 @@ to keep **phone + Whisper** rather than the phone's engine alone.
 3. **Recognition: the phone's engine + on-device Whisper** ("Race" mode). No
    remote recognition service (ElevenLabs STT) in V1. Since 24 December the
    phone's own speech service, usually Google's and possibly online, is a
-   fallback after these engines, only with the learner's consent
+   fallback after the one that listens on the phone, or when the phone has
+   none, only with the learner's consent
    ([decision](2026-12-24-online-speech-fallback.md)).
 4. **Framed exception to the "no downloaded model" rule**: only the Whisper
    model may be downloaded, and only after the user's explicit consent (size

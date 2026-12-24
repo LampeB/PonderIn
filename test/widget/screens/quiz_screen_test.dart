@@ -5882,6 +5882,31 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('the hands-free keyboard keeps the microphone closed after a '
+        'return to the app', (tester) async {
+      final voice = phoneWithoutKorean();
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      expect(kbInput, findsOneWidget);
+      final cues = voice.director.cues;
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tick(tester, times: 20);
+      expect(kbInput, findsOneWidget);
+      expect(voice.systemListens, 1);
+      expect(voice.capture.opens, 0);
+      expect(voice.director.cues, cues);
+      await close(tester);
+    });
+
     testWidgets('the hands-free keyboard can skip the card, ungraded', (
       tester,
     ) async {

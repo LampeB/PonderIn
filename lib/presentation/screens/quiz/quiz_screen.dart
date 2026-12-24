@@ -1104,7 +1104,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         _missingLanguages.add((engine, langCode));
       }
     }
-    // The phone cannot recognise the language itself, and the online service,
+    // No engine of the phone listens to this card, and the online service,
     // the last resort, failed for another reason: trying again would ask the
     // learner to repeat for nothing.
     if (!phoneListens &&
