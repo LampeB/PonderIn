@@ -356,8 +356,9 @@ SETG-11). On Android, the
 Race voice setting, the default one, asks the consent before the 142 MB Whisper
 download, size shown, before the session starts; a refusal downloads nothing
 and the phone's recognizer listens alone (VOICE-13 and VOICE-14, V1-23,
-19 December). Since 24 December the model can really be installed (its pinned
-SHA-256 was wrong, so every download was refused and started again); its
+19 December). Since 24 December the pinned SHA-256 of the model is the real one (a
+wrong one made the app refuse every download and start it again; the
+installation on a phone remains to be seen in V1-20); its
 progress, its end or its failure is shown, a failure is never retried in a loop
 (VOICE-17, VOICE-18), and `speech-model.yml` checks the real file every night. A hands-free session goes all the way to the summary without touching
 the screen, proven with real listening and the System engine (HF-01,

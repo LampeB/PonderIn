@@ -44,7 +44,12 @@ final storedSpeechModelStatusProvider =
     FutureProvider.autoDispose<SpeechModelStatus>((ref) async {
       // Read again after each step of an installation.
       ref.watch(speechModelStatusProvider.select((status) => status.phase));
-      final whisper = PonderInWhisper(model: PonderInWhisperModel.base);
+      // A loaded model was verified: no need to read its 142 MB again.
+      if (ref.exists(whisperSpeechProvider) &&
+          ref.read(whisperSpeechProvider).isReady) {
+        return SpeechModelStatus.installed;
+      }
+      final whisper = PonderInWhisper(model: WhisperSpeechService.model);
       if (await whisper.isModelVerified()) return SpeechModelStatus.installed;
       if (await whisper.isModelRejected()) {
         return const SpeechModelStatus.failed(SpeechModelFailure.rejected);

@@ -54,7 +54,7 @@ class _FakeWhisper implements WhisperSpeechService {
   }) async => retries.add(retry && allowDownload);
 
   @override
-  Future<void> cancelModelDownload() async => cancels++;
+  void cancelModelDownload() => cancels++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

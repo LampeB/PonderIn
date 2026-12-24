@@ -12,6 +12,7 @@ import 'src/whisper_model.dart';
 
 export 'src/verified_model_store.dart'
     show
+        ModelDownloadCancellation,
         ModelDownloadCancelledException,
         ModelNotInstalledException,
         ModelRejectedException;
@@ -66,10 +67,11 @@ class PonderInWhisper {
   ///
   /// A file refused by the checksum is not downloaded again until [retry] is
   /// true, which the app passes only when the user asks. [onProgress] receives
-  /// the bytes downloaded so far.
+  /// the bytes downloaded so far; [cancellation] stops the download.
   Future<void> ensureModel({
     bool allowDownload = false,
     bool retry = false,
+    ModelDownloadCancellation? cancellation,
     void Function(int receivedBytes)? onProgress,
   }) {
     if (!isSupported) {
@@ -87,7 +89,7 @@ class PonderInWhisper {
         when !allowDownload || _preparingAllowsDownload) {
       return preparing;
     }
-    final next = _prepareModel(allowDownload, retry, onProgress);
+    final next = _prepareModel(allowDownload, retry, cancellation, onProgress);
     _preparing = next;
     _preparingAllowsDownload = allowDownload;
     return next.whenComplete(() {
@@ -98,15 +100,10 @@ class PonderInWhisper {
     });
   }
 
-  /// Stops a download in progress; the partial file is deleted.
-  Future<void> cancelDownload() async {
-    if (!isSupported) return;
-    VerifiedModelStore.cancel(await _destination());
-  }
-
   Future<void> _prepareModel(
     bool allowDownload,
     bool retry,
+    ModelDownloadCancellation? cancellation,
     void Function(int receivedBytes)? onProgress,
   ) async {
     final destination = await _destination();
@@ -117,6 +114,7 @@ class PonderInWhisper {
       expectedBytes: model.bytes,
       allowDownload: allowDownload,
       retry: retry,
+      cancellation: cancellation,
       onProgress: onProgress,
     );
     _modelPath = destination.path;

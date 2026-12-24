@@ -42,6 +42,7 @@ void main() {
     bool allowDownload = true,
     bool retry = false,
     String? expected,
+    ModelDownloadCancellation? cancellation,
     void Function(int)? onProgress,
   }) => VerifiedModelStore().ensure(
     destination: destination,
@@ -50,6 +51,7 @@ void main() {
     expectedBytes: model.length,
     allowDownload: allowDownload,
     retry: retry,
+    cancellation: cancellation,
     onProgress: onProgress,
   );
 
@@ -194,20 +196,49 @@ void main() {
     await server.close(force: true);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     source = Uri.parse('http://127.0.0.1:${server.port}/model');
+    var stalledRequests = 0;
     server.listen((request) async {
+      stalledRequests++;
       request.response
         ..bufferOutput = false
         ..add(model.sublist(0, 4));
       // Never ends: only the cancellation stops the transfer.
       await request.response.flush();
     });
+    final cancellation = ModelDownloadCancellation();
     await expectLater(
-      download(onProgress: (_) => VerifiedModelStore.cancel(destination)),
+      download(
+        cancellation: cancellation,
+        onProgress: (received) {
+          // Only once bytes have arrived: the transfer is under way.
+          if (received > 0) cancellation.cancel();
+        },
+      ),
       throwsA(isA<ModelDownloadCancelledException>()),
     );
+    expect(stalledRequests, 1);
     expect(await destination.exists(), isFalse);
     expect(await File('${destination.path}.part').exists(), isFalse);
     expect(await File('${destination.path}.rejected').exists(), isFalse);
+  });
+
+  test('a download cancelled before it starts makes no request', () async {
+    await expectLater(
+      download(cancellation: ModelDownloadCancellation()..cancel()),
+      throwsA(isA<ModelDownloadCancelledException>()),
+    );
+    // Turned off while the store still checks what is installed.
+    final cancellation = ModelDownloadCancellation();
+    final starting = download(cancellation: cancellation);
+    cancellation.cancel();
+    await expectLater(
+      starting,
+      throwsA(isA<ModelDownloadCancelledException>()),
+    );
+    expect(requests, 0);
+
+    await download();
+    expect(requests, 1);
   });
 
   // The other tests use a fixture with its own checksum. This one pins the

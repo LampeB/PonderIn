@@ -36,7 +36,7 @@ abstract interface class WhisperSpeechCapture {
 
   /// Stops a model download in progress and forgets an earlier failure: the
   /// user withdrew the consent.
-  Future<void> cancelModelDownload();
+  void cancelModelDownload();
   Future<bool> startListening({
     required String langCode,
     required void Function(String text, int segmentMs) onFinal,
@@ -92,7 +92,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   /// garbage ("pomme" → "Bonne", field log 2026-07-10); base was accurate
   /// but slow — until the vendored audio_ctx patch, which cuts the fixed
   /// 30s encoder window down to the actual clip length.
-  static const _model = PonderInWhisperModel.base;
+  static const model = PonderInWhisperModel.base;
   static const _sampleRate = 16000;
   static int _captureId = 0;
 
@@ -102,6 +102,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   SpeechModelStatus _modelStatus = SpeechModelStatus.idle;
   Future<void>? _preparing;
   bool _preparingAllowsDownload = false;
+  ModelDownloadCancellation? _downloadCancellation;
   bool _disposed = false;
 
   final PcmMicrophone _microphone;
@@ -181,7 +182,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
     if (!isSupported) return false;
     try {
       return await (_whisper ??= PonderInWhisper(
-        model: _model,
+        model: model,
       )).isModelInstalled();
     } catch (e) {
       sttLog('[WSP] model check failed: $e');
@@ -222,11 +223,11 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   }
 
   @override
-  Future<void> cancelModelDownload() async {
+  void cancelModelDownload() {
     if (_modelStatus.phase == SpeechModelPhase.failed) {
       _setModelStatus(SpeechModelStatus.idle);
     }
-    await _whisper?.cancelDownload();
+    _downloadCancellation?.cancel();
   }
 
   void _setModelStatus(SpeechModelStatus status) {
@@ -236,11 +237,11 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   }
 
   void _onDownloadProgress(int receivedBytes) {
-    if (receivedBytes >= _model.bytes) {
+    if (receivedBytes >= model.bytes) {
       _setModelStatus(SpeechModelStatus.preparing);
     } else {
       _setModelStatus(
-        SpeechModelStatus.downloading(receivedBytes * 100 ~/ _model.bytes),
+        SpeechModelStatus.downloading(receivedBytes * 100 ~/ model.bytes),
       );
     }
   }
@@ -248,16 +249,19 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   Future<void> _prepareModel(bool allowDownload, bool retry) async {
     // The tap on "Try again" shows at once, before the first byte.
     if (retry) _setModelStatus(SpeechModelStatus.preparing);
+    final cancellation = ModelDownloadCancellation();
+    if (allowDownload) _downloadCancellation = cancellation;
     try {
-      _whisper ??= PonderInWhisper(model: _model);
+      _whisper ??= PonderInWhisper(model: model);
       sttLog(
-        '[WSP] ensureModel — ${_model.fileName} '
+        '[WSP] ensureModel — ${model.fileName} '
         '(download allowed: $allowDownload)',
       );
       final sw = Stopwatch()..start();
       await _whisper!.ensureModel(
         allowDownload: allowDownload,
         retry: retry,
+        cancellation: cancellation,
         onProgress: _onDownloadProgress,
       );
       if (_disposed) return;

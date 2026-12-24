@@ -55,23 +55,22 @@ class _ModelWhisper extends PonderInWhisper {
   final retries = <bool>[];
   var load = Completer<void>();
   int warmups = 0;
-  int cancels = 0;
+  ModelDownloadCancellation? cancellation;
   void Function(int receivedBytes)? progress;
 
   @override
   Future<void> ensureModel({
     bool allowDownload = false,
     bool retry = false,
+    ModelDownloadCancellation? cancellation,
     void Function(int receivedBytes)? onProgress,
   }) {
     downloadsAllowed.add(allowDownload);
     retries.add(retry);
     progress = onProgress;
+    this.cancellation = cancellation;
     return load.future;
   }
-
-  @override
-  Future<void> cancelDownload() async => cancels++;
 
   @override
   Future<String> transcribe({
@@ -270,20 +269,21 @@ void main() {
     test('withdrawing the consent stops the download and forgets a '
         'failure', () async {
       final loading = service.ensureModel(allowDownload: true);
-      whisper.progress!(1000);
-      await service.cancelModelDownload();
-      expect(whisper.cancels, 1);
+      // Off at once, before the store has started anything.
+      service.cancelModelDownload();
+      expect(whisper.cancellation!.isCancelled, isTrue);
       whisper.load.completeError(const ModelDownloadCancelledException());
       await loading;
-      expect(statuses.last, SpeechModelStatus.idle);
+      expect(statuses, isEmpty);
 
       whisper.load = Completer()..completeError(const SocketException('off'));
       await service.ensureModel(allowDownload: true);
       expect(statuses.last.phase, SpeechModelPhase.failed);
-      await service.cancelModelDownload();
+      service.cancelModelDownload();
       expect(statuses.last, SpeechModelStatus.idle);
       await service.ensureModel(allowDownload: true);
       expect(whisper.downloadsAllowed, hasLength(3));
+      expect(whisper.cancellation!.isCancelled, isFalse);
     });
   });
 }

@@ -43,7 +43,7 @@ class _FakeWhisperCapture implements WhisperSpeechCapture {
   }
 
   @override
-  Future<void> cancelModelDownload() async {}
+  void cancelModelDownload() {}
 
   @override
   Future<bool> startListening({

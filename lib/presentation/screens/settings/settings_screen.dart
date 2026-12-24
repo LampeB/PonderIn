@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import '../../../core/languages.dart';
 import 'package:flutter/material.dart';
@@ -262,11 +260,9 @@ class SettingsScreen extends ConsumerWidget {
                                     : WhisperConsent.refused,
                               );
                           if (!granted && ref.exists(whisperSpeechProvider)) {
-                            unawaited(
-                              ref
-                                  .read(whisperSpeechProvider)
-                                  .cancelModelDownload(),
-                            );
+                            ref
+                                .read(whisperSpeechProvider)
+                                .cancelModelDownload();
                           }
                         },
                       ),
