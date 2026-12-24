@@ -9,6 +9,10 @@ case "$target" in
     [[ "$target" != *..* && -f "$target" ]] || exit 2 ;;
   *) echo 'Invalid Patrol target' >&2; exit 2 ;;
 esac
+# The V1 suites need no account; those of accounts/ (outside V1) read the
+# private file written by tool/e2e/prepare.py.
+config=patrol_test/e2e.env.json
+[[ "$target" != patrol_test/accounts/* ]] || config=.env.json
 logs=${RUNNER_TEMP:-/tmp}
 retry_note="$logs/e2e-retry.txt"
 rm -f "$retry_note"
@@ -17,7 +21,7 @@ rm -f "$retry_note"
 # Kill a stuck child after a grace period so the runner cannot hang indefinitely.
 attempt() {
   local status=0
-  timeout --kill-after=30s 22m patrol test --target "$target" --dart-define-from-file=.env.json \
+  timeout --kill-after=30s 22m patrol test --target "$target" --dart-define-from-file="$config" \
     2>&1 | tee "$logs/patrol-attempt-$1.log" || status=${PIPESTATUS[0]}
   return "$status"
 }

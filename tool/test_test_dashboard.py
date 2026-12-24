@@ -173,7 +173,7 @@ class Failures(unittest.TestCase):
                                                    level='server', platform='deno')))
         self.assertEqual(dash.rerun(test('a', 'patrol_test/q_test.dart', level='e2e', platform='android')),
                          'patrol test --target patrol_test/q_test.dart '
-                         '--dart-define-from-file=test.accounts.env.json -d <device-id>')
+                         '--dart-define-from-file=patrol_test/e2e.env.json -d <device-id>')
 
     def test_one_rounding(self):
         self.assertEqual(dash.show_percent(dash.pass_rate(2, 1)), '66.7%')

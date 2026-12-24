@@ -1,4 +1,4 @@
-"""Non-secret scenario catalog and strict per-scenario credential validation."""
+"""Scenarios with an account (patrol_test/accounts/, outside V1): non-secret catalog and strict per-scenario credential validation."""
 from functools import cache
 import json
 import os
@@ -9,10 +9,16 @@ import tempfile
 from uuid import UUID
 
 CATALOG = Path(__file__).with_name('scenarios.json')
+# The settings of every Patrol build; the V1 suites need nothing else.
+E2E_SETTINGS = Path(__file__).parents[2] / 'patrol_test' / 'e2e.env.json'
 
 
 def scenarios():
     return json.loads(CATALOG.read_text(encoding='utf-8'))
+
+
+def e2e_settings():
+    return json.loads(E2E_SETTINGS.read_text(encoding='utf-8'))
 
 
 def validate_accounts(accounts, required):

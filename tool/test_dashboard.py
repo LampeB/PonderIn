@@ -483,8 +483,8 @@ def scrub(text: str) -> str:
 def shown_message(test: dict) -> str:
     """The message the page shows: scrubbed, and never an E2E one.
 
-    E2E messages come from runs on the hosted Supabase project with real test
-    accounts; the page, published on GitHub Pages, keeps only their signature
+    Decided when the E2E suites signed in with real test accounts; the page,
+    published on GitHub Pages, keeps only their signature
     (docs/tests/README.md, "Nightly publication")."""
     if test.get('level') == 'e2e':
         return ''
@@ -526,9 +526,9 @@ def rerun(test: dict) -> str:
                 + (f' {shlex.quote(local)}' if local else '')
                 + ('' if whole else f' --filter {shlex.quote(name)}'))
     if test['level'] == 'e2e':
-        # As docs/tests/README.md runs a suite locally: test accounts and a device.
+        # As docs/tests/README.md runs a suite locally: a device, no account.
         return (f'patrol test --target {shlex.quote(file)} '
-                '--dart-define-from-file=test.accounts.env.json -d <device-id>')
+                '--dart-define-from-file=patrol_test/e2e.env.json -d <device-id>')
     return file
 
 

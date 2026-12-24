@@ -29,7 +29,9 @@ def scrub(text, sensitive):
 
 
 if __name__ == '__main__':
-    sensitive = list(secrets(json.loads(Path('.env.json').read_text())))
+    # Written only for the suites with an account (tool/e2e/prepare.py).
+    config = Path('.env.json')
+    sensitive = list(secrets(json.loads(config.read_text()))) if config.is_file() else []
     destination = Path('e2e-reports')
     destination.mkdir(exist_ok=True)
     count = 0

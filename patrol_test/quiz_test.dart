@@ -20,7 +20,6 @@ void main() {
   // Voice quiz where every spoken answer is recognised correctly → 100%.
   isolatedPatrolTest(
     'Voice — all answers correct → 100%',
-    scenarioId: 'quiz.voice_all_answers_correct_100',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -29,7 +28,7 @@ void main() {
         () => cleanupAfterTest($),
       ); // leave a clean slate (even on failure)
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate(); // start from a clean slate
       await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
       await app.given.theLearnerWillAnswerCorrectly();
@@ -48,7 +47,6 @@ void main() {
   // Voice quiz where every spoken answer is wrong → 0%.
   isolatedPatrolTest(
     'Voice — all answers wrong → 0%',
-    scenarioId: 'quiz.voice_all_answers_wrong_0',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -57,7 +55,7 @@ void main() {
         () => cleanupAfterTest($),
       ); // leave a clean slate (even on failure)
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate(); // start from a clean slate
       await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
       await app.given.theLearnerWillAnswerIncorrectly();
@@ -79,7 +77,6 @@ void main() {
   // with correct recognition the summary is 100%.
   isolatedPatrolTest(
     'Hands-free — auto-completes at 100%',
-    scenarioId: 'quiz.hands_free_auto_completes_at_100',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -88,7 +85,7 @@ void main() {
         () => cleanupAfterTest($),
       ); // leave a clean slate (even on failure)
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate(); // start from a clean slate
       await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
       await app.given.theLearnerWillAnswerCorrectly();
@@ -109,7 +106,6 @@ void main() {
   // Flip each card and self-grade "Je savais" → 100%.
   isolatedPatrolTest(
     'Cartes — all known → 100%',
-    scenarioId: 'quiz.cartes_all_known_100',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -118,7 +114,7 @@ void main() {
         () => cleanupAfterTest($),
       ); // leave a clean slate (even on failure)
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate(); // start from a clean slate
       await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
 
@@ -136,7 +132,6 @@ void main() {
   // Flip each card and self-grade "À revoir" → 0%.
   isolatedPatrolTest(
     'Cartes — all forgotten → 0%',
-    scenarioId: 'quiz.cartes_all_forgotten_0',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -145,7 +140,7 @@ void main() {
         () => cleanupAfterTest($),
       ); // leave a clean slate (even on failure)
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate(); // start from a clean slate
       await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
 

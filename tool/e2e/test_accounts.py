@@ -14,8 +14,8 @@ from provision import provision
 class AccountsTest(unittest.TestCase):
     def test_catalog_covers_every_declaration_once(self):
         found = {}
-        for path in Path('patrol_test').glob('*_test.dart'):
-            for scenario in re.findall(r"scenarioId:\s*'([^']+)'", path.read_text(encoding='utf-8')):
+        for path in Path('patrol_test/accounts').glob('*_test.dart'):
+            for scenario in re.findall(r"accountOf\(\s*'([^']+)'", path.read_text(encoding='utf-8')):
                 self.assertNotIn(scenario, found)
                 found[scenario] = path.as_posix()
         self.assertEqual(found, {key: row['file'] for key, row in scenarios().items()})

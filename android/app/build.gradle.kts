@@ -34,7 +34,7 @@ android {
     // Test Orchestrator runs each Patrol scenario in a fresh process. The app
     // data is not wiped by the system between scenarios (the wipe could leave
     // the next process killed by a remove-task timeout, nights of 14-16
-    // December 2026): patrol_test/helpers/reset_account.dart resets it.
+    // December 2026): patrol_test/helpers/reset_app.dart resets it.
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }

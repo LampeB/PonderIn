@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 
-import '../../patrol_test/helpers/reset_account.dart';
+import '../../patrol_test/helpers/reset_app.dart';
 
 void main() {
   late AppDatabase db;

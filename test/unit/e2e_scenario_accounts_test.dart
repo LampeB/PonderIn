@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import '../../patrol_test/helpers/scenario_account.dart';
+import '../../patrol_test/accounts/helpers/scenario_account.dart';
 
 Map<String, String> account(String id, String email) => {
   'user_id': id,
