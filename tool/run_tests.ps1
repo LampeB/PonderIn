@@ -1,9 +1,9 @@
 param(
-    [string]$EnvFile = "test.free.env.json",
+    [string]$EnvFile = "patrol_test/e2e.env.json",
     [string[]]$Tests = @(
-        "patrol_test/auth_test.dart",
-        "patrol_test/vocab_list_test.dart",
-        "patrol_test/quiz_session_test.dart"
+        "patrol_test/navigation_test.dart",
+        "patrol_test/user_flows_test.dart",
+        "patrol_test/quiz_test.dart"
     ),
     [string]$Device = "emulator-5554"
 )

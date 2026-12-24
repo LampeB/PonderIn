@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'helpers/steps.dart';
-import 'helpers/test_helpers.dart';
+import '../helpers/steps.dart';
+import '../helpers/test_helpers.dart';
+import 'helpers/account.dart';
 
 // Auth flows beyond the existing sign-in test: sign-out and password reset.
 // Sign-up validation is covered by unit tests; OAuth and reset-email *delivery*
@@ -9,7 +10,7 @@ void main() {
   // Signing out from Profile returns to the Welcome screen.
   isolatedPatrolTest(
     'Auth — sign out returns to Welcome',
-    scenarioId: 'auth_flows.auth_sign_out_returns_to_welcome',
+    prepare: accountOf('auth_flows.auth_sign_out_returns_to_welcome'),
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -27,7 +28,7 @@ void main() {
   // prove the form → submit → response flow works.
   isolatedPatrolTest(
     'Auth — password reset request is handled',
-    scenarioId: 'auth_flows.auth_password_reset_request_is_handled',
+    prepare: accountOf('auth_flows.auth_password_reset_request_is_handled'),
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {

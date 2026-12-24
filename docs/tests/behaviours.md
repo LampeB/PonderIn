@@ -54,8 +54,8 @@ Two other references exist for what the host cannot prove (22 December 2026):
   under `patrol_test/`, without `_test.dart` and outside `helpers/`; the
   fragment is a piece of the title of a `patrolTest` or `isolatedPatrolTest`
   call, not of a `group`. The check only sees that the test exists and is not skipped:
-  a PR does not run every emulator test, and some files are in no nightly
-  suite (`tool/e2e/matrix.py`), so the PR that first cites one links
+  a PR does not run every emulator test, and those of `patrol_test/accounts/`
+  (outside V1, no proof here) run in no nightly suite, so the PR that first cites one links
   to a run where it passed;
 - `` `docs/tests/v1-acceptance#ID` ``: the result of a test on a phone, in the
   [acceptance sheet](v1-acceptance.md). `ID` is the behaviour's own ID, and its

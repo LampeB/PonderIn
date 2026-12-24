@@ -12,15 +12,13 @@ const _koreanFrench = 'E2E Korean French';
 void main() {
   isolatedPatrolTest(
     'Language pairs — English to Korean list studies forward',
-    scenarioId:
-        'language_pairs.language_pairs_english_to_korean_list_studies_forward',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
       await app.given.aListWithOneWord(
         name: _englishKorean,
@@ -43,15 +41,13 @@ void main() {
 
   isolatedPatrolTest(
     'Language pairs — Korean to French list studies forward',
-    scenarioId:
-        'language_pairs.language_pairs_korean_to_french_list_studies_forward',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
       await app.given.aListWithOneWord(
         name: _koreanFrench,
@@ -74,15 +70,13 @@ void main() {
 
   isolatedPatrolTest(
     'Language pairs — Korean to English list studies forward',
-    scenarioId:
-        'language_pairs.language_pairs_korean_to_english_list_studies_forward',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
       await app.given.aListWithOneWord(
         name: 'E2E Korean English',
@@ -105,15 +99,13 @@ void main() {
 
   isolatedPatrolTest(
     'Language pairs — French to English list studies forward',
-    scenarioId:
-        'language_pairs.language_pairs_french_to_english_list_studies_forward',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
       await app.given.aListWithOneWord(
         name: 'E2E French English',
@@ -136,15 +128,13 @@ void main() {
 
   isolatedPatrolTest(
     'Language pairs — English to French list studies forward',
-    scenarioId:
-        'language_pairs.language_pairs_english_to_french_list_studies_forward',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
       await app.given.aListWithOneWord(
         name: 'E2E English French',

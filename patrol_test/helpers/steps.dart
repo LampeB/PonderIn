@@ -8,8 +8,8 @@ import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/seed/starter_seeder.dart';
-import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/test_tools/test_tools_providers.dart';
 import 'test_helpers.dart';
 
@@ -87,7 +87,7 @@ String _profileTileKey(ProfileTile t) => switch (t) {
 ///
 /// ```dart
 /// final app = Steps($);
-/// await app.given.signedIn();
+/// await app.given.appOpen();
 /// await app.when.opensStartASession();
 /// await app.then.sessionScoreIs(percent: 100);
 /// ```
@@ -120,8 +120,8 @@ class GivenSteps {
   GivenSteps(this.$);
   final PatrolIntegrationTester $;
 
-  /// The user is signed in and on the Today screen.
-  Future<void> signedIn() => launchAndSignIn($);
+  /// The app, as just installed, is open on its home screen: V1 has no account.
+  Future<void> appOpen() => launchApp($);
 
   /// A fresh list [name] exists with exactly one word. [french]/[korean] are
   /// legacy parameter names for its first/second language; [langA]/[langB]
@@ -144,7 +144,7 @@ class GivenSteps {
       langB: langB,
     )).valueOrNull?.id;
     if (listId == null) {
-      throw StateError('Could not create list "$name" (free-plan quota?).');
+      throw StateError('Could not create list "$name".');
     }
     final added = await actions.addConcept(
       listId: listId,
@@ -182,12 +182,10 @@ class GivenSteps {
   Future<void> theLearnerWillAnswerIncorrectly() async =>
       SttSimulator.mode = SttSimulator.wrong;
 
-  /// No list named [name] exists — clears stale data before a UI-driven create
-  /// so the free-plan quota isn't already full from a previous run.
+  /// No list named [name] exists.
   Future<void> noListNamed(String name) => deleteListsByName($, name);
 
-  /// A clean slate: deletes EVERY existing list via the data layer, so the
-  /// free-plan list quota is empty before a UI-driven create. Fast (no UI).
+  /// A clean slate: deletes EVERY existing list via the data layer (no UI).
   Future<void> aCleanSlate() => deleteAllLists($);
 
   /// Seeds the real production French → Korean starter curriculum. TEST_MODE
@@ -197,13 +195,13 @@ class GivenSteps {
   Future<void> theFrenchKoreanStarterCurriculum() async {
     await deleteAllLists($);
     final container = _container($);
-    final user = container.read(currentUserProvider);
-    if (user == null) {
-      throw StateError('Starter curriculum E2E needs an authenticated user.');
+    final profileId = container.read(localOwnerIdProvider);
+    if (profileId == null) {
+      throw StateError('Starter curriculum E2E needs the local profile.');
     }
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(StarterSeeder.flagKeyFor(user.id, 'fr', 'ko'));
+    await prefs.remove(StarterSeeder.flagKeyFor(profileId, 'fr', 'ko'));
     await container.read(starterSeederProvider).ensureSeededForPair('fr', 'ko');
 
     container.invalidate(myListsProvider);
@@ -254,7 +252,7 @@ class WhenSteps {
   /// study button; the visible Parcours entry is built in the next step.
   Future<void> opensStartASession() async {
     // MaterialApp is above GoRouter's inherited scope. Resolve the context from
-    // whichever signed-in route is currently mounted, rather than assuming the
+    // whichever route is currently mounted, rather than assuming the
     // learner is on Home: the UI-driven flows arrive here from Lists too.
     final routeRoot = <Finder>[
       find.byKey(const ValueKey(WidgetKeys.screenHome)),
@@ -272,7 +270,7 @@ class WhenSteps {
     ).waitUntilVisible(timeout: const Duration(seconds: 30));
   }
 
-  /// Opens the optional daily path from the signed-in home screen.
+  /// Opens the optional daily path from the home screen.
   Future<void> opensDailyPath() async {
     await $(find.byKey(const ValueKey(WidgetKeys.homeDailyPath))).tap();
     await $(
@@ -289,7 +287,7 @@ class WhenSteps {
   Future<void> opensDailyLessons() =>
       $(find.byKey(const ValueKey(WidgetKeys.dailyPathLessons))).tap();
 
-  /// Taps a V0 bottom-nav tab. The nav bar stays visible on signed-in screens.
+  /// Taps a V0 bottom-nav tab. The nav bar stays visible on these screens.
   Future<void> tapsNavTab(NavTab tab) async {
     await $(find.byKey(ValueKey(WidgetKeys.navTab(tab.name)))).tap();
     await $.pump(const Duration(milliseconds: 600));
@@ -332,69 +330,11 @@ class WhenSteps {
     await $(open).tap();
   }
 
-  // ── Auth flows ──────────────────────────────────────────────────────────────
-
-  /// Signs out via the Profile sign-out tile + confirmation (→ Welcome).
-  Future<void> signsOut() async {
-    await tapsNavTab(NavTab.profile);
-    final tile = find.byKey(const ValueKey(WidgetKeys.profileSignOut));
-    await $(tile).scrollTo();
-    await $(tile).tap();
-    await $(find.byKey(const ValueKey(WidgetKeys.signOutConfirm))).tap();
-    await $.pump(const Duration(milliseconds: 800));
-  }
-
-  /// From the Welcome screen, opens the sign-in screen.
-  Future<void> goesToSignIn() async {
-    await $(find.text('J\'ai déjà un compte')).tap();
-    await $.pump(const Duration(milliseconds: 600));
-  }
-
-  /// Signs in through the REAL email/password UI (not the injected session).
-  /// Must be on the sign-in screen (see goesToSignIn).
-  ///
-  /// The live Supabase round-trip on the CI emulator is slow and sometimes
-  /// drops the first request, so the submit is retried with growing waits
-  /// instead of a single fixed pump. If sign-in already succeeded, the submit
-  /// button is gone — that's treated as progress, not an error.
-  Future<void> signsInWith(String email, String password) async {
-    await $(find.byKey(const Key('email_field'))).enterText(email);
-    await $.pump(const Duration(seconds: 1));
-    await $(find.byKey(const Key('password_field'))).enterText(password);
-
-    final home = $(find.byKey(const ValueKey(WidgetKeys.screenHome)));
-    for (var attempt = 1; attempt <= 3; attempt++) {
-      try {
-        await $(find.byKey(const Key('auth_submit_button'))).tap();
-      } catch (_) {
-        // Button no longer on screen — likely mid-navigation to Home.
-      }
-      try {
-        await home.waitUntilVisible(timeout: Duration(seconds: 20 * attempt));
-        return;
-      } catch (_) {
-        // Still on the sign-in screen — retry with a longer wait.
-      }
-    }
-    // Fall through: the caller's then.onScreen(...) raises the real failure.
-  }
-
-  /// On the sign-in screen, requests a password reset for [email]
-  /// (forgot-password link → email → send).
-  Future<void> requestsPasswordReset(String email) async {
-    await $(find.byKey(const ValueKey(WidgetKeys.authForgotPassword))).tap();
-    final field = find.byKey(const ValueKey(WidgetKeys.authResetEmail));
-    await $(field).waitUntilVisible(timeout: const Duration(seconds: 15));
-    await $(field).enterText(email);
-    await $(find.byKey(const ValueKey(WidgetKeys.authResetSend))).tap();
-    await $.pump(const Duration(milliseconds: 800));
-  }
-
   // ── List & word management (UI-driven, not provider-seeded) ─────────────────
 
   /// Pumps until [finder] disappears — e.g. a dialog's keyed confirm button
-  /// after a submit. A bounded poll (no pumpAndSettle, which hangs on the
-  /// Supabase realtime stream emitting after each write).
+  /// after a submit. A bounded poll (no pumpAndSettle, which can hang on
+  /// the streams emitting after each write).
   Future<void> _waitUntilGone(
     Finder finder, {
     Duration timeout = const Duration(seconds: 15),
@@ -635,20 +575,6 @@ class ThenSteps {
   /// The given [text] is not present on screen.
   Future<void> doesNotSeeText(String text) async {
     expect(find.text(text), findsNothing);
-  }
-
-  /// The password-reset request was handled — a success OR error response is
-  /// shown. Delivery isn't asserted, and Supabase rate-limits resets so *success*
-  /// isn't guaranteed; this proves the form → submit → response flow works.
-  Future<void> passwordResetResponded() async {
-    final ok = find.byKey(const ValueKey(WidgetKeys.authResetSuccess));
-    final err = find.byKey(const ValueKey(WidgetKeys.authResetError));
-    final deadline = DateTime.now().add(const Duration(seconds: 20));
-    while (DateTime.now().isBefore(deadline)) {
-      if (ok.evaluate().isNotEmpty || err.evaluate().isNotEmpty) return;
-      await $.pump(const Duration(milliseconds: 200));
-    }
-    throw StateError('No password-reset response snackbar appeared');
   }
 
   /// The verdict flood shows "correct" (teal).

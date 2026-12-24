@@ -31,7 +31,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 2 | Widget (`W`) | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
-| 5 | Device E2E (`E`) | `patrol_test/` | offline suite (no network, reminders, hands-free): Android nightly, on demand and on the PRs that touch the app or its assets; account suites: nightly + on demand, not valid since V1-04 (below); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
+| 5 | Device E2E (`E`) | `patrol_test/` | Android nightly and on demand; also on the PRs that touch the app or its assets (offline suite: no network, reminders, hands-free) or the suites themselves (the others); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
 | 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
@@ -45,7 +45,7 @@ Global floor for layers 1–4: 90 % of lines without generated code.
 | B3 | Database (`SD`) | `supabase/tests/` | every PR | every table, SQL function and migration; 90 % of PL/pgSQL function statements, all together and each one |
 | B4 | Local Supabase (`SL`) | `supabase/tests/local_stack.py` | backend PRs + nightly | every account journey, bucket and Edge function (7/7), sensitive REST rules |
 | B5 | Contract (`SC`) — planned | to create | backend PRs + nightly | every remote datasource method |
-| B6 | Backend E2E (`SE`) | `patrol_test/` (Supabase suites) | V2 | deferred to V2 |
+| B6 | Backend E2E (`SE`) | `patrol_test/accounts/` | V2 | deferred to V2 |
 
 The backend layers B1–B4 run in the `PR / Provider boundaries` job of
 `.github/workflows/pr-validation.yml`. Its step
@@ -86,10 +86,8 @@ its tests are `tool/test_test_report.py`.
 | `e2e` | `android` | Patrol's Android JUnit files, read from the sanitized `e2e-reports/` | `e2e.yml`, `test-report-e2e-android-<job>`, kept 7 days like those reports |
 | `e2e` | `android` | `run_offline.sh`'s JUnit files, one per test | `e2e-offline.yml`, `test-report-e2e-offline`, kept 7 days |
 
-The `e2e` reports of `e2e.yml` come from today's Patrol suites, which depend on Supabase
-accounts and only run on `main` when `PATROL_E2E_ACTIVATION` is set. It has
-been set since 5 December. A skipped night turns the nightly dispatch red,
-unless the variable is `paused`. Thomas decided on 5 December that the dashboard counts them as the
+The `e2e` reports of `e2e.yml` come from the V1 suites, which need no account
+([E2E suites of V1](../nightly-e2e.md)). Thomas decided on 5 December that the dashboard counts them as the
 app's E2E layer (see the [dashboard plan](../plans/2026-12-04-test-dashboard.md)).
 A test file outside the pyramid's folders (for example at the root of
 `test/`) counts under `unit`. The coverage step runs even when the
@@ -291,7 +289,7 @@ shows:
   tokens and paths removed, UUIDs included), the message of the first test
   with e-mails, URLs and tokens removed (never for E2E: see below), with scope, red streak, behaviours, each test's last 7 nights and
   a command to rerun it (for E2E, the local command of
-  [Patrol](#e2e-tests--patrol-real-device) with its test accounts and a device);
+  [Patrol](#e2e-tests--patrol-real-device) with a device);
 - **Behaviours**: every catalogue line with tonight's result of its tests;
 - **Archive**: one row per recorded night.
 
@@ -319,7 +317,7 @@ runs every night at 19:17 UTC (04:17 in Seoul) on `main`, and on demand:
 
 A red night is published too. The page is public, at
 `https://lampeb.github.io/PonderIn/tests/`. Decision of lot 3: E2E failure
-messages are never published, because those suites run on the hosted
+messages are never published, because those suites then ran on the hosted
 Supabase project with real test accounts; the page keeps their signature
 and links the E2E run, whose reports stay 7 days. Other messages lose
 their e-mails, URLs, Supabase hosts and tokens (JWT, `sb_secret_`,
@@ -371,11 +369,9 @@ an emulator.
 
 ## E2E tests — Patrol (real device)
 
-> **Not valid since V1-04 (18 December 2026).** The app has no account: the
-> sign-in scenarios (`auth_*`) cannot reach the sign-in screens, and the
-> helpers that sign in and seed a Supabase test account no longer reach the
-> data the app reads (it belongs to the local profile). A manual or nightly
-> run fails until V1-18 adapts the suites to the local profile.
+The suites of V1 need no account and no secret (V1-18). When they run, what
+each one proves, their artefacts and limits:
+[E2E suites of V1](../nightly-e2e.md).
 
 Scenarios are written as readable **given / when / then** steps from a shared
 step library (`patrol_test/helpers/steps.dart`), selecting widgets by stable keys
@@ -387,7 +383,7 @@ covers both correct and wrong cases.
 Run a suite on a connected Android emulator:
 ```
 patrol test --target patrol_test/quiz_test.dart \
-            --dart-define-from-file=test.accounts.env.json -d <device-id>
+            --dart-define-from-file=patrol_test/e2e.env.json -d <device-id>
 ```
 
 | File | Scenarios |
@@ -399,33 +395,19 @@ patrol test --target patrol_test/quiz_test.dart \
 | `language_pairs_test.dart` | EN→KO and KO→FR pair selection · forward typing sessions validate the selected pair |
 | `quiz_test.dart` | Voice all-correct→100% · Voice all-wrong→0% · Hands-free auto→100% · Cartes known→100% · Cartes forgotten→0% |
 | `quiz_ecrire_test.dart` | Écrire correct/wrong · KO→FR · per-card verdicts · selected 10-card count |
-| `auth_flows_test.dart` | Sign-out · password-reset request response |
-| `auth_login_test.dart` | Real email/password login smoke test |
+| `script_course_test.dart` | The hangul course opens from Lessons · a full practice keeps its best score |
 
-The emulator workflow runs ten independent jobs, up to three concurrently,
-with `fail-fast: false`. A suite whose first attempt fails without any failed
-Dart scenario (Gradle build, instrumentation process crash, hang) is retried
-once in the same job and, green on that attempt, is marked flaky (see the
-[runbook](../runbooks/e2e-account.md)). Each job has a 60-minute budget, each
-Patrol attempt 22 minutes and each scenario a 3-minute timeout.
-Every scenario of these suites uses `isolatedPatrolTest`: a verified server/local reset before
-app startup (database, preferences, app folders, notifications: Android no
-longer wipes the app data between scenarios), followed by its explicit `given.*` fixtures. Each scenario reuses its own permanent
-account, with server-side enrollment binding it to its stable scenario ID.
-The catalog includes 36 scenarios, including legacy targets. See the
-[activation and isolation runbook](../runbooks/e2e-account.md).
-The E2E workflow has a shared concurrency lock. A separate nightly dispatcher
-on `main` runs the integrated `main` at 22:17 Asia/Seoul; the hosted
-migrations were applied and the variable set on 5 December.
-`auth_test.dart`, `vocab_list_test.dart`, and `sign_up_test.dart` remain legacy
-standalone targets; the maintained coverage lives in the suites above.
+Every scenario uses `isolatedPatrolTest`: a verified reset of the app before it
+starts (database, preferences, app folders, notifications: Android no longer
+wipes the app data between scenarios), followed by its explicit `given.*`
+fixtures. The scenarios with an account are in `patrol_test/accounts/`, outside V1.
 
 Real-STT ("nosim") timeout/retry checks are exercised manually on-device (leave
 the simulator off — don't call a `given.theLearnerWillAnswer…` step).
 
 ### Offline suite
 
-`patrol_test/offline/` needs no account and stays valid:
+`patrol_test/offline/`:
 
 - `no_network_test.dart` (OFF-01, OFF-05, LIFE-01 to LIFE-04): a fresh install
   works in airplane mode and keeps everything, and the same journey with the
@@ -446,9 +428,10 @@ The nightly dashboard does not read its results yet.
 
 | File | Use |
 |------|-----|
-| `test.accounts.env.json` | Generated by `python3 tool/e2e/provision.py`; contains one account per scenario and deterministic test settings |
+| `patrol_test/e2e.env.json` | Settings of every V1 E2E build, no secret; committed |
+| `test.accounts.env.json` | For the suites with an account (outside V1). Generated by `python3 tool/e2e/provision.py`; contains one account per scenario and deterministic test settings |
 | `test.env.json.example` | Schematic format only; provisioning generates the complete account map |
-| `test.nosim.env.json` | Private copy of generated configuration with simulator off for real STT |
+| `test.nosim.env.json` | Private copy of `patrol_test/e2e.env.json` with the simulator off, for real STT |
 
 ---
 

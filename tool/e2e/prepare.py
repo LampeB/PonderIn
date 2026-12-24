@@ -43,21 +43,23 @@ def http_failure(stage, error):
 
 
 def prepare():
-    from accounts import scenarios, validate_accounts, write_private
-    from matrix import scenario_ids_for_target
+    from accounts import e2e_settings, scenarios, validate_accounts, write_private
 
     config = {name: os.environ[name] for name in ('SUPABASE_URL', 'SUPABASE_ANON_KEY')}
     if not all(config.values()) or not config['SUPABASE_URL'].startswith('https://'):
         raise ValueError('Missing Supabase configuration')
-    selected = scenario_ids_for_target(os.environ['E2E_TARGET'])
-    accounts = validate_accounts(json.loads(os.environ['E2E_ACCOUNTS_JSON']), scenarios())
+    catalog = scenarios()
+    selected = {scenario for scenario, entry in catalog.items()
+                if entry['file'] == os.environ['E2E_TARGET']}
+    if not selected:
+        raise ValueError('Unknown account target')
+    accounts = validate_accounts(json.loads(os.environ['E2E_ACCOUNTS_JSON']), catalog)
     suite_accounts = {
         scenario: {field: account[field] for field in ('user_id', 'email', 'password', 'username')}
         for scenario, account in accounts.items() if scenario in selected
     }
     # No account is modified here. Only the scenario about to run resets itself.
-    config.update(TEST_ACCOUNTS_JSON=json.dumps(suite_accounts), TEST_MODE='true',
-                  TEST_LOCALE='fr', TEST_CARD_LIMIT='3', SIMULATE_SPEECH='correct')
+    config.update(TEST_ACCOUNTS_JSON=json.dumps(suite_accounts), **e2e_settings())
     write_private('.env.json', config)
     print(f'Prepared {len(suite_accounts)} distinct scenario accounts for the selected target.')
 

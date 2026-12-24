@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
-import 'helpers/test_helpers.dart';
+import '../helpers/test_helpers.dart';
+import 'helpers/account.dart';
 
 void main() {
   // ── Sign-in flow ──────────────────────────────────────────────────────────
 
   isolatedPatrolTest(
     'sign-in lands on Today screen',
-    scenarioId: 'auth.sign_in_lands_on_today_screen',
+    prepare: accountOf('auth.sign_in_lands_on_today_screen'),
     timeout: const Timeout(Duration(minutes: 3)),
     ($) async {
       await launchAndSignIn($);
@@ -31,7 +32,7 @@ void main() {
 
   isolatedPatrolTest(
     'profile data is loaded after sign-in',
-    scenarioId: 'auth.profile_data_is_loaded_after_sign_in',
+    prepare: accountOf('auth.profile_data_is_loaded_after_sign_in'),
     timeout: const Timeout(Duration(minutes: 3)),
     ($) async {
       await launchAndSignIn($);

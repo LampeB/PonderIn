@@ -11,15 +11,13 @@ const _list = 'E2E Daily Path List';
 void main() {
   isolatedPatrolTest(
     'Daily path — suggested vocabulary opens its seeded list',
-    scenarioId:
-        'daily_path.daily_path_suggested_vocabulary_opens_its_seeded_list',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
       await app.given.aListWithOneWord(
         name: _list,
@@ -37,14 +35,13 @@ void main() {
 
   isolatedPatrolTest(
     'Daily path — lessons entry opens the grammar hub',
-    scenarioId: 'daily_path.daily_path_lessons_entry_opens_the_grammar_hub',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.aCleanSlate();
 
       await app.when.opensDailyPath();

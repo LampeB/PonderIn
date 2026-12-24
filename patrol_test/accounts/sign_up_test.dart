@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
 import 'package:ponderin/main.dart' as app;
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
-import 'helpers/test_helpers.dart';
+import '../helpers/test_helpers.dart';
+import 'helpers/account.dart';
 
 // ---------------------------------------------------------------------------
 // Navigates to the sign-up screen, signing out first if already authenticated.
@@ -38,7 +39,9 @@ void main() {
 
   isolatedPatrolTest(
     'sign-up with already-used email shows French error',
-    scenarioId: 'sign_up.sign_up_with_already_used_email_shows_french_error',
+    prepare: accountOf(
+      'sign_up.sign_up_with_already_used_email_shows_french_error',
+    ),
     timeout: const Timeout(Duration(minutes: 3)),
     ($) async {
       await _launchAndGoToSignUp($);
@@ -66,7 +69,9 @@ void main() {
 
   isolatedPatrolTest(
     'sign-up with already-used username shows French error',
-    scenarioId: 'sign_up.sign_up_with_already_used_username_shows_french_error',
+    prepare: accountOf(
+      'sign_up.sign_up_with_already_used_username_shows_french_error',
+    ),
     timeout: const Timeout(Duration(minutes: 3)),
     ($) async {
       await _launchAndGoToSignUp($);

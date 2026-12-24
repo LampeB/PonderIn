@@ -97,6 +97,7 @@ Note: removing the dead code (ticket T3, `HomeScreen` etc.) may lower the covera
 ### Lot 4 — Offline E2E on an emulator
 - **Goal**: bring back an E2E level that really runs, on a real Android.
 - **Files**: 2 or 3 offline Patrol tests (taken from the lot 3 journeys), a simplified `.github/workflows/e2e.yml` (no more Supabase secret, no more activation variable), nightly run re-enabled. The Supabase suites are set aside (not deleted) and the orphan targets are removed (`auth_test`, `vocab_list_test`, `sign_up_test`, `quiz_all_test`).
+- **Done differently than planned** (V1-18, 24 December): `vocab_list_test` is removed; `auth_test` and `sign_up_test` are set aside in `patrol_test/accounts/`, outside V1; `quiz_all_test` stays as an umbrella for local runs, outside the nightly suites.
 - **Done when**: the nightly E2E passes 3 nights in a row.
 
 ### Lot 5 — Rendering tests (golden), top of the pyramid

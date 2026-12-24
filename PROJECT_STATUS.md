@@ -42,7 +42,9 @@ pinned by its checksum, and `tool/inspect_apk.py` refuses an unexpected
 permission or a remote service SDK in it. Since the same day (V1-17), an
 Android emulator proves that a fresh install works in airplane mode and that a
 whole journey without voice answers sends nothing, native code included
-([offline proof](docs/tests/offline-proof.md)). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
+([offline proof](docs/tests/offline-proof.md)). Since 24 December (V1-18), the
+other emulator suites need no account and no secret either
+([E2E suites of V1](docs/nightly-e2e.md)). The [decision](docs/decisions/2026-11-28-offline-v1-and-release-phases.md) and the
 [triage of the 22 audit findings](docs/audits/2026-11-28-release-triage.md) tell
 apart the V1 work from the work to do before reintroducing the postponed
 capabilities.
@@ -236,7 +238,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); offline E2E is **started**: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call, run every night on an emulator with no account (`patrol_test/offline/`, `e2e-offline.yml`), the other critical journeys are not written yet:
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes
@@ -247,10 +249,9 @@ Test dashboard ([plan of 4 December](docs/plans/2026-12-04-test-dashboard.md)):
 batch 1 delivered, each test job for the app, the Edge functions and Android
 E2E writes a JSON report per level (`test-report-*` artifacts, see
 [Test report](docs/tests/README.md#test-report)). The Android Patrol suites
-count as the app's E2E (Thomas's decision of 5 December). Since V1-04 (no
-account) those at the root of `patrol_test/` are not valid: they still sign in and seed a Supabase test
-account, so a manual or nightly run fails until V1-18 adapts them to the
-local profile. B3 and B4 are not
+count as the app's E2E (Thomas's decision of 5 December). Since V1-18 they
+run on the local profile; the few that need an account are set apart in
+`patrol_test/accounts/`, outside V1. B3 and B4 are not
 measured yet (separate thread); iOS E2E has no run in CI. Batch 2 delivered:
 `tool/test_dashboard.py` writes the page (pyramid, coverage by behaviour,
 failures, flaky tests, archive). Batch 3 delivered: every night on `main`,
@@ -627,10 +628,8 @@ duplicates, commands and old results are kept in the registers of the
   [`docs/seed-content-authoring.md`](docs/seed-content-authoring.md).
 - Cleanup before V1 (T8): `build_release.ps1` and `run_tests.ps1` leave the
   root for `tool/` and anchor on the repository root whatever the calling
-  folder (`run_tests.ps1` pointed to an old hard-coded repository). Its
-  defaults (environment file `test.free.env.json` and three historical Patrol
-  targets) are still to review: see [`docs/tests/README.md`](docs/tests/README.md)
-  for the maintained suites.
+  folder (`run_tests.ps1` pointed to an old hard-coded repository). Since
+  V1-18 its defaults are three V1 suites and their committed settings.
 - Cleanup before V1 (T9): eight dependencies without any import are removed
   from `pubspec.yaml` (`image_picker`, `cached_network_image`, `qr_flutter`,
   `mobile_scanner`, `lottie`, `riverpod_annotation`, `json_annotation`,

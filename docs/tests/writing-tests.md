@@ -99,7 +99,7 @@ delivers the missing layers and measurements one PR at a time.
 | 2 | **Widget** (`W`) | one screen or component on its own: what it shows, its states, its callbacks | host | `test/widget/` | every PR | 90 % of `lib/presentation` lines | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#flow-layer) keep their test |
-| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | offline: a journey with no network, reminders and interrupted hands-free sessions (§2.10), nightly and on the PRs that touch the app or its assets; the account suites are paused |
+| 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | 8 suites with no account, and the offline suite (§2.10): [E2E suites of V1](../nightly-e2e.md) |
 | 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 31 screens, 186 captures, every feature of the catalogue; dialogs not captured yet (§5.1) |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
@@ -109,8 +109,8 @@ The Golden layer is described in [§5.1](#51-golden-layer-testgolden).
 *Planned* layers do not exist yet. Flow tests launch the whole app through
 `test/helpers/flow_app.dart` (`launchFlowApp`, `tapFlow`, `pumpUntilFound`); see
 [the tests README](README.md#flow-layer).
-The Patrol suites at the root of `patrol_test/` still depend on Supabase
-accounts and are paused; the offline Device E2E layer (§2.10) replaces them for V1.
+The Patrol suites at the root of `patrol_test/` and those of `offline/` need no
+account; those of `accounts/` do, and stay outside V1.
 
 ### 1.3 Backend pyramid (Supabase)
 
@@ -121,7 +121,7 @@ accounts and are paused; the offline Device E2E layer (§2.10) replaces them for
 | B3 | **Database** (`SD`) | row-level security, privileges, quotas, SQL functions, migrations replayed and upgraded, concurrent access | disposable PostgreSQL 16 with the `plpgsql_check` profiler (Supabase `auth` and `storage` imitated by `security_bootstrap.sql`) | `supabase/tests/` | every PR | see the list below | 35 B3 files at the root of `supabase/tests/` (31 SQL including the bootstrap and setup scripts, 3 shell, 1 Python; `local_stack.py` beside them is B4) plus `fixtures/`; access matrix, migrations and called SQL functions at 100 % (lists checked in CI); PL/pgSQL statements 98.0 %, each function ≥ 90 % (floor 90 %) |
 | B4 | **Local Supabase** (`SL`) | the same rules on the real stack: real auth, storage, REST API and Edge runtime (`supabase start`) | the Supabase CLI stack (Docker) started by `tool/local-supabase.py` | `supabase/tests/local_stack.py` | PRs that touch `supabase/`, `lib/data/` or the stack's tooling (step of `PR / Provider boundaries`), and nightly (`local-supabase-nightly.yml`) | see the list below | every account journey, 1/1 bucket and `storage.buckets`, 7/7 functions, sensitive REST rules (bucket and function lists checked at run time; case count in the job summary) |
 | B5 | **Contract** (`SC`) — *planned* | the Dart remote datasources against the local Supabase: a renamed column or policy breaks CI | Docker in CI | to create | PRs that touch `supabase/` or `lib/data/`, and nightly | 100 % of the public methods of the Dart remote datasources | none (datasources are only tested against fakes) |
-| B6 | **Backend E2E** (`SE`) | a full journey with real accounts on a device | device/emulator | `patrol_test/` (Supabase suites) | V2 | deferred to V2 | paused |
+| B6 | **Backend E2E** (`SE`) | a full journey with real accounts on a device | device/emulator | `patrol_test/accounts/` | V2 | deferred to V2 | by hand, fails while V1 has no account |
 
 **B3 targets** (every PR):
 
@@ -206,18 +206,17 @@ small U/W/D tests, one Flow test per journey, and few E2E tests.
 
 ### 2.1 Anatomy of a scenario
 
-Every scenario of the account suites (the offline one is in §2.10) is one `isolatedPatrolTest(...)` with three readable phases. Example
+Every scenario at the root of `patrol_test/` (the offline suite is in §2.10) is one `isolatedPatrolTest(...)` with three readable phases. Example
 ([`patrol_test/quiz_test.dart`](../../patrol_test/quiz_test.dart)):
 
 ```dart
 // One-line description of the behaviour being proven.
 isolatedPatrolTest('Voice — all answers correct → 100%',
-    scenarioId: 'quiz.voice_all_answers_correct_100',
     timeout: const Timeout(Duration(minutes: 3)), ($) async {
   final app = Steps($);
   addTearDown(() => cleanupAfterTest($)); // always clean up seeded data
 
-  await app.given.signedIn();
+  await app.given.appOpen();
   await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
   await app.given.theLearnerWillAnswerCorrectly();
 
@@ -239,8 +238,8 @@ Rules:
   test body. `isolatedPatrolTest` uses this default for new scenarios. Build and
   emulator startup are outside this timeout.
 - **Always prepare a verified baseline** — use `isolatedPatrolTest`, which resets
-  the enrolled account on Supabase and clears local state before launching the
-  app. Then call `given.signedIn()` and the scenario's explicit `given.*`
+  the app to its state just after installation before launching it. Then call
+  `given.appOpen()` and the scenario's explicit `given.*`
   fixtures. Register `addTearDown(() => cleanupAfterTest($))` for best-effort
   cleanup; teardown is never the isolation guarantee (§2.9).
 - One comment line above the `patrolTest` saying *what user behaviour* it proves.
@@ -252,17 +251,17 @@ Rules:
 
 ### 2.2 The step library — your vocabulary
 
-All steps live in [`patrol_test/helpers/steps.dart`](../../patrol_test/helpers/steps.dart),
+All steps of V1 live in [`patrol_test/helpers/steps.dart`](../../patrol_test/helpers/steps.dart),
 grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 
 **given (preconditions)**
 | Step | Effect |
 |------|--------|
-| `given.signedIn()` | Launch the app and land on the Today/home screen, signed in as the test account. Idempotent — instant if already signed in. |
+| `given.appOpen()` | Launch the app and wait for its home screen, on a new local profile. Once per scenario. |
 | `given.aListWithOneWord({name, french, korean})` | Create a fresh list with exactly one FR/KO word (deletes any stale list of the same name first). Seeded via the provider layer (fast; skips the add-word dialog). |
 | `given.theLearnerWillAnswerCorrectly()` | Script the STT simulator so every spoken answer matches the card. |
 | `given.theLearnerWillAnswerIncorrectly()` | Script the STT simulator so every spoken answer is wrong. |
-| `given.aCleanSlate()` | Delete **all** the account's lists via the data layer (fast; no UI). Call right after `signedIn()` so the test starts clean and the free-plan quota is empty. |
+| `given.aCleanSlate()` | Delete **all** the lists via the data layer (fast; no UI). Call right after `appOpen()`. |
 | `given.noListNamed(name)` | Delete only the lists named `name` (narrower than `aCleanSlate`). |
 
 **when (actions)**
@@ -332,14 +331,13 @@ the **same isolate**, a step sets the outcome at runtime:
 
 | Define | Purpose |
 |--------|---------|
-| `TEST_ACCOUNTS_JSON` | JSON map from stable scenario ID to distinct user_id/email/password/username |
 | `SIMULATE_SPEECH` | seeds `SttSimulator` (`correct` in CI) |
 | `TEST_LOCALE` | forces app locale (CI emulators default to **English**; set `fr` so French finders/text work) |
 | `TEST_MODE` | disables animations & live connectivity for stable, fast tests |
 | `TEST_CARD_LIMIT` | shrinks a session to N cards in CI (prod default 20) so a one-word list pads to just a few cards |
 
-Locally these come from a gitignored `test.accounts.env.json`; in CI from
-[`.github/workflows/e2e.yml`](../../.github/workflows/e2e.yml) (built from repo secrets).
+They all come from [`patrol_test/e2e.env.json`](../../patrol_test/e2e.env.json),
+locally and in CI; it holds no secret.
 
 ### 2.6 Extending the library (do this, don't inline)
 
@@ -365,8 +363,7 @@ When a spec needs something the steps don't cover:
   `TEST_LOCALE=fr`. Prefer keys to dodge this entirely.
 - **Fresh process**: Android Test Orchestrator gives each scenario a new
   process, without wiping the app data; `isolatedPatrolTest` resets the
-  database, preferences, app folders and notifications instead. `isolatedPatrolTest` rejects process reuse. The scenario's own
-  dedicated account is authenticated afresh; do not supply `TEST_SESSION`.
+  database, preferences, app folders and notifications instead. `isolatedPatrolTest` rejects process reuse.
 - **Padding**: a session pads a short list up to the card limit by repeating, so a
   one-word list still yields N cards. Keep N small in CI (`TEST_CARD_LIMIT`).
 - **Per-card cost**: each card is real wall-clock on the emulator (~seconds).
@@ -379,30 +376,26 @@ When a spec needs something the steps don't cover:
 ```bash
 # Local, on a connected device/emulator:
 patrol test --target patrol_test/quiz_test.dart \
-            --dart-define-from-file=test.accounts.env.json -d <device-id>
+            --dart-define-from-file=patrol_test/e2e.env.json -d <device-id>
 
 # Cloud (no device): GitHub Actions → "E2E (emulator)" workflow_dispatch.
 ```
-New scenario files of the account suites must be added to the target list in
-[`tool/e2e/matrix.py`](../../tool/e2e/matrix.py) to run in CI.
+A new `*_test.dart` file at the root of `patrol_test/` must be added to the target list in
+[`tool/e2e/matrix.py`](../../tool/e2e/matrix.py) to run in CI; a test fails otherwise.
 
 ### 2.9 Test data isolation & cleanup
 
-Each scenario reuses its own permanent, dedicated account, but never inherits its state.
-Pass an explicit stable `scenarioId` to `isolatedPatrolTest` and register it in
-[`tool/e2e/scenarios.json`](../../tool/e2e/scenarios.json). Renaming a description
-must not change this ID. Run provisioning to add credentials for a new scenario.
-Duplicate accounts and missing credentials fail validation; there is no shared fallback.
-`isolatedPatrolTest` performs an authorized transactional server reset and a
-verified reset of SQLite, preferences, app folders and scheduled
-notifications **before app startup**. Any preparation error
-fails the scenario. `given.*` then constructs and checks the requested state.
-Teardown is best-effort and does not replace preparation.
+No scenario inherits the state of another. `isolatedPatrolTest` performs a
+verified reset of SQLite (the local profile included), preferences, app folders
+and scheduled notifications **before app startup**; a new kind of local storage
+must be added to it ([`reset_app.dart`](../../patrol_test/helpers/reset_app.dart)).
+Any preparation error fails the scenario. `given.*` then constructs and checks
+the requested state. Teardown is best-effort and does not replace preparation.
 
-See [the account runbook](../runbooks/e2e-account.md) for the administrator allowlist,
-reset scope, activation, nightly schedule and concurrency restrictions. Local
-runs must not overlap CI runs. The existing `given.aCleanSlate()` remains a
-strict list-only helper for a scenario; it is not a full-account reset.
+A scenario with an account goes in `patrol_test/accounts/`, outside V1. It passes
+`prepare: accountOf('<stable ID>')`, which also resets its own account on the
+server, and is registered in [`scenarios.json`](../../tool/e2e/scenarios.json):
+see the [account runbook](../runbooks/e2e-account.md).
 
 ### 2.10 Offline suite (`patrol_test/offline/`)
 
@@ -414,7 +407,7 @@ hand, and on the PRs that touch the app or its assets.
 the app, then starts each test by name in its own process. That lets it
 restart the phone between two tests, which `patrol test` cannot do.
 
-- Tests are plain `patrolTest`s: `isolatedPatrolTest` needs an account. The
+- Tests are plain `patrolTest`s, not `isolatedPatrolTest`s: the
   script clears the app data and grants the permissions before each scenario.
 - A new test is added to `run_offline.sh`, which names each test it runs and
   stops if the folder holds more or fewer tests than it starts. No comma, quote
@@ -587,19 +580,18 @@ Spec: *"A learner can take a typing quiz; typing the right answer scores 100%."*
 
 1. **Layer?** Cross-screen journey → **E2E**. (Also: the *matching* rule itself is
    already unit-tested in `answer_validator_test.dart` — don't re-prove it in E2E.)
-2. **Vocabulary check:** `signedIn`, `aListWithOneWord`, `choosesQuizType(Quiz.typing)`,
+2. **Vocabulary check:** `appOpen`, `aListWithOneWord`, `choosesQuizType(Quiz.typing)`,
    `typesCorrectAnswerForEachCard`, `sessionScoreIs` all exist. Nothing to add.
 3. **Write it:**
 
 ```dart
 // Typing the correct Korean word on every card → 100%.
 isolatedPatrolTest('Écrire — correct typed answer → 100%',
-    scenarioId: 'quiz_ecrire.ecrire_correct_typed_answer_100',
     timeout: const Timeout(Duration(minutes: 3)), ($) async {
   final app = Steps($);
   addTearDown(() => cleanupAfterTest($));
 
-  await app.given.signedIn();
+  await app.given.appOpen();
   await app.given.aListWithOneWord(name: _list, french: _fr, korean: _ko);
 
   await app.when.opensStartASession();

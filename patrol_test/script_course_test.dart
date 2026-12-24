@@ -22,15 +22,13 @@ const _practised = 'final-consonants';
 void main() {
   isolatedPatrolTest(
     'Niveau 0 — the hangul course opens from Lessons and keeps a best score',
-    scenarioId:
-        'script_course.niveau_0_the_hangul_course_opens_from_lessons_and_keeps_a_best_score',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
       final app = Steps($);
       addTearDown(() => cleanupAfterTest($));
 
-      await app.given.signedIn();
+      await app.given.appOpen();
       await app.given.theFrenchKoreanStarterCurriculum();
 
       await app.when.tapsNavTab(NavTab.grammar);

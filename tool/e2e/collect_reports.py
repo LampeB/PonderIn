@@ -1,6 +1,7 @@
 """Retain text Android reports only, with configured credentials removed."""
 import html
 import json
+import os
 from pathlib import Path
 import re
 from urllib.parse import quote
@@ -29,7 +30,10 @@ def scrub(text, sensitive):
 
 
 if __name__ == '__main__':
-    sensitive = list(secrets(json.loads(Path('.env.json').read_text())))
+    # Only a suite with an account has credentials, in the file of
+    # tool/e2e/prepare.py: without it, its reports are not collected.
+    account = os.environ['E2E_TARGET'].startswith('patrol_test/accounts/')
+    sensitive = list(secrets(json.loads(Path('.env.json').read_text()))) if account else []
     destination = Path('e2e-reports')
     destination.mkdir(exist_ok=True)
     count = 0

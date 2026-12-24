@@ -11,7 +11,7 @@ import sys
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener
 
-from accounts import scenarios, validate_accounts, write_private
+from accounts import e2e_settings, scenarios, validate_accounts, write_private
 from prepare import http_failure, PreparationError
 from supabase_http import NoRedirects, supabase_origin
 
@@ -120,8 +120,7 @@ def main():
     request = admin_requests(url, key)
     accounts = provision(request, scenarios(), '.e2e/accounts.json', recover=args.recover)
     local = {k: config[k] for k in ('SUPABASE_URL', 'SUPABASE_ANON_KEY')}
-    local.update(TEST_ACCOUNTS_JSON=json.dumps(accounts), TEST_MODE='true',
-                 TEST_LOCALE='fr', TEST_CARD_LIMIT='3', SIMULATE_SPEECH='correct')
+    local.update(TEST_ACCOUNTS_JSON=json.dumps(accounts), **e2e_settings())
     write_private('test.accounts.env.json', local)
     if args.publish_github:
         subprocess.run(['gh', 'secret', 'set', 'E2E_ACCOUNTS_JSON', '--repo', 'LampeB/PonderIn',
