@@ -68,8 +68,9 @@ type definitions that the Edge runtime fetches from npm for bundles that
 import `node:` modules.
 
 The real speech model (142 MB) is outside the layers: `speech-model.yml`
-downloads it every night, on demand and on the PRs that touch
-`packages/ponderin_whisper/`, with the app's code and pinned values
+downloads it every night, on demand and on the PRs that touch the engine
+(`packages/ponderin_whisper/`), this check or the dependencies, with the app's
+code and pinned values
 (`tool/check_speech_model.dart`), then transcribes an English clip with the
 native engine built for the CI computer (`tool/check_speech_model_native.py`).
 The host tests use a small fixture, so they cannot see a wrong pinned value.

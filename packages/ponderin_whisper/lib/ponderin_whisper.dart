@@ -33,7 +33,9 @@ class PonderInWhisper {
 
   Future<File> _destination() async {
     final directory = await getApplicationSupportDirectory();
-    return File(path.join(directory.path, 'ponderin-whisper', model.fileName));
+    return File(
+      path.join(directory.path, PonderInWhisperModel.folder, model.fileName),
+    );
   }
 
   /// Whether the model file is already on the device (size check only; the

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower. The speech model (142 MB) alone passes the 25 MB
+     limit of the Google backup, which would then save nothing: neither the
+     lists nor the progress. The debug build has its own copy of this file. -->
+<full-backup-content>
+    <exclude domain="file" path="ponderin-whisper" />
+</full-backup-content>

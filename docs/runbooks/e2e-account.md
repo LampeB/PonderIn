@@ -299,6 +299,8 @@ WAV files to the build's external `files/corpus/` folder.
 The Android rules of the debug build exclude from system backups and
 device-to-device transfers the internal corpus `app_flutter/stt_corpus`, the
 external log `files/stt_logs` and the external replay corpus `files/corpus`.
+Every build leaves the speech model out of the Google backup: its 142 MB alone
+pass the 25 MB limit, above which nothing is saved.
 Manual extraction stays available through `adb pull` for the external files
 and through `adb exec-out run-as` for the internal corpus of the debug build.
 [Android backup and transfer rules](https://developer.android.com/identity/data/autobackup).

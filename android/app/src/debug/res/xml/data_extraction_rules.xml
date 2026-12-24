@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces the file of the same name in main. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="file" path="ponderin-whisper" />
         <exclude domain="root" path="app_flutter/stt_corpus" />
         <exclude domain="external" path="stt_logs" />
         <exclude domain="external" path="corpus" />

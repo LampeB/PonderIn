@@ -18,6 +18,10 @@ enum PonderInWhisperModel {
     required this.bytes,
   });
 
+  /// The folder of the models, in the app's support directory. The Android
+  /// backup rules leave it out by this name (`res/xml/backup_rules.xml`).
+  static const folder = 'ponderin-whisper';
+
   final String fileName;
   final String downloadUrl;
   final String sha256;
