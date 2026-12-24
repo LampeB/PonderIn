@@ -52,6 +52,7 @@ import 'package:ponderin/presentation/providers/settings/stt_engine_mode_provide
 import 'package:ponderin/presentation/providers/speech/elevenlabs_speech_provider.dart';
 import 'package:ponderin/presentation/providers/speech/shared_pcm_capture_provider.dart';
 import 'package:ponderin/presentation/providers/speech/system_speech_recognition_provider.dart';
+import 'package:ponderin/presentation/providers/settings/whisper_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
@@ -2921,6 +2922,12 @@ void main() {
       await tester.tap(retry);
       expect(voice.whisper.retries, 1);
       expect(voice.whisper.downloadsAllowed.last, isTrue);
+      // Turned off in the settings: nothing left to try again.
+      await ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      ).read(whisperConsentProvider.notifier).set(WhisperConsent.refused);
+      await tick(tester);
+      expect(line, findsNothing);
       expect(tester.takeException(), isNull);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
@@ -2932,6 +2939,9 @@ void main() {
     for (final size in const [Size(320, 568), Size(568, 320)]) {
       testWidgets('a failed speech model fits a small screen '
           '(${mode.name}, ${size.width.toInt()} wide)', (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'settings_whisper_model_consent': 'granted',
+        });
         final voice = _VoiceHarness();
         voice.whisper.ready = false;
         await pump(tester, mode: mode, words: [('chat', '고양이')], voice: voice);

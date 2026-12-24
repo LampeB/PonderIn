@@ -139,8 +139,6 @@ class VerifiedModelStore {
     if (!retry && await isRejected(destination, checksum)) {
       throw ModelRejectedException('Whisper model was already rejected');
     }
-    final refusal = _refusal(destination);
-    if (await refusal.exists()) await refusal.delete();
     await destination.parent.create(recursive: true);
     final partial = File('${destination.path}.part');
     final client = HttpClient()
@@ -182,9 +180,13 @@ class VerifiedModelStore {
       }
       cancellation._throwIfCancelled();
       await partial.rename(destination.path);
+      // Only now: a retry cut short must not make the refused file download
+      // again by itself.
+      final refusal = _refusal(destination);
+      if (await refusal.exists()) await refusal.delete();
       return destination;
     } on ModelRejectedException {
-      await refusal.writeAsString(checksum, flush: true);
+      await _refusal(destination).writeAsString(checksum, flush: true);
       rethrow;
     } catch (_) {
       // Closing the client makes the transfer fail with a network error.

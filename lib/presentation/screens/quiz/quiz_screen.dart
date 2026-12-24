@@ -1190,6 +1190,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       final status = ref.watch(speechModelStatusProvider);
       if (ref.watch(sttEngineModeProvider) != SttEngineMode.race ||
           status.phase == SpeechModelPhase.idle ||
+          // Without the consent there is no download to tell or try again.
+          (status.phase != SpeechModelPhase.installed &&
+              ref.watch(whisperConsentProvider) != WhisperConsent.granted) ||
           (status.phase == SpeechModelPhase.installed &&
               _modelInstalledCard != cardIndex)) {
         return const SizedBox.shrink();

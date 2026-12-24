@@ -167,6 +167,18 @@ void main() {
     expect(await File('${destination.path}.rejected').exists(), isFalse);
   });
 
+  test('a retry cut short keeps the refusal', () async {
+    payload = List.filled(model.length, 0);
+    await expectLater(download(), throwsA(isA<ModelRejectedException>()));
+    status = HttpStatus.serviceUnavailable;
+    await expectLater(download(retry: true), throwsA(isA<HttpException>()));
+    expect(requests, 2);
+
+    status = HttpStatus.ok;
+    await expectLater(download(), throwsA(isA<ModelRejectedException>()));
+    expect(requests, 2);
+  });
+
   test('an app update with another checksum downloads again', () async {
     await expectLater(
       download(expected: '0' * 64),

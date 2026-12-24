@@ -4,11 +4,20 @@ import 'package:ponderin_whisper/ponderin_whisper.dart';
 import '../../../services/speech/speech_model_status.dart';
 import '../../../services/speech/whisper_speech_service.dart';
 
+/// The model on this device, or null where it cannot run (the native bridge
+/// ships for Android only).
+final whisperEngineProvider = Provider<PonderInWhisper?>(
+  (ref) => PonderInWhisper.isSupported
+      ? PonderInWhisper(model: WhisperSpeechService.model)
+      : null,
+);
+
 /// App-lifetime holder for the Whisper recognition engine — the loaded
 /// model is ~142MB and takes seconds to initialise; it must survive quiz
 /// screen re-entries.
 final whisperSpeechProvider = Provider<WhisperSpeechService>((ref) {
   final service = WhisperSpeechService(
+    whisper: ref.watch(whisperEngineProvider),
     onModelStatus: ref.read(speechModelStatusProvider.notifier).set,
   );
   ref.onDispose(service.dispose);
@@ -49,8 +58,12 @@ final storedSpeechModelStatusProvider =
           ref.read(whisperSpeechProvider).isReady) {
         return SpeechModelStatus.installed;
       }
-      final whisper = PonderInWhisper(model: WhisperSpeechService.model);
-      if (await whisper.isModelVerified()) return SpeechModelStatus.installed;
+      final whisper = ref.watch(whisperEngineProvider);
+      if (whisper == null) return SpeechModelStatus.idle;
+      if (await whisper.isModelVerified()) {
+        ref.keepAlive();
+        return SpeechModelStatus.installed;
+      }
       if (await whisper.isModelRejected()) {
         return const SpeechModelStatus.failed(SpeechModelFailure.rejected);
       }

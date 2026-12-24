@@ -127,8 +127,9 @@ checked, and V1-05 removed the store SDK and the link declarations
   closed dialog saves nothing, so the next quiz asks again. Under the row, one
   line tells where the model stands: the download starts with the next voice
   session, percentage, installing, installed, or the reason of a failure with
-  "Try again" (VOICE-17, VOICE-18). The quiz shows the same line, except the
-  first note. Setting the row to Off stops a download in progress.
+  "Try again" (VOICE-17, VOICE-18). The first note shows only under Race, and
+  with the row Off only "installed" shows. The quiz shows the same line, except
+  the first note. Setting the row to Off stops a download in progress.
 - **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
   a list's menu, no "Share link" in the list of lists. Export and import of a
   file stay.

@@ -263,10 +263,13 @@ void main() {
       whisper.load = Completer()..completeError(ModelNotInstalledException());
       await service.ensureModel(retry: true);
       expect(whisper.downloadsAllowed, [true, false]);
-      expect(statuses.last, SpeechModelStatus.idle);
+      // The failure still waits for a real retry.
+      expect(statuses.last.failure, SpeechModelFailure.device);
+      await service.ensureModel(allowDownload: true);
+      expect(whisper.downloadsAllowed, [true, false]);
     });
 
-    test('withdrawing the consent stops the download and forgets a '
+    test('withdrawing the consent stops the download and keeps a '
         'failure', () async {
       final loading = service.ensureModel(allowDownload: true);
       // Off at once, before the store has started anything.
@@ -279,11 +282,13 @@ void main() {
       whisper.load = Completer()..completeError(const SocketException('off'));
       await service.ensureModel(allowDownload: true);
       expect(statuses.last.phase, SpeechModelPhase.failed);
-      service.cancelModelDownload();
-      expect(statuses.last, SpeechModelStatus.idle);
-      await service.ensureModel(allowDownload: true);
-      expect(whisper.downloadsAllowed, hasLength(3));
       expect(whisper.cancellation!.isCancelled, isFalse);
+
+      // Off then Download is not "Try again" (VOICE-18).
+      service.cancelModelDownload();
+      await service.ensureModel(allowDownload: true);
+      expect(statuses.last.phase, SpeechModelPhase.failed);
+      expect(whisper.downloadsAllowed, hasLength(2));
     });
   });
 }

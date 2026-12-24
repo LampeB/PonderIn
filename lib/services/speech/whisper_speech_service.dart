@@ -34,8 +34,8 @@ abstract interface class WhisperSpeechCapture {
   /// passes only when the user asks (VOICE-18).
   Future<void> ensureModel({bool allowDownload = false, bool retry = false});
 
-  /// Stops a model download in progress and forgets an earlier failure: the
-  /// user withdrew the consent.
+  /// Stops a model download in progress: the user withdrew the consent. An
+  /// earlier failure stays, and still waits for "Try again" (VOICE-18).
   void cancelModelDownload();
   Future<bool> startListening({
     required String langCode,
@@ -223,12 +223,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   }
 
   @override
-  void cancelModelDownload() {
-    if (_modelStatus.phase == SpeechModelPhase.failed) {
-      _setModelStatus(SpeechModelStatus.idle);
-    }
-    _downloadCancellation?.cancel();
-  }
+  void cancelModelDownload() => _downloadCancellation?.cancel();
 
   void _setModelStatus(SpeechModelStatus status) {
     if (_disposed || status == _modelStatus) return;
@@ -248,6 +243,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
 
   Future<void> _prepareModel(bool allowDownload, bool retry) async {
     // The tap on "Try again" shows at once, before the first byte.
+    final previousStatus = _modelStatus;
     if (retry) _setModelStatus(SpeechModelStatus.preparing);
     final cancellation = ModelDownloadCancellation();
     if (allowDownload) _downloadCancellation = cancellation;
@@ -287,7 +283,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
       sttLog('[WSP] ✅ model ready in ${sw.elapsed.inSeconds}s');
     } on ModelNotInstalledException catch (e) {
       sttLog('[WSP] no usable installed model, download not allowed: $e');
-      if (retry) _setModelStatus(SpeechModelStatus.idle);
+      if (retry) _setModelStatus(previousStatus);
     } on ModelDownloadCancelledException {
       sttLog('[WSP] model download cancelled');
       _setModelStatus(SpeechModelStatus.idle);
@@ -578,6 +574,7 @@ class WhisperSpeechService implements WhisperSpeechCapture {
   @override
   void dispose() {
     _disposed = true;
+    _downloadCancellation?.cancel();
     _modelReady = false;
     unawaited(stopListening());
     _microphone.dispose();
