@@ -1,9 +1,14 @@
 # Permanent E2E accounts per scenario
 
+> **Outside V1 (V1-18, 24 December 2026).** V1 has no account and its E2E suites
+> need none: see [E2E suites of V1](../nightly-e2e.md). This runbook is kept for
+> V2. It concerns only the 7 scenarios of `patrol_test/accounts/`, which fail
+> while `AppConfig.accountsEnabled` is `false`, and `e2e-accounts.yml`, started
+> by hand. The accounts already created for the former scenarios stay unused.
+
 Decision of 1 October 2026: **each scenario has its own account**, reused and
 put back into a known state before every run. The catalogue
-[scenarios.json](../../tool/e2e/scenarios.json) contains 40 stable IDs,
-including the old tests. No personal account may be registered.
+[scenarios.json](../../tool/e2e/scenarios.json) contains 7 stable IDs. No personal account may be registered.
 
 ## Supabase activation
 
@@ -106,16 +111,10 @@ including the old tests. No personal account may be registered.
    ```
 
    When the check passes, set the GitHub repository variable
-   `PATROL_E2E_ACTIVATION` to `study-catalog-v5` to allow manual and
-   scheduled CI. A missing or different value keeps CI off. Remove the
+   `PATROL_E2E_ACTIVATION` to `study-catalog-v5` to allow
+   `e2e-accounts.yml`. A missing or different value keeps it off. Remove the
    variable to suspend the runs. Then start a suite and check its real
    result.
-
-   Every night on `main`, if the variable does not have that value, the
-   *Nightly E2E dispatch* workflow fails with a message that says why the
-   suites did not run, and GitHub sends its failure notification. For a
-   deliberate pause, set the variable to `paused`: the workflow stays green
-   and only notes the pause.
 
 The tool creates the accounts through the admin API, with a confirmed email and
 admin metadata identifying the scenario. It registers them through an RPC
@@ -131,19 +130,19 @@ No existing account is deleted by this migration.
 
 ## Isolation and initial state
 
-Every `isolatedPatrolTest` receives an explicit `scenarioId`. The
+Every scenario passes an explicit ID: `prepare: accountOf('<ID>')`. The
 `TEST_ACCOUNTS_JSON` configuration maps each ID to a UUID, email, password and
 username. UUIDs and emails must be distinct; no shared fallback entry.
 Before `app.main()`, the helper:
 
-1. checks the hosted Patrol schema read-only, selects the scenario's account,
-   signs in and checks the UUID and email;
-2. calls `reset_e2e_account(p_scenario_id)` and checks the identity, scenario,
-   username and the `empty-free-v1` baseline;
-3. empties the SQLite tables in a transaction, then the local preferences;
-4. empties the app's own folders (documents except the database, support,
+1. empties the SQLite tables in a transaction, then the local preferences;
+2. empties the app's own folders (documents except the database, support,
    cache, app-specific external folder) and cancels the scheduled
    notifications;
+3. checks the hosted Patrol schema read-only, selects the scenario's account,
+   signs in and checks the UUID and email;
+4. calls `reset_e2e_account(p_scenario_id)` and checks the identity, scenario,
+   username and the `empty-free-v1` baseline;
 5. starts the app, then the `given.*` steps build the preconditions.
 
 The server checks the account/scenario mapping under a lock. The
@@ -154,7 +153,7 @@ The other suites go on even after a failure. Android processes are renewed by
 Test Orchestrator, without `clearPackageData`: the system wipe of the app data
 between scenarios could get the next process killed ("Destroy timeout of
 remove-task", nights of 14 to 16 December 2026), so the helper resets that
-data itself (steps 3 and 4). A new kind of local storage must be added to that
+data itself (steps 1 and 2). A new kind of local storage must be added to that
 reset and its tests. App startup uses the usual
 Supabase initialisation and each scenario signs in with its dedicated account.
 The Patrol helper refuses the `TEST_SESSION` define.
@@ -232,38 +231,14 @@ Add a stable ID in the test and in the catalogue, then rerun the provisioning
 script. Renaming a description changes neither the ID nor the account.
 
 ```bash
-patrol test --target patrol_test/quiz_test.dart \
+patrol test --target patrol_test/accounts/auth_test.dart \
   --dart-define-from-file=test.accounts.env.json -d <device-id>
 ```
 
-CI creates **ten independent jobs**, one per suite, with **at most three jobs
-at once** (`max-parallel: 3`, `fail-fast: false`). GitHub starts a waiting suite
-as soon as a slot frees up. Each job has its own emulator.
-A suite whose first attempt fails **without any failed Dart scenario** is
-retried **once** in the same job (`tool/e2e/run.sh`, decided by
-`tool/e2e/retry.py`): Gradle build failed (Maven Central answers 429),
-instrumentation process crashed when a scenario starts ("Test instrumentation
-process crashed": Patrol counts one test fewer and prints `Failed: 0`), or a
-hang until the timeout. A scenario that fails on an assertion is never retried,
-even when the attempt then hangs: Patrol's `❌` line of that scenario is enough.
-Any other failure without a failed scenario (a Dart compile error, for
-example) is retried too: it costs one attempt and hides nothing. A suite green
-on its second attempt is marked flaky (`retried` in its report, "flaky
-suite(s)" banner on the dashboard, a meaning distinct from the flips of the
-flaky list); the first attempt's reports stay in
-`e2e-reports/build/e2e-first-attempt/`, and after each failed attempt the
-device logcat and the test orchestrator files go to
-`e2e-reports/build/e2e-device/`. The Gradle cache (`setup-java`,
-`cache: gradle`) keeps the ten suites from downloading every dependency again;
-it is saved by the first job of a cold run that succeeds, so the first suites of a run
-after a change of the Gradle files can still meet a 429, which the retry
-covers. The timeout is **3 minutes per scenario**, **22 minutes per Patrol
-attempt** (build included, forced stop after a 30-second grace period) and
-**60 minutes per job** (setup, emulator and second attempt included).
-Choosing a file by hand creates only one E2E job. The catalogue of the ten CI
-suites is in `tool/e2e/matrix.py`; add any new suite to that list.
-The lock stays at the level of the whole workflow, to stop two runs from using
-the same scenario's account at once.
+`e2e-accounts.yml` runs one suite per run, chosen by hand, on `main` only. Its
+retry, timeouts and reports are those of the V1 suites
+([E2E suites of V1](../nightly-e2e.md)). Its lock stops two runs from using the
+same scenario's account at once.
 
 CI pins `patrol_cli` to **4.4.0**, compatible with `patrol` **4.6.1**.
 Use the same version locally: `dart pub global activate patrol_cli 4.4.0`.
@@ -279,18 +254,10 @@ integrated runner is still to be confirmed after merge and migrations.
 The old `TEST_EMAIL` and `TEST_PASSWORD` secrets are no longer required.
 [GitHub Actions environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 
-The first job checks the contract on the targeted project before selecting the
-suites. Each suite's precheck then validates the full catalogue without
-changing the accounts. For each job, the build file contains only the accounts
-of the targeted Patrol file. The manual target `quiz_all_test.dart` receives
-the scenarios of its imported suites. Only the running scenario resets its
-account.
-
-After activation, the dispatcher targets `main` every night at 22:17
-Asia/Seoul (13:17 UTC). The `supabase-e2e-account` lock serialises the runs; do
-not run the same scenario locally during CI. A successful dispatcher does not
-prove that the "E2E (emulator)" run succeeded.
-Traffic does not contractually guarantee that Supabase will not pause.
+The job first checks the contract on the targeted project. The precheck then
+validates the full catalogue without changing the accounts, and the build file
+contains only the accounts of the chosen suite. Only the running scenario resets
+its account.
 
 ## Checks
 

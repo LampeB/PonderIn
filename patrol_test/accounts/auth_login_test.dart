@@ -9,7 +9,7 @@ import 'helpers/account.dart';
 // which frequently hangs and would destabilise the 20-test gate. Run it on its
 // own as a login smoke check (it may need a retry):
 //
-//   gh workflow run e2e.yml -f target=patrol_test/auth_login_test.dart
+//   gh workflow run e2e-accounts.yml -f target=patrol_test/accounts/auth_login_test.dart
 //
 // NOTE: no '/' in patrolTest descriptions — the orchestrator names a per-test
 // output file after the description and a path separator crashes the run.

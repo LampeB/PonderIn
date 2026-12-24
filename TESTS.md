@@ -54,7 +54,7 @@ most behaviour is provable far below a device or a running server.
 | Widget | `test/widget/` | every PR | 90 % of `lib/presentation` |
 | Data (Drift on real SQLite) | `test/integration/` | every PR | 90 % of `lib/data` |
 | Flow (whole app on the host) | `test/flows/` | every PR | every V1 journey |
-| Device E2E (Patrol, Android) | `patrol_test/` | a journey with no network, reminders and interrupted hands-free sessions (`patrol_test/offline/`): nightly and on the PRs that touch the app or its assets; account suites: on demand, nightly runs gated (see §6) | every critical journey |
+| Device E2E (Patrol, Android) | `patrol_test/` | nightly, no account; also on the PRs that touch the app or its assets (`patrol_test/offline/`: no network, reminders, interrupted hands-free sessions) or the suites themselves (the others) | every critical journey |
 | Golden (Linux reference) | `test/golden/` | PRs touching the UI, nightly, on demand | every V1 journey screen (dialogs not captured yet) |
 
 **Backend (Supabase)**
@@ -235,13 +235,8 @@ decision in [`docs/decisions/`](docs/decisions/README.md).
 
 The strategy is written down before it is complete. Open items:
 
-- Most Device E2E suites still depend on Supabase test accounts: they run on
-  demand, and their nightly run stays gated until the offline V1 suite is
-  complete. It has a journey with no network, the reminders and the interrupted
-  hands-free sessions so far
-  (`patrol_test/offline/`, every night and on the PRs that touch the app or
-  its assets).
-  iOS E2E is not in CI yet.
+- iOS E2E is not in CI yet. The E2E suites with an account
+  (`patrol_test/accounts/`) wait for V2.
 - The contract layer is planned, not built. The golden layer runs in its own
   workflow; the nightly dashboard does not read its report yet.
 - Behaviour catalogue on 13 December 2026: of 149 high-risk behaviours, 130 are
