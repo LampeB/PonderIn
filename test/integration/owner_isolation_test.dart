@@ -38,6 +38,26 @@ void main() {
   });
   tearDown(() => db.close());
 
+  test('the words of an owner are those of its live lists only', () async {
+    final other = repo('local-profile');
+    final list = (await other.createList(name: 'New')).valueOrNull!;
+    for (final (fr, ko) in [('chien', '개'), ('eau', '물')]) {
+      await other.addConceptWithVariants(listId: list.id, wordA: fr, wordB: ko);
+    }
+    Future<Set<String>> words(String owner) async => {
+      for (final row in await db.conceptDao.getWordsOfOwner(owner))
+        if (row.langCode == 'ko') row.word,
+    };
+    expect(await words('dormant-owner'), {'고양이'});
+    expect(await words('local-profile'), {'개', '물'});
+
+    final water = (await db.conceptDao.getConceptsByList(list.id)).last;
+    await other.deleteConcept(water.id);
+    expect(await words('local-profile'), {'개'});
+    await other.deleteList(list.id);
+    expect(await words('local-profile'), isEmpty);
+  });
+
   test(
     'the owner-scoped lookups never select a dormant owner\'s rows',
     () async {

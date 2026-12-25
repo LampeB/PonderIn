@@ -106,6 +106,7 @@ class SttRace {
   Future<SttRaceOutcome> run({
     required String langCode,
     required List<String> acceptedAnswers,
+    Set<String> knownWords = const {},
     List<String> promptHints = const [],
     bool isDrivingMode = true,
     bool preserveGrammar = false,
@@ -148,6 +149,7 @@ class SttRace {
         source: capture!,
         langCode: langCode,
         acceptedAnswers: acceptedAnswers,
+        knownWords: knownWords,
         promptHints: promptHints,
         isDrivingMode: isDrivingMode,
         preserveGrammar: preserveGrammar,
@@ -196,10 +198,15 @@ class SttRace {
     final startedOk = <String>{};
     final selfEnded = <String>{};
 
+    // A partial result that passes but may still become another known word
+    // (VOICE-21): it wins only if nothing else is heard after it.
+    SttRaceOutcome? held;
+
     Future<void> finish(SttRaceOutcome outcome) async {
       if (finishing || completer.isCompleted) return;
       finishing = true;
       timer?.cancel();
+      if (!outcome.matched) outcome = held ?? outcome;
       // Stop the racers BEFORE completing: an unawaited stop could execute
       // after the caller had already started the NEXT race, clobbering its
       // freshly installed session-end handler — which left the mic dead for
@@ -244,28 +251,43 @@ class SttRace {
               langCode: langCode,
               isDrivingMode: isDrivingMode,
               preserveGrammar: preserveGrammar,
+              knownWords: knownWords,
             );
+      final mayGrow =
+          match != null &&
+          !h.isFinal &&
+          AnswerValidator.mayBecomeOtherWord(
+            match,
+            acceptedAnswers: acceptedAnswers,
+            langCode: langCode,
+            knownWords: knownWords,
+          );
       chips[engine.id] = chips[engine.id]!.copyWith(
-        state: provisional ? SttEngineState.partial : SttEngineState.heard,
+        state: provisional || mayGrow
+            ? SttEngineState.partial
+            : SttEngineState.heard,
         transcript: h.transcript,
-        matched: match != null,
+        matched: match != null && !mayGrow,
       );
       emit(SttPhase.speaking);
-      if (match != null) {
-        sttLog(
-          '[RACE] 🏁 "${engine.id}" wins with "$match" (${h.isFinal ? "final" : "partial"})',
-        );
-        finish(
-          SttRaceOutcome(
-            matched: true,
-            winnerEngineId: engine.id,
-            matchedCandidate: match,
-            bestTranscript: h.transcript,
-            hypotheses: List.of(seen),
-            hadRealSession: true,
-          ),
-        );
+      if (h.transcript.trim().isNotEmpty) held = null;
+      if (match == null) return;
+      final outcome = SttRaceOutcome(
+        matched: true,
+        winnerEngineId: engine.id,
+        matchedCandidate: match,
+        bestTranscript: h.transcript,
+        hypotheses: List.of(seen),
+        hadRealSession: true,
+      );
+      if (mayGrow) {
+        held = outcome;
+        return;
       }
+      sttLog(
+        '[RACE] 🏁 "${engine.id}" wins with "$match" (${h.isFinal ? "final" : "partial"})',
+      );
+      finish(outcome);
     }
 
     final deadline = DateTime.now().add(timeout);
@@ -280,7 +302,11 @@ class SttRace {
       finish(
         SttRaceOutcome(
           matched: false,
-          bestTranscript: _bestTranscript(seen, finalOnly: preserveGrammar),
+          bestTranscript: _bestTranscript(
+            seen,
+            finalOnly: preserveGrammar,
+            oneListening: true,
+          ),
           hypotheses: List.of(seen),
           hadRealSession: sawRealSession || ranFullWindow,
         ),
@@ -372,6 +398,7 @@ class SttRace {
                       bestTranscript: _bestTranscript(
                         seen,
                         finalOnly: preserveGrammar,
+                        oneListening: true,
                       ),
                       hypotheses: List.of(seen),
                       hadRealSession: sawRealSession,
@@ -453,6 +480,7 @@ class SttRace {
     required PcmCaptureSource source,
     required String langCode,
     required List<String> acceptedAnswers,
+    required Set<String> knownWords,
     required List<String> promptHints,
     required bool isDrivingMode,
     required bool preserveGrammar,
@@ -605,7 +633,11 @@ class SttRace {
         finish(
           SttRaceOutcome(
             matched: false,
-            bestTranscript: _bestTranscript(seen, finalOnly: preserveGrammar),
+            bestTranscript: _bestTranscript(
+              seen,
+              finalOnly: preserveGrammar,
+              oneListening: false,
+            ),
             hypotheses: List.of(seen),
             hadRealSession: true,
             languageUnavailable: languageUnavailable,
@@ -652,12 +684,16 @@ class SttRace {
                 langCode: langCode,
                 isDrivingMode: isDrivingMode,
                 preserveGrammar: preserveGrammar,
+                knownWords: knownWords,
               );
         chips[engine.id] = chips[engine.id]!.copyWith(
           state: provisional ? SttEngineState.partial : SttEngineState.heard,
           transcript: h.transcript,
           matched: match != null,
         );
+        // A transcript here covers a whole recorded answer, even when it is not
+        // marked final (Google's service sends it as a partial): it cannot
+        // grow into another known word, so it is never held.
         if (match != null) {
           sttLog('[RACE] 🏁 "${engine.id}" wins with "$match"');
           await finish(
@@ -833,14 +869,26 @@ class SttRace {
     return completer.future;
   }
 
-  /// Highest-confidence final transcript, else the last thing heard — the
-  /// "we heard X" shown on a miss.
+  /// Highest-confidence final transcript, else the best of the others — the
+  /// "we heard X" shown on a miss. While one recognizer listens
+  /// ([oneListening]), its partial results follow each other, so the last one
+  /// that holds words is the best: an earlier one may have been overtaken
+  /// (« 저 », then « 저녁 »). Recorded answers are not always read in order.
   static String? _bestTranscript(
     List<SttHypothesis> seen, {
     required bool finalOnly,
+    required bool oneListening,
   }) {
     if (seen.isEmpty) return null;
     final finals = seen.where((h) => h.isFinal).toList();
+    if (finals.isEmpty && !finalOnly && oneListening) {
+      return seen
+          .lastWhere(
+            (h) => h.transcript.trim().isNotEmpty,
+            orElse: () => seen.last,
+          )
+          .transcript;
+    }
     final pool = finalOnly || finals.isNotEmpty ? finals : [...seen];
     if (pool.isEmpty) return null;
     pool.sort((a, b) => b.confidence.compareTo(a.confidence));

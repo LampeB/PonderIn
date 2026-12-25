@@ -11,6 +11,7 @@ import 'package:ponderin/core/errors/app_exception.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/utils/fsrs_algorithm.dart' show CardState;
 import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/datasources/local/daos/concept_dao.dart';
 import 'package:ponderin/data/models/variant_progress_dto.dart';
 import 'package:ponderin/data/repositories/progress_repository_impl.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
@@ -131,6 +132,18 @@ class _FakeProgressRepo implements ProgressRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Counts how often the whole vocabulary of the learner is read.
+class _CountingConceptDao extends ConceptDao {
+  _CountingConceptDao(super.db);
+  int wordsOfOwnerReads = 0;
+
+  @override
+  Future<List<WordVariantsTableData>> getWordsOfOwner(String ownerId) {
+    wordsOfOwnerReads++;
+    return super.getWordsOfOwner(ownerId);
+  }
+}
+
 VariantProgress _due(String variantId, QuizDirection direction) =>
     VariantProgress(
       id: 'p-$variantId',
@@ -181,6 +194,7 @@ void main() {
     Map<QuizDirection, Result<List<VariantProgress>>> responses, {
     Completer<void>? delayed,
     QuizDirection? delayedDirection,
+    ConceptDao? conceptDao,
   }) {
     final container = ProviderContainer(
       overrides: [
@@ -195,7 +209,7 @@ void main() {
         ),
         appDatabaseProvider.overrideWithValue(db),
         vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
-        conceptDaoProvider.overrideWithValue(db.conceptDao),
+        conceptDaoProvider.overrideWithValue(conceptDao ?? db.conceptDao),
         ...signedInAs(null),
         audioPlayerServiceProvider.overrideWithValue(audio = _NoopAudio()),
       ],
@@ -209,9 +223,10 @@ void main() {
     QuizDirectionChoice direction = QuizDirectionChoice.frToKo,
     int cardLimit = 3,
     String listId = 'ignored-by-fake',
+    QuizMode mode = QuizMode.flashcard,
   }) => QuizArgs(
     listId: listId,
-    mode: QuizMode.flashcard,
+    mode: mode,
     direction: direction,
     cardLimit: cardLimit,
   );
@@ -235,6 +250,33 @@ void main() {
     addTearDown(container.dispose);
     return container;
   }
+
+  test('the learner\'s whole vocabulary is read only for Korean answers said '
+      'aloud', () async {
+    for (final (mode, direction, reads) in [
+      (QuizMode.voice, QuizDirectionChoice.frToKo, 1),
+      (QuizMode.handsFree, QuizDirectionChoice.frToKo, 1),
+      (QuizMode.voice, QuizDirectionChoice.koToFr, 0),
+      (QuizMode.handsFree, QuizDirectionChoice.koToFr, 0),
+      (QuizMode.typing, QuizDirectionChoice.frToKo, 0),
+    ]) {
+      final dao = _CountingConceptDao(db);
+      final (container, _) = harness({
+        QuizDirection.frToKo: Success([
+          _due(frVariantId['chat']!, QuizDirection.frToKo),
+        ]),
+        QuizDirection.koToFr: Success([
+          _due(koVariantId['고양이']!, QuizDirection.koToFr),
+        ]),
+      }, conceptDao: dao);
+      await container
+          .read(_quiz.notifier)
+          .loadCards(args(mode: mode, direction: direction));
+      final card = container.read(_quiz).cards.first;
+      expect(card.knownWords, reads == 0 ? isEmpty : contains('안녕하세요'));
+      expect(dao.wordsOfOwnerReads, reads, reason: '$mode $direction');
+    }
+  });
 
   test(
     'a 34000-concept list loads a bounded playable deck and progress',

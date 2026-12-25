@@ -280,6 +280,9 @@ In vocabulary, French phonetics and elisions apply to answers expected in
 French, in both voice paths (typing compares with the dictionary form). Since
 7 December 2026 (V1), voice has only a similarity score, with no meaning rule:
 see `docs/seed-content-authoring.md` (V1-09).
+Since 25 December 2026, one exception: another Korean word the app knows is
+refused (VOICE-21, same document). Each card carries the known words, and the
+race and the recorded verdict use the same ones.
 Grammar answers feed the mastery of the rule. Vocabulary feedback announces
 the interval returned by the FSRS grade recorded for that answer. Verdicts are
 shown as soon as the answer is validated.

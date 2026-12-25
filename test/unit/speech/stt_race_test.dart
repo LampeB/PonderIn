@@ -117,6 +117,73 @@ Future<void> _pump() => Future<void>.delayed(Duration.zero);
 
 void main() {
   group('SttRace', () {
+    test('a partial that may become another known word waits for the final '
+        'result', () async {
+      for (final (later, finals, matched) in [
+        ('저녁', true, false),
+        ('저녁', false, false), // the session ends without a final result
+        ('저', true, true),
+        ('', true, true), // nothing more was understood
+        (null, false, true),
+      ]) {
+        final engine = _FakeEngine('system', languages: {'ko'});
+        final result = SttRace([engine]).run(
+          langCode: 'ko',
+          acceptedAnswers: ['저'],
+          knownWords: {'저', '저녁'},
+          restartOnSessionEnd: false,
+        );
+        await _pump();
+        engine.emit('저', isFinal: false, confidence: 0.5);
+        await _pump();
+        expect(engine.stopped, isFalse, reason: 'the engine still listens');
+        if (later != null) {
+          engine.emit(later, isFinal: finals, confidence: 0.5);
+        }
+        engine.endSession();
+        final outcome = await result;
+        expect(outcome.matched, matched, reason: '$later, final: $finals');
+        // The transcript that the screen grades agrees with the race.
+        expect(outcome.bestTranscript, matched ? '저' : '저녁');
+      }
+    });
+
+    test('a held partial wins when the listening time runs out', () async {
+      final engine = _FakeEngine('system', languages: {'ko'});
+      final result = SttRace([engine]).run(
+        langCode: 'ko',
+        acceptedAnswers: ['저'],
+        knownWords: {'저', '저녁'},
+        timeout: const Duration(milliseconds: 50),
+      );
+      await _pump();
+      engine.emit('저', isFinal: false, confidence: 0.5);
+      final outcome = await result;
+      expect(outcome.matched, isTrue);
+      expect(outcome.bestTranscript, '저');
+    });
+
+    test('another known Korean word cannot win the exclusive race', () async {
+      for (final (known, matched) in [
+        (<String>{}, true),
+        ({'가다', '사다'}, false),
+      ]) {
+        final engine = _FakeEngine('system', languages: {'ko'});
+        final result = SttRace([engine]).run(
+          langCode: 'ko',
+          acceptedAnswers: ['사다'],
+          knownWords: known,
+          restartOnSessionEnd: false,
+        );
+        await _pump();
+        engine.emit('가다');
+        engine.endSession();
+        final outcome = await result;
+        expect(outcome.matched, matched);
+        expect(outcome.bestTranscript, '가다');
+      }
+    });
+
     test('English cap cannot win the exclusive race for cat', () async {
       final engine = _FakeEngine('system', languages: {'en'});
       final result = SttRace([engine]).run(

@@ -1061,6 +1061,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final outcome = await race.run(
       langCode: langCode,
       acceptedAnswers: card.acceptedAnswers,
+      knownWords: card.knownWords,
       preserveGrammar: widget.args.source == QuizSource.grammar,
       promptHints: card.acceptedAnswers,
       // Shared capture: time to START answering — the window never cuts a

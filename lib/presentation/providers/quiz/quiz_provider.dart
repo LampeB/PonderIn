@@ -48,6 +48,7 @@ class QuizCard {
     required this.questionWord,
     required this.answerWords,
     this.declaredAnswers = const [],
+    this.knownWords = const {},
     this.questionAudioPath,
     this.answerAudioPath,
     this.grammarAudioPrompt,
@@ -83,6 +84,11 @@ class QuizCard {
 
   /// Every answer the validator accepts: [answerWords] then [declaredAnswers].
   List<String> get acceptedAnswers => [...answerWords, ...declaredAnswers];
+
+  /// The Korean words of the app that a spoken answer is compared with, as
+  /// [AnswerValidator.spokenKeys] (VOICE-21). Empty for another language, for
+  /// grammar and without a microphone.
+  final Set<String> knownWords;
 
   /// Immutable Storage path for the primary accepted answer.
   final String? answerAudioPath;
@@ -549,6 +555,13 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     };
     if (!_isCurrentSession(epoch)) return;
 
+    final knownWords = await _knownWordsByQuestion(
+      args.mode,
+      progressList,
+      ownerId,
+    );
+    if (!_isCurrentSession(epoch)) return;
+
     // Assemble QuizCards, dropping any whose variant can't be resolved.
     var quizCards = <QuizCard>[];
     final seen = <(String, QuizDirection)>{};
@@ -595,6 +608,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
               if (variant.id != primary.id) variant.word,
           ],
           declaredAnswers: declaredForms,
+          knownWords: answerLang == 'ko' ? knownWords(question) : const {},
           answerAudioPath: primary.audioPath,
         ),
       );
@@ -659,6 +673,50 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         ),
       );
     }
+  }
+
+  /// The Korean words a spoken answer must not be confused with (VOICE-21):
+  /// those of the catalogue and of the learner's lists, read once for the
+  /// session, less the ones that answer the same question in another list.
+  /// Nothing is read when no card expects a spoken Korean answer.
+  Future<Set<String> Function(WordVariantsTableData question)>
+  _knownWordsByQuestion(
+    QuizMode mode,
+    List<VariantProgress> cards,
+    String ownerId,
+  ) async {
+    final spoken = mode == QuizMode.voice || mode == QuizMode.handsFree;
+    if (!spoken || !cards.any((card) => card.direction.answerLang == 'ko')) {
+      return (_) => const <String>{};
+    }
+    final forms = await ref.read(declaredAnswersProvider).allForms('ko');
+    final rows = await ref.read(conceptDaoProvider).getWordsOfOwner(ownerId);
+    final koreanByConcept = <String, Set<String>>{};
+    for (final row in rows) {
+      if (row.langCode != 'ko') continue;
+      (koreanByConcept[row.conceptId] ??= {}).addAll(
+        AnswerValidator.spokenKeys([row.word], 'ko'),
+      );
+    }
+    (String, String) key(WordVariantsTableData row) =>
+        (row.langCode, AnswerValidator.typedText(row.word));
+    final answersByQuestion = <(String, String), Set<String>>{};
+    for (final row in rows) {
+      if (row.langCode == 'ko') continue;
+      (answersByQuestion[key(row)] ??= {}).addAll(
+        koreanByConcept[row.conceptId] ?? const {},
+      );
+    }
+    final known = {
+      ...AnswerValidator.spokenKeys(forms, 'ko'),
+      for (final words in koreanByConcept.values) ...words,
+    };
+    return (question) {
+      // The card's own answers may stay: the grading knows them.
+      final others = {...?answersByQuestion[key(question)]}
+        ..removeAll(koreanByConcept[question.conceptId] ?? const {});
+      return others.isEmpty ? known : known.difference(others);
+    };
   }
 
   Future<void> _prefetchSessionAudio(List<QuizCard> cards, int epoch) async {
@@ -900,6 +958,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       langCode: card.progress.direction.answerLang,
       isDrivingMode: isDrivingMode,
       preserveGrammar: _lastArgs?.source == QuizSource.grammar,
+      knownWords: card.knownWords,
     );
     final rating = result.isCorrect ? FsrsRating.good : FsrsRating.again;
     _recordReviewEvent(card, correct: result.isCorrect, rating: rating);
@@ -1246,6 +1305,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
             questionWord: card.questionWord,
             answerWords: card.answerWords,
             declaredAnswers: card.declaredAnswers,
+            knownWords: card.knownWords,
             questionAudioPath: card.questionAudioPath,
             answerAudioPath: card.answerAudioPath,
             grammarAudioPrompt: card.grammarAudioPrompt,

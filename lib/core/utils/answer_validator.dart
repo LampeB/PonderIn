@@ -18,6 +18,7 @@ class ValidationResult {
     required this.type,
     this.feedback,
     this.matchedWord,
+    this.isOtherWord = false,
   });
 
   final bool isCorrect;
@@ -25,6 +26,10 @@ class ValidationResult {
   final ValidationResultType type;
   final String? feedback;
   final String? matchedWord;
+
+  /// The best match is another Korean word the app knows (VOICE-21): refused,
+  /// whatever its [score].
+  final bool isOtherWord;
 }
 
 abstract final class AnswerValidator {
@@ -38,13 +43,19 @@ abstract final class AnswerValidator {
   /// actual word (field log 2026-07-06: primary "병환이" 0.87 with
   /// alternate "병아리" 1.00 — the answer); grading must consider every
   /// candidate, not just the top transcript.
+  ///
+  /// Candidates come from the most to the least likely: once one of them is
+  /// another known word ([knownWords]), a later one passes only when it is
+  /// the answer itself, not when it merely sounds like it.
   static String? firstCorrect({
     required List<String> candidates,
     required List<String> acceptedAnswers,
     String? langCode,
     bool isDrivingMode = false,
     bool preserveGrammar = false,
+    Set<String> knownWords = const {},
   }) {
+    var otherWordHeard = false;
     for (final candidate in candidates) {
       final v = validate(
         userAnswer: candidate,
@@ -52,8 +63,12 @@ abstract final class AnswerValidator {
         langCode: langCode,
         isDrivingMode: isDrivingMode,
         preserveGrammar: preserveGrammar,
+        knownWords: knownWords,
       );
-      if (v.isCorrect) return candidate;
+      // The [ValidationResultType.exact] tier starts at 0.98: one wrong letter
+      // in a long sentence.
+      if (v.isCorrect && (!otherWordHeard || v.score == 1)) return candidate;
+      otherWordHeard = otherWordHeard || v.isOtherWord;
     }
     return null;
   }
@@ -103,6 +118,20 @@ abstract final class AnswerValidator {
       if (part.trim().isNotEmpty) part.trim(),
   ];
 
+  /// [words] as [validate] compares them with what was heard, for its
+  /// `knownWords`: each spoken variant, normalised and without spaces.
+  static Set<String> spokenKeys(Iterable<String> words, String langCode) => {
+    for (final word in words)
+      // Nearly every Korean word, read directly: a learner may have thousands.
+      if (_plainHangul.hasMatch(word))
+        word.replaceAll(' ', '')
+      else
+        for (final variant in spokenVariants(word))
+          _spokenWords(variant, langCode).join(),
+  }..remove('');
+
+  static final _plainHangul = RegExp(r'^[가-힣 ]+$');
+
   /// Each side of a « / »: a gender ending is a whole word
   /// (« encantado/a » is « encantado » or « encantada », never « a »), and
   /// the « to » of an English verb holds for every side (« to see / watch »
@@ -124,6 +153,8 @@ abstract final class AnswerValidator {
     return sides;
   }
 
+  /// [knownWords]: the Korean words of the app, as [spokenKeys]. A spoken
+  /// Korean answer that is exactly another of them is refused (VOICE-21).
   static ValidationResult validate({
     required String userAnswer,
     required List<String> acceptedAnswers,
@@ -131,6 +162,7 @@ abstract final class AnswerValidator {
     bool isDrivingMode = false,
     bool preserveGrammar = false,
     bool typed = false,
+    Set<String> knownWords = const {},
   }) {
     if (preserveGrammar) {
       return _validateGrammar(
@@ -148,6 +180,8 @@ abstract final class AnswerValidator {
     // (« euh », « s'il vous plaît ») do not count. No rule on meaning: a
     // wrong answer that sounds like the right one may pass (« bon » for
     // « pas bon »); docs/seed-content-authoring.md lists it as a known limit.
+    // One exception, in Korean, where short words are close to each other
+    // (Thomas, 25 December 2026): another word the app knows is refused.
     final variants = <String>{
       for (final a in acceptedAnswers) ...spokenVariants(a),
     }.toList();
@@ -168,22 +202,50 @@ abstract final class AnswerValidator {
         ? drivingThreshold
         : AppConstants.fuzzyThresholdTyping;
 
+    final own = knownWords.isEmpty || langCode != 'ko'
+        ? null
+        : spokenKeys(variants, 'ko');
     double bestScore = 0;
     String? bestMatch;
+    var isOtherWord = false;
     for (final variant in variants) {
       final expected = _spokenWords(variant, langCode);
       if (expected.isEmpty) continue;
-      final score = _bestRunScore(
+      final (:score, :other) = _bestRunScore(
         heard,
         expected,
         spoken: isDrivingMode,
         french: french,
+        isOther: own == null
+            ? null
+            : (start, end) => _isOtherWord(
+                heard,
+                start,
+                end,
+                own: own,
+                known: knownWords,
+                shortest: expected.join().length,
+              ),
       );
       sttLog('[VAL]   vs "$variant" → score=${score.toStringAsFixed(3)}');
-      if (score > bestScore) {
+      if (score > bestScore || (score == bestScore && isOtherWord && !other)) {
         bestScore = score;
         bestMatch = variant;
+        isOtherWord = other;
       }
+    }
+
+    if (isOtherWord) {
+      sttLog(
+        '[VAL] ❌ ANOTHER KNOWN WORD  score=${bestScore.toStringAsFixed(3)}',
+      );
+      return ValidationResult(
+        isCorrect: false,
+        score: bestScore,
+        type: ValidationResultType.incorrect,
+        matchedWord: bestMatch,
+        isOtherWord: true,
+      );
     }
 
     if (bestScore >= 0.98) {
@@ -221,41 +283,138 @@ abstract final class AnswerValidator {
   /// long as it (one word less to one word more), read with and without its
   /// spaces (« aujourd hui », « 안녕히가세요 »). A Korean run may also lose
   /// one or two trailing syllables, a particle (« 사과를 » for « 사과 »).
-  static double _bestRunScore(
+  ///
+  /// `other` tells that every run with that score is part of another known
+  /// word, as [isOther] reads the heard words from `start` to `end`.
+  static ({double score, bool other}) _bestRunScore(
     List<String> heard,
     List<String> expected, {
     required bool spoken,
     required bool french,
+    bool Function(int start, int end)? isOther,
   }) {
     final target = expected.join(' ');
     final glued = expected.join();
     final shortest = expected.length > 1 ? expected.length - 1 : 1;
     final longest = expected.length + 1;
     var best = 0.0;
-    final seen = <String>{};
-    void score(String run) {
+    // The places of the runs that reach the best score.
+    final places = <(int, int)>{};
+    final seen = <String, double>{};
+    void score(String run, int start, int end) {
       for (final (a, b) in [(run, target), (run.replaceAll(' ', ''), glued)]) {
-        if (!seen.add('$a\u0000$b')) continue;
-        final s = _scoreAgainst(a, b, spoken: spoken, french: french);
-        if (s > best) best = s;
+        final s = seen['$a\u0000$b'] ??= _scoreAgainst(
+          a,
+          b,
+          spoken: spoken,
+          french: french,
+        );
+        if (s > best) {
+          best = s;
+          places.clear();
+        }
+        if (s == best) places.add((start, end));
       }
     }
 
-    if (heard.length < shortest) score(heard.join(' '));
+    if (heard.length < shortest) score(heard.join(' '), 0, heard.length);
     for (var length = shortest; length <= longest && best < 0.98; length++) {
       for (var start = 0; start + length <= heard.length; start++) {
         final run = heard.sublist(start, start + length).join(' ');
-        score(run);
+        score(run, start, start + length);
         // Only a run longer than the answer can hold a particle to cut.
         if (run.replaceAll(' ', '').length > glued.length &&
             HangulDecomposer.containsHangul(run)) {
           for (var cut = 1; cut <= 2 && cut < run.length; cut++) {
-            score(run.substring(0, run.length - cut));
+            final kept = run.substring(0, run.length - cut).trimRight();
+            // The cut may take a whole word off (« 가다 네 »).
+            score(kept, start, start + kept.split(' ').length);
           }
         }
       }
     }
-    return best;
+    return (
+      score: best,
+      other:
+          isOther != null &&
+          best > 0 &&
+          places.every((place) => isOther(place.$1, place.$2)),
+    );
+  }
+
+  /// Whether the heard words from [start] to [end], alone or with the words
+  /// around them, are another word the app knows: « 가다 » for « 사다 », but
+  /// also « 저녁 » for « 저 » and « 안녕히 가세요 » for « 가 ». An accepted
+  /// form ([own]) said as it is, or with a particle, is never another word.
+  /// « 사과를 » answers « 사과 » even when the learner also added « 사과를 »;
+  /// after one syllable a particle proves nothing (« 사과 » for « 사 »).
+  /// With a particle, another word must be at least as long as the answer
+  /// ([shortest]): « 가기 », « 고기 » misheard, is not the particle « 가 ».
+  /// Any other ending makes an unknown word (« 사다리 » is not « 사다 »).
+  static bool _isOtherWord(
+    List<String> heard,
+    int start,
+    int end, {
+    required Set<String> own,
+    required Set<String> known,
+    required int shortest,
+  }) {
+    final said = heard.sublist(start, end).join();
+    if (own.contains(said)) return false;
+    for (final particle in _particles) {
+      if (!said.endsWith(particle)) continue;
+      final word = said.substring(0, said.length - particle.length);
+      if (word.length > 1 && own.contains(word)) return false;
+    }
+    for (var from = start; from >= 0; from--) {
+      for (var to = end; to <= heard.length; to++) {
+        final run = heard.sublist(from, to).join();
+        final last = heard[to - 1].length;
+        for (var cut = 0; cut <= 2 && cut < last; cut++) {
+          final word = run.substring(0, run.length - cut);
+          if (own.contains(word)) break;
+          if (known.contains(word) &&
+              (cut == 0 ||
+                  (word.length >= shortest &&
+                      _particles.contains(run.substring(word.length))))) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Korean particles of one or two syllables, as they follow a noun, and the
+  /// polite endings said after one (« 사과요 »).
+  static const _particles = [
+    '은', '는', '이', '가', '을', '를', '의', '에', '도', '만', '과', '와', //
+    '로', '으로', '에서', '에게', '한테', '까지', '부터', '하고', '처럼', '보다', '이랑', //
+    '요', '이요', '예요',
+  ];
+
+  /// Whether [heard], a result that may still grow, ends with the beginning
+  /// of another known word: « 저 » before « 저녁 », « 안녕히 계세 » before
+  /// « 안녕히 계세요 ». It must not win before the final result.
+  static bool mayBecomeOtherWord(
+    String heard, {
+    required List<String> acceptedAnswers,
+    required String langCode,
+    required Set<String> knownWords,
+  }) {
+    if (langCode != 'ko' || knownWords.isEmpty) return false;
+    final own = spokenKeys(acceptedAnswers, 'ko');
+    final words = _spokenWords(heard, 'ko');
+    return [
+      for (var from = 0; from < words.length; from++) words.skip(from).join(),
+    ].any(
+      (end) => knownWords.any(
+        (word) =>
+            word.length > end.length &&
+            word.startsWith(end) &&
+            !own.contains(word),
+      ),
+    );
   }
 
   /// The words a spoken answer is graded on: [_normalize]d, split on
