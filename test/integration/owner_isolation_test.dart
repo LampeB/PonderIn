@@ -45,8 +45,8 @@ void main() {
       await other.addConceptWithVariants(listId: list.id, wordA: fr, wordB: ko);
     }
     Future<Set<String>> words(String owner) async => {
-      for (final row in await db.conceptDao.getWordsOfOwner(owner, {'ko'}))
-        row.word,
+      for (final row in await db.conceptDao.getWordsOfOwner(owner))
+        if (row.langCode == 'ko') row.word,
     };
     expect(await words('dormant-owner'), {'고양이'});
     expect(await words('local-profile'), {'개', '물'});

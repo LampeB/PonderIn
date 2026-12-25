@@ -198,10 +198,15 @@ class SttRace {
     final startedOk = <String>{};
     final selfEnded = <String>{};
 
+    // A partial result that passes but may still become another known word
+    // (VOICE-21): it wins only if nothing else is heard after it.
+    SttRaceOutcome? held;
+
     Future<void> finish(SttRaceOutcome outcome) async {
       if (finishing || completer.isCompleted) return;
       finishing = true;
       timer?.cancel();
+      if (!outcome.matched) outcome = held ?? outcome;
       // Stop the racers BEFORE completing: an unawaited stop could execute
       // after the caller had already started the NEXT race, clobbering its
       // freshly installed session-end handler — which left the mic dead for
@@ -248,27 +253,41 @@ class SttRace {
               preserveGrammar: preserveGrammar,
               knownWords: knownWords,
             );
+      final mayGrow =
+          match != null &&
+          !h.isFinal &&
+          AnswerValidator.mayBecomeOtherWord(
+            match,
+            acceptedAnswers: acceptedAnswers,
+            langCode: langCode,
+            knownWords: knownWords,
+          );
       chips[engine.id] = chips[engine.id]!.copyWith(
-        state: provisional ? SttEngineState.partial : SttEngineState.heard,
+        state: provisional || mayGrow
+            ? SttEngineState.partial
+            : SttEngineState.heard,
         transcript: h.transcript,
-        matched: match != null,
+        matched: match != null && !mayGrow,
       );
       emit(SttPhase.speaking);
-      if (match != null) {
-        sttLog(
-          '[RACE] 🏁 "${engine.id}" wins with "$match" (${h.isFinal ? "final" : "partial"})',
-        );
-        finish(
-          SttRaceOutcome(
-            matched: true,
-            winnerEngineId: engine.id,
-            matchedCandidate: match,
-            bestTranscript: h.transcript,
-            hypotheses: List.of(seen),
-            hadRealSession: true,
-          ),
-        );
+      held = null;
+      if (match == null) return;
+      final outcome = SttRaceOutcome(
+        matched: true,
+        winnerEngineId: engine.id,
+        matchedCandidate: match,
+        bestTranscript: h.transcript,
+        hypotheses: List.of(seen),
+        hadRealSession: true,
+      );
+      if (mayGrow) {
+        held = outcome;
+        return;
       }
+      sttLog(
+        '[RACE] 🏁 "${engine.id}" wins with "$match" (${h.isFinal ? "final" : "partial"})',
+      );
+      finish(outcome);
     }
 
     final deadline = DateTime.now().add(timeout);

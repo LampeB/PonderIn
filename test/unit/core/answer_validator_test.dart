@@ -431,6 +431,37 @@ void main() {
       }
     });
 
+    test('a particle after the answer wins over a word written the same', () {
+      // The learner may add « 사과를 » or « 커피를 주세요 » as a word of its own.
+      final own = {...known, '사과를', '커피를주세요', '사과'};
+      bool passes(String heard, String answer) => AnswerValidator.validate(
+        userAnswer: heard,
+        acceptedAnswers: [answer],
+        langCode: 'ko',
+        isDrivingMode: true,
+        knownWords: own,
+      ).isCorrect;
+      expect(passes('사과를', '사과'), isTrue);
+      expect(passes('커피를 주세요', '커피'), isTrue);
+      // One syllable is too short to tell « 사 » (four) + 과 from « 사과 ».
+      expect(passes('사과', '사'), isFalse);
+    });
+
+    test('a partial result may still become another known word', () {
+      bool may(String heard, String answer, {String langCode = 'ko'}) =>
+          AnswerValidator.mayBecomeOtherWord(
+            heard,
+            acceptedAnswers: [answer],
+            langCode: langCode,
+            knownWords: known,
+          );
+      expect(may('저', '저'), isTrue); // 저녁
+      expect(may('음 안녕히 계세', '안녕히 가세요'), isTrue);
+      expect(may('안녕히 가세', '안녕히 가세요'), isFalse);
+      expect(may('사과', '사과'), isFalse);
+      expect(may('저', '저', langCode: 'fr'), isFalse);
+    });
+
     test('keeps its score, so hands-free asks to say it again', () {
       expect(
         say('가다', ['사다']).score,

@@ -684,10 +684,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       return (_) => const <String>{};
     }
     final forms = await ref.read(declaredAnswersProvider).allForms('ko');
-    final rows = await ref.read(conceptDaoProvider).getWordsOfOwner(ownerId, {
-      args.langA,
-      args.langB,
-    });
+    final rows = await ref.read(conceptDaoProvider).getWordsOfOwner(ownerId);
     final koreanByConcept = <String, Set<String>>{};
     for (final row in rows) {
       if (row.langCode != 'ko') continue;

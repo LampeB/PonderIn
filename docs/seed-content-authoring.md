@@ -91,14 +91,18 @@ word the app knows, the answer is refused, whatever its score (`가다` for
 catalogue and of the learner's lists, with their `accept` forms, read once at
 the start of a voice or hands-free session.
 These still pass: the answer or one of its accepted forms, also with a
-particle (`사과를`) or among other words (`커피 주세요`); a word unknown to the
+particle (`사과를`; an answer of one syllable is refused when the whole is another
+known word, `사과` for `사`) or among other words (`커피 주세요`); a word unknown to the
 app (`오기` for `고기`), most likely the answer misheard; a word of the learner's
-lists that has the same question as the card. When the recognizer proposes
-several transcripts and one is another known word, a less likely one passes
-only if it is the answer itself. The refusal keeps the score: hands-free asks to
+lists that has the same question as the card. When one result of a recognizer
+holds several transcripts and one is another known word, a less likely one
+passes only if it is the answer itself. A partial result that may still become
+another known word (`저` before `저녁`) waits for the final one. The refusal keeps the score: hands-free asks to
 say a close answer again before it grades a miss (HF-11).
-Limit: if the recognizer writes another known word by mistake, a right answer
-is refused. Two words that sound almost the same (`마시다`, `맛있다`) can still
+Limits: if the recognizer writes another known word by mistake, a right answer
+is refused. Another known word shorter than the answer and followed by a
+particle (`차가` for `자다`), or a second engine or utterance that only sounds
+like the answer, may still pass. Two words that sound almost the same (`마시다`, `맛있다`) can still
 be confused when the recognizer writes the expected one.
 
 Any other acceptable answer is declared on the seed word:

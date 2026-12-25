@@ -130,11 +130,8 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
         wordVariantsTable,
       )..where((t) => t.id.isIn(ids) & t.isDeleted.equals(false))).get();
 
-  /// Every live word, in one of [langCodes], of the live lists of [ownerId].
-  Future<List<WordVariantsTableData>> getWordsOfOwner(
-    String ownerId,
-    Set<String> langCodes,
-  ) {
+  /// Every live word, in any language, of the live lists of [ownerId].
+  Future<List<WordVariantsTableData>> getWordsOfOwner(String ownerId) {
     final variants = wordVariantsTable;
     final concepts = conceptsTable;
     final lists = db.vocabularyListsTable;
@@ -151,8 +148,7 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
             useColumns: false,
           ),
         ])..where(
-          variants.langCode.isIn(langCodes) &
-              variants.isDeleted.equals(false) &
+          variants.isDeleted.equals(false) &
               concepts.isDeleted.equals(false) &
               lists.isDeleted.equals(false) &
               lists.ownerId.equals(ownerId),

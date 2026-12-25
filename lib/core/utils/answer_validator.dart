@@ -339,6 +339,8 @@ abstract final class AnswerValidator {
   /// around them, are another word the app knows: « 가다 » for « 사다 », but
   /// also « 저녁 » for « 저 » and « 안녕히 가세요 » for « 가 ». An accepted
   /// form ([own]) said as it is, or with a particle, is never another word.
+  /// « 사과를 » answers « 사과 » even when the learner also added « 사과를 »;
+  /// after one syllable a particle proves nothing (« 사과 » for « 사 »).
   /// With a particle, another word must be at least as long as the answer
   /// ([shortest]): « 가기 », « 고기 » misheard, is not the particle « 가 ».
   static bool _isOtherWord(
@@ -349,7 +351,13 @@ abstract final class AnswerValidator {
     required Set<String> known,
     required int shortest,
   }) {
-    if (own.contains(heard.sublist(start, end).join())) return false;
+    final said = heard.sublist(start, end).join();
+    if (own.contains(said)) return false;
+    for (final particle in _particles) {
+      if (!said.endsWith(particle)) continue;
+      final word = said.substring(0, said.length - particle.length);
+      if (word.length > 1 && own.contains(word)) return false;
+    }
     for (var from = start; from >= 0; from--) {
       for (var to = end; to <= heard.length; to++) {
         final run = heard.sublist(from, to).join();
@@ -364,6 +372,36 @@ abstract final class AnswerValidator {
       }
     }
     return false;
+  }
+
+  /// Korean particles of one or two syllables, as they follow a noun.
+  static const _particles = [
+    '은', '는', '이', '가', '을', '를', '의', '에', '도', '만', '과', '와', //
+    '로', '으로', '에서', '에게', '한테', '까지', '부터', '하고', '처럼', '보다', '이랑',
+  ];
+
+  /// Whether [heard], a result that may still grow, ends with the beginning
+  /// of another known word: « 저 » before « 저녁 », « 안녕히 계세 » before
+  /// « 안녕히 계세요 ». It must not win before the final result.
+  static bool mayBecomeOtherWord(
+    String heard, {
+    required List<String> acceptedAnswers,
+    required String langCode,
+    required Set<String> knownWords,
+  }) {
+    if (langCode != 'ko' || knownWords.isEmpty) return false;
+    final own = spokenKeys(acceptedAnswers, 'ko');
+    final words = _spokenWords(heard, 'ko');
+    return [
+      for (var from = 0; from < words.length; from++) words.skip(from).join(),
+    ].any(
+      (end) => knownWords.any(
+        (word) =>
+            word.length > end.length &&
+            word.startsWith(end) &&
+            !own.contains(word),
+      ),
+    );
   }
 
   /// The words a spoken answer is graded on: [_normalize]d, split on

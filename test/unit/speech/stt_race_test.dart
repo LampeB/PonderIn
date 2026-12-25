@@ -117,6 +117,31 @@ Future<void> _pump() => Future<void>.delayed(Duration.zero);
 
 void main() {
   group('SttRace', () {
+    test('a partial that may become another known word waits for the final '
+        'result', () async {
+      for (final (last, matched) in [
+        ('저녁', false),
+        ('저', true),
+        (null, true), // the session ends without a final result
+      ]) {
+        final engine = _FakeEngine('system', languages: {'ko'});
+        final result = SttRace([engine]).run(
+          langCode: 'ko',
+          acceptedAnswers: ['저'],
+          knownWords: {'저', '저녁'},
+          restartOnSessionEnd: false,
+        );
+        await _pump();
+        engine.emit('저', isFinal: false);
+        await _pump();
+        expect(engine.stopped, isFalse, reason: 'the engine still listens');
+        if (last != null) engine.emit(last);
+        engine.endSession();
+        final outcome = await result;
+        expect(outcome.matched, matched, reason: '$last');
+      }
+    });
+
     test('another known Korean word cannot win the exclusive race', () async {
       for (final (known, matched) in [
         (<String>{}, true),
