@@ -122,9 +122,15 @@ abstract final class AnswerValidator {
   /// `knownWords`: each spoken variant, normalised and without spaces.
   static Set<String> spokenKeys(Iterable<String> words, String langCode) => {
     for (final word in words)
-      for (final variant in spokenVariants(word))
-        _spokenWords(variant, langCode).join(),
+      // Nearly every Korean word, read directly: a learner may have thousands.
+      if (_plainHangul.hasMatch(word))
+        word.replaceAll(' ', '')
+      else
+        for (final variant in spokenVariants(word))
+          _spokenWords(variant, langCode).join(),
   }..remove('');
+
+  static final _plainHangul = RegExp(r'^[가-힣 ]+$');
 
   /// Each side of a « / »: a gender ending is a whole word
   /// (« encantado/a » is « encantado » or « encantada », never « a »), and
@@ -320,7 +326,9 @@ abstract final class AnswerValidator {
         if (run.replaceAll(' ', '').length > glued.length &&
             HangulDecomposer.containsHangul(run)) {
           for (var cut = 1; cut <= 2 && cut < run.length; cut++) {
-            score(run.substring(0, run.length - cut), start, start + length);
+            final kept = run.substring(0, run.length - cut).trimRight();
+            // The cut may take a whole word off (« 가다 네 »).
+            score(kept, start, start + kept.split(' ').length);
           }
         }
       }

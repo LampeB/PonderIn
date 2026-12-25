@@ -159,7 +159,9 @@ class _HeldTranscriber implements CloudTranscriber {
 /// The phone's recognizer, which marks its transcripts as not final.
 class _PartialPhone extends _SharedEngine {
   _PartialPhone(this.text) : super('phone', requiresNetwork: true);
-  final String text;
+
+  /// What it hears, or null for a text that names the recording.
+  final String? text;
 
   @override
   Future<SttHypothesis?> recognize(
@@ -168,8 +170,8 @@ class _PartialPhone extends _SharedEngine {
     required List<String> promptHints,
   }) async => SttHypothesis(
     engineId: id,
-    transcript: text,
-    candidates: [text],
+    transcript: text ?? 'heard ${segment.durationMs}',
+    candidates: [text ?? 'heard ${segment.durationMs}'],
     confidence: 0.5,
     isFinal: false,
   );
@@ -300,6 +302,28 @@ void main() {
       expect(outcome.matched, isTrue);
       expect(source.session!.closed, isTrue);
     });
+
+    test(
+      'the online rescue reports the newest answer, not the oldest',
+      () async {
+        final source = _FakeSource();
+        final local = _SharedEngine('whisper');
+        final phone = _PartialPhone(null);
+        final result = SttRace([local, phone], capture: source).run(
+          langCode: 'fr',
+          acceptedAnswers: ['pomme'],
+          timeout: const Duration(milliseconds: 30),
+        );
+        await _pump();
+        source.session!.finishUtterance(500);
+        source.session!.finishUtterance(900);
+        local.answer(null, call: 0);
+        local.answer(null, call: 1);
+        final outcome = await result;
+        expect(outcome.matched, isFalse);
+        expect(outcome.bestTranscript, 'heard 900');
+      },
+    );
 
     test('a locally valid answer never uploads the capture to cloud', () async {
       final source = _FakeSource();

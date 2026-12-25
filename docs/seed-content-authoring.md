@@ -90,7 +90,7 @@ word the app knows, the answer is refused, whatever its score (`가다` for
 `사다`, `안녕히 계세요` for `안녕히 가세요`, `저녁` for `저`). The app knows the words of the
 catalogue and of the learner's lists, with their `accept` forms, read once at
 the start of a voice or hands-free session.
-These still pass: the answer or one of its accepted forms, also with a
+These are still graded on their score alone: the answer or one of its accepted forms, also with a
 particle (`사과를`; an answer of one syllable is refused when the whole is another
 known word, `사과` for `사`) or among other words (`커피 주세요`); a word unknown to the
 app (`오기` for `고기`), most likely the answer misheard; a word of the learner's

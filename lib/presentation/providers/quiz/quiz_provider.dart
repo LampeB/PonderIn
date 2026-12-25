@@ -555,7 +555,11 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     };
     if (!_isCurrentSession(epoch)) return;
 
-    final knownWords = await _knownWordsByQuestion(args, ownerId);
+    final knownWords = await _knownWordsByQuestion(
+      args.mode,
+      progressList,
+      ownerId,
+    );
     if (!_isCurrentSession(epoch)) return;
 
     // Assemble QuizCards, dropping any whose variant can't be resolved.
@@ -674,11 +678,15 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
   /// The Korean words a spoken answer must not be confused with (VOICE-21):
   /// those of the catalogue and of the learner's lists, read once for the
   /// session, less the ones that answer the same question in another list.
+  /// Nothing is read when no card expects a spoken Korean answer.
   Future<Set<String> Function(WordVariantsTableData question)>
-  _knownWordsByQuestion(QuizArgs args, String ownerId) async {
-    final spoken =
-        args.mode == QuizMode.voice || args.mode == QuizMode.handsFree;
-    if (!spoken || (args.langA != 'ko' && args.langB != 'ko')) {
+  _knownWordsByQuestion(
+    QuizMode mode,
+    List<VariantProgress> cards,
+    String ownerId,
+  ) async {
+    final spoken = mode == QuizMode.voice || mode == QuizMode.handsFree;
+    if (!spoken || !cards.any((card) => card.direction.answerLang == 'ko')) {
       return (_) => const <String>{};
     }
     final forms = await ref.read(declaredAnswersProvider).allForms('ko');
@@ -704,8 +712,10 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       for (final words in koreanByConcept.values) ...words,
     };
     return (question) {
-      final same = answersByQuestion[key(question)];
-      return same == null ? known : known.difference(same);
+      // The card's own answers may stay: the grading knows them.
+      final others = {...?answersByQuestion[key(question)]}
+        ..removeAll(koreanByConcept[question.conceptId] ?? const {});
+      return others.isEmpty ? known : known.difference(others);
     };
   }
 

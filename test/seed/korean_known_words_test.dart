@@ -34,17 +34,18 @@ void main() {
         knownWords: rule ? known : const {},
       ).isCorrect;
 
-  /// « heard for answer » of every other word of the catalogue that passes.
-  List<String> confused({required bool rule}) => [
+  /// « heard for answer » of every other word of the catalogue that passes,
+  /// with [after] said after it (a card that [after] itself answers is out).
+  List<String> confused({required bool rule, String after = ''}) => [
     for (final accepted in cards)
       for (final other in cards)
-        if (!identical(accepted, other))
+        if (!identical(accepted, other) && !said(after, accepted))
           for (final heard in other.expand(AnswerValidator.spokenVariants))
             if (!accepted
                     .expand(AnswerValidator.spokenVariants)
                     .contains(heard) &&
-                said(heard, accepted, rule: rule))
-              '$heard for $accepted',
+                said('$heard$after', accepted, rule: rule))
+              '$heard$after for $accepted',
   ];
 
   test('no word of the catalogue passes for another, at any tolerance', () {
@@ -52,6 +53,13 @@ void main() {
       AnswerValidator.drivingThreshold = threshold;
       expect(confused(rule: false), isNotEmpty, reason: '$threshold');
       expect(confused(rule: true), isEmpty, reason: '$threshold');
+    }
+  });
+
+  test('nor with a word said after it', () {
+    for (final after in [' 네', ' 네네']) {
+      expect(confused(rule: false, after: after), isNotEmpty);
+      expect(confused(rule: true, after: after), isEmpty);
     }
   });
 

@@ -392,6 +392,9 @@ void main() {
         ('가다', '사다'),
         ('가 다', '사다'),
         ('음 가다', '사다'),
+        ('가다 네', '사다'),
+        ('음 가다 네네', '사다'),
+        ('안녕히 계세요 네', '안녕히 가세요'),
         ('맛없다', '맛있다'),
         ('안녕히 계세요', '안녕히 가세요'),
         ('안녕히계세요.', '안녕히 가세요'),
@@ -448,6 +451,15 @@ void main() {
       expect(passes('커피를 주세요', '커피'), isTrue);
       // One syllable is too short to tell « 사 » (four) + 과 from « 사과 ».
       expect(passes('사과', '사'), isFalse);
+    });
+
+    test('known words are compared as they are heard', () {
+      expect(
+        AnswerValidator.spokenKeys(const [
+          '안녕히 가세요', '사자 (동물)', '밥 / 식사', '7개', '잘 지내세요?', ' ', //
+        ], 'ko'),
+        {'안녕히가세요', '사자', '밥', '식사', '일곱개', '잘지내세요'},
+      );
     });
 
     test('a partial result may still become another known word', () {

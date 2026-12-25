@@ -302,7 +302,11 @@ class SttRace {
       finish(
         SttRaceOutcome(
           matched: false,
-          bestTranscript: _bestTranscript(seen, finalOnly: preserveGrammar),
+          bestTranscript: _bestTranscript(
+            seen,
+            finalOnly: preserveGrammar,
+            oneListening: true,
+          ),
           hypotheses: List.of(seen),
           hadRealSession: sawRealSession || ranFullWindow,
         ),
@@ -394,6 +398,7 @@ class SttRace {
                       bestTranscript: _bestTranscript(
                         seen,
                         finalOnly: preserveGrammar,
+                        oneListening: true,
                       ),
                       hypotheses: List.of(seen),
                       hadRealSession: sawRealSession,
@@ -628,7 +633,11 @@ class SttRace {
         finish(
           SttRaceOutcome(
             matched: false,
-            bestTranscript: _bestTranscript(seen, finalOnly: preserveGrammar),
+            bestTranscript: _bestTranscript(
+              seen,
+              finalOnly: preserveGrammar,
+              oneListening: false,
+            ),
             hypotheses: List.of(seen),
             hadRealSession: true,
             languageUnavailable: languageUnavailable,
@@ -860,17 +869,19 @@ class SttRace {
     return completer.future;
   }
 
-  /// Highest-confidence final transcript, else the last thing heard — the
-  /// "we heard X" shown on a miss.
+  /// Highest-confidence final transcript, else the best of the others — the
+  /// "we heard X" shown on a miss. While one recognizer listens
+  /// ([oneListening]), its partial results follow each other, so the last one
+  /// that holds words is the best: an earlier one may have been overtaken
+  /// (« 저 », then « 저녁 »). Recorded answers are not always read in order.
   static String? _bestTranscript(
     List<SttHypothesis> seen, {
     required bool finalOnly,
+    required bool oneListening,
   }) {
     if (seen.isEmpty) return null;
     final finals = seen.where((h) => h.isFinal).toList();
-    if (finals.isEmpty) {
-      if (finalOnly) return null;
-      // An earlier partial may have been overtaken (« 저 », then « 저녁 »).
+    if (finals.isEmpty && !finalOnly && oneListening) {
       return seen
           .lastWhere(
             (h) => h.transcript.trim().isNotEmpty,
@@ -878,7 +889,9 @@ class SttRace {
           )
           .transcript;
     }
-    finals.sort((a, b) => b.confidence.compareTo(a.confidence));
-    return finals.first.transcript;
+    final pool = finalOnly || finals.isNotEmpty ? finals : [...seen];
+    if (pool.isEmpty) return null;
+    pool.sort((a, b) => b.confidence.compareTo(a.confidence));
+    return pool.first.transcript;
   }
 }
