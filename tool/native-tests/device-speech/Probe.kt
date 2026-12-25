@@ -34,10 +34,10 @@ private class Probe : AutoCloseable {
     fun tick(ms: Long = 0) = main.advanceBy(ms)
     val engine: TextToSpeech get() = TextToSpeech.instances.last()
 
-    fun speak(label: String, client: Int = 1, locale: String = "ko", engine: String? = null) =
+    fun speak(label: String, client: Int = 1, locale: String = "ko", engine: String? = null, rate: Double = 0.5) =
         call("speak", label, mapOf(
             "client" to client, "text" to label, "locale" to locale,
-            "rate" to 0.5, "pitch" to 1.0, "engines" to listOfNotNull(engine),
+            "rate" to rate, "pitch" to 1.0, "engines" to listOfNotNull(engine),
         ))
 
     fun stop(label: String, client: Int = 1) = call("stop", label, client)
@@ -54,6 +54,19 @@ private fun checkCase(name: String, assertion: Probe.() -> Unit) {
 }
 
 fun main() {
+    checkCase("the requested speed reaches Android unchanged, 1.0 being the natural speed") {
+        speak("French", locale = "fr-FR", rate = 0.85)
+        val tts = engine
+        tts.finishInit()
+        tick()
+        tts.done(tts.played.last().id)
+        tick()
+        speak("Korean", locale = "ko-KR", rate = 0.697)
+        check(tts.played.map { it.rate } == listOf(0.85f, 0.697f)) {
+            "rates sent to Android: ${tts.played.map { it.rate }}"
+        }
+    }
+
     checkCase("stop error returns 0 and retains native ownership") {
         val voice = speak("voice")
         val tts = engine

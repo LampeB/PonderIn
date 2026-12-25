@@ -41,6 +41,12 @@ class AudioDirector {
   static const _poll = Duration(milliseconds: 100);
   static const releaseTimeout = audioReleaseTimeout;
   static const _openingCueTimeout = Duration(seconds: 2);
+  static const _promptDeadline = Duration(seconds: 15);
+
+  /// Extra time per character of a prompt. The longest grammar instruction
+  /// needs more than [_promptDeadline] at the slow speed, and a short word
+  /// must still fail soon when the engine never answers.
+  static const _promptTimePerCharacter = Duration(milliseconds: 150);
 
   bool get isSpeaking => _audio.isSpeaking;
 
@@ -206,9 +212,8 @@ class AudioDirector {
     required bool Function() keepGoing,
     required List<(String, String, String?)> lines,
   }) async {
-    const deadline = Duration(seconds: 15);
     try {
-      await previousSpeech?.timeout(deadline);
+      await previousSpeech?.timeout(_promptDeadline);
       for (final (text, language, audioPath) in lines) {
         if (!keepGoing()) return StudyPromptResult.cancelled;
         await speak(
@@ -217,7 +222,7 @@ class AudioDirector {
           audioPath: audioPath,
           requirePlayback: true,
           keepGoing: keepGoing,
-        ).timeout(deadline);
+        ).timeout(_promptDeadline + _promptTimePerCharacter * text.length);
       }
       return keepGoing()
           ? StudyPromptResult.completed

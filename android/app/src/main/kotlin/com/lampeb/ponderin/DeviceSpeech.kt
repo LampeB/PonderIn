@@ -76,7 +76,7 @@ internal class DeviceSpeech(context: Context, messenger: BinaryMessenger) {
                 }
                 val preferred = call.argument<List<String>>("engines").orEmpty()
                 prepare(
-                    Request(client, Voice(locale, rate.toFloat() * 2f, pitch.toFloat()), text, reply),
+                    Request(client, Voice(locale, rate.toFloat(), pitch.toFloat()), text, reply),
                     preferred.firstOrNull(installedEngines::contains),
                 )
             }

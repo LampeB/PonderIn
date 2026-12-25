@@ -42,6 +42,7 @@ class FlutterTtsService implements AudioService, DeviceSpeech {
                ? const MethodChannel('ponderin/device_speech')
                : null);
 
+  /// The speed chosen in the settings, 1.0 being the voice's natural speed.
   final double speechRate;
   final double pitch;
   final MethodChannel? _mobileChannel;
@@ -148,7 +149,10 @@ class FlutterTtsService implements AudioService, DeviceSpeech {
     if (!_current(generation)) return null;
     if (result == 0) throw TtsRejected('setLanguage', lang);
     // Must set rate/pitch AFTER setLanguage — Android TTS resets them on language change.
-    await tts.setSpeechRate(speechRate);
+    // Off the web, the plugin's natural speed is 0.5, not 1.0.
+    await tts.setSpeechRate(
+      speechRateFor(langCode, speechRate) * (kIsWeb ? 1 : 0.5),
+    );
     if (!_current(generation)) return null;
     await tts.setPitch(pitch);
     if (!_current(generation)) return null;
@@ -169,7 +173,8 @@ class FlutterTtsService implements AudioService, DeviceSpeech {
       'client': _mobileClient,
       'locale': Languages.speechLocaleFor(langCode),
       'engines': _enginePreferences[langCode] ?? _defaultEnginePreference,
-      'rate': speechRate,
+      // 1.0 is the natural speed: each platform converts to its own scale.
+      'rate': speechRateFor(langCode, speechRate),
       'pitch': pitch,
       'text': ?text,
     });

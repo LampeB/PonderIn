@@ -81,7 +81,64 @@ class _FakeAudio implements AudioPlayerService {
   void dispose() {}
 }
 
+/// Speaks until [finish] completes.
+class _EndlessAudio extends _FakeAudio {
+  final finish = Completer<void>();
+
+  @override
+  Future<void> speak(
+    String text,
+    String langCode, {
+    String? audioPath,
+    bool requirePlayback = false,
+    bool Function()? keepGoing,
+  }) => finish.future;
+}
+
 void main() {
+  group('study prompt deadline', () {
+    Future<(_EndlessAudio, List<StudyPromptResult>)> start(
+      WidgetTester tester,
+      String word,
+    ) async {
+      final audio = _EndlessAudio();
+      final results = <StudyPromptResult>[];
+      unawaited(
+        AudioDirector(audio, sfx: _FakeSfx())
+            .speakVocabularyPrompt(
+              word: word,
+              wordLang: 'fr',
+              keepGoing: () => true,
+            )
+            .then(results.add),
+      );
+      await tester.pump();
+      return (audio, results);
+    }
+
+    testWidgets('a long line read slowly has the time to finish', (
+      tester,
+    ) async {
+      // As long as the longest grammar instruction (168 characters), which
+      // takes about 20 s at the slow speed.
+      final (audio, results) = await start(tester, 'mot ' * 42);
+      await tester.pump(const Duration(seconds: 30));
+      expect(results, isEmpty);
+      audio.finish.complete();
+      await tester.pump();
+      expect(results, [StudyPromptResult.completed]);
+    });
+
+    testWidgets('a word that never ends still fails after 16 seconds', (
+      tester,
+    ) async {
+      final (_, results) = await start(tester, 'chat');
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(results, [StudyPromptResult.failed]);
+    });
+  });
+
   group('quiet', () {
     test('resolves immediately when nothing is playing', () async {
       final audio = _FakeAudio();

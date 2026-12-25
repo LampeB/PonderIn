@@ -719,8 +719,8 @@ The `Pull request validation` CI runs on every PR to `main`. It requires:
   ([decision](decisions/2026-12-19-v1-native-boundary.md)): no browsable or
   custom-scheme intent filter on any component, no store billing permission,
   and Flutter's own deep linking off;
-- five JVM scenarios of the real Android TTS bridge, with controlled
-  SDK/channel: stop refusal, missing confirmation, restart, stale events,
+- six JVM scenarios of the real Android TTS bridge, with controlled
+  SDK/channel: speed sent to Android, stop refusal, missing confirmation, restart, stale events,
   initialisation and owner/engine. The
   [test-device-speech.ps1](../tool/test-device-speech.ps1) launcher reuses
   the compiler of the pinned Gradle distribution after the Android build;

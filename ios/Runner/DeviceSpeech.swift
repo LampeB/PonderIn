@@ -66,7 +66,9 @@ final class DeviceSpeech: NSObject, AVSpeechSynthesizerDelegate {
       }
       let utterance = AVSpeechUtterance(string: text)
       utterance.voice = voice
-      utterance.rate = Float(rate)
+      // The app sends a multiple of the natural speed. AVFoundation's natural
+      // speed is its default rate (0.5), not 1.0.
+      utterance.rate = Float(rate) * AVSpeechUtteranceDefaultSpeechRate
       utterance.pitchMultiplier = Float(pitch)
       active = Speech(client: client, utterance: utterance, reply: reply)
       synthesizer.speak(utterance)

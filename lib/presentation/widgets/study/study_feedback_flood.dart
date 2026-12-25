@@ -73,6 +73,9 @@ class StudyFeedbackFlood extends StatelessWidget {
           padding: const EdgeInsets.all(32),
           child: Column(
             children: [
+              // Without the full-width button, nothing else widens the column:
+              // it would shrink to its text and sit on the left.
+              const SizedBox(width: double.infinity),
               const Spacer(),
               Container(
                 width: 96,
