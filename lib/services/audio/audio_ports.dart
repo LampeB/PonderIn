@@ -7,6 +7,14 @@ class AudioPlaybackCancelled implements Exception {
   const AudioPlaybackCancelled();
 }
 
+/// The speed to read [langCode] at, as a multiple of the voice's natural speed.
+///
+/// Korean synthesized voices keep a much denser natural cadence than French
+/// or English. Slow them a little further for word-by-word learning while
+/// preserving the learner's chosen global speed for every language.
+double speechRateFor(String langCode, double chosenRate) =>
+    chosenRate * (langCode == 'ko' ? 0.82 : 1.0);
+
 /// The immutable-asset cache used by premium playback.
 ///
 /// Keeping this port separate from the Storage implementation lets the quiz

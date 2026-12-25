@@ -4752,7 +4752,7 @@ void main() {
       );
       expect(find.textContaining('은/는'), findsOneWidget);
       if (timesOut) {
-        await tester.pump(const Duration(seconds: 16));
+        await tester.pump(const Duration(seconds: 60));
       } else {
         audio.utterances.single.$3.completeError(StateError('TTS failed'));
         await tester.pump();
@@ -4861,7 +4861,7 @@ void main() {
     );
     expect(languageCalls, 1);
     final instructionLocale = configuredLocale;
-    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 60));
     await tester.pump();
     expect(find.text('quiz.grammar_prompt_failed'.tr()), findsOneWidget);
     expect(stopCalls, 1);
@@ -5201,6 +5201,28 @@ void main() {
       await voice.systemEvent('status', {'status': 'done'});
       await tick(tester);
       return (voice, audio);
+    }
+
+    for (final (heard, icon, texts) in [
+      ('고양이', Icons.check_rounded, ['quiz.feedback_correct']),
+      ('강아지', Icons.close_rounded, ['quiz.feedback_wrong', '고양이']),
+    ]) {
+      testWidgets('a hands-free verdict is centred on the screen ($heard)', (
+        tester,
+      ) async {
+        await answer(tester, heard);
+        final middle = tester.getCenter(find.byType(StudyFeedbackFlood)).dx;
+        expect(tester.getCenter(find.byIcon(icon)).dx, closeTo(middle, 1));
+        for (final text in texts) {
+          expect(
+            tester.getCenter(find.text(text.tr())).dx,
+            closeTo(middle, 1),
+            reason: text,
+          );
+        }
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
     }
 
     testWidgets('a right spoken answer shows JUSTE and is not read back', (

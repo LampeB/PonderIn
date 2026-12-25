@@ -1,6 +1,6 @@
 # PonderIn — current status
 
-**Updated: 24 December 2026**
+**Updated: 25 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,
@@ -122,7 +122,9 @@ for other languages.
 - Device speech synthesis on Android/iOS uses app bridges that wait for the
   identified native stop before allowing another playback or the microphone.
   The protocol and the validation limits are in
-  [the voice contract](docs/stt-improvement-plan.md).
+  [the voice contract](docs/stt-improvement-plan.md). Since 25 December the
+  chosen speed is a multiple of the natural speed (0.6, 0.85 or 1.1), and
+  Korean is read slower.
 - `SttRace` validates a hypothesis against the expected answer and coordinates
   the system, Whisper and ElevenLabs engines depending on their availability;
   since 2026-10-02 the PCM decoders (Whisper, the phone through the bridge and

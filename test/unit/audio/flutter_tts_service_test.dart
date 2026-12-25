@@ -158,6 +158,38 @@ void main() {
     },
   );
 
+  for (final (name, setting) in [
+    ('slow', .6),
+    ('normal', .85),
+    ('fast', 1.1),
+  ]) {
+    test('the $name speed is sent to the phone as a multiple of the natural '
+        'speed, Korean slower', () async {
+      final rates = <String, Object?>{};
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_mobileChannel, (call) async {
+            final args = call.arguments as Map;
+            rates['${call.method} ${args['locale']}'] = args['rate'];
+            return 1;
+          });
+      final tts = FlutterTtsService(
+        mobileChannel: _mobileChannel,
+        speechRate: setting,
+      );
+      for (final language in ['fr', 'en', 'ko']) {
+        await tts.warmUp(language);
+        await tts.speak('mot', language);
+      }
+      expect(rates, {
+        for (final method in ['warmUp', 'speak']) ...{
+          '$method fr-FR': closeTo(setting, .0001),
+          '$method en-US': closeTo(setting, .0001),
+          '$method ko-KR': closeTo(setting * .82, .0001),
+        },
+      });
+    });
+  }
+
   test(
     'mobile stop cancels any speech queued behind voice preparation',
     () async {
@@ -332,7 +364,8 @@ void main() {
       ]);
       expect(calls[1].arguments, 'com.samsung.SMT');
       expect(calls[4].arguments, 'ko-KR');
-      expect(calls[5].arguments, .7);
+      // The plugin's scale: 0.5 is the natural speed; Korean is read at 0.82.
+      expect(calls[5].arguments, closeTo(.7 * .82 / 2, .0001));
       expect(calls[6].arguments, 1.1);
     },
   );

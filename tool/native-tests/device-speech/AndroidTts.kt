@@ -29,7 +29,7 @@ class TextToSpeech(context: Context, private val init: OnInitListener, val name:
         val instances = mutableListOf<TextToSpeech>()
     }
 
-    data class Played(val text: String, val id: String, val locale: Locale)
+    data class Played(val text: String, val id: String, val locale: Locale, val rate: Float)
 
     val played = mutableListOf<Played>()
     val stopTargets = mutableListOf<String?>()
@@ -37,6 +37,7 @@ class TextToSpeech(context: Context, private val init: OnInitListener, val name:
     var shutdowns = 0
     private lateinit var events: UtteranceProgressListener
     private lateinit var locale: Locale
+    private var rate = 1f
 
     init { instances.add(this) }
 
@@ -50,11 +51,15 @@ class TextToSpeech(context: Context, private val init: OnInitListener, val name:
         return LANG_AVAILABLE
     }
 
-    fun setSpeechRate(rate: Float) = SUCCESS
+    fun setSpeechRate(rate: Float): Int {
+        this.rate = rate
+        return SUCCESS
+    }
+
     fun setPitch(pitch: Float) = SUCCESS
 
     fun speak(text: String, queueMode: Int, params: Bundle, utteranceId: String): Int {
-        played.add(Played(text, utteranceId, locale))
+        played.add(Played(text, utteranceId, locale, rate))
         return SUCCESS
     }
 
