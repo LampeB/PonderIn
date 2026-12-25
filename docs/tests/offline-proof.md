@@ -20,15 +20,29 @@ assets or its packages, because the journey crosses the whole app.
 Each run shows in its log and its summary the commit, the SHA-256 of the tested
 APK, and the count before and after the journey.
 
-## The one use of the network in V1
+## The two uses of the network in V1
 
-The app keeps the `INTERNET` permission for one feature: downloading the
-Whisper model (about 142 MB, from huggingface.co), which recognises speech on
+Both need the learner's consent, asked before the first microphone when they
+can be useful: the model only under Race while it is not installed, the online
+service only on Android.
+
+**The speech model.** The app itself uses the `INTERNET` permission for one
+feature: downloading the Whisper model (about 142 MB, from huggingface.co), which recognises speech on
 the phone. The app asks first (V1-23, VOICE-13); after a refusal nothing is
 downloaded and the phone's own recogniser is used (VOICE-14). A file refused by
 its checksum is not downloaded again until the learner asks; any other failure
 is not tried again on its own before a restart of the app (VOICE-18). The model is not
-in the APK. The journey above has no voice answer, so it never asks.
+in the APK.
+
+**The online speech service.** When the engine that listens on the phone fails, or
+when the phone has none, a spoken
+answer can go to the phone's speech service, usually Google's, which may work
+online ([decision of 24 December](../decisions/2026-12-24-online-speech-fallback.md)).
+The app asks once; without the consent it never calls that service (VOICE-19).
+The service sends the voice from its own process: the counter above would not
+see it.
+
+The journey above has no voice answer, so it never asks either question.
 
 ## Limits
 

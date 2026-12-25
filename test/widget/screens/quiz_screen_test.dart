@@ -53,6 +53,7 @@ import 'package:ponderin/presentation/providers/speech/elevenlabs_speech_provide
 import 'package:ponderin/presentation/providers/speech/shared_pcm_capture_provider.dart';
 import 'package:ponderin/presentation/providers/speech/system_speech_recognition_provider.dart';
 import 'package:ponderin/presentation/providers/settings/whisper_consent_provider.dart';
+import 'package:ponderin/presentation/providers/settings/online_speech_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
@@ -344,6 +345,9 @@ class _FakeWhisper implements WhisperSpeechService {
   Object? installedError;
   int modelRequests = 0;
 
+  /// Loading an installed model ends here, when set.
+  Completer<void>? pendingLoad;
+
   /// The allowDownload argument of each ensureModel call.
   final downloadsAllowed = <bool>[];
   Completer<String?>? pendingDecode;
@@ -370,6 +374,10 @@ class _FakeWhisper implements WhisperSpeechService {
     modelRequests++;
     downloadsAllowed.add(allowDownload);
     if (retry) retries++;
+    if (pendingLoad case final load?) {
+      await load.future;
+      ready = true;
+    }
   }
 
   /// Calls made by the "Try again" button of a failed installation.
@@ -461,6 +469,7 @@ class _VoiceHarness {
       if (call.method == 'listen') {
         systemSession = call.arguments['session'] as int;
         systemListens++;
+        systemOnDevice.add(call.arguments['onDevice'] as bool);
         return startSystem == null ? true : await startSystem();
       }
       if (call.method == 'stop') {
@@ -476,6 +485,10 @@ class _VoiceHarness {
       return null;
     });
     messenger.setMockMethodCallHandler(phone, (call) async {
+      if (call.method == 'recognize') {
+        phoneRequests++;
+        return await phoneReply();
+      }
       if (call.method != 'isSupported') return null;
       phonePrepares++;
       if (probePhone != null) return await probePhone();
@@ -507,6 +520,13 @@ class _VoiceHarness {
   int systemStops = 0;
   int? systemSession;
   int phonePrepares = 0;
+
+  /// The onDevice argument of each system listen: false may go online.
+  final systemOnDevice = <bool>[];
+
+  /// Recordings sent to the phone's service, which may go online.
+  int phoneRequests = 0;
+  FutureOr<Map<String, Object>?> Function() phoneReply = () => null;
 
   Future<void> systemFinalResult(String transcript) => systemEvent('result', {
     'isFinal': true,
@@ -906,7 +926,14 @@ void main() {
     DateTime Function()? clock,
     List<DateTime> studyDays = const [],
     bool accounts = false,
+    // The saved answer about the online speech service (VOICE-19): null
+    // makes a voice or hands-free quiz ask.
+    String? onlineSpeech = 'granted',
   }) async {
+    if (onlineSpeech != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('settings_online_speech_consent', onlineSpeech);
+    }
     assert(
       direction != QuizDirectionChoice.both,
       'pump seeds one direction; both is not supported here',
@@ -1921,7 +1948,10 @@ void main() {
       tester,
     ) async {
       final release = Completer<void>();
-      final voice = _VoiceHarness(systemRelease: release.future);
+      final voice = _VoiceHarness(
+        systemRelease: release.future,
+        localSystemSupport: (_) => true,
+      );
       SharedPreferences.setMockInitialValues({
         'settings_stt_engine_mode': 'system',
       });
@@ -5725,6 +5755,687 @@ void main() {
         message: 'quiz.stt_no_engine',
         setUp: (v) => v.whisper.ready = false,
       ),
+    );
+  });
+
+  // D2 of the December 2026 acceptance test: a phone without the Korean
+  // language pack refused every listening (error 13) and hands-free took it
+  // for a silence, asking the learner to repeat.
+  group('a language the phone does not have', () {
+    String unavailable() =>
+        'quiz.stt_language_unavailable'.tr(namedArgs: {'lang': 'lang.ko'.tr()});
+    final kbInput = find.byKey(const ValueKey(WidgetKeys.voiceInput));
+
+    /// A phone whose on-device recognizer refuses the language at start, on
+    /// Wi-Fi, with no speech model.
+    _VoiceHarness phoneWithoutKorean() =>
+        _VoiceHarness(
+            checkConnectivity: () => ['wifi'],
+            localSystemSupport: (_) => true,
+            probePhone: () => true,
+          )
+          ..whisper.ready = false
+          ..whisper.installed = false;
+
+    Future<void> start(
+      WidgetTester tester,
+      _VoiceHarness voice, {
+      QuizMode mode = QuizMode.handsFree,
+      String engine = 'race',
+      required String onlineSpeech,
+    }) async {
+      SharedPreferences.setMockInitialValues({
+        'settings_whisper_model_consent': 'refused',
+        'settings_stt_engine_mode': engine,
+      });
+      await pump(
+        tester,
+        mode: mode,
+        words: [('chat', '고양이'), ('chien', '개')],
+        voice: voice,
+        onlineSpeech: onlineSpeech,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      if (mode == QuizMode.voice) {
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      }
+      for (var i = 0; i < 20 && voice.systemListens == 0; i++) {
+        await tick(tester);
+      }
+      expect(voice.systemListens, 1);
+      await tick(tester);
+    }
+
+    Future<void> refuseLanguage(
+      WidgetTester tester,
+      _VoiceHarness voice,
+    ) async {
+      await voice.systemEvent('error', {'message': 'error_13'});
+      await tick(tester, times: 4);
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      expect(tester.takeException(), isNull);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 12));
+    }
+
+    testWidgets('hands-free passes at once to the online service, without '
+        'asking to repeat', (tester) async {
+      final voice = phoneWithoutKorean()
+        ..phoneReply = () => {
+          'texts': ['고양이'],
+          'isFinal': true,
+        };
+      await start(tester, voice, onlineSpeech: 'granted');
+      expect(voice.director.cues, 1);
+      await refuseLanguage(tester, voice);
+      expect(voice.capture.opens, 1);
+      expect(voice.director.cues, 1);
+      expect(find.textContaining('2/3'), findsNothing);
+      voice.capture.session!.answer();
+      await tick(tester, times: 2);
+      // The phone's service analyses the recording once the microphone is
+      // closed, or at once when no engine of the phone listens.
+      expect(voice.phoneRequests, 1);
+      expect(progressRepo.saved.single.timesCorrect, 1);
+
+      // The next card goes straight to that service.
+      for (var i = 0; i < 40 && voice.capture.opens == 1; i++) {
+        await tick(tester);
+      }
+      expect(voice.capture.opens, 2);
+      expect(voice.systemListens, 1);
+      await close(tester);
+    });
+
+    testWidgets('hands-free without another engine says so and offers the '
+        'keyboard', (tester) async {
+      final voice = phoneWithoutKorean();
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      expect(find.text(unavailable()), findsOneWidget);
+      expect(kbInput, findsOneWidget);
+      expect(voice.capture.opens, 0);
+      expect(voice.phoneRequests, 0);
+      expect(progressRepo.saved, isEmpty);
+
+      await tester.enterText(kbInput, '고양이');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceValidate)));
+      await tick(tester, times: 2);
+      expect(progressRepo.saved.single.timesCorrect, 1);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        findsOneWidget,
+      );
+
+      // The session goes on by itself. The next card says it before any cue:
+      // the learner never speaks for nothing again.
+      for (var i = 0; i < 60 && kbInput.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(kbInput, findsOneWidget);
+      expect(find.text('chien'), findsOneWidget);
+      expect(voice.director.cues, 1);
+      expect(voice.systemListens, 1);
+      expect(voice.phoneRequests, 0);
+      await close(tester);
+    });
+
+    testWidgets('the hands-free keyboard keeps the microphone closed after a '
+        'return to the app', (tester) async {
+      final voice = phoneWithoutKorean();
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      expect(kbInput, findsOneWidget);
+      final cues = voice.director.cues;
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tick(tester, times: 20);
+      expect(kbInput, findsOneWidget);
+      expect(voice.systemListens, 1);
+      expect(voice.capture.opens, 0);
+      expect(voice.director.cues, cues);
+      await close(tester);
+    });
+
+    testWidgets('the hands-free keyboard can skip the card, ungraded', (
+      tester,
+    ) async {
+      final voice = phoneWithoutKorean();
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      final skip = find.byKey(const ValueKey(WidgetKeys.hfSkip));
+      await tester.ensureVisible(skip);
+      await tester.tap(skip);
+      for (var i = 0; i < 40 && find.text('chien').evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(find.text('chien'), findsOneWidget);
+      expect(progressRepo.saved, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('voice without another engine says so and offers the '
+        'keyboard', (tester) async {
+      final voice = phoneWithoutKorean();
+      await start(tester, voice, mode: QuizMode.voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      expect(find.text(unavailable()), findsOneWidget);
+      expect(kbInput, findsOneWidget);
+      expect(voice.phoneRequests, 0);
+      await close(tester);
+    });
+
+    testWidgets('an installed speech model still loading is waited for', (
+      tester,
+    ) async {
+      final voice = phoneWithoutKorean();
+      voice.whisper
+        ..installed = true
+        ..pendingLoad = Completer<void>();
+      await start(tester, voice, onlineSpeech: 'granted');
+      await refuseLanguage(tester, voice);
+      expect(voice.capture.opens, 0);
+      expect(kbInput, findsNothing);
+
+      voice.whisper.pendingLoad!.complete();
+      await tick(tester, times: 8);
+      // The learner waited: a new cue says when to speak.
+      expect(voice.director.cues, 2);
+      expect(voice.capture.opens, 1);
+      voice.capture.session!.answer();
+      await tick(tester, times: 2);
+      expect(voice.whisper.decodes, 1);
+      expect(voice.phoneRequests, 0);
+      expect(progressRepo.saved.single.timesCorrect, 1);
+      await close(tester);
+    });
+
+    for (final code in ['error_13', 'error_2']) {
+      testWidgets('a failure of the online service too ($code) leads to the '
+          'keyboard', (tester) async {
+        final voice = phoneWithoutKorean()
+          ..phoneReply = () => throw PlatformException(code: code);
+        await start(tester, voice, onlineSpeech: 'granted');
+        await refuseLanguage(tester, voice);
+        voice.capture.session!.answer();
+        // The listening window ends, with nothing left to analyse.
+        for (var i = 0; i < 80 && kbInput.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(voice.phoneRequests, 1);
+        expect(kbInput, findsOneWidget);
+        // Only a missing language is called one.
+        expect(
+          find.text(
+            code == 'error_13' ? unavailable() : 'quiz.stt_failed'.tr(),
+          ),
+          findsOneWidget,
+        );
+        expect(progressRepo.saved, isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets('a decoding failure of the speech model is not a missing '
+        'language: the learner tries again', (tester) async {
+      final voice = phoneWithoutKorean();
+      voice.whisper
+        ..installed = true
+        ..pendingLoad = Completer<void>();
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      voice.whisper.pendingLoad!.complete();
+      await tick(tester, times: 8);
+      expect(voice.capture.opens, 1);
+      final decode = Completer<String?>();
+      voice.whisper.pendingDecode = decode;
+      voice.capture.session!.answer();
+      await tick(tester, times: 2);
+      decode.completeError(StateError('decoder'));
+      for (var i = 0; i < 80 && voice.capture.opens == 1; i++) {
+        await tick(tester);
+      }
+      expect(voice.capture.opens, 2);
+      expect(find.text(unavailable()), findsNothing);
+      expect(kbInput, findsNothing);
+      await close(tester);
+    });
+
+    for (final mode in [QuizMode.handsFree, QuizMode.voice]) {
+      testWidgets('System: a network error of the online service leads to the '
+          'keyboard (${mode.name})', (tester) async {
+        final voice = phoneWithoutKorean();
+        await start(
+          tester,
+          voice,
+          mode: mode,
+          engine: 'system',
+          onlineSpeech: 'granted',
+        );
+        await refuseLanguage(tester, voice);
+        expect(voice.systemOnDevice, [true, false]);
+        await voice.systemEvent('error', {'message': 'error_2'});
+        await tick(tester, times: 4);
+        expect(find.text('quiz.stt_failed'.tr()), findsOneWidget);
+        expect(kbInput, findsOneWidget);
+        expect(find.text(unavailable()), findsNothing);
+        expect(progressRepo.saved, isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets('voice does not say that it listens while the installed speech '
+        'model loads', (tester) async {
+      final voice = phoneWithoutKorean();
+      voice.whisper
+        ..installed = true
+        ..pendingLoad = Completer<void>();
+      await start(tester, voice, mode: QuizMode.voice, onlineSpeech: 'refused');
+      final listening = find.byKey(const ValueKey(WidgetKeys.voiceListening));
+      expect(listening, findsOneWidget);
+      await refuseLanguage(tester, voice);
+      expect(voice.capture.opens, 0);
+      expect(listening, findsNothing);
+
+      voice.whisper.pendingLoad!.complete();
+      await tick(tester, times: 4);
+      expect(voice.capture.opens, 1);
+      expect(listening, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a typed card separates two silent ones: no automatic pause', (
+      tester,
+    ) async {
+      final voice = phoneWithoutKorean()
+        ..phoneReply = () => throw PlatformException(code: 'error_2');
+      SharedPreferences.setMockInitialValues({
+        'settings_whisper_model_consent': 'refused',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이'), ('chien', '개'), ('eau', '물'), ('pain', '빵')],
+        voice: voice,
+        onlineSpeech: 'granted',
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      for (var i = 0; i < 20 && voice.systemListens == 0; i++) {
+        await tick(tester);
+      }
+      await refuseLanguage(tester, voice);
+      Future<void> until(Finder word) async {
+        for (var i = 0; i < 400 && word.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(word, findsOneWidget);
+      }
+
+      // The first card stays silent, the second one is typed.
+      await until(find.text('chien'));
+      final opens = voice.capture.opens;
+      for (var i = 0; i < 40 && voice.capture.opens == opens; i++) {
+        await tick(tester);
+      }
+      voice.capture.session!.answer();
+      await until(kbInput);
+      await tester.enterText(kbInput, '개');
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceValidate)));
+      // The third one stays silent too: the session goes on.
+      await until(find.text('eau'));
+      await until(find.text('pain'));
+      expect(find.text('quiz.hf_paused_silence'.tr()), findsNothing);
+      await close(tester);
+    });
+
+    for (final engine in ['race', 'system']) {
+      testWidgets('a phone with no recognizer of its own: a failure of the '
+          'online service leads to the keyboard ($engine)', (tester) async {
+        final voice =
+            _VoiceHarness(
+                checkConnectivity: () => ['wifi'],
+                localSystemSupport: (_) => false,
+                probePhone: () => true,
+              )
+              ..whisper.ready = false
+              ..whisper.installed = false
+              ..phoneReply = () => throw PlatformException(code: 'error_2');
+        SharedPreferences.setMockInitialValues({
+          'settings_whisper_model_consent': 'refused',
+          'settings_stt_engine_mode': engine,
+        });
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: 'granted',
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (
+          var i = 0;
+          i < 20 && voice.systemListens + voice.capture.opens == 0;
+          i++
+        ) {
+          await tick(tester);
+        }
+        if (engine == 'system') {
+          expect(voice.systemOnDevice, [false]);
+          await voice.systemEvent('error', {'message': 'error_2'});
+        } else {
+          voice.capture.session!.answer();
+        }
+        for (var i = 0; i < 80 && kbInput.evaluate().isEmpty; i++) {
+          await tick(tester);
+        }
+        expect(find.text('quiz.stt_failed'.tr()), findsOneWidget);
+        expect(kbInput, findsOneWidget);
+        // Not after a second try: nothing asked the learner to repeat.
+        expect(voice.capture.opens, engine == 'system' ? 0 : 1);
+        expect(progressRepo.saved, isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets('a consent withdrawn between two cards stops the sending', (
+      tester,
+    ) async {
+      final voice = phoneWithoutKorean()
+        ..phoneReply = () => {
+          'texts': ['고양이'],
+          'isFinal': true,
+        };
+      await start(tester, voice, onlineSpeech: 'granted');
+      await refuseLanguage(tester, voice);
+      voice.capture.session!.answer();
+      await tick(tester, times: 2);
+      expect(voice.phoneRequests, 1);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(QuizScreen)),
+      );
+      await container
+          .read(onlineSpeechConsentProvider.notifier)
+          .set(OnlineSpeechConsent.refused);
+      for (var i = 0; i < 60 && kbInput.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(find.text('chien'), findsOneWidget);
+      expect(find.text(unavailable()), findsOneWidget);
+      expect(voice.capture.opens, 1);
+      expect(voice.phoneRequests, 1);
+      await close(tester);
+    });
+
+    testWidgets('a refusal after the learner has spoken gives a new cue', (
+      tester,
+    ) async {
+      final reply = Completer<Map<String, Object>?>();
+      final voice = phoneWithoutKorean()..phoneReply = () => reply.future;
+      await start(tester, voice, onlineSpeech: 'granted');
+      // The phone's own recognizer hears nothing until the online service has
+      // its turn, then listens again when that service lacks the language.
+      for (var i = 0; i < 400 && voice.capture.opens == 0; i++) {
+        await tick(tester);
+      }
+      expect(voice.capture.opens, 1);
+      final cues = voice.director.cues;
+      final listens = voice.systemListens;
+      final analyzing = find.text('quiz.hf_analyzing'.tr().toUpperCase());
+      // Late in the listening window: the analysis outlives it.
+      await tick(tester, times: 16);
+      voice.capture.session!.answer();
+      for (var i = 0; i < 80 && analyzing.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(analyzing, findsOneWidget);
+      reply.completeError(PlatformException(code: 'error_13'));
+      for (var i = 0; i < 80 && voice.systemListens == listens; i++) {
+        await tick(tester);
+      }
+      expect(voice.systemListens, listens + 1);
+      expect(voice.director.cues, cues + 1);
+      expect(analyzing, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('hands-free with no engine at all shows the keyboard too', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness()
+        ..whisper.ready = false
+        ..whisper.installed = false;
+      SharedPreferences.setMockInitialValues({
+        'settings_whisper_model_consent': 'refused',
+      });
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+        onlineSpeech: 'refused',
+      );
+      for (var i = 0; i < 20 && kbInput.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(find.text('quiz.stt_no_engine'.tr()), findsOneWidget);
+      expect(kbInput, findsOneWidget);
+      await close(tester);
+    });
+
+    for (final onlineSpeech in ['granted', 'refused']) {
+      testWidgets('System listens on the phone first, then online only with '
+          'the consent ($onlineSpeech)', (tester) async {
+        final voice = phoneWithoutKorean();
+        await start(
+          tester,
+          voice,
+          engine: 'system',
+          onlineSpeech: onlineSpeech,
+        );
+        await refuseLanguage(tester, voice);
+        if (onlineSpeech == 'granted') {
+          expect(voice.systemOnDevice, [true, false]);
+          expect(kbInput, findsNothing);
+          await refuseLanguage(tester, voice);
+        }
+        expect(voice.systemOnDevice, [
+          true,
+          if (onlineSpeech == 'granted') false,
+        ]);
+        expect(kbInput, findsOneWidget);
+        await close(tester);
+      });
+    }
+  });
+
+  // Thomas's decision of 24 December: the voice leaves the phone only after
+  // its engines failed, and only with the learner's consent.
+  group('consent to the online speech service', () {
+    for (final (answer, sent) in [('granted', 1), ('refused', 0)]) {
+      testWidgets('an answer the model does not understand goes online only '
+          'with the consent ($answer)', (tester) async {
+        final voice = _VoiceHarness(
+          checkConnectivity: () => ['wifi'],
+          localSystemSupport: (_) => true,
+          probePhone: () => true,
+        );
+        voice.whisper.pendingDecode = Completer()..complete(null);
+        await pump(
+          tester,
+          mode: QuizMode.voice,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: answer,
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+        await tick(tester, times: 2);
+        voice.capture.session!.answer();
+        await tick(tester, times: 80);
+        expect(voice.whisper.decodes, 1);
+        expect(voice.phoneRequests, sent);
+        // The same recording: the learner is not asked to repeat for the
+        // phone's own recognizer, which cannot read it.
+        expect(voice.capture.opens, 1);
+        expect(voice.systemListens, 0);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+
+    for (final (recognizer, code) in [
+      (true, 'error_2'),
+      (true, 'error_13'),
+      (false, 'error_2'),
+      (false, 'error_13'),
+    ]) {
+      testWidgets('while the speech model works, a failure of the online '
+          'service ($code, phone recognizer: $recognizer) lets the learner '
+          'try again', (tester) async {
+        final voice = _VoiceHarness(
+          checkConnectivity: () => ['wifi'],
+          localSystemSupport: (_) => recognizer,
+          probePhone: () => true,
+        )..phoneReply = () => throw PlatformException(code: code);
+        voice.whisper.pendingDecode = Completer()..complete(null);
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: 'granted',
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (var i = 0; i < 80 && voice.capture.opens == 0; i++) {
+          await tick(tester);
+        }
+        voice.capture.session!.answer();
+        for (var i = 0; i < 80 && voice.capture.opens == 1; i++) {
+          await tick(tester);
+        }
+        expect(voice.whisper.decodes, 1);
+        expect(voice.phoneRequests, 1);
+        expect(voice.capture.opens, 2);
+        expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsNothing);
+        expect(find.text('quiz.stt_failed'.tr()), findsNothing);
+        expect(progressRepo.saved, isEmpty);
+
+        // The model understands the second try.
+        voice.whisper.pendingDecode = null;
+        voice.capture.session!.answer();
+        await tick(tester, times: 4);
+        expect(progressRepo.saved.single.timesCorrect, 1);
+        expect(voice.phoneRequests, 1);
+        expect(tester.takeException(), isNull);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 12));
+      });
+    }
+
+    for (final (mode, button, saved) in [
+      (QuizMode.voice, 'quiz.online_speech_accept', 'granted'),
+      (QuizMode.handsFree, 'quiz.online_speech_refuse', 'refused'),
+    ]) {
+      testWidgets('is asked once, before the microphone (${mode.name}, '
+          '$saved)', (tester) async {
+        final voice = _VoiceHarness();
+        await pump(
+          tester,
+          mode: mode,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: null,
+        );
+        await tick(tester, times: 8);
+        expect(find.text('quiz.online_speech_body'.tr()), findsOneWidget);
+        expect(voice.director.cues, 0);
+        expect(voice.capture.opens, 0);
+        await tester.tap(find.text(button.tr()));
+        await tick(tester, times: 8);
+        expect(find.byType(AlertDialog), findsNothing);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('settings_online_speech_consent'), saved);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+
+        // The next quiz does not ask again.
+        await pump(
+          tester,
+          mode: mode,
+          words: [('chat', '고양이')],
+          voice: _VoiceHarness(),
+          onlineSpeech: null,
+        );
+        await tick(tester, times: 4);
+        expect(find.byType(AlertDialog), findsNothing);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+
+    testWidgets('a question closed without an answer sends nothing', (
+      tester,
+    ) async {
+      final voice =
+          _VoiceHarness(
+              checkConnectivity: () => ['wifi'],
+              probePhone: () => true,
+            )
+            ..whisper.ready = false
+            ..whisper.supported = false;
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+        onlineSpeech: null,
+      );
+      await tick(tester, times: 4);
+      // A tap beside the question is not an answer; Android's Back closes it.
+      await tester.tapAt(const Offset(5, 5));
+      await tick(tester, times: 2);
+      expect(find.text('quiz.online_speech_body'.tr()), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tick(tester, times: 4);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 4);
+      expect(voice.capture.opens, 0);
+      expect(voice.phoneRequests, 0);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('settings_online_speech_consent'), isNull);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets(
+      'is not asked on iOS, which never listens online',
+      (tester) async {
+        final voice = _VoiceHarness();
+        await pump(
+          tester,
+          mode: QuizMode.voice,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: null,
+        );
+        await tick(tester, times: 4);
+        expect(find.byType(AlertDialog), findsNothing);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      },
+      variant: TargetPlatformVariant({TargetPlatform.iOS}),
     );
   });
 

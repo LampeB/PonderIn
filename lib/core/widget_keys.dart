@@ -94,6 +94,11 @@ abstract final class WidgetKeys {
   // ── Whisper model consent (V1-23) ──────────────────────────────────────────
   static const whisperConsentDownload = 'study.whisper_consent.download';
   static const whisperConsentRefuse = 'study.whisper_consent.refuse';
+
+  // ── Online speech service consent (VOICE-19) ──────────────────────────────
+  static const onlineSpeechAccept = 'study.online_speech.accept';
+  static const onlineSpeechRefuse = 'study.online_speech.refuse';
+  static const speechUnavailable = 'study.speech_unavailable';
   static const speechModelStatus = 'speech_model.status';
   static const speechModelRetry = 'speech_model.retry';
 

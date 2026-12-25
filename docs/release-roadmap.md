@@ -14,7 +14,7 @@ followed in Notion and the contracts stay in Obsidian/Git.
 
 | Version | Decided scope |
 | --- | --- |
-| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition; no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
+| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition (the phone's online speech service only as a fallback, with consent); no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
 | **V2** | Return of accounts and AI, as additions to the local foundation. |
 | **V3** | Subscription tiers added. Prices, tiers and caps to be defined later. |
 
@@ -55,7 +55,10 @@ unavailable:
 - data kept after closing and restarting, including on a write failure;
 - no account, purchase, AI or remote voice SDK initialised by the V1 journey;
 - no provider request; microphone capture only in a started voice or hands-free quiz,
-  Whisper model downloaded only after consent;
+  Whisper model downloaded only after consent, voice sent to the phone's online
+  speech service only after consent, when the engine that listens on the
+  phone did not recognise the right answer or the phone has none
+  ([decision of 24 December](decisions/2026-12-24-online-speech-fallback.md));
 - no menus, paywalls or offer quotas leading to a postponed feature, with
   consistent navigation and texts.
 

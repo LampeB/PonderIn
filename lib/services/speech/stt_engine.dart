@@ -9,7 +9,24 @@ const sttMicReleaseTimeout = Duration(seconds: 2);
 /// them, so several of them CAN run on one shared capture (true parallelism).
 enum SttCapture { ownsMicrophone, sharedPcm }
 
-enum SttSessionFailure { startRefused, interrupted }
+/// [languageUnavailable]: the recognizer does not have the asked language, so
+/// trying it again cannot work.
+enum SttSessionFailure { startRefused, languageUnavailable, interrupted }
+
+/// Thrown by [SttEngine.recognize] when the engine does not have the asked
+/// language.
+class SttLanguageUnavailableException implements Exception {
+  const SttLanguageUnavailableException(this.engineId);
+  final String engineId;
+
+  @override
+  String toString() => 'SttLanguageUnavailableException($engineId)';
+}
+
+/// Android's ERROR_LANGUAGE_NOT_SUPPORTED and ERROR_LANGUAGE_UNAVAILABLE, as
+/// the native bridges name them.
+bool isLanguageUnavailableError(String code) =>
+    code == 'error_12' || code == 'error_13';
 
 /// One recognition guess from an engine — partial or final. The race validates
 /// each guess's [candidates] against the quiz's accepted answers; since the

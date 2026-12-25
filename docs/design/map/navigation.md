@@ -132,6 +132,10 @@ checked, and V1-05 removed the store SDK and the link declarations
   Race shows the same line, except the first note; "installed" shows only on
   the card where the installation ends. Setting the row to Off stops a download
   in progress; a failure already told stays until "Try again" or a restart.
+  The next row, "Online speech service (Google)", also on Android, is the
+  consent to send a spoken answer to the phone's speech service after the
+  engine that listens on the phone failed, or when it has none (VOICE-19). It shows "Stay offline" until the learner
+  accepts, there or in the question a voice or hands-free quiz asks once.
 - **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
   a list's menu, no "Share link" in the list of lists. Export and import of a
   file stay.

@@ -52,7 +52,10 @@ behind `AppConfig.accountsEnabled` (a compile-time constant, false in V1):
    accounts. If V2 keeps the account e-mail link or link sharing (V2-02,
    V2-16), it adds the declarations back.
 3. **Cloud voice**: the quiz builds and registers the cloud recognizer only
-   with accounts. In V1, an online voice answer is never sent off the phone.
+   with accounts. In V1, a voice answer is never sent to ElevenLabs; since
+   24 December the phone's own speech service, possibly online, may receive it
+   only with the learner's consent
+   ([decision](2026-12-24-online-speech-fallback.md)).
    The premium voice was already off (V1-04). With accounts, both stay gated
    by that single constant until V2-02 classifies TTS and STT (V2-13,
    V2-14): turning accounts on is not that decision.

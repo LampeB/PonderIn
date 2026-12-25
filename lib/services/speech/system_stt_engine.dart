@@ -89,11 +89,11 @@ class SystemSttEngine implements SttEngine {
       onDevice: onDevice,
       onSessionFailure: onSessionFailure == null
           ? null
-          : (message) => onSessionFailure(switch (message) {
-              // Android ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE.
-              'error_12' || 'error_13' => SttSessionFailure.startRefused,
-              _ => SttSessionFailure.interrupted,
-            }),
+          : (message) => onSessionFailure(
+              isLanguageUnavailableError(message)
+                  ? SttSessionFailure.languageUnavailable
+                  : SttSessionFailure.interrupted,
+            ),
       onResult: (primary, candidates) => onHypothesis(
         SttHypothesis(
           engineId: id,

@@ -857,7 +857,8 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _advance(isCorrect: state.answerState == QuizAnswerState.correct);
   }
 
-  void submitTextAnswer(String answer) {
+  /// [autoAdvance]: hands-free, whose verdict has no « Continuer » button.
+  void submitTextAnswer(String answer, {bool autoAdvance = false}) {
     if (!_ownsSession) return;
     final card = state.currentCard;
     if (card == null ||
@@ -881,7 +882,8 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
           : QuizAnswerState.incorrect,
     );
     unawaited(_persistRating(card, rating));
-    // Advance is triggered by user tapping "Continuer" on the feedback screen.
+    if (autoAdvance) _advanceAutomatically(correct: correct);
+    // Otherwise: advance is triggered by "Continuer" on the feedback screen.
   }
 
   void submitVoiceAnswer(String transcript, {bool isDrivingMode = false}) {
@@ -909,14 +911,13 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       isListening: false,
     );
     unawaited(_persistRating(card, rating));
-    if (isDrivingMode) {
-      _pendingAutoAdvance = (
-        index: state.currentIndex,
-        correct: result.isCorrect,
-      );
-      unawaited(_advanceAfterAudio(isCorrect: result.isCorrect));
-    }
+    if (isDrivingMode) _advanceAutomatically(correct: result.isCorrect);
     // Otherwise: advance is triggered by "Continuer" on the feedback screen.
+  }
+
+  void _advanceAutomatically({required bool correct}) {
+    _pendingAutoAdvance = (index: state.currentIndex, correct: correct);
+    unawaited(_advanceAfterAudio(isCorrect: correct));
   }
 
   /// Driving-mode advance, sequenced BEHIND the verdict audio instead of a

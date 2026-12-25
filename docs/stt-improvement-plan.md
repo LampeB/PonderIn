@@ -203,8 +203,17 @@ be selected and the microphone to be checked before the countdown and the
 opening cue.
 On iOS, the preflight of the on-device recognizer is about the answer's
 locale, like its start. After a start refusal, Voice/Race can pick another
-eligible engine only after the previous one is released. Without network, no
-cloud fallback is chosen. Android keeps its global availability API on 31/32
+eligible engine only after the previous one is released. A language that the
+engine does not have (Android errors 12 and 13) does the same in hands-free:
+it is never counted as a silence, no new cue plays (unless the learner has
+already spoken, when a shared recording is refused), and that engine is not
+tried again for that language during the session. An installed Whisper model
+still loading is waited for (8 s at most, then a new cue). With no engine left,
+the card shows `quiz.stt_language_unavailable` and the keyboard. When the
+online service was the last one left and fails for another reason, the card
+shows `quiz.stt_failed` and the keyboard (VOICE-20). Under Race, without network, no
+cloud fallback is chosen; without the learner's consent, none is chosen either
+(VOICE-19). Android keeps its global availability API on 31/32
 and handles language refusals at start; no API 33 capability request is added
 on these versions.
 [Apple contract](https://developer.apple.com/documentation/speech/sfspeechrecognizer),
@@ -290,8 +299,12 @@ mode. On Android, that needs an on-device service detected by the system API
 (Android 12+) and a dedicated recognizer created in the native bridge.
 On iOS, the request requires on-device recognition for the language.
 Network engines serve as fallbacks if no local engine is available or after
-the system's failed attempts. System mode directly uses the exclusive
-recognizer configured by the platform, which may use the network.
+the system's failed attempts, and only with the learner's consent
+([decision of 24 December](decisions/2026-12-24-online-speech-fallback.md)).
+System mode uses the on-device recognizer first. With the consent, it falls
+back to the recognizer configured by the platform, which may use the network,
+when the first one is absent, does not have the language or, in voice mode,
+refuses to start.
 The cloud analyses the capture only after the end of the local attempt and of
 its pending segments, without a validated local answer. Cloud requests of the
 same turn are serialised. A local validation sends neither audio nor the
