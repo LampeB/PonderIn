@@ -604,7 +604,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
               if (variant.id != primary.id) variant.word,
           ],
           declaredAnswers: declaredForms,
-          knownWords: answerLang == 'ko' ? knownWords(question.word) : const {},
+          knownWords: answerLang == 'ko' ? knownWords(question) : const {},
           answerAudioPath: primary.audioPath,
         ),
       );
@@ -674,10 +674,8 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
   /// The Korean words a spoken answer must not be confused with (VOICE-21):
   /// those of the catalogue and of the learner's lists, read once for the
   /// session, less the ones that answer the same question in another list.
-  Future<Set<String> Function(String question)> _knownWordsByQuestion(
-    QuizArgs args,
-    String ownerId,
-  ) async {
+  Future<Set<String> Function(WordVariantsTableData question)>
+  _knownWordsByQuestion(QuizArgs args, String ownerId) async {
     final spoken =
         args.mode == QuizMode.voice || args.mode == QuizMode.handsFree;
     if (!spoken || (args.langA != 'ko' && args.langB != 'ko')) {
@@ -692,10 +690,12 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         AnswerValidator.spokenKeys([row.word], 'ko'),
       );
     }
-    final answersByQuestion = <String, Set<String>>{};
+    (String, String) key(WordVariantsTableData row) =>
+        (row.langCode, AnswerValidator.typedText(row.word));
+    final answersByQuestion = <(String, String), Set<String>>{};
     for (final row in rows) {
       if (row.langCode == 'ko') continue;
-      (answersByQuestion[AnswerValidator.typedText(row.word)] ??= {}).addAll(
+      (answersByQuestion[key(row)] ??= {}).addAll(
         koreanByConcept[row.conceptId] ?? const {},
       );
     }
@@ -703,9 +703,8 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       ...AnswerValidator.spokenKeys(forms, 'ko'),
       for (final words in koreanByConcept.values) ...words,
     };
-    return (question) => known.difference(
-      answersByQuestion[AnswerValidator.typedText(question)] ?? const {},
-    );
+    return (question) =>
+        known.difference(answersByQuestion[key(question)] ?? const {});
   }
 
   Future<void> _prefetchSessionAudio(List<QuizCard> cards, int epoch) async {

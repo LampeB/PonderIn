@@ -119,10 +119,12 @@ void main() {
   group('SttRace', () {
     test('a partial that may become another known word waits for the final '
         'result', () async {
-      for (final (last, matched) in [
-        ('저녁', false),
-        ('저', true),
-        (null, true), // the session ends without a final result
+      for (final (later, finals, matched) in [
+        ('저녁', true, false),
+        ('저녁', false, false), // the session ends without a final result
+        ('저', true, true),
+        ('', true, true), // nothing more was understood
+        (null, false, true),
       ]) {
         final engine = _FakeEngine('system', languages: {'ko'});
         final result = SttRace([engine]).run(
@@ -132,13 +134,17 @@ void main() {
           restartOnSessionEnd: false,
         );
         await _pump();
-        engine.emit('저', isFinal: false);
+        engine.emit('저', isFinal: false, confidence: 0.5);
         await _pump();
         expect(engine.stopped, isFalse, reason: 'the engine still listens');
-        if (last != null) engine.emit(last);
+        if (later != null) {
+          engine.emit(later, isFinal: finals, confidence: 0.5);
+        }
         engine.endSession();
         final outcome = await result;
-        expect(outcome.matched, matched, reason: '$last');
+        expect(outcome.matched, matched, reason: '$later, final: $finals');
+        // The transcript that the screen grades agrees with the race.
+        expect(outcome.bestTranscript, matched ? '저' : '저녁');
       }
     });
 

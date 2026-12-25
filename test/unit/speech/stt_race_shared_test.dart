@@ -156,6 +156,25 @@ class _HeldTranscriber implements CloudTranscriber {
   }
 }
 
+/// The phone's recognizer, which marks its transcripts as not final.
+class _PartialPhone extends _SharedEngine {
+  _PartialPhone(this.text) : super('phone', requiresNetwork: true);
+  final String text;
+
+  @override
+  Future<SttHypothesis?> recognize(
+    PcmSegment segment, {
+    required String langCode,
+    required List<String> promptHints,
+  }) async => SttHypothesis(
+    engineId: id,
+    transcript: text,
+    candidates: [text],
+    confidence: 0.5,
+    isFinal: false,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -263,6 +282,23 @@ void main() {
       final outcome = await result;
       expect(outcome.matched, isFalse);
       expect(outcome.bestTranscript, '가다');
+    });
+
+    // Google's service gives the whole transcript of a recorded answer as a
+    // partial: nothing longer can follow, so a right answer wins at once.
+    test('a short right answer from the phone wins without waiting', () async {
+      final source = _FakeSource();
+      final result = SttRace([_PartialPhone('저')], capture: source).run(
+        langCode: 'ko',
+        acceptedAnswers: ['저'],
+        knownWords: {'저', '저녁'},
+        timeout: const Duration(minutes: 1),
+      );
+      await _pump();
+      source.session!.finishUtterance();
+      final outcome = await result.timeout(const Duration(seconds: 2));
+      expect(outcome.matched, isTrue);
+      expect(source.session!.closed, isTrue);
     });
 
     test('a locally valid answer never uploads the capture to cloud', () async {

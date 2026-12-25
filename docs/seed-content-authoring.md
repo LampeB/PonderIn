@@ -97,7 +97,7 @@ app (`오기` for `고기`), most likely the answer misheard; a word of the lear
 lists that has the same question as the card. When one result of a recognizer
 holds several transcripts and one is another known word, a less likely one
 passes only if it is the answer itself. A partial result that may still become
-another known word (`저` before `저녁`) waits for the final one. The refusal keeps the score: hands-free asks to
+another known word (`저` before `저녁`) waits for what follows, or for the end of listening. The refusal keeps the score: hands-free asks to
 say a close answer again before it grades a miss (HF-11).
 Limits: if the recognizer writes another known word by mistake, a right answer
 is refused. Another known word shorter than the answer and followed by a

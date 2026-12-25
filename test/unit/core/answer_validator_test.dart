@@ -487,6 +487,22 @@ void main() {
       expect(first(['가다', '카다']), isNull);
       expect(first(['가다', '사다']), '사다');
     });
+
+    test('in a long sentence too, one wrong letter is not the answer', () {
+      const answer = '저는 내일 아침에 친구하고 같이 시장에서 사과를 사요';
+      const other = '저는 내일 아침에 친구하고 같이 시장에서 사과를 팔아요';
+      const misheard = '저는 내일 아침에 친구하고 같이 시장에서 사고를 사요';
+      String? first(List<String> candidates) => AnswerValidator.firstCorrect(
+        candidates: candidates,
+        acceptedAnswers: const [answer],
+        langCode: 'ko',
+        isDrivingMode: true,
+        knownWords: AnswerValidator.spokenKeys(const [answer, other], 'ko'),
+      );
+      expect(first([misheard]), misheard);
+      expect(first([other, misheard]), isNull);
+      expect(first([other, answer]), answer);
+    });
   });
 
   group('annotated answers (field bug 2026-07-09)', () {

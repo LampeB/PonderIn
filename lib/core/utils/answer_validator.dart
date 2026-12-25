@@ -65,10 +65,9 @@ abstract final class AnswerValidator {
         preserveGrammar: preserveGrammar,
         knownWords: knownWords,
       );
-      if (v.isCorrect &&
-          (!otherWordHeard || v.type == ValidationResultType.exact)) {
-        return candidate;
-      }
+      // The [ValidationResultType.exact] tier starts at 0.98: one wrong letter
+      // in a long sentence.
+      if (v.isCorrect && (!otherWordHeard || v.score == 1)) return candidate;
       otherWordHeard = otherWordHeard || v.isOtherWord;
     }
     return null;

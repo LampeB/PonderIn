@@ -270,7 +270,7 @@ class SttRace {
         matched: match != null && !mayGrow,
       );
       emit(SttPhase.speaking);
-      held = null;
+      if (h.transcript.trim().isNotEmpty) held = null;
       if (match == null) return;
       final outcome = SttRaceOutcome(
         matched: true,
@@ -682,6 +682,9 @@ class SttRace {
           transcript: h.transcript,
           matched: match != null,
         );
+        // A transcript here covers a whole recorded answer, even when it is not
+        // marked final (Google's service sends it as a partial): it cannot
+        // grow into another known word, so it is never held.
         if (match != null) {
           sttLog('[RACE] 🏁 "${engine.id}" wins with "$match"');
           await finish(
@@ -865,9 +868,17 @@ class SttRace {
   }) {
     if (seen.isEmpty) return null;
     final finals = seen.where((h) => h.isFinal).toList();
-    final pool = finalOnly || finals.isNotEmpty ? finals : [...seen];
-    if (pool.isEmpty) return null;
-    pool.sort((a, b) => b.confidence.compareTo(a.confidence));
-    return pool.first.transcript;
+    if (finals.isEmpty) {
+      if (finalOnly) return null;
+      // An earlier partial may have been overtaken (« 저 », then « 저녁 »).
+      return seen
+          .lastWhere(
+            (h) => h.transcript.trim().isNotEmpty,
+            orElse: () => seen.last,
+          )
+          .transcript;
+    }
+    finals.sort((a, b) => b.confidence.compareTo(a.confidence));
+    return finals.first.transcript;
   }
 }
