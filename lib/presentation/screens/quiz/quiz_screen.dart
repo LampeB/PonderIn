@@ -903,7 +903,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     bool usable(SttEngine engine) =>
         !refused.contains(engine) &&
         !_missingLanguages.contains((engine, langCode));
-    // System mode has no external speech service to check.
+    // System does not check the network before its fallback.
     final online = !_turnCourseMode || await _raceNetworkAvailable();
     if (stale()) return;
     // Without the learner's consent no engine may use the network (VOICE-19).
@@ -1106,7 +1106,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
     // No engine of the phone listens to this card, and the online service,
     // the last resort, failed for another reason: trying again would ask the
-    // learner to repeat for nothing.
+    // learner to repeat for nothing. While Whisper listens, it may understand
+    // the next try: the retries of the turn machine go on.
     if (!phoneListens &&
         engines.every((e) => e.requiresNetwork && usable(e)) &&
         (outcome.enginesFailed ||

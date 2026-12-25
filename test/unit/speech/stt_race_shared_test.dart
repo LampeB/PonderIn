@@ -740,6 +740,25 @@ void main() {
     });
   }
 
+  test('an engine that analysed one of two recordings did not fail', () async {
+    final source = _FakeSource();
+    final phone = _SharedEngine('phone', requiresNetwork: true);
+    final verdict = SttRace([phone], capture: source).run(
+      langCode: 'ko',
+      acceptedAnswers: ['고양이'],
+      timeout: const Duration(milliseconds: 20),
+    );
+    await _pump();
+    source.session!.finishUtterance();
+    source.session!.finishUtterance();
+    await _pump();
+    phone.answer(null);
+    await _wait(40);
+    expect(phone.calls, hasLength(2));
+    phone.fail();
+    expect((await verdict).enginesFailed, isFalse);
+  });
+
   test('silence is not a failure of the engines', () async {
     final outcome =
         await SttRace([_SharedEngine('whisper')], capture: _FakeSource()).run(

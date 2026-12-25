@@ -6293,6 +6293,56 @@ void main() {
       });
     }
 
+    for (final (recognizer, code) in [
+      (true, 'error_2'),
+      (true, 'error_13'),
+      (false, 'error_2'),
+      (false, 'error_13'),
+    ]) {
+      testWidgets('while the speech model works, a failure of the online '
+          'service ($code, phone recognizer: $recognizer) lets the learner '
+          'try again', (tester) async {
+        final voice = _VoiceHarness(
+          checkConnectivity: () => ['wifi'],
+          localSystemSupport: (_) => recognizer,
+          probePhone: () => true,
+        )..phoneReply = () => throw PlatformException(code: code);
+        voice.whisper.pendingDecode = Completer()..complete(null);
+        await pump(
+          tester,
+          mode: QuizMode.handsFree,
+          words: [('chat', '고양이')],
+          voice: voice,
+          onlineSpeech: 'granted',
+          machineFactory: () =>
+              VoiceTurnMachine(clock: tester.binding.clock.now),
+        );
+        for (var i = 0; i < 80 && voice.capture.opens == 0; i++) {
+          await tick(tester);
+        }
+        voice.capture.session!.answer();
+        for (var i = 0; i < 80 && voice.capture.opens == 1; i++) {
+          await tick(tester);
+        }
+        expect(voice.whisper.decodes, 1);
+        expect(voice.phoneRequests, 1);
+        expect(voice.capture.opens, 2);
+        expect(find.byKey(const ValueKey(WidgetKeys.voiceInput)), findsNothing);
+        expect(find.text('quiz.stt_failed'.tr()), findsNothing);
+        expect(progressRepo.saved, isEmpty);
+
+        // The model understands the second try.
+        voice.whisper.pendingDecode = null;
+        voice.capture.session!.answer();
+        await tick(tester, times: 4);
+        expect(progressRepo.saved.single.timesCorrect, 1);
+        expect(voice.phoneRequests, 1);
+        expect(tester.takeException(), isNull);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 12));
+      });
+    }
+
     for (final (mode, button, saved) in [
       (QuizMode.voice, 'quiz.online_speech_accept', 'granted'),
       (QuizMode.handsFree, 'quiz.online_speech_refuse', 'refused'),

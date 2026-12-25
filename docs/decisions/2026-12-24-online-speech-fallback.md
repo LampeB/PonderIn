@@ -39,6 +39,10 @@ announced a single use of the network, the Whisper model download.
    language and the card shows the keyboard, in hands-free too. If the online
    service was the last one left and fails for another reason, the message says
    so and the keyboard shows too.
+5. **While Whisper listens, a failure of the online service asks to try
+   again** (Thomas, 25 December). Whisper still works and may understand the
+   next try, and the failure may be passing: the usual retries go on, without
+   the keyboard.
 
 ## Consequences
 
@@ -46,8 +50,8 @@ announced a single use of the network, the Whisper model download.
   and does not recognise the right answer, the same recording goes to the
   service. The phone's own recognizer cannot read a recording, and trying it
   would ask the learner to repeat.
-- Under Race, the service needs Android 13: an older phone goes to the
-  keyboard. System can use it on any version.
+- Under Race, the service needs Android 13: on an older phone where no engine
+  of the phone can listen, the card goes to the keyboard. System can use it on any version.
 - System no longer opens the phone's default service directly: it listens on
   the phone first, and uses that service only with the consent. The default
   service may work offline or online: the app cannot tell which.

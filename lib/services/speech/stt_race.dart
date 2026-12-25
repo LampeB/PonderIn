@@ -483,6 +483,7 @@ class SttRace {
     var speaking = false;
     var inFlight = 0;
     var finished = false;
+    var analysed = false;
     var reportedClosed = false;
     Future<PcmSegment?>? captureClose;
     final localRacers = racers.where((e) => !e.requiresNetwork).toList();
@@ -609,7 +610,7 @@ class SttRace {
             hadRealSession: true,
             languageUnavailable: languageUnavailable,
             enginesFailed:
-                seen.isEmpty &&
+                !analysed &&
                 chips.values.every(
                   (chip) => chip.state == SttEngineState.failed,
                 ),
@@ -632,6 +633,7 @@ class SttRace {
             .recognize(segment, langCode: langCode, promptHints: promptHints)
             .timeout(analysisTimeout);
         if (finished) return;
+        analysed = true;
         if (h == null) {
           chips[engine.id] = chips[engine.id]!.copyWith(
             state: SttEngineState.empty,

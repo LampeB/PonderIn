@@ -303,7 +303,8 @@ the system's failed attempts, and only with the learner's consent
 ([decision of 24 December](decisions/2026-12-24-online-speech-fallback.md)).
 System mode uses the on-device recognizer first. With the consent, it falls
 back to the recognizer configured by the platform, which may use the network,
-when the first one is absent or does not have the language.
+when the first one is absent, does not have the language or, in voice mode,
+refuses to start.
 The cloud analyses the capture only after the end of the local attempt and of
 its pending segments, without a validated local answer. Cloud requests of the
 same turn are serialised. A local validation sends neither audio nor the
