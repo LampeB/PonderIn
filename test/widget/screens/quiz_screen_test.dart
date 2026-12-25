@@ -4752,7 +4752,7 @@ void main() {
       );
       expect(find.textContaining('은/는'), findsOneWidget);
       if (timesOut) {
-        await tester.pump(const Duration(seconds: 40));
+        await tester.pump(const Duration(seconds: 60));
       } else {
         audio.utterances.single.$3.completeError(StateError('TTS failed'));
         await tester.pump();
@@ -4861,7 +4861,7 @@ void main() {
     );
     expect(languageCalls, 1);
     final instructionLocale = configuredLocale;
-    await tester.pump(const Duration(seconds: 40));
+    await tester.pump(const Duration(seconds: 60));
     await tester.pump();
     expect(find.text('quiz.grammar_prompt_failed'.tr()), findsOneWidget);
     expect(stopCalls, 1);

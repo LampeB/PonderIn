@@ -109,6 +109,38 @@ void main() {
     });
   }
 
+  for (final answer in ['책', 'ne travaille pas / je ne travaille pas']) {
+    testWidgets('without Continue, feedback is centred at 320x568 and double '
+        'text ($answer)', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 568),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: StudyFeedbackFlood(
+              isCorrect: false,
+              label: 'À revoir',
+              answer: answer,
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      for (final part in [
+        find.byIcon(Icons.close_rounded),
+        find.text('À revoir'),
+        find.text(answer),
+      ]) {
+        expect(tester.getCenter(part).dx, closeTo(160, 1));
+      }
+    });
+  }
+
   testWidgets(
     'long feedback keeps Continue reachable at 320x568 and double text',
     (tester) async {

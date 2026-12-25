@@ -119,10 +119,10 @@ void main() {
     testWidgets('a long line read slowly has the time to finish', (
       tester,
     ) async {
-      // As long as the longest grammar instruction (168 characters), which
-      // takes about 20 s at the slow speed.
-      final (audio, results) = await start(tester, 'mot ' * 42);
-      await tester.pump(const Duration(seconds: 30));
+      // As long as the longest grammar instruction once spoken (176
+      // characters in French).
+      final (audio, results) = await start(tester, 'mot ' * 44);
+      await tester.pump(const Duration(seconds: 50));
       expect(results, isEmpty);
       audio.finish.complete();
       await tester.pump();

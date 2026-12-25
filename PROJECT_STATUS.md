@@ -1,6 +1,6 @@
 # PonderIn — current status
 
-**Updated: 24 December 2026**
+**Updated: 25 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,

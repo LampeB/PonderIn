@@ -46,7 +46,7 @@ class AudioDirector {
   /// Extra time per character of a prompt. The longest grammar instruction
   /// needs more than [_promptDeadline] at the slow speed, and a short word
   /// must still fail soon when the engine never answers.
-  static const _promptTimePerCharacter = Duration(milliseconds: 150);
+  static const _promptTimePerCharacter = Duration(milliseconds: 250);
 
   bool get isSpeaking => _audio.isSpeaking;
 

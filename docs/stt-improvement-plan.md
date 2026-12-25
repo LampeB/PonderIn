@@ -105,8 +105,8 @@ Slow 0.6, Normal 0.85, Fast 1.1. Korean is read at 0.82 of the chosen speed,
 because its synthesized voices are denser. The app sends this multiple to its
 Android and iOS bridges, and each one converts it to its own scale: unchanged
 on Android (1.0 is natural), times the default rate (0.5) on iOS.
-The deadline of a prompt line is 15 seconds plus 0.15 second per character: a
-long instruction read slowly can finish, and a short word still fails soon.
+The deadline of a prompt line is 15 seconds plus 0.25 second per character: it
+leaves room for a long instruction read slowly, and a short word still fails soon.
 If playback fails or exceeds its deadline, the turn stays available through
 the Repeat button. The microphone stays closed. An explicit refusal by the
 device's speech engine, when setting the language or starting playback,
