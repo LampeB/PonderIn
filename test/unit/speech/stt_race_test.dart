@@ -148,6 +148,21 @@ void main() {
       }
     });
 
+    test('a held partial wins when the listening time runs out', () async {
+      final engine = _FakeEngine('system', languages: {'ko'});
+      final result = SttRace([engine]).run(
+        langCode: 'ko',
+        acceptedAnswers: ['저'],
+        knownWords: {'저', '저녁'},
+        timeout: const Duration(milliseconds: 50),
+      );
+      await _pump();
+      engine.emit('저', isFinal: false, confidence: 0.5);
+      final outcome = await result;
+      expect(outcome.matched, isTrue);
+      expect(outcome.bestTranscript, '저');
+    });
+
     test('another known Korean word cannot win the exclusive race', () async {
       for (final (known, matched) in [
         (<String>{}, true),

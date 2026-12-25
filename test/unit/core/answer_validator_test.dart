@@ -397,6 +397,7 @@ void main() {
         ('안녕히계세요.', '안녕히 가세요'),
         ('음 안녕히 계세요', '안녕히 가세요'),
         ('사자를', '사과'),
+        ('사다요', '사자'),
         // The end of a word is not a particle.
         ('저녁', '저'),
         ('저녁을', '저'),
@@ -426,6 +427,8 @@ void main() {
         ('오기', ['고기']),
         ('가기', ['고기']),
         ('팝', ['밥']),
+        // It starts like « 사다 », but « 리 » is not a particle.
+        ('사다리', ['사자']),
       ]) {
         expect(say(heard, accepted).isCorrect, isTrue, reason: heard);
       }

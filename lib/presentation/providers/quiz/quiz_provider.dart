@@ -703,8 +703,10 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       ...AnswerValidator.spokenKeys(forms, 'ko'),
       for (final words in koreanByConcept.values) ...words,
     };
-    return (question) =>
-        known.difference(answersByQuestion[key(question)] ?? const {});
+    return (question) {
+      final same = answersByQuestion[key(question)];
+      return same == null ? known : known.difference(same);
+    };
   }
 
   Future<void> _prefetchSessionAudio(List<QuizCard> cards, int epoch) async {

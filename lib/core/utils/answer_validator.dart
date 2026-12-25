@@ -342,6 +342,7 @@ abstract final class AnswerValidator {
   /// after one syllable a particle proves nothing (« 사과 » for « 사 »).
   /// With a particle, another word must be at least as long as the answer
   /// ([shortest]): « 가기 », « 고기 » misheard, is not the particle « 가 ».
+  /// Any other ending makes an unknown word (« 사다리 » is not « 사다 »).
   static bool _isOtherWord(
     List<String> heard,
     int start,
@@ -364,7 +365,10 @@ abstract final class AnswerValidator {
         for (var cut = 0; cut <= 2 && cut < last; cut++) {
           final word = run.substring(0, run.length - cut);
           if (own.contains(word)) break;
-          if (known.contains(word) && (cut == 0 || word.length >= shortest)) {
+          if (known.contains(word) &&
+              (cut == 0 ||
+                  (word.length >= shortest &&
+                      _particles.contains(run.substring(word.length))))) {
             return true;
           }
         }
@@ -373,10 +377,12 @@ abstract final class AnswerValidator {
     return false;
   }
 
-  /// Korean particles of one or two syllables, as they follow a noun.
+  /// Korean particles of one or two syllables, as they follow a noun, and the
+  /// polite endings said after one (« 사과요 »).
   static const _particles = [
     '은', '는', '이', '가', '을', '를', '의', '에', '도', '만', '과', '와', //
-    '로', '으로', '에서', '에게', '한테', '까지', '부터', '하고', '처럼', '보다', '이랑',
+    '로', '으로', '에서', '에게', '한테', '까지', '부터', '하고', '처럼', '보다', '이랑', //
+    '요', '이요', '예요',
   ];
 
   /// Whether [heard], a result that may still grow, ends with the beginning
