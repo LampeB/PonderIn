@@ -130,6 +130,36 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
         wordVariantsTable,
       )..where((t) => t.id.isIn(ids) & t.isDeleted.equals(false))).get();
 
+  /// Every live word, in one of [langCodes], of the live lists of [ownerId].
+  Future<List<WordVariantsTableData>> getWordsOfOwner(
+    String ownerId,
+    Set<String> langCodes,
+  ) {
+    final variants = wordVariantsTable;
+    final concepts = conceptsTable;
+    final lists = db.vocabularyListsTable;
+    final query =
+        select(variants).join([
+          innerJoin(
+            concepts,
+            concepts.id.equalsExp(variants.conceptId),
+            useColumns: false,
+          ),
+          innerJoin(
+            lists,
+            lists.id.equalsExp(concepts.listId),
+            useColumns: false,
+          ),
+        ])..where(
+          variants.langCode.isIn(langCodes) &
+              variants.isDeleted.equals(false) &
+              concepts.isDeleted.equals(false) &
+              lists.isDeleted.equals(false) &
+              lists.ownerId.equals(ownerId),
+        );
+    return query.map((row) => row.readTable(variants)).get();
+  }
+
   Future<int> upsert(ConceptsTableCompanion companion) =>
       into(conceptsTable).insertOnConflictUpdate(companion);
 

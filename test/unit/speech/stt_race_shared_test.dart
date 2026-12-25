@@ -248,6 +248,23 @@ void main() {
       expect(outcome.bestTranscript, 'cap');
     });
 
+    test('another known Korean word cannot win the shared race', () async {
+      final source = _FakeSource();
+      final decoder = _SharedEngine('whisper');
+      final result = SttRace([decoder], capture: source).run(
+        langCode: 'ko',
+        acceptedAnswers: ['사다'],
+        knownWords: {'가다', '사다'},
+        timeout: const Duration(milliseconds: 70),
+      );
+      await _pump();
+      source.session!.finishUtterance();
+      decoder.answer('가다');
+      final outcome = await result;
+      expect(outcome.matched, isFalse);
+      expect(outcome.bestTranscript, '가다');
+    });
+
     test('a locally valid answer never uploads the capture to cloud', () async {
       final source = _FakeSource();
       final scribe = _SharedEngine('elevenlabs', requiresNetwork: true);

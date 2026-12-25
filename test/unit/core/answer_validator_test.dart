@@ -137,6 +137,7 @@ void main() {
   });
 
   test('grading every candidate of a partial result stays fast', () {
+    final knownWords = {for (var k = 0; k < 5000; k++) '낱말$k'};
     // stt_race grades each candidate of each partial result on the UI
     // thread. A generous budget: it catches a slower algorithm, not noise.
     final candidates = [
@@ -155,6 +156,7 @@ void main() {
         acceptedAnswers: const ['안녕히 가세요', '안녕히 계세요'],
         langCode: 'ko',
         isDrivingMode: true,
+        knownWords: knownWords,
       );
     }
     expect(watch.elapsedMilliseconds / 10, lessThan(100));
@@ -361,6 +363,98 @@ void main() {
 
     test('genuinely different Korean words stay rejected spoken', () {
       expect(validate('물', ['밥'], driving: true).isCorrect, isFalse);
+    });
+  });
+
+  group('another known Korean word (VOICE-21)', () {
+    final known = AnswerValidator.spokenKeys(const [
+      '사다', '가다', '맛있다', '맛없다', '안녕히 가세요', '안녕히 계세요', //
+      '저', '저녁', '가', '사과', '사자 (동물)', '가방', '이', '고기', '밥', '커피',
+    ], 'ko');
+    ValidationResult say(
+      String heard,
+      List<String> accepted, {
+      String langCode = 'ko',
+      bool typed = false,
+      bool preserveGrammar = false,
+    }) => AnswerValidator.validate(
+      userAnswer: heard,
+      acceptedAnswers: accepted,
+      langCode: langCode,
+      isDrivingMode: !typed,
+      typed: typed,
+      preserveGrammar: preserveGrammar,
+      knownWords: known,
+    );
+
+    test('is refused, alone, with a particle or with words around it', () {
+      for (final (heard, answer) in [
+        ('가다', '사다'),
+        ('가 다', '사다'),
+        ('음 가다', '사다'),
+        ('맛없다', '맛있다'),
+        ('안녕히 계세요', '안녕히 가세요'),
+        ('안녕히계세요.', '안녕히 가세요'),
+        ('음 안녕히 계세요', '안녕히 가세요'),
+        ('사자를', '사과'),
+        // The end of a word is not a particle.
+        ('저녁', '저'),
+        ('저녁을', '저'),
+        ('안녕히 가세요', '가'),
+      ]) {
+        final result = say(heard, [answer]);
+        expect(result.isCorrect, isFalse, reason: '$heard for $answer');
+        expect(result.type, ValidationResultType.incorrect);
+        expect(result.isOtherWord, isTrue, reason: '$heard for $answer');
+      }
+    });
+
+    test('the answer, its particles, its other forms and misheard '
+        'words still pass', () {
+      for (final (heard, accepted) in [
+        ('사다', ['사다']),
+        ('가다 사다', ['사다']),
+        ('사과를', ['사과']),
+        ('가방이', ['가방']),
+        ('저는', ['저']),
+        ('저녁 저는', ['저']),
+        ('커피 주세요', ['커피']),
+        ('안녕히가세요', ['안녕히 가세요']),
+        // Another accepted form of the same card is not another word.
+        ('가다', ['사다', '가다']),
+        // Not words of the app: most likely the answer misheard.
+        ('오기', ['고기']),
+        ('가기', ['고기']),
+        ('팝', ['밥']),
+      ]) {
+        expect(say(heard, accepted).isCorrect, isTrue, reason: heard);
+      }
+    });
+
+    test('keeps its score, so hands-free asks to say it again', () {
+      expect(
+        say('가다', ['사다']).score,
+        validate('가다', ['사다'], driving: true, langCode: 'ko').score,
+      );
+    });
+
+    test('changes nothing in other languages, typing or grammar', () {
+      expect(say('가다', ['사다'], langCode: 'fr').isCorrect, isTrue);
+      expect(say('가다', ['가다'], typed: true).isCorrect, isTrue);
+      expect(say('가다', ['가다'], preserveGrammar: true).isCorrect, isTrue);
+    });
+
+    test('its less likely transcripts pass only when they are the answer', () {
+      String? first(List<String> candidates) => AnswerValidator.firstCorrect(
+        candidates: candidates,
+        acceptedAnswers: const ['사다'],
+        langCode: 'ko',
+        isDrivingMode: true,
+        knownWords: known,
+      );
+      expect(first(['카다']), '카다');
+      expect(first(['가다', '카다']), isNull);
+      expect(first(['가다', '사다']), '사다');
     });
   });
 

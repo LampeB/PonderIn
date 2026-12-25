@@ -5,6 +5,12 @@ import 'package:ponderin/data/seed/declared_answers.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('the forms of a language are its words and their variants', () async {
+    final declared = DeclaredAnswers(rootBundle);
+    expect(await declared.allForms('ko'), containsAll(['사다', '네', '예']));
+    expect(await declared.allForms('xx'), isEmpty);
+  });
+
   test('a seed word lends its declared answers to quiz cards', () async {
     final declared = DeclaredAnswers(rootBundle);
     expect(await declared.forWord(seedId: 'oui', lang: 'ko', word: '네'), ['예']);

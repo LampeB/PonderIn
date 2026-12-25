@@ -990,12 +990,8 @@ void main() {
         }
       }
     });
-    // Asset reads need real async: warm the declared variants here.
-    for (final seedId in seedIds.values) {
-      await tester.runAsync(
-        () => declared.forWord(seedId: seedId, lang: 'ko', word: ''),
-      );
-    }
+    // Asset reads need real async: warm the catalogue's Korean words here.
+    await tester.runAsync(() => declared.allForms('ko'));
     progressRepo = _FakeProgressRepo(dueCards, loadFailure: loadFailure)
       ..pendingInitialLoad = pendingInitialLoad;
     if (importRemote != null) {
@@ -5345,6 +5341,133 @@ void main() {
         await tester.pump(const Duration(seconds: 8));
       });
     }
+  });
+
+  group('another known Korean word said for the answer (VOICE-21)', () {
+    Future<_VoiceHarness> asking(
+      WidgetTester tester,
+      QuizMode mode,
+      List<(String, String)> words,
+    ) async {
+      final voice = _VoiceHarness();
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': 'system',
+      });
+      await pump(
+        tester,
+        mode: mode,
+        words: words,
+        cardLimit: 1,
+        voice: voice,
+        account: signedIn,
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      if (mode == QuizMode.voice) {
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      }
+      await tick(tester, times: mode == QuizMode.voice ? 2 : 8);
+      expect(voice.systemListens, 1);
+      return voice;
+    }
+
+    Future<void> say(
+      WidgetTester tester,
+      _VoiceHarness voice,
+      String heard,
+    ) async {
+      await voice.systemFinalResult(heard);
+      await voice.systemEvent('status', {'status': 'done'});
+      await tick(tester, times: 2);
+    }
+
+    for (final (name, words, heard, accepted) in [
+      ('of the catalogue', [('acheter', '사다')], '가다', false),
+      ('of a list', [('acheter', '사다'), ('mot', '사더')], '사더', false),
+      ('unknown to the app', [('acheter', '사다')], '사더', true),
+      (
+        'with the same question',
+        [('acheter', '사다'), ('Acheter', '사더')],
+        '사더',
+        true,
+      ),
+    ]) {
+      testWidgets('voice: a close word $name is '
+          '${accepted ? 'accepted' : 'refused'}', (tester) async {
+        final voice = await asking(tester, QuizMode.voice, words);
+        await say(tester, voice, heard);
+        final verdict = find.byKey(
+          ValueKey(
+            accepted ? WidgetKeys.feedbackCorrect : WidgetKeys.feedbackWrong,
+          ),
+        );
+        expect(verdict, findsOneWidget);
+        expect(
+          find.descendant(of: verdict, matching: find.text('사다')),
+          findsOneWidget,
+        );
+        expect(await storedRating(tester), (
+          accepted,
+          accepted ? 'good' : 'again',
+          'voice',
+        ));
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+
+    testWidgets('a skipped card refuses it too when it comes back', (
+      tester,
+    ) async {
+      final voice = await asking(tester, QuizMode.handsFree, [
+        ('acheter', '사다'),
+      ]);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+      for (var i = 0; i < 40 && voice.systemListens == 1; i++) {
+        await tick(tester);
+      }
+      expect(voice.systemListens, 2);
+      await tick(tester, times: 2);
+      await say(tester, voice, '가다');
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('quiz.hf_misheard'.tr().toUpperCase()),
+        findsOneWidget,
+      );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('hands-free asks to say it again, then grades a miss', (
+      tester,
+    ) async {
+      final voice = await asking(tester, QuizMode.handsFree, [
+        ('acheter', '사다'),
+      ]);
+      for (var attempt = 1; attempt < 3; attempt++) {
+        await say(tester, voice, '가다');
+        expect(
+          find.textContaining('quiz.hf_misheard'.tr().toUpperCase()),
+          findsOneWidget,
+        );
+        expect(progressRepo.saved, isEmpty);
+        for (var i = 0; i < 40 && voice.systemListens == attempt; i++) {
+          await tick(tester);
+        }
+        expect(voice.systemListens, attempt + 1);
+        await tick(tester, times: 2);
+      }
+      await say(tester, voice, '가다');
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+        findsOneWidget,
+      );
+      expect(await storedRating(tester), (false, 'again', 'handsFree'));
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
   });
 
   group('hands-free session', () {

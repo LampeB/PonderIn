@@ -22,6 +22,24 @@ class DeclaredAnswers {
     required String word,
   }) async {
     if (seedId == null) return const [];
+    for (final seedWord
+        in (await _layer(lang))?.entries[seedId]?.words ?? const []) {
+      if (seedWord.word == word) return seedWord.accept;
+    }
+    return const [];
+  }
+
+  /// Every [lang] word of the catalogue, with its declared variants.
+  Future<List<String>> allForms(String lang) async => [
+    for (final entry
+        in (await _layer(lang))?.entries.values ?? const <SeedEntry>[])
+      for (final seedWord in entry.words) ...[
+        seedWord.word,
+        ...seedWord.accept,
+      ],
+  ];
+
+  Future<SeedLanguageLayer?> _layer(String lang) async {
     // Loaded layers are kept as values, not futures: a session reads them
     // many times and a cached value needs no further asynchronous step.
     if (!_layers.containsKey(lang)) {
@@ -33,10 +51,6 @@ class DeclaredAnswers {
       }
       _layers[lang] = loaded;
     }
-    final layer = _layers[lang];
-    for (final seedWord in layer?.entries[seedId]?.words ?? const []) {
-      if (seedWord.word == word) return seedWord.accept;
-    }
-    return const [];
+    return _layers[lang];
   }
 }

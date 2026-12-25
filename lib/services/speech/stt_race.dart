@@ -106,6 +106,7 @@ class SttRace {
   Future<SttRaceOutcome> run({
     required String langCode,
     required List<String> acceptedAnswers,
+    Set<String> knownWords = const {},
     List<String> promptHints = const [],
     bool isDrivingMode = true,
     bool preserveGrammar = false,
@@ -148,6 +149,7 @@ class SttRace {
         source: capture!,
         langCode: langCode,
         acceptedAnswers: acceptedAnswers,
+        knownWords: knownWords,
         promptHints: promptHints,
         isDrivingMode: isDrivingMode,
         preserveGrammar: preserveGrammar,
@@ -244,6 +246,7 @@ class SttRace {
               langCode: langCode,
               isDrivingMode: isDrivingMode,
               preserveGrammar: preserveGrammar,
+              knownWords: knownWords,
             );
       chips[engine.id] = chips[engine.id]!.copyWith(
         state: provisional ? SttEngineState.partial : SttEngineState.heard,
@@ -453,6 +456,7 @@ class SttRace {
     required PcmCaptureSource source,
     required String langCode,
     required List<String> acceptedAnswers,
+    required Set<String> knownWords,
     required List<String> promptHints,
     required bool isDrivingMode,
     required bool preserveGrammar,
@@ -652,6 +656,7 @@ class SttRace {
                 langCode: langCode,
                 isDrivingMode: isDrivingMode,
                 preserveGrammar: preserveGrammar,
+                knownWords: knownWords,
               );
         chips[engine.id] = chips[engine.id]!.copyWith(
           state: provisional ? SttEngineState.partial : SttEngineState.heard,

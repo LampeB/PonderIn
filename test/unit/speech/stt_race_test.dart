@@ -117,6 +117,27 @@ Future<void> _pump() => Future<void>.delayed(Duration.zero);
 
 void main() {
   group('SttRace', () {
+    test('another known Korean word cannot win the exclusive race', () async {
+      for (final (known, matched) in [
+        (<String>{}, true),
+        ({'가다', '사다'}, false),
+      ]) {
+        final engine = _FakeEngine('system', languages: {'ko'});
+        final result = SttRace([engine]).run(
+          langCode: 'ko',
+          acceptedAnswers: ['사다'],
+          knownWords: known,
+          restartOnSessionEnd: false,
+        );
+        await _pump();
+        engine.emit('가다');
+        engine.endSession();
+        final outcome = await result;
+        expect(outcome.matched, matched);
+        expect(outcome.bestTranscript, '가다');
+      }
+    });
+
     test('English cap cannot win the exclusive race for cat', () async {
       final engine = _FakeEngine('system', languages: {'en'});
       final result = SttRace([engine]).run(
