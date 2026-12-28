@@ -30,9 +30,10 @@ Right after opening the PR, before pass 1 (see "Signed commits" and
    reviews;
 2. enable auto-merge, `gh pr merge <PR number> --auto --squash`. Two kinds of
    PR wait: one that changes anything under `.github/workflows/` (enable it
-   only after two clean passes on the head), and one that runs a check that is
-   not required: golden captures that really compare, emulator E2E, speech
-   model (only once every such check that runs is green on the head). A PR of
+   only after two clean passes on the head), and one that runs a workflow whose
+   checks are not required: golden captures that really compare, emulator E2E,
+   speech model (only once the whole run of each is green on the head, all its
+   jobs included, such as `suites` in `e2e.yml`). A PR of
    both kinds waits for both. Disable it before pushing
    a commit to such a PR, or one that turns a PR into such a PR.
 

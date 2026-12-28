@@ -33,7 +33,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 tool/check_signed_commits.py "$PR_NUMBER"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tool/check_signed_commits.py "$PR_NUMBER" --head "$HEAD_SHA"
 
   flutter-quality:
     name: PR / Flutter quality

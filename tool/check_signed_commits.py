@@ -5,7 +5,10 @@ the reviews are done. The `PR / Signed commits` check says it as soon as the
 PR opens; the session also runs this script itself before the first review
 pass (docs/pr-validation.md, "Signed commits").
 
-Usage: python3 tool/check_signed_commits.py <PR number>
+Usage: python3 tool/check_signed_commits.py <PR number> [--head <full SHA>]
+
+With --head (CI), the answer is only for that commit: the script fails if the
+PR has moved to another head.
 
 Reads GitHub through `gh`: the repository is the one of the current folder,
 or GH_REPO.
@@ -45,14 +48,27 @@ def problems(commits, expected):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
     parser.add_argument('pr', type=int, help='pull request number')
-    number = parser.parse_args(argv).pr
+    parser.add_argument('--head', help='full SHA the PR head must still be on')
+    args = parser.parse_args(argv)
 
-    pull = f'repos/{{owner}}/{{repo}}/pulls/{number}'
-    expected = gh_json(pull)['commits']
+    pull = f'repos/{{owner}}/{{repo}}/pulls/{args.pr}'
+    answer = gh_json(pull)
+    expected, head = answer['commits'], answer['head']['sha']
+    if args.head and args.head != head:
+        print(
+            f'The PR is now on {head}, not on {args.head}: this answer would be '
+            'for another commit. Read the run of the new head.',
+            file=sys.stderr,
+        )
+        return 1
     pages = gh_json('--paginate', '--slurp', f'{pull}/commits?per_page=100')
-    found = problems([item for page in pages for item in page], expected)
+    commits = [item for page in pages for item in page]
+    found = problems(commits, expected)
+    # A push between the two calls: the list is no longer the one of this head.
+    if head not in [item['sha'] for item in commits]:
+        found.append(f'GitHub does not list the head {head}: run the check again.')
     if found:
-        print('main refuses this PR, commits without a verified signature:', file=sys.stderr)
+        print('Not every commit of this PR is confirmed as signed:', file=sys.stderr)
         for line in found:
             print(f'- {line}', file=sys.stderr)
         print(

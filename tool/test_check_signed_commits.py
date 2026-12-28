@@ -17,15 +17,16 @@ def commit(sha, verified=True, reason='valid', message='Title\n\nBody'):
 
 
 class SignedCommitsTest(unittest.TestCase):
-    def run_main(self, expected, pages):
+    def run_main(self, expected, pages, *options, head=None):
         """Exit code and output of the script, with GitHub's two answers."""
+        pull = {'commits': expected, 'head': {'sha': head or pages[-1][-1]['sha']}}
         output = io.StringIO()
         with (
-            mock.patch.object(check, 'gh_json', side_effect=[{'commits': expected}, pages]),
+            mock.patch.object(check, 'gh_json', side_effect=[pull, pages]),
             contextlib.redirect_stdout(output),
             contextlib.redirect_stderr(output),
         ):
-            code = check.main(['184'])
+            code = check.main(['184', *options])
         return code, output.getvalue()
 
     def test_all_signed_passes(self):
@@ -51,6 +52,20 @@ class SignedCommitsTest(unittest.TestCase):
         code, output = self.run_main(300, [[commit('a1')] * 250])
         self.assertEqual(code, 1)
         self.assertIn('250 of the 300', output)
+
+    def test_the_expected_head_passes(self):
+        code, _ = self.run_main(1, [[commit('a1')]], '--head', 'a1')
+        self.assertEqual(code, 0)
+
+    def test_a_run_for_an_older_head_fails(self):
+        code, output = self.run_main(1, [[commit('b2')]], '--head', 'a1')
+        self.assertEqual(code, 1)
+        self.assertIn('now on b2, not on a1', output)
+
+    def test_a_push_between_the_two_calls_fails(self):
+        code, output = self.run_main(1, [[commit('b2')]], '--head', 'a1', head='a1')
+        self.assertEqual(code, 1)
+        self.assertIn('does not list the head a1', output)
 
 
 if __name__ == '__main__':

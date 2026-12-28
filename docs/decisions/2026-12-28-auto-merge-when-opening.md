@@ -37,9 +37,10 @@ and come in later PRs.
      passes on the head. The steps of `PR / Review report` come from the PR
      ([decision of 5 December](2026-12-05-review-table-pull-request.md)), and
      the review of workflow changes is what protects that check;
-   - a PR that runs checks that are not required (golden captures that really
-     compare, emulator E2E, speech model): once all those that run are green on the head, since
-     auto-merge would not wait for them.
+   - a PR that runs a workflow whose checks are not required (golden captures
+     that really compare, emulator E2E, speech model): once the whole run of
+     each is green on the head, all its jobs included, since auto-merge would
+     not wait for them.
 
    A PR of both kinds waits for both conditions.
 3. **Signed commits are checked as soon as the PR opens**, by the session

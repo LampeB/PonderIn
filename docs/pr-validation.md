@@ -585,10 +585,11 @@ one of the mandatory checks of `main` (observed on 8 December).
 verifies, and GitHub only says so at the merge. **Right after opening the PR,
 before pass 1**, the session runs
 `python3 tool/check_signed_commits.py <PR number>`. The `PR / Signed commits`
-job runs the same script on every push. It is not a required check, since the
-protection already blocks the merge: a red one is fixed at once, never left
-for the end, because the signed commit is a new commit and restarts the
-reviews (26 minutes lost on PR 183).
+job runs the same script on every push, for the commit that started it: run
+again after a newer push, it fails instead of answering for the new head. It
+is not a required check, since the protection already blocks the merge: a red
+one is fixed at once, never left for the end, because the signed commit is a
+new commit and restarts the reviews (26 minutes lost on PR 183).
 
 A computer without a signing key (Thomas's PC on 28 December) makes unsigned
 commits. Have GitHub sign one commit that replaces them:
@@ -623,15 +624,16 @@ passes in a row on the head, so nothing merges before the reviews are done.
 - **changes anything under `.github/workflows/`**: only after two clean passes
   on the head. The steps of the required checks come from the PR, so a mistake
   there could turn `PR / Review report` green before any review;
-- **runs a check that is not required**, which auto-merge would not wait for:
-  only once every such check that runs is green on the head. Today these are
-  `PR / Offline E2E on the emulator`, `E2E (…)`, `Real speech model`, and
-  `PR / Golden captures` when the PR touches one of the paths listed in
-  `golden.yml` (on any other PR it reports a skipped comparison and does not
-  count). `PR / Signed commits` does not count: the protection already blocks.
+- **runs a workflow whose checks are not required**, which auto-merge would
+  not wait for: only once the whole run of every such workflow is green on the
+  head, all its jobs included. Today these are `e2e-offline.yml`, `e2e.yml`
+  (its `suites` job too: when it fails, no `E2E (…)` job runs),
+  `speech-model.yml`, and `golden.yml` when the PR touches one of the paths it
+  lists (on any other PR it reports a skipped comparison and does not count).
+  `PR / Signed commits` does not count: the protection already blocks.
 
 A PR of both kinds, for example one that changes `e2e.yml`, waits for both: the
-two clean passes and all those checks green.
+two clean passes and all those runs green.
 
 **New commit.** On a PR of these two kinds, or that the commit turns into one,
 the session disables auto-merge before pushing and enables it again under the

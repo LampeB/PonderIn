@@ -112,8 +112,8 @@ device only, not delivered) and references to the tests that prove it.
 ## 3. Mechanical gates in CI
 
 [`pr-validation.yml`](.github/workflows/pr-validation.yml) and the push test
-workflow ([`test.yml`](.github/workflows/test.yml)) must be green before a
-merge. `main` is protected: up-to-date branch, signed commits,
+workflow ([`test.yml`](.github/workflows/test.yml)): their required checks must
+be green before a merge. `main` is protected: up-to-date branch, signed commits,
 resolved conversations, no force-push.
 
 - Flutter analysis, format and the host suite with its **90 % coverage floor**
