@@ -25,14 +25,15 @@ linting. Do not claim the PR is ready when a mandatory check is red.
 Right after opening the PR to `main`, before pass 1 (see "Signed commits" and
 "Auto-merge" in the specification):
 
-1. run `python3 tool/check_signed_commits.py <PR number>`; if a commit is not
-   signed, replace it by a signed one now, since a new commit restarts the
-   reviews, and put the local branch on it: `git rev-parse HEAD` must give the
+1. run `python3 tool/check_signed_commits.py <PR number>`; if it
+   says `unsigned`, replace the commit by a signed one now, since a new commit
+   restarts the reviews (for another reason, see the specification before
+   replacing anything), and put the local branch on it: `git rev-parse HEAD` must give the
    head of the PR;
 2. enable auto-merge, `gh pr merge <PR number> --auto --squash`. Two kinds of
    PR wait: one that changes anything under `.github/workflows/` (enable it
    only after two clean passes on the head), and one that runs a workflow whose
-   checks are not required: `golden.yml` when it really compares, `e2e.yml`,
+   checks are not required: `golden.yml` when the PR touches a path it lists, `e2e.yml`,
    `e2e-offline.yml`, `speech-model.yml` (only once the whole run of each,
    started by the PR and not by hand, is green on the head, all its jobs
    included, such as `suites` in `e2e.yml`). A PR of

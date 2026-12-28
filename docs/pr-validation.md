@@ -589,8 +589,18 @@ before pass 1**, the session runs
 job runs the same script on every push, for the commit that started it: run
 again after a newer push, it fails instead of answering for the new head. It
 is not a required check, since the protection already blocks the merge: a red
-one is fixed at once, never left for the end, because the signed commit is a
-new commit and restarts the reviews (26 minutes lost on PR 183).
+one is fixed at once, never left for the end, because a signed replacement is
+a new commit and restarts the reviews (26 minutes lost on PR 183).
+
+What to do depends on the reason the script prints for the commit:
+
+- `unsigned`: replace the commit, with the steps below;
+- `gpgverify_unavailable` or `gpgverify_error`: GitHub could not verify it;
+  run the check again later and replace nothing;
+- another reason (`unknown_key`, `unverified_email`…): the commit is signed but
+  GitHub does not accept the signature. Fix the key or the address on GitHub
+  first, and replace the commit only if it stays refused;
+- the PR has moved to another head: read the run of the new head.
 
 A computer without a signing key (Thomas's PC on 28 December) makes unsigned
 commits. Have GitHub sign one commit that replaces them:

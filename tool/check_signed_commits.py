@@ -34,7 +34,7 @@ def problems(commits, expected):
     if len(commits) != expected:
         found.append(
             f'GitHub lists {len(commits)} of the {expected} commits of the PR: '
-            'the others are not checked.'
+            'the others are not checked, split the PR.'
         )
     for item in commits:
         verification = item['commit']['verification']
@@ -71,13 +71,19 @@ def main(argv=None):
         print('Not every commit of this PR is confirmed as signed:', file=sys.stderr)
         for line in found:
             print(f'- {line}', file=sys.stderr)
-        if all(item['commit']['verification']['verified'] for item in commits):
-            print('No unsigned commit seen: run the check again.', file=sys.stderr)
-        else:
+        reasons = {item['commit']['verification']['reason'] for item in commits}
+        if 'unsigned' in reasons:
             print(
-                'Replace the unsigned commits before the first review pass: a new '
-                'commit restarts the reviews (docs/pr-validation.md, "Signed '
-                'commits").',
+                'unsigned: replace these commits before the first review pass, '
+                'since a new commit restarts the reviews (docs/pr-validation.md, '
+                '"Signed commits").',
+                file=sys.stderr,
+            )
+        if reasons - {'unsigned', 'valid'}:
+            print(
+                'Another reason than unsigned: do not replace the commits yet. Run '
+                'the check again, or fix the signing key on GitHub '
+                '(docs/pr-validation.md, "Signed commits").',
                 file=sys.stderr,
             )
         return 1

@@ -18,6 +18,10 @@ supersedes: [2026-12-01-review-before-github.md] # partly: report not checked by
 > runs on `pull_request`, a PR can change the workflow that judges it, and the
 > check also runs on its own PR.
 
+> **Partly superseded** on 28 December 2026 by
+> [auto-merge enabled when the PR opens](2026-12-28-auto-merge-when-opening.md):
+> the PR opens before pass 1, and the table is a condition of the merge.
+
 ## Context
 
 Since [1 December](2026-12-01-review-before-github.md), the loop of the four

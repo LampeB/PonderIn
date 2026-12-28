@@ -3,7 +3,8 @@ status: accepted
 date: 2026-12-28
 owners: [Thomas]
 supersedes:
-  - 2026-12-01-review-before-github.md # partly: when auto-merge is enabled and disabled
+  - 2026-12-01-review-before-github.md # partly: when the PR opens, when auto-merge is enabled and disabled
+  - 2026-12-05-review-table-gate.md # partly: the table is a condition of the merge, not of the opening
 ---
 
 # Decision — auto-merge enabled when the PR opens, signed commits checked first
@@ -28,17 +29,19 @@ and come in later PRs.
 ## Decision
 
 1. **The session enables auto-merge when it opens the PR**, not at the end.
+   The PR opens before pass 1: "before GitHub" (1 December) and "no PR goes
+   out" (5 December) now mean before the merge.
    The required `PR / Review report` check keeps the PR closed to merging
    until two clean passes in a row on the head. Auto-merge stays enabled when
    a commit is pushed.
 2. **Two exceptions**, where it is enabled later and disabled before each
-   push:
+   push, also before the push that turns a PR into one of them:
    - a PR that changes anything under `.github/workflows/`: after two clean
      passes on the head. The steps of `PR / Review report` come from the PR
      ([decision of 5 December](2026-12-05-review-table-pull-request.md)), and
      the review of workflow changes is what protects that check;
    - a PR that runs a workflow whose checks are not required (`golden.yml`
-     when it really compares, `e2e.yml`, `e2e-offline.yml`,
+     when the PR touches a path it lists, `e2e.yml`, `e2e-offline.yml`,
      `speech-model.yml`): once the whole run of each, started by the PR, is
      green on the head, all its jobs included, since auto-merge would not wait
      for them.
