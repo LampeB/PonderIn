@@ -40,12 +40,15 @@ and come in later PRs.
    - a PR that runs checks that are not required (golden captures that really
      compare, emulator E2E, speech model): once all those that run are green on the head, since
      auto-merge would not wait for them.
+
+   A PR of both kinds waits for both conditions.
 3. **Signed commits are checked as soon as the PR opens**, by the session
    before pass 1 and by the `PR / Signed commits` job on every push.
 
 ## Consequences
 
-- Once the review table is filled, nobody has to be awake for the merge. The
+- Outside the two exceptions, and unless `main` has moved, nobody has to be
+  awake for the merge once the review table is filled. The
   session still does its closing work (time report, folders) when it wakes up.
 - To hold a PR, the session must disable auto-merge.
 - The merge is made in the name of the account that enabled auto-merge. No

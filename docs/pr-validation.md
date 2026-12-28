@@ -593,8 +593,8 @@ reviews (26 minutes lost on PR 183).
 A computer without a signing key (Thomas's PC on 28 December) makes unsigned
 commits. Have GitHub sign one commit that replaces them:
 
-1. create a temporary branch on GitHub, on the commit of `main` the PR starts
-   from;
+1. create a temporary branch on GitHub, on the commit of `main` the PR is
+   based on (`git merge-base origin/main <commit>`);
 2. write the whole change on it as one commit with the GraphQL mutation
    `createCommitOnBranch` (it cannot set a file mode: a new executable file
    needs another way);
@@ -607,8 +607,8 @@ commits. Have GitHub sign one commit that replaces them:
 ### Auto-merge
 
 Decision of [28 December](decisions/2026-12-28-auto-merge-when-opening.md):
-the session enables auto-merge **when it opens the PR**, once the commits are
-signed, and GitHub merges by itself as soon as the last required check is
+the session enables auto-merge **when it opens a PR to `main`**, once the
+commits are signed, and GitHub merges by itself as soon as the last required check is
 green:
 
 ```text
@@ -630,6 +630,9 @@ passes in a row on the head, so nothing merges before the reviews are done.
   `golden.yml` (on any other PR it reports a skipped comparison and does not
   count). `PR / Signed commits` does not count: the protection already blocks.
 
+A PR of both kinds, for example one that changes `e2e.yml`, waits for both: the
+two clean passes and all those checks green.
+
 **New commit.** On a PR of these two kinds, or that the commit turns into one,
 the session disables auto-merge before pushing and enables it again under the
 same conditions. On any other PR auto-merge stays enabled: the required checks
@@ -638,7 +641,8 @@ refused until it converges on the new one.
 
 **Before the last edit of the table**: GitHub may merge within seconds, so the
 rest of the [report](#report-in-the-pr) is written in the same edit or before.
-To hold a PR (a question waiting for Thomas, a doubt), disable auto-merge:
+To hold a PR (a question or a validation waiting for Thomas, reviewer rows
+still to add after a Blocker the check cannot see, a doubt), disable auto-merge:
 `gh pr merge <PR number> --disable-auto`.
 
 Auto-merge does not update the branch: if `main` moves first, the session

@@ -36,8 +36,9 @@ def problems(commits, expected):
     for item in commits:
         verification = item['commit']['verification']
         if not verification['verified']:
-            title = item['commit']['message'].split('\n', 1)[0]
-            found.append(f'{item["sha"]} "{title}": {verification["reason"]}')
+            # ascii(): a Korean title must not break a Windows console.
+            title = ascii(item['commit']['message'].split('\n', 1)[0])
+            found.append(f'{item["sha"]} {title}: {verification["reason"]}')
     return found
 
 

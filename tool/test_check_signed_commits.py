@@ -37,7 +37,7 @@ class SignedCommitsTest(unittest.TestCase):
         unsigned = commit('b2', verified=False, reason='unsigned', message='Fix the voice')
         code, output = self.run_main(2, [[commit('a1'), unsigned]])
         self.assertEqual(code, 1)
-        self.assertIn('b2 "Fix the voice": unsigned', output)
+        self.assertIn("b2 'Fix the voice': unsigned", output)
         self.assertNotIn('a1', output)
 
     def test_an_unsigned_commit_on_the_second_page_fails(self):
