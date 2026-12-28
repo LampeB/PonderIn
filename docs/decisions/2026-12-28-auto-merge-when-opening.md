@@ -62,7 +62,8 @@ and come in later PRs.
   `main` already refuses unsigned commits.
 - An app PR still needs the session after the offline E2E, about 20 minutes.
   Making these checks required would remove that wait; it changes the
-  protection of `main`, so Thomas decides.
+  protection of `main` and the path filters of these workflows (a required
+  check that never starts blocks the PR), so Thomas decides.
 
 ## References
 

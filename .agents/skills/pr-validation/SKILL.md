@@ -26,10 +26,9 @@ Right after opening the PR to `main`, before pass 1 (see "Signed commits" and
 "Auto-merge" in the specification):
 
 1. run `python3 tool/check_signed_commits.py <PR number>`; if it
-   says `unsigned`, replace the commit by a signed one now, since a new commit
-   restarts the reviews (for another reason, see the specification before
-   replacing anything), and put the local branch on it: `git rev-parse HEAD` must give the
-   head of the PR;
+   is red, follow the specification for the reasons it prints, now, since a new
+   commit restarts the reviews. After a replacement, put the local branch on the
+   signed commit: `git rev-parse HEAD` must give the head of the PR;
 2. enable auto-merge, `gh pr merge <PR number> --auto --squash`. Two kinds of
    PR wait: one that changes anything under `.github/workflows/` (enable it
    only after two clean passes on the head), and one that runs a workflow whose

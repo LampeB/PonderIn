@@ -30,8 +30,8 @@ resolved and the approval of the bot of the time, since removed. Later PRs
 follow the general rules below.
 
 **Review before the merge, decided on 1 December:** the reviewer loop runs in
-the session that prepares the PR, once the PR is open and before the merge;
-GitHub only checks CI and the review table. The
+the session that prepares the PR, before the merge, and since 28 December once
+the PR is open; GitHub only checks CI and the review table. The
 convergence status, the approval bot and the light path are removed. See
 [Merge conditions](#merge-conditions) and the
 [decision](decisions/2026-12-01-review-before-github.md).
@@ -592,15 +592,18 @@ is not a required check, since the protection already blocks the merge: a red
 one is fixed at once, never left for the end, because a signed replacement is
 a new commit and restarts the reviews (26 minutes lost on PR 183).
 
-What to do depends on the reason the script prints for the commit:
+What to do depends on the reason the script prints. The steps below replace
+all the commits of the PR by one, so take the reasons in this order and run the
+script again after each:
 
-- `unsigned`: replace the commit, with the steps below;
-- `gpgverify_unavailable` or `gpgverify_error`: GitHub could not verify it;
-  run the check again later and replace nothing;
-- another reason (`unknown_key`, `unverified_email`…): the commit is signed but
-  GitHub does not accept the signature. Fix the key or the address on GitHub
-  first, and replace the commit only if it stays refused;
-- the PR has moved to another head: read the run of the new head.
+1. `gpgverify_unavailable` or `gpgverify_error`: GitHub could not verify the
+   commit. Wait and replace nothing;
+2. another reason than `unsigned` (`unknown_key`, `unverified_email`…): the
+   commit is signed but GitHub does not accept the signature. Fix the key or
+   the address on GitHub. If it stays refused, treat it as `unsigned`;
+3. only `unsigned` left: replace the commits, with the steps below.
+
+If the PR has moved to another head, read the run of the new head.
 
 A computer without a signing key (Thomas's PC on 28 December) makes unsigned
 commits. Have GitHub sign one commit that replaces them:
