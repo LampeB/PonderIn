@@ -544,7 +544,8 @@ duplicates, commands and old results are kept in the registers of the
   [decision](docs/decisions/2026-12-01-review-before-github.md). Since
   28 December, the session enables auto-merge when it opens the PR, after
   checking that its commits are signed (`tool/check_signed_commits.py`, also
-  the `PR / Signed commits` job); see the
+  the `PR / Signed commits` job), or later on the two kinds of PR that wait;
+  see the
   [decision](docs/decisions/2026-12-28-auto-merge-when-opening.md).
 - Since 5 December, each PR carries a review table (one row per reviewer, one
   column per pass, `X,Y,Z` cells of Blocker, Important and comments) checked

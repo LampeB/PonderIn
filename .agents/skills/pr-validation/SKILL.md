@@ -28,10 +28,12 @@ Right after opening the PR, before pass 1 (see "Signed commits" and
 1. run `python3 tool/check_signed_commits.py <PR number>`; if a commit is not
    signed, replace it by a signed one now, since a new commit restarts the
    reviews;
-2. enable auto-merge, `gh pr merge <PR number> --auto --squash`, unless the PR
-   really runs the golden captures or the offline E2E: these are not required
-   checks, so enable it only once both are green on the final commit, and
-   disable it before pushing another commit.
+2. enable auto-merge, `gh pr merge <PR number> --auto --squash`. Two kinds of
+   PR wait: one that changes anything under `.github/workflows/` (enable it
+   only after two clean passes on the head), and one that runs a check that is
+   not required: golden captures that really compare, emulator E2E, speech
+   model (only once every such check that runs is green on the head). Disable it before pushing
+   a commit to such a PR, or one that turns a PR into such a PR.
 
 ## Codex and Claude review (required, request the Claude half explicitly)
 
@@ -182,10 +184,11 @@ it; no other line of the body may hold "Reviewer" and `|`. A re-run reads the ol
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Blocker and Important findings with their fix and the
-Suggestions kept for a human decision. Auto-merge, enabled when the PR
-opened, then merges as soon as every required check is green. A new commit,
-including an update from `main`, always restarts the loop; auto-merge can stay
-enabled (golden or offline E2E exception above), because the checks start
-again and the table of the earlier commit is refused. Disable it (`gh pr merge <PR number> --disable-auto`) to hold a PR,
-for example while a question waits for Thomas. Never reuse
+Suggestions kept for a human decision, in the same edit as the last pass or
+before it: once auto-merge is enabled, GitHub may merge within seconds of the
+table turning green. A new commit, including an update from `main`, always
+restarts the loop; auto-merge can stay enabled, except on the two kinds of PR
+that wait (see "Deterministic gate"). Disable it
+(`gh pr merge <PR number> --disable-auto`) to hold a PR, for example while a
+question waits for Thomas. Never reuse
 verdicts from a prior SHA or count interrupted runs.

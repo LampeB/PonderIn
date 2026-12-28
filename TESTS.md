@@ -132,7 +132,7 @@ resolved conversations, no force-push.
   ([`tool/check-sql-coverage.py`](tool/check-sql-coverage.py)).
 - Signed commits
   ([`tool/check_signed_commits.py`](tool/check_signed_commits.py), since
-  28 December 2026): red within a minute instead of a refusal at the merge.
+  28 December 2026): red on the push instead of a refusal at the merge.
 - Android and iOS simulator builds, dependency review, secret scan (gitleaks),
   workflow security checks, and a license boundary check for the Whisper
   engine. The full list is in the workflow file.

@@ -591,10 +591,18 @@ for the end, because the signed commit is a new commit and restarts the
 reviews (26 minutes lost on PR 183).
 
 A computer without a signing key (Thomas's PC on 28 December) makes unsigned
-commits. Have GitHub sign them: write the change as one commit on top of
-`main` with the GraphQL mutation `createCommitOnBranch`, then check that its
-tree is the one of the local commit (`git rev-parse <commit>^{tree}` on both).
-The mutation cannot set a file mode: a new executable file needs another way.
+commits. Have GitHub sign one commit that replaces them:
+
+1. create a temporary branch on GitHub, on the commit of `main` the PR starts
+   from;
+2. write the whole change on it as one commit with the GraphQL mutation
+   `createCommitOnBranch` (it cannot set a file mode: a new executable file
+   needs another way);
+3. fetch that branch and check that its tree is the one of the local commit
+   (`git rev-parse <commit>^{tree}` on both);
+4. move the PR branch to the signed commit
+   (`git push --force-with-lease origin <signed commit>:<PR branch>`), delete
+   the temporary branch and run the script again.
 
 ### Auto-merge
 
@@ -607,22 +615,34 @@ green:
 gh pr merge <PR number> --auto --squash
 ```
 
-- **Nothing merges before the reviews are done**: `PR / Review report` is
-  required and stays red until the table shows two clean passes in a row on
-  the head.
-- **A new commit needs no action on auto-merge**: the required checks start
-  again on the new head, and the table, which names the earlier commit, is
-  refused until it converges on the new one.
-- **Auto-merge only waits for the required checks.** `PR / Golden captures`
-  and `PR / Offline E2E on the emulator` are not required: on a PR where they
-  really run (app, assets, packages, golden or offline E2E files; the paths
-  are in `golden.yml` and `e2e-offline.yml`), the session enables auto-merge
-  only once both are green on the final commit, and disables it before pushing
-  another commit.
-- **To hold a PR** (a question waiting for Thomas, a doubt), disable it:
-  `gh pr merge <PR number> --disable-auto`.
-- It does not update the branch: if `main` moves first, the session updates
-  the PR, which is a new commit.
+`PR / Review report` is required and stays red until the table shows two clean
+passes in a row on the head, so nothing merges before the reviews are done.
+
+**Two kinds of PR wait.** The session enables auto-merge later when the PR:
+
+- **changes anything under `.github/workflows/`**: only after two clean passes
+  on the head. The steps of the required checks come from the PR, so a mistake
+  there could turn `PR / Review report` green before any review;
+- **runs a check that is not required**, which auto-merge would not wait for:
+  only once every such check that runs is green on the head. Today these are
+  `PR / Offline E2E on the emulator`, `E2E (…)`, `Real speech model`, and
+  `PR / Golden captures` when the PR touches one of the paths listed in
+  `golden.yml` (on any other PR it reports a skipped comparison and does not
+  count). `PR / Signed commits` does not count: the protection already blocks.
+
+**New commit.** On a PR of these two kinds, or that the commit turns into one,
+the session disables auto-merge before pushing and enables it again under the
+same conditions. On any other PR auto-merge stays enabled: the required checks
+start again on the new head, and the table, which names the earlier commit, is
+refused until it converges on the new one.
+
+**Before the last edit of the table**: GitHub may merge within seconds, so the
+rest of the [report](#report-in-the-pr) is written in the same edit or before.
+To hold a PR (a question waiting for Thomas, a doubt), disable auto-merge:
+`gh pr merge <PR number> --disable-auto`.
+
+Auto-merge does not update the branch: if `main` moves first, the session
+updates the PR, which is a new commit.
 
 ### Report in the PR
 

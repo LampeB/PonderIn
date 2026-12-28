@@ -31,10 +31,15 @@ and come in later PRs.
    The required `PR / Review report` check keeps the PR closed to merging
    until two clean passes in a row on the head. Auto-merge stays enabled when
    a commit is pushed.
-2. **Exception**: when the golden captures or the offline E2E really run, the
-   session waits for both to be green before enabling it, and disables it
-   before pushing another commit. They are not required checks, so auto-merge
-   would not wait for them.
+2. **Two exceptions**, where it is enabled later and disabled before each
+   push:
+   - a PR that changes anything under `.github/workflows/`: after two clean
+     passes on the head. The steps of `PR / Review report` come from the PR
+     ([decision of 5 December](2026-12-05-review-table-pull-request.md)), and
+     the review of workflow changes is what protects that check;
+   - a PR that runs checks that are not required (golden captures that really
+     compare, emulator E2E, speech model): once all those that run are green on the head, since
+     auto-merge would not wait for them.
 3. **Signed commits are checked as soon as the PR opens**, by the session
    before pass 1 and by the `PR / Signed commits` job on every push.
 
@@ -48,7 +53,7 @@ and come in later PRs.
 - `PR / Signed commits` is not added to the required checks: the protection of
   `main` already refuses unsigned commits.
 - An app PR still needs the session after the offline E2E, about 20 minutes.
-  Making the two checks required would remove that wait; it changes the
+  Making these checks required would remove that wait; it changes the
   protection of `main`, so Thomas decides.
 
 ## References

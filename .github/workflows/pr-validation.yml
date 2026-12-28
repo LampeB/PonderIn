@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   # main refuses unsigned commits, but GitHub only says so at the merge: this
-  # says it within a minute of the push (docs/pr-validation.md, "Signed
-  # commits"). Not a required check: the protection of main already blocks.
+  # says it on every push (docs/pr-validation.md, "Signed commits"). Not a
+  # required check: the protection of main already blocks.
   signed-commits:
     name: PR / Signed commits
     runs-on: ubuntu-latest
