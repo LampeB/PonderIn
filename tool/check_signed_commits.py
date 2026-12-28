@@ -71,11 +71,15 @@ def main(argv=None):
         print('Not every commit of this PR is confirmed as signed:', file=sys.stderr)
         for line in found:
             print(f'- {line}', file=sys.stderr)
-        print(
-            'Sign them before the first review pass: a new commit restarts the '
-            'reviews (docs/pr-validation.md, "Signed commits").',
-            file=sys.stderr,
-        )
+        if all(item['commit']['verification']['verified'] for item in commits):
+            print('No unsigned commit seen: run the check again.', file=sys.stderr)
+        else:
+            print(
+                'Replace the unsigned commits before the first review pass: a new '
+                'commit restarts the reviews (docs/pr-validation.md, "Signed '
+                'commits").',
+                file=sys.stderr,
+            )
         return 1
     print(f'{expected} commit(s), all with a verified signature.')
     return 0

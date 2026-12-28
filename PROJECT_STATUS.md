@@ -536,7 +536,7 @@ duplicates, commands and old results are kept in the registers of the
   including for the admin, with no approval. PR no. 2 was merged with the
   exception attestation of 28 November and the approval bot of the time,
   removed since; see [`docs/pr-validation.md`](docs/pr-validation.md).
-- Since 1 December, agent review happens before GitHub and GitHub only checks
+- Since 1 December, agent review happens before the merge and GitHub only checks
   CI: the `PR / Independent agent reviews` status is no longer required on
   `main`, and the approval bot, its workflow and the light path are removed.
   The reviewers' report is written in the PR, then auto-merge merges as soon as

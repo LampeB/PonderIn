@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate PonderIn pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate PonderIn pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), once the PR is open and before the merge. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
@@ -22,18 +22,20 @@ workflow also runs formatting on changed first-party Dart files, Flutter
 analysis, tests with coverage, dependency review, secret scanning and workflow
 linting. Do not claim the PR is ready when a mandatory check is red.
 
-Right after opening the PR, before pass 1 (see "Signed commits" and
+Right after opening the PR to `main`, before pass 1 (see "Signed commits" and
 "Auto-merge" in the specification):
 
 1. run `python3 tool/check_signed_commits.py <PR number>`; if a commit is not
    signed, replace it by a signed one now, since a new commit restarts the
-   reviews;
+   reviews, and put the local branch on it: `git rev-parse HEAD` must give the
+   head of the PR;
 2. enable auto-merge, `gh pr merge <PR number> --auto --squash`. Two kinds of
    PR wait: one that changes anything under `.github/workflows/` (enable it
    only after two clean passes on the head), and one that runs a workflow whose
-   checks are not required: golden captures that really compare, emulator E2E,
-   speech model (only once the whole run of each is green on the head, all its
-   jobs included, such as `suites` in `e2e.yml`). A PR of
+   checks are not required: `golden.yml` when it really compares, `e2e.yml`,
+   `e2e-offline.yml`, `speech-model.yml` (only once the whole run of each,
+   started by the PR and not by hand, is green on the head, all its jobs
+   included, such as `suites` in `e2e.yml`). A PR of
    both kinds waits for both. Disable it before pushing
    a commit to such a PR, or one that turns a PR into such a PR.
 
@@ -155,7 +157,7 @@ each with the verdicts of every required reviewer: one clean pass is not
 enough, and the second pass reads the same commit afresh. (History: on
 28 November 2026 the user authorized a cycle 2 for the catch-up PR 2 only.)
 
-## Review before GitHub, then merge on CI
+## Review before the merge, then merge on CI
 
 Since 1 December 2026 (see
 [the decision](../../../docs/decisions/2026-12-01-review-before-github.md)),
@@ -192,5 +194,5 @@ table turning green. A new commit, including an update from `main`, always
 restarts the loop; auto-merge can stay enabled, except on the two kinds of PR
 that wait (see "Deterministic gate"). Disable it
 (`gh pr merge <PR number> --disable-auto`) to hold a PR, for example while a
-question waits for Thomas. Never reuse
+question waits for Thomas or reviewer rows are still to add. Never reuse
 verdicts from a prior SHA or count interrupted runs.

@@ -39,6 +39,7 @@ class SignedCommitsTest(unittest.TestCase):
         code, output = self.run_main(2, [[commit('a1'), unsigned]])
         self.assertEqual(code, 1)
         self.assertIn("b2 'Fix the voice': unsigned", output)
+        self.assertIn('Replace the unsigned commits', output)
         self.assertNotIn('a1', output)
 
     def test_an_unsigned_commit_on_the_second_page_fails(self):
@@ -52,6 +53,7 @@ class SignedCommitsTest(unittest.TestCase):
         code, output = self.run_main(300, [[commit('a1')] * 250])
         self.assertEqual(code, 1)
         self.assertIn('250 of the 300', output)
+        self.assertNotIn('Replace the unsigned commits', output)
 
     def test_the_expected_head_passes(self):
         code, _ = self.run_main(1, [[commit('a1')]], '--head', 'a1')

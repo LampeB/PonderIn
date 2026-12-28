@@ -29,8 +29,9 @@ important findings were fixed and it was merged with CI green, conversations
 resolved and the approval of the bot of the time, since removed. Later PRs
 follow the general rules below.
 
-**Review before GitHub, decided on 1 December:** the reviewer loop runs in
-the session that prepares the PR, before GitHub; GitHub only checks CI. The
+**Review before the merge, decided on 1 December:** the reviewer loop runs in
+the session that prepares the PR, once the PR is open and before the merge;
+GitHub only checks CI and the review table. The
 convergence status, the approval bot and the light path are removed. See
 [Merge conditions](#merge-conditions) and the
 [decision](decisions/2026-12-01-review-before-github.md).
@@ -597,13 +598,19 @@ commits. Have GitHub sign one commit that replaces them:
 1. create a temporary branch on GitHub, on the commit of `main` the PR is
    based on (`git merge-base origin/main <commit>`);
 2. write the whole change on it as one commit with the GraphQL mutation
-   `createCommitOnBranch` (it cannot set a file mode: a new executable file
-   needs another way);
+   `createCommitOnBranch` (it cannot set a file mode, nor write a submodule
+   pointer or a symlink: these need another way);
 3. fetch that branch and check that its tree is the one of the local commit
-   (`git rev-parse <commit>^{tree}` on both);
+   (`git rev-parse "<commit>^{tree}"` on both, with the quotes: PowerShell needs
+   them);
 4. move the PR branch to the signed commit
    (`git push --force-with-lease origin <signed commit>:<PR branch>`), delete
-   the temporary branch and run the script again.
+   the temporary branch and run the script again;
+5. put the local PR branch on the signed commit too
+   (`git reset --keep <signed commit>`), and check before pass 1 that
+   `git rev-parse HEAD` gives the head of the PR
+   (`gh pr view <PR number> --json headRefOid`). Otherwise the reviewers would
+   read the old commit, and the next push would be refused.
 
 ### Auto-merge
 
@@ -626,7 +633,9 @@ passes in a row on the head, so nothing merges before the reviews are done.
   there could turn `PR / Review report` green before any review;
 - **runs a workflow whose checks are not required**, which auto-merge would
   not wait for: only once the whole run of every such workflow is green on the
-  head, all its jobs included. Today these are `e2e-offline.yml`, `e2e.yml`
+  head, all its jobs included. Only the run started by the PR (`pull_request`)
+  counts: a manual run of `e2e.yml` on the same commit can play a single suite.
+  Today these are `e2e-offline.yml`, `e2e.yml`
   (its `suites` job too: when it fails, no `E2E (…)` job runs),
   `speech-model.yml`, and `golden.yml` when the PR touches one of the paths it
   lists (on any other PR it reports a skipped comparison and does not count).
@@ -665,8 +674,9 @@ The PR body contains, in plain text:
 ### Review table
 
 Thomas's decision of 5 December
-([decision](decisions/2026-12-05-review-table-gate.md)): no PR goes out
-without this table filled in and allowing the merge.
+([decision](decisions/2026-12-05-review-table-gate.md)): no PR is merged
+without this table filled in and allowing the merge. The PR itself opens before
+pass 1.
 
 ```text
 | Reviewer | P1 (37b8e504c1d0e2f3a4b5c6d7e8f9a0b1c2d3e4f5) | P2 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) | P3 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) |
