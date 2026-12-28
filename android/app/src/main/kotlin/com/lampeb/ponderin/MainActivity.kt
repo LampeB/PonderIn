@@ -22,7 +22,10 @@ class MainActivity : FlutterActivity() {
         systemChannel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
-                    "supportsOnDeviceRecognition" -> result.success(system.supportsOnDevice())
+                    "supportsOnDeviceRecognition" ->
+                        system.prepareOnDevice(call.argument<String>("locale"), result::success)
+                    "canAddOfflineLanguage" ->
+                        result.success(system.canAddLanguage(call.argument<String>("locale")))
                     "listen" -> result.success(system.start(
                         call.argument<Int>("session") ?: error("Missing session ID"),
                         call.argument<String>("locale") ?: error("Missing speech locale"),

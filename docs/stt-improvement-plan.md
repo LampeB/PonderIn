@@ -222,7 +222,13 @@ shows `quiz.stt_failed` and the keyboard (VOICE-20). Under Race, without network
 cloud fallback is chosen; without the learner's consent, none is chosen either
 (VOICE-19). Android keeps its global availability API on 31/32
 and handles language refusals at start; no API 33 capability request is added
-on these versions.
+on these versions. From Android 13, `SystemSpeechCapture.kt` first asks which
+offline engine has the language: Android's built-in one, then Google's speech
+service (`com.google.android.tts`, voice typing), each with its own languages.
+Google's service is chosen only when it says the language is installed, and is
+always told to stay offline (`EXTRA_PREFER_OFFLINE`); the learner's consent is
+then not needed
+([decision of 27 December](decisions/2026-12-27-google-offline-engine.md)).
 [Apple contract](https://developer.apple.com/documentation/speech/sfspeechrecognizer),
 [Android contract](https://developer.android.com/reference/android/speech/SpeechRecognizer).
 A failure to read connectivity keeps the eligible local engines without
@@ -306,7 +312,8 @@ In Race mode, a local PCM decoder ready for the language makes the shared
 capture be used, including on the last attempt. Without a compatible local PCM
 decoder, the system recognizer can open the microphone alone in on-device
 mode. On Android, that needs an on-device service detected by the system API
-(Android 12+) and a dedicated recognizer created in the native bridge.
+(Android 12+), or Google's speech service with the language installed
+(Android 13+), and a dedicated recognizer created in the native bridge.
 On iOS, the request requires on-device recognition for the language.
 Network engines serve as fallbacks if no local engine is available or after
 the system's failed attempts, and only with the learner's consent

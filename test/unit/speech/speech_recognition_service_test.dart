@@ -25,6 +25,9 @@ class _FakeRecognizer implements SystemSpeechRecognizer {
   @override
   Future<bool> supportsOnDeviceRecognition({String? localeId}) async => true;
 
+  @override
+  Future<bool> canAddOfflineLanguage(String localeId) async => false;
+
   bool permission = true;
   Object? permissionError;
 

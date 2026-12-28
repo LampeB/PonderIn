@@ -483,7 +483,8 @@ Compact pair/mode sheets expose the scroll cue before a gesture in FR/EN/KO.
 
 After an Android build has initialized the pinned Gradle distribution, run
 `pwsh -File tool/test-device-speech.ps1`. The Android CI check runs this too.
-Six JVM scenarios compile the production `DeviceSpeech.kt` with controlled
+Seven JVM scenarios compile the production `DeviceSpeech.kt` and
+`OfflineSpeechEngine.kt` (which offline recognizer has the language) with controlled
 Android/Flutter doubles and exercise the speed sent to Android, rejection, missing terminal events,
 retry, stale callbacks, initialization, client ownership and engine reuse.
 The harness lives in `tool/native-tests/device-speech/`; it uses Gradle's

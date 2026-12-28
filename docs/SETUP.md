@@ -9,7 +9,9 @@ the rules every change follows. The product overview is in the
 V1 targets a fully offline app, without AI, remote speech, accounts, social
 features or subscriptions; FSRS and the hands-free quiz stay. The phone's own
 online speech service is only a fallback, with the learner's consent
-([decision](decisions/2026-12-24-online-speech-fallback.md)). V1 lots are
+([decision](decisions/2026-12-24-online-speech-fallback.md)); told to stay
+offline for a language installed in it, it needs none
+([decision](decisions/2026-12-27-google-offline-engine.md)). V1 lots are
 being delivered one by one. The code on `main` still holds the V2 account
 implementation (Supabase auth and sync, Edge functions, remote speech), off
 in V1 (`AppConfig.accountsEnabled`): a V1 build needs no key. The store SDK (RevenueCat) left the code with V1-05:

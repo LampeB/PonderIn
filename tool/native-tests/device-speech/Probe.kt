@@ -205,4 +205,20 @@ fun main() {
         tick()
         returned.expect(1)
     }
+
+    checkCase("the offline engine is the one that has the language") {
+        fun choose(builtIn: List<String>?, google: List<String>?, available: Boolean = true) =
+            chooseOfflineSpeechEngine("ko-KR", available, builtIn, google)
+        val korean = listOf("fr-FR", "ko-kr")
+        val french = listOf("fr-FR")
+        check(choose(korean, korean) == OfflineSpeechEngine.BUILT_IN)
+        check(choose(french, korean) == OfflineSpeechEngine.GOOGLE)
+        check(choose(null, korean) == OfflineSpeechEngine.GOOGLE)
+        check(choose(korean, korean, available = false) == OfflineSpeechEngine.GOOGLE)
+        // Google's engine may go online without the language: never picked then.
+        check(choose(french, french) == OfflineSpeechEngine.BUILT_IN)
+        check(choose(french, null) == OfflineSpeechEngine.BUILT_IN)
+        check(choose(null, french, available = false) == null)
+        check(choose(null, null, available = false) == null)
+    }
 }

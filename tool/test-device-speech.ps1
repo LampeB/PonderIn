@@ -34,14 +34,16 @@ $java = if ($env:JAVA_HOME) {
 } else {
     (Get-Command $javaName -CommandType Application).Source
 }
-$production = Join-Path $project 'android/app/src/main/kotlin/com/lampeb/ponderin/DeviceSpeech.kt'
+$production = @('DeviceSpeech.kt', 'OfflineSpeechEngine.kt') | ForEach-Object {
+    Join-Path $project "android/app/src/main/kotlin/com/lampeb/ponderin/$_"
+}
 $fixtureDir = Join-Path $PSScriptRoot 'native-tests/device-speech'
 $sources = @(Get-ChildItem -LiteralPath $fixtureDir -Filter '*.kt' -File | ForEach-Object FullName)
 $probeJar = Join-Path ([IO.Path]::GetTempPath()) "device-speech-$([Guid]::NewGuid()).jar"
 $runtimeClasspath = $probeJar + [IO.Path]::PathSeparator + $stdlib
 
 try {
-    & $java -cp "$gradleLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-stdlib -no-reflect -classpath $stdlib -d $probeJar $production @sources
+    & $java -cp "$gradleLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-stdlib -no-reflect -classpath $stdlib -d $probeJar @production @sources
     if ($LASTEXITCODE -ne 0) { throw "DeviceSpeech JVM compilation failed (exit $LASTEXITCODE)." }
     & $java -cp $runtimeClasspath com.lampeb.ponderin.ProbeKt
     if ($LASTEXITCODE -ne 0) { throw "DeviceSpeech JVM probe failed (exit $LASTEXITCODE)." }

@@ -7,6 +7,11 @@ supersedes: []
 
 # Decision — The phone's online speech service stays as a fallback, with consent
 
+> Points 1 and 3 and the default service's "cannot tell which" are partly
+> replaced by the [decision of 27 December](2026-12-27-google-offline-engine.md): on Android 13
+> and later, Google's service told to stay offline listens without this consent
+> when it says the language is installed.
+
 ## Context
 
 During the V1 acceptance test (Galaxy S22 Ultra, Android 16), Korean was never

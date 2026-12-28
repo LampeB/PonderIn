@@ -30,4 +30,5 @@ result.
 |---|---|---|---|---|---|
 | TYPE-12 | Write mode, Korean answer: type it with the phone's Korean keyboard → the syllables compose in the field and the right answer is accepted | to do |  |  |  |
 | VOICE-15 | Voice mode, microphone allowed: say the right answer aloud → it is recognised and counted right | to do |  |  |  |
+| VOICE-22 | Korean added to Google voice typing only, System voice engine, "Stay offline" chosen, once with Wi-Fi on and once with no network, on Android 13 or later, the app force-stopped and `adb logcat -c` run before each: say the right answer aloud → it is counted right, and `adb logcat` shows `offline engine for ko-KR: GOOGLE` and no `NetworkSpeechRecognizer` line | to do |  |  |  |
 | HF-25 | Hands-free session with a Bluetooth headset or a car: listen, then answer aloud → the questions play in the headset and an answer said into its microphone is recognised | to do |  |  |  |

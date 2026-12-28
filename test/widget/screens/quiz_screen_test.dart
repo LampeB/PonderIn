@@ -466,6 +466,7 @@ class _VoiceHarness {
             ? false
             : await localSystemSupport(locale);
       }
+      if (call.method == 'canAddOfflineLanguage') return canAddLanguage;
       if (call.method == 'listen') {
         systemSession = call.arguments['session'] as int;
         systemListens++;
@@ -513,6 +514,9 @@ class _VoiceHarness {
   final whisper = _FakeWhisper();
   // The phone's answer to the system recognizer's microphone permission.
   bool systemPermission = true;
+
+  /// Whether Google voice typing said it lacks the language.
+  bool canAddLanguage = false;
   final scribe = _FakeScribe();
   final _TestDirector director;
   final systemProbes = <String>[];
@@ -6066,6 +6070,53 @@ void main() {
       }
       expect(find.text('chien'), findsOneWidget);
       expect(progressRepo.saved, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('a language Google voice typing can take: the message says '
+        'where to add it', (tester) async {
+      final voice = phoneWithoutKorean()..canAddLanguage = true;
+      await start(tester, voice, onlineSpeech: 'refused');
+      await refuseLanguage(tester, voice);
+      expect(
+        find.text('${unavailable()} ${'quiz.stt_add_language'.tr()}'),
+        findsOneWidget,
+      );
+      expect(kbInput, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('no engine but Google voice typing, without the language: '
+        'says where to add it, with no cue', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'settings_whisper_model_consent': 'refused',
+      });
+      final voice =
+          _VoiceHarness(
+              checkConnectivity: () => ['wifi'],
+              localSystemSupport: (_) => false,
+            )
+            ..canAddLanguage = true
+            ..whisper.ready = false
+            ..whisper.installed = false;
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+        onlineSpeech: 'refused',
+        machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
+      );
+      for (var i = 0; i < 20 && kbInput.evaluate().isEmpty; i++) {
+        await tick(tester);
+      }
+      expect(
+        find.text('${unavailable()} ${'quiz.stt_add_language'.tr()}'),
+        findsOneWidget,
+      );
+      expect(voice.systemListens, 0);
+      expect(voice.director.cues, 0);
+      expect(voice.phoneRequests, 0);
       await close(tester);
     });
 

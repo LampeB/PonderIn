@@ -12,11 +12,17 @@ class _NativeSystemSpeechRecognizer implements SystemSpeechRecognizer {
   void Function(String)? _onStatus;
 
   @override
-  Future<bool> supportsOnDeviceRecognition({String? localeId}) async {
+  Future<bool> supportsOnDeviceRecognition({String? localeId}) =>
+      _ask('supportsOnDeviceRecognition', localeId);
+
+  @override
+  Future<bool> canAddOfflineLanguage(String localeId) =>
+      _ask('canAddOfflineLanguage', localeId);
+
+  /// A platform without the question answers no.
+  Future<bool> _ask(String method, String? localeId) async {
     try {
-      return await _channel.invokeMethod<bool>('supportsOnDeviceRecognition', {
-            'locale': localeId,
-          }) ??
+      return await _channel.invokeMethod<bool>(method, {'locale': localeId}) ??
           false;
     } on MissingPluginException {
       return false;
