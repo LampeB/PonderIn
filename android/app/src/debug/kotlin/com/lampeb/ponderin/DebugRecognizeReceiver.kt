@@ -28,7 +28,7 @@ class DebugRecognizeReceiver : BroadcastReceiver() {
         val ttsText = intent.getStringExtra("tts")
         if (ttsText != null) {
             if (ttsText.length > 256) return
-            synthesizeThenRecognize(context.applicationContext, ttsText, locale, onDevice, goAsync())
+            synthesizeThenRecognize(context.applicationContext, ttsText, locale, onDevice, offline, goAsync())
             return
         }
         val path = intent.getStringExtra("path") ?: return
@@ -99,6 +99,7 @@ class DebugRecognizeReceiver : BroadcastReceiver() {
         text: String,
         locale: String,
         onDevice: Boolean,
+        offline: Boolean,
         pending: PendingResult,
     ) {
         val out = File(context.cacheDir, "tts_probe.wav")
@@ -123,10 +124,10 @@ class DebugRecognizeReceiver : BroadcastReceiver() {
                     val pcm = bytes.copyOfRange(44, bytes.size)
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         PcmSpeechRecognizer(context).recognize(
-                            pcm, locale, rate, 8000, true, 1f, false, onDevice, 5,
+                            pcm, locale, rate, 8000, true, 1f, offline, onDevice, 5,
                         ) { o ->
                             Log.i("PCMREC", "file=tts:\"$text\" locale=$locale rate=$rate ch=$channels " +
-                                "ondevice=$onDevice ms=${o.elapsedMs} error=${o.errorCode} texts=${o.texts}")
+                                "ondevice=$onDevice offline=$offline ms=${o.elapsedMs} error=${o.errorCode} texts=${o.texts}")
                             engine.shutdown()
                             pending.finish()
                         }

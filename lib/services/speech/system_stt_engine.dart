@@ -21,6 +21,7 @@ class SystemSttEngine implements SttEngine {
   final bool onDevice;
   bool _ready = false;
   bool _microphoneDenied = false;
+  final _addable = <String>{};
 
   // The service exposes a single onListeningDone callback, owned by the quiz
   // screen's legacy path. While racing we borrow it to surface session-end to
@@ -49,6 +50,10 @@ class SystemSttEngine implements SttEngine {
   /// is refused (not because no recognizer is installed).
   bool get microphoneDenied => _microphoneDenied;
 
+  /// Whether the last [prepare] for [langCode] found that the phone lacks it
+  /// and that Google voice typing can take it.
+  bool canAddLanguage(String langCode) => _addable.contains(langCode);
+
   @override
   bool supportsLanguage(String langCode) => _languages.contains(langCode);
 
@@ -59,6 +64,10 @@ class SystemSttEngine implements SttEngine {
         (langCode == null || supportsLanguage(langCode)) &&
         (!onDevice ||
             await _service.supportsOnDeviceRecognition(langCode: langCode));
+    if (onDevice && langCode != null) {
+      final addable = await _service.canAddOfflineLanguage(langCode);
+      addable ? _addable.add(langCode) : _addable.remove(langCode);
+    }
     if (!_ready) return;
     // initialize() asks for the permission once and the plugin then caches
     // its answer: ask again each time, so a microphone refused later is seen.

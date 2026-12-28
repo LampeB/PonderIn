@@ -20,6 +20,10 @@ abstract interface class SystemSpeechCapture {
   /// refused microphone apart from a missing recognizer.
   Future<bool> hasMicrophonePermission();
   Future<bool> supportsOnDeviceRecognition({String? langCode});
+
+  /// Whether the phone would listen offline to [langCode] once the learner
+  /// adds it to Google voice typing. Known after [supportsOnDeviceRecognition].
+  Future<bool> canAddOfflineLanguage(String langCode);
   Future<bool> startListening({
     required String langCode,
     bool onDevice = false,
@@ -51,6 +55,7 @@ class SystemRecognitionResult {
 /// `speech_to_text`; unit tests supply deterministic status/error callbacks.
 abstract interface class SystemSpeechRecognizer {
   Future<bool> supportsOnDeviceRecognition({String? localeId});
+  Future<bool> canAddOfflineLanguage(String localeId);
   Future<bool> hasPermission();
   Future<bool> initialize({
     required void Function(String message, bool permanent) onError,
@@ -76,6 +81,9 @@ class _SpeechToTextRecognizer implements SystemSpeechRecognizer {
 
   @override
   Future<bool> supportsOnDeviceRecognition({String? localeId}) async => false;
+
+  @override
+  Future<bool> canAddOfflineLanguage(String localeId) async => false;
 
   @override
   Future<bool> hasPermission() => _speech.hasPermission;
@@ -197,6 +205,10 @@ class SpeechRecognitionService implements SystemSpeechCapture {
       _speech.supportsOnDeviceRecognition(
         localeId: langCode == null ? null : Languages.speechLocaleFor(langCode),
       );
+
+  @override
+  Future<bool> canAddOfflineLanguage(String langCode) =>
+      _speech.canAddOfflineLanguage(Languages.speechLocaleFor(langCode));
 
   @override
   Future<bool> hasMicrophonePermission() async {

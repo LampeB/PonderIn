@@ -843,10 +843,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
   }
 
-  String _languageUnavailableText(String langCode) =>
-      'quiz.stt_language_unavailable'.tr(
-        namedArgs: {'lang': 'lang.$langCode'.tr()},
-      );
+  String _languageUnavailableText(String langCode) => [
+    'quiz.stt_language_unavailable'.tr(
+      namedArgs: {'lang': 'lang.$langCode'.tr()},
+    ),
+    if (_raceSystemEngine?.canAddLanguage(langCode) ?? false)
+      'quiz.stt_add_language'.tr(),
+  ].join(' ');
 
   /// Nothing can listen to this card: say why and let the learner type.
   void _fallBackToKeyboard(String message) {
@@ -865,9 +868,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _hfMisheard = false;
     });
     if (!handsFree) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      // The message can say where to add a language: leave time to read it.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), duration: const Duration(seconds: 8)),
+      );
     }
   }
 
@@ -916,6 +920,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     var system = _raceSystemEngine!;
     if (usable(system)) await system.prepare(langCode: langCode);
     if (stale()) return;
+    // No engine of the phone to try, only a language to add (VOICE-20).
+    if (!system.isReady &&
+        !system.microphoneDenied &&
+        system.canAddLanguage(langCode)) {
+      _missingLanguages.add((system, langCode));
+    }
     final phoneListens = usable(system) && system.isReady;
     if (!_turnCourseMode && onlineAllowed && !phoneListens) {
       system = _systemModeEngine!;

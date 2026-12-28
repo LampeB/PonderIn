@@ -14,7 +14,7 @@ followed in Notion and the contracts stay in Obsidian/Git.
 
 | Version | Decided scope |
 | --- | --- |
-| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition (the phone's online speech service only as a fallback, with consent); no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
+| **V1** | 100 % offline app; hands-free quiz mode with on-device voice and recognition (the phone's online speech service only as a fallback, with consent; the same service told to stay offline needs none, for a language installed in it); no AI, remote TTS/STT, adaptive exercises, social, subscription, account or sign-in. FSRS spaced repetition kept. |
 | **V2** | Return of accounts and AI, as additions to the local foundation. |
 | **V3** | Subscription tiers added. Prices, tiers and caps to be defined later. |
 
@@ -58,7 +58,9 @@ unavailable:
   Whisper model downloaded only after consent, voice sent to the phone's online
   speech service only after consent, when the engine that listens on the
   phone did not recognise the right answer or the phone has none
-  ([decision of 24 December](decisions/2026-12-24-online-speech-fallback.md));
+  ([decision of 24 December](decisions/2026-12-24-online-speech-fallback.md)),
+  or told to stay offline, for a language installed in that service
+  ([decision of 27 December](decisions/2026-12-27-google-offline-engine.md));
 - no menus, paywalls or offer quotas leading to a postponed feature, with
   consistent navigation and texts.
 

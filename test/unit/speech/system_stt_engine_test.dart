@@ -42,6 +42,9 @@ class _FakeSystemCapture implements SystemSpeechCapture {
       supportsLocal;
 
   @override
+  Future<bool> canAddOfflineLanguage(String langCode) async => false;
+
+  @override
   Future<bool> startListening({
     required String langCode,
     bool onDevice = false,

@@ -38,7 +38,10 @@ in the APK.
 when the phone has none, a spoken
 answer can go to the phone's speech service, usually Google's, which may work
 online ([decision of 24 December](../decisions/2026-12-24-online-speech-fallback.md)).
-The app asks once; without the consent it never calls that service (VOICE-19).
+The app asks once; without the consent it never sends it the voice (VOICE-19),
+except on Android 13 and later, for a language that Google's service says is
+installed, told to stay offline (VOICE-22,
+[decision of 27 December](../decisions/2026-12-27-google-offline-engine.md)).
 The service sends the voice from its own process: the counter above would not
 see it.
 
