@@ -608,18 +608,23 @@ If the PR has moved to another head, read the run of the new head.
 A computer without a signing key (Thomas's PC on 28 December) makes unsigned
 commits. Have GitHub sign one commit that replaces them:
 
-1. create a temporary branch on GitHub, on the commit of `main` the PR is
-   based on (`git merge-base origin/main <commit>`);
-2. write the whole change on it as one commit with the GraphQL mutation
+1. note the head of the PR
+   (`gh pr view <PR number> --json headRefOid`), called `<old head>` below, and
+   check that `git rev-parse HEAD` gives the same commit, with nothing left to
+   commit or push. Otherwise bring the two together first;
+2. create a temporary branch on GitHub, on the commit of `main` the PR is
+   based on (`git merge-base origin/main <old head>`);
+3. write the whole change on it as one commit with the GraphQL mutation
    `createCommitOnBranch` (it cannot set a file mode, nor write a submodule
    pointer or a symlink: these need another way);
-3. fetch that branch and check that its tree is the one of the local commit
+4. fetch that branch and check that its tree is the one of the old head
    (`git rev-parse "<commit>^{tree}"` on both, with the quotes: PowerShell needs
    them);
-4. move the PR branch to the signed commit
-   (`git push --force-with-lease origin <signed commit>:<PR branch>`), delete
-   the temporary branch and run the script again;
-5. put the local PR branch on the signed commit too
+5. move the PR branch to the signed commit, only if it is still on the old head
+   (`git push --force-with-lease=<PR branch>:<old head> origin <signed commit>:<PR branch>`),
+   delete the temporary branch and run the script again. If the push is refused,
+   start again from the new head;
+6. put the local PR branch on the signed commit too
    (`git reset --keep <signed commit>`), and check before pass 1 that
    `git rev-parse HEAD` gives the head of the PR
    (`gh pr view <PR number> --json headRefOid`). Otherwise the reviewers would
@@ -642,8 +647,9 @@ passes in a row on the head, so nothing merges before the reviews are done.
 **Two kinds of PR wait.** The session enables auto-merge later when the PR:
 
 - **changes anything under `.github/workflows/`**: only after two clean passes
-  on the head. The steps of the required checks come from the PR, so a mistake
-  there could turn `PR / Review report` green before any review;
+  on the head, and once the PR body holds the full table and report of that
+  head. The steps of the required checks come from the PR, so a mistake there
+  could turn `PR / Review report` green before any review;
 - **runs a workflow whose checks are not required**, which auto-merge would
   not wait for: only once the whole run of every such workflow is green on the
   head, all its jobs included. Only the run started by the PR (`pull_request`)
@@ -655,7 +661,7 @@ passes in a row on the head, so nothing merges before the reviews are done.
   `PR / Signed commits` does not count: the protection already blocks.
 
 A PR of both kinds, for example one that changes `e2e.yml`, waits for both: the
-two clean passes and all those runs green.
+two clean passes written in the PR and all those runs green.
 
 **New commit.** On a PR of these two kinds, or that the commit turns into one,
 the session disables auto-merge before pushing and enables it again under the

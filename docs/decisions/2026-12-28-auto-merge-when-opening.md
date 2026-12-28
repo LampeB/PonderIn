@@ -37,7 +37,8 @@ and come in later PRs.
 2. **Two exceptions**, where it is enabled later and disabled before each
    push, also before the push that turns a PR into one of them:
    - a PR that changes anything under `.github/workflows/`: after two clean
-     passes on the head. The steps of `PR / Review report` come from the PR
+     passes on the head, once they are written in the PR. The steps of
+     `PR / Review report` come from the PR
      ([decision of 5 December](2026-12-05-review-table-pull-request.md)), and
      the review of workflow changes is what protects that check;
    - a PR that runs a workflow whose checks are not required (`golden.yml`

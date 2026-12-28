@@ -31,9 +31,10 @@ Right after opening the PR to `main`, before pass 1 (see "Signed commits" and
    signed commit: `git rev-parse HEAD` must give the head of the PR;
 2. enable auto-merge, `gh pr merge <PR number> --auto --squash`. Two kinds of
    PR wait: one that changes anything under `.github/workflows/` (enable it
-   only after two clean passes on the head), and one that runs a workflow whose
-   checks are not required: `golden.yml` when the PR touches a path it lists, `e2e.yml`,
-   `e2e-offline.yml`, `speech-model.yml` (only once the whole run of each,
+   only after two clean passes on the head, once the table and the report of
+   that head are in the PR body), and one that runs a workflow whose
+   checks are not required, today `golden.yml` when the PR touches a path it
+   lists, `e2e.yml`, `e2e-offline.yml`, `speech-model.yml` (only once the whole run of each,
    started by the PR and not by hand, is green on the head, all its jobs
    included, such as `suites` in `e2e.yml`). A PR of
    both kinds waits for both. Disable it before pushing
