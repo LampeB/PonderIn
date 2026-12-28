@@ -1,0 +1,58 @@
+---
+status: accepted
+date: 2026-12-28
+owners: [Thomas]
+supersedes:
+  - 2026-12-01-review-before-github.md # partly: when auto-merge is enabled and disabled
+---
+
+# Decision — auto-merge enabled when the PR opens, signed commits checked first
+
+## Context
+
+The time reports of the PRs show two avoidable waits around the merge:
+
+- on PRs 130 to 145, 46 % of the validation time was lost because the session
+  did not wake up after CI turned green, mostly on PRs 137 and 142. Auto-merge
+  was allowed on the repository and written in the specification, to be
+  enabled at the end, but the last nine PRs (175 to 183) were all merged by
+  hand;
+- on PR 183, `main` refused the merge because the commits, made on Thomas's
+  PC, were not signed. Nothing had said so before. The new signed commit
+  restarted the reviews and CI: 26 minutes.
+
+On 28 December Thomas validated a plan in three steps; this is the first one.
+The two others (levels of review, Codex in parallel) change the review rules
+and come in later PRs.
+
+## Decision
+
+1. **The session enables auto-merge when it opens the PR**, not at the end.
+   The required `PR / Review report` check keeps the PR closed to merging
+   until two clean passes in a row on the head. Auto-merge stays enabled when
+   a commit is pushed.
+2. **Exception**: when the golden captures or the offline E2E really run, the
+   session waits for both to be green before enabling it, and disables it
+   before pushing another commit. They are not required checks, so auto-merge
+   would not wait for them.
+3. **Signed commits are checked as soon as the PR opens**, by the session
+   before pass 1 and by the `PR / Signed commits` job on every push.
+
+## Consequences
+
+- Once the review table is filled, nobody has to be awake for the merge. The
+  session still does its closing work (time report, folders) when it wakes up.
+- To hold a PR, the session must disable auto-merge.
+- The merge is made in the name of the account that enabled auto-merge. No
+  workflow receives the right to merge.
+- `PR / Signed commits` is not added to the required checks: the protection of
+  `main` already refuses unsigned commits.
+- An app PR still needs the session after the offline E2E, about 20 minutes.
+  Making the two checks required would remove that wait; it changes the
+  protection of `main`, so Thomas decides.
+
+## References
+
+- [Pull request validation](../pr-validation.md#auto-merge)
+- [Review before GitHub](2026-12-01-review-before-github.md)
+- `tool/check_signed_commits.py`, `tool/test_check_signed_commits.py`

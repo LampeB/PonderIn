@@ -16,6 +16,9 @@ supersedes:
 > **Partly superseded** on 8 December 2026 by the
 > [two clean passes decision](2026-12-08-two-clean-passes.md): two clean
 > passes in a row on the head, eight verdicts each, checked by the script.
+> The last consequence (auto-merge disabled before each push) is replaced on
+> 28 December 2026 by
+> [auto-merge enabled when the PR opens](2026-12-28-auto-merge-when-opening.md).
 
 ## Context
 

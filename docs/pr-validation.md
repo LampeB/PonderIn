@@ -577,12 +577,52 @@ commits and resolved conversations; it forbids force-pushes and deletion. No
 approval is required. Since
 [5 December](decisions/2026-12-05-review-table-gate.md), the
 `PR / Review report` check reads the PR's [review table](#review-table). It is
-one of the mandatory checks of `main` (observed on 8 December), and the
-session also checks that it is green before enabling auto-merge. The session
-that prepares the PR only opens the PR for merging (or enables auto-merge)
-once the loop has converged on the final commit. Any new commit restarts the
-loop: the session disables auto-merge before pushing a commit, an update from
-`main` included, and only enables it again after convergence on the new head.
+one of the mandatory checks of `main` (observed on 8 December).
+
+### Signed commits
+
+`main` refuses a PR as long as one of its commits has no signature GitHub
+verifies, and GitHub only says so at the merge. **Right after opening the PR,
+before pass 1**, the session runs
+`python3 tool/check_signed_commits.py <PR number>`. The `PR / Signed commits`
+job runs the same script on every push. It is not a required check, since the
+protection already blocks the merge: a red one is fixed at once, never left
+for the end, because the signed commit is a new commit and restarts the
+reviews (26 minutes lost on PR 183).
+
+A computer without a signing key (Thomas's PC on 28 December) makes unsigned
+commits. Have GitHub sign them: write the change as one commit on top of
+`main` with the GraphQL mutation `createCommitOnBranch`, then check that its
+tree is the one of the local commit (`git rev-parse <commit>^{tree}` on both).
+The mutation cannot set a file mode: a new executable file needs another way.
+
+### Auto-merge
+
+Decision of [28 December](decisions/2026-12-28-auto-merge-when-opening.md):
+the session enables auto-merge **when it opens the PR**, once the commits are
+signed, and GitHub merges by itself as soon as the last required check is
+green:
+
+```text
+gh pr merge <PR number> --auto --squash
+```
+
+- **Nothing merges before the reviews are done**: `PR / Review report` is
+  required and stays red until the table shows two clean passes in a row on
+  the head.
+- **A new commit needs no action on auto-merge**: the required checks start
+  again on the new head, and the table, which names the earlier commit, is
+  refused until it converges on the new one.
+- **Auto-merge only waits for the required checks.** `PR / Golden captures`
+  and `PR / Offline E2E on the emulator` are not required: on a PR where they
+  really run (app, assets, packages, golden or offline E2E files; the paths
+  are in `golden.yml` and `e2e-offline.yml`), the session enables auto-merge
+  only once both are green on the final commit, and disables it before pushing
+  another commit.
+- **To hold a PR** (a question waiting for Thomas, a doubt), disable it:
+  `gh pr merge <PR number> --disable-auto`.
+- It does not update the branch: if `main` moves first, the session updates
+  the PR, which is a new commit.
 
 ### Report in the PR
 
@@ -710,6 +750,8 @@ The `Pull request validation` CI runs on every PR to `main`. It requires:
   product mode without a flag, with `TEST_TOOLS` and another server, then with
   the staging relay ([test tools](test-tools.md));
 - a dependency review, a secret scan and `actionlint`;
+- signed commits (`PR / Signed commits`, not a required check: see
+  [Signed commits](#signed-commits));
 - a `zizmor` audit of all workflows, with actions pinned by SHA;
 - an Android build embedding the pinned native Whisper engine and the
   resolution of the Profile manifest, whose label is defined by default; the
@@ -833,5 +875,6 @@ an eligible licence and the settings described in the
 - [More reviewers after a Blocker, a single engine for very small PRs](decisions/2026-12-13-review-escalation-single-engine.md)
 - [A reviewer for AI instructions and configuration](decisions/2026-12-13-ai-instructions-reviewer.md)
 - [Notes for one engine in the reviewer profiles](decisions/2026-12-13-notes-for-one-engine.md)
+- [Auto-merge enabled when the PR opens, signed commits checked first](decisions/2026-12-28-auto-merge-when-opening.md)
 - [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)

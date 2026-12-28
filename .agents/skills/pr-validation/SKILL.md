@@ -22,6 +22,17 @@ workflow also runs formatting on changed first-party Dart files, Flutter
 analysis, tests with coverage, dependency review, secret scanning and workflow
 linting. Do not claim the PR is ready when a mandatory check is red.
 
+Right after opening the PR, before pass 1 (see "Signed commits" and
+"Auto-merge" in the specification):
+
+1. run `python3 tool/check_signed_commits.py <PR number>`; if a commit is not
+   signed, replace it by a signed one now, since a new commit restarts the
+   reviews;
+2. enable auto-merge, `gh pr merge <PR number> --auto --squash`, unless the PR
+   really runs the golden captures or the offline E2E: these are not required
+   checks, so enable it only once both are green on the final commit, and
+   disable it before pushing another commit.
+
 ## Codex and Claude review (required, request the Claude half explicitly)
 
 Every PR under the general protocol is reviewed by both Codex and Claude
@@ -147,8 +158,8 @@ Since 1 December 2026 (see
 the review loop runs in the session that prepares the PR, before merge.
 GitHub enforces CI: the required checks, an up-to-date branch, signed commits
 and resolved conversations. Since 5 December the `PR / Review report` check
-reads the review table and is a required check of `main`; confirm it is
-green yourself before enabling auto-merge. There is no convergence status to publish, no
+reads the review table and is a required check of `main`: auto-merge cannot
+merge before it is green. There is no convergence status to publish, no
 approval bot and no light path.
 
 Every PR body carries the review table of
@@ -171,8 +182,10 @@ it; no other line of the body may hold "Reviewer" and `|`. A re-run reads the ol
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Blocker and Important findings with their fix and the
-Suggestions kept for a human decision. Then
-enable auto-merge once `PR / Review report` is green. A new commit always restarts the loop: disable auto-merge
-before pushing any commit, including an update from `main`, and re-enable it
-only after convergence on the new head. Never reuse
+Suggestions kept for a human decision. Auto-merge, enabled when the PR
+opened, then merges as soon as every required check is green. A new commit,
+including an update from `main`, always restarts the loop; auto-merge can stay
+enabled (golden or offline E2E exception above), because the checks start
+again and the table of the earlier commit is refused. Disable it (`gh pr merge <PR number> --disable-auto`) to hold a PR,
+for example while a question waits for Thomas. Never reuse
 verdicts from a prior SHA or count interrupted runs.
