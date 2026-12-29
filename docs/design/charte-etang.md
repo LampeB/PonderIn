@@ -76,9 +76,11 @@ Three limits come out of the same computation:
 - **Dive**: only the text colour goes straight on that water (6.7 dark, 5.2
   light). Labels and state colours drop as low as 3.9 (dark) and 3.2
   (light): put them on paper.
-- **Ticks and numbers on a leaf** use the text ink `#2A2620` (4.8 and 5.8 on the
-  known greens of the path), not the white of the mock-up (3.1 and 2.6).
-- Green and brown leaves have almost the same brightness (1.3 to 1). **Colour is
+- **Ticks and numbers are only written on the leaves of the Path**, filled with
+  `#709E5E` (learnt) or `#86AC61` (current). They use the ink `#2A2620` (4.8 and
+  5.8), not the white of the mock-up (3.1 and 2.6). Nothing is written on the
+  other fills.
+- Green and brown leaves have close brightness (1.3 to 1.9 to 1). **Colour is
   never the only sign of a state**: add a tick, a flower or bud, a word, or a
   text label. Screen readers always hear the state.
 
@@ -116,23 +118,24 @@ Listes, Moi).
 
 | Screen | What it shows |
 | --- | --- |
-| Today | One large card: number of cards waiting, list, duration, one button that starts the session **in one tap** with the last mode used, and "Change". Then the current lesson as a quiet card with its progress, and "Other activity" as a row. No statistics block |
+| Today | One large card: number of cards waiting, list, duration, one button that starts the session **in one tap** with the last mode used, and "Change". Then the current lesson as a quiet card with its progress, and "Other activity" as a row. The language pair and the streak in the header, one plain line at the bottom ("You know N words out of M"). No statistics block |
 | Prepare a session | Opened by "Change" or "Other activity". One screen, filled with the last choices: list, mode, number of cards, direction |
-| Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. The hangul table is always at hand |
-| Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading |
+| Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. When the learner studies Korean, the Level 0 groups are the first pads: optional, in any order. The hangul table is always at hand |
+| Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading. The other formats of [Level 0](map/niveau-0.md) keep their rules, in the same look |
 | Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
 | Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer stays in a banner under the stack. Listen button on the back |
 | Aloud | One card and a large microphone with three states: ready, listening, answer. "See the answer" and "Keyboard" stay available |
-| Hands-free | Readable from afar: one word, one state, one very large Pause button |
+| Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "End the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words |
 | Pond | Two ponds, chosen at the top: words (small pads) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress |
-| List detail | Words with their state; "Edit" to rename, add, remove and reorder |
+| List detail | Words with their state; one button to study the words to review; "Edit" to rename, add, remove and reorder words, or delete the list |
 | Dive | The long format, one word at a time: voice, sentences, past mistakes, written check. Always chosen, never imposed: everything is short by default |
-| Me | Words known, rules, days in a row; My sessions; settings for learning (languages, reminders, stack size, voice) and display (theme, ripples, app language) |
+| Me | Words known, rules, days in a row; My sessions; settings for learning (languages, reminders, stack size, voice) and display (theme, ripples, app language). The consents for the speech model and the online speech service stay |
 | My sessions | History by day; each row opens the summary of the session |
 | Reminders | Daily reminder and its time, streak warning, preview. Touching a reminder opens Today, ready to start |
 | First launch | Icon, name, one sentence, the two languages, one Start button |
+| Opening | The splash and its messages, on the same water in both themes (no mock-up) |
 | Not found | One sentence and one button back to Today |
 
 Lily pads appear only in the Path and the Pond. Elsewhere the same green and
@@ -158,14 +161,15 @@ note of [map/](map/app-map.md) in the same PR.
 | 10 | Word pond and grammar pond; they replace the Progress tab | to do |
 | 11 | Me, My sessions, Reminders | to do |
 | 12 | Dive | to do |
-| 13 | First launch, Not found, removal of the old style | to do |
+| 13 | First launch, Opening, Not found, removal of the old style | to do |
 
 **Each PR replaces its own tab only.** Nothing leaves the app before its
 replacement is there.
 
 ### Points each PR must settle
 
-The mock-ups show the look. They change no rule of the app by themselves:
+The mock-ups (interactive page "Charte étang v8", kept in the project files, not
+in the repository) show the look. They change no rule of the app by themselves:
 
 - **PR 4**: the app does not remember the last mode today; it is a new behaviour
   to test. In French the home tab is already called "Parcours": rename it to
@@ -175,15 +179,18 @@ The mock-ups show the look. They change no rule of the app by themselves:
   per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
   mock-up says: the closed card names the missing list. "Test this level" needs
   the [level test](map/level-test.md), which does not exist yet: ask Thomas
-  before showing the button.
+  before showing the button. Level 0 is only entered from the Lessons tab
+  today: its groups move to the Path, with their best score, before that tab goes.
 - **PR 7**: the mock-up has no grading button under the stack, while the app has
-  two today (CARD-03, CARD-04). Arrow keys and two named screen reader actions
-  stay in any case. Ask Thomas whether a one-tap way to grade stays too, for
-  those who cannot swipe.
+  two (CARD-03, CARD-04). Today these buttons are the **only** way to grade with a
+  keyboard or a screen reader. Add and test arrow keys and two named screen
+  reader actions before removing them, and ask Thomas whether a one-tap way to
+  grade stays, for those who cannot swipe.
 - **PR 10**: My sessions only arrives in PR 11. Until then the session history
   and the other figures of Progress stay reachable.
 - **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
-  drawn in the mock-ups, stay hidden (OFF-02, OFF-12). Exporting progress is still
+  drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens the
+  home screen directly today: the new screen must keep OFF-01 to OFF-03 true. Exporting progress is still
   an open question ([V1 plan](../plans/2026-11-29-offline-v1.md)).
 - **PR 12**: Dive shows only what the app holds on the device. No text is
   generated.

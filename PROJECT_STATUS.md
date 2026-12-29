@@ -192,8 +192,8 @@ Claude and Codex (23 December): no longer a content blocker.
 Decided on 29 December ([decision](docs/decisions/2026-12-29-pond-charter.md)):
 the [pond charter](docs/design/charte-etang.md) replaces the V3 look screen by
 screen, in 13 PRs, one at a time. PR 1, the written charter and the logo, changes
-nothing in the app. The light variants and the screens to migrate listed below
-are now done by this series.
+nothing in the app. The series will also bring the light variants and migrate the
+screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish
 
