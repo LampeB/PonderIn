@@ -601,10 +601,12 @@ commit:
   temporary branch with the GraphQL mutation `createCommitOnBranch` (ordinary
   files only: no submodule pointer, symlink or file mode). Before moving any
   branch, check that the signed commit has exactly the tree of the head of the
-  PR, that the PR is still on that head (`git push --force-with-lease` with that
-  head as the expected value), and that the local branch is on it too with no
-  uncommitted change to a tracked file. If one of these is false, move nothing:
-  sort out the difference first, or ask Thomas.
+  PR, that the PR is still on that head, and that the local branch is on it too
+  with no uncommitted change to a tracked file. If one of these is false, move
+  nothing: sort out the difference first, or ask Thomas. If all
+  are true, push the signed commit to the PR branch (`--force-with-lease` with
+  that head as the expected value), and once the push is accepted, move the
+  local branch to it.
 
 ### Auto-merge
 
@@ -631,16 +633,18 @@ auto-merge can stay enabled when the session pushes.
   compares nothing on the others). A new workflow of this kind is added here.
 
 For such a PR, the session enables auto-merge only when the PR body holds the
-table with its two clean passes and the full report, and all the runs GitHub
-started for the PR on the head (`pull_request`, not a manual run) are green. It
+table with its two clean passes and the full report, and the latest
+`pull_request` run of each workflow on the head is green (a manual run does not
+count, nor an older run such as the red `PR / Review report` of the opening). It
 disables auto-merge before pushing a commit to such a PR, or a commit that turns
 a PR into one.
 
 **Holding a PR** (an answer awaited from Thomas, reviewer rows still to add, a
 manual run such as the release APK, a doubt):
 `gh pr merge <PR number> --disable-auto`, then enable it again once the reason
-is gone. Write the rest of the [report](#report-in-the-pr) before the
-last edit of the table, or with it: GitHub may merge within seconds.
+is gone, under the same conditions as above. Write the rest of the
+[report](#report-in-the-pr) before the last edit of the table, or with it:
+GitHub may merge within seconds.
 
 Auto-merge does not update the branch: if `main` moves first, the session
 updates the PR, which is a new commit.
