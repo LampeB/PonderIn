@@ -53,13 +53,14 @@ Every colour has a dark and a light value. The theme follows the setting
 | Underlined link on paper | `#8B3F0D` | same |
 | Tab bar, selected tab | `#121D19`, `#E8B07A` | `#FBF7EF`, `#7A3509` |
 
-**Green means known, brown means to study, everywhere**: path, bars, dots, quiz
-swipe, summary, pond. On paper the text of these states is `#345D25` and
-`#6E4A20`. Leaf fills in the Pond are `#5E8A4E` `#709E5E` `#86AC61` (known) and
-`#8B6A43` `#9C7A4E` `#7A5A38` (to study). The leaves of the **Path** show a lesson,
-not a memory state: `#709E5E` learnt, `#86AC61` current, and for a closed lesson
-no fill, a dashed outline and its number in the text colour of the water. Lotus pink (`#EFB5AA`) stays in the flowers of
-the grammar pond; it is never an action colour.
+**Green means known, brown means to study**, wherever a memory state is shown:
+bars, dots, quiz swipe, summary, pond. On paper the text of these states is
+`#345D25` and `#6E4A20`. Leaf fills in the Pond are `#5E8A4E` `#709E5E`
+`#86AC61` (known) and `#8B6A43` `#9C7A4E` `#7A5A38` (to study). The leaves of
+the **Path** show a lesson, not a memory state: `#709E5E` learnt, `#86AC61`
+current, and for a closed lesson no fill, a dashed outline and its number in the
+text colour of the water. Lotus pink (`#EFB5AA`) stays in the flowers of the
+grammar pond; it is never an action colour.
 
 Contrast, computed with the WCAG formula on the least favourable stop of the
 water:
@@ -76,14 +77,18 @@ water:
 Three limits come out of the same computation:
 
 - **Dive**: only the text colour goes straight on that water (6.7 dark, 5.2
-  light). Labels and state colours drop as low as 3.9 (dark) and 3.2
-  (light): put them on paper.
-- **The tick or number on a filled leaf of the Path** uses the ink `#2A2620` (4.8
-  and 5.8), not the white of the mock-up (3.1 and 2.6). Nothing is written on the
-  leaves of the Pond.
-- Green and brown leaves can have the same brightness (ratios from 1.0 to 2.4). **Colour is
-  never the only sign of a state**: add a tick, a flower or bud, a word, or a
-  text label. Screen readers always hear the state.
+  light). Labels and state colours drop as low as 3.9 (dark) and 3.2 (light):
+  put them on paper.
+- **The tick or number on a filled leaf of the Path** uses the ink `#2A2620`
+  (4.8 and 5.8), not the white of the mock-up (3.1 and 2.6). Nothing is written
+  on the leaves of the Pond.
+- Green and brown leaves can have the same brightness (ratios from 1.0 to 2.4).
+  **Colour is never the only sign of a state**: add a tick, a flower or bud, a
+  word, or a text label. Screen readers always hear the state. The word pads of
+  the mock-up have only their colour: PR 10 gives them a second sign.
+- Several leaf fills are too close to the water: greens down to 1.6 in light,
+  browns down to 1.6 in dark. In both themes a leaf needs an edge at 3 to 1 or
+  more.
 
 ## Type, spacing and shapes
 
@@ -94,9 +99,9 @@ Three limits come out of the same computation:
   lesson or a quiz. The mock-ups are drawn on a phone 260 px wide: do not copy
   their pixel sizes.
 - Spacing: 4, 8, 12, 16, 24, 32, 48.
-- Cards are matt paper with a thin edge and a soft shadow: no gradient, no gloss.
-  The large card is tilted by 0.6° at most. Corner radii stay those of
-  `V3Radii`; PR 2 confirms them.
+- Cards are matt paper with a thin edge and a soft shadow: no gradient, no
+  gloss. The large card is tilted by 0.6° at most, never the others. Corner
+  radii stay those of `V3Radii`; PR 2 confirms them.
 
 ## Water and ripples
 
@@ -124,11 +129,12 @@ Listes, Moi).
 | Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. When the learner studies Korean, the Level 0 groups are the first pads: optional, in any order. The hangul table is always at hand |
 | Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading. The other formats of [Level 0](map/niveau-0.md) keep their rules, in the same look |
 | Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
-| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer stays in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
+| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
+| Written quiz and exercises | No mock-up. The same stack for the typed quiz, where the card leaves after the answer is checked; the lesson exercises keep their formats on the same paper card |
 | Aloud | One card and a large microphone with three states: ready, listening, answer. "See the answer" and "Keyboard" stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "End the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
-| Pond | Two ponds, chosen at the top: words (small pads) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
+| Pond | Two ponds, chosen at the top: words (small pads, green or brown with a second sign) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
 | List detail | Words with their state; one button to study the words to review; "Edit" to rename, add, remove and reorder words, or delete the list |
 | Dive | The long format, one word at a time: voice, sentences, past mistakes, written check. Always chosen, never imposed: everything is short by default |
@@ -195,18 +201,21 @@ the repository) show the look and change no rule of the app by themselves:
   reader actions before removing them, and ask Thomas whether a one-tap way to
   grade stays, for those who cannot swipe.
 - **PR 9**: reordering words is a new behaviour.
-- **PR 10**: My sessions only arrives in PR 11. Until then the session history
-  and the other figures of Progress stay reachable.
+- **PR 10**: choose the second sign of the word pads (a mark or a shape) and
+  show it to Thomas. My sessions only arrives in PR 11. Until then the session
+  history and the other figures of Progress stay reachable.
 - **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
   drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens
   the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas
-  (OFF-01 and OFF-02 are critical). The stack size is a new setting. The hidden
-  test tools and the STT lab open from Settings: they move to Me. Exporting
-  progress is still an open question ([V1
+  (OFF-01 and OFF-02 are critical). The stack size and the Ripples switch are
+  new settings. The hidden test tools and the STT lab open from Settings: they
+  move to Me. Exporting progress is still an open question ([V1
   plan](../plans/2026-11-29-offline-v1.md)).
 - **PR 12**: Dive shows only what the app holds on the device. No text is
   generated. The v7 plan opens it from the home screen and the quiz summary; the
   v8 Today does not draw that entry: settle it here.
+- **PR 13**: the screens kept for V2 behind the accounts switch (social, link
+  import) still use the old style: do not break them when removing it.
 
 ## What this charter replaces
 
@@ -215,7 +224,7 @@ Until its PR is merged, each screen follows the current documents.
 | Document | Replaced by the PRs above | Kept |
 | --- | --- | --- |
 | [V3 — Card trail](v3-card-trail.md) | Dark plateau in both themes, palette, continuous ripples, plateau layout | Fonts, paper, terracotta, accessibility and scrolling fixes |
-| [Interaction language](map/interaction-language.md) | Nothing | The zoom from the touched element, the stack kept for reviews, the example popup, announced scrolling. The zoom is a transition; the **Dive** screen is another thing |
+| [Interaction language](map/interaction-language.md) | Only "no tilted card outside the quiz": the large card may tilt slightly | The zoom from the touched element, the stack kept for reviews, the example popup, announced scrolling. The zoom is a transition; the **Dive** screen is another thing |
 | [Course](map/course-home.md) | One node per group of lessons, with "?" and a book | Levels 1 to 6 and Level 0, never A1 to C2 on screen |
 | [Navigation](map/navigation.md) | Tab names, separate Vocabulary, Lessons and Progress tabs, streak and avatar in a general header | Five equal tabs, hidden during a session, Back returns to the real entry point |
 | [Today's path](map/daily-chain.md) | Not settled, see PR 4 | Everything until then |

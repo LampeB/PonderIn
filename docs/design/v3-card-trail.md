@@ -289,6 +289,6 @@ mean that the exit definition of the complete V0 loop is met
   `lib/presentation/screens/quiz/quiz_screen.dart`.
 - HTML preview of the plateau: `mockups/v3-home-plateau-preview.html`.
 
-Screens not yet migrated must be designed from the
+When a PR of the series migrates a screen, it follows the
 [pond charter](charte-etang.md) and the decisions in
-[map/](map/app-map.md), not from old prototypes.
+[map/](map/app-map.md), not old prototypes.
