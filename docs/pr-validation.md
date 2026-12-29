@@ -597,7 +597,7 @@ commit:
   GitHub. Replace nothing meanwhile. A signature that cannot be fixed counts as
   `unsigned`;
 - **`unsigned`**: replace the commits of the PR by a signed one with the same
-  base. Thomas's PC has no signing key, but GitHub signs a commit made on a
+  merge base with `main`. Thomas's PC has no signing key, but GitHub signs a commit made on a
   temporary branch with the GraphQL mutation `createCommitOnBranch` (ordinary
   files only: no submodule pointer, symlink or file mode). Before moving any
   branch, check that the signed commit has exactly the tree of the head of the
@@ -628,8 +628,9 @@ auto-merge can stay enabled when the session pushes.
 - changes anything under `.github/workflows/`, since the steps of these checks
   come from the PR;
 - or touches a path listed in a workflow whose checks are not required:
-  `e2e.yml`, `e2e-offline.yml`, `speech-model.yml` or `golden.yml`. A new
-  workflow of this kind is added here.
+  `e2e.yml`, `e2e-offline.yml`, `speech-model.yml` or `golden.yml` (for this
+  last one, the list is in its step "Decide whether the captures can change").
+  A new workflow of this kind is added here.
 
 For such a PR, the session enables auto-merge only when:
 
