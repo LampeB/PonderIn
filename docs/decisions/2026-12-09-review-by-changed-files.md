@@ -7,6 +7,10 @@ supersedes: [2026-12-08-two-clean-passes.md] # partly: the eight verdicts per pa
 
 # Decision — lighter review: reviewers by PR, short reports, Claude on Sonnet
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): the required reviewers
+> run on Claude only, and the cycle of ten passes is gone.
+
 > **Partly superseded** on 13 December 2026 by the
 > [escalation and single engine decision](2026-12-13-review-escalation-single-engine.md):
 > a PR of 50 changed lines or fewer outside the sensitive zones can need a

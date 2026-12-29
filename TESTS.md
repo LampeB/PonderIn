@@ -39,7 +39,7 @@ the same files. The dashboard shows the last published night, so it can lag
 | App line coverage | **91.3 %** (15,889 of 17,398 lines, generated code and Drift tables excluded); CI fails below **90 %** |
 | V1 behaviour catalogue | 292 user-visible behaviours, each with a risk level and, when tested, its proving tests; **no high-risk behaviour marked untested** (CI ceiling at 0 since [PR #87](https://github.com/LampeB/PonderIn/pull/87)) |
 | Behaviour coverage | **94.8 %**: of the 289 behaviours already delivered, 274 are either verified (245) or a known defect recorded by a test (29); the 15 others do not count (6 partly verified, 2 untested, 7 provable only on a device). CI also requires **90 % in each feature**, except three features listed with a floor (13 hands-free, 19 reminders, 22 bundled content) |
-| PR review | merge rule: up to 5 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude and Codex (at most 10 verdicts per pass; a single engine can be enough up to 50 changed lines outside the sensitive zones), two clean passes in a row on the head commit, no finding on the head in an earlier pass, one cycle of at most 10 passes per PR; review table opens the description; Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
+| PR review | merge rule: up to 5 independent AI reviewer profiles, read-only, chosen by the files the PR changes, its size, the sensitive zones it touches and its earlier Blockers, on Claude (at most 5 verdicts per pass; Codex is an option since 29 December), two clean passes in a row on the head commit, no finding on the head in an earlier pass; review table opens the description; the optional Codex launcher fails on an incomplete pass or another commit (`tool/test_codex_review.py`, in PR validation, with fake cygpath and codex in a throwaway clone) |
 
 ## 1. Two test pyramids
 
@@ -163,14 +163,13 @@ Each profile the PR needs (by the files it changes, since 9 December:
 [decision](docs/decisions/2026-12-09-review-by-changed-files.md); also by its
 size and the sensitive zones it touches, since 12 December:
 [decision](docs/decisions/2026-12-12-review-matrix-levels.md)) runs on
-Claude and on Codex (at most ten reports per pass). Since 13 December, a PR
-of 50 changed lines or fewer outside those zones needs a single engine per kind
-of file, and each pass with a Blocker adds reviewers to the next ones
+Claude (at most five reports per pass). Since 13 December, each pass with a
+Blocker adds reviewers to the next ones
 ([decision](docs/decisions/2026-12-13-review-escalation-single-engine.md)), and
 a PR that changes AI instructions needs the fifth profile
-([decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md)). Since
-8 December, Codex runs on Thomas's PC through a Remote Control session
-([decision](docs/decisions/2026-12-08-two-clean-passes.md)).
+([decision](docs/decisions/2026-12-13-ai-instructions-reviewer.md)). Codex was
+required too until 29 December; it is now an option, run on Thomas's PC when he
+asks for it ([decision](docs/decisions/2026-12-29-claude-only-reviews.md)).
 
 How the loop works:
 
@@ -185,16 +184,15 @@ How the loop works:
 4. Any new commit resets every verdict: the loop runs again on the new commit.
 5. The PR is ready only after **two clean passes in a row on its head
    commit**, each with the verdicts of every reviewer the PR
-   requires (at most ten). A finding on the head is fixed in a new
-   commit, not by running the reviewers again. A PR has one cycle, capped at
-   10 passes; past that, the PR is closed and a human decides.
+   requires (at most five). A finding on the head is fixed in a new
+   commit, not by running the reviewers again. If the fifth pass is still
+   not clean, the session stops and a human decides.
 
 The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
 only). From the merge of the gate on 5 December
 ([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
-carry a review table: one row per reviewer profile and engine (Claude and
-Codex), one column per pass, and `X,Y,Z` counts (Blocker, Important,
+carry a review table: one row per reviewer profile and engine, one column per pass, and `X,Y,Z` counts (Blocker, Important,
 Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless, since 8 December, the last two columns are consecutive passes on the

@@ -7,6 +7,10 @@ supersedes: [2026-12-13-review-escalation-single-engine.md] # partly: eight revi
 
 # Decision — a reviewer for AI instructions and configuration
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): the fifth profile is
+> required on Claude only.
+
 ## Context
 
 Fourth PR of the dynamic review plan Thomas validated on 12 December, after

@@ -1,10 +1,10 @@
 # AI review, measured
 
 In PonderIn, a pull request can merge without a human code review: independent
-AI reviewers read it, on Claude and Codex (a very small one outside the
-sensitive areas can need a single engine). So the reviewers need measuring like
-any other test tool: are their findings worth a stop, and how often does each
-engine report one?
+AI reviewers read it. Until 29 December 2026 they ran on Claude and Codex; since
+then only Claude is required and Codex is an option. So the reviewers need
+measuring like any other test tool: are their findings worth a stop, and how
+often does each engine report one?
 
 This page gives the two counts made so far, their limits and what changed
 after them. It sets no rule: [PR validation](pr-validation.md) does.
@@ -108,9 +108,10 @@ the third, both engines stopped, for different reasons:
 | 9 December | [How to classify](pr-validation.md#verdict-format): pull requests are written in good faith, a Blocker or an Important needs a concrete scenario checked in the code, and the four families above are Suggestions | answers count 1 |
 | 12 December | Notes per engine, added to the instructions of each pass. Claude: search the repository for every deleted or renamed name, compare every quoted value with its source, check every strong claim. Codex: compare a translation with the original, check which label the screen really shows | answers count 2; in the profiles since 13 December ([decision](decisions/2026-12-13-notes-for-one-engine.md)) |
 | 13 December | [Escalation and single engine](decisions/2026-12-13-review-escalation-single-engine.md): a pass with a Blocker adds reviewers to the next ones; a very small pull request outside the sensitive areas can need one engine only, Codex for code, tests and tools, Claude for docs | based on the first of these review tables (PRs 116 to 126) |
+| 29 December | [Claude alone is required](decisions/2026-12-29-claude-only-reviews.md): Codex becomes an option; its quota held pull requests for hours | against these counts: an accepted risk |
 
-Above 50 changed lines, or in a sensitive area, both engines stay required.
-Codex reports most of the blocking findings, but not all: in passes 2 and 3 of
+Until 29 December, both engines were required above 50 changed lines or in a
+sensitive area. Codex reports most of the blocking findings, but not all: in passes 2 and 3 of
 PR 122, which only the product profile read, Claude reported an Important
 finding and Codex none.
 
@@ -126,12 +127,9 @@ finding and Codex none.
   misreading ([PR 123](https://github.com/LampeB/PonderIn/pull/123), pass 3).
 - **"Did not stop" is not "did not see".** An engine may have reported the same
   defect as a Suggestion; the table does not show it.
-- **The single engine for very small docs is a choice, not a result.** A docs
-  pull request of 50 changed lines or fewer, outside the sensitive areas, needs
-  Claude alone, unless a pass finds a Blocker. Yet 10 of the 43 "Codex only"
-  cases come from PRs 121 to 126, larger docs pull requests. The
-  [decision](decisions/2026-12-13-review-escalation-single-engine.md) accepts
-  that risk.
+- **Claude alone is a choice, not a result.** 43 cases of count 2 were stopped
+  by Codex only. The
+  [decision](decisions/2026-12-29-claude-only-reviews.md) accepts that risk.
 - **One pull request weighs a lot.** 19 of the 43 "Codex only" cases come from
   [PR 119](https://github.com/LampeB/PonderIn/pull/119), a script that reads
   Dart code with patterns.
@@ -150,7 +148,5 @@ are left out: `n/a` (reviewer not needed yet) in PR 118 and `—` (Codex not run
 in PR 122, pass 5. Those tables still use the French names of the profiles. The
 reports behind count 1 are not public; only its result is given here.
 
-The next count is planned after ten more merged pull requests. Each Blocker or
-Important finding is now noted with its engine, whether the other engine saw
-it, and whether it was justified, so the next count can judge the findings of
-both.
+No next count of the two engines is planned: Codex is an option since
+29 December.
