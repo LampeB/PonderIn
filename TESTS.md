@@ -112,8 +112,8 @@ device only, not delivered) and references to the tests that prove it.
 ## 3. Mechanical gates in CI
 
 [`pr-validation.yml`](.github/workflows/pr-validation.yml) and the push test
-workflow ([`test.yml`](.github/workflows/test.yml)) must be green before a
-merge. `main` is protected: up-to-date branch, signed commits,
+workflow ([`test.yml`](.github/workflows/test.yml)): their required checks must
+be green before a merge. `main` is protected: up-to-date branch, signed commits,
 resolved conversations, no force-push.
 
 - Flutter analysis, format and the host suite with its **90 % coverage floor**
@@ -130,6 +130,10 @@ resolved conversations, no force-push.
   ([`tool/check-deno-coverage.py`](tool/check-deno-coverage.py)).
 - SQL tests with a 90 % floor on PL/pgSQL statements
   ([`tool/check-sql-coverage.py`](tool/check-sql-coverage.py)).
+- Signed commits
+  ([`tool/check_signed_commits.py`](tool/check_signed_commits.py), since
+  28 December 2026): red on the push instead of a refusal at the merge. Not a
+  required check, since the protection already refuses.
 - Android and iOS simulator builds, dependency review, secret scan (gitleaks),
   workflow security checks, and a license boundary check for the Whisper
   engine. The full list is in the workflow file.

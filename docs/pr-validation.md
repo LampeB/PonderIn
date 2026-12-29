@@ -29,8 +29,9 @@ important findings were fixed and it was merged with CI green, conversations
 resolved and the approval of the bot of the time, since removed. Later PRs
 follow the general rules below.
 
-**Review before GitHub, decided on 1 December:** the reviewer loop runs in
-the session that prepares the PR, before GitHub; GitHub only checks CI. The
+**Review before the merge, decided on 1 December:** the reviewer loop runs in
+the session that prepares the PR, before the merge, and since 28 December once
+the PR is open; GitHub only checks CI and the review table. The
 convergence status, the approval bot and the light path are removed. See
 [Merge conditions](#merge-conditions) and the
 [decision](decisions/2026-12-01-review-before-github.md).
@@ -577,12 +578,79 @@ commits and resolved conversations; it forbids force-pushes and deletion. No
 approval is required. Since
 [5 December](decisions/2026-12-05-review-table-gate.md), the
 `PR / Review report` check reads the PR's [review table](#review-table). It is
-one of the mandatory checks of `main` (observed on 8 December), and the
-session also checks that it is green before enabling auto-merge. The session
-that prepares the PR only opens the PR for merging (or enables auto-merge)
-once the loop has converged on the final commit. Any new commit restarts the
-loop: the session disables auto-merge before pushing a commit, an update from
-`main` included, and only enables it again after convergence on the new head.
+one of the mandatory checks of `main` (observed on 8 December).
+
+### Signed commits
+
+`main` refuses a PR with an unsigned commit, but GitHub only says so at the
+merge. **Right after opening the PR, before pass 1**, the session runs
+`python3 tool/check_signed_commits.py <PR number>`. The `PR / Signed commits`
+job runs the same script on every push. It is not a required check, since the
+protection of `main` already blocks the merge.
+
+A red result is fixed before the next pass, because a new commit restarts the
+reviews (26 minutes lost on PR 183). The script prints GitHub's reason for each
+commit:
+
+- **another reason than `unsigned`**, handled first: the commit is signed but
+  GitHub could not verify it. Run the script again later, or fix the key on
+  GitHub. Replace nothing meanwhile. A signature that cannot be fixed counts as
+  `unsigned`;
+- **`unsigned`**: replace the commits of the PR by a signed one with the same
+  merge base with `main`. Thomas's PC has no signing key, but GitHub signs a commit made on a
+  temporary branch with the GraphQL mutation `createCommitOnBranch` (ordinary
+  files only: no submodule pointer, symlink or file mode). Before moving any
+  branch, check that the signed commit has exactly the tree of the head of the
+  PR, that the PR is still on that head, and that the local branch is on it too
+  with no uncommitted change to a tracked file. If one of these is false, move
+  nothing: sort out the difference first, or ask Thomas. If all are
+  true, push the signed commit to the PR branch (`--force-with-lease` with that
+  head as the expected value). Once the push is accepted, move the local branch
+  to it and delete the temporary branch.
+
+### Auto-merge
+
+Decision of [28 December](decisions/2026-12-28-auto-merge-when-opening.md): the
+session enables auto-merge **when it opens a PR to `main`**, once its commits
+are signed. GitHub then merges by itself as soon as the last required check is
+green:
+
+```text
+gh pr merge <PR number> --auto --squash
+```
+
+`PR / Review report` is required and stays red until the table shows two clean
+passes in a row on the head. A new commit makes the table out of date, so
+auto-merge can stay enabled when the session pushes.
+
+**Exception.** The required checks are not enough for a PR that:
+
+- changes anything under `.github/workflows/`, since the steps of these checks
+  come from the PR;
+- or touches a path listed in a workflow whose checks are not required:
+  `e2e.yml`, `e2e-offline.yml`, `speech-model.yml` or `golden.yml` (for this
+  last one, the list is in its step "Decide whether the captures can change").
+  A new workflow of this kind is added here.
+
+For such a PR, the session enables auto-merge only when:
+
+- the PR body holds the table with its two clean passes and the full report;
+- each of these four workflows whose paths the PR touches has a `pull_request`
+  run on the head, and the latest one is green. A missing run is not a green one;
+- every check that `gh pr checks <PR number>` lists is green or skipped.
+
+It disables auto-merge before pushing a commit to such a PR, or a commit that
+turns a PR into one.
+
+**Holding a PR** (an answer awaited from Thomas, reviewer rows still to add, a
+manual run such as the release APK, a doubt):
+`gh pr merge <PR number> --disable-auto`, then enable it again once the reason
+is gone (and, for a PR of the exception, its conditions are met). Write the rest
+of the [report](#report-in-the-pr) before the last edit of the table, or with
+it: GitHub may merge within seconds.
+
+Auto-merge does not update the branch: if `main` moves first, the session
+updates the PR, which is a new commit.
 
 ### Report in the PR
 
@@ -599,8 +667,9 @@ The PR body contains, in plain text:
 ### Review table
 
 Thomas's decision of 5 December
-([decision](decisions/2026-12-05-review-table-gate.md)): no PR goes out
-without this table filled in and allowing the merge.
+([decision](decisions/2026-12-05-review-table-gate.md)): no PR is merged
+without this table filled in and allowing the merge. The PR itself opens before
+pass 1.
 
 ```text
 | Reviewer | P1 (37b8e504c1d0e2f3a4b5c6d7e8f9a0b1c2d3e4f5) | P2 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) | P3 (d9cc2271a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7) |
@@ -710,6 +779,8 @@ The `Pull request validation` CI runs on every PR to `main`. It requires:
   product mode without a flag, with `TEST_TOOLS` and another server, then with
   the staging relay ([test tools](test-tools.md));
 - a dependency review, a secret scan and `actionlint`;
+- signed commits (`PR / Signed commits`, not a required check: see
+  [Signed commits](#signed-commits));
 - a `zizmor` audit of all workflows, with actions pinned by SHA;
 - an Android build embedding the pinned native Whisper engine and the
   resolution of the Profile manifest, whose label is defined by default; the
@@ -833,5 +904,6 @@ an eligible licence and the settings described in the
 - [More reviewers after a Blocker, a single engine for very small PRs](decisions/2026-12-13-review-escalation-single-engine.md)
 - [A reviewer for AI instructions and configuration](decisions/2026-12-13-ai-instructions-reviewer.md)
 - [Notes for one engine in the reviewer profiles](decisions/2026-12-13-notes-for-one-engine.md)
+- [Auto-merge enabled when the PR opens, signed commits checked first](decisions/2026-12-28-auto-merge-when-opening.md)
 - [Open reviews, fixes and cycles](decisions/2026-11-28-review-corrections-and-cycles.md)
 - [Fix batch of the 27 November integration review](archive/reviews/2026-11-27-integration.md)

@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate PonderIn pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before GitHub. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate PonderIn pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before the merge. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
@@ -17,10 +17,19 @@ and focused correction PRs.
 
 ## Deterministic gate
 
-Run `tool/check-pr-policy.ps1 -BaseRef <base>` before review. The GitHub PR
+Run `tool/check-pr-policy.ps1 -BaseRef <base>` before the first push of the
+branch, and again before review. The GitHub PR
 workflow also runs formatting on changed first-party Dart files, Flutter
 analysis, tests with coverage, dependency review, secret scanning and workflow
 linting. Do not claim the PR is ready when a mandatory check is red.
+
+Right after opening the PR to `main`, before pass 1, apply two sections of the
+specification:
+
+1. "Signed commits": run `python3 tool/check_signed_commits.py <PR number>` and
+   fix a red result before the reviews;
+2. "Auto-merge": enable it now, or later if the PR is one of the exceptions
+   listed there.
 
 ## Codex and Claude review (required, request the Claude half explicitly)
 
@@ -140,15 +149,15 @@ each with the verdicts of every required reviewer: one clean pass is not
 enough, and the second pass reads the same commit afresh. (History: on
 28 November 2026 the user authorized a cycle 2 for the catch-up PR 2 only.)
 
-## Review before GitHub, then merge on CI
+## Review before the merge, then merge on CI
 
 Since 1 December 2026 (see
 [the decision](../../../docs/decisions/2026-12-01-review-before-github.md)),
 the review loop runs in the session that prepares the PR, before merge.
 GitHub enforces CI: the required checks, an up-to-date branch, signed commits
 and resolved conversations. Since 5 December the `PR / Review report` check
-reads the review table and is a required check of `main`; confirm it is
-green yourself before enabling auto-merge. There is no convergence status to publish, no
+reads the review table and is a required check of `main`: auto-merge
+cannot merge before it is green. There is no convergence status to publish, no
 approval bot and no light path.
 
 Every PR body carries the review table of
@@ -171,8 +180,8 @@ it; no other line of the body may hold "Reviewer" and `|`. A re-run reads the ol
 description: edit the description to re-check a fixed table.
 Update the table after every pass, the last one included. Also write the
 head and base SHA, earlier Blocker and Important findings with their fix and the
-Suggestions kept for a human decision. Then
-enable auto-merge once `PR / Review report` is green. A new commit always restarts the loop: disable auto-merge
-before pushing any commit, including an update from `main`, and re-enable it
-only after convergence on the new head. Never reuse
+Suggestions kept for a human decision, before the last edit of the table or with
+it: with auto-merge enabled, GitHub may merge within seconds. A new commit,
+including an update from `main`, always restarts the loop; "Auto-merge" in the
+specification says when to disable it first and how to hold a PR. Never reuse
 verdicts from a prior SHA or count interrupted runs.
