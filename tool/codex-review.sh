@@ -1,7 +1,7 @@
 #!/bin/bash
 # Optional Codex review of a pass, started only when Thomas asks for it
-# (docs/pr-validation.md, "Optional Codex review"), run on Thomas's Windows PC from Git Bash
-# (docs/pr-validation.md, "Codex from Thomas's PC").
+# and run on his Windows PC from Git Bash (docs/pr-validation.md, "Optional
+# Codex review" and "Codex from Thomas's PC").
 #
 # Usage, from the main clone, always with the version of origin/main (never
 # the one of the PR under review):

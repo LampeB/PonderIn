@@ -39,7 +39,8 @@ see "Claude review" in [the specification](../../../docs/pr-validation.md)). A
 **pass** is one verdict per required reviewer (a profile) on one head SHA, all
 launched together as fresh read-only sub-agents of your own session, with the
 **Sonnet** model (decision of 9 December; your own session keeps its model).
-Give each one the profile's `developer_instructions`, then its `claude_notes`
+For a PR that changes `.codex/`, also give them the request of "Claude review"
+in the specification. Give each one the profile's `developer_instructions`, then its `claude_notes`
 (never its `codex_notes`), both read on the tip of `origin/main` without
 rewording (see "Notes for one engine" in the specification for the command).
 
@@ -115,8 +116,8 @@ code: run a second full pass (new verdicts, same reviewers) on the same SHA. Con
 needs two clean passes in a row. A Blocker or Important finding on the final commit
 is fixed in a new commit; never run the reviewers again on the same commit
 until two passes come back clean. There is no maximum number of passes, but if
-the fifth pass is still not clean, stop, tell Thomas what keeps coming back and
-let him decide. Keep every pass and its findings visible; never renumber them. A
+the fifth pass, or any later one, is not clean, stop, tell Thomas what keeps
+coming back and let him decide. Keep every pass and its findings visible; never renumber them. A
 final clean result requires two clean passes in a row on the same head SHA,
 each with the verdicts of every required reviewer: one clean pass is not
 enough, and the second pass reads the same commit afresh.

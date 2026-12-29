@@ -611,8 +611,8 @@ duplicates, commands and old results are kept in the registers of the
   pass = the reviewers required by the PR's files, size, sensitive zones and
   earlier Blockers, in parallel on the same SHA (five verdicts at most,
   consolidated before any fix). A PR merges only after two clean passes in a
-  row on its head; if the fifth pass is still not clean, the session stops and
-  Thomas decides. Codex, required from 30 November to 29 December, is an option
+  row on its head; if the fifth pass, or any later one, is not clean, the
+  session stops and Thomas decides. Codex, required from 30 November to 29 December, is an option
   he asks for on a sensitive PR; for a PR that changes `.codex/`, it reads a
   copy that holds the `.codex/` of `main`. See
   [the decision of 29 December](docs/decisions/2026-12-29-claude-only-reviews.md)

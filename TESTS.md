@@ -185,8 +185,8 @@ How the loop works:
 5. The PR is ready only after **two clean passes in a row on its head
    commit**, each with the verdicts of every reviewer the PR
    requires (at most five). A finding on the head is fixed in a new
-   commit, not by running the reviewers again. If the fifth pass is still
-   not clean, the session stops and a human decides.
+   commit, not by running the reviewers again. If the fifth pass, or any
+   later one, is not clean, the session stops and a human decides.
 
 The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude

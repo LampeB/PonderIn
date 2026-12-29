@@ -269,10 +269,9 @@ not restart at 1 on a new commit: the `PR / Review report` check refuses it.
 
 **No maximum** (Thomas's decision of
 [29 December](decisions/2026-12-29-claude-only-reviews.md)): the former limit
-of ten passes, after which the PR was closed, is gone. If the fifth pass is
-still not clean, the session stops, tells Thomas what keeps coming back, and he
-decides; it does not start another pass by itself. A clean fifth pass is
-followed by its second one as usual.
+of ten passes, after which the PR was closed, is gone. If the fifth pass, or
+any later one, is not clean, the session stops, tells Thomas what keeps coming
+back, and he decides; it does not start another pass by itself.
 
 ## Handling fixes
 
@@ -329,6 +328,9 @@ general protocol is reviewed by Claude**, and Codex is no longer required. From
   authentication may differ from the session's. Their read-only nature rests on
   the instructions given to them; use, when one exists, a sub-agent type
   without write tools.
+- **A PR that changes `.codex/`.** The instructions of the pass also ask every
+  reviewer to check that the meaning of the reviewers' instructions does not
+  change and that no security rule is dropped.
 - **Consolidate before fixing.** Wait for all the verdicts of the pass,
   deduplicate, then make one single batch of fixes.
 - **Verdict.** A Blocker or an Important finding prevents the merge;
@@ -443,8 +445,8 @@ markers that carry a random token drawn for the pass; the reviewers read the
 files with `git show <SHA>:<path>`. The script asks the Codex reviewers to
 check that the meaning of the reviewers' instructions does not change and
 that no security rule is dropped; the Claude reviewers read the branch as
-usual (they load no Codex configuration) and get the same request in the pass
-instructions (step 3). Such a PR always needs the
+usual (they load no Codex configuration) and get the same request in every
+pass (see [Claude review](#claude-review)). Such a PR always needs the
 Security/delivery and AI instructions/configuration profiles:
 `check_review_report.py` requires them for any path under `.codex/`, and the
 script refuses a pass without `sd` and `ai`. If it is `main`
@@ -487,10 +489,7 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    id (40 characters): the script refuses a prefix;
 3. write the pass instructions in `E:\tmp\review\wt-<name>-out\instructions.txt`
    (context of the batch, reviewed commit, pass number, expected results of
-   the CI checks), starting from the instructions of an earlier pass; for a
-   PR that changes `.codex/`, they also ask the Claude reviewers to check that
-   the meaning of the reviewers' instructions does not change and that no
-   security rule is dropped;
+   the CI checks), starting from the instructions of an earlier pass;
 4. from `E:\Projects\PonderIn`, run the `origin/main` version:
    `MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <SHA> [profiles]`,
    where `[profiles]` gives the profiles to run as comma-separated

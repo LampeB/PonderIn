@@ -7,6 +7,7 @@ supersedes:
   - 2026-12-08-two-clean-passes.md # partly: the Codex verdicts and the ten passes; two clean passes in a row stay
   - 2026-12-09-review-by-changed-files.md # partly: both engines, one cycle of ten passes
   - 2026-12-12-review-matrix-levels.md # partly: both engines
+  - 2026-12-12-codex-review-of-codex-changes.md # partly: Codex reads such a PR only when Thomas asks
   - 2026-12-13-review-escalation-single-engine.md # partly: level N0 and its single engine; the escalation stays
   - 2026-12-13-ai-instructions-reviewer.md # partly: both engines
   - 2026-12-13-notes-for-one-engine.md # partly: the regular comparison of the two engines
@@ -34,8 +35,8 @@ then done again in a shorter form.
    gave the same profiles as N1, so it is removed.
 2. **Two clean passes in a row on the head commit stay**: a first full pass,
    then a second one that verifies it, each with every required reviewer.
-3. **No limit of ten passes.** If the fifth pass is still not clean, the
-   session stops, tells Thomas and he decides. The check does not count this.
+3. **No limit of ten passes.** If the fifth pass, or any later one, is not
+   clean, the session stops, tells Thomas and he decides. The check does not count this.
 4. **Codex is an option**, on a sensitive PR, only when Thomas asks. Its rows in
    the review table are optional, can miss any pass, and their findings count
    like the others.

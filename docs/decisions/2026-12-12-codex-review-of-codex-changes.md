@@ -7,6 +7,11 @@ supersedes: []
 
 # Decision — Codex reviews PRs that change `.codex/`
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): Codex reads such a
+> PR only when Thomas asks. How it does so safely does not change, nor do the
+> two profiles such a PR always needs.
+
 ## Context
 
 Codex loads the project configuration of the folder it runs in (`.codex/`:
