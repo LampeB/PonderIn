@@ -342,6 +342,10 @@ general protocol is reviewed by Claude**, and Codex is no longer required. From
 Codex is an option, on a sensitive PR, **when Thomas asks for it**. No session
 starts it by itself, waits for it or holds a PR for it otherwise.
 
+- When Thomas asks, the session first [holds the PR](#auto-merge)
+  (`gh pr merge <PR number> --disable-auto`): the check does not wait for Codex.
+  It enables auto-merge again once the Codex reports are in the table and their
+  findings handled, or once it has told Thomas that Codex cannot run.
 - It runs from [Thomas's PC](#codex-from-thomass-pc), on the profiles
   `--required-for ... --short` prints or on those Thomas names. When the PR
   changes `.codex/`, `sd` and `ai` are always among them: the launcher refuses
@@ -514,8 +518,8 @@ takes about 5 to 7 minutes, the reviewers' reading time. For each pass:
    `instructions.txt`, and exits with an error if a profile is missing, if the
    reviewed folder is not clean or not on `<SHA>`, if Codex fails, if a report
    does not have exactly one line `Final verdict: CLEAN` or
-   `Final verdict: BLOCKED`, or if a reviewed folder changed: **a pass whose
-   script does not exit with 0 does not count** as a clean pass, and is run
+   `Final verdict: BLOCKED`, or if a reviewed folder changed: **a Codex run whose
+   script does not exit with 0 does not count**, and is run
    again in full (step 6), never profile by profile. But **a Blocker or an
    Important finding from a returned report stands**, even if the script failed: it
    is fixed by a new commit, as in a counted pass. Only a run that returned no
@@ -616,7 +620,7 @@ For such a PR, the session enables auto-merge only when:
 It disables auto-merge before pushing a commit to such a PR, or a commit that
 turns a PR into one.
 
-**Holding a PR** (an answer awaited from Thomas, reviewer rows still to add, a
+**Holding a PR** (an answer awaited from Thomas, a Codex review he asked for, reviewer rows still to add, a
 manual run such as the release APK, a doubt):
 `gh pr merge <PR number> --disable-auto`, then enable it again once the reason
 is gone (and, for a PR of the exception, its conditions are met). Write the rest

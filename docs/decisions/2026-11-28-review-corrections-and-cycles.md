@@ -9,6 +9,10 @@ supersedes:
 
 # Decision — open reviews, stronger fixes and a new cycle
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): the limit of ten
+> passes is gone.
+
 > **Partly superseded** on 9 December 2026 by the
 > [two clean passes decision](2026-12-08-two-clean-passes.md): a PR has only
 > one cycle (P1 to P10). No new cycle can be opened, even with a decision by

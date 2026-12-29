@@ -47,7 +47,9 @@ rewording (see "Notes for one engine" in the specification for the command).
 **Codex is an option, never required.** Run it only when Thomas asks for it on
 a sensitive PR, as described in "Optional Codex review" and "Codex from
 Thomas's PC" of the specification: launcher of `origin/main`, never the one of
-the PR, through a Remote Control session on `E:\Projects`. Never wait for it
+the PR, through a Remote Control session on `E:\Projects`. Disable
+auto-merge before you start it, since the check does not wait for Codex, and
+enable it again once its findings are handled or it cannot run. Never wait for it
 otherwise. A Blocker or an Important finding it reports counts like any other.
 
 **Required reviewers** (decisions of 9, 12, 13 and 29 December, see "Required

@@ -192,7 +192,7 @@ The PR body records the reviewed commit, each pass and each verdict, as in
 [PR #81](https://github.com/LampeB/PonderIn/pull/81) (three passes, Claude
 only). From the merge of the gate on 5 December
 ([PR #94](https://github.com/LampeB/PonderIn/pull/94)), the PR body must also
-carry a review table: one row per reviewer profile and engine, one column per pass, and `X,Y,Z` counts (Blocker, Important,
+carry a review table: one row per reviewer profile (plus optional Codex rows), one column per pass, and `X,Y,Z` counts (Blocker, Important,
 Suggestion). The `PR / Review report` check
 ([decision](docs/decisions/2026-12-05-review-table-gate.md)) fails the PR
 unless, since 8 December, the last two columns are consecutive passes on the

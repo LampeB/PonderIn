@@ -3,7 +3,8 @@ status: accepted
 date: 2026-12-29
 owners: [Thomas]
 supersedes:
-  - 2026-11-30-codex-and-claude-review.md # the Codex half is no longer required
+  - 2026-11-28-review-corrections-and-cycles.md # partly: one cycle of ten passes
+  - 2026-11-30-codex-and-claude-review.md # partly: the Codex half is no longer required
   - 2026-12-08-two-clean-passes.md # partly: the Codex verdicts and the ten passes; two clean passes in a row stay
   - 2026-12-09-review-by-changed-files.md # partly: both engines, one cycle of ten passes
   - 2026-12-12-review-matrix-levels.md # partly: both engines
@@ -39,7 +40,7 @@ then done again in a shorter form.
    clean, the session stops, tells Thomas and he decides. The check does not count this.
 4. **Codex is an option**, on a sensitive PR, only when Thomas asks. Its rows in
    the review table are optional, can miss any pass, and their findings count
-   like the others.
+   like the others. The session holds the PR until they are handled.
 
 ## Consequences
 
