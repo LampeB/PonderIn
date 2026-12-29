@@ -627,23 +627,26 @@ auto-merge can stay enabled when the session pushes.
 
 - changes anything under `.github/workflows/`, since the steps of these checks
   come from the PR;
-- or needs a workflow whose checks are not required: `e2e.yml`,
-  `e2e-offline.yml` or `speech-model.yml` when the PR starts it, and
-  `golden.yml` when the PR touches a path it lists (it starts on every PR, but
-  compares nothing on the others). A new workflow of this kind is added here.
+- or touches a path listed in a workflow whose checks are not required:
+  `e2e.yml`, `e2e-offline.yml`, `speech-model.yml` or `golden.yml`. A new
+  workflow of this kind is added here.
 
-For such a PR, the session enables auto-merge only when the PR body holds the
-table with its two clean passes and the full report, and every check that
-`gh pr checks <PR number>` lists is green or skipped (it shows the latest run of
-each check). It disables auto-merge before pushing a commit to such a PR, or a commit
-that turns a PR into one.
+For such a PR, the session enables auto-merge only when:
+
+- the PR body holds the table with its two clean passes and the full report;
+- each of these four workflows whose paths the PR touches has a `pull_request`
+  run on the head, and the latest one is green. A missing run is not a green one;
+- every check that `gh pr checks <PR number>` lists is green or skipped.
+
+It disables auto-merge before pushing a commit to such a PR, or a commit that
+turns a PR into one.
 
 **Holding a PR** (an answer awaited from Thomas, reviewer rows still to add, a
 manual run such as the release APK, a doubt):
 `gh pr merge <PR number> --disable-auto`, then enable it again once the reason
-is gone, under the same conditions as above. Write the rest of the
-[report](#report-in-the-pr) before the last edit of the table, or with it:
-GitHub may merge within seconds.
+is gone (and, for a PR of the exception, its conditions are met). Write the rest
+of the [report](#report-in-the-pr) before the last edit of the table, or with
+it: GitHub may merge within seconds.
 
 Auto-merge does not update the branch: if `main` moves first, the session
 updates the PR, which is a new commit.
