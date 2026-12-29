@@ -170,41 +170,43 @@ replacement is there.
 ### Points each PR must settle
 
 **What a mock-up does not show is not removed.** A function of the app that is
-missing from it stays, or Thomas decides. The mock-ups (interactive page "Charte étang v8", kept in the project files, not
-in the repository) show the look and change no rule of the app by themselves:
+missing from it stays, unless this charter says otherwise or Thomas decides. The
+mock-ups (interactive page "Charte étang v8", kept in the project files, not in
+the repository) show the look and change no rule of the app by themselves:
 
 - **PR 4**: the app does not remember the last mode today; it is a new behaviour
-  to test. The home tab is already called "Path" ("Parcours" in French): rename it
-  to Today in the three languages here, before PR 5 uses the name for the Path.
-  The mock-up has no entry to the **Today's path** screen (`/daily-path`), decided
-  in [Today's path](map/daily-chain.md) and tested (HOME-04 to HOME-06, HOME-16 to
-  HOME-18): ask Thomas whether it stays or its functions move, and do not leave it
-  unreachable. The language pair
-  in the header still opens the pair picker.
-- **PR 5**: a lesson still opens on its **prerequisite lists** (80 % overall, 70 %
-  per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
-  mock-up says: the closed card names the missing list. A lesson that is open but not started
-  is not drawn: give it its own look. "Test this level" needs
+  to test. The home tab is already called "Path" ("Parcours" in French): rename
+  it to Today in the three languages here, before PR 5 uses the name for the
+  Path. The mock-up has no entry to the **Today's path** screen (`/daily-path`),
+  decided in [Today's path](map/daily-chain.md) and tested (HOME-04 to HOME-06,
+  HOME-16 to HOME-18): ask Thomas whether it stays or its functions move, and do
+  not leave it unreachable. The language pair in the header still opens the pair
+  picker.
+- **PR 5**: a lesson still opens on its **prerequisite lists** (80 % overall, 70
+  % per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
+  mock-up says: the closed card names the missing list. A lesson that is open
+  but not started is not drawn: give it its own look. "Test this level" needs
   the [level test](map/level-test.md), which does not exist yet: ask Thomas
-  before showing the button. Level 0 is only entered from the Lessons tab
-  today: its groups move to the Path, with their best score, before that tab goes.
+  before showing the button. Level 0 is only entered from the Lessons tab today:
+  its groups move to the Path, with their best score, before that tab goes.
 - **PR 7**: the mock-up has no grading button under the stack, while the app has
-  two (CARD-03, CARD-04). Today these buttons are the **only** way to grade with a
-  keyboard or a screen reader. Add and test arrow keys and two named screen
+  two (CARD-03, CARD-04). Today these buttons are the **only** way to grade with
+  a keyboard or a screen reader. Add and test arrow keys and two named screen
   reader actions before removing them, and ask Thomas whether a one-tap way to
   grade stays, for those who cannot swipe.
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: My sessions only arrives in PR 11. Until then the session history
   and the other figures of Progress stay reachable.
 - **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
-  drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens the
-  home screen directly today: PR 13 rewrites OFF-01 to OFF-03, which are critical,
-  with Thomas. The stack size is a new setting. The hidden test tools and the STT
-  lab open from Settings: they move to Me. Exporting progress is still
-  an open question ([V1 plan](../plans/2026-11-29-offline-v1.md)).
+  drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens
+  the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas
+  (OFF-01 and OFF-02 are critical). The stack size is a new setting. The hidden
+  test tools and the STT lab open from Settings: they move to Me. Exporting
+  progress is still an open question ([V1
+  plan](../plans/2026-11-29-offline-v1.md)).
 - **PR 12**: Dive shows only what the app holds on the device. No text is
-  generated. The v7 plan opens it from the home screen and the quiz
-  summary; the v8 Today does not draw that entry: settle it here.
+  generated. The v7 plan opens it from the home screen and the quiz summary; the
+  v8 Today does not draw that entry: settle it here.
 
 ## What this charter replaces
 
