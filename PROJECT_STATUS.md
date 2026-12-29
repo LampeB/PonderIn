@@ -489,7 +489,8 @@ PR's files, size and sensitive zones (since
 [12 December](docs/decisions/2026-12-12-review-matrix-levels.md)) clean on the
 same SHA, two passes in a row since
 [8 December](docs/decisions/2026-12-08-two-clean-passes.md); any commit resets
-the count. A PR has only one cycle (P1 to P10, choice of 9 December). Reports,
+the count. Passes are numbered without restarting and, since 29 December,
+without a maximum. Reports,
 duplicates, commands and old results are kept in the registers of the
 [first cycle](docs/archive/reviews/2026-11-27-integration.md) and of
 [cycle 2](docs/archive/reviews/2026-11-28-integration-cycle2.md), following
@@ -575,6 +576,10 @@ duplicates, commands and old results are kept in the registers of the
   `codex_notes`, each given as instructions to its engine only (a PR that
   changes `.codex/` may still show both in its diff); see the
   [decision](docs/decisions/2026-12-13-notes-for-one-engine.md).
+  Since 29 December, only the Claude reviewers are required, the very small
+  size (N0) and the limit of ten passes are gone, and Codex is an option Thomas
+  asks for; see the
+  [decision](docs/decisions/2026-12-29-claude-only-reviews.md).
   Since GitHub blocks `pull_request_target` on public repositories, the check
   runs on `pull_request` with the script from `main`
   ([decision](docs/decisions/2026-12-05-review-table-pull-request.md)).
@@ -602,25 +607,16 @@ duplicates, commands and old results are kept in the registers of the
   `authenticated_reminders_test`; the streak value shown is checked on home
   (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
   the [behaviour catalogue](docs/tests/behaviours.md)).
-- PR validation (decision of 30 November): each PR is reviewed by Codex and
-  by Claude (by one of them only for some very small PRs outside the sensitive zones,
-  since 13 December).
-  A pass = the reviewers required by the PR's files, size, sensitive zones and
-  earlier Blockers (since 9, 12 and 13 December), in parallel on
-  the same SHA (ten verdicts at most, consolidated before any fix;
-  iterations `2k-1` and `2k`, so 10 passes at most, a single cycle per PR
-  since 9 December). Since 8 December, a cloud Claude session runs Codex on
-  Thomas's PC, and a PR merges only after two clean passes in a row on its
-  head, with the verdicts of all the required reviewers; see
-  [the decision of 30 November](docs/decisions/2026-11-30-codex-and-claude-review.md),
-  [the one of 8 December](docs/decisions/2026-12-08-two-clean-passes.md),
-  [the one of 9 December](docs/decisions/2026-12-09-review-by-changed-files.md),
-  [the one of 13 December](docs/decisions/2026-12-13-review-escalation-single-engine.md) and
-  [`docs/pr-validation.md`](docs/pr-validation.md). Since 12 December, a PR
-  that changes `.codex/` is reviewed by Codex too, in a copy that holds the
-  `.codex/` of `main`, with the Security/delivery profile always required (and, since
-  13 December, AI instructions/configuration);
-  see [the decision of 12 December](docs/decisions/2026-12-12-codex-review-of-codex-changes.md).
+- PR validation: since 29 December, each PR is reviewed by Claude alone. A
+  pass = the reviewers required by the PR's files, size, sensitive zones and
+  earlier Blockers, in parallel on the same SHA (five verdicts at most,
+  consolidated before any fix). A PR merges only after two clean passes in a
+  row on its head; if the fifth pass, or any later one, is not clean, the
+  session stops and Thomas decides. Codex, required from 30 November to 29 December, is an option
+  he asks for on a sensitive PR; for a PR that changes `.codex/`, it reads a
+  copy that holds the `.codex/` of `main`. See
+  [the decision of 29 December](docs/decisions/2026-12-29-claude-only-reviews.md)
+  and [`docs/pr-validation.md`](docs/pr-validation.md).
 - Cleanup before V1 (T2): the test documentation has a single entry point,
   [`docs/tests/README.md`](docs/tests/README.md), which brings together
   `TESTS.md`, `writing-tests.md`, `feature-coverage.md` (archived on

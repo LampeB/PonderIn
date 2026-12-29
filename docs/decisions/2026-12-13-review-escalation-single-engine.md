@@ -7,6 +7,10 @@ supersedes: [2026-11-30-codex-and-claude-review.md, 2026-12-09-review-by-changed
 
 # Decision — more reviewers after a Blocker, a single engine for very small PRs
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): the required reviewers
+> run on Claude only, so level N0 is removed. The escalation stays.
+
 > **Partly superseded** the same day by the
 > [AI instructions reviewer decision](2026-12-13-ai-instructions-reviewer.md):
 > a fifth profile for PRs that change AI instructions or configuration, so ten

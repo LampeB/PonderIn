@@ -6,6 +6,10 @@ owners: [Thomas]
 
 # Decision — notes for one engine in the reviewer profiles
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): Codex is an option, so
+> the regular comparison of the two engines stops. The two fields stay.
+
 ## Context
 
 Fifth and last PR of the dynamic review plan Thomas validated on 12 December,

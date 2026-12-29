@@ -1,6 +1,7 @@
 #!/bin/bash
-# Codex half of a review pass, run on Thomas's Windows PC from Git Bash
-# (docs/pr-validation.md, "Codex from Thomas's PC").
+# Optional Codex review of a pass, started only when Thomas asks for it
+# and run on his Windows PC from Git Bash (docs/pr-validation.md, "Optional
+# Codex review" and "Codex from Thomas's PC").
 #
 # Usage, from the main clone, always with the version of origin/main (never
 # the one of the PR under review):
@@ -10,9 +11,9 @@
 # while none was on main (docs/decisions/2026-12-08-two-clean-passes.md); a
 # PR that changes it is reviewed with the one of main.
 # <sha> is the full id of the commit the pass reads (40 characters).
-# [profiles], optional: the profiles the PR needs, comma-separated short names
-# (pc, cq, ct, sd, ai), as printed by
-# `python3 tool/check_review_report.py --required-for <list of changed files>`
+# [profiles], optional: the profiles to run, comma-separated short names
+# (pc, cq, ct, sd, ai), for example those printed by
+# `python3 tool/check_review_report.py --required-for <list> --lines <n> --short`
 # (Thomas, 9 December 2026: the reviewers follow what the PR changes); all
 # five by default. The profiles of a pass always run together: a Codex pass
 # is never rebuilt profile by profile.

@@ -87,8 +87,8 @@ safeguards are mechanical and independent:
 - **Review by independent agents.** Up to five reviewer profiles (product,
   code quality, correctness, security, AI instructions), chosen by the files the pull request
   changes, its size and the sensitive areas it touches, read the diff without
-  the author's context, on both Claude and Codex (one of them can be enough
-  for a very small change outside those areas). A pull request merges only
+  the author's context, on Claude (Codex was required too until 29 December and
+  is now an option). A pull request merges only
   after two clean passes in a row on the same commit, recorded in a review
   table that a CI check reads. The reviewers are measured too:
   [what Claude and Codex report, and a first count of which Codex findings

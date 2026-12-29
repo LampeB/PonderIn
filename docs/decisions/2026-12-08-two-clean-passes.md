@@ -7,6 +7,11 @@ supersedes: [2026-11-28-review-corrections-and-cycles.md, 2026-11-30-codex-and-c
 
 # Decision — two clean passes in a row out of 8, checked by the script
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): the Codex verdicts are
+> no longer required and the limit of ten passes is gone. Two clean passes in a
+> row on the head stay.
+
 > **Partly superseded** on 9 December 2026 by the
 > [lighter review decision](2026-12-09-review-by-changed-files.md): the eight
 > verdicts become those of the profiles required by the PR's files, each on

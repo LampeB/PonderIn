@@ -30,10 +30,8 @@ def setUpModule():
 
 
 def table(rows, passes=None):
-    """A review table; clean Codex rows are added when the rows name none."""
+    """A review table of these rows."""
     passes = passes or [('P1', OLD), ('P2', HEAD), ('P3', HEAD)]
-    if not any('(Codex)' in label for label, _ in rows):
-        rows = list(rows) + codex_rows(['0,0,0'] * len(passes))
     header = '| Reviewer | ' + ' | '.join(f'{p} ({sha})' for p, sha in passes) + ' |'
     separator = '|---' * (len(passes) + 1) + '|'
     lines = [header, separator]
@@ -60,14 +58,14 @@ def codex_rows(cells):
     return [(f'{label} (Codex)', list(cells)) for label in LABELS]
 
 
-def both(*profiles):
-    """These profiles on Claude and on Codex."""
-    return frozenset((profile, engine) for profile in profiles for engine in gate.ENGINES)
+def claude(*profiles):
+    """These profiles on Claude, the only engine ever required."""
+    return frozenset((profile, 'claude') for profile in profiles)
 
 
 def steps(*profiles):
-    """A review that requires these profiles on both engines and never rises."""
-    return (('N2', both(*profiles)),)
+    """A review that requires these profiles and never rises."""
+    return (('N2', claude(*profiles)),)
 
 
 def required(paths, lines=None, **matrix):
@@ -131,23 +129,9 @@ class ReviewTableTest(unittest.TestCase):
         self.assertIn('missing row: Security/delivery (Claude)', found)
         self.assertIn('missing row: AI instructions/configuration (Claude)', found)
 
-    def test_codex_rows_need_every_profile(self):
-        rows = claude_rows() + [('Product/contract (Codex)', ['0,0,0'] * 3)]
-        found = errors(table(rows))
-        self.assertIn('missing row: Code quality (Codex)', found)
-        self.assertIn('missing row: Correctness/tests (Codex)', found)
-
     def test_codex_and_claude_rows_pass_when_all_clean(self):
         codex = [(label.replace('Claude', 'Codex'), cells) for label, cells in claude_rows()]
         self.assertEqual(errors(table(claude_rows() + codex)), [])
-
-    def test_claude_only_table_fails(self):
-        # Claude rows only, as allowed before 8 December.
-        header = '| Reviewer | P1 (' + OLD + ') | P2 (' + HEAD + ') | P3 (' + HEAD + ') |'
-        lines = [header, '|---|---|---|---|'] + [f'| {label} | {" | ".join(cells)} |' for label, cells in claude_rows()]
-        found = errors('\n'.join(lines))
-        for label in LABELS:
-            self.assertIn(f'missing row: {label} (Codex)', found)
 
     def test_claude_rows_are_always_required(self):
         codex = [(label.replace('Claude', 'Codex'), cells) for label, cells in claude_rows()]
@@ -180,23 +164,13 @@ class ReviewTableTest(unittest.TestCase):
         last = table(claude_rows(last=('-', '0,0,0', '0,0,0', '0,0,0')))
         self.assertTrue(any('"-" must read X,Y,Z' in e for e in errors(last)))
 
-    def test_codex_may_skip_an_early_pass(self):
-        passes = [('P1', OLD), ('P2', OLD), ('P3', HEAD), ('P4', HEAD)]
-        claude = [(label, ['0,1,0', '0,0,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
-        codex = codex_rows(['1,0,0', '—', '0,0,0', '0,0,0'])
-        self.assertEqual(errors(table(claude + codex, passes)), [])
-
-    def test_a_pass_runs_all_codex_profiles_or_none(self):
-        passes = [('P1', OLD), ('P2', OLD), ('P3', HEAD), ('P4', HEAD)]
-        claude = [(label, ['0,0,0'] * 4) for label, _ in claude_rows()]
-        codex = codex_rows(['0,0,0', '-', '0,0,0', '0,0,0'])
-        codex[0] = (codex[0][0], ['0,0,0'] * 4)
-        self.assertTrue(any('all be filled or all be "-"' in e for e in errors(table(claude + codex, passes))))
-
-    def test_a_pass_runs_all_codex_profiles_or_none_on_the_last_pass(self):
-        codex = codex_rows(['0,0,0', '0,0,0', '-'])
-        codex[0] = (codex[0][0], ['0,0,0'] * 3)
-        self.assertTrue(any('all be filled or all be "-"' in e for e in errors(table(claude_rows() + codex))))
+    def test_codex_rows_are_optional_and_can_miss_any_pass(self):
+        # Thomas, 29 December 2026: Codex is an option, on the profiles and
+        # the passes chosen.
+        for cells in (['0,1,0', '-', '—'], ['-', '0,0,0', '-'], ['-', '-', '**-**'], ['-', '0,0,1', '0,0,0']):
+            with self.subTest(cells=cells):
+                rows = claude_rows() + [('Security/delivery (Codex)', cells)]
+                self.assertEqual(errors(table(rows)), [])
 
     def test_missing_cell_fails(self):
         rows = claude_rows()
@@ -211,21 +185,18 @@ class ReviewTableTest(unittest.TestCase):
         body = table(claude_rows(), passes=[('P1', OLD), ('P3', HEAD), ('P4', HEAD)])
         self.assertTrue(any('pass P3 in column 2' in e for e in errors(body)))
 
-    def test_ten_passes_with_the_last_two_clean_pass(self):
-        passes = [(f'P{n}', OLD) for n in range(1, 9)] + [('P9', HEAD), ('P10', HEAD)]
-        rows = [(label, ['0,0,0'] * 10) for label, _ in claude_rows()]
-        self.assertEqual(errors(table(rows, passes)), [])
-
-    def test_eleven_passes_in_one_cycle_fail(self):
-        passes = [(f'P{n}', OLD) for n in range(1, 11)] + [('P11', HEAD)]
-        rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
-        self.assertTrue(any('more than 10 passes' in e for e in errors(table(rows, passes))))
+    def test_there_is_no_maximum_number_of_passes(self):
+        for count in (10, 11, 25):
+            passes = [(f'P{n}', OLD) for n in range(1, count - 1)] + [(f'P{count - 1}', HEAD), (f'P{count}', HEAD)]
+            rows = [(label, ['0,1,0'] * (count - 2) + ['0,0,0'] * 2) for label, _ in claude_rows()]
+            with self.subTest(count=count):
+                self.assertEqual(errors(table(rows, passes)), [])
 
     def test_second_cycle_is_refused(self):
-        # One cycle per PR: restarting at P1 never resets the count.
+        # Restarting at P1 is refused: the table keeps every pass.
         passes = [(f'P{n}', OLD) for n in range(1, 11)] + [('P1', HEAD), ('P2', HEAD)]
         rows = [(label, ['0,0,0'] * 12) for label, _ in claude_rows()]
-        self.assertTrue(any('a second P1' in e for e in errors(table(rows, passes))))
+        self.assertTrue(any('without restarting' in e for e in errors(table(rows, passes))))
 
     def test_table_starts_at_p1(self):
         body = table(claude_rows(), passes=[('P2', OLD), ('P3', HEAD), ('P4', HEAD)])
@@ -234,14 +205,6 @@ class ReviewTableTest(unittest.TestCase):
     def test_bold_cells_and_crlf_are_read(self):
         body = table(claude_rows(last=('**0,0,0**', '0,0,0', '0,0,0', '0,0,0'))).replace('\n', '\r\n')
         self.assertEqual(errors(body), [])
-
-    def test_codex_must_run_on_the_last_pass(self):
-        found = errors(table(claude_rows() + codex_rows(['0,1,0', '0,0,0', '-'])))
-        self.assertTrue(any('(Codex), P3' in e and 'Codex did not run' in e for e in found))
-
-    def test_codex_must_run_on_the_pass_before_the_last(self):
-        found = errors(table(claude_rows() + codex_rows(['0,1,0', '-', '0,0,0'])))
-        self.assertTrue(any('(Codex), P2' in e and 'Codex did not run' in e for e in found))
 
     def test_codex_counts_on_the_last_pass_must_be_clean(self):
         codex = codex_rows(['0,0,0', '0,0,0', '0,1,0'])
@@ -275,10 +238,6 @@ class ReviewTableTest(unittest.TestCase):
             with self.subTest(cell=cell):
                 self.assertTrue(errors(table(claude_rows(last=(cell, '0,0,0', '0,0,0', '0,0,0')))))
 
-    def test_bold_dash_on_the_last_pass_fails(self):
-        found = errors(table(claude_rows() + codex_rows(['0,0,0', '0,0,0', '**-**'])))
-        self.assertTrue(any('(Codex), P3' in e and 'Codex did not run' in e for e in found))
-
     def test_claude_dash_on_the_pass_before_the_last_fails(self):
         found = errors(table(claude_rows(before=('-', '0,0,0', '0,0,0', '0,0,0'))))
         self.assertTrue(any('Product/contract (Claude), P2' in e and 'must read X,Y,Z' in e for e in found))
@@ -289,11 +248,6 @@ class ReviewTableTest(unittest.TestCase):
         claude = [(label, ['0,1,0', '0,1,0', '0,0,0', '0,0,0']) for label, _ in claude_rows()]
         found = errors(table(claude, passes))
         self.assertTrue(any('P2' in e and 'do not run the reviewers again' in e for e in found))
-
-    def test_last_two_passes_from_p10_to_p1_fail(self):
-        passes = [(f'P{n}', OLD) for n in range(1, 10)] + [('P10', HEAD), ('P1', HEAD)]
-        rows = [(label, ['0,0,0'] * 11) for label, _ in claude_rows()]
-        self.assertTrue(any('a second P1' in e for e in errors(table(rows, passes))))
 
     def test_a_single_pass_fails(self):
         rows = [(label, ['0,0,0']) for label, _ in claude_rows()]
@@ -306,7 +260,7 @@ class ReviewTableTest(unittest.TestCase):
 
     def test_last_two_passes_across_two_cycles_fail(self):
         body = table(claude_rows(), passes=[('P1', OLD), ('P2', HEAD), ('P1', HEAD)])
-        self.assertTrue(any('a second P1' in e for e in errors(body)))
+        self.assertTrue(any('without restarting' in e for e in errors(body)))
 
     def test_tag_in_inline_code_after_the_table_is_allowed(self):
         body = table(claude_rows()) + '\n\nRule: `<details>`, `P<n>`.'
@@ -420,12 +374,6 @@ class ReviewTableTest(unittest.TestCase):
         body = unicodedata.normalize('NFD', table(claude_rows()))
         self.assertEqual(errors(body), [])
 
-    def test_cycle_overflow_is_reported_once(self):
-        passes = [(f'P{n}', OLD) for n in range(1, 13)] + [('P13', HEAD)]
-        rows = [(label, ['0,0,0'] * 13) for label, _ in claude_rows()]
-        found = [e for e in errors(table(rows, passes)) if 'more than 10 passes' in e]
-        self.assertEqual(len(found), 1)
-
     def test_separator_must_match_the_header(self):
         lines = table(claude_rows()).split('\n')
         lines[1] = '|---|---|'
@@ -502,7 +450,7 @@ class CommandLineTest(unittest.TestCase):
 
 
 def only(rows, labels):
-    """Keep the rows of the given profiles, on both engines."""
+    """Keep the rows of the given profiles."""
     return [(label, cells) for label, cells in rows if label.split(' (')[0] in labels]
 
 
@@ -534,7 +482,7 @@ class RequiredProfilesTest(unittest.TestCase):
         }
         for path, expected in cases.items():
             with self.subTest(path=path):
-                self.assertEqual(gate.reviewers_for_path(path, 'N2') - gate.AI_REVIEWERS, both(*expected))
+                self.assertEqual(gate.reviewers_for_path(path, 'N2') - gate.AI_REVIEWERS, claude(*expected))
 
     def test_codex_always_needs_security(self):
         # Even if the matrix rule of its prefix changed, any path under
@@ -544,32 +492,30 @@ class RequiredProfilesTest(unittest.TestCase):
         for path in ('.codex/agents/x.toml', '.CODEX/config.toml', '.Codex/notes.md', '.codex'):
             with self.subTest(path=path):
                 for level in gate.MATRIX_LEVELS:
-                    self.assertLessEqual(both('security'), gate.reviewers_for_path(path, level, weak))
-        self.assertLessEqual(both('security'), required(['docs/a.md', '.codex/agents/x.md'], 1, matrix=weak))
-        self.assertNotIn(('security', 'codex'), gate.reviewers_for_path('tool/x.py', 'N1', weak))
+                    self.assertLessEqual(claude('security'), gate.reviewers_for_path(path, level, weak))
+        self.assertLessEqual(claude('security'), required(['docs/a.md', '.codex/agents/x.md'], 1, matrix=weak))
+        self.assertNotIn(('security', 'claude'), gate.reviewers_for_path('tool/x.py', 'N1', weak))
 
     def test_union_of_the_files(self):
         self.assertEqual(required(['docs/a.md', 'test/a_test.dart']),
-                         both('product', 'quality', 'correctness'))
+                         claude('product', 'quality', 'correctness'))
 
     def test_no_list_or_empty_list_needs_all_five(self):
         self.assertEqual(gate.review_steps(None), gate.FULL_REVIEW)
         self.assertEqual(gate.review_steps(['', '  '], 1), gate.FULL_REVIEW)
-        self.assertEqual(gate.FULL_REVIEW[0][1], both(*OLD_ALL, 'ai'))
+        self.assertEqual(gate.FULL_REVIEW[0][1], claude(*OLD_ALL, 'ai'))
 
     def test_docs_only_pr_needs_only_the_product_rows(self):
-        body = table(only(claude_rows(), ['Product/contract'])
-                     + only(codex_rows(['0,0,0'] * 3), ['Product/contract']))
+        body = table(only(claude_rows(), ['Product/contract']))
         self.assertEqual(gate.check(body, HEAD, steps('product')).errors, [])
-        # Without the list of files, all ten rows stay required.
+        # Without the list of files, all five rows stay required.
         self.assertTrue(any('missing row' in e for e in errors(body)))
 
     def test_required_row_missing_fails(self):
-        body = table(only(claude_rows(), ['Product/contract'])
-                     + only(codex_rows(['0,0,0'] * 3), ['Product/contract']))
+        body = table(only(claude_rows(), ['Product/contract']))
         found = gate.check(body, HEAD, steps('product', 'correctness')).errors
         self.assertIn('missing row: Correctness/tests (Claude)', found)
-        self.assertIn('missing row: Correctness/tests (Codex)', found)
+        self.assertFalse(any('(Codex)' in e for e in found), found)
 
     def test_extra_rows_are_still_checked(self):
         rows = claude_rows(last=('0,1,0', '0,0,0', '0,0,0', '0,0,0'))
@@ -577,8 +523,7 @@ class RequiredProfilesTest(unittest.TestCase):
         self.assertTrue(gate.check(body, HEAD, steps('security')).errors)
 
     def test_changed_files_option_and_environment(self):
-        body = table(only(claude_rows(first=('0,2,0',) * 4), ['Product/contract'])
-                     + only(codex_rows(['0,0,0'] * 3), ['Product/contract']))
+        body = table(only(claude_rows(first=('0,2,0',) * 4), ['Product/contract']))
         listing = files('docs/a.md', 'README.md')
         self.addCleanup(os.unlink, listing)
         os.environ['X_BODY'] = body
@@ -587,7 +532,7 @@ class RequiredProfilesTest(unittest.TestCase):
         with redirect_stdout(out):
             code = gate.main(['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing])
         self.assertEqual(code, 0, out.getvalue())
-        self.assertIn('(Product/contract (Claude), Product/contract (Codex))', out.getvalue())
+        self.assertIn('(Product/contract (Claude))', out.getvalue())
         # The workflow passes the list through REVIEW_CHANGED_FILES.
         os.environ['REVIEW_CHANGED_FILES'] = listing
         self.addCleanup(os.environ.pop, 'REVIEW_CHANGED_FILES', None)
@@ -601,8 +546,7 @@ class RequiredProfilesTest(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(gate.main(['--required-for', listing]), 0)
         self.assertEqual(out.getvalue().splitlines(), [
-            'Code quality (Claude)', 'Correctness/tests (Claude)',
-            'Code quality (Codex)', 'Correctness/tests (Codex)'])
+            'Code quality (Claude)', 'Correctness/tests (Claude)'])
 
     def test_required_for_short_names_for_the_codex_launcher(self):
         listing = files('docs/a.md', 'tool/x.py')
@@ -628,10 +572,8 @@ class RequiredProfilesTest(unittest.TestCase):
 
     def test_profile_added_by_a_later_commit_is_not_applicable_before(self):
         # P1 read docs only; a later commit added the other profiles.
-        rows = [(f'{label} (Claude)', ['0,0,0' if label == 'Product/contract' else 'n/a', '0,0,1', '0,0,0'])
+        rows = [(f'{label} (Claude)', ['0,0,0' if label == 'Product/contract' else 'N/A', '0,0,1', '0,0,0'])
                 for label in LABELS]
-        rows += [(f'{label} (Codex)', ['0,0,0' if label == 'Product/contract' else 'N/A', '0,0,0', '0,0,0'])
-                 for label in LABELS]
         self.assertEqual(gate.check(table(rows), HEAD).errors, [])
 
     def test_not_applicable_is_refused_in_the_last_two_passes(self):
@@ -699,8 +641,8 @@ def at_every_level(profiles):
 def matrix_data(tools=('quality', 'correctness', 'security')):
     """A valid parsed matrix, like tool/review-matrix.toml."""
     return {
-        'version': 4,
-        'size': {'very_small_up_to': 50, 'small_up_to': 300},
+        'version': 5,
+        'size': {'small_up_to': 300},
         'sensitive': {'prefixes': ['lib/main.dart', '.github/']},
         'ai': {'folders': ['.claude/'], 'files': ['docs/rules.md'], 'file_names': ['CLAUDE.md']},
         'kind': [
@@ -755,11 +697,11 @@ class ReviewMatrixTest(unittest.TestCase):
             for path in paths:
                 with self.subTest(kind=kind, path=path):
                     found = gate.reviewers_for_path(path, 'N2') - gate.AI_REVIEWERS
-                    self.assertEqual(found, both(*old_profiles_for_path(path)))
+                    self.assertEqual(found, claude(*old_profiles_for_path(path)))
                     if path.strip().casefold().startswith('.codex'):
-                        self.assertLessEqual(both(*expected[kind], 'security'), found)
+                        self.assertLessEqual(claude(*expected[kind], 'security'), found)
                     else:
-                        self.assertEqual(found, both(*expected[kind]))
+                        self.assertEqual(found, claude(*expected[kind]))
 
     def test_every_mix_in_a_large_pr_without_zone_needs_the_same_profiles_as_before(self):
         matrix = self.without_zones()
@@ -768,29 +710,29 @@ class ReviewMatrixTest(unittest.TestCase):
             for mix in itertools.combinations(firsts, size):
                 with self.subTest(mix=mix):
                     self.assertEqual(required(list(mix), 301, matrix=matrix) - gate.AI_REVIEWERS,
-                                     both(*old_required_profiles(list(mix))))
+                                     claude(*old_required_profiles(list(mix))))
         for left, right in itertools.product(ALL_SAMPLES, repeat=2):
             with self.subTest(mix=(left, right)):
                 self.assertEqual(required([left, right], 301, matrix=matrix) - gate.AI_REVIEWERS,
-                                 both(*old_required_profiles([left, right])))
-        self.assertEqual(required(ALL_SAMPLES, 301, matrix=matrix) - gate.AI_REVIEWERS, both(*OLD_ALL))
+                                 claude(*old_required_profiles([left, right])))
+        self.assertEqual(required(ALL_SAMPLES, 301, matrix=matrix) - gate.AI_REVIEWERS, claude(*OLD_ALL))
 
     def test_a_large_or_sensitive_pr_never_needs_fewer_profiles_than_before(self):
         matrix = gate.default_matrix()
         for left, right in itertools.product(ALL_SAMPLES, repeat=2):
             for lines in (None, 1, 301):
-                if lines == 1 and gate.review_level([left, right], lines, matrix)[0] == 'N0':
+                if lines == 1 and gate.review_level([left, right], lines, matrix)[0] == 'N1':
                     continue
                 with self.subTest(mix=(left, right), lines=lines):
-                    self.assertLessEqual(both(*old_required_profiles([left, right])),
+                    self.assertLessEqual(claude(*old_required_profiles([left, right])),
                                          required([left, right], lines))
 
     def test_broken_matrices_need_all_five(self):
         good = matrix_data()
         broken = {
             'no version': {k: v for k, v in good.items() if k != 'version'},
-            'version 3': {**good, 'version': 3},
-            'version as text': {**good, 'version': '4'},
+            'version 4': {**good, 'version': 4},
+            'version as text': {**good, 'version': '5'},
             'version true': {**good, 'version': True},
             'no kind': {k: v for k, v in good.items() if k != 'kind'},
             'empty kind list': {**good, 'kind': []},
@@ -822,11 +764,10 @@ class ReviewMatrixTest(unittest.TestCase):
             'empty size': {**good, 'size': {}},
             'unknown size key': {**good, 'size': {**good['size'], 'large_from': 301}},
             'size as text': {**good, 'size': {**good['size'], 'small_up_to': '300'}},
-            'size true': {**good, 'size': {**good['size'], 'very_small_up_to': True}},
+            'size true': {**good, 'size': {'small_up_to': True}},
             'size with decimals': {**good, 'size': {**good['size'], 'small_up_to': 300.0}},
-            'size zero': {**good, 'size': {**good['size'], 'very_small_up_to': 0}},
-            'no very small size': {**good, 'size': {'small_up_to': 300}},
-            'very small not below small': {**good, 'size': {'very_small_up_to': 300, 'small_up_to': 300}},
+            'size zero': {**good, 'size': {'small_up_to': 0}},
+            'very small size of version 4': {**good, 'size': {**good['size'], 'very_small_up_to': 50}},
             'no sensitive zone': {k: v for k, v in good.items() if k != 'sensitive'},
             'sensitive not a table': {**good, 'sensitive': ['lib/']},
             'empty sensitive list': {**good, 'sensitive': {'prefixes': []}},
@@ -842,27 +783,17 @@ class ReviewMatrixTest(unittest.TestCase):
             'unknown ai key': {**good, 'ai': {**good['ai'], 'suffixes': ['.toml']}},
             'ai profile in a kind': {**good, 'kind': [{**good['kind'][0], 'profiles': at_every_level(['quality', 'ai'])}]},
             'level missing': {**good, 'default': {'name': 'app', 'profiles': {
-                level: sorted(OLD_ALL) for level in ('N0', 'N1', 'N2', 'N3')}}},
+                level: sorted(OLD_ALL) for level in ('N1', 'N2', 'N3')}}},
             'unknown level': {**good, 'default': {'name': 'app', 'profiles': {
                 **at_every_level(sorted(OLD_ALL)), 'N6': ['product']}}},
+            'N0 of version 4': {**good, 'default': {'name': 'app', 'profiles': {
+                **at_every_level(sorted(OLD_ALL)), 'N0': ['product']}}},
             'N5 in the file': {**good, 'default': {'name': 'app', 'profiles': {
                 **at_every_level(sorted(OLD_ALL)), 'N5': ['product']}}},
             'a level loses a profile': {**good, 'default': {'name': 'app', 'profiles': {
                 **at_every_level(sorted(OLD_ALL)), 'N3': ['product']}}},
-            'one engine at N1 as at N0': {**good, 'default': {**good['default'], 'engines': {
-                'N0': ['codex'], 'N1': ['codex']}}},
-            'one engine from N0 to N4': {**good, 'default': {**good['default'], 'engines': at_every_level(['codex'])}},
-            'one engine at N1 for a kind': {**good, 'kind': [{**good['kind'][0], 'engines': {
-                'N0': ['claude'], 'N1': ['claude']}}]},
-            'a level loses an engine': {**good, 'default': {**good['default'], 'engines': {'N2': ['codex']}}},
-            'a level swaps its engine': {**good, 'default': {**good['default'], 'engines': {
-                'N0': ['claude'], 'N1': ['codex']}}},
-            'unknown engine': {**good, 'default': {**good['default'], 'engines': {'N0': ['gemini']}}},
-            'engine in capitals': {**good, 'default': {**good['default'], 'engines': {'N0': ['Codex']}}},
-            'no engine': {**good, 'default': {**good['default'], 'engines': {'N0': []}}},
-            'engine as text': {**good, 'default': {**good['default'], 'engines': {'N0': 'codex'}}},
-            'one engine list for every level': {**good, 'default': {**good['default'], 'engines': ['codex']}},
-            'engine at an unknown level': {**good, 'default': {**good['default'], 'engines': {'N5': ['codex']}}},
+            'engines of version 4': {**good, 'default': {**good['default'], 'engines': {'N1': ['codex']}}},
+            'engines of a kind': {**good, 'kind': [{**good['kind'][0], 'engines': {'N1': ['claude']}}]},
         }
         gate.parse_matrix(good)  # only the change of each case is wrong
         for name, data in broken.items():
@@ -873,7 +804,7 @@ class ReviewMatrixTest(unittest.TestCase):
     def test_missing_unreadable_or_wrong_matrix_file_needs_all_five(self):
         texts = {
             'not TOML': 'version = = 1\n',
-            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 4', 'version = 9'),
+            'wrong version': gate.MATRIX_PATH.read_text(encoding='utf-8').replace('version = 5', 'version = 9'),
             'docs only for everything': gate.MATRIX_PATH.read_text(encoding='utf-8').replace(
                 'prefixes = ["docs/"]', 'prefixes = ["/"]'),
             'the matrix of before (version 1)': 'version = 1\n[[kind]]\nname = "docs"\nprefixes = ["docs/"]\n'
@@ -891,7 +822,7 @@ class ReviewMatrixTest(unittest.TestCase):
                 self.assertIsNone(gate.default_matrix())
                 self.assertTrue(gate.matrix_problem())
                 for sample in ('docs/a.md', 'test/a_test.dart', 'tool/x.py', 'lib/main.dart'):
-                    self.assertEqual(gate.reviewers_for_path(sample, 'N0'), gate.ALL_REVIEWERS)
+                    self.assertEqual(gate.reviewers_for_path(sample, 'N1'), gate.ALL_REVIEWERS)
                 self.assertEqual(gate.review_steps(['docs/a.md'], 1), gate.FULL_REVIEW)
                 listing = files('docs/a.md')
                 self.addCleanup(os.unlink, listing)
@@ -930,8 +861,7 @@ class ReviewMatrixTest(unittest.TestCase):
 
     def test_a_docs_only_table_fails_when_the_matrix_is_broken(self):
         self.use_matrix_file('/nonexistent/review-matrix.toml')
-        body = table(only(claude_rows(), ['Product/contract'])
-                     + only(codex_rows(['0,0,0'] * 3), ['Product/contract']))
+        body = table(only(claude_rows(), ['Product/contract']))
         os.environ['X_BODY'] = body
         self.addCleanup(os.environ.pop, 'X_BODY', None)
         listing = files('docs/a.md')
@@ -952,7 +882,7 @@ class ReviewMatrixTest(unittest.TestCase):
         self.addCleanup(os.unlink, path)
         self.use_matrix_file(path)
         self.assertIsNone(gate.matrix_problem())
-        self.assertEqual(required(['docs/a.md'], 301), both('product', 'security'))
+        self.assertEqual(required(['docs/a.md'], 301), claude('product', 'security'))
 
 
 class ReviewLevelHelpers(unittest.TestCase):
@@ -962,12 +892,9 @@ class ReviewLevelHelpers(unittest.TestCase):
 
     @staticmethod
     def short(reviewers):
-        """The profiles, then the engine if not both: "pc,sd" or "pc claude + ct codex"."""
-        names = {engine: ','.join(gate.SHORT_NAMES[p] for p in gate.PROFILES if (p, engine) in reviewers)
-                 for engine in gate.ENGINES}
-        if names['claude'] == names['codex']:
-            return names['claude']
-        return ' + '.join(f'{found} {engine}' for engine, found in names.items() if found)
+        """The profiles as short names, all of them on Claude: "pc,sd"."""
+        assert all(engine == 'claude' for _, engine in reviewers), reviewers
+        return ','.join(gate.SHORT_NAMES[p] for p in gate.PROFILES if (p, 'claude') in reviewers)
 
     def run_main(self, args):
         out, err = io.StringIO(), io.StringIO()
@@ -979,15 +906,12 @@ class ReviewLevelHelpers(unittest.TestCase):
 class ReviewLevelTest(ReviewLevelHelpers):
     """Thomas, 12 December 2026: the size and the sensitive zones count too."""
 
-    # The table of docs/decisions/2026-12-13-review-escalation-single-engine.md,
-    # cell by cell: the profiles, then the engine when there is only one.
+    # The table of docs/pr-validation.md, cell by cell.
     CELLS = {
-        'docs': {'N0': 'pc claude', 'N1': 'pc', 'N2': 'pc', 'N3': 'pc,sd', 'N4': 'pc,ct,sd'},
-        'tests': {'N0': 'ct codex', 'N1': 'ct', 'N2': 'cq,ct', 'N3': 'cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
-        'tools': {'N0': 'cq,ct codex', 'N1': 'cq,ct', 'N2': 'cq,ct,sd', 'N3': 'pc,cq,ct,sd',
-                  'N4': 'pc,cq,ct,sd'},
-        'app': {'N0': 'pc,cq,ct codex', 'N1': 'pc,cq,ct', 'N2': 'pc,cq,ct,sd', 'N3': 'pc,cq,ct,sd',
-                'N4': 'pc,cq,ct,sd'},
+        'docs': {'N1': 'pc', 'N2': 'pc', 'N3': 'pc,sd', 'N4': 'pc,ct,sd'},
+        'tests': {'N1': 'ct', 'N2': 'cq,ct', 'N3': 'cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
+        'tools': {'N1': 'cq,ct', 'N2': 'cq,ct,sd', 'N3': 'pc,cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
+        'app': {'N1': 'pc,cq,ct', 'N2': 'pc,cq,ct,sd', 'N3': 'pc,cq,ct,sd', 'N4': 'pc,cq,ct,sd'},
     }
     # The zones Thomas listed on 12 December 2026, one path in each.
     ZONES = ['lib/main.dart', 'lib/app.dart', 'lib/presentation/navigation/router.dart',
@@ -1016,9 +940,7 @@ class ReviewLevelTest(ReviewLevelHelpers):
     def test_size_and_zone_give_the_level(self):
         for path in self.PLAIN.values():
             with self.subTest(path=path):
-                self.assertEqual(self.level([path], 1), 'N0')
-                self.assertEqual(self.level([path], 50), 'N0')
-                self.assertEqual(self.level([path], 51), 'N1')
+                self.assertEqual(self.level([path], 1), 'N1')
                 self.assertEqual(self.level([path], 300), 'N1')
                 self.assertEqual(self.level([path], 301), 'N2')
                 self.assertEqual(self.level([path, 'AGENTS.md'], 1), 'N3')
@@ -1053,15 +975,13 @@ class ReviewLevelTest(ReviewLevelHelpers):
                      'lib/core/theme/x.dart', 'assets/seed/x.json', 'docs/product/decisions/x.md',
                      'docs/AGENTS.md.txt', 'docs/about-claude.md', 'tool/test_check_pr_policy.py', 'test/lib/data/x_test.dart'):
             with self.subTest(path=path):
-                self.assertEqual(self.level([path], 1), 'N0')
+                self.assertEqual(self.level([path], 1), 'N1')
 
     def test_one_level_for_the_whole_pr(self):
         # A sensitive file raises every other file of the PR too.
         cases = [
-            (['docs/a.md', 'test/a_test.dart'], 50, 'pc claude + ct codex'),
-            (['docs/a.md', 'lib/presentation/screens/a.dart'], 50, 'pc claude + pc,cq,ct codex'),
-            (['test/a_test.dart', 'tool/x.py'], 50, 'cq,ct codex'),
-            (['docs/a.md', 'test/a_test.dart'], 51, 'pc,ct'),
+            (['docs/a.md', 'test/a_test.dart'], 1, 'pc,ct'),
+            (['docs/a.md', 'lib/presentation/screens/a.dart'], 50, 'pc,cq,ct'),
             (['docs/a.md', 'test/a_test.dart'], 300, 'pc,ct'),
             (['docs/a.md', 'test/a_test.dart'], 301, 'pc,cq,ct'),
             (['test/a_test.dart', 'tool/x.py'], 300, 'cq,ct'),
@@ -1076,8 +996,7 @@ class ReviewLevelTest(ReviewLevelHelpers):
 
     def test_growing_or_touching_a_zone_never_drops_a_profile(self):
         for paths in itertools.combinations(self.PLAIN.values(), 2):
-            small = required(list(paths), 51)
-            self.assertLessEqual(required(list(paths), 1), small)
+            small = required(list(paths), 1)
             for more in (required(list(paths), 301), required([*paths, 'AGENTS.md'], 1)):
                 self.assertLessEqual(small, more)
                 self.assertLessEqual(more, required([*paths, 'AGENTS.md'], 301))
@@ -1105,8 +1024,7 @@ class ReviewLevelTest(ReviewLevelHelpers):
 
     def test_the_check_reads_the_size_from_the_github_event(self):
         # As in review-report.yml: a small test PR needs one profile.
-        body = table(only(claude_rows(), ['Correctness/tests'])
-                     + only(codex_rows(['0,0,0'] * 3), ['Correctness/tests']))
+        body = table(only(claude_rows(), ['Correctness/tests']))
         listing = files('test/a_test.dart')
         self.addCleanup(os.unlink, listing)
         args = ['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing]
@@ -1152,7 +1070,7 @@ class AiProfileTest(ReviewLevelHelpers):
                 'lib/CLAUDE.md', 'AGENTS.override.md', 'CLAUDE.local.md', 'docs/pr-validation.md', 'tool/review-matrix.toml', 'tool/codex-review.sh',
                 '.mcp.json', 'packages/a/.mcp.json']
 
-    def test_an_ai_path_adds_the_profile_on_both_engines_at_every_level(self):
+    def test_an_ai_path_adds_the_profile_at_every_level(self):
         for path in self.AI_PATHS:
             for written in (path, '/' + path, path.upper(), path.replace('/', '\\'), f' {path} '):
                 for level in gate.LEVELS:
@@ -1171,7 +1089,7 @@ class AiProfileTest(ReviewLevelHelpers):
                                      ai_file_names=NO_ZONE)
         for level in gate.LEVELS:
             found = gate.reviewers_for_path('.codex/agents/x.toml', level, matrix)
-            self.assertLessEqual(gate.AI_REVIEWERS | both('security'), found)
+            self.assertLessEqual(gate.AI_REVIEWERS | claude('security'), found)
             self.assertFalse(gate.AI_REVIEWERS & gate.reviewers_for_path('CLAUDE.md', level, matrix))
 
     def test_every_ai_entry_of_the_matrix_is_tried(self):
@@ -1220,7 +1138,7 @@ class AiProfileTest(ReviewLevelHelpers):
                 self.assertEqual(gate.review_level([path], 1, gate.default_matrix())[0], 'N3')
                 self.assertLessEqual(gate.AI_REVIEWERS, required([path], 1))
         for path in ('.codex./config.toml', 'codex~1/x', '.codex. '):
-            self.assertLessEqual(both('security', 'ai'), required([path], 1))
+            self.assertLessEqual(claude('security', 'ai'), required([path], 1))
 
     def test_the_other_paths_never_need_it(self):
         others = [*self.PLAIN.values(), 'docs/decisions/x.md', '.github/workflows/x.yml', 'lib/main.dart',
@@ -1244,19 +1162,19 @@ class AiProfileTest(ReviewLevelHelpers):
             with self.subTest(paths=paths):
                 self.assertEqual(self.short(required(paths, lines)), expected)
 
-    def test_the_check_wants_both_rows(self):
+    def test_the_check_wants_the_row(self):
         wanted = ['Product/contract', 'Security/delivery', 'AI instructions/configuration']
-        body = table(only(claude_rows(first=('0,0,0',) * 4), wanted) + only(codex_rows(['0,0,0'] * 3), wanted))
+        body = table(only(claude_rows(first=('0,0,0',) * 4), wanted))
         listing = files('AGENTS.md')
         self.addCleanup(os.unlink, listing)
         args = ['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing, '--lines', '4']
         with mock.patch.dict(os.environ, {'X_BODY': body}):
             self.assertEqual(self.run_main(args)[0], 0)
-        body = '\n'.join(line for line in body.split('\n') if 'configuration (Codex)' not in line)
+        body = '\n'.join(line for line in body.split('\n') if 'configuration (Claude)' not in line)
         with mock.patch.dict(os.environ, {'X_BODY': body}):
             code, out, _ = self.run_main(args)
         self.assertEqual(code, 1)
-        self.assertIn('missing row: AI instructions/configuration (Codex)', out)
+        self.assertIn('missing row: AI instructions/configuration (Claude)', out)
 
     def test_the_short_name_goes_to_the_launcher(self):
         listing = files('AGENTS.md')
@@ -1275,25 +1193,24 @@ class EscalationTest(ReviewLevelHelpers):
     def test_each_step_adds_a_reviewer_up_to_the_four_profiles(self):
         plain = self.PLAIN
         expected = {
-            'docs': [('N0', 'pc claude'), ('N1', 'pc'), ('N3', 'pc,sd'), ('N4', 'pc,ct,sd'), ('N5', 'pc,cq,ct,sd')],
-            'tests': [('N0', 'ct codex'), ('N1', 'ct'), ('N2', 'cq,ct'), ('N3', 'cq,ct,sd'), ('N4', 'pc,cq,ct,sd')],
-            'tools': [('N0', 'cq,ct codex'), ('N1', 'cq,ct'), ('N2', 'cq,ct,sd'), ('N3', 'pc,cq,ct,sd')],
-            'app': [('N0', 'pc,cq,ct codex'), ('N1', 'pc,cq,ct'), ('N2', 'pc,cq,ct,sd')],
+            'docs': [('N1', 'pc'), ('N3', 'pc,sd'), ('N4', 'pc,ct,sd'), ('N5', 'pc,cq,ct,sd')],
+            'tests': [('N1', 'ct'), ('N2', 'cq,ct'), ('N3', 'cq,ct,sd'), ('N4', 'pc,cq,ct,sd')],
+            'tools': [('N1', 'cq,ct'), ('N2', 'cq,ct,sd'), ('N3', 'pc,cq,ct,sd')],
+            'app': [('N1', 'pc,cq,ct'), ('N2', 'pc,cq,ct,sd')],
         }
         for kind, ladder in expected.items():
             with self.subTest(kind=kind):
                 self.assertEqual(self.ladder([plain[kind]], 1), ladder)
-        # From a higher start: docs go from N1 straight to N3, N2 adds nothing.
-        self.assertEqual(self.ladder([plain['docs']], 51), expected['docs'][1:])
-        self.assertEqual(self.ladder([plain['docs']], 301), [('N2', 'pc'), *expected['docs'][2:]])
-        self.assertEqual(self.ladder(['docs/decisions/x.md'], 1), expected['docs'][2:])
+        # Docs go from N1 straight to N3, N2 adds nothing.
+        self.assertEqual(self.ladder([plain['docs']], 301), [('N2', 'pc'), *expected['docs'][1:]])
+        self.assertEqual(self.ladder(['docs/decisions/x.md'], 1), expected['docs'][1:])
         self.assertEqual(self.ladder(['lib/main.dart'], 301), [('N4', 'pc,cq,ct,sd')])
 
     def test_every_mix_climbs_to_the_top_without_losing_anyone(self):
         paths = [*self.PLAIN.values(), 'docs/decisions/x.md', '.codex/config.toml']
         for size in range(1, len(paths) + 1):
             for mix in itertools.combinations(paths, size):
-                for lines in (None, 1, 51, 301):
+                for lines in (None, 1, 301):
                     with self.subTest(mix=mix, lines=lines):
                         found = [needed for _, needed in gate.review_steps(list(mix), lines)]
                         self.assertTrue(all(a < b for a, b in itertools.pairwise(found)))
@@ -1303,7 +1220,7 @@ class EscalationTest(ReviewLevelHelpers):
     def test_steps_stop_at_the_top(self):
         ladder = gate.review_steps(['docs/a.md'], 1)
         self.assertEqual([gate.step_after(ladder, n)[0] for n in range(7)],
-                         ['N0', 'N1', 'N3', 'N4', 'N5', 'N5', 'N5'])
+                         ['N1', 'N3', 'N4', 'N5', 'N5', 'N5', 'N5'])
         self.assertEqual(gate.step_after(gate.FULL_REVIEW, 3), gate.FULL_REVIEW[0])
 
     def check(self, rows, passes, paths=('docs/a.md',), lines=1):
@@ -1313,41 +1230,30 @@ class EscalationTest(ReviewLevelHelpers):
         body += [f'| {label} | {" | ".join(cells)} |' for label, cells in rows.items()]
         return gate.check('\n'.join(body), HEAD, gate.review_steps(list(paths), lines))
 
-    def test_one_engine_is_enough_for_a_very_small_pr(self):
+    def test_claude_is_enough_and_codex_does_not_replace_it(self):
         twice = [HEAD, HEAD]
-        claude = {'Product/contract (Claude)': ['0,0,1', '0,0,0']}
-        report = self.check(claude, twice)
-        self.assertEqual((report.errors, report.level), ([], 'N0'))
-        codex = {'Correctness/tests (Codex)': ['0,0,0', '0,0,0']}
-        self.assertEqual(self.check(codex, twice, ['test/a_test.dart']).errors, [])
-        self.assertEqual(self.check({**claude, **codex}, twice, ['docs/a.md', 'test/a_test.dart']).errors, [])
-        # The other engine does not replace the one required.
-        other = {'Product/contract (Codex)': ['0,0,0', '0,0,0']}
-        self.assertEqual(self.check(other, twice).errors, ['missing row: Product/contract (Claude)'])
-        # From 51 lines, or in a sensitive zone, both engines again.
-        self.assertEqual(self.check(claude, twice, lines=51).errors, ['missing row: Product/contract (Codex)'])
-        self.assertIn('missing row: Product/contract (Codex)',
-                      self.check(claude, twice, ['docs/decisions/x.md']).errors)
-
-    def test_a_single_engine_still_needs_two_clean_passes(self):
-        rows = {'Correctness/tests (Codex)': ['0,0,0', '-']}
-        self.assertTrue(any('Codex did not run' in e
-                            for e in self.check(rows, [HEAD, HEAD], ['test/a_test.dart']).errors))
-        rows = {'Correctness/tests (Codex)': ['0,0,0']}
-        self.assertTrue(any('only one pass' in e for e in self.check(rows, [HEAD], ['test/a_test.dart']).errors))
-        rows = {'Product/contract (Claude)': ['0,1,0', '0,0,0']}
-        self.assertTrue(self.check(rows, [HEAD, HEAD]).errors)
+        rows = {'Product/contract (Claude)': ['0,0,1', '0,0,0']}
+        for lines in (1, 300, 301):
+            self.assertEqual(self.check(rows, twice, lines=lines).errors, [])
+        codex = {'Product/contract (Codex)': ['0,0,0', '0,0,0']}
+        self.assertEqual(self.check(codex, twice).errors, ['missing row: Product/contract (Claude)'])
+        self.assertEqual(self.check({**rows, **codex}, twice).errors, [])
+        # An optional Codex report on the head counts like the others.
+        for cell in ('1,0,0', '0,1,0'):
+            for cells in ([cell, '-'], ['-', cell], [cell, '0,0,0']):
+                with self.subTest(cells=cells):
+                    self.assertTrue(self.check({**rows, 'Product/contract (Codex)': cells}, twice).errors)
 
     def test_a_blocker_requires_the_next_reviewers(self):
         passes = [OLD, HEAD, HEAD]
         rows = {'Product/contract (Claude)': ['1,0,0', '0,0,0', '0,0,0']}
         self.assertEqual(self.check(rows, passes).errors,
-                         ['missing row: Product/contract (Codex) (level N1 after 1 pass(es) with a Blocker)'])
-        rows['Product/contract (Codex)'] = ['n/a', '0,0,0', '0,0,0']
+                         ['missing row: Security/delivery (Claude) (level N3 after 1 pass(es) with a Blocker)'])
+        rows['Security/delivery (Claude)'] = ['n/a', '0,0,0', '0,0,0']
         report = self.check(rows, passes)
-        self.assertEqual((report.errors, report.level), ([], 'N1'))
+        self.assertEqual((report.errors, report.level), ([], 'N3'))
         # The reviewer added by the Blocker reads the last two passes.
-        rows['Product/contract (Codex)'] = ['n/a', 'n/a', '0,0,0']
+        rows['Security/delivery (Claude)'] = ['n/a', 'n/a', '0,0,0']
         self.assertTrue(any('"n/a"' in e for e in self.check(rows, passes).errors))
 
     def test_an_important_finding_does_not_raise(self):
@@ -1357,27 +1263,28 @@ class EscalationTest(ReviewLevelHelpers):
     def test_escalation_counts_passes_not_blockers(self):
         # Three Blockers on both engines in one pass: one step, N1 to N3 for docs.
         rows = {'Product/contract (Claude)': ['2,0,0', '0,0,0', '0,0,0'],
-                'Product/contract (Codex)': ['1,0,0', '0,0,0', '0,0,0']}
-        report = self.check(rows, [OLD, HEAD, HEAD], lines=51)
+                'Product/contract (Codex)': ['1,0,0', '-', '-']}
+        report = self.check(rows, [OLD, HEAD, HEAD])
         self.assertEqual(report.level, 'N3')
-        self.assertEqual(len(report.errors), 2)
-        self.assertTrue(all('Security/delivery' in e for e in report.errors))
+        self.assertEqual(len(report.errors), 1)
+        self.assertIn('Security/delivery (Claude)', report.errors[0])
 
     def test_repeated_escalation(self):
+        # The second Blocker comes from an optional Codex row: it raises too.
         rows = {'Product/contract (Claude)': ['1,0,0', '0,0,0', '0,0,0', '0,0,0', '0,0,0'],
-                'Product/contract (Codex)': ['n/a', '**1,0,0**', '0,1,0', '0,0,0', '0,0,0']}
+                'Security/delivery (Claude)': ['n/a', '0,0,0', '0,1,0', '0,0,0', '0,0,0'],
+                'Product/contract (Codex)': ['-', '**1,0,0**', '-', '-', '-']}
         passes = [OLD, 'c' * 40, 'd' * 40, HEAD, HEAD]
         report = self.check(rows, passes)
-        self.assertEqual(report.level, 'N3')
+        self.assertEqual(report.level, 'N4')
         self.assertTrue(any('after 2 pass(es)' in e for e in report.errors))
-        for engine in ('Claude', 'Codex'):
-            rows[f'Security/delivery ({engine})'] = ['n/a', 'n/a', '0,0,0', '0,0,0', '0,0,0']
+        rows['Correctness/tests (Claude)'] = ['n/a', 'n/a', '0,0,0', '0,0,0', '0,0,0']
         self.assertEqual(self.check(rows, passes).errors, [])
 
     def test_a_blocker_in_a_row_not_required_raises_too(self):
         rows = {'Product/contract (Claude)': ['0,0,0', '0,0,0', '0,0,0'],
                 'Code quality (Claude)': ['1,0,0', '0,0,0', '0,0,0']}
-        self.assertEqual(self.check(rows, [OLD, HEAD, HEAD]).level, 'N1')
+        self.assertEqual(self.check(rows, [OLD, HEAD, HEAD]).level, 'N3')
 
     def test_a_blocker_on_the_last_pass_is_reported_as_such(self):
         rows = {'Product/contract (Claude)': ['0,0,0', '1,0,0']}
@@ -1391,12 +1298,9 @@ class EscalationTest(ReviewLevelHelpers):
         args = ['--required-for', listing, '--lines', '50']
         code, out, err = self.run_main(args)
         self.assertEqual((code, out.splitlines()), (0, ['Product/contract (Claude)']))
-        self.assertIn('Review level N0 (very small, 50 changed lines; no sensitive zone)', err)
-        # No Codex profile: nothing for the launcher on stdout.
-        code, out, err = self.run_main([*args, '--short'])
-        self.assertEqual((code, out), (0, ''))
-        self.assertIn('Codex is not required', err)
-        for passes, expected in (('0', ''), ('1', 'pc'), ('2', 'pc,sd'), ('4', 'pc,cq,ct,sd'), ('10', 'pc,cq,ct,sd')):
+        self.assertIn('Review level N1 (small, 50 changed lines; no sensitive zone)', err)
+        for passes, expected in (('0', 'pc'), ('1', 'pc,sd'), ('2', 'pc,ct,sd'), ('3', 'pc,cq,ct,sd'),
+                                 ('12', 'pc,cq,ct,sd')):
             with self.subTest(passes=passes):
                 _, out, err = self.run_main([*args, '--blocker-passes', passes, '--short'])
                 self.assertEqual(out.strip(), expected)
@@ -1414,14 +1318,14 @@ class EscalationTest(ReviewLevelHelpers):
                 self.assertEqual(stop.exception.code, 2)
 
     def test_the_check_counts_the_blockers_of_the_table(self):
-        # As in review-report.yml, on a very small docs PR.
+        # As in review-report.yml, on a small docs PR.
         listing = files('docs/a.md')
         self.addCleanup(os.unlink, listing)
         event = files(json.dumps({'pull_request': {'additions': 30, 'deletions': 20}}))
         self.addCleanup(os.unlink, event)
         header = f'| Reviewer | P1 ({OLD}) | P2 ({HEAD}) | P3 ({HEAD}) |\n|---|---|---|---|\n'
         args = ['--head-sha', HEAD, '--body-env', 'X_BODY', '--changed-files', listing]
-        for first, expected, level in (('0,1,0', 0, 'N0'), ('1,0,0', 1, 'N1')):
+        for first, expected, level in (('0,1,0', 0, 'N1'), ('1,0,0', 1, 'N3')):
             body = header + f'| Product/contract (Claude) | {first} | 0,0,0 | 0,0,0 |'
             with self.subTest(first=first), mock.patch.dict(
                     os.environ, {'X_BODY': body, 'GITHUB_EVENT_PATH': event}):

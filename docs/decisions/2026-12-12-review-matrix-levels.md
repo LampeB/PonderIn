@@ -7,6 +7,10 @@ supersedes: [2026-12-09-review-by-changed-files.md] # partly: point 1, the profi
 
 # Decision — required reviewers by size and sensitive zone
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): the required reviewers
+> run on Claude only. The profiles of levels N1 to N4 do not change.
+
 > **Partly superseded** on 13 December 2026 by the
 > [escalation and single engine decision](2026-12-13-review-escalation-single-engine.md):
 > a level N0 for PRs of 50 changed lines or fewer outside the sensitive zones,

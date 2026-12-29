@@ -11,37 +11,33 @@ blank lines and comments alone on their line may come before it:
     | Correctness/tests (Claude) | 0,1,0 | 0,0,0 | 0,0,0 |
     | Security/delivery (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
     | AI instructions/configuration (Claude) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | Product/contract (Codex) | 0,1,0 | 0,0,0 | 0,0,0 |
-    | Code quality (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | Correctness/tests (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | Security/delivery (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
-    | AI instructions/configuration (Codex) | 0,0,0 | 0,0,0 | 0,0,0 |
 
-One row per reviewer profile and engine (Claude and Codex), one column per
-pass named after the full id of the commit it read (40 hex characters,
-compared exactly), and a cell X,Y,Z per report: Blockers, Important
-findings, other comments. The PR can merge only after two clean passes in a
-row on its head (Thomas's rule of 8 December): the last two columns are
-consecutive passes of one cycle, both read the PR head, both hold the
-verdicts of every required reviewer, and neither holds a Blocker or an
-Important finding. No earlier pass on the head holds one either: a finding
-on the final commit is fixed by a new commit; running the reviewers again
-until two passes come back clean is not allowed. A PR has one cycle, P1 to
-P10 at most: a second P1 is refused (Thomas, 9 December 2026). After ten
-passes without two clean ones in a row, the PR is closed and Thomas decides.
+One row per reviewer profile, one column per pass named after the full id of
+the commit it read (40 hex characters, compared exactly), and a cell X,Y,Z
+per report: Blockers, Important findings, other comments. The PR can merge
+only after two clean passes in a row on its head (Thomas's rule of
+8 December): the last two columns are consecutive passes, both read the PR
+head, both hold the verdicts of every required reviewer, and neither holds a
+Blocker or an Important finding. No earlier pass on the head holds one
+either: a finding on the final commit is fixed by a new commit; running the
+reviewers again until two passes come back clean is not allowed. Passes are
+numbered from P1 without restarting; there is no maximum (Thomas,
+29 December 2026).
 
-A reviewer is a profile on one engine. The required ones follow the files
-the PR changes (Thomas, 9 December 2026: no code reviewer when there is no
-code to review), its size and the sensitive zones it touches (Thomas,
-12 December 2026): both engines for each profile, except on very small PRs
-outside the sensitive zones, where one engine can be enough. Each pass of
-the table that holds a Blocker raises the PR to the next level that adds a
-reviewer, up to the four general profiles on both engines. A PR that changes
-what AI agents are told or allowed to do (the [ai] table of the matrix) also
-needs the fifth profile, AI instructions/configuration, on both engines at
-every level. See review_steps() and tool/review-matrix.toml.
-Without the list of files, all ten reviewers; without the size, the PR
-counts as large.
+The required reviewers run on Claude (Thomas, 29 December 2026). They follow
+the files the PR changes (Thomas, 9 December 2026: no code reviewer when
+there is no code to review), its size and the sensitive zones it touches
+(Thomas, 12 December 2026). Each pass of the table that holds a Blocker
+raises the PR to the next level that adds a reviewer, up to the four general
+profiles. A PR that changes what AI agents are told or allowed to do (the
+[ai] table of the matrix) also needs the fifth profile, AI
+instructions/configuration, at every level. See review_steps() and
+tool/review-matrix.toml. Without the list of files, all five profiles;
+without the size, the PR counts as large.
+
+A Codex review is an option, never required: its rows, "Product/contract
+(Codex)" and so on, may be added to the table. Their findings then count like
+the others, and "-" marks a pass where Codex did not run.
 
 Usage:
   check_review_report.py --head-sha <sha> (--body-file <path> | --body-env <name>)
@@ -50,19 +46,19 @@ Usage:
                          [--blocker-passes <n>] [--short]
 --changed-files (or the REVIEW_CHANGED_FILES environment variable) names a
 file listing the paths the PR changes, one per line, renamed files under
-both names; missing or empty, all ten reviewers are required.
+both names; missing or empty, all five profiles are required.
 --lines gives the size of the PR, lines added plus lines deleted; without
 it, in GitHub Actions, the size is read from the pull_request event
 (GITHUB_EVENT_PATH). Missing, 0 or not a whole number, the PR counts as large.
-The level of the PR (N0 to N5) and its reason go to stderr.
+The level of the PR (N1 to N5) and its reason go to stderr.
 --required-for prints the required rows for such a list and exits 0; with
---short, the comma-separated short names of the Codex profiles, which the
-Codex launcher takes (pc,cq,ct,sd,ai), or nothing when Codex is not required.
+--short, the comma-separated short names of their profiles (pc,cq,ct,sd,ai),
+which the Codex launcher takes for an optional Codex review.
 --blocker-passes gives the number of passes so far that hold a Blocker (the
 check itself counts them in the table).
 The reviewers each path needs come from tool/review-matrix.toml, read next to
 this script; if it is missing or invalid, a warning goes to stderr and all
-ten reviewers are required.
+five profiles are required.
 A cell "n/a" marks a reviewer not yet required at that pass (a later commit or
 a Blocker added it); it is refused in the last two passes.
 Exits 0 when the table allows the merge, 1 otherwise, with one line per error.
@@ -91,47 +87,49 @@ PROFILES = {
     'ai': ('AI instructions/configuration',),
 }
 PROFILE_LABELS = {key: names[0] for key, names in PROFILES.items()}
+# The engines a row can name. Only Claude is ever required (Thomas,
+# 29 December 2026); a Codex row is optional.
 ENGINES = ('claude', 'codex')
-MAX_PASSES = 10
+REQUIRED_ENGINE = 'claude'
 
 # Which reviewers a changed path needs (Thomas, 9 December 2026: the reviewers
 # follow what the PR does). The rule lives in tool/review-matrix.toml, next to
 # this script, so in CI it is the matrix of main. Missing or invalid, every
-# path needs all ten reviewers (fail closed).
+# path needs all five profiles (fail closed).
 Reviewer = tuple[str, str]  # (profile, engine)
-ALL_REVIEWERS: frozenset[Reviewer] = frozenset(itertools.product(PROFILES, ENGINES))
+
+
+def on_claude(profiles) -> frozenset[Reviewer]:
+    return frozenset((profile, REQUIRED_ENGINE) for profile in profiles)
+
+
+ALL_REVIEWERS = on_claude(PROFILES)
 # AI instructions/configuration is not a profile of a kind of file: it is added
-# to any PR that changes a path of the matrix's [ai] table, on both engines at
-# every level (Thomas, plan of 12 December 2026). The matrix cannot name it.
-AI_REVIEWERS: frozenset[Reviewer] = frozenset(('ai', engine) for engine in ENGINES)
+# to any PR that changes a path of the matrix's [ai] table, at every level
+# (Thomas, plan of 12 December 2026). The matrix cannot name it.
+AI_REVIEWERS = on_claude(['ai'])
 GENERAL_PROFILES = tuple(p for p in PROFILES if p != 'ai')
 MATRIX_PATH = Path(__file__).resolve().with_name('review-matrix.toml')
-MATRIX_VERSION = 4
+MATRIX_VERSION = 5
 # The level of a PR, from its size and the sensitive zones it touches. From
 # one level to the next, no kind of file loses a reviewer (parse_matrix).
-MATRIX_LEVELS = ('N0', 'N1', 'N2', 'N3', 'N4')
-# Above them, reached only by escalation: the four general profiles on both
-# engines, set here so that no matrix can weaken it.
+MATRIX_LEVELS = ('N1', 'N2', 'N3', 'N4')
+# Above them, reached only by escalation: the four general profiles, set here
+# so that no matrix can weaken it.
 TOP_LEVEL = 'N5'
 TOP_REVIEWERS = ALL_REVIEWERS - AI_REVIEWERS
-# The only level where a kind can run on one engine (very small PRs outside
-# the sensitive zones); the script refuses `engines` at any other one.
-SINGLE_ENGINE_LEVEL = 'N0'
 LEVELS = (*MATRIX_LEVELS, TOP_LEVEL)
 LEVEL_BY_SIZE_AND_ZONE = {  # (size, sensitive)
-    ('very small', False): 'N0',
     ('small', False): 'N1',
     ('large', False): 'N2',
-    ('very small', True): 'N3',
     ('small', True): 'N3',
     ('large', True): 'N4',
 }
 # .codex/ (Codex's project configuration and the reviewer profiles): any PR
-# that changes it needs Security/delivery and AI instructions/configuration on
-# both engines, whatever the matrix gives (Thomas, 12 December 2026, with the
-# Codex review of such PRs).
+# that changes it needs Security/delivery and AI instructions/configuration,
+# whatever the matrix gives (Thomas, 12 December 2026).
 CODEX_PATHS = ('.codex',)
-CODEX_REVIEWERS = AI_REVIEWERS | {('security', engine) for engine in ENGINES}
+CODEX_REVIEWERS = on_claude(['ai', 'security'])
 
 
 class MatrixError(ValueError):
@@ -153,8 +151,7 @@ class Kind:
 class Matrix:
     kinds: tuple[Kind, ...]  # first match wins
     default: dict[str, frozenset[Reviewer]]  # a path that matches no kind, by level
-    very_small_up_to: int  # changed lines
-    small_up_to: int
+    small_up_to: int  # changed lines
     sensitive: tuple[str, ...]  # prefixes
     ai_folders: tuple[str, ...]  # each ends with "/"
     ai_files: tuple[str, ...]  # whole paths
@@ -175,9 +172,7 @@ class Matrix:
 
     def size_of(self, lines: int | None) -> str:
         """The size class; unknown, or 0 (only binary or renamed files), is large."""
-        if not lines or lines > self.small_up_to:
-            return 'large'
-        return 'very small' if lines <= self.very_small_up_to else 'small'
+        return 'large' if not lines or lines > self.small_up_to else 'small'
 
 
 def _table(value, where: str, keys: set[str], required: set[str]) -> dict:
@@ -200,27 +195,23 @@ def _strings(value, where: str) -> tuple[str, ...]:
     return found
 
 
-def _names(value, where: str, what: str, known) -> frozenset[str]:
+def _names(value, where: str) -> frozenset[str]:
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise MatrixError(f'{where} must be a list of strings')
     if not value:
-        raise MatrixError(f'{where} must name at least one {what}')
-    unknown = set(value) - set(known)  # exact names: no case or space folding
+        raise MatrixError(f'{where} must name at least one profile')
+    unknown = set(value) - set(GENERAL_PROFILES)  # exact names: no case or space folding
     if unknown:
-        raise MatrixError(f'{where}: unknown {what}(s) {", ".join(sorted(unknown))}')
+        raise MatrixError(f'{where}: unknown profile(s) {", ".join(sorted(unknown))}')
     return frozenset(value)
 
 
 def _reviewers_by_level(raw: dict, where: str) -> dict[str, frozenset[Reviewer]]:
-    """The `profiles` of a kind and its `engines`, which only N0 can restrict."""
+    """The reviewers of a kind, from its `profiles` at each level."""
     levels = set(MATRIX_LEVELS)
     profiles = _table(raw['profiles'], f'{where}, profiles', levels, levels)
-    engines = _table(raw.get('engines', {}), f'{where}, engines', {SINGLE_ENGINE_LEVEL}, set())
-    found = {}
-    for level in MATRIX_LEVELS:
-        found[level] = frozenset(itertools.product(
-            _names(profiles[level], f'{where}, profiles, {level}', 'profile', GENERAL_PROFILES),
-            _names(engines.get(level, list(ENGINES)), f'{where}, engines, {level}', 'engine', ENGINES)))
+    found = {level: on_claude(_names(profiles[level], f'{where}, profiles, {level}'))
+             for level in MATRIX_LEVELS}
     for lower, higher in itertools.pairwise(MATRIX_LEVELS):
         lost = found[lower] - found[higher]
         if lost:
@@ -240,12 +231,9 @@ def parse_matrix(data: dict) -> Matrix:
     data = _table(data, 'matrix', keys, keys)
     if type(data['version']) is not int or data['version'] != MATRIX_VERSION:
         raise MatrixError(f'version must be {MATRIX_VERSION}')
-    limits = {'very_small_up_to', 'small_up_to'}
-    size = _table(data['size'], 'size', limits, limits)
-    very_small, small = size['very_small_up_to'], size['small_up_to']
-    if type(very_small) is not int or type(small) is not int or not 0 < very_small < small:
-        raise MatrixError('size: very_small_up_to and small_up_to must be whole numbers above 0, '
-                          'the first one lower')
+    small = _table(data['size'], 'size', {'small_up_to'}, {'small_up_to'})['small_up_to']
+    if type(small) is not int or small <= 0:
+        raise MatrixError('size: small_up_to must be a whole number above 0')
     sensitive = _strings(_table(data['sensitive'], 'sensitive', {'prefixes'}, {'prefixes'})['prefixes'],
                          'sensitive, prefixes')
     if not sensitive:
@@ -264,7 +252,7 @@ def parse_matrix(data: dict) -> Matrix:
     kinds, names = [], set()
     for index, raw in enumerate(data['kind'], 1):
         where = f'kind {index}'
-        raw = _table(raw, where, {'name', 'prefixes', 'suffixes', 'profiles', 'engines'},
+        raw = _table(raw, where, {'name', 'prefixes', 'suffixes', 'profiles'},
                      {'name', 'profiles'})
         name = _name(raw['name'], where)
         if name in names:
@@ -275,9 +263,9 @@ def parse_matrix(data: dict) -> Matrix:
         if not (prefixes or suffixes):
             raise MatrixError(f'{where}: needs prefixes or suffixes')
         kinds.append(Kind(name, prefixes, suffixes, _reviewers_by_level(raw, where)))
-    default = _table(data['default'], 'default', {'name', 'profiles', 'engines'}, {'name', 'profiles'})
+    default = _table(data['default'], 'default', {'name', 'profiles'}, {'name', 'profiles'})
     _name(default['name'], 'default')
-    return Matrix(tuple(kinds), _reviewers_by_level(default, 'default'), very_small, small, sensitive,
+    return Matrix(tuple(kinds), _reviewers_by_level(default, 'default'), small, sensitive,
                   ai['folders'], ai['files'], ai['file_names'])
 
 
@@ -306,7 +294,7 @@ def matrix_state() -> tuple[Matrix | None, str | None]:
 
 
 def default_matrix() -> Matrix | None:
-    """The matrix next to this script, or None (all ten reviewers) if invalid."""
+    """The matrix next to this script, or None (all five profiles) if invalid."""
     return matrix_state()[0]
 
 
@@ -401,9 +389,9 @@ def describe_level(paths: list[str] | None, lines: int | None) -> str:
     """One line for the log: the level of the PR before any Blocker, and why."""
     matrix, paths = default_matrix(), named_paths(paths)
     if matrix is None:
-        return 'Review level: the review matrix is unusable: all five profiles, on Claude and Codex'
+        return 'Review level: the review matrix is unusable: all five profiles'
     if not paths:
-        return 'Review level: no list of changed files: all five profiles, on Claude and Codex'
+        return 'Review level: no list of changed files: all five profiles'
     level, reason = review_level(paths, lines, matrix)
     return f'Review level {level} ({reason})'
 
@@ -441,7 +429,7 @@ def read_paths(source: str | None) -> list[str] | None:
         with open(source, encoding='utf-8') as handle:
             return handle.read().splitlines()
     except (OSError, UnicodeDecodeError):
-        return None  # no readable list: all ten reviewers (fail closed)
+        return None  # no readable list: all five profiles (fail closed)
 
 
 # The full commit id, compared exactly: a prefix could name another commit.
@@ -600,21 +588,13 @@ def check(body: str, head_sha: str, steps: tuple[Step, ...] = FULL_REVIEW) -> Re
     if report.errors:
         return report
 
-    # One cycle per PR: P1, P2, ... P10 at most, in order. A second P1 would
-    # restart the count, so it is refused: sessions act on GitHub with
-    # Thomas's account, so nothing in the PR can prove he opened a cycle.
+    # P1, P2, P3... in order, without a maximum: a restart at P1 is refused,
+    # so that the table keeps every pass of the PR.
     for position, (number, _) in enumerate(numbers):
         if number != position + 1:
-            if number == 1:
-                err(f'a second P1 (column {position + 1}): a PR has one review cycle; after '
-                    f'{MAX_PASSES} passes without two clean ones in a row, close the '
-                    'PR and Thomas decides')
-            else:
-                err(f'pass P{number} in column {position + 1}: number the passes P1, P2, P3, ...')
+            err(f'pass P{number} in column {position + 1}: number the passes P1, P2, P3, ... '
+                'without restarting')
             break
-    if len(numbers) > MAX_PASSES:
-        err(f'more than {MAX_PASSES} passes: the loop stops, close the PR and '
-            'Thomas decides')
     if report.errors:
         return report
 
@@ -665,16 +645,6 @@ def check(body: str, head_sha: str, steps: tuple[Step, ...] = FULL_REVIEW) -> Re
     if report.errors:
         return report
 
-    # "-": Codex not run on that pass ("Codex not run"), allowed only before
-    # the last two passes. A pass is atomic: the Codex rows of a column are
-    # all filled or all "-" ("n/a" aside). The Claude rows are always filled.
-    for index, title in enumerate(passes):
-        codex = [seen[(profile, 'codex')][index] in NOT_RUN
-                 for profile in PROFILES if (profile, 'codex') in seen
-                 and seen[(profile, 'codex')][index].casefold() not in NOT_REQUIRED]
-        if codex and any(codex) and not all(codex):
-            err(f'{title}: the Codex rows must all be filled or all be "-"')
-
     for (profile, engine), cells in seen.items():
         label = f'{PROFILE_LABELS[profile]} ({engine.capitalize()})'
         for index, cell in enumerate(cells):
@@ -686,10 +656,7 @@ def check(body: str, head_sha: str, steps: tuple[Step, ...] = FULL_REVIEW) -> Re
                         'before the last two passes, which need every reviewer of the table')
                 continue
             if cell in NOT_RUN and engine == 'codex':
-                if last_two:
-                    err(f'{label}, {title}: Codex did not run; the last two passes '
-                        'need every reviewer of the table')
-                continue
+                continue  # optional: Codex can miss any pass, the last two included
             match = CELL.match(cell)
             if not match:
                 expected = 'X,Y,Z or "-" when Codex did not run' if engine == 'codex' else 'X,Y,Z'
@@ -732,15 +699,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--blocker-passes', type=whole_number, metavar='N',
                         help='with --required-for: the passes so far that hold a Blocker')
     parser.add_argument('--short', action='store_true',
-                        help='with --required-for: print the short names of the Codex profiles, '
-                        'for tool/codex-review.sh')
+                        help='with --required-for: print the short names of the profiles, '
+                        'for an optional run of tool/codex-review.sh')
     args = parser.parse_args(argv)
     if args.blocker_passes is not None and not args.required_for:
         parser.error('--blocker-passes goes with --required-for: the check counts them in the table')
     problem = matrix_problem()
     if problem:
         print(f'::warning title=Review matrix::{escape_command_data(problem)}: '
-              'all five profiles are required, on Claude and Codex', file=sys.stderr)
+              'all five profiles are required', file=sys.stderr)
     lines = (event_lines(os.environ.get('GITHUB_EVENT_PATH')) if args.lines is None
              else read_lines(args.lines))
     if args.required_for:
@@ -751,11 +718,7 @@ def main(argv: list[str] | None = None) -> int:
         if raised:
             print(f'Raised by escalation: {describe_escalation(level, raised)}', file=sys.stderr)
         if args.short:
-            codex = [SHORT_NAMES[p] for p in PROFILES if (p, 'codex') in needed]
-            if codex:
-                print(','.join(codex))
-            else:
-                print('Codex is not required: do not run tool/codex-review.sh', file=sys.stderr)
+            print(','.join(SHORT_NAMES[p] for p in PROFILES if (p, REQUIRED_ENGINE) in needed))
             return 0
         print('\n'.join(row_labels(needed)))
         return 0

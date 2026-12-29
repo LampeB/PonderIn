@@ -104,7 +104,7 @@ Each batch updates its contract and PROJECT_STATUS in the same commit as the
 code. PRs follow the [normal protocol](../pr-validation.md): the independent
 reviewers it requires for the PR, with open missions, all their verdicts
 collected before fixes, two consecutive passes with no `Blocker` or
-Important finding on the same head, at most 10 passes per PR under the protocol. The
+Important finding on the same head. The
 catch-up exception is closed.
 
 Proof identifies the SHA, environment, command/scenario and result. Mocks and
@@ -452,7 +452,7 @@ Gather a verified V2 candidate and documentation that clearly separates the capa
 - [ ] CI and the required reviews converged on the final head, artefact/notices and rollback procedure linked.
 - [ ] Any distribution needs its own license/privacy checks and authorisation; no automatic publication.
 
-**Validation:** Checklist linked to the PRs/SHAs, artefact, decisions and proof; apply the normal protocol with at most 10 passes per PR.
+**Validation:** Checklist linked to the PRs/SHAs, artefact, decisions and proof; apply the normal protocol.
 
 ## Active sources
 

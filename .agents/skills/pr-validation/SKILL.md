@@ -1,6 +1,6 @@
 ---
 name: pr-validation
-description: Run or coordinate PonderIn pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude and on Codex; a single engine can be enough for a very small PR outside the sensitive zones), before the merge. Do not use for ordinary implementation before a reviewable diff exists.
+description: Run or coordinate PonderIn pull-request validation when a branch is ready for review, including deterministic checks and the independent read-only reviewers the PR requires by its changed files, size and sensitive zones (up to five profiles, on Claude; Codex only when Thomas asks), before the merge. Do not use for ordinary implementation before a reviewable diff exists.
 ---
 
 # Pull-request validation
@@ -31,24 +31,28 @@ specification:
 2. "Auto-merge": enable it now, or later if the PR is one of the exceptions
    listed there.
 
-## Codex and Claude review (required, request the Claude half explicitly)
+## Claude review (required)
 
-Every PR under the general protocol is reviewed by both Codex and Claude
-(decision of 30 November 2026, see the "Codex and Claude review" section of
-[the specification](../../../docs/pr-validation.md) and its
-[decision](../../../docs/decisions/2026-11-30-codex-and-claude-review.md)),
-except a very small PR outside the sensitive zones, which can need a single
-engine ([decision of 13 December](../../../docs/decisions/2026-12-13-review-escalation-single-engine.md)). A
-**pass** is one verdict per required reviewer (a profile on one engine) on one
-head SHA, all launched together: the profiles required on Codex (the launcher
-starts them 5 seconds apart) and, in parallel, those required on Claude as fresh
-read-only sub-agents of your own session, launched with the **Sonnet** model
-(decision of 9 December; your own session keeps its model), each given the
-profile's `developer_instructions`, then its `claude_notes` (never its
-`codex_notes`), both read on the tip of `origin/main` without rewording (see
-"Notes for one engine" in the specification for the command).
+Every PR under the general protocol is reviewed by Claude
+([decision of 29 December 2026](../../../docs/decisions/2026-12-29-claude-only-reviews.md),
+see "Claude review" in [the specification](../../../docs/pr-validation.md)). A
+**pass** is one verdict per required reviewer (a profile) on one head SHA, all
+launched together as fresh read-only sub-agents of your own session, with the
+**Sonnet** model (decision of 9 December; your own session keeps its model).
+For a PR that changes `.codex/`, also give them the request of "Claude review"
+in the specification. Give each one the profile's `developer_instructions`, then its `claude_notes`
+(never its `codex_notes`), both read on the tip of `origin/main` without
+rewording (see "Notes for one engine" in the specification for the command).
 
-**Required reviewers** (decisions of 9, 12 and 13 December, see "Required
+**Codex is an option, never required.** Run it only when Thomas asks for it on
+a sensitive PR, as described in "Optional Codex review" and "Codex from
+Thomas's PC" of the specification: launcher of `origin/main`, never the one of
+the PR, through a Remote Control session on `E:\Projects`. Disable
+auto-merge before you start it, since the check does not wait for Codex, and
+enable it again once its findings are handled or it cannot run. Never wait for it
+otherwise. A Blocker or an Important finding it reports counts like any other.
+
+**Required reviewers** (decisions of 9, 12, 13 and 29 December, see "Required
 reviewers for a PR" in the specification): they follow the changed files, the
 size of the PR, the sensitive zones it touches and the passes that held a
 Blocker. Before P1, list the changed files
@@ -56,55 +60,30 @@ Blocker. Before P1, list the changed files
 files), count the lines added plus deleted (command in the specification) and
 run `python3 tool/check_review_report.py --required-for <list> --lines <n>`;
 it prints the rows the check will require, and the level of the PR on stderr.
-Launch exactly those reviewers, and pass the output of the same command with
-`--short` (the Codex profiles, `pc,cq,ct,sd,ai`) as the third argument of the
-Codex launcher; if it prints nothing, do not start the launcher. Re-check after
+Launch exactly those reviewers. Re-check after
 each commit, with `--blocker-passes <n>` (the passes so far that hold a
 Blocker): each of them raises the PR to the next level that adds a reviewer,
-and a new kind of file, a sensitive zone or more than 50 or 300 changed lines
-can add one too. The cells of an added reviewer in earlier passes read `n/a`.
+and a new kind of file, a sensitive zone or more than 300 changed lines can
+add one too. The cells of an added reviewer in earlier passes read `n/a`.
 If the PR shrinks, keep the reviewers already in its table.
 
 **Short reports** (decision of 9 December): ask every reviewer for the verdict
 format of the specification, kept short: Blocker and Important findings in full, one
 line per Suggestion, one line each for examined areas and limits, no summary
-of the diff. The Remote Control session returns only, per profile, the
-`X,Y,Z` count, the verdict and the text of each Blocker and Important finding. Do not spawn a separate `claude` process from
-a shell.
+of the diff. Do not spawn a separate `claude` process from a shell.
 
-Requirement on the orchestrator: the Claude half needs a session that can spawn
-Claude sub-agents (Claude Code). A Codex session cannot: it hands the Claude half
-to a Claude session. A Claude session in the cloud runs the Codex half on Thomas's PC through a
-Remote Control session on `E:\Projects`, already approved (procedure in
-"Codex from Thomas's PC" of the specification), always with the
-launcher of `origin/main`
-(`MSYS_NO_PATHCONV=1 git show origin/main:tool/codex-review.sh | bash -s -- wt-<name> <sha> <profiles>`,
-with a new worktree per pass), never the one of the PR, even when the PR
-changes the launcher (what the new version would add goes in the pass
-instructions by hand until the merge); each reviewer gets its own copy of the commit and
-reads it in a read-only sandbox with no network, running nothing from the
-repository (no Flutter: CI runs the tests). A Codex pass whose launcher did not exit 0 does not count; run it again
-in full, never profile by profile, in new folders (`-r<k>`); one Codex pass at
-a time on the PC (the launcher holds a lock). A Blocker or an
-Important finding in a report it did write still stands: fix it in a new commit. Never write
-"Codex not run" without trying; if a required Codex half really cannot run,
-the PR does not merge and Thomas decides
-([decision of 8 December](../../../docs/decisions/2026-12-08-two-clean-passes.md)).
-Never fabricate a report or count one engine twice.
+Requirement on the orchestrator: the review needs a session that can spawn
+Claude sub-agents (Claude Code). A Codex session cannot: it hands the review to
+a Claude session. Never fabricate a report. GitHub only checks the review
+table, not that the reviews ran.
 
-Numbering: pass `k` records iteration `2k-1` for the Codex reports and `2k` for
-the Claude reports, identical for all profiles of the pass, and numbers continue across
-commits within the PR (at most 20 iterations, so 10 passes, P1 to P10: one
-cycle per PR). An older pass
-without Codex (before 8 December, or since then an intermediate pass where the
-Codex launcher failed) still consumed both numbers. Record the
-engine of each verdict in the PR report. GitHub only checks the review table,
-not that the reviews ran, so do not skip any half you can run.
+Passes are numbered P1, P2, P3... across the commits of the PR, without
+restarting and without a maximum.
 
 ## Review round
 
 For one fixed head commit, start one fresh, read-only instance of each
-required reviewer, on its engine (see above), among these profiles:
+required reviewer, among these profiles:
 
 - `pr_product_contract_reviewer`
 - `pr_code_quality_reviewer`
@@ -133,21 +112,17 @@ investigation proportional to the concrete risk; it does not authorize new
 product decisions or unrelated rewrites. Preserve findings, related cases,
 fixes, actual validation and remaining limits in the review ledger.
 
-Correct all Blocker and Important findings together, from either engine, make one new
+Correct all Blocker and Important findings together, make one new
 commit, then begin a new pass. If all verdicts of the pass are clean, do not change
 code: run a second full pass (new verdicts, same reviewers) on the same SHA. Convergence
 needs two clean passes in a row. A Blocker or Important finding on the final commit
 is fixed in a new commit; never run the reviewers again on the same commit
-until two passes come back clean. Count at most twenty iterations (ten
-passes) per reviewer in the PR; there is one cycle per PR and the check
-refuses a second P1 (Thomas, 9 December 2026: sessions act on GitHub with his
-account, so nothing in a PR could prove he opened a cycle). After ten passes
-without convergence, stop, close the PR without merging, report, and Thomas
-decides. Keep every pass and its findings visible; never renumber them. A
+until two passes come back clean. There is no maximum number of passes, but if
+the fifth pass, or any later one, is not clean, stop, tell Thomas what keeps
+coming back and let him decide. Keep every pass and its findings visible; never renumber them. A
 final clean result requires two clean passes in a row on the same head SHA,
 each with the verdicts of every required reviewer: one clean pass is not
-enough, and the second pass reads the same commit afresh. (History: on
-28 November 2026 the user authorized a cycle 2 for the catch-up PR 2 only.)
+enough, and the second pass reads the same commit afresh.
 
 ## Review before the merge, then merge on CI
 
@@ -162,16 +137,14 @@ approval bot and no light path.
 
 Every PR body carries the review table of
 [docs/pr-validation.md](../../../docs/pr-validation.md#review-table): one
-row per profile and engine (`Product/contract (Claude)` ...), one column per pass
+row per profile (`Product/contract (Claude)` ...), one column per pass
 titled `P<n> (<commit>)` with the full 40-character commit id, one `X,Y,Z` cell per report (Blockers, Important findings,
 other comments). The rows of the required reviewers are always there; a row
-of a reviewer not required is allowed and checked the same way. `-` marks an older pass
-where Codex did not run (before 8 December, or since then an intermediate pass
-where the launcher failed: the PR says why and lists in text the Blocker and
-Important findings of the Codex reports rendered, which stay acquired), for all Codex rows of that column at once;
-a Claude row, when there is one, is always filled. The check fails unless the last two columns
+of a reviewer not required, or a `(Codex)` row, is allowed and checked the same
+way. `-` is allowed only in a `(Codex)` row, for a pass Codex did not read; a
+Claude row is always filled. The check fails unless the last two columns
 are consecutive passes, both name the PR head and hold only
-`0,0,Z` in every row of the table (no `-`), and no earlier column on the
+`0,0,Z` in every row of the table (or `-` in a `(Codex)` row), and no earlier column on the
 head SHA holds a Blocker or an Important finding. The table opens the body: only blank lines and
 comments alone on their line (the `<!-- -->` attribution; the
 "_Requested by_" line goes after the table) may come before it, each of its

@@ -8,6 +8,10 @@ supersedes: []
 
 # Decision — every PR is reviewed by Codex and by Claude
 
+> **Partly superseded** on 29 December 2026 by the
+> [Claude only decision](2026-12-29-claude-only-reviews.md): Codex is no longer required. Every
+> PR is reviewed by Claude, and Codex is an option Thomas asks for.
+
 > **Partly superseded** on 13 December 2026 by the
 > [escalation and single engine decision](2026-12-13-review-escalation-single-engine.md):
 > a PR of 50 changed lines or fewer outside the sensitive zones can need a
