@@ -55,8 +55,10 @@ Every colour has a dark and a light value. The theme follows the setting
 
 **Green means known, brown means to study, everywhere**: path, bars, dots, quiz
 swipe, summary, pond. On paper the text of these states is `#345D25` and
-`#6E4A20`. Leaf fills are `#5E8A4E` `#709E5E` `#86AC61` (known) and `#8B6A43`
-`#9C7A4E` `#7A5A38` (to study). Lotus pink (`#EFB5AA`) stays in the flowers of
+`#6E4A20`. Leaf fills in the Pond are `#5E8A4E` `#709E5E` `#86AC61` (known) and
+`#8B6A43` `#9C7A4E` `#7A5A38` (to study). The leaves of the **Path** show a lesson,
+not a memory state: `#709E5E` learnt, `#86AC61` current, and for a closed lesson
+no fill, a dashed outline and its number in the text colour of the water. Lotus pink (`#EFB5AA`) stays in the flowers of
 the grammar pond; it is never an action colour.
 
 Contrast, computed with the WCAG formula on the least favourable stop of the
@@ -76,11 +78,10 @@ Three limits come out of the same computation:
 - **Dive**: only the text colour goes straight on that water (6.7 dark, 5.2
   light). Labels and state colours drop as low as 3.9 (dark) and 3.2
   (light): put them on paper.
-- **Ticks and numbers are only written on the leaves of the Path**, filled with
-  `#709E5E` (learnt) or `#86AC61` (current). They use the ink `#2A2620` (4.8 and
-  5.8), not the white of the mock-up (3.1 and 2.6). Nothing is written on the
-  other fills.
-- Green and brown leaves have close brightness (1.3 to 1.9 to 1). **Colour is
+- **The tick or number on a filled leaf of the Path** uses the ink `#2A2620` (4.8
+  and 5.8), not the white of the mock-up (3.1 and 2.6). Nothing is written on the
+  leaves of the Pond.
+- Green and brown leaves can have the same brightness (ratios from 1.0 to 2.4). **Colour is
   never the only sign of a state**: add a tick, a flower or bud, a word, or a
   text label. Screen readers always hear the state.
 
@@ -123,12 +124,12 @@ Listes, Moi).
 | Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. When the learner studies Korean, the Level 0 groups are the first pads: optional, in any order. The hangul table is always at hand |
 | Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading. The other formats of [Level 0](map/niveau-0.md) keep their rules, in the same look |
 | Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
-| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer stays in a banner under the stack. Listen button on the back |
+| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer stays in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
 | Aloud | One card and a large microphone with three states: ready, listening, answer. "See the answer" and "Keyboard" stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "End the session" |
-| Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words |
+| Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
 | Pond | Two ponds, chosen at the top: words (small pads) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
-| Lists | The current list as a large card with its button, the others as rows with their progress |
+| Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
 | List detail | Words with their state; one button to study the words to review; "Edit" to rename, add, remove and reorder words, or delete the list |
 | Dive | The long format, one word at a time: voice, sentences, past mistakes, written check. Always chosen, never imposed: everything is short by default |
 | Me | Words known, rules, days in a row; My sessions; settings for learning (languages, reminders, stack size, voice) and display (theme, ripples, app language). The consents for the speech model and the online speech service stay |
@@ -168,16 +169,22 @@ replacement is there.
 
 ### Points each PR must settle
 
-The mock-ups (interactive page "Charte étang v8", kept in the project files, not
-in the repository) show the look. They change no rule of the app by themselves:
+**What a mock-up does not show is not removed.** A function of the app that is
+missing from it stays, or Thomas decides. The mock-ups (interactive page "Charte étang v8", kept in the project files, not
+in the repository) show the look and change no rule of the app by themselves:
 
 - **PR 4**: the app does not remember the last mode today; it is a new behaviour
-  to test. In French the home tab is already called "Parcours": rename it to
-  "Aujourd'hui" here, before PR 5 uses the name for the Path. The language pair
+  to test. The home tab is already called "Path" ("Parcours" in French): rename it
+  to Today in the three languages here, before PR 5 uses the name for the Path.
+  The mock-up has no entry to the **Today's path** screen (`/daily-path`), decided
+  in [Today's path](map/daily-chain.md) and tested (HOME-04 to HOME-06, HOME-16 to
+  HOME-18): ask Thomas whether it stays or its functions move, and do not leave it
+  unreachable. The language pair
   in the header still opens the pair picker.
 - **PR 5**: a lesson still opens on its **prerequisite lists** (80 % overall, 70 %
   per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
-  mock-up says: the closed card names the missing list. "Test this level" needs
+  mock-up says: the closed card names the missing list. A lesson that is open but not started
+  is not drawn: give it its own look. "Test this level" needs
   the [level test](map/level-test.md), which does not exist yet: ask Thomas
   before showing the button. Level 0 is only entered from the Lessons tab
   today: its groups move to the Path, with their best score, before that tab goes.
@@ -186,14 +193,18 @@ in the repository) show the look. They change no rule of the app by themselves:
   keyboard or a screen reader. Add and test arrow keys and two named screen
   reader actions before removing them, and ask Thomas whether a one-tap way to
   grade stays, for those who cannot swipe.
+- **PR 9**: reordering words is a new behaviour.
 - **PR 10**: My sessions only arrives in PR 11. Until then the session history
   and the other figures of Progress stay reachable.
 - **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
   drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens the
-  home screen directly today: the new screen must keep OFF-01 to OFF-03 true. Exporting progress is still
+  home screen directly today: PR 13 rewrites OFF-01 to OFF-03, which are critical,
+  with Thomas. The stack size is a new setting. The hidden test tools and the STT
+  lab open from Settings: they move to Me. Exporting progress is still
   an open question ([V1 plan](../plans/2026-11-29-offline-v1.md)).
 - **PR 12**: Dive shows only what the app holds on the device. No text is
-  generated.
+  generated. The v7 plan opens it from the home screen and the quiz
+  summary; the v8 Today does not draw that entry: settle it here.
 
 ## What this charter replaces
 
@@ -205,6 +216,7 @@ Until its PR is merged, each screen follows the current documents.
 | [Interaction language](map/interaction-language.md) | Nothing | The zoom from the touched element, the stack kept for reviews, the example popup, announced scrolling. The zoom is a transition; the **Dive** screen is another thing |
 | [Course](map/course-home.md) | One node per group of lessons, with "?" and a book | Levels 1 to 6 and Level 0, never A1 to C2 on screen |
 | [Navigation](map/navigation.md) | Tab names, separate Vocabulary, Lessons and Progress tabs, streak and avatar in a general header | Five equal tabs, hidden during a session, Back returns to the real entry point |
+| [Today's path](map/daily-chain.md) | Not settled, see PR 4 | Everything until then |
 | [Free practice](map/free-practice.md) | The three-choice sheet, by Prepare a session | Its rules on sources, card counts and errors |
 
 ## Checks for every PR of the series

@@ -15,4 +15,4 @@ The only HTML prototype kept is
 [the V3 plateau preview](mockups/v3-home-plateau-preview.html). Production
 surfaces, ripples and animations stay drawn in Flutter; do not
 introduce a raster asset to simulate them. The [logo](brand/ponderin-logo.png)
-is the source of the app icon.
+will be the source of the app icon (PR 2 of the charter).
