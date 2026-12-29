@@ -6,6 +6,10 @@ This note is the versioned reference of the V3 design. The Flutter code and this
 note describe what is really delivered; the HTML prototype of the plateau is
 only used to discuss the visual intent.
 
+> **29 December 2026**: the [pond charter](charte-etang.md) replaces this design
+> screen by screen, in 13 PRs. This note stays the reference of each screen
+> until its PR is merged.
+
 ## Intent
 
 V3 is a calm pond environment: dark green background, slow ripples,
@@ -285,5 +289,6 @@ mean that the exit definition of the complete V0 loop is met
   `lib/presentation/screens/quiz/quiz_screen.dart`.
 - HTML preview of the plateau: `mockups/v3-home-plateau-preview.html`.
 
-Screens not yet migrated must be designed from these rules and the
-decisions in [map/](map/app-map.md), not from old prototypes.
+Screens not yet migrated must be designed from the
+[pond charter](charte-etang.md) and the decisions in
+[map/](map/app-map.md), not from old prototypes.

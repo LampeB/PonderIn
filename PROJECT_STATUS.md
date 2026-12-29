@@ -187,6 +187,14 @@ three pairs.
 The lesson pages and examples for KO→FR are delivered and cross-reviewed by
 Claude and Codex (23 December): no longer a content blocker.
 
+### Pond charter
+
+Decided on 29 December ([decision](docs/decisions/2026-12-29-pond-charter.md)):
+the [pond charter](docs/design/charte-etang.md) replaces the V3 look screen by
+screen, in 13 PRs, one at a time. PR 1, the written charter and the logo, changes
+nothing in the app. The light variants and the screens to migrate listed below
+are now done by this series.
+
 ### V3 finish
 
 - The V3 entry points, the board, the path and the exit commands use

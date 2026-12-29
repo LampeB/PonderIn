@@ -61,11 +61,12 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 
 | Area | Note | Status | Still to decide |
 |---|---|---|---|
+| Visual charter (pond): colours, type, ripples, screens | [Pond charter](../charte-etang.md) | 🟢 | delivered in 13 PRs from 29 December 2026; its open points are listed per PR |
 | Interaction language (dive, flashcards, popups, scroll) | [[interaction-language]] | 🟢 | partial V3 slice; generalisation and gaps documented in the note |
 | Multi-language (cross-cutting rules) | [[multi-language]] | 🟢 | — |
 | App name | [PonderIn working name](../../decisions/2026-12-13-ponderin-name-and-ids.md) | 🟢 | trademark, domain and store availability before external release |
 | General menu (avatar) → Settings · subscription · avatar · sign-out | — | 🟢⚪ | (mocked up 2026-08-21) profile card + sections, avatar merged into the profile; v1 screens underneath not redesigned |
 
-Active sources: `../v3-card-trail.md` ·
+Active sources: `../charte-etang.md` · `../v3-card-trail.md` ·
 `../../v0-daily-loop-plan.md` · `../../grammar-lessons-redesign.md` ·
 `../../content-roadmap.md` · `../../PROJECT_STATUS.md`.

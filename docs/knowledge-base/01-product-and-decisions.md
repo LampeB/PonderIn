@@ -10,6 +10,7 @@ tags:
 
 - [Current status](../../PROJECT_STATUS.md)
 - [Decision map](../design/map/app-map.md)
+- [Pond charter](../design/charte-etang.md) (visual target)
 - [V3 vertical slice](../design/v3-card-trail.md)
 - [V0 daily loop](../v0-daily-loop-plan.md)
 - [Decision register](../decisions/README.md)

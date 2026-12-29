@@ -20,7 +20,7 @@ without Obsidian.
 | Prepare subscriptions and their validations | [V3 delivery plan](../plans/2026-11-29-subscriptions-v3.md) |
 | Follow the tickets and their progress | [Notion — VocabApp — Tasks](https://app.notion.com/p/f2af1e16ae5e41468d600fd8a98fa0b9) |
 | Know what is actually delivered | [Project status](../../PROJECT_STATUS.md) |
-| Understand the design to implement | [V3 — Card trail](../design/v3-card-trail.md) |
+| Understand the design to implement | [Pond charter](../design/charte-etang.md) (target) · [V3 — Card trail](../design/v3-card-trail.md) (today) |
 | Check a product decision | [Decision map](../design/map/app-map.md) |
 | Know the expected V0 loop | [Daily loop plan](../v0-daily-loop-plan.md) |
 | Work on audio or speech recognition | [STT/audio architecture](../stt-improvement-plan.md) |
@@ -41,6 +41,7 @@ without Obsidian.
 - [Two clean passes in a row, checked by the script](../decisions/2026-12-08-two-clean-passes.md)
 - [Auto-merge enabled when the PR opens, signed commits checked first](../decisions/2026-12-28-auto-merge-when-opening.md)
 - [Claude alone is required for the reviews, Codex becomes an option](../decisions/2026-12-29-claude-only-reviews.md)
+- [Pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md)
 - [V1 content scope: six directions, fixed exercises, Level 0](../decisions/2026-11-29-v1-content-scope.md)
 - [Hands-free quiz mode back in V1](../decisions/2026-11-30-v1-hands-free-quiz.md)
 - [V1 native boundary: no store SDK, no custom link, no cloud voice](../decisions/2026-12-19-v1-native-boundary.md)

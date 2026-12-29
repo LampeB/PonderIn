@@ -1,0 +1,211 @@
+# Pond charter (charte étang, v8)
+
+**Status: 🟢 decided by Thomas, target of the 13 PRs below. Nothing of it is in
+the app yet (29 December 2026).** What the app shows today is described in
+[V3 — Card trail](v3-card-trail.md). Decision:
+[pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
+
+A calm pond. The learner moves from one leaf to the next, without hurry.
+Paper cards rest on green-blue water; touching one sends slow ripples under it.
+No mascot, no confetti, no league, no lives. The dragonfly of the logo is never
+drawn or animated in the app.
+
+![PonderIn logo: the name on teal water, its "o" is a lily pad with a lotus and a dragonfly](brand/ponderin-logo.png)
+
+The [logo](brand/ponderin-logo.png) (1280 × 640) is the source of the app icon:
+the lily pad alone, without the letters. PR 2 needs a larger source (1024 px or
+more for the icon) or a vector redraw. The teal of the logo is not an interface
+colour.
+
+## Five layout rules
+
+They apply to every new or redone screen.
+
+1. **One strong action per screen**: one filled terracotta button.
+2. **What can be tapped shows it**: a button, an underlined word or a round
+   arrow. Plain information never has a frame.
+3. **Three sizes**: large card, quiet card (outline only, no paper), row. Never
+   a grid of identical blocks.
+4. **A number must help choose what to do.** Otherwise it goes to Pond or Me.
+5. **Two small capital labels per screen at most**, header and tabs excluded.
+
+The eight screens drawn before these rules (Path, Lesson, Quiz, Quiz summary,
+Pond, List detail, Dive, First launch) keep their design; their PR brings them
+closer to the rules at the margin.
+
+## Colours
+
+Every colour has a dark and a light value. The theme follows the setting
+(light, automatic, dark), on every screen: no screen is always dark any more.
+
+| Use | Dark | Light |
+| --- | --- | --- |
+| Water, radial gradient (centre 35 %, 22 %; stops 0, 55, 100 %) | `#234A42` `#1C3A33` `#14241F` | `#DCEBE5` `#C6DED5` `#B3D1C6` |
+| Dive water, top to bottom | `#1F5E54` `#123F3A` (35 %) `#071F1D` | `#C6DED5` `#86B0A2` |
+| Text on water | `#F7F2DF` | `#173A33` |
+| Label and round arrow on water | `#E8B07A` | `#7A3509` |
+| "Known" text on water | `#B5D88F` | `#345D25` |
+| "To study" text on water | `#E2C08F` | `#6E4A20` |
+| Paper (cards) | `#F3EBDD` | `#FBF7EF` |
+| Inner paper (examples, listen button) | `#EAE0CE` | `#EAE0CE` |
+| Text on paper, secondary text | `#2A2620`, `#5C564B` | same |
+| Main button, small label on paper | `#9A4A14` | same |
+| Underlined link on paper | `#8B3F0D` | same |
+| Tab bar, selected tab | `#121D19`, `#E8B07A` | `#FBF7EF`, `#7A3509` |
+
+**Green means known, brown means to study, everywhere**: path, bars, dots, quiz
+swipe, summary, pond. On paper the text of these states is `#345D25` and
+`#6E4A20`. Leaf fills are `#5E8A4E` `#709E5E` `#86AC61` (known) and `#8B6A43`
+`#9C7A4E` `#7A5A38` (to study). Lotus pink (`#EFB5AA`) stays in the flowers of
+the grammar pond; it is never an action colour.
+
+Contrast, computed with the WCAG formula on the least favourable stop of the
+water:
+
+| Pair | Dark | Light |
+| --- | --- | --- |
+| Text on water | 8.8 | 7.6 |
+| Label on water | 5.1 | 5.5 |
+| Known, to study on water | 6.2, 5.7 | 4.7, 4.8 |
+| Text, secondary text on paper | 12.7, 6.1 | 14.1, 6.8 |
+| Terracotta on paper, on inner paper | 5.3, 4.8 | 5.8, 4.8 |
+| White on the main button | 6.2 | 6.2 |
+
+Three limits come out of the same computation:
+
+- **Dive**: only the text colour goes straight on that water (6.7 dark, 5.2
+  light). Labels and state colours drop as low as 3.9 (dark) and 3.2
+  (light): put them on paper.
+- **Ticks and numbers on a leaf** use the text ink `#2A2620` (4.8 and 5.8 on the
+  known greens of the path), not the white of the mock-up (3.1 and 2.6).
+- Green and brown leaves have almost the same brightness (1.3 to 1). **Colour is
+  never the only sign of a state**: add a tick, a flower or bud, a word, or a
+  text label. Screen readers always hear the state.
+
+## Type, spacing and shapes
+
+- **DM Serif Display** for titles, **Space Grotesk** for text and buttons,
+  **Space Mono** in capitals for small labels and tabs, **Noto Serif KR** for
+  Korean. All are [bundled](bundled-fonts.md); a new weight needs its file.
+- Text sizes: 13 (minimum), 16 (body), 20, 28, 40. Korean is never under 18 in a
+  lesson or a quiz. The mock-ups are drawn on a phone 260 px wide: do not copy
+  their pixel sizes.
+- Spacing: 4, 8, 12, 16, 24, 32, 48.
+- Cards are matt paper with a thin edge and a soft shadow: no gradient, no gloss.
+  The large card is tilted by 0.6° at most. Corner radii stay those of
+  `V3Radii`; PR 2 confirms them.
+
+## Water and ripples
+
+- At rest, nothing moves. A touch sends **two thin rings**, about 4 s each, the
+  second 0.9 s after the first. They start from the centre and at the size of
+  the touched element, and pass **under** the cards.
+- In the Path and the Pond, nearby lily pads sway slightly as the ring passes.
+- Pale rings: `#F7F2DF` in dark, `#173A33` in light, partly transparent. A
+  lesson's text sits on an opaque sheet, so no ring passes behind it.
+- No ripple when the system asks for reduced motion or when the "Ripples"
+  setting in Me is off; other transitions become a simple fade under reduced
+  motion.
+- Battery: no continuous animation, everything stops in the background or when
+  the screen is hidden, `RepaintBoundary` around the water, no shader.
+
+## Screens
+
+Five tabs: **Today, Path, Pond, Lists, Me** (Aujourd'hui, Parcours, Étang,
+Listes, Moi).
+
+| Screen | What it shows |
+| --- | --- |
+| Today | One large card: number of cards waiting, list, duration, one button that starts the session **in one tap** with the last mode used, and "Change". Then the current lesson as a quiet card with its progress, and "Other activity" as a row. No statistics block |
+| Prepare a session | Opened by "Change" or "Other activity". One screen, filled with the last choices: list, mode, number of cards, direction |
+| Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. The hangul table is always at hand |
+| Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading |
+| Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
+| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer stays in a banner under the stack. Listen button on the back |
+| Aloud | One card and a large microphone with three states: ready, listening, answer. "See the answer" and "Keyboard" stay available |
+| Hands-free | Readable from afar: one word, one state, one very large Pause button |
+| Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words |
+| Pond | Two ponds, chosen at the top: words (small pads) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
+| Lists | The current list as a large card with its button, the others as rows with their progress |
+| List detail | Words with their state; "Edit" to rename, add, remove and reorder |
+| Dive | The long format, one word at a time: voice, sentences, past mistakes, written check. Always chosen, never imposed: everything is short by default |
+| Me | Words known, rules, days in a row; My sessions; settings for learning (languages, reminders, stack size, voice) and display (theme, ripples, app language) |
+| My sessions | History by day; each row opens the summary of the session |
+| Reminders | Daily reminder and its time, streak warning, preview. Touching a reminder opens Today, ready to start |
+| First launch | Icon, name, one sentence, the two languages, one Start button |
+| Not found | One sentence and one button back to Today |
+
+Lily pads appear only in the Path and the Pond. Elsewhere the same green and
+brown use plain marks: a bar, a dot, a tick.
+
+## The 13 PRs
+
+One at a time, each from an up-to-date `main`. Each one tests the behaviours it
+changes and updates [behaviours.md](../tests/behaviours.md) and the matching
+note of [map/](map/app-map.md) in the same PR.
+
+| PR | Content | State |
+| --- | --- | --- |
+| 1 | This charter and the logo | done |
+| 2 | One palette and one type scale, light and dark, contrast test, app icon | to do |
+| 3 | Pond background and ripples | to do |
+| 4 | Today, Prepare a session | to do |
+| 5 | Path, hangul exercise; the Lessons tab goes away | to do |
+| 6 | Lesson | to do |
+| 7 | Quiz stack, written quiz, quiz summary | to do |
+| 8 | Aloud, hands-free | to do |
+| 9 | Lists, list detail | to do |
+| 10 | Word pond and grammar pond; they replace the Progress tab | to do |
+| 11 | Me, My sessions, Reminders | to do |
+| 12 | Dive | to do |
+| 13 | First launch, Not found, removal of the old style | to do |
+
+**Each PR replaces its own tab only.** Nothing leaves the app before its
+replacement is there.
+
+### Points each PR must settle
+
+The mock-ups show the look. They change no rule of the app by themselves:
+
+- **PR 4**: the app does not remember the last mode today; it is a new behaviour
+  to test. In French the home tab is already called "Parcours": rename it to
+  "Aujourd'hui" here, before PR 5 uses the name for the Path. The language pair
+  in the header still opens the pair picker.
+- **PR 5**: a lesson still opens on its **prerequisite lists** (80 % overall, 70 %
+  per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
+  mock-up says: the closed card names the missing list. "Test this level" needs
+  the [level test](map/level-test.md), which does not exist yet: ask Thomas
+  before showing the button.
+- **PR 7**: the mock-up has no grading button under the stack, while the app has
+  two today (CARD-03, CARD-04). Arrow keys and two named screen reader actions
+  stay in any case. Ask Thomas whether a one-tap way to grade stays too, for
+  those who cannot swipe.
+- **PR 10**: My sessions only arrives in PR 11. Until then the session history
+  and the other figures of Progress stay reachable.
+- **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
+  drawn in the mock-ups, stay hidden (OFF-02, OFF-12). Exporting progress is still
+  an open question ([V1 plan](../plans/2026-11-29-offline-v1.md)).
+- **PR 12**: Dive shows only what the app holds on the device. No text is
+  generated.
+
+## What this charter replaces
+
+Until its PR is merged, each screen follows the current documents.
+
+| Document | Replaced by the PRs above | Kept |
+| --- | --- | --- |
+| [V3 — Card trail](v3-card-trail.md) | Dark plateau in both themes, palette, continuous ripples, plateau layout | Fonts, paper, terracotta, accessibility and scrolling fixes |
+| [Interaction language](map/interaction-language.md) | Nothing | The zoom from the touched element, the stack kept for reviews, the example popup, announced scrolling. The zoom is a transition; the **Dive** screen is another thing |
+| [Course](map/course-home.md) | One node per group of lessons, with "?" and a book | Levels 1 to 6 and Level 0, never A1 to C2 on screen |
+| [Navigation](map/navigation.md) | Tab names, separate Vocabulary, Lessons and Progress tabs, streak and avatar in a general header | Five equal tabs, hidden during a session, Back returns to the real entry point |
+| [Free practice](map/free-practice.md) | The three-choice sheet, by Prepare a session | Its rules on sources, card counts and errors |
+
+## Checks for every PR of the series
+
+1. Text at 4.5 to 1 or more, large text and icons at 3 to 1, measured on the
+   rendered surface, in both themes.
+2. Touch targets of 48 dp, a visible reaction to touch, a name for screen
+   readers, everything reachable with a keyboard.
+3. No overflow at 320 × 568 with doubled text, in French, English and Korean.
+4. Reduced motion respected.
+5. Golden captures updated for the screens changed.
