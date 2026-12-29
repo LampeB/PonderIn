@@ -13,6 +13,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # main refuses unsigned commits, but GitHub only says so at the merge: this
+  # says it on every push (docs/pr-validation.md, "Signed commits"). Not a
+  # required check: the protection of main already blocks.
+  signed-commits:
+    name: PR / Signed commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Check that every commit of the PR is signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tool/check_signed_commits.py "$PR_NUMBER" --head "$HEAD_SHA"
+
   flutter-quality:
     name: PR / Flutter quality
     runs-on: ubuntu-latest
@@ -196,6 +219,8 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_check_pr_policy.py'
       - name: Test the review table checker
         run: python3 -m unittest discover -s tool -p 'test_check_review_report.py'
+      - name: Test the signed commits check
+        run: python3 -m unittest discover -s tool -p 'test_check_signed_commits.py'
       - name: Test the Codex review launcher with fake tools
         run: python3 -m unittest discover -s tool -p 'test_codex_review.py'
       - name: Test the local Supabase tool's guards

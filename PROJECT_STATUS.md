@@ -1,6 +1,6 @@
 # PonderIn — current status
 
-**Updated: 27 December 2026**
+**Updated: 29 December 2026**
 
 App labels are given by their English value (the keys are in
 `assets/translations/en.json`). Words such as `part:`, `revalidation:`,
@@ -536,12 +536,17 @@ duplicates, commands and old results are kept in the registers of the
   including for the admin, with no approval. PR no. 2 was merged with the
   exception attestation of 28 November and the approval bot of the time,
   removed since; see [`docs/pr-validation.md`](docs/pr-validation.md).
-- Since 1 December, agent review happens before GitHub and GitHub only checks
+- Since 1 December, agent review happens before the merge and GitHub only checks
   CI: the `PR / Independent agent reviews` status is no longer required on
   `main`, and the approval bot, its workflow and the light path are removed.
   The reviewers' report is written in the PR, then auto-merge merges as soon as
   the required checks are green. See the
-  [decision](docs/decisions/2026-12-01-review-before-github.md).
+  [decision](docs/decisions/2026-12-01-review-before-github.md). Since
+  28 December, the session enables auto-merge when it opens the PR, after
+  checking that its commits are signed (`tool/check_signed_commits.py`, also
+  the `PR / Signed commits` job), or later on the PRs whose required checks are
+  not enough; see the
+  [decision](docs/decisions/2026-12-28-auto-merge-when-opening.md).
 - Since 5 December, each PR carries a review table (one row per reviewer, one
   column per pass, `X,Y,Z` cells of Blocker, Important and comments) checked
   by the `PR / Review report` check, required on `main`; see the
