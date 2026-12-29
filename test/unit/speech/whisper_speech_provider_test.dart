@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
@@ -42,6 +43,18 @@ class _Engine extends PonderInWhisper {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // The service opens a recorder and releases it after the test. Without its
+  // plugin, that late call fails once the test is over: the run then fails,
+  // sometimes without naming a test. Never removed, since the release can come
+  // after any tearDown.
+  setUpAll(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.llfbandit.record/messages'),
+          (_) async => null,
+        ),
+  );
 
   ProviderContainer containerFor(PonderInWhisper? engine) {
     final container = ProviderContainer(
