@@ -40,8 +40,9 @@ and come in later PRs.
    needs a workflow whose checks are not required (auto-merge would not wait
    for them; the specification lists these workflows). There, auto-merge is
    enabled once the two clean passes and the report are in the PR and the
-   latest `pull_request` run of each workflow on the head is green. It is
-   disabled before pushing a commit to such a PR, or one that turns a PR into one.
+   latest run of every check on the head is green or skipped, required or not.
+   It is disabled before pushing a commit to such a PR, or one that turns a PR
+   into one.
 3. **Signed commits are checked as soon as the PR opens**, by the session
    before pass 1 and by the `PR / Signed commits` job on every push.
 

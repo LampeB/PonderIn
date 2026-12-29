@@ -603,10 +603,10 @@ commit:
   branch, check that the signed commit has exactly the tree of the head of the
   PR, that the PR is still on that head, and that the local branch is on it too
   with no uncommitted change to a tracked file. If one of these is false, move
-  nothing: sort out the difference first, or ask Thomas. If all
-  are true, push the signed commit to the PR branch (`--force-with-lease` with
-  that head as the expected value), and once the push is accepted, move the
-  local branch to it.
+  nothing: sort out the difference first, or ask Thomas. If all are
+  true, push the signed commit to the PR branch (`--force-with-lease` with that
+  head as the expected value). Once the push is accepted, move the local branch
+  to it and delete the temporary branch.
 
 ### Auto-merge
 
@@ -633,11 +633,10 @@ auto-merge can stay enabled when the session pushes.
   compares nothing on the others). A new workflow of this kind is added here.
 
 For such a PR, the session enables auto-merge only when the PR body holds the
-table with its two clean passes and the full report, and the latest
-`pull_request` run of each workflow on the head is green (a manual run does not
-count, nor an older run such as the red `PR / Review report` of the opening). It
-disables auto-merge before pushing a commit to such a PR, or a commit that turns
-a PR into one.
+table with its two clean passes and the full report, and every check that
+`gh pr checks <PR number>` lists is green or skipped (it shows the latest run of
+each check). It disables auto-merge before pushing a commit to such a PR, or a commit
+that turns a PR into one.
 
 **Holding a PR** (an answer awaited from Thomas, reviewer rows still to add, a
 manual run such as the release APK, a doubt):
