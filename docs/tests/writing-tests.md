@@ -459,6 +459,18 @@ class _FakeRepo implements SomeRepository {
 }
 ```
 
+- **Mock the plugin a test opens, and leave the mock in place.** A service that
+  releases a plugin (recorder, player) when its container is disposed calls the
+  platform after the last `tearDown`. Without a mock, `MissingPluginException`
+  arrives once the test is over. CI then ends with "1 failed" and no test name,
+  on some runs only. Set the mock in `setUpAll` and do not remove it: each test
+  file runs on its own. Model: `test/unit/speech/whisper_speech_provider_test.dart`.
+- **A red run without a test name** is an error that arrives after a test. To
+  find the file, add a temporary `test/flutter_test_config.dart` whose
+  `testExecutable` calls `tearDownAll(() => Future<void>.delayed(const
+  Duration(milliseconds: 500)))` before `testMain`: the late error is then
+  reported with its test. Do not commit it.
+
 ## 4. Data tests (`test/integration/`)
 
 Pattern (see [`test/integration/vocabulary_repository_test.dart`](../../test/integration/vocabulary_repository_test.dart)):
