@@ -596,11 +596,15 @@ commit:
   GitHub could not verify it. Run the script again later, or fix the key on
   GitHub. Replace nothing meanwhile. A signature that cannot be fixed counts as
   `unsigned`;
-- **`unsigned`** (Thomas's PC has no signing key): replace the commits of the PR
-  by one commit that GitHub signs (GraphQL mutation `createCommitOnBranch`, on a
-  temporary branch). It must have the same base and the same content as the head
-  of the PR. The PR branch and the local branch then both move to it, only if
-  the PR is still on the head that was copied.
+- **`unsigned`**: replace the commits of the PR by a signed one with the same
+  base. Thomas's PC has no signing key, but GitHub signs a commit made on a
+  temporary branch with the GraphQL mutation `createCommitOnBranch` (ordinary
+  files only: no submodule pointer, symlink or file mode). Before moving any
+  branch, check that the signed commit has exactly the tree of the head of the
+  PR, that the PR is still on that head (`git push --force-with-lease` with that
+  head as the expected value), and that the local branch is on it too with no
+  uncommitted change to a tracked file. If one of these is false, move nothing:
+  sort out the difference first, or ask Thomas.
 
 ### Auto-merge
 
@@ -621,18 +625,21 @@ auto-merge can stay enabled when the session pushes.
 
 - changes anything under `.github/workflows/`, since the steps of these checks
   come from the PR;
-- or starts a workflow whose checks are not required: `e2e.yml`,
-  `e2e-offline.yml`, `speech-model.yml`, or `golden.yml` when the PR touches a
-  path it lists.
+- or needs a workflow whose checks are not required: `e2e.yml`,
+  `e2e-offline.yml` or `speech-model.yml` when the PR starts it, and
+  `golden.yml` when the PR touches a path it lists (it starts on every PR, but
+  compares nothing on the others). A new workflow of this kind is added here.
 
 For such a PR, the session enables auto-merge only when the PR body holds the
-table with its two clean passes and the full report, and the last run of every
-workflow the PR started on the head is green. It disables auto-merge before
-pushing a commit to such a PR, or a commit that turns a PR into one.
+table with its two clean passes and the full report, and all the runs GitHub
+started for the PR on the head (`pull_request`, not a manual run) are green. It
+disables auto-merge before pushing a commit to such a PR, or a commit that turns
+a PR into one.
 
 **Holding a PR** (an answer awaited from Thomas, reviewer rows still to add, a
-doubt): `gh pr merge <PR number> --disable-auto`, then enable it again once the
-reason is gone. Write the rest of the [report](#report-in-the-pr) before the
+manual run such as the release APK, a doubt):
+`gh pr merge <PR number> --disable-auto`, then enable it again once the reason
+is gone. Write the rest of the [report](#report-in-the-pr) before the
 last edit of the table, or with it: GitHub may merge within seconds.
 
 Auto-merge does not update the branch: if `main` moves first, the session

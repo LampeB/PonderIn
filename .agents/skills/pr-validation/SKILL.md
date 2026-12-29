@@ -28,8 +28,8 @@ specification:
 
 1. "Signed commits": run `python3 tool/check_signed_commits.py <PR number>` and
    fix a red result before the reviews;
-2. "Auto-merge": enable it now, or later for a PR that changes a workflow or
-   starts one whose checks are not required.
+2. "Auto-merge": enable it now, or later if the PR is one of the exceptions
+   listed there.
 
 ## Codex and Claude review (required, request the Claude half explicitly)
 
