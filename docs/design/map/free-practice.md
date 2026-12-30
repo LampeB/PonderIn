@@ -9,8 +9,8 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
   "Another activity" (opens on the last choices); a list, by "Set up session"
   (opens on that list and its pair, including outside the pairs of the header).
 - **One screen, four choices**: what to study, mode, number of cards, direction,
-  filled with the last choices (due cards, cards to turn, 20 cards and both
-  directions the first time). They are kept when a session starts, on the device
+  filled with the last choices (the first time: due cards, or else the list
+  studied last; cards to turn, 20 cards and both directions). They are kept when a session starts, on the device
   only; the list is kept for its own two languages.
 - **What to study** opens a sheet: due cards of every list, words being learnt,
   then every list of the pair in two groups, "being studied" and "not studied
@@ -21,7 +21,8 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
   really start: the number chosen, or the playable cards of this source, pair
   and direction when there are fewer. No card is repeated to reach the number.
   A concept playable in both directions counts as two cards.
-- A count that is loading or failed is never a zero: it says so, with a retry.
+- A count that is loading or failed is never a zero: the start stays closed
+  while it loads, and a failure says so, with a retry.
   A choice without a card cannot start; a source that has become empty lets the
   user try again or go back, without an artificial summary.
 - Loading checks again the ordered pair and the playable variants of the
@@ -32,6 +33,8 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
   Discover never blocks it (user decision, 2026-09-12).
 - Today and this screen read the counts only while they are on screen: coming
   back opens a new read, unknown until confirmed.
+- The two buttons of a list (cards, hands-free) start at once, without this
+  screen, and still repeat a short list up to 10 cards.
 - The filter dedicated to difficult words is still to deliver.
 
 # History: the sheet and the general set-up, until 30 December 2026

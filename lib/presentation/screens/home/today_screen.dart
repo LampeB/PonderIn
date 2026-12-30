@@ -43,9 +43,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// A session is opening: a second tap opens no other.
   bool _starting = false;
 
-  /// The last count shown, kept while another screen covers this one: nothing
-  /// is counted then.
-  AsyncValue<int> _due = const AsyncLoading();
+  /// What was last shown, kept while a sheet or another screen covers this one:
+  /// nothing is counted then.
+  Widget? _card;
+  ({int known, int total})? _known;
 
   Future<void> _start(
     (String, String) pair,
@@ -81,11 +82,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         (ModalRoute.isCurrentOf(context) ?? true) &&
         (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
     if (visible) {
-      _due = ref.watch(dueCountForPairProvider(pair));
+      _card = _session(pair);
+      _known = ref.watch(knownWordsProvider(pair)).valueOrNull;
     } else {
       _starting = false;
     }
-    final known = ref.watch(knownWordsProvider(pair)).valueOrNull;
+    final known = _known;
     return PondWater(
       child: Scaffold(
         key: const ValueKey(WidgetKeys.screenHome),
@@ -110,7 +112,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                PondCard(tilted: true, child: _session(pair, visible)),
+                PondCard(tilted: true, child: _card ?? const SizedBox()),
                 const SizedBox(height: 24),
                 _CurrentLesson(lang: pair.$2),
                 const SizedBox(height: 8),
@@ -153,8 +155,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// The large card: the due cards of every list, or else the list studied
   /// last.
-  Widget _session((String, String) pair, bool visible) {
-    final due = _due;
+  Widget _session((String, String) pair) {
+    final due = ref.watch(dueCountForPairProvider(pair));
     if (due.isLoading || !due.hasValue || due.hasError) {
       return _SessionCard(
         pair: pair,
@@ -184,10 +186,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
 
     final lists = ref.watch(myListsProvider);
-    if (lists.isLoading || lists.hasError) {
+    final recent = ref.watch(recentlyStudiedListIdsProvider);
+    if (lists.isLoading || lists.hasError || recent.isLoading) {
       return _listsReading(
         pair,
-        loading: lists.isLoading,
+        loading: !lists.hasError,
         onRetry: () => ref.invalidate(myListsProvider),
       );
     }
@@ -196,7 +199,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         (list) => (list.langA, list.langB) == pair && !list.isDeleted,
       ),
       (list) => list.id,
-      ref.watch(recentlyStudiedListIdsProvider).valueOrNull,
+      recent.valueOrNull,
     ).firstOrNull;
     if (list == null) {
       return _SessionCard(
@@ -215,9 +218,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       direction: QuizDirectionChoice.both,
       listId: source.listId,
     ));
-    final available = visible
-        ? ref.watch(cardsProvider)
-        : const AsyncLoading<int>();
+    final available = ref.watch(cardsProvider);
     if (available.isLoading || available.hasError) {
       return _listsReading(
         pair,

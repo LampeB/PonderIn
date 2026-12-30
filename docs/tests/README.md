@@ -398,7 +398,7 @@ patrol test --target patrol_test/quiz_test.dart \
 |------|-----------|
 | `navigation_test.dart` | Bottom navigation · session setup route · Profile destinations · list detail navigation |
 | `user_flows_test.dart` | Create/edit/delete a list through the UI · study the resulting list in typing and flashcard modes |
-| `today_test.dart` | Today → Another activity → a first session · Today → the current lesson |
+| `today_test.dart` | Today → one tap studies the list · Today → the current lesson |
 | `lesson_prerequisites_test.dart` | An unrelated list cannot unlock a lesson · real graduated prerequisite vocabulary unlocks and opens it |
 | `language_pairs_test.dart` | EN→KO and KO→FR pair selection · forward typing sessions validate the selected pair |
 | `quiz_test.dart` | Voice all-correct→100% · Voice all-wrong→0% · Hands-free auto→100% · Cartes known→100% · Cartes forgotten→0% |
@@ -477,7 +477,7 @@ Completion tests suspend the mastery read, leave or restart the quiz, then
 reopen SQLite; the finished session remains owned by its captured account.
 The streak HTTP tests carry its civil date through midnight and preserve a
 newer remote profile. Successive imports retain each result in its own route.
-Compact pair/mode sheets expose the scroll cue before a gesture in FR/EN/KO.
+Compact pair and source sheets expose the scroll cue before a gesture in FR/EN/KO.
 
 ### Native device-speech stop confirmation
 

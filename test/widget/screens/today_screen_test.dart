@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/translations.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -325,6 +326,28 @@ void main() {
       await unmountScreen(tester);
     });
 
+    testWidgets('no list is offered before the last one studied is known', (
+      tester,
+    ) async {
+      final recent = StreamController<List<String>>();
+      addTearDown(recent.close);
+      await _pump(
+        tester,
+        due: 0,
+        lists: Stream.value([_list('a', 'Animaux'), _list('b', 'Cuisine')]),
+        overrides: [
+          recentlyStudiedListIdsProvider.overrideWith((_) => recent.stream),
+        ],
+      );
+      expect(find.text(tr('v3.lists_loading')), findsOneWidget);
+      expect(_start, findsNothing);
+      recent.add(['b']);
+      await tester.pumpAndSettle();
+      expect(find.text('Cuisine'), findsOneWidget);
+      expect(_start, findsOneWidget);
+      await unmountScreen(tester);
+    });
+
     testWidgets('a list of another pair is not offered', (tester) async {
       await _pump(
         tester,
@@ -636,6 +659,17 @@ void main() {
       check('fr', 'ko', false);
       check('ko', 'fr', true);
       semantics.dispose();
+      await unmountScreen(tester);
+    });
+
+    testWidgets('the large card stays as it was behind the sheet', (
+      tester,
+    ) async {
+      await _pump(tester, due: 0, lists: Stream.value([_list('a', 'Animaux')]));
+      final card = tester.getSize(_key(WidgetKeys.todayStart));
+      await open(tester);
+      expect(find.text(tr('v3.lists_loading')), findsNothing);
+      expect(tester.getSize(_key(WidgetKeys.todayStart)), card);
       await unmountScreen(tester);
     });
 

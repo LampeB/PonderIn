@@ -354,7 +354,8 @@ When a spec needs something the steps don't cover:
    pair it with a `delete…`/teardown.
 4. Missing axes today, add as needed the same way: `when.choosesDirection(Dir d)`
    (keys exist: `startDirection`) and `when.choosesCardCount(int n)` (keys:
-   `startCount`). Direction defaults to both, or to the last one used; count comes from
+   `startCount`). Direction defaults to both, or to the last one used
+   (`when.choosesLanguagePair` picks French to Korean); count comes from
    `TEST_CARD_LIMIT`.
 
 ### 2.7 CI gotchas the generated tests must respect
@@ -364,9 +365,10 @@ When a spec needs something the steps don't cover:
 - **Fresh process**: Android Test Orchestrator gives each scenario a new
   process, without wiping the app data; `isolatedPatrolTest` resets the
   database, preferences, app folders and notifications instead. `isolatedPatrolTest` rejects process reuse.
-- **No padding**: a vocabulary session never repeats a card to reach the number
-  chosen: a one-word list gives one card per direction. A session that needs N
-  cards needs a list of N words. Keep N small in CI (`TEST_CARD_LIMIT`).
+- **Padding**: a session started from Today or from Prepare a session never
+  repeats a card: a one-word list gives one card per direction, and N cards need
+  N words. The two buttons of a list (cards, hands-free) still repeat a short
+  list up to 10 cards. Keep N small in CI (`TEST_CARD_LIMIT`).
 - **Per-card cost**: each card is real wall-clock on the emulator (~seconds).
   Don't write 50-card CI sessions — a handful proves the lifecycle.
 - **Timeouts**: the loop steps poll a bounded number of iterations and `then`
@@ -525,7 +527,7 @@ name starts with the number of its feature in the
 features, as an E2E does. Helpers: `test/helpers/golden.dart`.
 
 - **Not captured yet: dialogs.** The captures show the full screens and
-  three menus or sheets (`07-lists-menu`, `07-list-menu`, `14-review-modes`).
+  three menus or sheets (`07-lists-menu`, `07-list-menu`, `04-what-to-study`).
   The other dialogs and confirmations (create, rename or delete a list,
   edit or delete a word, the settings and profile confirmations) have no
   capture: a visual regression there is not caught. The journeys that open
@@ -566,8 +568,8 @@ features, as an E2E does. Helpers: `test/helpers/golden.dart`.
   stop), the text field loses its focus (no blinking cursor). Each `shot`
   names what its screen shows once loaded (`ready`: a list name, a count);
   the capture waits for it and for every loading text and spinner of the app
-  to go, then for three identical images in a row. Under a sheet, the daily
-  path shows its loading text on purpose (it stops reading its due cards
+  to go, then for three identical images in a row. Under a sheet, Prepare
+  a session shows its loading text on purpose (it stops counting its cards
   while covered): that capture says `loadingBehind`. What depends on the day
   or on real time is fixed in the data before the capture: the starter lists
   get one shared change time (their order otherwise depends on the second the
