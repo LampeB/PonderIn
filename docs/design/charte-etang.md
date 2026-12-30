@@ -1,7 +1,8 @@
 # Pond charter (charte étang, v8)
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has
-its icon, palette and type scale (30 December 2026); no screen uses them yet.**
+its icon, palette, type scale and pond background (30 December 2026); no screen
+uses the last three yet.**
 What the screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
@@ -139,7 +140,13 @@ Four limits come out of the same computation:
   setting in Me is off; other transitions become a simple fade under reduced
   motion.
 - Battery: no continuous animation, everything stops in the background or when
-  the screen is hidden, `RepaintBoundary` around the water, no shader.
+  the screen is hidden, `RepaintBoundary` around the water, no fragment shader.
+- In the code: `PondWater` (`lib/presentation/widgets/pond_water.dart`) goes
+  behind a screen, and `PondTouch` around each element that sends rings; a touch
+  on the water itself sends them from the finger. A ring goes 85 dp beyond its
+  element, at 22 % of the text colour at most: above that, the text on water
+  drops below 4.5 to 1 while a ring passes behind it. Labels and state colours
+  can drop below it for a moment. At most two touches have rings at once.
 
 ## Screens
 
@@ -182,7 +189,7 @@ note of [map/](map/app-map.md) in the same PR.
 | --- | --- | --- |
 | 1 | This charter and the logo | done |
 | 2 | One palette and one type scale, light and dark, contrast test, app icon | done |
-| 3 | Pond background and ripples | to do |
+| 3 | Pond background and ripples | done |
 | 4 | Today, Prepare a session | to do |
 | 5 | Path, hangul exercise; the Lessons tab goes away | to do |
 | 6 | Lesson | to do |
@@ -204,7 +211,9 @@ missing from it stays, unless this charter says otherwise or Thomas decides. The
 mock-ups (interactive page "Charte étang v8", kept in the project files, not in
 the repository) show the look and change no rule of the app by themselves:
 
-- **PR 4**: the app does not remember the last mode today; it is a new behaviour
+- **PR 4**: first screen on the pond, so it adds the rings to
+  [behaviours.md](../tests/behaviours.md) (their widget tests exist since PR 3).
+  The app does not remember the last mode today; it is a new behaviour
   to test. The home tab is already called "Path" ("Parcours" in French): rename
   it to Today here (`shell.nav_home`, in all seven translation files), before PR
   5 uses the name for the Path. The mock-up has no entry to the **Today's path**
@@ -212,7 +221,8 @@ the repository) show the look and change no rule of the app by themselves:
   tested (HOME-04 to HOME-06, HOME-16 to HOME-18): ask Thomas whether it stays
   or its functions move, and do not leave it unreachable. The language pair in
   the header still opens the pair picker.
-- **PR 5**: a lesson still opens on its **prerequisite lists** (80 % overall, 70
+- **PR 5**: the sway of the lily pads comes with the first pads. A lesson still
+  opens on its **prerequisite lists** (80 % overall, 70
   % per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
   mock-up says: the closed card names the missing list. A lesson that is open
   but not started is not drawn: give it its own look. "Test this level" needs
@@ -238,7 +248,8 @@ the repository) show the look and change no rule of the app by themselves:
   past session is new: today the history keeps only counts, not the words of a
   session. Exporting progress is still an open question ([V1
   plan](../plans/2026-11-29-offline-v1.md)).
-- **PR 12**: Dive shows only what the app holds on the device. No text is
+- **PR 12**: `PondWater` draws the radial water only: add the Dive water
+  (`diveWater`, already in the palette). Dive shows only what the app holds on the device. No text is
   generated. The v7 plan opens it from the home screen and the quiz summary; the
   v8 Today does not draw that entry: settle it here.
 - **PR 13**: the screens kept for V2 behind the accounts switch (social, link

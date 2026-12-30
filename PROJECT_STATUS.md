@@ -193,7 +193,9 @@ Decided on 29 December ([decision](docs/decisions/2026-12-29-pond-charter.md)):
 the [pond charter](docs/design/charte-etang.md) replaces the V3 look screen by
 screen, in 13 PRs, one at a time. Done: PR 1, the written charter and the logo;
 PR 2 (30 December), the app icon and the reminder icon, plus the shared palette
-and type scale, which no screen uses yet: the screens look the same. The series will also bring the light variants and migrate the
+and type scale; PR 3 (30 December), the pond background with its rings under the
+cards. No screen uses the palette, the type scale or this background yet: the
+screens look the same, and PR 4 starts with Today. The series will also bring the light variants and migrate the
 screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish

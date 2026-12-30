@@ -1,0 +1,341 @@
+// Layer W — the pond background of the charter (docs/design/charte-etang.md,
+// "Water and ripples"): the water of each theme, still at rest, and two rings
+// under the cards when the learner touches something.
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
+import 'package:ponderin/core/theme/pond_palette.dart';
+import 'package:ponderin/presentation/widgets/pond_water.dart';
+
+// Built once: a new ThemeData would start the theme's own transition.
+final _dark = AppTheme.dark, _light = AppTheme.light;
+
+const _pond = Key('pond');
+const _card = Key('card');
+const _button = Key('button');
+
+/// A pond of 400 × 600 in the corner of the screen, with a paper card of
+/// 120 × 80 centred on (200, 300).
+Widget _app({
+  bool dark = true,
+  bool reduceMotion = false,
+  bool visible = true,
+  VoidCallback? onTap,
+  Widget? cardChild,
+}) => MaterialApp(
+  theme: dark ? _dark : _light,
+  home: MediaQuery(
+    data: MediaQueryData(disableAnimations: reduceMotion),
+    child: TickerMode(
+      enabled: visible,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: RepaintBoundary(
+          key: _pond,
+          child: SizedBox(
+            width: 400,
+            height: 600,
+            child: PondWater(
+              child: Center(
+                child: PondTouch(
+                  child: GestureDetector(
+                    onTap: onTap,
+                    child: Container(
+                      key: _card,
+                      width: 120,
+                      height: 80,
+                      color: PondPalette.dark.paper,
+                      child: cardChild,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+Finder get _water => find.descendant(
+  of: find.byType(PondWater),
+  matching: find.byType(CustomPaint),
+);
+
+void _expectRings(int count) =>
+    expect(_water, paintsExactlyCountTimes(#drawCircle, count));
+
+/// The colours of the pond as drawn, one pixel per logical pixel.
+Future<Color Function(int x, int y)> _pixels(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_pond),
+  );
+  final (width, bytes) = (await tester.runAsync<(int, ByteData)>(() async {
+    final image = await boundary.toImage();
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final width = image.width;
+    image.dispose();
+    return (width, data!);
+  }))!;
+  return (x, y) {
+    final i = (y * width + x) * 4;
+    return Color.fromARGB(
+      255,
+      bytes.getUint8(i),
+      bytes.getUint8(i + 1),
+      bytes.getUint8(i + 2),
+    );
+  };
+}
+
+double _contrast(Color a, Color b) {
+  final (la, lb) = (a.computeLuminance() + .05, b.computeLuminance() + .05);
+  return math.max(la, lb) / math.min(la, lb);
+}
+
+Matcher _near(Color color) => predicate<Color>(
+  (seen) =>
+      (seen.r - color.r).abs() < .02 &&
+      (seen.g - color.g).abs() < .02 &&
+      (seen.b - color.b).abs() < .02,
+  'about $color',
+);
+
+void main() {
+  for (final (name, dark, palette) in [
+    ('dark', true, PondPalette.dark),
+    ('light', false, PondPalette.light),
+  ]) {
+    testWidgets('the $name theme fills the screen with its own water', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(dark: dark));
+      final pixel = await _pixels(tester);
+      // Light centre at 35 % and 22 %, darkest at the farthest corner.
+      expect(pixel(140, 132), _near(palette.water.first));
+      expect(pixel(399, 599), _near(palette.water.last));
+    });
+
+    testWidgets('text stays readable over a $name ring', (tester) async {
+      await tester.pumpWidget(_app(dark: dark));
+      final still = await _pixels(tester);
+      await tester.tapAt(const Offset(140, 132));
+      await tester.pump();
+      var changed = 0;
+      for (var step = 0; step < 12; step++) {
+        await tester.pump(const Duration(milliseconds: 200));
+        final pixel = await _pixels(tester);
+        for (var x = 0; x < 400; x++) {
+          if (pixel(x, 132) != still(x, 132)) changed++;
+          expect(
+            _contrast(palette.onWater, pixel(x, 132)),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+      expect(changed, greaterThan(0), reason: 'no ring crossed the line');
+    });
+  }
+
+  testWidgets('nothing moves until the learner touches the screen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pump(const Duration(seconds: 30));
+    _expectRings(0);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('touching a card sends two rings from its centre, at its size, '
+      'then the water is still again', (tester) async {
+    await tester.pumpWidget(_app());
+    // Near a corner of the card: the rings still start from its centre.
+    await tester.tapAt(
+      tester.getTopLeft(find.byKey(_card)) + const Offset(3, 3),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(1);
+    expect(
+      _water,
+      paints..something((method, arguments) {
+        if (method != #drawCircle) return false;
+        final radius = arguments[1] as double;
+        return arguments[0] == const Offset(200, 300) &&
+            radius >= 60 &&
+            radius < 75;
+      }),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    _expectRings(1);
+    await tester.pump(const Duration(milliseconds: 200));
+    _expectRings(2);
+    await tester.pump(const Duration(milliseconds: 2900));
+    _expectRings(2);
+    await tester.pump(const Duration(milliseconds: 300));
+    _expectRings(1);
+    await tester.pump(const Duration(milliseconds: 800));
+    _expectRings(0);
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('the rings pass under the cards', (tester) async {
+    await tester.pumpWidget(_app());
+    // On the water, 100 px left of the card's centre: its ring crosses the card.
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    for (var step = 0; step < 8; step++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      final pixel = await _pixels(tester);
+      for (var x = 141; x < 259; x++) {
+        expect(pixel(x, 300), _near(PondPalette.dark.paper));
+      }
+    }
+  });
+
+  testWidgets('touching the water itself sends the rings from the finger', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.tapAt(const Offset(50, 60));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(1);
+    expect(
+      _water,
+      paints..something(
+        (method, arguments) =>
+            method == #drawCircle && arguments[0] == const Offset(50, 60),
+      ),
+    );
+  });
+
+  testWidgets('a button inside a card sends its own rings, not those of the '
+      'card, and still works', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _app(
+        cardChild: Align(
+          alignment: Alignment.topLeft,
+          child: PondTouch(
+            child: GestureDetector(
+              onTap: () => taps++,
+              child: Container(
+                key: _button,
+                width: 40,
+                height: 20,
+                color: PondPalette.action,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(_button));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(taps, 1);
+    _expectRings(1);
+    expect(
+      _water,
+      paints..something(
+        (method, arguments) =>
+            method == #drawCircle &&
+            arguments[0] == tester.getCenter(find.byKey(_button)),
+      ),
+    );
+  });
+
+  testWidgets('many quick touches never cover the water with rings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    for (var i = 0; i < 6; i++) {
+      await tester.tapAt(Offset(50 + i * 10, 60));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    _expectRings(4);
+  });
+
+  testWidgets('reduced motion: no ring, and one that runs stops at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(reduceMotion: true));
+    await tester.tap(find.byKey(_card));
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(0);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(_app());
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(1);
+    await tester.pumpWidget(_app(reduceMotion: true));
+    _expectRings(0);
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('a hidden screen or an app in the background draws no ring', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await tester.pumpWidget(_app(visible: false));
+    expect(tester.binding.transientCallbackCount, 0);
+
+    // Back on the screen long after: the rings do not start again.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpWidget(_app());
+    await tester.pump();
+    await tester.pump();
+    _expectRings(0);
+
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    addTearDown(
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a card that sends rings works on a screen without water', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PondTouch(
+          child: GestureDetector(
+            onTap: () => taps++,
+            child: const ColoredBox(color: Colors.white, key: _card),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(_card));
+    expect(taps, 1);
+  });
+}
