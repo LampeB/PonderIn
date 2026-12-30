@@ -9,7 +9,8 @@ Git keeps the history of withdrawn versions.
 1. [Current project status](../PROJECT_STATUS.md) — delivered scope, known
    gaps and next steps, updated after every significant batch.
 2. [V3 — Card trail](design/v3-card-trail.md) — implementation
-   reference for the V3 slice and its current limits.
+   reference for the V3 slice and its current limits; the
+   [pond charter](design/charte-etang.md) is the visual target.
 3. [Decision map](design/map/app-map.md) — the product decisions that are
    approved, proposed or still open.
 4. [Tests](tests/README.md) and [writing guide](tests/writing-tests.md) — inventory,
@@ -49,6 +50,7 @@ and describe the batches to carry out and the decisions still open.
 | Test dashboard: JSON report per level, page, nightly publication, widgets and themes | [Dashboard plan](plans/2026-12-04-test-dashboard.md) · [widgets](plans/2026-12-05-dashboard-widgets.md) · [generic widgets](plans/2026-12-05-dashboard-generic-widgets.md) · [like the example](plans/2026-12-05-dashboard-example-look.md) |
 | Audit findings sorted by release | [audit and triage](audits/2026-11-28-release-triage.md) |
 | Complete V0 loop and exit criteria | [v0-daily-loop-plan.md](v0-daily-loop-plan.md) |
+| Visual target, delivered in 13 PRs from 29 December 2026 | [Pond charter](design/charte-etang.md) |
 | Interaction: dive-in, flashcards, popups, scrolling | [interaction-language.md](design/map/interaction-language.md) |
 | Lesson prerequisites | [Lessons flow](design/map/grammar-flow.md) · [vocabulary flow](design/map/vocab-flow.md) |
 | Content and generation | [content-roadmap.md](content-roadmap.md) · [seed-content-authoring.md](seed-content-authoring.md) |
