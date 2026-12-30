@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
+import '../../../core/theme/v3_colors.dart';
 import 'v3_tokens.dart';
 
 /// A fixed-angle paper stack for the v3 full-card treatment.
@@ -145,10 +146,7 @@ class V3StackCounter extends StatelessWidget {
     };
     return Text(
       label,
-      style: V3Text.mono(
-        12,
-        color: dark ? V3Colors.inkLight70 : V3Colors.ink60,
-      ),
+      style: V3Text.mono(12, color: dark ? V3Colors.light70 : V3Colors.ink60),
     );
   }
 }

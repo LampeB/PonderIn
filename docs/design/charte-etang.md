@@ -1,21 +1,38 @@
 # Pond charter (charte étang, v8)
 
-**Status: 🟢 decided by Thomas, target of the 13 PRs below. Nothing of it is in
-the app yet (29 December 2026).** What the app shows today is described in
+**Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has
+its icon, palette and type scale (30 December 2026); no screen uses them yet.**
+What the screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
 
 A calm pond. The learner moves from one leaf to the next, without hurry.
 Paper cards rest on green-blue water; touching one sends slow ripples under it.
 No mascot, no confetti, no league, no lives. The dragonfly of the logo is never
-drawn or animated in the app.
+drawn or animated in the app; only the [app icon](#app-icon) keeps it.
 
 ![PonderIn logo: the name on teal water, its "o" is a lily pad with a lotus and a dragonfly](brand/ponderin-logo.png)
 
-The [logo](brand/ponderin-logo.png) (1280 × 640) is the source of the app icon:
-the lily pad alone, without the letters. PR 2 needs a larger source (1024 px or
-more for the icon) or a vector redraw. The teal of the logo is not an interface
-colour.
+The teal of the [logo](brand/ponderin-logo.png) is not an interface colour.
+
+## App icon
+
+The lily pad of the logo alone, without the letters, with its lotus and its
+dragonfly. The logo (1280 × 640) is too small for a 1024 px icon, so
+[ponderin-icon.svg](brand/ponderin-icon.svg) redraws it as vectors; every icon
+file of the app is an export of it.
+
+- **iOS and Android 7**: the whole drawing, opaque, at each size.
+- **Android 8 and later**: two layers of 108 dp, `#water` (background) and
+  `#lily` (foreground). The phone cuts its own shape: the lily pad is reduced to
+  56 % (instead of 86 %) to stay in the circle of 66 dp that every shape keeps,
+  and the rings to 67 %.
+- **Reminders in the Android status bar**: `drawable/ic_notification.xml`, the
+  lily pad and the lotus as one flat shape, since Android ignores the colours
+  there.
+
+`test/unit/core/app_icon_test.dart` checks the files, their sizes and the
+circle. After a change to the drawing, export every size again.
 
 ## Five layout rules
 
@@ -62,6 +79,11 @@ current, and for a closed lesson no fill, a dashed outline and its number in the
 text colour of the water. Lotus pink (`#EFB5AA`) stays in the flowers of the
 grammar pond; it is never an action colour.
 
+In the code: `PondPalette` (`lib/core/theme/pond_palette.dart`), given by the
+theme, light or dark. A screen reads it with `PondPalette.of(context)`. The light
+Dive water has a third stop there, `#B0CEC3` at 35 %, which lies on the gradient
+of the table.
+
 Contrast, computed with the WCAG formula on the least favourable stop of the
 water:
 
@@ -96,12 +118,12 @@ Four limits come out of the same computation:
   **Space Mono** in capitals for small labels and tabs, **Noto Serif KR** for
   Korean. All are [bundled](bundled-fonts.md); a new weight needs its file.
 - Text sizes: 13 (minimum), 16 (body), 20, 28, 40. Korean is never under 18 in a
-  lesson or a quiz. The mock-ups are drawn on a phone 260 px wide: do not copy
-  their pixel sizes.
+  lesson or a quiz: its styles start at 20. The mock-ups are drawn on a phone 260 px wide: do not copy
+  their pixel sizes. In the code: `PondText` (`lib/core/theme/pond_text.dart`).
 - Spacing: 4, 8, 12, 16, 24, 32, 48.
 - Cards are matt paper with a thin edge and a soft shadow: no gradient, no
   gloss. The large card is tilted by 0.6° at most, never the others. Corner
-  radii stay those of `V3Radii`; PR 2 confirms them.
+  radii are those of `V3Radii`: sheet 20, card 18, block 14, button 12.
 
 ## Water and ripples
 
@@ -157,7 +179,7 @@ note of [map/](map/app-map.md) in the same PR.
 | PR | Content | State |
 | --- | --- | --- |
 | 1 | This charter and the logo | done |
-| 2 | One palette and one type scale, light and dark, contrast test, app icon | to do |
+| 2 | One palette and one type scale, light and dark, contrast test, app icon | done |
 | 3 | Pond background and ripples | to do |
 | 4 | Today, Prepare a session | to do |
 | 5 | Path, hangul exercise; the Lessons tab goes away | to do |

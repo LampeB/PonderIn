@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/v3_colors.dart';
 import '../../../services/speech/stt_race_status.dart';
-import '../../design/v3/v3_tokens.dart';
 
 /// Localized words the strip needs (injected so the widget stays testable
 /// without the localization runtime).
@@ -50,7 +50,7 @@ class SttStatusStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = status;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final muted = dark ? V3Colors.inkLight70 : V3Colors.ink60;
+    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
     final chips = <Widget>[
       if (!online)
         _Chip(

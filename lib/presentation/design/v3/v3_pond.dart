@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'v3_tokens.dart';
+import '../../../core/theme/v3_colors.dart';
 
 /// The v3 pond: quiet rings behind study cards. Its palette follows the app's
 /// light/dark setting; study mode is immersive, not an exception to theming.
@@ -55,7 +55,7 @@ class _V3PondState extends State<V3Pond> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final background = dark ? V3Colors.app : V3Colors.paper;
-    final ripple = dark ? V3Colors.inkLight : V3Colors.ink;
+    final ripple = dark ? V3Colors.light : V3Colors.ink;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     if (reduceMotion) {
       return ColoredBox(color: background, child: widget.child);

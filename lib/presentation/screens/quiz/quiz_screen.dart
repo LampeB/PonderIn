@@ -21,6 +21,7 @@ import '../../../core/utils/answer_validator.dart';
 import '../../../core/utils/stt_debug_log.dart';
 import '../../../core/utils/fsrs_algorithm.dart';
 import '../../../core/widget_keys.dart';
+import '../../../core/theme/v3_colors.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import '../../../services/audio/audio_ports.dart';
@@ -1735,8 +1736,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final listening = s.isListening && !_hfPaused;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? V3Colors.inkLight : V3Colors.ink;
-    final muted = dark ? V3Colors.inkLight70 : V3Colors.ink60;
+    final foreground = dark ? V3Colors.light : V3Colors.ink;
+    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
     final rule = dark ? V3Colors.ruleDark : V3Colors.edge2;
 
     // What to tell the learner — see hfCueFor for the sequence and its
@@ -1952,7 +1953,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               isKorean: Languages.usesHangul(
                 card.progress.direction.questionLang,
               ),
-              wordColor: dark ? V3Colors.inkLight : V3Colors.ink,
+              wordColor: dark ? V3Colors.light : V3Colors.ink,
               waveActive: false,
             ),
             if (_hfKeyboardReason case final reason?)
@@ -1965,7 +1966,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                     key: const ValueKey(WidgetKeys.speechUnavailable),
                     style: V3Text.body(
                       14,
-                      color: dark ? V3Colors.inkLight70 : V3Colors.ink60,
+                      color: dark ? V3Colors.light70 : V3Colors.ink60,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -2331,12 +2332,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                           ? null
                           : () => unawaited(_dismissFlashcard(knew: false)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: dark
-                            ? V3Colors.inkLight
-                            : V3Colors.ink,
+                        foregroundColor: dark ? V3Colors.light : V3Colors.ink,
                         backgroundColor: dark
                             ? V3Colors.block
-                            : V3Colors.paperPanel,
+                            : V3Colors.paper2,
                         side: BorderSide(
                           color: dark ? V3Colors.ruleDark : V3Colors.edge2,
                         ),
@@ -2797,8 +2796,8 @@ class _HfButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? V3Colors.block : V3Colors.paperPanel;
-    final foreground = dark ? V3Colors.inkLight : V3Colors.ink;
+    final surface = dark ? V3Colors.block : V3Colors.paper2;
+    final foreground = dark ? V3Colors.light : V3Colors.ink;
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
@@ -2903,9 +2902,9 @@ class _SummaryScreen extends StatelessWidget {
     final pct = total == 0 ? 0 : (correct / total * 100).round();
     final isGreat = pct >= 80;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? V3Colors.inkLight : V3Colors.ink;
-    final muted = dark ? V3Colors.inkLight70 : V3Colors.ink60;
-    final surface = dark ? V3Colors.block : V3Colors.paperPanel;
+    final foreground = dark ? V3Colors.light : V3Colors.ink;
+    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
+    final surface = dark ? V3Colors.block : V3Colors.paper2;
     final accent = dark ? V3Colors.amber : V3Colors.terraInk;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),

@@ -35,7 +35,7 @@
   </defs>
   <g id="water">
     <rect width="1024" height="1024" fill="url(#w)"/>
-    <g fill="none" stroke="#D9F0EF" stroke-linecap="round">
+    <g id="rings" fill="none" stroke="#D9F0EF" stroke-linecap="round">
       <path d="M96 640A440 300 0 0 0 640 850" stroke-width="7" opacity=".45"/>
       <path d="M430 196A440 300 0 0 1 930 420" stroke-width="7" opacity=".4"/>
       <path d="M20 740A560 400 0 0 0 760 936" stroke-width="5" opacity=".25"/>
