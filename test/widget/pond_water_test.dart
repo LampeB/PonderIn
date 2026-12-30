@@ -63,13 +63,13 @@ Widget _app({
   ),
 );
 
-Finder get _water => find.descendant(
-  of: find.byType(PondWater),
-  matching: find.byType(CustomPaint),
-);
+/// The layer of the rings, above that of the water.
+Finder get _rings => find
+    .descendant(of: find.byType(PondWater), matching: find.byType(CustomPaint))
+    .at(1);
 
 void _expectRings(int count) =>
-    expect(_water, paintsExactlyCountTimes(#drawCircle, count));
+    expect(_rings, paintsExactlyCountTimes(#drawCircle, count));
 
 /// The colours of the pond as drawn, one pixel per logical pixel.
 Future<Color Function(int x, int y)> _pixels(WidgetTester tester) async {
@@ -125,21 +125,25 @@ void main() {
     testWidgets('text stays readable over a $name ring', (tester) async {
       await tester.pumpWidget(_app(dark: dark));
       final still = await _pixels(tester);
-      await tester.tapAt(const Offset(140, 132));
-      await tester.pump();
-      var changed = 0;
-      for (var step = 0; step < 12; step++) {
-        await tester.pump(const Duration(milliseconds: 200));
-        final pixel = await _pixels(tester);
-        for (var x = 0; x < 400; x++) {
-          if (pixel(x, 132) != still(x, 132)) changed++;
-          expect(
-            _contrast(palette.onWater, pixel(x, 132)),
-            greaterThanOrEqualTo(4.5),
-          );
+      // On the lightest water, then on the darkest.
+      for (final (x, y) in [(140, 132), (390, 590)]) {
+        await tester.tapAt(Offset(x.toDouble(), y.toDouble()));
+        await tester.pump();
+        var changed = 0;
+        for (var step = 0; step < 12; step++) {
+          await tester.pump(const Duration(milliseconds: 200));
+          final pixel = await _pixels(tester);
+          for (var x = 0; x < 400; x++) {
+            if (pixel(x, y) != still(x, y)) changed++;
+            expect(
+              _contrast(palette.onWater, pixel(x, y)),
+              greaterThanOrEqualTo(4.5),
+            );
+          }
         }
+        expect(changed, greaterThan(0), reason: 'no ring crossed the line');
+        await tester.pump(const Duration(seconds: 5));
       }
-      expect(changed, greaterThan(0), reason: 'no ring crossed the line');
     });
   }
 
@@ -163,7 +167,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     _expectRings(1);
     expect(
-      _water,
+      _rings,
       paints..something((method, arguments) {
         if (method != #drawCircle) return false;
         final radius = arguments[1] as double;
@@ -209,7 +213,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     _expectRings(1);
     expect(
-      _water,
+      _rings,
       paints..something(
         (method, arguments) =>
             method == #drawCircle && arguments[0] == const Offset(50, 60),
@@ -244,7 +248,7 @@ void main() {
     expect(taps, 1);
     _expectRings(1);
     expect(
-      _water,
+      _rings,
       paints..something(
         (method, arguments) =>
             method == #drawCircle &&

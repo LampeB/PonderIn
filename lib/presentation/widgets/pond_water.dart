@@ -8,7 +8,11 @@ import '../../core/theme/pond_palette.dart';
 /// The pond behind a screen (docs/design/charte-etang.md, "Water and
 /// ripples"): the water of the current theme, still at rest. A touch sends two
 /// thin rings under [child], from the centre of the [PondTouch] element that
-/// was touched, or from the finger on the water itself.
+/// was touched. Anywhere else (the water, an element without [PondTouch], the
+/// start of a scroll), they start from the finger.
+///
+/// [child] lets the water show: a Scaffold there needs a transparent
+/// background.
 ///
 /// No ring under reduced motion. A hidden screen or an app in the background
 /// asks for no frame.
@@ -81,6 +85,7 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PondPalette.of(context);
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (event) =>
@@ -88,9 +93,11 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // Two layers: the water is not drawn again while the rings move.
+          RepaintBoundary(child: CustomPaint(painter: _WaterPainter(palette))),
           RepaintBoundary(
             child: CustomPaint(
-              painter: _WaterPainter(PondPalette.of(context), [..._touches]),
+              painter: _RingsPainter(palette.onWater, [..._touches]),
             ),
           ),
           widget.child,
@@ -139,28 +146,16 @@ class _Touch {
 }
 
 class _WaterPainter extends CustomPainter {
-  _WaterPainter(this.palette, this.touches)
-    : super(repaint: Listenable.merge([for (final t in touches) t.time]));
+  const _WaterPainter(this.palette);
 
   final PondPalette palette;
-  final List<_Touch> touches;
 
   /// Radius of the gradient, as a share of the screen's width and height.
-  static const _waterRadius = 0.95;
-
-  /// How far a ring goes beyond the element it starts from.
-  static const _reach = 85.0;
-
-  /// The strongest a ring gets, early on. Above it, the text on water would
-  /// drop below 4.5 to 1 while a ring passes behind.
-  static const _peak = 0.22;
-  static const _peakAt = 0.15;
+  static const _radius = 0.95;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas
-      ..save()
-      ..clipRect(Offset.zero & size)
       ..save()
       ..scale(size.width, size.height)
       ..drawRect(
@@ -168,12 +163,38 @@ class _WaterPainter extends CustomPainter {
         Paint()
           ..shader = ui.Gradient.radial(
             PondPalette.waterCenter.alongSize(const Size(1, 1)),
-            _waterRadius,
+            _radius,
             palette.water,
             PondPalette.waterStops,
           ),
       )
       ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_WaterPainter old) => old.palette != palette;
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter(this.color, this.touches)
+    : super(repaint: Listenable.merge([for (final t in touches) t.time]));
+
+  final Color color;
+  final List<_Touch> touches;
+
+  /// How far a ring goes beyond the element it starts from.
+  static const _reach = 85.0;
+
+  /// The strongest a ring gets, early on. It keeps the text on water above 4.5
+  /// to 1 while a ring passes behind.
+  static const _peak = 0.22;
+  static const _peakAt = 0.15;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
@@ -186,7 +207,7 @@ class _WaterPainter extends CustomPainter {
           touch.from.center,
           touch.from.longestSide / 2 +
               _reach * Curves.easeOut.transform(progress),
-          paint..color = palette.onWater.withValues(alpha: _peak * strength),
+          paint..color = color.withValues(alpha: _peak * strength),
         );
       }
     }
@@ -194,6 +215,6 @@ class _WaterPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WaterPainter old) =>
-      old.palette != palette || !listEquals(old.touches, touches);
+  bool shouldRepaint(_RingsPainter old) =>
+      old.color != color || !listEquals(old.touches, touches);
 }
