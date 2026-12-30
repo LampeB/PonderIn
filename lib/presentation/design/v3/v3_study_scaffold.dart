@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/v3_colors.dart';
 import 'v3_card_stack.dart';
 import 'v3_pond.dart';
 import 'v3_tokens.dart';
@@ -26,7 +27,7 @@ class V3StudyScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? V3Colors.inkLight : V3Colors.ink;
+    final foreground = dark ? V3Colors.light : V3Colors.ink;
     return Scaffold(
       backgroundColor: dark ? V3Colors.app : V3Colors.paper,
       body: V3Pond(

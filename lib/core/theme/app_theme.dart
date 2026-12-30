@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
+import 'pond_palette.dart';
 
 abstract final class AppTheme {
   static ThemeData get light => _build(Brightness.light);
@@ -86,6 +87,7 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: bg,
       textTheme: textTheme,
+      extensions: [isDark ? PondPalette.dark : PondPalette.light],
 
       // ── AppBar ──────────────────────────────────────────────────────────
       // Transparent so the dotted ground shows through on every screen.

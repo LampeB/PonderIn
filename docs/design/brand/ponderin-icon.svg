@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- App icon of PonderIn: the lily pad of the logo, redrawn as vectors.
+       #water is the adaptive background, #lily the adaptive foreground. -->
+  <defs>
+    <radialGradient id="w" cx=".38" cy=".22" r=".95">
+      <stop offset="0" stop-color="#1F7488"/>
+      <stop offset=".55" stop-color="#10566B"/>
+      <stop offset="1" stop-color="#083C4D"/>
+    </radialGradient>
+    <linearGradient id="pad" x1=".45" y1="0" x2=".5" y2="1">
+      <stop offset="0" stop-color="#4C8A5B"/>
+      <stop offset=".55" stop-color="#6FA25A"/>
+      <stop offset="1" stop-color="#A9C865"/>
+    </linearGradient>
+    <radialGradient id="shade" cx=".48" cy=".56" r=".36">
+      <stop offset="0" stop-color="#1F5A3E" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#1F5A3E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F9CDBB"/>
+      <stop offset="1" stop-color="#E88F97"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2=".25" y2="1">
+      <stop offset="0" stop-color="#FDF0DF"/>
+      <stop offset="1" stop-color="#EDC48C"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2=".5" y2="1">
+      <stop offset="0" stop-color="#FCEBD9"/>
+      <stop offset="1" stop-color="#EDB49B"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FBE9D6" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#D3E7E6" stop-opacity=".8"/>
+    </linearGradient>
+  </defs>
+  <g id="water">
+    <rect width="1024" height="1024" fill="url(#w)"/>
+    <g id="rings" fill="none" stroke="#D9F0EF" stroke-linecap="round">
+      <path d="M96 640A440 300 0 0 0 640 850" stroke-width="7" opacity=".45"/>
+      <path d="M430 196A440 300 0 0 1 930 420" stroke-width="7" opacity=".4"/>
+      <path d="M20 740A560 400 0 0 0 760 936" stroke-width="5" opacity=".25"/>
+      <path d="M330 96A560 400 0 0 1 1010 330" stroke-width="5" opacity=".22"/>
+    </g>
+  </g>
+  <!-- Drawn in the logo's own frame (1200 x 1000), centred on (592, 520). -->
+  <g id="lily" transform="translate(512 512) scale(.86) translate(-592 -520)">
+    <path d="M700 632L980 720Q994 724 1002 712Q1060 640 1060 562C1060 380 850 236 592 236S125 380 125 552S335 872 592 872Q760 872 884 790Q898 780 888 764Q830 690 700 632Z"
+          transform="translate(0 22)" fill="#052C39" opacity=".45"/>
+    <path id="leaf" d="M700 632L980 720Q994 724 1002 712Q1060 640 1060 562C1060 380 850 236 592 236S125 380 125 552S335 872 592 872Q760 872 884 790Q898 780 888 764Q830 690 700 632Z"
+          fill="url(#pad)" stroke="#C6DC7C" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M700 632L980 720Q1060 640 1060 562C1060 380 850 236 592 236S125 380 125 552S335 872 592 872Q760 872 884 790Q830 690 700 632Z" fill="url(#shade)"/>
+    <g fill="none" stroke="#C9DE93" stroke-width="7" stroke-linecap="round" opacity=".55">
+      <path d="M380 545L215 488"/><path d="M430 632L225 712"/>
+      <path d="M520 660L408 790"/><path d="M612 665L690 815"/>
+      <path d="M752 552L940 488"/><path d="M768 574L985 594"/>
+    </g>
+    <g stroke="#FFF3E2" stroke-width="5" stroke-linejoin="round">
+      <path d="M410 372C470 400 520 460 540 560L470 600C420 520 400 440 410 372Z" fill="url(#pink)"/>
+      <path d="M722 388C650 410 610 470 590 560L660 600C710 530 728 460 722 388Z" fill="url(#pink)"/>
+      <path d="M562 293C640 350 670 420 668 520L560 600L456 500C452 410 490 345 562 293Z" fill="url(#pink)"/>
+      <path d="M410 372C365 430 365 520 402 580C430 618 470 632 500 632L520 560C470 520 430 460 410 372Z" fill="url(#side)"/>
+      <path d="M722 388C760 450 758 530 716 586C684 626 630 646 585 645L640 545C690 500 716 450 722 388Z" fill="url(#side)"/>
+      <path d="M570 402C640 450 668 510 662 562C654 616 610 648 562 648C512 648 470 612 466 556C462 500 500 446 570 402Z" fill="url(#cream)"/>
+    </g>
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M808 312C850 235 905 165 960 148C985 142 998 160 988 190C965 245 890 295 822 316Z" fill="url(#wing)" stroke="#FFF6EA" stroke-width="5"/>
+      <path d="M826 318C890 262 970 218 1020 222C1044 226 1046 250 1028 270C985 312 900 326 832 324Z" fill="url(#wing)" stroke="#FFF6EA" stroke-width="5"/>
+      <path d="M838 342L1034 458" stroke="#FBEBD8" stroke-width="20" fill="none"/>
+      <ellipse cx="820" cy="331" rx="36" ry="24" transform="rotate(28 820 331)" fill="#FBEBD8"/>
+      <circle cx="762" cy="323" r="27" fill="#FDF1E2"/>
+    </g>
+  </g>
+</svg>

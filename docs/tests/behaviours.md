@@ -527,6 +527,7 @@ That a covered row stops being covered, it does see (see above).
 | REM-17 | Exact alarm refused → schedule → the daily reminder and the streak warning are scheduled approximately, not dropped | M | ✅ | `unit/notifications/notification_schedule#a refused exact alarm schedules both reminders approximately` |
 | REM-18 | Exact alarm refused, a reminder on → open Notifications → `notifications.approximate_label` ("Approximate reminders") says so | M | ✅ | `widget/screens/notification_settings_screen#approximate reminders notice` |
 | REM-19 | Exact alarms allowed or refused in the system settings → back in the app → both reminders scheduled again, exact or approximate | M | ✅ | `unit/notifications/authenticated_reminders_policy#check: both reminders are armed again`<br>`widget/screens/notification_settings_screen#only if the answer changed` (part: the return to the app with another screen open re-arms the daily reminder, only if the answer changed) |
+| REM-20 | Reminder shown → status bar → the lily pad of PonderIn, never a plain square | L | ✅ (30 December, pond charter PR 2: Android draws only the shape of this icon, so the opaque app icon would be a square; the release build is told to keep the drawing, which only Dart names; the notification itself is shown on the emulator, see REM-15) | `unit/core/app_icon#a reminder shows a flat lily pad in the status bar` |
 
 ## 20. Settings
 
@@ -560,6 +561,7 @@ That a covered row stops being covered, it does see (see above).
 | UI-10 | Outside a session → Android back button → logical back, no surprise exit | M | ✅ (V1-25: on the root of each tab other than home, Back returns to home without closing the app; on home it closes the app, the standard Android behaviour; a stacked screen returns to the screen it was opened from) | `flows/navigation_flow#system Back on a tab root returns to home`<br>`flows/navigation_flow#system Back on home closes the app`<br>`flows/navigation_flow#system Back on a stacked screen returns to the previous one` |
 | UI-11 | Unknown address → open → translated page (V1-06) | L | ✅ (V1-06: `NotFoundScreen` shows `not_found.title` and a button back to home, never the router error) | `flows/navigation_flow#an unknown address shows the not-found page` |
 | UI-12 | Key screens → screenshot → identical to the reference | M | ✅ | `golden/lists_golden#a first launch shows the home screen` |
+| UI-13 | App installed → phone's app list → the lily pad of PonderIn, whole, at every size and in every icon shape | L | ✅ (30 December, pond charter PR 2, instead of Flutter's logo: the test reads the files that Android and iOS show as they are, their sizes, their picture and the circle that every Android shape keeps) | `unit/core/app_icon#Android shows the lily pad on every screen density`<br>`unit/core/app_icon#Android 8 and later crop water, never the lily pad`<br>`unit/core/app_icon#iOS shows the lily pad, opaque, at every size it lists` |
 
 ## 22. Bundled content
 
