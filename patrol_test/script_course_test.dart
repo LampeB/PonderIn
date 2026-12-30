@@ -6,9 +6,9 @@ import 'package:ponderin/core/widget_keys.dart';
 import 'helpers/steps.dart';
 import 'helpers/test_helpers.dart';
 
-// Niveau 0 (hangul without audio), on a real device: the optional entry on the
-// Korean lessons hub, the five clusters and one full practice down to the
-// kept best score. Answer correctness is covered by widget tests; this
+// Niveau 0 (hangul without audio), on a real device: the five optional
+// groups at the start of the Path and one full practice down to the kept best
+// score. Answer correctness is covered by widget tests; this
 // scenario proves the flow and its persistence end to end.
 const _clusters = [
   'basic-vowels',
@@ -21,7 +21,7 @@ const _practised = 'final-consonants';
 
 void main() {
   isolatedPatrolTest(
-    'Niveau 0 — the hangul course opens from Lessons and keeps a best score',
+    'Niveau 0 — the hangul course opens from the Path and keeps a best score',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -31,12 +31,11 @@ void main() {
       await app.given.appOpen();
       await app.given.theFrenchKoreanStarterCurriculum();
 
-      await app.when.tapsNavTab(NavTab.grammar);
-      await $(const ValueKey(WidgetKeys.grammarScriptEntry)).tap();
-      await $(const ValueKey(WidgetKeys.screenScriptCourse)).waitUntilVisible();
-
+      await app.when.tapsNavTab(NavTab.path);
       for (final id in _clusters) {
-        await $(ValueKey(WidgetKeys.scriptCluster(id))).scrollTo();
+        await $(ValueKey(WidgetKeys.pathPad(id))).scrollTo();
+        await $(ValueKey(WidgetKeys.pathPad(id))).tap();
+        await $(ValueKey(WidgetKeys.scriptCluster(id))).waitUntilVisible();
       }
       await $(ValueKey(WidgetKeys.scriptPractice(_practised))).scrollTo();
       await $(ValueKey(WidgetKeys.scriptPractice(_practised))).tap();
@@ -65,7 +64,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('script.best.ko.$_practised'), isNotNull);
       await $(const ValueKey(WidgetKeys.scriptDone)).tap();
-      await $(const ValueKey(WidgetKeys.screenScriptCourse)).waitUntilVisible();
+      await $(const ValueKey(WidgetKeys.screenPath)).waitUntilVisible();
     },
   );
 }

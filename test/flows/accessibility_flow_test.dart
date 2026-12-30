@@ -79,15 +79,29 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await settleFlow(tester);
       final failures = <String, String>{};
-      for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
         await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
         await settleFlow(tester);
-        if (tab == 'grammar') {
+        if (tab == 'path') {
           // A locked lesson shows the bars that open its lists (UI-06).
           expect(
             byFlowKey(WidgetKeys.grammarPrerequisiteList('starter-greetings')),
             findsWidgets,
           );
+          // The Path opens scrolled to its current lesson: measured from its
+          // top, so that Level 0 is too.
+          tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: byFlowKey(WidgetKeys.screenPath),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position
+              .jumpTo(0);
+          await settleFlow(tester);
         }
         await _measure(tester, tab, failures);
       }
@@ -224,24 +238,27 @@ void main() {
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
 
-      // A grammar lesson, and the alphabet course.
-      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
-      await tapFlow(tester, byFlowKey(WidgetKeys.grammarScriptEntry));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
-      await measure('alphabet course');
+      // A group of Level 0 and its exercise, then a grammar lesson.
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
+      await tapFlow(tester, byFlowKey(WidgetKeys.pathPad('basic-vowels')));
+      await measure('a group of letters');
+      await tapFlow(tester, byFlowKey(WidgetKeys.pathHangulTable));
+      await measure('hangul table');
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
-      await tester.scrollUntilVisible(
-        byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
-        300,
-        scrollable: find
-            .descendant(
-              of: byFlowKey(WidgetKeys.screenGrammar),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+      await tapFlow(
+        tester,
+        byFlowKey(WidgetKeys.scriptPractice('basic-vowels')),
       );
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptPractice));
+      await measure('hangul exercise');
+      await answerScriptExercise(tester);
+      await measure('hangul verdict');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
+      await measure('a lesson of the path');
       await tapFlow(
         tester,
         byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),

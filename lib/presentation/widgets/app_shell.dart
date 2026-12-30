@@ -105,10 +105,14 @@ class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.child});
   final Widget child;
 
-  static const _routes = ['/home', '/lists', '/grammar', '/stats', '/profile'];
+  static const _routes = ['/home', '/lists', '/path', '/stats', '/profile'];
 
   int _selectedIndex(BuildContext context) {
     final loc = GoRouterState.of(context).matchedLocation;
+    // A lesson and an exercise of Level 0 belong to the Path.
+    if (loc.startsWith('/grammar') || loc.startsWith('/script')) {
+      return _routes.indexOf('/path');
+    }
     for (var i = 0; i < _routes.length; i++) {
       if (loc.startsWith(_routes[i])) return i;
     }
@@ -223,7 +227,7 @@ class _VkBottomNav extends StatelessWidget {
   static const _tabs = [
     _SlotDef(Icons.today_outlined, Icons.today_rounded, 'shell.nav_home'),
     _SlotDef(Icons.bookmark_border, Icons.bookmark, 'shell.nav_lists'),
-    _SlotDef(Icons.menu_book_outlined, Icons.menu_book, 'shell.nav_lessons'),
+    _SlotDef(Icons.route_outlined, Icons.route, 'shell.nav_path'),
     _SlotDef(Icons.insights_outlined, Icons.insights, 'shell.nav_progress'),
     _SlotDef(
       Icons.person_outline_rounded,
@@ -231,7 +235,7 @@ class _VkBottomNav extends StatelessWidget {
       'shell.nav_profile',
     ),
   ];
-  static const _tabNames = ['home', 'lists', 'grammar', 'stats', 'profile'];
+  static const _tabNames = ['home', 'lists', 'path', 'stats', 'profile'];
 
   @override
   Widget build(BuildContext context) {

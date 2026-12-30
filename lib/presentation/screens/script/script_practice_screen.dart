@@ -7,11 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/languages.dart' show uiLocaleCode;
 import '../../../core/script/script_exercise_generator.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
+import '../../design/v3/v3_tokens.dart' show V3Radii;
 import '../../providers/script/script_provider.dart';
-import '../../widgets/dotted_ground.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_water.dart';
+import '../../widgets/scroll_affordance.dart';
 
 /// Practice of one Niveau 0 cluster, without audio: multiple choice between
 /// romanisation and hangul in both directions, syllables built from letter
@@ -58,73 +61,88 @@ class _ScriptPracticeScreenState extends ConsumerState<ScriptPracticeScreen> {
   @override
   Widget build(BuildContext context) {
     final course = ref.watch(scriptCourseProvider(lang));
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.screenScriptPractice),
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'common.back'.tr(),
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => _leave(context),
+    final loaded = course.valueOrNull;
+    final exercises = loaded == null
+        ? null
+        : _exercises ??= ScriptExerciseGenerator.forCluster(
+            loaded,
+            clusterId,
+            seed: _seed,
+          );
+    return PondWater(
+      child: Scaffold(
+        key: const ValueKey(WidgetKeys.screenScriptPractice),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: exercises == null || exercises.isEmpty
+              ? ScrollAffordance(
+                  hint: 'v3.scroll_hint'.tr(),
+                  padding: _padding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _CloseButton(onPressed: () => _leave(context)),
+                      PondReading(
+                        loading: course.isLoading,
+                        message: course.isLoading
+                            ? 'v3.lessons_loading'.tr()
+                            : 'common.error'.tr(),
+                        onWater: true,
+                        onRetry: () =>
+                            ref.invalidate(scriptCourseProvider(lang)),
+                      ),
+                    ],
+                  ),
+                )
+              : _Practice(
+                  key: ValueKey('$lang/$clusterId/$_seed'),
+                  title: loaded!
+                      .cluster(clusterId)!
+                      .title(uiLocaleCode(context)),
+                  exercises: exercises,
+                  onFinished: (score) => ref
+                      .read(scriptBestScoresProvider(lang).notifier)
+                      .record(clusterId, score),
+                  onLeave: () => _leave(context),
+                ),
         ),
-        title: Text(
-          course.valueOrNull
-                  ?.cluster(clusterId)
-                  ?.title(uiLocaleCode(context)) ??
-              'script.title'.tr(),
-        ),
-      ),
-      body: Stack(
-        children: [
-          const DottedGround(),
-          course.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.clay,
-                strokeWidth: 2,
-              ),
-            ),
-            error: (_, _) => Center(child: Text('common.error'.tr())),
-            data: (course) {
-              final exercises = _exercises ??= course == null
-                  ? const <ScriptExercise>[]
-                  : ScriptExerciseGenerator.forCluster(
-                      course,
-                      clusterId,
-                      seed: _seed,
-                    );
-              if (exercises.isEmpty) {
-                return Center(child: Text('common.error'.tr()));
-              }
-              return _Practice(
-                key: ValueKey('$lang/$clusterId/$_seed'),
-                exercises: exercises,
-                onFinished: (score) => ref
-                    .read(scriptBestScoresProvider(lang).notifier)
-                    .record(clusterId, score),
-                onDone: () => _leave(context),
-              );
-            },
-          ),
-        ],
       ),
     );
   }
 
   void _leave(BuildContext context) =>
-      context.canPop() ? context.pop() : context.go('/script/$lang');
+      context.canPop() ? context.pop() : context.go('/path');
+}
+
+const _padding = EdgeInsets.fromLTRB(16, 8, 16, 24);
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'common.back'.tr(),
+    color: PondPalette.of(context).onWater,
+    icon: const Icon(Icons.close_rounded),
+    onPressed: onPressed,
+  );
 }
 
 class _Practice extends StatefulWidget {
   const _Practice({
     super.key,
+    required this.title,
     required this.exercises,
     required this.onFinished,
-    required this.onDone,
+    required this.onLeave,
   });
 
+  final String title;
   final List<ScriptExercise> exercises;
   final ValueChanged<int> onFinished;
-  final VoidCallback onDone;
+  final VoidCallback onLeave;
 
   @override
   State<_Practice> createState() => _PracticeState();
@@ -162,212 +180,333 @@ class _PracticeState extends State<_Practice> {
 
   @override
   Widget build(BuildContext context) {
-    if (_finished) return _result(context);
-    final e = _exercise;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final glyphPrompt =
-        e.kind == ScriptExerciseKind.readGlyph ||
-        e.kind == ScriptExerciseKind.readWord;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      children: [
-        LinearProgressIndicator(
-          value: _index / widget.exercises.length,
-          color: AppColors.clay,
-          backgroundColor: Theme.of(
-            context,
-          ).colorScheme.outline.withValues(alpha: 0.25),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          switch (e.kind) {
-            ScriptExerciseKind.readGlyph => 'script.prompt_read',
-            ScriptExerciseKind.findGlyph => 'script.prompt_find',
-            ScriptExerciseKind.assemble => 'script.prompt_assemble',
-            ScriptExerciseKind.readWord => 'script.prompt_word',
-          }.tr(),
-          style: AppTextStyles.body.copyWith(color: muted),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            e.prompt,
-            style: glyphPrompt
-                ? AppTextStyles.kr(56, FontWeight.w600)
-                : AppTextStyles.fig(36, FontWeight.w700),
-          ),
-        ),
-        const SizedBox(height: 24),
-        if (e.isAssemble) ..._assemble(context) else ..._choices(context),
-        if (_verdict != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            [
-              _verdict!
-                  ? 'script.correct'.tr()
-                  : 'script.wrong'.tr(namedArgs: {'answer': e.answer}),
-              if (e.kind == ScriptExerciseKind.readWord &&
-                  e.item.meaning(uiLocaleCode(context)) != null)
-                'script.meaning'.tr(
-                  namedArgs: {
-                    'meaning': e.item.meaning(uiLocaleCode(context))!,
-                  },
+    final onWater = PondPalette.of(context).onWater;
+    final total = widget.exercises.length;
+    return ScrollAffordance(
+      // Each exercise starts at the top.
+      key: ValueKey(_index),
+      hint: 'v3.scroll_hint'.tr(),
+      padding: _padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _CloseButton(onPressed: widget.onLeave),
+              if (!_finished)
+                Expanded(
+                  child: Text(
+                    '${_index + 1} / $total',
+                    textAlign: TextAlign.end,
+                    style: PondText.body.copyWith(color: onWater),
+                  ),
                 ),
-            ].join('\n'),
-            key: const ValueKey(WidgetKeys.scriptVerdict),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.fig(
-              15,
-              FontWeight.w600,
-            ).copyWith(color: _verdict! ? AppColors.teal : AppColors.roseText),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: _index / total,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+              color: PondPalette.of(context).known,
+              backgroundColor: onWater.withValues(alpha: .25),
+            ),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            key: const ValueKey(WidgetKeys.scriptNext),
-            onPressed: _next,
-            child: Text('script.next'.tr()),
-          ),
+          if (_finished) _result() else ..._question(),
         ],
-      ],
+      ),
     );
   }
 
-  List<Widget> _choices(BuildContext context) {
+  List<Widget> _question() {
     final e = _exercise;
-    final glyphChoices = e.kind == ScriptExerciseKind.findGlyph;
+    final glyph =
+        e.kind == ScriptExerciseKind.readGlyph ||
+        e.kind == ScriptExerciseKind.readWord;
     return [
-      for (final (i, choice) in e.choices.indexed) ...[
-        OutlinedButton(
-          key: ValueKey(WidgetKeys.scriptChoice(i)),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            foregroundColor: _verdict == null
-                ? Theme.of(context).colorScheme.onSurface
-                : choice == e.answer
-                ? AppColors.teal
-                : choice == _picked
-                ? AppColors.roseText
-                : null,
+      PondCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.title,
+              textAlign: TextAlign.center,
+              style: PondText.caption.copyWith(color: PondPalette.action),
+            ),
+            const SizedBox(height: 8),
+            // A whole word stays on one line.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                e.prompt,
+                style: (glyph ? PondText.koreanLetter : PondText.display)
+                    .copyWith(color: PondPalette.ink),
+              ),
+            ),
+            if (e.isAssemble) ...[
+              const SizedBox(height: 8),
+              Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: PondPalette.innerPaper,
+                  borderRadius: BorderRadius.all(V3Radii.block),
+                ),
+                child: Text(
+                  [for (final i in _built) e.choices[i]].join(' + '),
+                  textAlign: TextAlign.center,
+                  style: PondText.koreanHeadline.copyWith(
+                    color: PondPalette.ink,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            _promptOrVerdict(e),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (e.isAssemble) _chips(e) else _choices(e),
+      const SizedBox(height: 16),
+      if (_verdict != null)
+        PondMainButton(
+          key: const ValueKey(WidgetKeys.scriptNext),
+          label: 'script.next'.tr(),
+          onPressed: _next,
+        )
+      else if (e.isAssemble) ...[
+        PondMainButton(
+          key: const ValueKey(WidgetKeys.scriptCheck),
+          label: 'script.check'.tr(),
+          onPressed: _built.isEmpty
+              ? null
+              : () => _answer([for (final i in _built) e.choices[i]]),
+        ),
+        if (_built.isNotEmpty)
+          Center(
+            child: PondLink(
+              key: const ValueKey(WidgetKeys.scriptClear),
+              label: 'script.clear'.tr(),
+              onWater: true,
+              onPressed: () => setState(_built.clear),
+            ),
           ),
+      ] else
+        PondMainButton(label: 'path.choose'.tr()),
+    ];
+  }
+
+  /// The question, then in its place the verdict in words.
+  Widget _promptOrVerdict(ScriptExercise e) {
+    final verdict = _verdict;
+    if (verdict == null) {
+      return Text(
+        switch (e.kind) {
+          ScriptExerciseKind.readGlyph => 'script.prompt_read',
+          ScriptExerciseKind.findGlyph => 'script.prompt_find',
+          ScriptExerciseKind.assemble => 'script.prompt_assemble',
+          ScriptExerciseKind.readWord => 'script.prompt_word',
+        }.tr(),
+        textAlign: TextAlign.center,
+        style: PondText.body.copyWith(color: PondPalette.inkSecondary),
+      );
+    }
+    final meaning = e.kind == ScriptExerciseKind.readWord
+        ? e.item.meaning(uiLocaleCode(context))
+        : null;
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        [
+          verdict
+              ? 'script.correct'.tr()
+              : 'script.wrong'.tr(namedArgs: {'answer': e.answer}),
+          if (meaning != null)
+            'script.meaning'.tr(namedArgs: {'meaning': meaning}),
+        ].join('\n'),
+        key: const ValueKey(WidgetKeys.scriptVerdict),
+        textAlign: TextAlign.center,
+        style: PondText.button.copyWith(
+          color: verdict
+              ? PondPalette.knownOnPaper
+              : PondPalette.toStudyOnPaper,
+        ),
+      ),
+    );
+  }
+
+  /// Two answers a row.
+  Widget _choices(ScriptExercise e) {
+    Widget answer(int i) {
+      final choice = e.choices[i];
+      return Expanded(
+        child: _Answer(
+          key: ValueKey(WidgetKeys.scriptChoice(i)),
+          text: choice,
+          korean: e.kind == ScriptExerciseKind.findGlyph,
+          right: _verdict == null
+              ? null
+              : choice == e.answer
+              ? true
+              : choice == _picked
+              ? false
+              : null,
           onPressed: _verdict != null
               ? null
               : () {
                   _picked = choice;
                   _answer(choice);
                 },
-          child: Text(
-            choice,
-            style: glyphChoices
-                ? AppTextStyles.kr(24, FontWeight.w600)
-                : AppTextStyles.fig(18, FontWeight.w600),
-          ),
         ),
-        const SizedBox(height: 8),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < e.choices.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          Row(
+            children: [
+              answer(i),
+              const SizedBox(width: 12),
+              if (i + 1 < e.choices.length)
+                answer(i + 1)
+              else
+                const Expanded(child: SizedBox()),
+            ],
+          ),
+        ],
       ],
-    ];
+    );
   }
 
-  List<Widget> _assemble(BuildContext context) {
-    final e = _exercise;
-    final built = [for (final i in _built) e.choices[i]].join(' + ');
-    return [
-      Container(
-        height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.4),
-          ),
+  Widget _chips(ScriptExercise e) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 12,
+    runSpacing: 12,
+    children: [
+      for (final (i, letter) in e.choices.indexed)
+        _Answer(
+          key: ValueKey(WidgetKeys.scriptChip(i)),
+          text: letter,
+          korean: true,
+          onPressed: _verdict != null || _built.contains(i)
+              ? null
+              : () => setState(() => _built.add(i)),
         ),
-        child: Text(built, style: AppTextStyles.kr(24, FontWeight.w600)),
-      ),
-      const SizedBox(height: 16),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final (i, letter) in e.choices.indexed)
-            OutlinedButton(
-              key: ValueKey(WidgetKeys.scriptChip(i)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
-              ),
-              onPressed: _verdict != null || _built.contains(i)
-                  ? null
-                  : () => setState(() => _built.add(i)),
-              child: Text(letter, style: AppTextStyles.kr(24, FontWeight.w600)),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              key: const ValueKey(WidgetKeys.scriptClear),
-              onPressed: _verdict != null || _built.isEmpty
-                  ? null
-                  : () => setState(_built.clear),
-              child: Text('script.clear'.tr()),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: FilledButton(
-              key: const ValueKey(WidgetKeys.scriptCheck),
-              onPressed: _verdict != null || _built.isEmpty
-                  ? null
-                  : () => _answer([for (final i in _built) e.choices[i]]),
-              child: Text('script.check'.tr()),
-            ),
-          ),
-        ],
-      ),
-    ];
-  }
+    ],
+  );
 
-  Widget _result(BuildContext context) {
+  Widget _result() {
     final total = widget.exercises.length;
     final score = (_correct * 100 / total).round();
     final passed = score >= scriptPassScore;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              passed ? Icons.verified_rounded : Icons.refresh_rounded,
-              size: 48,
-              color: passed ? AppColors.teal : AppColors.clay,
+    return PondCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(
+            passed ? Icons.check_rounded : Icons.refresh_rounded,
+            size: 48,
+            color: passed
+                ? PondPalette.knownOnPaper
+                : PondPalette.toStudyOnPaper,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'script.result'.tr(
+              namedArgs: {'correct': '$_correct', 'total': '$total'},
             ),
-            const SizedBox(height: 12),
-            Text(
-              'script.result'.tr(
-                namedArgs: {'correct': '$_correct', 'total': '$total'},
+            key: const ValueKey(WidgetKeys.scriptResult),
+            textAlign: TextAlign.center,
+            style: PondText.headline.copyWith(color: PondPalette.ink),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            passed
+                ? 'script.result_pass'.tr()
+                : 'script.result_retry'.tr(
+                    namedArgs: {'score': '$scriptPassScore'},
+                  ),
+            textAlign: TextAlign.center,
+            style: PondText.body.copyWith(color: PondPalette.inkSecondary),
+          ),
+          const SizedBox(height: 16),
+          PondMainButton(
+            key: const ValueKey(WidgetKeys.scriptDone),
+            label: 'script.done'.tr(),
+            onPressed: widget.onLeave,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An answer or a letter to tap, on paper. Once answered, the [right] one and
+/// the one picked by mistake carry a mark, not only a colour.
+class _Answer extends StatelessWidget {
+  const _Answer({
+    super.key,
+    required this.text,
+    required this.korean,
+    required this.onPressed,
+    this.right,
+  });
+
+  final String text;
+  final bool korean;
+  final bool? right;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final right = this.right;
+    final color = switch (right) {
+      null => PondPalette.ink,
+      true => PondPalette.knownOnPaper,
+      false => PondPalette.toStudyOnPaper,
+    };
+    return PondTouch(
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: PondPalette.of(context).paper,
+          foregroundColor: color,
+          disabledForegroundColor: right == null
+              ? PondPalette.inkSecondary
+              : color,
+          minimumSize: const Size(64, 64),
+          padding: const EdgeInsets.all(8),
+          side: BorderSide(
+            color: right == null
+                ? PondPalette.ink.withValues(alpha: .12)
+                : color,
+            width: right == null ? 1 : 2.5,
+          ),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(V3Radii.block),
+          ),
+        ),
+        // A long reading in a large text size stays in one piece.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (right != null) ...[
+                Icon(right ? Icons.check_rounded : Icons.close_rounded),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                text,
+                style: korean ? PondText.koreanHeadline : PondText.title,
               ),
-              key: const ValueKey(WidgetKeys.scriptResult),
-              style: AppTextStyles.fig(22, FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              passed
-                  ? 'script.result_pass'.tr()
-                  : 'script.result_retry'.tr(
-                      namedArgs: {'score': '$scriptPassScore'},
-                    ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              key: const ValueKey(WidgetKeys.scriptDone),
-              onPressed: widget.onDone,
-              child: Text('script.done'.tr()),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

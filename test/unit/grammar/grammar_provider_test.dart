@@ -463,7 +463,7 @@ void main() {
 
   // GRAM-03, GRAM-04, GRAM-05: the unlock rule applied to real list progress
   // in the database; the hub then opens an unlocked lesson and offers no
-  // start for a locked one (grammar_screen_test).
+  // start for a locked one (path_screen_test).
   Future<RuleAvailability> availabilityAt(int knownA, int knownB) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

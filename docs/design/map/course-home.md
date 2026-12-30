@@ -9,7 +9,8 @@
 
 > **30 December 2026, pond charter PR 4.** `V3HomeScreen` is replaced by
 > **Today** (`TodayScreen`, see the [pond charter](../charte-etang.md)). The
-> route described here comes with the Path tab, PR 5.
+> route is the **Path** tab (PR 5, same day): one lily pad per lesson, not one
+> node per group, and no separate Lessons tab.
 
 ## V3 implementation — 2026-09-29
 

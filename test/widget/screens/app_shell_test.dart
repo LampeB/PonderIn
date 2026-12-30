@@ -74,7 +74,7 @@ void main() {
         (container.decoration! as BoxDecoration).color!,
         theme.scaffoldBackgroundColor,
       );
-      for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
         final label = find.descendant(
           of: find.byKey(ValueKey(WidgetKeys.navTab(tab))),
           matching: find.byType(Text),
@@ -106,7 +106,7 @@ void main() {
               for (final path in [
                 '/home',
                 '/lists',
-                '/grammar',
+                '/path',
                 '/stats',
                 '/profile',
               ])
@@ -184,7 +184,7 @@ void main() {
         ),
         findsNothing,
       );
-      for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
         expect(
           tester.getSize(find.byKey(ValueKey(WidgetKeys.navTab(tab)))).width,
           closeTo(64, .1),
@@ -216,7 +216,7 @@ void main() {
         ),
       ],
       routes: [
-        for (final r in ['/home', '/lists', '/grammar', '/stats', '/profile'])
+        for (final r in ['/home', '/lists', '/path', '/stats', '/profile'])
           GoRoute(
             path: r,
             pageBuilder: (_, state) {
@@ -267,18 +267,18 @@ void main() {
   ) async {
     await pump(tester, connectivity: [ConnectivityResult.wifi]);
 
-    for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
+    for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
       expect(find.byKey(ValueKey(WidgetKeys.navTab(tab))), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('nav.study')), findsNothing);
   });
 
-  testWidgets('the lessons slot routes to the grammar hub', (tester) async {
+  testWidgets('the Path slot routes to the Path', (tester) async {
     await pump(tester, connectivity: [ConnectivityResult.wifi]);
 
-    await tester.tap(find.byKey(ValueKey(WidgetKeys.navTab('grammar'))));
+    await tester.tap(find.byKey(ValueKey(WidgetKeys.navTab('path'))));
     await tester.pumpAndSettle();
-    expect(navigatedTo, '/grammar');
+    expect(navigatedTo, '/path');
   });
 
   testWidgets('quiz and its summary omit the general tabs and footer space', (
@@ -337,7 +337,7 @@ void main() {
     final shell = find.byType(Scaffold);
     void expectFullSession(Key key) {
       expect(tester.getRect(find.byKey(key)), tester.getRect(shell));
-      for (final tab in ['home', 'lists', 'grammar', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
         expect(find.byKey(ValueKey(WidgetKeys.navTab(tab))), findsNothing);
       }
       expect(find.byIcon(Icons.wifi_off), findsNothing);

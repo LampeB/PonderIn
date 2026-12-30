@@ -276,7 +276,7 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
             key: const ValueKey(WidgetKeys.startGrammarPrerequisite),
             onPressed: () => context.push(
               listId == null
-                  ? '/grammar'
+                  ? '/path'
                   : '/lists/${Uri.encodeComponent(listId)}',
             ),
             child: Text(

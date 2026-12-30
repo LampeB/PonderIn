@@ -288,35 +288,24 @@ Future<void> _smallScreenWalk(
   await settleFlow(tester);
 
   at('lessons');
-  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
   at('Level 0');
-  // The entry card is taller than the room left by the doubled text: tap
-  // its title, which is on screen.
-  await tapFlow(
-    tester,
-    find
-        .descendant(
-          of: byFlowKey(WidgetKeys.grammarScriptEntry),
-          matching: find.byType(Text),
-        )
-        .first,
-  );
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
-  at('lessons');
+  await tapFlow(tester, byFlowKey(WidgetKeys.pathPad('basic-vowels')));
+  at('hangul table');
+  await tapFlow(tester, byFlowKey(WidgetKeys.pathHangulTable));
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
+  at('hangul exercise');
+  await tapFlow(tester, byFlowKey(WidgetKeys.scriptPractice('basic-vowels')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptPractice));
+  for (var i = 0; i < 12; i++) {
+    await answerScriptExercise(tester);
+    await tapFlow(tester, byFlowKey(WidgetKeys.scriptNext));
+  }
+  await tapFlow(tester, byFlowKey(WidgetKeys.scriptDone));
   at('grammar lesson');
-  await tester.scrollUntilVisible(
-    byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
-    300,
-    scrollable: find
-        .descendant(
-          of: byFlowKey(WidgetKeys.screenGrammar),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
   await tapFlow(tester, byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
   at('lessons');
@@ -539,8 +528,10 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await french.expectNone(tester, 'pair picker');
   await tapFlow(tester, byFlowKey(WidgetKeys.homePair('en', 'ko')));
   await settleFlow(tester);
-  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
+  await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
+  await french.expectNone(tester, 'path');
   await tapFlow(tester, byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
   await settleFlow(tester);
@@ -558,21 +549,22 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await settleFlow(tester);
 
   // The Korean Level 0, offered to a learner of Korean.
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
-  await tester.scrollUntilVisible(
-    byFlowKey(WidgetKeys.grammarScriptEntry),
-    -300,
-    scrollable: find
-        .descendant(
-          of: byFlowKey(WidgetKeys.screenGrammar),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  await tapFlow(tester, byFlowKey(WidgetKeys.grammarScriptEntry));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
+  await tapFlow(tester, byFlowKey(WidgetKeys.pathPad('basic-vowels')));
+  await french.expectNone(tester, 'Level 0 group');
+  await tapFlow(tester, byFlowKey(WidgetKeys.pathHangulTable));
+  await french.expectNone(tester, 'hangul table');
+  await tester.binding.handlePopRoute();
   await settleFlow(tester);
-  await french.expectNone(tester, 'Level 0 course');
+  await tapFlow(tester, byFlowKey(WidgetKeys.scriptPractice('basic-vowels')));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptPractice));
+  for (var i = 0; i < 12; i++) {
+    await french.expectNone(tester, 'hangul exercise ${i + 1}');
+    await answerScriptExercise(tester);
+    await french.expectNone(tester, 'hangul verdict ${i + 1}');
+    await tapFlow(tester, byFlowKey(WidgetKeys.scriptNext));
+  }
+  await french.expectNone(tester, 'hangul result');
   await closeFlowApp(tester);
 }
 

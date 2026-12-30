@@ -18,7 +18,7 @@ import 'presentation/screens/lists/list_detail_screen.dart';
 import 'presentation/screens/quiz/quiz_screen.dart';
 import 'presentation/screens/quiz/prepare_session_screen.dart';
 import 'presentation/screens/quiz/start_session_screen.dart';
-import 'presentation/screens/grammar/grammar_screen.dart';
+import 'presentation/screens/grammar/path_screen.dart';
 import 'presentation/screens/grammar/grammar_lesson_screen.dart';
 import 'presentation/screens/social/social_screen.dart';
 import 'presentation/screens/profile/profile_screen.dart';
@@ -42,7 +42,6 @@ import 'presentation/widgets/app_shell.dart';
 import 'presentation/widgets/session_bootstrap.dart';
 import 'presentation/widgets/two_finger_long_press.dart';
 import 'services/incoming_link_dispatcher.dart';
-import 'presentation/screens/script/script_course_screen.dart';
 import 'presentation/screens/script/script_practice_screen.dart';
 
 // Set via --dart-define-from-file in integration tests to skip page-transition
@@ -244,8 +243,8 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
               initialLangB: state.uri.queryParameters['langB'],
             ),
           ),
-          // Grammar hub: every lesson with unlock/mastery progress.
-          GoRoute(path: '/grammar', builder: (_, _) => const GrammarScreen()),
+          // Every lesson, and the groups of Level 0.
+          GoRoute(path: '/path', builder: (_, _) => const PathScreen()),
           GoRoute(
             path: '/grammar/:ruleId',
             pageBuilder: (_, state) => DiveInPage<void>(
@@ -258,11 +257,6 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
             ),
           ),
           // Niveau 0: learning to read a new script (hangul in V1).
-          GoRoute(
-            path: '/script/:lang',
-            builder: (_, state) =>
-                ScriptCourseScreen(lang: state.pathParameters['lang']!),
-          ),
           GoRoute(
             path: '/script/:lang/:clusterId',
             builder: (_, state) => ScriptPracticeScreen(

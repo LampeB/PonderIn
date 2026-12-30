@@ -23,6 +23,9 @@ abstract final class PondText {
     height: 1.2,
   );
 
+  /// The one letter of a hangul exercise, beyond the scale.
+  static TextStyle get koreanLetter => _korean(96);
+
   static TextStyle get koreanDisplay => _korean(40);
   static TextStyle get koreanHeadline => _korean(28);
   static TextStyle get koreanTitle => _korean(20);

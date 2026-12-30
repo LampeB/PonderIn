@@ -33,7 +33,7 @@ void main() {
   );
 
   isolatedPatrolTest(
-    'Today — the current lesson opens the grammar hub',
+    'Today — the current lesson opens the Path',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -45,7 +45,7 @@ void main() {
 
       await app.then.onScreen(Screen.home);
       await app.when.opensTodaysLesson();
-      await app.then.onScreen(Screen.grammar);
+      await app.then.onScreen(Screen.path);
     },
   );
 }

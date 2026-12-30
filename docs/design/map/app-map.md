@@ -51,7 +51,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 
 | Area | Note | Status | Still to decide |
 |---|---|---|---|
-| Vocabulary & Lessons tabs (formerly Grammar) | [[library]] | 🟢🟠 | Families entry (visual) |
+| Vocabulary tab, and the Lessons tab replaced by the Path (pond charter PR 5) | [[library]] | 🟢🟠 | Families entry (visual) |
 | Word families | [[word-families]] | 🟢🟠 | screen design, free vs premium |
 | Progress & weekly summary | [[progress-tracking]] | 🟢🟠 | exact level breakdown — multi-series points/lines curve (never bars) decided 2026-08-21, no CEFR % shown any more |
 | Challenges | [[challenges]] | 🟢🟠 | scope after the M9 audit |

@@ -38,7 +38,7 @@ enum Screen {
   lists,
   listDetail,
   startSession,
-  grammar,
+  path,
   grammarLesson,
   profile,
   stats,
@@ -49,7 +49,7 @@ enum Screen {
 }
 
 /// Bottom-nav destinations. Names match `WidgetKeys.navTab(name)`.
-enum NavTab { home, lists, grammar, stats, profile }
+enum NavTab { home, lists, path, stats, profile }
 
 /// Tappable navigation tiles on the Profile screen.
 enum ProfileTile { stats, settings, notifications, signOut }
@@ -61,7 +61,7 @@ String _screenRootKey(Screen s) => switch (s) {
   Screen.lists => WidgetKeys.screenLists,
   Screen.listDetail => WidgetKeys.screenListDetail,
   Screen.startSession => WidgetKeys.screenStartSession,
-  Screen.grammar => WidgetKeys.screenGrammar,
+  Screen.path => WidgetKeys.screenPath,
   Screen.grammarLesson => WidgetKeys.screenGrammarLesson,
   Screen.profile => WidgetKeys.screenProfile,
   Screen.stats => WidgetKeys.screenStats,
@@ -256,7 +256,7 @@ class WhenSteps {
       find.byKey(const ValueKey(WidgetKeys.screenHome)),
       find.byKey(const ValueKey(WidgetKeys.screenLists)),
       find.byKey(const ValueKey(WidgetKeys.screenListDetail)),
-      find.byKey(const ValueKey(WidgetKeys.screenGrammar)),
+      find.byKey(const ValueKey(WidgetKeys.screenPath)),
       find.byKey(const ValueKey(WidgetKeys.screenStats)),
       find.byKey(const ValueKey(WidgetKeys.screenProfile)),
     ].firstWhere((finder) => finder.evaluate().isNotEmpty);
@@ -271,7 +271,7 @@ class WhenSteps {
   /// Starts the session of Today's large card, with the last mode used.
   Future<void> startsTodaysSession() => _tapInView(WidgetKeys.todayStart);
 
-  /// Opens the lessons from the current lesson of Today.
+  /// Opens the Path from the current lesson of Today.
   Future<void> opensTodaysLesson() => _tapInView(WidgetKeys.todayLesson);
 
   /// Waits for the widget with this [key], brings it into view and taps it.
@@ -310,6 +310,7 @@ class WhenSteps {
     required String ruleId,
     required String token,
   }) async {
+    await _opensPad(ruleId);
     final card = find.byKey(ValueKey(WidgetKeys.grammarRuleCard(ruleId)));
     await $(card).scrollTo();
     await $(card).waitUntilVisible(timeout: const Duration(seconds: 30));
@@ -320,8 +321,16 @@ class WhenSteps {
     await $(prerequisite).tap();
   }
 
-  /// Opens an unlocked lesson reader from its grammar card.
+  /// Touches the lily pad of a lesson on the Path: its card opens beside it.
+  Future<void> _opensPad(String ruleId) async {
+    final pad = find.byKey(ValueKey(WidgetKeys.pathPad(ruleId)));
+    await $(pad).scrollTo();
+    await $(pad).tap();
+  }
+
+  /// Opens an unlocked lesson reader from its card on the Path.
   Future<void> opensGrammarLesson(String ruleId) async {
+    await _opensPad(ruleId);
     final open = find.byKey(ValueKey(WidgetKeys.grammarRuleOpenLesson(ruleId)));
     await $(open).scrollTo();
     await $(open).tap();
@@ -561,6 +570,9 @@ class ThenSteps {
 
   /// The rule remains locked: its lesson-reader CTA is absent from its card.
   Future<void> grammarRuleIsLocked(String ruleId) async {
+    final pad = find.byKey(ValueKey(WidgetKeys.pathPad(ruleId)));
+    await $(pad).scrollTo();
+    await $(pad).tap();
     final card = find.byKey(ValueKey(WidgetKeys.grammarRuleCard(ruleId)));
     await $(card).scrollTo();
     await $(card).waitUntilVisible(timeout: const Duration(seconds: 30));

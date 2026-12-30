@@ -138,7 +138,13 @@ abstract final class WidgetKeys {
   static String startSection(int index) => 'ss.section.$index'; // header
   static String startSmart(String name) =>
       'ss.smart.$name'; // 'due' | 'inprogress'
-  static const screenGrammar = 'screen.grammar';
+  // The Path: a lily pad per lesson and per group of Level 0.
+  static const screenPath = 'screen.path';
+  static const pathTestLevel = 'path.test_level';
+  static const pathHangulTable = 'path.hangul_table';
+  static const pathLessonsRetry = 'path.lessons.retry';
+  static const pathScriptRetry = 'path.script.retry';
+  static String pathPad(String id) => 'path.pad.$id';
   static const screenGrammarLesson = 'screen.grammar_lesson';
   static String grammarRuleCard(String id) => 'grammar.rule.$id';
   static String grammarRuleStart(String id) => 'grammar.rule.start.$id';
@@ -157,10 +163,10 @@ abstract final class WidgetKeys {
   static const lessonCheckVerdict = 'lesson.check.verdict';
 
   // Niveau 0 writing course.
-  static const grammarScriptEntry = 'grammar.script.entry';
-  static const screenScriptCourse = 'screen.script_course';
   static const screenScriptPractice = 'screen.script_practice';
   static String scriptCluster(String id) => 'script.cluster.$id';
+  static String scriptLetters(String id) => 'script.letters.$id';
+  static const scriptLettersSheet = 'script.letters';
   static String scriptPractice(String id) => 'script.practice.$id';
   static String scriptChoice(int index) => 'script.choice.$index';
   static String scriptChip(int index) => 'script.chip.$index';

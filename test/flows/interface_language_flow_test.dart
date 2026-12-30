@@ -100,7 +100,7 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
   await french.expectNone(tester, 'settings');
 
   // Each tab.
-  for (final tab in ['profile', 'stats', 'grammar', 'lists', 'home']) {
+  for (final tab in ['profile', 'stats', 'path', 'lists', 'home']) {
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
     await settleFlow(tester);
     await french.expectNone(tester, 'tab $tab');

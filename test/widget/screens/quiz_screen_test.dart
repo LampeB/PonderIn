@@ -1144,7 +1144,7 @@ void main() {
       ],
       routes: [
         if (grammar && importRemote == null) ...[
-          for (final path in ['/grammar', '/lists/greetings'])
+          for (final path in ['/path', '/lists/greetings'])
             GoRoute(
               path: path,
               builder: (_, _) {
@@ -1305,7 +1305,7 @@ void main() {
         expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsNothing);
         await tester.tap(find.byType(FilledButton));
         await tick(tester, times: 4);
-        expect(navigatedTo, listExists ? '/lists/greetings' : '/grammar');
+        expect(navigatedTo, listExists ? '/lists/greetings' : '/path');
         expect(progressRepo.saved, isEmpty);
         await unmountScreen(tester);
       },

@@ -424,7 +424,7 @@ class _SessionCard extends ConsumerWidget {
 }
 
 /// The first lesson not learned yet. Which lessons are open is the business of
-/// the lessons screen, which it opens.
+/// the Path, which it opens.
 class _CurrentLesson extends ConsumerWidget {
   const _CurrentLesson({required this.lang});
 
@@ -457,7 +457,7 @@ class _CurrentLesson extends ConsumerWidget {
     final current = lessons.indexWhere((rule) => !learned(rule.id));
     return PondQuietCard(
       key: const ValueKey(WidgetKeys.todayLesson),
-      onTap: () => context.push('/grammar'),
+      onTap: () => context.push('/path'),
       child: Row(
         children: [
           Expanded(

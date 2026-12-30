@@ -1,9 +1,12 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/pond_palette.dart';
+
+part 'pond_sway.dart';
 
 /// The pond behind a screen (docs/design/charte-etang.md, "Water and
 /// ripples"): the water of the current theme, still at rest. A touch sends two
@@ -31,6 +34,9 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
 
   final _touches = <_Touch>[];
 
+  /// Tells the [PondSway] elements that the rings have moved.
+  final _moved = _Signal();
+
   /// The touch already handled: an element and the water around it both
   /// receive it, the innermost first.
   int? _lastPointer;
@@ -44,6 +50,7 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
   @override
   void dispose() {
     _clear();
+    _moved.dispose();
     super.dispose();
   }
 
@@ -76,6 +83,7 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
       from,
       AnimationController(vsync: this, duration: _Touch.duration),
     );
+    touch.time.addListener(_moved.send);
     setState(() => _touches.add(touch));
     touch.time.forward().then((_) {
       setState(() => _touches.remove(touch));
@@ -143,6 +151,19 @@ class _Touch {
       if (progress > 0 && progress < 1) yield progress;
     }
   }
+
+  /// How far a ring goes beyond the element it starts from.
+  static const _reach = 85.0;
+
+  /// A ring is at its strongest early on.
+  static const _peakAt = 0.15;
+
+  double radius(double progress) =>
+      from.longestSide / 2 + _reach * Curves.easeOut.transform(progress);
+
+  /// From 0 to 1, and back to 0 at the end of the ring.
+  static double strength(double progress) =>
+      progress < _peakAt ? progress / _peakAt : (1 - progress) / (1 - _peakAt);
 }
 
 class _WaterPainter extends CustomPainter {
@@ -182,13 +203,9 @@ class _RingsPainter extends CustomPainter {
   final Color color;
   final List<_Touch> touches;
 
-  /// How far a ring goes beyond the element it starts from.
-  static const _reach = 85.0;
-
-  /// The strongest a ring gets, early on. It keeps the text on water above 4.5
-  /// to 1 while a ring passes behind.
+  /// The strongest a ring gets. It keeps the text on water above 4.5 to 1 while
+  /// a ring passes behind.
   static const _peak = 0.22;
-  static const _peakAt = 0.15;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -200,14 +217,13 @@ class _RingsPainter extends CustomPainter {
       ..strokeWidth = 1.5;
     for (final touch in touches) {
       for (final progress in touch.rings) {
-        final strength = progress < _peakAt
-            ? progress / _peakAt
-            : (1 - progress) / (1 - _peakAt);
         canvas.drawCircle(
           touch.from.center,
-          touch.from.longestSide / 2 +
-              _reach * Curves.easeOut.transform(progress),
-          paint..color = color.withValues(alpha: _peak * strength),
+          touch.radius(progress),
+          paint
+            ..color = color.withValues(
+              alpha: _peak * _Touch.strength(progress),
+            ),
         );
       }
     }

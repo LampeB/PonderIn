@@ -21,7 +21,7 @@ import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart';
-import 'package:ponderin/presentation/screens/grammar/grammar_screen.dart';
+import 'package:ponderin/presentation/screens/grammar/path_screen.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
@@ -265,7 +265,7 @@ void main() {
         ),
       ],
       routes: [
-        GoRoute(path: '/grammar', builder: (_, _) => const GrammarScreen()),
+        GoRoute(path: '/path', builder: (_, _) => const PathScreen()),
         GoRoute(
           path: '/grammar/:ruleId',
           builder: (_, state) =>
@@ -340,7 +340,7 @@ void main() {
     await appBarBack(tester);
     expect(byKey(WidgetKeys.screenGrammarLesson), findsOneWidget);
     await appBarBack(tester);
-    expect(byKey(WidgetKeys.screenGrammar), findsOneWidget);
+    expect(byKey(WidgetKeys.screenPath), findsOneWidget);
     await appBarBack(tester);
     expect(byKey(WidgetKeys.screenHome), findsOneWidget);
     expect(tester.takeException(), isNull);
