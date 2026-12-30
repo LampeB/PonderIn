@@ -254,7 +254,11 @@ void main() {
       overrides: [
         ruleStatusesProvider.overrideWith((ref, lang) async {
           if (reads++ == 0) throw StateError('storage');
-          return [lesson('l1')];
+          return [
+            for (var i = 1; i < 8; i++)
+              lesson('l$i', availability: RuleAvailability.mastered),
+            lesson('l8'),
+          ];
         }),
         scriptCourseProvider.overrideWith((ref, lang) async => course),
       ],
@@ -265,7 +269,11 @@ void main() {
     await tester.ensureVisible(find.text('common.retry'.tr()));
     await tester.tap(find.text('common.retry'.tr()));
     await tester.pumpAndSettle();
-    expect(card('l1'), findsOneWidget);
+    // Then the Path goes to the current lesson.
+    expect(
+      tester.getRect(card('l8')).bottom,
+      lessThanOrEqualTo(tester.getRect(inView).bottom),
+    );
     await unmountScreen(tester);
   });
 

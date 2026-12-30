@@ -44,8 +44,9 @@ class _PathScreenState extends ConsumerState<PathScreen> {
   /// The pad touched last; none shows the current lesson.
   String? _touched;
 
-  /// The path has been scrolled to its current lesson once.
-  bool _placed = false;
+  /// The pad the path has scrolled to by itself: again when the current lesson
+  /// changes (learnt, or read at last).
+  String? _placedOn;
   final _steps = <String, GlobalKey>{};
 
   /// The room of the "scroll to continue" cue under a card.
@@ -78,7 +79,7 @@ class _PathScreenState extends ConsumerState<PathScreen> {
     if (lang != _lang) {
       _lang = lang;
       _touched = null;
-      _placed = false;
+      _placedOn = null;
       _steps.clear();
     }
     final hasScript = scriptCourseLangs.contains(lang);
@@ -100,11 +101,12 @@ class _PathScreenState extends ConsumerState<PathScreen> {
             .firstOrNull ??
         lessons.lastOrNull;
     final open = _touched ?? current?.rule.id ?? groups.firstOrNull?.id;
-    if (!_placed &&
+    if (_touched == null &&
         open != null &&
+        open != _placedOn &&
         !statuses.isLoading &&
         course?.isLoading != true) {
-      _placed = true;
+      _placedOn = open;
       _reveal(open);
     }
 

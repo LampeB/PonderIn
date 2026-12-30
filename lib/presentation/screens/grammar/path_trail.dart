@@ -118,16 +118,14 @@ class PathTrail extends StatelessWidget {
         ],
       ],
     );
-    return !step.open || beside
-        ? row
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              row,
-              const SizedBox(height: _gap),
-              step.card,
-            ],
-          );
+    // The same widgets open or closed: the pad keeps the focus when touched.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        if (step.open && !beside) ...[const SizedBox(height: _gap), step.card],
+      ],
+    );
   }
 }
 

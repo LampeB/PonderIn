@@ -32,6 +32,10 @@ void main() {
       await app.given.theFrenchKoreanStarterCurriculum();
 
       await app.when.tapsNavTab(NavTab.path);
+      // The Path opens on its current lesson, below Level 0.
+      await $(
+        ValueKey(WidgetKeys.pathPad(_clusters.first)),
+      ).scrollTo(scrollDirection: AxisDirection.up);
       for (final id in _clusters) {
         await $(ValueKey(WidgetKeys.pathPad(id))).scrollTo();
         await $(ValueKey(WidgetKeys.pathPad(id))).tap();
