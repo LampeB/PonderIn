@@ -144,10 +144,11 @@ Four limits come out of the same computation:
 - In the code: `PondWater` (`lib/presentation/widgets/pond_water.dart`) goes
   behind a screen, whose Scaffold needs a transparent background, and
   `PondTouch` around each card or button. Any other touch, the start of a scroll
-  included, sends the rings from the finger. A ring goes 85 dp beyond its
-  element, at 22 % of the text colour at most: the text on water stays above 4.5
-  to 1 while one ring passes behind it. Labels and state colours, and the few
-  points where the rings of two touches cross, can drop below it for a moment.
+  included, sends the rings from the finger. A ring ends 85 dp beyond half of
+  the longest side of its element, at 22 % of the text colour at most: the text
+  on water stays above 4.5 to 1 while one ring passes behind it. Labels and state
+  colours, and the places where the rings of two touches overlap, can drop below
+  it for a moment.
   At most two touches have rings at once.
 
 ## Screens
