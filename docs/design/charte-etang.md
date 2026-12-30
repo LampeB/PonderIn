@@ -1,9 +1,9 @@
 # Pond charter (charte étang, v8)
 
-**Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has
-its icon, palette, type scale and pond background (30 December 2026); no screen
-uses the last three yet.**
-What the screens show today is described in
+**Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
+palette, type scale and pond background; Today and Prepare a session use them
+(30 December 2026).**
+What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
 

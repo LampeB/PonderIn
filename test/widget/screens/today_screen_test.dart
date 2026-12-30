@@ -626,6 +626,10 @@ void main() {
     expect(find.text('Tu connais 33 mots sur 48.'), findsOneWidget);
     await unmountScreen(tester);
 
+    await _pump(tester, due: 0, known: (known: 1, total: 48));
+    expect(find.text('Tu connais 1 mot sur 48.'), findsOneWidget);
+    await unmountScreen(tester);
+
     await _pump(tester, due: 0, streak: 1, known: (known: 0, total: 0));
     expect(find.text('1 JOUR'), findsOneWidget);
     // Nothing to count yet: no line.

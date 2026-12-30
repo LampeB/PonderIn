@@ -12,8 +12,9 @@ learning loop is not.
 
 ## Implementation status — 29 September 2026
 
-The V3 slice now provides real entry points for splash/auth, plateau, daily
-trail, prerequisite list, session setup, flashcards/mains-free and summary.
+The V3 slice now provides real entry points for splash/auth, Today
+(which replaced the plateau and the daily trail on 30 December), prerequisite
+list, session setup, flashcards/mains-free and summary.
 It deliberately does **not** yet fulfil this document's definition of done:
 
 | Requirement | Current state |

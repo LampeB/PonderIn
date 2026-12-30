@@ -5,7 +5,7 @@
 > **30 December 2026, pond charter PR 4.** The separate screen (S18,
 > `/daily-path`) is removed: the [pond charter](../charte-etang.md) does not
 > draw it, and **Today** (`/home`) now holds its three functions: review the due
-> cards in one tap, study a list, open the current lesson. Choosing the mode is
+> cards in one tap, study a list, open the lessons from the current one. Choosing the mode is
 > "Change", then [Prepare a session](free-practice.md). The frozen daily plan
 > below was never built and stays an idea. What follows is the history.
 

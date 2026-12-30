@@ -611,6 +611,7 @@
   "today.lessons": "Leçons",
   "today.lessons_done": "Toutes les leçons sont apprises",
   "today.known_words": "Tu connais {known} mots sur {total}.",
+  "today.known_words_one": "Tu connais {known} mot sur {total}.",
   "v3.words_due_one": "{count} carte à revoir",
   "prepare.title": "ta séance",
   "prepare.source": "LISTE",

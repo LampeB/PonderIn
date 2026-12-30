@@ -12,7 +12,7 @@ update the matching note, then the charter or the V3 reference when it
 affects them.
 
 The only HTML prototype kept is
-[the V3 plateau preview](mockups/v3-home-plateau-preview.html). Production
+[the former V3 plateau preview](mockups/v3-home-plateau-preview.html). Production
 surfaces, ripples and animations stay drawn in Flutter; do not
 introduce a raster asset to simulate them. The app
 icon is an export of [ponderin-icon.svg](brand/ponderin-icon.svg), the lily pad

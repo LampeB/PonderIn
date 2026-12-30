@@ -611,6 +611,7 @@
   "today.lessons": "레슨",
   "today.lessons_done": "모든 레슨을 익혔어요",
   "today.known_words": "단어 {total}개 중 {known}개를 알아요.",
+  "today.known_words_one": "단어 {total}개 중 {known}개를 알아요.",
   "v3.words_due_one": "복습할 카드 {count}장",
   "prepare.title": "학습 준비",
   "prepare.source": "목록",

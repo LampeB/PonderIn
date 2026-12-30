@@ -744,10 +744,11 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   card leaves, grades the card once; "Valider" and "Continuer" tapped twice
   in a typed session record one answer and skip no card
 - `two_directions_flow_test.dart`: French → Korean and Korean → French are
-  each studied once from the list their Today screen names; once ten cards of one and four of the other are due (the six
-  other Korean → French cards are dated far ahead, and a reviewed card waits
-  two days or more, so the test may run across midnight), the home screen
-  of each direction shows its own path (current list, lessons left) and its
+  each studied once from the list their Today screen names;
+  once ten cards of one and four of the other are due (the six other
+  Korean → French cards are dated far ahead, and a reviewed card waits
+  two days or more, so the test may run across midnight), the Today screen
+  of each direction shows its own path (list studied last, current lesson) and its
   own count, never the other's, its daily review asks those cards and no
   other, and switching back finds the first direction's path
   and count unchanged

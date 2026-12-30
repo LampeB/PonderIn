@@ -136,12 +136,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Text(
-                      'today.known_words'.tr(
-                        namedArgs: {
-                          'known': '${known.known}',
-                          'total': '${known.total}',
-                        },
-                      ),
+                      (known.known == 1
+                              ? 'today.known_words_one'
+                              : 'today.known_words')
+                          .tr(
+                            namedArgs: {
+                              'known': '${known.known}',
+                              'total': '${known.total}',
+                            },
+                          ),
                       style: PondText.body.copyWith(color: palette.onWater),
                     ),
                   ),
