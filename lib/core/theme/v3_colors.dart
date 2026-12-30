@@ -16,7 +16,6 @@ abstract final class V3Colors {
   static const paper = Color(0xFFFBF7EC);
   static const paper2 = Color(0xFFF3EDE0);
   static const paper3 = Color(0xFFEFE8D6);
-  static const edgeWarm1 = Color(0xFFDED5BE);
   static const edgeWarm2 = Color(0xFFC8BFA8);
 
   /// Edges of the study card, then of the two cards under it.

@@ -1,6 +1,6 @@
 // The pond charter's colours (docs/design/charte-etang.md) keep text readable
-// on every surface they are meant for, in both themes: 4.5 to 1 for text,
-// 3 to 1 for marks, on the least favourable stop of the water.
+// on every surface they are meant for, in both themes: 4.5 to 1 on the least
+// favourable stop of the water.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/theme/app_theme.dart';

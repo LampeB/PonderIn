@@ -54,14 +54,24 @@ class _Picture {
   }
 }
 
-/// Lotus in the middle, green leaf at its left, teal water in the corner.
-void _expectLilyPad(_Picture icon, String path) {
-  final lotus = icon.at(.47, .52);
+/// Lotus in the middle and green leaf at its left. [scale] is the size of the
+/// lily pad compared with the whole icon.
+void _expectLily(_Picture icon, String path, {double scale = 1}) {
+  final lotus = icon.at(.5 - .03 * scale, .5 + .02 * scale);
   expect(lotus.r > lotus.g && lotus.g > lotus.b, isTrue, reason: path);
-  final leaf = icon.at(.2, .52);
+  final leaf = icon.at(.5 - .3 * scale, .5 + .02 * scale);
   expect(leaf.g > leaf.r && leaf.g > leaf.b, isTrue, reason: path);
+}
+
+/// Teal water in the corner.
+void _expectWater(_Picture icon, String path) {
   final water = icon.at(.04, .04);
   expect(water.b > water.g && water.g > water.r, isTrue, reason: path);
+}
+
+void _expectLilyPad(_Picture icon, String path) {
+  _expectLily(icon, path);
+  _expectWater(icon, path);
 }
 
 void main() {
@@ -98,7 +108,9 @@ void main() {
       expect((water.width, water.height), (size, size), reason: folder);
       expect((lily.width, lily.height), (size, size), reason: folder);
       expect(water.opaque, isTrue, reason: folder);
-      expect(lily.at(.47, .52).a, 255, reason: folder);
+      _expectWater(water, folder);
+      expect(lily.at(.48, .51).a, 255, reason: folder);
+      _expectLily(lily, folder, scale: .56 / .86);
       // Any mask keeps a circle of 66 dp out of 108.
       for (var y = 0; y < lily.height; y++) {
         for (var x = 0; x < lily.width; x++) {

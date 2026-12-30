@@ -18,11 +18,11 @@ The teal of the [logo](brand/ponderin-logo.png) is not an interface colour.
 ## App icon
 
 The lily pad of the logo alone, without the letters, with its lotus and its
-dragonfly. The logo (1280 × 640) is too small for a 1024 px icon, so
+dragonfly, as in the plan Thomas validated. The logo (1280 × 640) is too small for a 1024 px icon, so
 [ponderin-icon.svg](brand/ponderin-icon.svg) redraws it as vectors; every icon
 file of the app is an export of it.
 
-- **iOS and Android 7**: the whole drawing, opaque, at each size.
+- **iOS and Android 7.1 or earlier**: the whole drawing, opaque, at each size.
 - **Android 8 and later**: two layers of 108 dp, `#water` (background) and
   `#lily` (foreground). The phone cuts its own shape: the lily pad is reduced to
   56 % (instead of 86 %) to stay in the circle of 66 dp that every shape keeps,
