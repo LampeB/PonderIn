@@ -45,10 +45,13 @@ class PondPalette extends ThemeExtension<PondPalette> {
   static PondPalette of(BuildContext context) =>
       Theme.of(context).extension<PondPalette>()!;
 
-  /// Colours of the radial gradient of the pond, from its light centre, at
-  /// [waterStops].
+  /// Colours of the radial gradient of the pond, from its light centre at
+  /// [waterCenter], at [waterStops].
   final List<Color> water;
   static const waterStops = [0.0, 0.55, 1.0];
+
+  /// 35 % from the left and 22 % from the top.
+  static const waterCenter = Alignment(-0.3, -0.56);
 
   /// Colours of the Dive water, from top to bottom, at [diveStops]. The charter
   /// gives two for the light theme: the middle one lies on their gradient.

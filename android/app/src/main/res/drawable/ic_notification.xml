@@ -1,10 +1,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:name="ic_notification"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!-- Status bar icon of the reminders: the lily pad of the app icon, flat,
-         with the lotus cut out. Android only reads its shape. -->
+         with the lotus cut out. Android only reads its shape.
+         tool/inspect_apk.py finds it in the release APK by its android:name. -->
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"

@@ -86,6 +86,7 @@ void main() {
       final path = '$_res/mipmap-$density/ic_launcher.png';
       final icon = await _Picture.read(path);
       expect((icon.width, icon.height), (48 * scale, 48 * scale), reason: path);
+      expect(icon.opaque, isTrue, reason: path);
       _expectLilyPad(icon, path);
     }
   });

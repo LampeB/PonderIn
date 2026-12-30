@@ -9,8 +9,9 @@ classes: its R8 mapping (build/app/outputs/mapping/release/mapping.txt) gives
 the real names back, and is required.
 
 Exits with 1 when the APK requests a permission that EXPECTED_PERMISSIONS does
-not list, or holds a class of a remote service SDK (REMOTE_SDKS). Dart packages
-are compiled into libapp.so and do not show here: pubspec.lock lists them.
+not list, or holds a class of a remote service SDK (REMOTE_SDKS), or has lost a
+drawing that only Dart names (DART_DRAWINGS). Dart packages are compiled into
+libapp.so and do not show here: pubspec.lock lists them.
 """
 import argparse
 from collections import Counter
@@ -42,6 +43,13 @@ REMOTE_SDKS = (
     'com.google.android.gms.measurement', 'com.google.firebase', 'com.mixpanel',
     'com.onesignal', 'com.revenuecat', 'com.segment.analytics', 'io.sentry',
 )
+
+# Vector drawings that only Dart names: the release build takes them for unused
+# unless android/app/src/main/res/raw/keep.xml keeps them. Each one carries its
+# own name in `android:name`, since the build renames the files.
+DART_DRAWINGS = {
+    'ic_notification': 'the reminders cannot start without it, nor can the app',
+}
 
 PERMISSION_TAGS = ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m')
 R8_MARKER = re.compile(rb'~~R8\{[^}]*\}')
@@ -101,6 +109,24 @@ def manifest_elements(data):
     return elements
 
 
+def missing_drawings(archive):
+    """The DART_DRAWINGS that the APK no longer holds, by name or by content."""
+    resources = archive.read('resources.arsc')
+    drawn = set()
+    for path in archive.namelist():
+        if not (path.startswith('res/') and path.endswith('.xml')):
+            continue
+        data = archive.read(path)
+        if data[:2] != b'\x03\0':  # res/raw keeps its files as text
+            continue
+        tag, attributes = next(iter(manifest_elements(data)), (None, {}))
+        if tag == 'vector':
+            drawn.add(attributes.get('name'))
+    return [name for name in DART_DRAWINGS
+            if name not in drawn
+            or not (name.encode() in resources or name.encode('utf-16-le') in resources)]
+
+
 def dex_classes(data):
     """The names of the classes a DEX file defines, not those it only names."""
     if data[:4] != b'dex\n':
@@ -148,6 +174,7 @@ def inspect(path, mapping=None):
         elements = manifest_elements(archive.read('AndroidManifest.xml'))
         dex_files = [archive.read(name) for name in names
                      if re.fullmatch(r'classes\d*\.dex', name)]
+        lost = missing_drawings(archive) if dex_files else []
     if not dex_files:
         raise ValueError('no classes.dex file')
     manifest = next(attributes for tag, attributes in elements if tag == 'manifest')
@@ -175,6 +202,7 @@ def inspect(path, mapping=None):
     refused = [f'unexpected permission {name}' for name in permissions if name not in allowed]
     refused += [f'remote service SDK {sdk}' for sdk in REMOTE_SDKS
                 if any(name.startswith(sdk + '.') for name in classes)]
+    refused += [f'missing drawing {name}: {DART_DRAWINGS[name]}' for name in lost]
     return refused
 
 
@@ -194,7 +222,7 @@ def main(arguments=None):
     for reason in refused:
         print(f'{options.apk}: {reason}', file=sys.stderr)
     if not refused:
-        print('\nNo unexpected permission and no remote service SDK.')
+        print('\nNo unexpected permission, no remote service SDK and no missing drawing.')
     return 1 if refused else 0
 
 

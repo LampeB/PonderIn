@@ -58,7 +58,8 @@ flutter run
 # release APK
 flutter build apk --release
 
-# what the APK holds: permissions, native SDKs and libraries, SHA-256
+# what the APK holds: permissions, native SDKs and libraries, the reminder icon,
+# SHA-256
 python3 tool/inspect_apk.py build/app/outputs/flutter-apk/app-release.apk --mapping build/app/outputs/mapping/release/mapping.txt
 ```
 

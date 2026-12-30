@@ -86,7 +86,8 @@ class InspectApkTest(unittest.TestCase):
         self.folder = Path(folder.name)
 
     def apk(self, permissions=(INTERNET,), dexes=None, extra=(), utf8=False,
-            package='com.lampeb.ponderin'):
+            package='com.lampeb.ponderin', drawable=('vector', {'name': 'ic_notification'}),
+            resources=b'ic_notification'):
         elements = [
             ('manifest', {'package': package, 'versionName': '1.2.0', 'versionCode': 4}),
             ('uses-sdk', {'minSdkVersion': 24, 'targetSdkVersion': 36}),
@@ -99,6 +100,9 @@ class InspectApkTest(unittest.TestCase):
             for number, content in enumerate(dexes or [dex(['com.lampeb.ponderin.MainActivity'])]):
                 archive.writestr(f'classes{number + 1 if number else ""}.dex', content)
             archive.writestr('lib/arm64-v8a/libflutter.so', b'')
+            archive.writestr('resources.arsc', resources)
+            archive.writestr('res/a1.xml', compiled_manifest([drawable], utf8))
+            archive.writestr('res/raw/keep.xml', '<?xml version="1.0"?><resources/>')
         return path
 
     def run_tool(self, *arguments):
@@ -155,6 +159,20 @@ class InspectApkTest(unittest.TestCase):
     def test_a_package_that_only_starts_like_a_remote_sdk_passes(self):
         apk = self.apk(dexes=[dex(['com.facebookish.Thing'])])
         self.assertEqual(self.run_tool(apk)[0], 0)
+
+    def test_a_drawing_named_only_from_dart_and_removed_fails(self):
+        # The shrinker replaces a removed drawing by an empty one.
+        for change in ({'drawable': ('x', {})},
+                       {'drawable': ('vector', {'name': 'other'})},
+                       {'resources': b'ic_launcher'}):
+            with self.subTest(change=change):
+                code, _, errors = self.run_tool(self.apk(**change))
+                self.assertEqual(code, 1)
+                self.assertIn('ic_notification', errors)
+
+    def test_the_drawing_is_found_in_either_text_encoding(self):
+        for name in ('ic_notification'.encode(), 'ic_notification'.encode('utf-16-le')):
+            self.assertEqual(self.run_tool(self.apk(resources=name))[0], 0)
 
     def test_a_shrunk_app_needs_its_mapping(self):
         apk = self.apk(dexes=[dex(['a.b'], marker=R8_MARKER)])
