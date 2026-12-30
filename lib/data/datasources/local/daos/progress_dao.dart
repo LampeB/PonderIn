@@ -916,7 +916,9 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     SELECT COUNT(*) AS total,
       COUNT(CASE WHEN EXISTS (
         SELECT 1 FROM word_variants v
-        JOIN variant_progress p ON p.variant_id = v.id
+        -- CROSS keeps this order: from the word to its own cards, never
+        -- through every card studied.
+        CROSS JOIN variant_progress p ON p.variant_id = v.id
         WHERE v.concept_id = c.id AND v.is_deleted = 0
           AND p.user_id = l.owner_id AND p.state IN ('review', 'relearning')
       ) THEN 1 END) AS known

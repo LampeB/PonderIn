@@ -72,7 +72,7 @@ class SessionChoices {
 
   static String _pairKey((String, String) pair) => '${pair.$1}>${pair.$2}';
 
-  /// The last source studied in [pair], or null before the first one.
+  /// The last source prepared in [pair], or null before the first one.
   SessionSource? sourceFor((String, String) pair) =>
       switch (sources[_pairKey(pair)]) {
         _due => dueSource,

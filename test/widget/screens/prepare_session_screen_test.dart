@@ -395,10 +395,16 @@ void main() {
     testWidgets('no list yet: it says to create one, and starts nothing', (
       tester,
     ) async {
-      await _open(tester, lists: const []);
-      expect(find.text('Crée d\'abord une liste'), findsOneWidget);
-      expect(_canStart(tester), isFalse);
-      await unmountScreen(tester);
+      for (final lists in [
+        const <VocabularyList>[],
+        // A list of another pair is of no use here.
+        [_list('z', 'Travel', pair: ('en', 'ko'))],
+      ]) {
+        await _open(tester, lists: lists);
+        expect(find.text('Crée d\'abord une liste'), findsOneWidget);
+        expect(_canStart(tester), isFalse);
+        await unmountScreen(tester);
+      }
     });
   });
 

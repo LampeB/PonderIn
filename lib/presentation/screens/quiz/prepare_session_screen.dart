@@ -62,7 +62,7 @@ String prepareSessionLocation((String, String) pair, {SessionSource? source}) =>
     ).toString();
 
 /// The lists of [pair], in the order [lists] gives them.
-Iterable<VocabularyList> _listsOf(
+Iterable<VocabularyList> listsOfPair(
   (String, String) pair,
   List<VocabularyList> lists,
 ) => lists.where((list) => (list.langA, list.langB) == pair && !list.isDeleted);
@@ -186,7 +186,7 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
                       ),
                       const SizedBox(height: 16),
                       _SourceCard(
-                        name: _sourceName(source, lists),
+                        name: _sourceName(source, pair, lists),
                         reading: reading,
                         onTap: () => _pickSource(pair, source),
                       ),
@@ -296,7 +296,7 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
   ) {
     final known = lists.isLoading || lists.hasError
         ? null
-        : _listsOf(pair, lists.requireValue).toList();
+        : listsOfPair(pair, lists.requireValue).toList();
     // A list read as absent is gone; one not read yet may still be there.
     bool gone(SessionSource source) =>
         source.source == QuizSource.list &&
@@ -349,10 +349,11 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
 
   String? _sourceName(
     SessionSource? source,
+    (String, String) pair,
     AsyncValue<List<VocabularyList>> lists,
   ) => switch (source?.source) {
     null =>
-      lists.valueOrNull?.isEmpty ?? false
+      lists.hasValue && listsOfPair(pair, lists.requireValue).isEmpty
           ? 'start_session.empty_lists'.tr()
           : null,
     QuizSource.list =>
@@ -595,7 +596,7 @@ class _SourceChoices extends ConsumerWidget {
         ? null
         : history.requireValue;
     // By name: a list does not move between a glance and a tap.
-    final own = _listsOf(pair, lists.valueOrNull ?? const []).toList()
+    final own = listsOfPair(pair, lists.valueOrNull ?? const []).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
     Widget choice(

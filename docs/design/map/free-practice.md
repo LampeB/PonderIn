@@ -5,13 +5,17 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
 
 ## Delivered
 
-- **Entries**: Today, by "Change" (opens on what the large card shows) or
+- **Entries**: Today, by "Change" (opens on the due cards or the list that the
+  large card shows; number and direction are the last ones prepared, while Today
+  itself starts 20 cards at most, both directions) or
   "Another activity" (opens on the last choices); a list, by "Set up session"
   (opens on that list and its pair, including outside the pairs of the header).
 - **One screen, four choices**: what to study, mode, number of cards, direction,
   filled with the last choices (the first time: due cards, or else the list
-  studied last; cards to turn, 20 cards and both directions). They are kept when a session starts, on the device
-  only; the list is kept for its own two languages.
+  studied last; cards to turn, 20 cards and both directions).
+  The choices are kept when a session starts, on the device only; the list is
+  kept for its own two languages. When the last choice was the due cards and none
+  is due, the list studied last replaces them.
 - **What to study** opens a sheet: due cards of every list, words being learnt,
   then every list of the pair in two groups, "being studied" and "not studied
   yet", each with the preview of its words. The groups wait for a confirmed read

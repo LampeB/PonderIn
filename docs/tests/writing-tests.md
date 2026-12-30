@@ -355,7 +355,7 @@ When a spec needs something the steps don't cover:
 4. Missing axes today, add as needed the same way: `when.choosesDirection(Dir d)`
    (keys exist: `startDirection`) and `when.choosesCardCount(int n)` (keys:
    `startCount`). Direction defaults to both, or to the last one used
-   (`when.choosesLanguagePair` picks French to Korean); count comes from
+   (`when.choosesLanguagePair` picks source to target); count comes from
    `TEST_CARD_LIMIT`.
 
 ### 2.7 CI gotchas the generated tests must respect

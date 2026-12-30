@@ -25,7 +25,8 @@ import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/quiz_mode_label.dart';
 import '../../widgets/scroll_affordance.dart';
-import '../quiz/prepare_session_screen.dart' show prepareSessionLocation;
+import '../quiz/prepare_session_screen.dart'
+    show listsOfPair, prepareSessionLocation;
 
 /// Minutes a session of [cards] takes, at 25 s a card.
 int sessionMinutes(int cards) => (cards * 25 / 60).ceil();
@@ -198,9 +199,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       );
     }
     final list = orderByRecentStudy(
-      lists.requireValue.where(
-        (list) => (list.langA, list.langB) == pair && !list.isDeleted,
-      ),
+      listsOfPair(pair, lists.requireValue),
       (list) => list.id,
       recent.valueOrNull,
     ).firstOrNull;
