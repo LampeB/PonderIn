@@ -26,6 +26,7 @@ import '../../../data/datasources/remote/vocab_assistant_datasource.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import '../../providers/quiz/quiz_provider.dart';
+import '../quiz/prepare_session_screen.dart' show prepareSessionLocation;
 
 class ListDetailScreen extends ConsumerStatefulWidget {
   const ListDetailScreen({super.key, required this.listId});
@@ -109,14 +110,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       }
                       if (value == 'configure' && list != null) {
                         context.push(
-                          Uri(
-                            path: '/start-session',
-                            queryParameters: {
-                              'list': list.id,
-                              'langA': list.langA,
-                              'langB': list.langB,
-                            },
-                          ).toString(),
+                          prepareSessionLocation(
+                            (list.langA, list.langB),
+                            source: (source: QuizSource.list, listId: list.id),
+                          ),
                         );
                       }
                     },

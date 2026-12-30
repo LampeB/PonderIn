@@ -100,10 +100,12 @@ for other languages.
 ### Learning core
 
 - Personal/imported lists can be studied right away, with no curriculum.
-- Decision of 27 November, after comparing the two mockups: free practice on
-  the board uses a **What → Direction → Mode** sheet. It keeps the header's
-  pair and starts the quiz directly. Lessons keep their full configurator;
-  the contract is in [Free practice](docs/design/map/free-practice.md).
+- **Today** starts the due cards in one tap, with the last mode used; without
+  due cards, the list studied last. **Prepare a session** holds the four choices
+  (what, mode, number of cards, direction) on one screen, filled with the last
+  ones (pond charter PR 4, 30 December); the contract is in
+  [Prepare a session](docs/design/map/free-practice.md). Lessons keep their own
+  set-up.
 - Flashcard, typing, voice and hands-free quizzes; FSRS and local history.
 - Vocabulary flashcards record good/again in FSRS, following the decision of
   8 August; grammar cards stay free practice.
@@ -164,8 +166,8 @@ for other languages.
 The following visible flow is implemented and connected:
 
 ```text
-splash/auth + seed → board → daily path → list/prerequisites
-→ configurator → flashcards or hands-free → summary
+splash/auth + seed → Today → (list/prerequisites, Prepare a session)
+→ one of the four modes → summary
 ```
 
 The scope, components and gaps of this slice are documented in
@@ -194,18 +196,16 @@ the [pond charter](docs/design/charte-etang.md) replaces the V3 look screen by
 screen, in 13 PRs, one at a time. Done: PR 1, the written charter and the logo;
 PR 2 (30 December), the app icon and the reminder icon, plus the shared palette
 and type scale; PR 3 (30 December), the pond background with its rings under the
-cards. No screen uses the palette, the type scale or this background yet: the
-screens look the same, and PR 4 starts with Today. The series will also bring the light variants and migrate the
+cards; PR 4 (30 December), Today and Prepare a session, the first two screens
+in this look. The others keep the previous one until their PR. The series will also bring the light variants and migrate the
 screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish
 
-- The V3 entry points, the board, the path and the exit commands use
+- The V3 entry points, Today, Prepare a session and the exit commands use
   FR/EN/KO. The audit of the other review flows is still to complete.
-- Decide on and create the light variants of the board, the path and the
-  splash.
-- The decorative stacks of the board/path are removed and their scrolling is
-  signalled; generalising the dive-ins is still to finish.
+- The splash still has no light variant (pond charter PR 13).
+- The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
 - Migrate the screens not included: global library, lessons, voice/write,
   profile, settings, shell/navigation, social and payment.
 - On a phone screen, the "New list" button covers the middle of the last card
@@ -261,7 +261,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 31 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 32 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes
@@ -385,8 +385,8 @@ installation on a phone remains to be seen in V1-20); its
 progress, its end or its failure is shown, a failure is never retried in a loop
 (VOICE-17, VOICE-18), and `speech-model.yml` checks the real file every night. A hands-free session goes all the way to the summary without touching
 the screen, proven with real listening and the System engine (HF-01,
-6 December), and each mode chosen on
-the daily path starts the review in that mode. A real app restart (same
+6 December), and each mode chosen from
+Today starts the review in that mode. A real app restart (same
 database file, same preferences) keeps lists, words, sessions, review dates,
 edited or deleted starter lists, language and the streak (LIFE-05, V1-03 and
 V1-04: the streak counts the study days kept on the device). An edited word shows its new form in the next
@@ -463,10 +463,9 @@ rather than by old validation pass:
   identity and bounded requests. The seed proof is about the current Storage
   object, including under the server role. Old unproven objects are kept but
   unreadable; device fallback and private cache usable.
-- [Free practice](docs/design/map/free-practice.md): What/Direction/Mode sheet,
-  announced cards without filler repetition, unknowns distinct from zeros.
-  The full configurator stays reachable from any list with its pair, keeps
-  the unknown history selectable and its counter readable.
+- [Prepare a session](docs/design/map/free-practice.md): one screen, announced
+  cards without filler repetition, unknowns distinct from zeros, reachable from
+  any list with its pair; an unknown history keeps every list selectable.
 - [Lessons and drills](docs/design/map/grammar-drills.md): access to the
   viewer after mastery, prerequisites read again at launch, strict grading
   after NFC, consistent visible/spoken instructions. The 272 vectors of the

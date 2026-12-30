@@ -216,7 +216,7 @@ counts small (`TEST_CARD_LIMIT`). Register a new suite in the
 subset; the umbrella is not the list of all CI jobs.
 
 **Executable inventory, 24 December 2026.** The matrix selects eight suites, with
-no account: `navigation`, `user_flows`, `daily_path`, `lesson_prerequisites`,
+no account: `navigation`, `user_flows`, `today`, `lesson_prerequisites`,
 `language_pairs`, `quiz`, `quiz_ecrire` and `script_course`. The local umbrella
 calls four of them: `quiz`, `quiz_ecrire`, `navigation` and `user_flows`. When
 they run and what they prove: [E2E suites of V1](../nightly-e2e.md).

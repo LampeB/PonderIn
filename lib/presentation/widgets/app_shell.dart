@@ -221,7 +221,7 @@ class _VkBottomNav extends StatelessWidget {
   final void Function(int index) onTap;
 
   static const _tabs = [
-    _SlotDef(Icons.route_outlined, Icons.route_rounded, 'shell.nav_home'),
+    _SlotDef(Icons.today_outlined, Icons.today_rounded, 'shell.nav_home'),
     _SlotDef(Icons.bookmark_border, Icons.bookmark, 'shell.nav_lists'),
     _SlotDef(Icons.menu_book_outlined, Icons.menu_book, 'shell.nav_lessons'),
     _SlotDef(Icons.insights_outlined, Icons.insights, 'shell.nav_progress'),

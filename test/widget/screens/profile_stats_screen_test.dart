@@ -35,7 +35,7 @@ import 'package:ponderin/presentation/providers/notifications/notification_provi
     show notificationClockProvider;
 import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/widgets/frosted_box.dart';
 import 'package:ponderin/presentation/screens/profile/profile_screen.dart';
 import 'package:ponderin/presentation/screens/stats/stats_screen.dart';
@@ -796,7 +796,7 @@ void main() {
       await pumpScreen(
         tester,
         settle: false,
-        screen: const V3HomeScreen(),
+        screen: const TodayScreen(),
         overrides: [
           ...signedInAs(_user(streak: 2)),
           streakOf,

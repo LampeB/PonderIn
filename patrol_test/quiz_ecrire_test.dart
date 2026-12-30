@@ -154,10 +154,10 @@ void main() {
 
   // ── Card count ────────────────────────────────────────────────────────────────
 
-  // Choosing a card count (10) drives a 10-card session that still completes;
-  // the one-word list pads up to 10 and every correct answer → 100%.
+  // Choosing a card count (10) with a one-word list gives a session of that one
+  // card: a session never repeats a card to reach the number.
   isolatedPatrolTest(
-    'Écrire — chosen card count of 10 completes at 100%',
+    'Écrire — a count of 10 on a one-word list completes at 100%',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -174,9 +174,7 @@ void main() {
       await app.when.choosesLanguage('ko');
       await app.when.choosesList(_list);
       await app.when.choosesQuizType(Quiz.typing);
-      await app.when.choosesDirection(
-        Dir.frToKo,
-      ); // advances accordion to count
+      await app.when.choosesDirection(Dir.frToKo);
       await app.when.choosesCardCount(10);
       await app.when.startsTheSession();
       await app.when.typesCorrectAnswerForEachCard(_ko);

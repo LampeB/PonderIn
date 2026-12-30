@@ -1,0 +1,387 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/theme/pond_palette.dart';
+import '../../core/theme/pond_text.dart';
+import '../design/v3/v3_tokens.dart';
+import 'pond_water.dart';
+import 'scroll_affordance.dart';
+
+/// The elements of a screen on the pond (docs/design/charte-etang.md, "Five
+/// layout rules"). Every one that can be tapped sends the rings of the water,
+/// is at least 48 dp high and can be reached with a keyboard.
+///
+/// A paper card. The large card of a screen, and only it, is [tilted].
+class PondCard extends StatelessWidget {
+  const PondCard({super.key, required this.child, this.tilted = false});
+
+  final Widget child;
+  final bool tilted;
+
+  static const _tilt = -0.6 / 360;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = PondTouch(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: PondPalette.of(context).paper,
+          borderRadius: const BorderRadius.all(V3Radii.card),
+          border: Border.all(color: PondPalette.ink.withValues(alpha: .12)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
+        ),
+      ),
+    );
+    return tilted
+        ? RotationTransition(
+            turns: const AlwaysStoppedAnimation(_tilt),
+            child: card,
+          )
+        : card;
+  }
+}
+
+/// A quiet card: an outline on the water, no paper.
+class PondQuietCard extends StatelessWidget {
+  const PondQuietCard({super.key, required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final onWater = PondPalette.of(context).onWater;
+    return PondTouch(
+      child: Material(
+        type: MaterialType.transparency,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(V3Radii.card),
+          side: BorderSide(color: onWater.withValues(alpha: .4)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: PondInk(
+          color: onWater,
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain row on the water.
+class PondRow extends StatelessWidget {
+  const PondRow({super.key, required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => PondTouch(
+    child: Material(
+      type: MaterialType.transparency,
+      child: PondInk(
+        color: PondPalette.of(context).onWater,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// An area that answers a tap, with the marks of touch and keyboard focus in
+/// the [color] of the text around it.
+class PondInk extends StatelessWidget {
+  const PondInk({
+    super.key,
+    required this.color,
+    required this.onTap,
+    required this.child,
+  });
+
+  final Color color;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: const BorderRadius.all(V3Radii.button),
+      focusColor: color.withValues(alpha: .18),
+      hoverColor: color.withValues(alpha: .06),
+      highlightColor: color.withValues(alpha: .08),
+      splashColor: color.withValues(alpha: .08),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// The round arrow at the end of a card or row that opens something.
+class PondArrow extends StatelessWidget {
+  const PondArrow({super.key, this.onPaper = false});
+
+  final bool onPaper;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = onPaper ? PondPalette.link : PondPalette.of(context).label;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 1.5),
+      ),
+      child: Icon(Icons.chevron_right_rounded, size: 20, color: color),
+    );
+  }
+}
+
+/// The one main button of a screen.
+class PondMainButton extends StatelessWidget {
+  const PondMainButton({super.key, required this.label, this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => PondTouch(
+    child: FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: PondPalette.action,
+        foregroundColor: PondPalette.onAction,
+        disabledBackgroundColor: PondPalette.innerPaper,
+        disabledForegroundColor: PondPalette.inkSecondary,
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(V3Radii.button),
+        ),
+        textStyle: PondText.button,
+      ),
+      child: Text(label, textAlign: TextAlign.center),
+    ),
+  );
+}
+
+/// An underlined word that can be tapped, on paper or [onWater].
+class PondLink extends StatelessWidget {
+  const PondLink({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.onWater = false,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final bool onWater;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = onWater ? PondPalette.of(context).onWater : PondPalette.link;
+    return PondTouch(
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          textStyle: PondText.button.copyWith(
+            decoration: TextDecoration.underline,
+          ),
+        ),
+        child: Text(label),
+      ),
+    );
+  }
+}
+
+/// A reading that is not there: [loading], or failed and read again with
+/// [onRetry], under the key [retryKey].
+class PondReading extends StatelessWidget {
+  const PondReading({
+    super.key,
+    required this.loading,
+    required this.message,
+    required this.onRetry,
+    this.retryKey,
+    this.onWater = false,
+  });
+
+  final bool loading;
+  final String message;
+  final VoidCallback onRetry;
+  final Key? retryKey;
+  final bool onWater;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          message,
+          style: PondText.body.copyWith(
+            color: onWater
+                ? PondPalette.of(context).onWater
+                : PondPalette.inkSecondary,
+          ),
+        ),
+      ),
+      if (!loading)
+        PondLink(
+          key: retryKey,
+          label: 'common.retry'.tr(),
+          onPressed: onRetry,
+          onWater: onWater,
+        ),
+    ],
+  );
+}
+
+/// One choice among several, on paper: a round mark, a name, a hint.
+class PondChoice extends StatelessWidget {
+  const PondChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.hint,
+    this.spokenLabel,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? hint;
+
+  /// Read by a screen reader in place of [label].
+  final String? spokenLabel;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: PondInk(
+        color: PondPalette.ink,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 24,
+                color: selected ? PondPalette.action : PondPalette.inkSecondary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      semanticsLabel: spokenLabel,
+                      style: PondText.button.copyWith(color: PondPalette.ink),
+                    ),
+                    if (hint case final hint?)
+                      Text(
+                        hint,
+                        style: PondText.caption.copyWith(
+                          color: PondPalette.inkSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Opens a sheet of paper over the pond. Its content scrolls.
+Future<T?> showPondSheet<T>(
+  BuildContext context, {
+  required String title,
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: PondPalette.of(context).paper,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: V3Radii.sheet),
+  ),
+  builder: (context) => SafeArea(
+    top: false,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
+      child: ScrollAffordance(
+        hint: 'v3.scroll_hint'.tr(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: PondText.headline.copyWith(
+                          color: PondPalette.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'common.close'.tr(),
+                  color: PondPalette.ink,
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            builder(context),
+          ],
+        ),
+      ),
+    ),
+  ),
+);

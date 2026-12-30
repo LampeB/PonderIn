@@ -1,10 +1,10 @@
 // Layer F — Hands-free and review modes: with cards due, the learner opens
-// the daily path, picks a mode, and the review starts in that mode. In hands
+// Prepare a session, picks a mode, and the review starts in that mode. In hands
 // free, the whole session runs to its summary without touching the screen,
 // with the speech simulator answering every card correctly and the device
 // voice recorded instead of played.
 //
-// It proves what only the whole app shows: the mode chosen on the daily path
+// It proves what only the whole app shows: the mode chosen from Today
 // (HOME-05, HOME-06) and the session in the progress history (HF-22). The
 // rest (reading in each language, grading, chaining to the summary) is a
 // revalidation of
@@ -24,7 +24,7 @@ import '../helpers/flow_app.dart';
 final _hangul = RegExp('[가-힣]');
 
 void main() {
-  testWidgets('a hands-free review chosen on the daily path runs to its '
+  testWidgets('a hands-free review chosen from Today runs to its '
       'summary without a touch and shows in the history', (tester) async {
     final app = await launchFlowApp(tester);
     await _openModesWithCardsDue(tester, app);
@@ -34,6 +34,7 @@ void main() {
 
     // HOME-05: the chosen mode is the one the session runs in.
     await tapFlow(tester, find.text('Mains libres'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
     expect(_quizMode(tester), QuizMode.handsFree);
 
@@ -87,13 +88,13 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // HOME-06: the other three modes of the same sheet.
+  // HOME-06: the other three modes.
   for (final (label, mode, shown) in [
     ('Répondre à voix haute', QuizMode.voice, WidgetKeys.micButton),
     ('Écrire la réponse', QuizMode.typing, WidgetKeys.ecrireInput),
     ('Cartes à retourner', QuizMode.flashcard, WidgetKeys.cartesCard),
   ]) {
-    testWidgets('choosing "$label" on the daily path starts the review in '
+    testWidgets('choosing "$label" after "Changer" starts the review in '
         'that mode', (tester) async {
       final app = await launchFlowApp(tester);
       await _openModesWithCardsDue(tester, app);
@@ -101,6 +102,7 @@ void main() {
       addTearDown(() => SttSimulator.mode = '');
 
       await tapFlow(tester, find.text(label));
+      await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
       await pumpUntilFound(tester, byFlowKey(shown));
       expect(_quizMode(tester), mode);
       await closeFlowApp(tester);
@@ -112,7 +114,7 @@ QuizMode _quizMode(WidgetTester tester) =>
     tester.widget<QuizScreen>(find.byType(QuizScreen)).args.mode;
 
 /// Studies a starter list once, lets every card fall due (as if a day had
-/// passed), and opens the mode sheet from the daily path.
+/// passed), and opens its preparation from Today.
 Future<void> _openModesWithCardsDue(WidgetTester tester, FlowApp app) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
@@ -132,8 +134,7 @@ Future<void> _openModesWithCardsDue(WidgetTester tester, FlowApp app) async {
         .write(VariantProgressTableCompanion(nextReview: Value(yesterday))),
   );
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
-  await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-  await pumpUntilFound(tester, find.text('Choisir le mode'));
-  await tapFlow(tester, find.text('Choisir le mode'));
-  await pumpUntilFound(tester, find.text('Comment veux-tu réviser ?'));
+  await pumpUntilFound(tester, find.textContaining('cartes à revoir'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.todayChange));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
 }

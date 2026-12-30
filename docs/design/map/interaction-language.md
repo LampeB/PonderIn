@@ -4,9 +4,9 @@
 navigation, lessons and quizzes.
 
 > **Implementation state (2026-11-27).** The V3 slice applies the stack/flip/
-> swipe to flashcards and uses `DiveInPage` for the daily path and the
-> grammar reader. The rule is not generalised yet: some V3
-> routes still open normally. The plateau and the path signal scrolling,
+> swipe to flashcards and uses `DiveInPage` for the grammar reader (the daily
+> path used it until its removal, 30 December 2026). The rule is not generalised
+> yet: some V3 routes still open normally. Today signals scrolling,
 > decorative stacks outside the quiz are removed and the verdict can scroll
 > with enlarged text. See
 > [`../v3-card-trail.md`](../v3-card-trail.md).
@@ -32,8 +32,8 @@ represents a physical stack when flashcards are really being reviewed.
 
 **V0/V3 foundation.** `DiveInPage` turns this principle into a short,
 reversible Flutter transition; it accepts an approximate origin point and
-respects reduced motion. The first migration is the opening of
-Today's path; the grammar reader uses it too. The other routes
+respects reduced motion. The first migration was the opening of
+Today's path, removed since; the grammar reader uses it. The other routes
 will be migrated with their flows, not by a blind global change.
 
 ### 2. Reviewing a quiz = popping flashcards

@@ -139,7 +139,6 @@ void main() {
           GoRoute(
             path: '/start-session-grammar',
             builder: (_, state) => StartSessionScreen(
-              grammar: true,
               initialRuleId: state.uri.queryParameters['rule'],
               initialLangA: state.uri.queryParameters['langA'],
               initialLangB: state.uri.queryParameters['langB'],

@@ -89,12 +89,12 @@ void main() {
     }
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
 
-    // Five Korean prompts, each asked twice in a session of ten: had a
-    // second "Continuer" skipped a card, fewer than ten would be asked.
-    expect(asked, hasLength(10));
+    // Five Korean prompts, each asked once: had a second "Continuer" skipped
+    // a card, fewer than five would be asked.
+    expect(asked, hasLength(5));
     expect(asked.toSet(), _market.keys.toSet());
     final events = await _events(app);
-    expect(events, hasLength(10));
+    expect(events, hasLength(5));
     expect(events.map((event) => event.correct), everyElement(isTrue));
     await closeFlowApp(tester);
   });

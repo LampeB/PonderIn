@@ -34,14 +34,14 @@
   "lib/core/network/connectivity_status.dart",
   "lib/data/seed/starter_seeder.dart",
 ]
-4 = [  # Home and daily path
+4 = [  # Today (the home screen)
   "lib/presentation/screens/home/**",
   "lib/presentation/design/v3/v3_pond.dart",
   "lib/presentation/design/v3/v3_tokens.dart",
   "lib/presentation/widgets/v3_pond.dart",
   "lib/presentation/widgets/pond_water.dart",
   "lib/presentation/widgets/dotted_ground.dart",
-  "lib/presentation/widgets/free_practice_sheet.dart",
+  "lib/presentation/widgets/pond_card.dart",
   "lib/presentation/widgets/list_preview_sheet.dart",
   "lib/presentation/widgets/app_shell.dart",
   "lib/presentation/providers/quiz/quiz_availability_provider.dart",
@@ -67,6 +67,8 @@
 ]
 8 = [  # Preparing a session
   "lib/presentation/screens/quiz/start_session_screen.dart",
+  "lib/presentation/screens/quiz/prepare_session_screen.dart",
+  "lib/presentation/providers/quiz/session_choices_provider.dart",
   "lib/presentation/providers/quiz/session_assembly.dart",
   "lib/domain/usecases/quiz/get_due_cards_usecase.dart",
 ]

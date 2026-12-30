@@ -192,7 +192,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 1 | This charter and the logo | done |
 | 2 | One palette and one type scale, light and dark, contrast test, app icon | done |
 | 3 | Pond background and ripples | done |
-| 4 | Today, Prepare a session | to do |
+| 4 | Today, Prepare a session | done |
 | 5 | Path, hangul exercise; the Lessons tab goes away | to do |
 | 6 | Lesson | to do |
 | 7 | Quiz stack, written quiz, quiz summary | to do |
@@ -213,16 +213,24 @@ missing from it stays, unless this charter says otherwise or Thomas decides. The
 mock-ups (interactive page "Charte étang v8", kept in the project files, not in
 the repository) show the look and change no rule of the app by themselves:
 
-- **PR 4**: first screen on the pond, so it adds the rings to
-  [behaviours.md](../tests/behaviours.md) (their widget tests exist since PR 3).
-  The app does not remember the last mode today; it is a new behaviour
-  to test. The home tab is already called "Path" ("Parcours" in French): rename
-  it to Today here (`shell.nav_home`, in all seven translation files), before PR
-  5 uses the name for the Path. The mock-up has no entry to the **Today's path**
-  screen (`/daily-path`), decided in [Today's path](map/daily-chain.md) and
-  tested (HOME-04 to HOME-06, HOME-16 to HOME-18): ask Thomas whether it stays
-  or its functions move, and do not leave it unreachable. The language pair in
-  the header still opens the pair picker.
+- **PR 4** (done, 30 December), what was settled:
+  - One tap starts the **due cards** of every list, or the **list studied last**
+    when nothing is due. The duration counts 25 seconds a card, rounded up, for
+    the cards of that session (20 at most), not for every due card.
+  - The app remembers the mode of the last vocabulary session, whatever opened
+    it (HOME-19), and the choices of the last prepared one (SET-12). They stay on
+    the device.
+  - A session started from Today or prepared **never repeats a card** to reach
+    the number chosen (SET-13). As before, a missed card is not asked again in
+    the same session: its next date is brought closer.
+  - A word is **known** once one of its cards has left the learning phase
+    (HOME-20), the rule of the lists' progress.
+  - "Prepare a session" replaces the general set-up **and** the three-choice
+    sheet. The grammar set-up (rule, mode, number of cards) keeps its screen
+    until PR 6.
+  - The **Today's path** screen is removed: Today holds its three functions
+    (review, a list, the lessons), see [Today's path](map/daily-chain.md).
+  - The language pair in the header still opens the pair picker.
 - **PR 5**: the sway of the lily pads comes with the first pads. A lesson still
   opens on its **prerequisite lists** (80 % overall, 70
   % per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
@@ -267,7 +275,7 @@ Until its PR is merged, each screen follows the current documents.
 | [Interaction language](map/interaction-language.md) | Only "no tilted card outside the quiz": the large card may tilt slightly | The zoom from the touched element, the stack kept for reviews, the example popup, announced scrolling. The zoom is a transition; the **Dive** screen is another thing |
 | [Course](map/course-home.md) | One node per group of lessons, with "?" and a book | Levels 1 to 6 and Level 0, never A1 to C2 on screen |
 | [Navigation](map/navigation.md) | Tab names, separate Vocabulary, Lessons and Progress tabs, streak and avatar in a general header | Five equal tabs, hidden during a session, Back returns to the real entry point |
-| [Today's path](map/daily-chain.md) | Not settled, see PR 4 | Everything until then |
+| [Today's path](map/daily-chain.md) | Its screen, by Today (PR 4) | The plan frozen each day stays an idea, not built |
 | [Free practice](map/free-practice.md) | The three-choice sheet, by Prepare a session | Its rules on sources, playable cards and errors; the number of cards becomes a choice |
 
 ## Checks for every PR of the series

@@ -1,14 +1,47 @@
-# Free practice (entry in Course)
+# Prepare a session (formerly Free practice)
 
-**Status: 🟢 sheet confirmed on 27 November 2026** ·
-the entry lives on the Course plateau, in "Choose an activity".
+**Status: 🟢 one screen since 30 December 2026** ([pond charter](../charte-etang.md),
+PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
+
+## Delivered
+
+- **Entries**: Today, by "Change" (opens on what the large card shows) or
+  "Another activity" (opens on the last choices); a list, by "Set up session"
+  (opens on that list and its pair, including outside the pairs of the header).
+- **One screen, four choices**: what to study, mode, number of cards, direction,
+  filled with the last choices (due cards, cards to turn, 20 cards and both
+  directions the first time). They are kept when a session starts, on the device
+  only; the list is kept for its own two languages.
+- **What to study** opens a sheet: due cards of every list, words being learnt,
+  then every list of the pair in two groups, "being studied" and "not studied
+  yet", each with the preview of its words. The groups wait for a confirmed read
+  of the study history; while it loads or after an error, the lists stay
+  selectable without an invented status, with a retry of that read only.
+- **Number of cards**: 10, 20, 50 or 100. The button shows the number that will
+  really start: the number chosen, or the playable cards of this source, pair
+  and direction when there are fewer. No card is repeated to reach the number.
+  A concept playable in both directions counts as two cards.
+- A count that is loading or failed is never a zero: it says so, with a retry.
+  A choice without a card cannot start; a source that has become empty lets the
+  user try again or go back, without an artificial summary.
+- Loading checks again the ordered pair and the playable variants of the
+  counter. A prompt or answer that is empty after normalisation gives no card; a
+  playable secondary variant can provide the main word and its audio. Due cards
+  remain the only ones eligible when the source is "due cards".
+- Any list can be studied, the starter ones and those not studied yet included:
+  Discover never blocks it (user decision, 2026-09-12).
+- Today and this screen read the counts only while they are on screen: coming
+  back opens a new read, unknown until confirmed.
+- The filter dedicated to difficult words is still to deliver.
+
+# History: the sheet and the general set-up, until 30 December 2026
 
 ## Decided (user)
 - v1: language first, then lists split into "being studied" /
   "not studied yet", preview eye (2026-07, delivered) —
   these gains are kept
 
-## Scope of the delivered sheet
+## Scope of the sheet
 - The pair is the one chosen in the plateau header, shown in the sheet.
 - Three choices: **What → Direction → Mode**, then the quiz starts directly.
 - The sources use existing capabilities: due cards, words being

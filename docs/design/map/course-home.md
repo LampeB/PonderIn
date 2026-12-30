@@ -7,11 +7,15 @@
 
 **Status: 🟢 model decided · 🟠 details proposed**
 
+> **30 December 2026, pond charter PR 4.** `V3HomeScreen` is replaced by
+> **Today** (`TodayScreen`, see the [pond charter](../charte-etang.md)). The
+> route described here comes with the Path tab, PR 5.
+
 ## V3 implementation — 2026-09-29
 
-The active home screen is now `V3HomeScreen`, routed directly from `/home`:
+From 29 September to 30 December the home screen was `V3HomeScreen`, routed directly from `/home`:
 active pair, today's activity, course entry, metrics and entries to the
-lists/free activities. It does not yet render the full route of
+lists/free activities. It did not render the full route of
 nodes/clusters nor the per-level teaching counters defined below.
 The items decided further down remain the product direction, not a description of
 the delivered screen.

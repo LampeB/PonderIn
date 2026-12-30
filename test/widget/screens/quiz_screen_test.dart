@@ -47,6 +47,7 @@ import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart'
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/session_choices_provider.dart';
 import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
 import 'package:ponderin/presentation/providers/settings/stt_engine_mode_provider.dart';
 import 'package:ponderin/presentation/providers/speech/elevenlabs_speech_provider.dart';
@@ -56,7 +57,7 @@ import 'package:ponderin/presentation/providers/settings/whisper_consent_provide
 import 'package:ponderin/presentation/providers/settings/online_speech_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
-import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/import/import_from_link_screen.dart';
 import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/widgets/mic_button.dart';
@@ -908,7 +909,7 @@ void main() {
     bool grammar = false,
     List<DrillWord>? grammarWords,
     bool missingGrammarList = false,
-    bool fromDailyReview = false,
+    bool fromToday = false,
     StateProvider<AppUser?>? account,
     _FakeAuthRepo? authRepo,
     _FakeNotifService? reminders,
@@ -1027,8 +1028,8 @@ void main() {
     );
     await pumpScreen(
       tester,
-      screen: fromDailyReview
-          ? const DailyPathScreen()
+      screen: fromToday
+          ? const TodayScreen()
           : importRemote != null
           ? Builder(
               builder: (context) => Scaffold(
@@ -1126,7 +1127,7 @@ void main() {
           audioDirectorProvider.overrideWithValue(
             director ?? voice?.director ?? _TestDirector(),
           ),
-        if (fromDailyReview) ...[
+        if (fromToday) ...[
           myListsProvider.overrideWith((ref) => Stream.value([])),
           dueCountForPairProvider.overrideWith((ref, pair) => Stream.value(1)),
         ],
@@ -1176,7 +1177,7 @@ void main() {
             ),
           ),
         ],
-        if (fromDailyReview)
+        if (fromToday)
           GoRoute(
             path: '/quiz',
             builder: (_, state) => QuizScreen(args: state.extra! as QuizArgs),
@@ -1213,12 +1214,8 @@ void main() {
     if (importRemote != null) {
       await tester.tap(find.byKey(const ValueKey('open-quiz')));
     }
-    if (fromDailyReview) {
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.dailyPathReview)));
-      await tick(tester, times: 4);
-      await tester.tap(
-        find.byKey(ValueKey(WidgetKeys.homeReviewMode(mode.name))),
-      );
+    if (fromToday) {
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.todayStart)));
     }
     await tick(tester, times: initialTicks); // loadCards + first frame
   }
@@ -2490,12 +2487,26 @@ void main() {
     await unmountScreen(tester);
   });
 
-  testWidgets('an empty session returns to the daily path', (tester) async {
+  testWidgets('a vocabulary session keeps its mode for Today, a grammar one '
+      'does not', (tester) async {
+    Future<String?> kept() async =>
+        (await SharedPreferences.getInstance()).getString('session_choices');
+    await pump(tester, mode: QuizMode.typing, words: [], grammar: true);
+    expect(await kept(), isNull);
+    await unmountScreen(tester);
+    await pump(tester, mode: QuizMode.typing, words: [('chat', '고양이')]);
+    expect(SessionChoices.decode((await kept())!).mode, QuizMode.typing);
+    await unmountScreen(tester);
+  });
+
+  testWidgets('an empty session returns to the screen that opened it', (
+    tester,
+  ) async {
     await pump(
       tester,
       mode: QuizMode.flashcard,
       words: [],
-      entry: '/daily-path',
+      entry: '/start-session',
     );
     expect(find.text('quiz.no_cards_available'.tr()), findsOneWidget);
     expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsNothing);
@@ -2555,7 +2566,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final entry in ['/daily-path', '/lists/l']) {
+  for (final entry in ['/start-session', '/lists/l']) {
     testWidgets('close stops audio before returning to $entry', (tester) async {
       final director = _TestDirector()..pendingStop = Completer<void>();
       await pump(
@@ -2585,7 +2596,7 @@ void main() {
       await pump(
         tester,
         mode: QuizMode.handsFree,
-        entry: '/daily-path',
+        entry: '/start-session',
         words: [('chat', '고양이')],
         voice: voice,
       );
@@ -4028,14 +4039,14 @@ void main() {
     await unmountScreen(tester);
   });
 
-  testWidgets('daily review shortcut rates its one due card once', (
+  testWidgets('the review started from Today rates its one due card once', (
     tester,
   ) async {
     await pump(
       tester,
       mode: QuizMode.flashcard,
       words: [('chat', '고양이')],
-      fromDailyReview: true,
+      fromToday: true,
     );
     await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
     await tick(tester, times: 2);
@@ -4277,7 +4288,7 @@ void main() {
         await pump(
           tester,
           mode: QuizMode.handsFree,
-          entry: '/daily-path',
+          entry: '/start-session',
           words: [('chat', '고양이')],
           voice: voice,
         );

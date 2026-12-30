@@ -60,18 +60,18 @@ void main() {
       await app.when.leavesListDetail();
       await app.then.onScreen(Screen.lists);
 
-      // ── Start a quiz, choosing a value in every section ───────────────────────
+      // ── Start a quiz, choosing every value ──────────────────────────────
       await app.when.opensStartASession();
       await app.then.onScreen(Screen.startSession);
-      await app.when.choosesLanguage('ko'); // section 0 — Français → coréen
-      await app.when.choosesList(_flowList); // section 1 — the list
-      await app.when.choosesQuizType(Quiz.typing); // section 2 — Écrire
-      await app.when.choosesDirection(Dir.koToFr); // section 3 — KO→FR
-      await app.when.choosesCardCount(10); // section 4 — 10 cards
+      await app.when.choosesLanguage('ko');
+      await app.when.choosesList(_flowList);
+      await app.when.choosesQuizType(Quiz.typing);
+      await app.when.choosesDirection(Dir.koToFr);
+      await app.when.choosesCardCount(10);
       await app.when.startsTheSession();
 
-      // KO→FR → the expected answer is the French word; only 'Bonsoir' remains and
-      // the 1-word list pads up to the chosen 10 cards.
+      // KO→FR → the expected answer is the French word; only 'Bonsoir' remains,
+      // so the session has one card.
       await app.when.typesCorrectAnswerForEachCard('Bonsoir');
       await app.then.sessionScoreIs(percent: 100);
     },

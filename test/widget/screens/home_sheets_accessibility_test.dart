@@ -5,17 +5,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
+import 'package:ponderin/presentation/widgets/pond_card.dart';
 
 import '../../helpers/local_owner.dart';
 import '../../helpers/pump_screen.dart';
 
-/// The home sheets (language pair, learning path) and the daily path with its
-/// review-mode sheet: every choice has a name, a 48 dp target and readable
-/// text (UI-05 to UI-07, V1-11). The accessibility flow walks the tabs and
-/// the screens they open; these sheets open from home tiles, so they are
-/// measured here.
+/// Today, Prepare a session and their sheets (language pair, what to study):
+/// every choice has a name, a 48 dp target and readable text (UI-05 to UI-07,
+/// V1-11). The accessibility flow walks the tabs and the screens they open;
+/// these sheets are measured here.
 void main() {
   setUpAll(initTestLocalization);
 
@@ -63,18 +63,24 @@ void main() {
   }
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('the home sheets give every choice a name, a 48 dp target '
-        'and readable text (${mode.name} theme)', (tester) async {
+    testWidgets('Today, Prepare a session and their sheets give every choice a '
+        'name, a 48 dp target and readable text (${mode.name} theme)', (
+      tester,
+    ) async {
       final semantics = tester.ensureSemantics();
-      for (final key in [WidgetKeys.homePairPicker, WidgetKeys.homeGrammar]) {
-        await pumpHome(tester, screen: const V3HomeScreen(), mode: mode);
+      for (final (screen, key) in [
+        (const TodayScreen(), WidgetKeys.homePairPicker),
+        (const PrepareSessionScreen(), WidgetKeys.startSource),
+      ]) {
+        await pumpHome(tester, screen: screen, mode: mode);
+        await expectAccessible(tester);
         await open(tester, key);
         await expectAccessible(tester);
         // Flutter's size guideline skips a node it cannot see whole; the
         // choices are measured one by one too.
         final choices = find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.byType(InkWell),
+          matching: find.byType(PondChoice),
         );
         expect(choices, findsWidgets);
         for (final choice in choices.evaluate()) {
@@ -86,27 +92,6 @@ void main() {
         }
         await unmountScreen(tester);
       }
-      semantics.dispose();
-    });
-
-    testWidgets('the daily path and its review sheet give every choice a '
-        'name, a 48 dp target and readable text (${mode.name} theme)', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      await pumpHome(tester, screen: const DailyPathScreen(), mode: mode);
-      await expectAccessible(tester);
-      await open(tester, WidgetKeys.dailyPathReview);
-      await expectAccessible(tester);
-      for (final choice in ['typing', 'flashcard']) {
-        expect(
-          tester
-              .getSize(find.byKey(ValueKey(WidgetKeys.homeReviewMode(choice))))
-              .height,
-          greaterThanOrEqualTo(48),
-        );
-      }
-      await unmountScreen(tester);
       semantics.dispose();
     });
   }

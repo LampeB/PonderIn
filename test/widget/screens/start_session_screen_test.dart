@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/widget_keys.dart';
-import 'package:ponderin/core/languages.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/entities/grammar_rule.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
@@ -23,17 +22,16 @@ import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart';
 import 'package:ponderin/presentation/screens/grammar/grammar_screen.dart';
-import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
 import 'package:ponderin/presentation/design/v3/v3_card_stack.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
 import '../../helpers/local_owner.dart';
 
-/// Start-session screen: a language-first accordion. Pick the language, then a
-/// list (split into currently-studying / not-yet-studied), then mode /
-/// direction / count. The CTA fires /quiz with exactly the QuizArgs assembled.
+/// Grammar session setup: an accordion. Pick the rule, then mode and count.
+/// The CTA fires /quiz with exactly the QuizArgs assembled.
 
 final _now = DateTime(2026, 7, 3);
 
@@ -98,11 +96,6 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    List<VocabularyList>? lists,
-    Stream<List<VocabularyList>> Function()? listsQuery,
-    Set<String> studied = const {},
-    Stream<int> Function()? dueQuery,
-    bool grammar = false,
     String? initialRuleId,
     String? langA,
     String? langB,
@@ -115,25 +108,11 @@ void main() {
       tester,
       themeMode: themeMode,
       screen: StartSessionScreen(
-        grammar: grammar,
         initialRuleId: initialRuleId,
         initialLangA: langA,
         initialLangB: langB,
       ),
       overrides: [
-        myListsProvider.overrideWith(
-          (ref) =>
-              listsQuery?.call() ??
-              Stream.value(lists ?? [_list('l1', 'Animaux')]),
-        ),
-        dueCountProvider.overrideWith((ref) => Stream.value(4)),
-        dueCountForPairProvider.overrideWith(
-          (ref, pair) => dueQuery?.call() ?? Stream.value(4),
-        ),
-        quizAvailabilityProvider.overrideWith(
-          (ref, q) => Stream.value(q.source == QuizSource.allDue ? 4 : 0),
-        ),
-        studiedListIdsProvider.overrideWith((ref) => Stream.value(studied)),
         grammarPrerequisiteNameKeysProvider.overrideWith(
           (ref) async => {
             'starter-food': 'seed.list.starter-food.name',
@@ -234,106 +213,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'the list history releases while setup is covered and refreshes on return',
-    (tester) async {
-      final list = _list('history', 'Animaux');
-      var subscriptions = 0;
-      var disposed = 0;
-      var restored = false;
-      await pumpScreen(
-        tester,
-        screen: const StartSessionScreen(),
-        overrides: [
-          myListsProvider.overrideWith((_) => Stream.value([list])),
-          studiedListIdsProvider.overrideWith((ref) {
-            subscriptions++;
-            ref.onDispose(() => disposed++);
-            return Stream.value(restored ? {list.id} : <String>{});
-          }),
-          dueCountForPairProvider.overrideWith((_, _) => Stream.value(1)),
-        ],
-        routes: [GoRoute(path: '/cover', builder: (_, _) => const Scaffold())],
-      );
-      expect(subscriptions, 0);
-      await tapKey(tester, WidgetKeys.startSection(0));
-      await tapKey(tester, WidgetKeys.startLanguagePair('fr', 'ko'));
-      expect(subscriptions, 1);
-      expect(byKey(WidgetKeys.startStudyGroup(false)), findsOneWidget);
-
-      final router = GoRouter.of(
-        tester.element(byKey(WidgetKeys.screenStartSession)),
-      );
-      router.push('/cover');
-      await tester.pumpAndSettle();
-      expect(disposed, 1);
-      restored = true;
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(subscriptions, 2);
-      expect(byKey(WidgetKeys.startStudyGroup(true)), findsOneWidget);
-      await unmountScreen(tester);
-    },
-  );
-
-  testWidgets('a failed due count keeps other vocabulary sources available', (
-    tester,
-  ) async {
-    var subscriptions = 0;
-    await pump(
-      tester,
-      dueQuery: () => ++subscriptions == 1
-          ? Stream.error(StateError('test read failure'))
-          : Stream.value(4),
-    );
-    await tapKey(tester, WidgetKeys.startSection(0));
-    final pair = byKey(WidgetKeys.startLanguagePair('fr', 'ko'));
-    expect(
-      find.descendant(of: pair, matching: find.textContaining('한국어')),
-      findsOneWidget,
-    );
-    await tapKey(tester, WidgetKeys.startLanguagePair('fr', 'ko'));
-    final due = byKey(WidgetKeys.startSmart('due'));
-    final dueButton = find.descendant(
-      of: due,
-      matching: find.byType(OutlinedButton),
-    );
-    expect(tester.widget<OutlinedButton>(dueButton).onPressed, isNull);
-    expect(find.descendant(of: due, matching: find.text('0')), findsNothing);
-    expect(find.text('v3.review_due_error'.tr()), findsOneWidget);
-    expect(find.text('Animaux'), findsOneWidget);
-    expect(byKey(WidgetKeys.startSmart('inprogress')), findsOneWidget);
-    await tapKey(tester, WidgetKeys.reviewDueRetry);
-    expect(subscriptions, 2);
-    expect(tester.widget<OutlinedButton>(dueButton).onPressed, isNotNull);
-    expect(find.descendant(of: due, matching: find.text('4')), findsOneWidget);
-  });
-
-  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('selected source counter keeps readable contrast in $theme', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      useFallbackFontsForContrast();
-      await pump(tester, themeMode: theme);
-      await tapKey(tester, WidgetKeys.startSection(0));
-      await tapKey(tester, WidgetKeys.startLanguagePair('fr', 'ko'));
-      await tapKey(tester, WidgetKeys.startSmart('due'));
-      await tapKey(tester, WidgetKeys.startSection(1));
-      final count = find.descendant(
-        of: byKey(WidgetKeys.startSmart('due')),
-        matching: find.text('4'),
-      );
-      await tester.ensureVisible(count);
-      await tester.pumpAndSettle();
-      expect(
-        await renderedTextContrast(tester, count),
-        inInclusiveRange(4.5, 21.0),
-      );
-      await unmountScreen(tester);
-    });
-  }
-
   Future<void> activateByKeyboard(WidgetTester tester, String key) async {
     final element = tester.element(byKey(key));
     bool containsFocus() {
@@ -356,28 +235,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // Language step is first: open it, pick the pair, then the list step opens.
-  Future<void> pickLanguage(WidgetTester tester, {String langB = 'ko'}) async {
-    await tapKey(tester, WidgetKeys.startSection(0));
-    await tester.tap(byKey(WidgetKeys.startLanguage(langB)));
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> pickList(
-    WidgetTester tester,
-    String name, {
-    String langB = 'ko',
-  }) async {
-    await pickLanguage(tester, langB: langB);
-    await tester.tap(find.text(name));
-    await tester.pumpAndSettle();
-  }
-
   Future<void> pumpTrail(WidgetTester tester) {
+    SharedPreferences.setMockInitialValues({});
     final rule = _rule('ko-topic', 'La particule de thème');
     return pumpScreen(
       tester,
-      screen: const TickerMode(enabled: false, child: V3HomeScreen()),
+      screen: const TickerMode(enabled: false, child: TodayScreen()),
       overrides: [
         ...signedInAs(null),
         myListsProvider.overrideWith(
@@ -402,24 +265,16 @@ void main() {
         ),
       ],
       routes: [
-        GoRoute(
-          path: '/daily-path',
-          builder: (_, _) => const DailyPathScreen(),
-        ),
         GoRoute(path: '/grammar', builder: (_, _) => const GrammarScreen()),
         GoRoute(
           path: '/grammar/:ruleId',
           builder: (_, state) =>
               GrammarLessonScreen(ruleId: state.pathParameters['ruleId']!),
         ),
-        GoRoute(
-          path: '/start-session',
-          builder: (_, _) => const StartSessionScreen(),
-        ),
+        vocabularySessionRoute(),
         GoRoute(
           path: '/start-session-grammar',
           builder: (_, state) => StartSessionScreen(
-            grammar: true,
             initialRuleId: state.uri.queryParameters['rule'],
             initialLangA: state.uri.queryParameters['langA'],
             initialLangB: state.uri.queryParameters['langB'],
@@ -451,72 +306,50 @@ void main() {
     semantics.dispose();
   }
 
-  testWidgets('free practice opens its sheet and returns to the plateau', (
+  testWidgets('another activity opens its setup and returns to Today', (
     tester,
   ) async {
     await pumpTrail(tester);
-    final activity = find.text('v3.choose_activity'.tr());
-    await tester.ensureVisible(activity);
-    await tester.tap(activity);
-    await tester.pumpAndSettle();
-    expect(find.text('course.free_practice'.tr()), findsOneWidget);
-    expect(byKey(WidgetKeys.screenStartSession), findsNothing);
-    await tapKey(tester, 'free-practice-mode-typing');
-    await tapKey(tester, 'free-practice-start');
+    await tapKey(tester, WidgetKeys.todayOther);
+    expect(byKey(WidgetKeys.screenStartSession), findsOneWidget);
+    await tapKey(tester, WidgetKeys.startQuizType('typing'));
+    await tapKey(tester, WidgetKeys.startSessionStart);
     await tapKey(tester, 'quiz-back');
+    expect(byKey(WidgetKeys.screenStartSession), findsOneWidget);
+    await tester.tap(find.byTooltip('common.close'.tr()));
+    await tester.pumpAndSettle();
+    expect(byKey(WidgetKeys.screenHome), findsOneWidget);
+    // The mode of that session is the one Today proposes now.
+    expect(find.text('v3.mode_typing'.tr()), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('lesson quiz returns through setup and reader to Today', (
+    tester,
+  ) async {
+    await pumpTrail(tester);
+    await tapKey(tester, WidgetKeys.todayLesson);
+    await tapKey(tester, WidgetKeys.grammarRuleOpenLesson('ko-topic'));
+    await tapKey(tester, WidgetKeys.grammarLessonPractice);
+    await tapKey(tester, WidgetKeys.startQuizType('typing'));
+    await tapKey(tester, WidgetKeys.startCount(10));
+    await tapKey(tester, WidgetKeys.startSessionStart);
+
+    await tapKey(tester, 'quiz-back');
+    expect(byKey(WidgetKeys.screenStartSession), findsOneWidget);
+    await appBarBack(tester);
+    expect(byKey(WidgetKeys.screenGrammarLesson), findsOneWidget);
+    await appBarBack(tester);
+    expect(byKey(WidgetKeys.screenGrammar), findsOneWidget);
+    await appBarBack(tester);
     expect(byKey(WidgetKeys.screenHome), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'lesson quiz returns through setup and reader to the daily path',
-    (tester) async {
-      await pumpTrail(tester);
-      await tapKey(tester, WidgetKeys.homeDailyPath);
-      await tapKey(tester, WidgetKeys.dailyPathLessons);
-      await tapKey(tester, WidgetKeys.grammarRuleOpenLesson('ko-topic'));
-      await tapKey(tester, WidgetKeys.grammarLessonPractice);
-      await tapKey(tester, WidgetKeys.startQuizType('typing'));
-      await tapKey(tester, WidgetKeys.startCount(10));
-      await tapKey(tester, WidgetKeys.startSessionStart);
-
-      await tapKey(tester, 'quiz-back');
-      expect(byKey(WidgetKeys.screenStartSession), findsOneWidget);
-      await appBarBack(tester);
-      expect(byKey(WidgetKeys.screenGrammarLesson), findsOneWidget);
-      await appBarBack(tester);
-      expect(byKey(WidgetKeys.screenGrammar), findsOneWidget);
-      await appBarBack(tester);
-      expect(byKey(WidgetKeys.screenDailyPath), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'vocab flow renders its five sections — and NO grammar anywhere',
-    (tester) async {
-      await pump(tester);
-
-      expect(byKey(WidgetKeys.screenStartSession), findsOneWidget);
-      // Language, List, Type, Direction, Count.
-      for (var i = 0; i < 5; i++) {
-        expect(
-          byKey(WidgetKeys.startSection(i)),
-          findsOneWidget,
-          reason: 'section $i header missing',
-        );
-      }
-      expect(byKey(WidgetKeys.startSessionStart), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
-      expect(find.textContaining('rammaire'), findsNothing);
-      expect(byKey(WidgetKeys.startRule('regle-debloquee')), findsNothing);
-    },
-  );
-
   testWidgets('keyboard selects mode and count and starts the quiz', (
     tester,
   ) async {
-    await pump(tester);
+    await pump(tester, initialRuleId: 'regle-debloquee');
 
     bool? selected(String key) {
       final button = find.descendant(
@@ -533,18 +366,14 @@ void main() {
     try {
       final typing = WidgetKeys.startQuizType('typing');
       final count = WidgetKeys.startCount(20);
-      await activateByKeyboard(tester, WidgetKeys.startSection(0));
-      await activateByKeyboard(tester, WidgetKeys.startLanguage('ko'));
-      await activateByKeyboard(tester, WidgetKeys.startSmart('due'));
       expect(selected(typing), isFalse);
       await activateByKeyboard(tester, typing);
-      await activateByKeyboard(tester, WidgetKeys.startDirection('frToKo'));
       expect(selected(count), isFalse);
       await activateByKeyboard(tester, count);
 
-      await activateByKeyboard(tester, WidgetKeys.startSection(2));
+      await activateByKeyboard(tester, WidgetKeys.startSection(1));
       expect(selected(typing), isTrue);
-      await activateByKeyboard(tester, WidgetKeys.startSection(4));
+      await activateByKeyboard(tester, WidgetKeys.startSection(3));
       expect(selected(count), isTrue);
       await activateByKeyboard(tester, count);
       await activateByKeyboard(tester, WidgetKeys.startSessionStart);
@@ -552,249 +381,17 @@ void main() {
       semantics.dispose();
     }
 
-    expect(capturedArgs?.source, QuizSource.allDue);
+    expect(capturedArgs?.source, QuizSource.grammar);
     expect(capturedArgs?.mode, QuizMode.typing);
     expect(capturedArgs?.cardLimit, 20);
   });
 
   testWidgets(
-    'no defaults: every section starts collapsed and the CTA stays disabled '
-    'until language + list + mode + direction + count are all chosen',
-    (tester) async {
-      await pump(tester);
-
-      bool ctaEnabled() =>
-          tester
-              .widget<ElevatedButton>(byKey(WidgetKeys.startSessionStart))
-              .onPressed !=
-          null;
-
-      expect(find.text('Animaux'), findsNothing);
-      expect(byKey(WidgetKeys.startQuizType('typing')), findsNothing);
-      expect(byKey(WidgetKeys.startCount(20)), findsNothing);
-      expect(ctaEnabled(), isFalse);
-
-      await pickLanguage(tester);
-      expect(ctaEnabled(), isFalse); // language alone isn't enough
-      await tester.tap(find.text('Animaux'));
-      await tester.pumpAndSettle();
-      expect(ctaEnabled(), isFalse);
-      await tapKey(tester, WidgetKeys.startQuizType('typing'));
-      expect(ctaEnabled(), isFalse);
-      await tapKey(tester, WidgetKeys.startDirection('frToKo'));
-      expect(ctaEnabled(), isFalse);
-      await tapKey(tester, WidgetKeys.startCount(20));
-      expect(ctaEnabled(), isTrue);
-    },
-  );
-
-  testWidgets('picking a language reveals its lists; selecting one advances '
-      'to the quiz-type section', (tester) async {
-    await pump(tester);
-    expect(find.text('Animaux'), findsNothing);
-
-    await pickLanguage(tester);
-    expect(find.text('Animaux'), findsOneWidget); // list step now open
-
-    await tester.tap(find.text('Animaux'));
-    await tester.pumpAndSettle();
-    expect(byKey(WidgetKeys.startQuizType('typing')), findsOneWidget);
-  });
-
-  testWidgets('lists split into "currently studying" and "not yet studied"', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      lists: [_list('l1', 'Voyage'), _list('l2', 'Cuisine')],
-      studied: {'l1'}, // Voyage has been studied, Cuisine has not
-    );
-
-    await pickLanguage(tester);
-
-    expect(find.text('EN COURS D\'ÉTUDE'), findsOneWidget);
-    expect(find.text('PAS ENCORE ÉTUDIÉES'), findsOneWidget);
-    expect(find.text('Voyage'), findsOneWidget);
-    expect(find.text('Cuisine'), findsOneWidget);
-  });
-
-  testWidgets('a failed list query shows an error instead of languages', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      listsQuery: () => Stream.error(StateError('database closed')),
-    );
-
-    await tapKey(tester, WidgetKeys.startSection(0));
-
-    expect(find.text('common.error'.tr()), findsOneWidget);
-    expect(byKey(WidgetKeys.startLanguage('ko')), findsNothing);
-  });
-
-  testWidgets('each language pair is offered once, sorted by language name', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      lists: [
-        _list('l1', 'Animaux'),
-        _list('l2', 'Voyage', langB: 'en'),
-        _list('l3', 'Cuisine'),
-      ],
-    );
-
-    await tapKey(tester, WidgetKeys.startSection(0));
-
-    final english = byKey(WidgetKeys.startLanguage('en'));
-    final korean = byKey(WidgetKeys.startLanguage('ko'));
-    expect(english, findsOneWidget);
-    expect(korean, findsOneWidget);
-    final names = [Languages.displayName('en'), Languages.displayName('ko')]
-      ..sort();
-    final englishFirst = names.first == Languages.displayName('en');
-    expect(
-      tester.getTopLeft(english).dy < tester.getTopLeft(korean).dy,
-      englishFirst,
-    );
-  });
-
-  testWidgets('empty lists: no language to pick and the CTA stays disabled', (
-    tester,
-  ) async {
-    await pump(tester, lists: []);
-
-    await tapKey(tester, WidgetKeys.startSection(0));
-    expect(
-      tester
-          .widget<ElevatedButton>(byKey(WidgetKeys.startSessionStart))
-          .onPressed,
-      isNull,
-    );
-  });
-
-  testWidgets(
-    'full journey: language → list → mode → direction → count → start fires '
-    '/quiz with the assembled QuizArgs',
-    (tester) async {
-      await pump(tester);
-
-      await pickList(tester, 'Animaux');
-      await tapKey(tester, WidgetKeys.startQuizType('typing'));
-      await tapKey(tester, WidgetKeys.startDirection('both'));
-      await tapKey(tester, WidgetKeys.startCount(50));
-      await tapKey(tester, WidgetKeys.startSessionStart);
-
-      expect(capturedArgs, isNotNull);
-      expect(capturedArgs!.listId, 'l1');
-      expect(capturedArgs!.mode, QuizMode.typing);
-      expect(capturedArgs!.direction, QuizDirectionChoice.both);
-      expect(capturedArgs!.cardLimit, 50);
-    },
-  );
-
-  testWidgets('each quiz type starts the session in that mode', (tester) async {
-    for (final mode in QuizMode.values) {
-      await pump(tester);
-      await pickList(tester, 'Animaux');
-      await tapKey(tester, WidgetKeys.startQuizType(mode.name));
-      await tapKey(tester, WidgetKeys.startDirection('frToKo'));
-      await tapKey(tester, WidgetKeys.startCount(20));
-      await tapKey(tester, WidgetKeys.startSessionStart);
-      expect(capturedArgs?.mode, mode, reason: mode.name);
-      expect(capturedArgs?.listId, 'l1', reason: mode.name);
-    }
-  });
-
-  testWidgets('each direction starts the session in that direction', (
-    tester,
-  ) async {
-    for (final direction in [
-      QuizDirectionChoice.frToKo,
-      QuizDirectionChoice.koToFr,
-    ]) {
-      await pump(tester);
-      await pickList(tester, 'Animaux');
-      await tapKey(tester, WidgetKeys.startQuizType('flashcard'));
-      await tapKey(tester, WidgetKeys.startDirection(direction.name));
-      await tapKey(tester, WidgetKeys.startCount(20));
-      await tapKey(tester, WidgetKeys.startSessionStart);
-      expect(capturedArgs?.direction, direction, reason: direction.name);
-    }
-  });
-
-  testWidgets(
-    'smart list: picking "À réviser maintenant" (after a language) starts an '
-    'all-due session scoped to that pair (no listId)',
-    (tester) async {
-      await pump(tester);
-
-      await pickLanguage(tester);
-      expect(byKey(WidgetKeys.startSmart('due')), findsOneWidget);
-      await tester.tap(byKey(WidgetKeys.startSmart('due')));
-      await tester.pumpAndSettle();
-
-      await tapKey(tester, WidgetKeys.startQuizType('flashcard'));
-      await tapKey(tester, WidgetKeys.startDirection('frToKo'));
-      await tapKey(tester, WidgetKeys.startCount(20));
-      await tapKey(tester, WidgetKeys.startSessionStart);
-
-      expect(capturedArgs, isNotNull);
-      expect(capturedArgs!.source, QuizSource.allDue);
-      expect(capturedArgs!.listId, isNull);
-      // Scoped to the chosen language, not reset to fr/ko defaults here.
-      expect(capturedArgs!.langA, 'fr');
-      expect(capturedArgs!.langB, 'ko');
-    },
-  );
-
-  testWidgets('smart list: "En cours" starts an in-progress session', (
-    tester,
-  ) async {
-    await pump(tester);
-
-    await pickLanguage(tester);
-    await tester.tap(byKey(WidgetKeys.startSmart('inprogress')));
-    await tester.pumpAndSettle();
-    await tapKey(tester, WidgetKeys.startQuizType('flashcard'));
-    await tapKey(tester, WidgetKeys.startDirection('frToKo'));
-    await tapKey(tester, WidgetKeys.startCount(20));
-    await tapKey(tester, WidgetKeys.startSessionStart);
-
-    expect(capturedArgs!.source, QuizSource.inProgress);
-  });
-
-  testWidgets(
-    'a non-FR/KO pair: direction labels derive from the list language pair '
-    '(FR↔ES shows français/espagnol, not FR/KR)',
-    (tester) async {
-      await pump(
-        tester,
-        lists: [_list('l9', 'Voyage', langA: 'fr', langB: 'es')],
-      );
-
-      await pickList(tester, 'Voyage', langB: 'es');
-      await tapKey(tester, WidgetKeys.startQuizType('flashcard'));
-
-      expect(find.text('Français → Espagnol'), findsOneWidget);
-      expect(find.text('Espagnol → Français'), findsOneWidget);
-      expect(find.text('quiz_setup.dir_both_sub'.tr()), findsOneWidget);
-      expect(find.text('FR ↔ KR'), findsNothing);
-      await tapKey(tester, WidgetKeys.startDirection('both'));
-      await tapKey(tester, WidgetKeys.startCount(20));
-      await tapKey(tester, WidgetKeys.startSessionStart);
-      expect(capturedArgs!.direction, QuizDirectionChoice.both);
-      expect((capturedArgs!.langA, capturedArgs!.langB), ('fr', 'es'));
-    },
-  );
-
-  testWidgets(
     'grammar flow: unlocked rule opens the lesson sheet, starting fires '
     '/quiz with a grammar source; locked rules are disabled',
     (tester) async {
-      await pump(tester, grammar: true);
+      await pump(tester);
 
-      // No language step for grammar — the rule section is first.
       await tapKey(tester, WidgetKeys.startSection(0));
 
       expect(find.textContaining('La nourriture'), findsOneWidget);
@@ -837,7 +434,6 @@ void main() {
       addTearDown(initTestLocalization);
       await pump(
         tester,
-        grammar: true,
         initialRuleId: 'available',
         statuses: [
           RuleStatus(
@@ -874,7 +470,6 @@ void main() {
     (tester) async {
       await pump(
         tester,
-        grammar: true,
         initialRuleId: 'fr-articles-le-la',
         langA: 'ko',
         langB: 'fr',
@@ -895,7 +490,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({});
       useFallbackFontsForContrast();
-      await pump(tester, grammar: true, themeMode: theme);
+      await pump(tester, themeMode: theme);
       await tapKey(tester, WidgetKeys.startSection(0));
       await tapKey(tester, WidgetKeys.startRule('regle-debloquee'));
       final label = find.descendant(
@@ -905,33 +500,6 @@ void main() {
       final contrast = await renderedTextContrast(tester, label);
       expect(contrast, inInclusiveRange(4.5, 21.0));
     });
-
-    testWidgets(
-      'vocabulary group headings have readable ${theme.name} contrast',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({});
-        useFallbackFontsForContrast();
-        await pump(
-          tester,
-          lists: [_list('l1', 'Animaux'), _list('l2', 'Voyage')],
-          studied: {'l1'},
-          themeMode: theme,
-        );
-        await pickLanguage(tester);
-        for (final key in [
-          'start_session.group_studying',
-          'start_session.group_not_studied',
-        ]) {
-          final label = find.text(key.tr().toUpperCase());
-          await tester.ensureVisible(label);
-          await tester.pumpAndSettle();
-          expect(
-            await renderedTextContrast(tester, label),
-            inInclusiveRange(4.5, 21.0),
-          );
-        }
-      },
-    );
 
     testWidgets('French -er setup keeps disabled voice guidance readable in '
         '${theme.name} and launches writing', (tester) async {
@@ -947,7 +515,6 @@ void main() {
       expect(rule.mechanics, isA<ConjugationMechanics>());
       await pump(
         tester,
-        grammar: true,
         initialRuleId: rule.id,
         langA: 'ko',
         langB: 'fr',
@@ -986,13 +553,7 @@ void main() {
   testWidgets('French plural preview teaches in Korean and starts in writing', (
     tester,
   ) async {
-    await pump(
-      tester,
-      grammar: true,
-      langA: 'ko',
-      langB: 'fr',
-      rule: _frenchPlural,
-    );
+    await pump(tester, langA: 'ko', langB: 'fr', rule: _frenchPlural);
     await tapKey(tester, WidgetKeys.startSection(0));
     await tapKey(tester, WidgetKeys.startRule('fr-plural-s'));
 
@@ -1081,7 +642,6 @@ void main() {
             GoRoute(
               path: '/start-session-grammar',
               builder: (_, state) => StartSessionScreen(
-                grammar: true,
                 initialRuleId: state.uri.queryParameters['rule'],
                 initialLangA: state.uri.queryParameters['langA'],
                 initialLangB: state.uri.queryParameters['langB'],
@@ -1176,7 +736,7 @@ void main() {
           .firstWhere((r) => r.id == 'fr-articles-le-la');
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await pump(tester, grammar: true, langA: 'ko', langB: 'fr', rule: rule);
+      await pump(tester, langA: 'ko', langB: 'fr', rule: rule);
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
       await tester.pumpAndSettle();
@@ -1254,10 +814,8 @@ void main() {
   );
 
   testWidgets('the CTA label shows the selected card count', (tester) async {
-    await pump(tester);
-    await pickList(tester, 'Animaux');
+    await pump(tester, initialRuleId: 'regle-debloquee');
     await tapKey(tester, WidgetKeys.startQuizType('flashcard'));
-    await tapKey(tester, WidgetKeys.startDirection('frToKo'));
     await tapKey(tester, WidgetKeys.startCount(100));
 
     final label = tester

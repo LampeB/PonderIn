@@ -25,7 +25,7 @@ import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/auth_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/welcome_screen.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
@@ -220,7 +220,7 @@ Future<void> _unmountApp(WidgetTester tester) async {
 }
 
 Future<Finder> _expectHome(WidgetTester tester) async {
-  final home = find.byType(V3HomeScreen);
+  final home = find.byType(TodayScreen);
   await _pumpUntil(tester, () => home.evaluate().isNotEmpty);
   expect(home, findsOneWidget);
   expect(GoRouterState.of(tester.element(home)).uri.path, '/home');

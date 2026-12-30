@@ -1,6 +1,6 @@
 // Layer F — Two directions: the learner studies French → Korean and Korean
 // → French, and switching between them on the home screen keeps each
-// direction's own path (current list, lessons left), its own cards to
+// direction's own path (current list, lesson left), its own cards to
 // review and its own daily review.
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/material.dart';
@@ -16,14 +16,14 @@ void main() {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 
-    // One practice in each direction, from its own daily path; each home
-    // shows its own path (current list, lessons left) before it is studied.
+    // One practice in each direction, from its own Today screen; each one
+    // shows its own path (current list, lesson left) before it is studied.
     final fr = await _studyPair(tester, app, 'fr', 'ko');
     final ko = await _studyPair(tester, app, 'ko', 'fr');
     expect(fr.cards, isNotEmpty);
     expect(ko.cards, isNotEmpty);
     expect(fr.cards.intersection(ko.cards), isEmpty);
-    expect(fr.lessons, isNot(ko.lessons), reason: 'lessons tell them apart');
+    expect(fr.lesson, isNot(ko.lesson), reason: 'lesson tell them apart');
 
     // A day later, every French → Korean card is due, and only four of the
     // Korean → French ones, so that the two counts differ. The other six,
@@ -89,21 +89,14 @@ void main() {
         expect(row.scheduledDays, greaterThan(1), reason: _key(row));
       }
     }
-    await _expectHome(
-      tester,
-      'ko',
-      'fr',
-      ko,
-      'Rien à rattraper aujourd’hui',
-      other: fr,
-    );
+    await _expectHome(tester, 'ko', 'fr', ko, null, other: fr);
     await closeFlowApp(tester);
   });
 }
 
 /// What one direction's home screen showed before it was studied, and the
 /// progress rows its practice created.
-typedef _Direction = ({String list, String lessons, Set<String> cards});
+typedef _Direction = ({String list, String lesson, Set<String> cards});
 
 /// Switches to [langA] → [langB] and checks that the home screen shows
 /// [status], and the path of [mine] and not that of [other].
@@ -112,18 +105,20 @@ Future<void> _expectHome(
   String langA,
   String langB,
   _Direction mine,
-  String status, {
+  String? status, {
   required _Direction other,
 }) async {
   await _switchTo(tester, langA, langB);
-  await pumpUntilFound(tester, find.text(status));
-  expect(find.text(_current(mine.list)), findsOneWidget);
-  expect(find.text(mine.lessons), findsOneWidget);
-  expect(find.text(_current(other.list)), findsNothing);
-  expect(find.text(other.lessons), findsNothing);
+  await pumpUntilFound(
+    tester,
+    status == null ? find.textContaining('Rien à revoir') : find.text(status),
+  );
+  // With nothing to review, Today names the list studied last.
+  if (status == null) expect(find.text(mine.list), findsOneWidget);
+  expect(find.text(other.list), findsNothing);
+  expect(find.text(mine.lesson), findsOneWidget);
+  expect(find.text(other.lesson), findsNothing);
 }
-
-String _current(String list) => 'En ce moment · $list';
 
 /// Switches the home screen to [langA] → [langB].
 Future<void> _switchTo(WidgetTester tester, String langA, String langB) async {
@@ -138,7 +133,7 @@ Future<void> _switchTo(WidgetTester tester, String langA, String langB) async {
 }
 
 /// Switches to [langA] → [langB], notes the path its home screen shows,
-/// practises the list its daily path offers once, every card known, and
+/// practises once the list it offers, every card known, and
 /// returns that path and the progress rows the practice created.
 Future<_Direction> _studyPair(
   WidgetTester tester,
@@ -153,54 +148,45 @@ Future<_Direction> _studyPair(
     )..where((t) => t.langA.equals(langA) & t.langB.equals(langB))).get())
       list.name,
   };
-  // Lists and lessons load after the switch: wait for both in the block.
-  await pumpUntilFound(tester, find.textContaining('En ce moment · '));
-  await pumpUntilFound(tester, find.textContaining(' LEÇONS À DÉCOUVRIR'));
-  final path = _pathTexts(tester);
-  final list = names.singleWhere((name) => path.contains(_current(name)));
-  final lessons = path.singleWhere(
-    (text) => text.endsWith(' LEÇONS À DÉCOUVRIR'),
+  // Lists and lesson load after the switch: wait for both.
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.todayStart));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.todayLesson));
+  await settleFlow(tester);
+  final list = names.singleWhere(
+    (name) => find.text(name).evaluate().isNotEmpty,
   );
+  final lesson = _lessonTitle(tester);
   final before = await _progressKeys(app);
-  await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenDailyPath));
-  await tapFlow(tester, byFlowKey(WidgetKeys.dailyPathPractice));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-  // The daily path opens the list the home screen names.
-  expect(find.text(list), findsWidgets);
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.todayStart));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   final cards = (await _progressKeys(app)).difference(before);
-  return (list: list, lessons: lessons, cards: cards);
+  return (list: list, lesson: lesson, cards: cards);
 }
 
-/// The texts of the home screen's "MON PARCOURS" block.
-List<String> _pathTexts(WidgetTester tester) => find
-    .descendant(
-      of: byFlowKey(WidgetKeys.homeGrammar),
-      matching: find.byType(Text),
+/// The title of the lesson Today shows, under its position.
+String _lessonTitle(WidgetTester tester) => tester
+    .widgetList<Text>(
+      find.descendant(
+        of: byFlowKey(WidgetKeys.todayLesson),
+        matching: find.byType(Text),
+      ),
     )
-    .evaluate()
-    .map((element) => (element.widget as Text).data)
-    .whereType<String>()
-    .toList();
+    .last
+    .data!;
 
-/// Opens the due review from the daily path in flashcard mode, answers
+/// Starts the due review from Today in flashcard mode, answers
 /// every card "Je savais" and returns the cards it asked, as progress keys.
 Future<Set<String>> _reviewDue(WidgetTester tester, FlowApp app) async {
   final seen = {
     for (final event in await app.db.select(app.db.reviewEventsTable).get())
       event.id,
   };
-  await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-  await pumpUntilFound(tester, find.text('Choisir le mode'));
-  await tapFlow(tester, find.text('Choisir le mode'));
-  await tapFlow(tester, find.text('Cartes à retourner'));
+  await pumpUntilFound(tester, find.text('Cartes à retourner'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.todayStart));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

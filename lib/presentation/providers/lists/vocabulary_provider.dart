@@ -122,6 +122,16 @@ final dueCountForPairProvider = StreamProvider.autoDispose
           .watchDueCountForPair(userId, pair.$1, pair.$2);
     });
 
+/// Known words and all the words of one language pair, for Today's last line.
+final knownWordsProvider = StreamProvider.autoDispose
+    .family<({int known, int total}), (String, String)>((ref, pair) {
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
+      if (userId.isEmpty) return Stream.value((known: 0, total: 0));
+      return ref
+          .watch(progressDaoProvider)
+          .watchKnownWords(userId, pair.$1, pair.$2);
+    });
+
 const _kTestMode = bool.fromEnvironment('TEST_MODE');
 
 // Pulls the user's lists from Supabase into the local DB on login.

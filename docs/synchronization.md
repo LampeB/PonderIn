@@ -341,7 +341,7 @@ the durable queue of outgoing writes.
 ## Language pairs
 
 JSON exports and shared links keep `langA` and `langB`, as well as the context
-tags and the example of each variant. The daily path recommends only a list of
+tags and the example of each variant. Today offers only a list of
 the active pair; without a matching list, it offers to prepare one.
 The export reads the words through the same grouped join as the details, in a
 single transaction; its historical order at equal positions is kept.

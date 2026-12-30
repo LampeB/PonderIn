@@ -1161,7 +1161,7 @@ void main() {
 
   for (final source in [QuizSource.list, QuizSource.inProgress]) {
     test(
-      'the practice sheet loads the advertised distinct ${source.name} cards',
+      'a prepared session loads the advertised distinct ${source.name} cards',
       () async {
         final remote = FakeRemote();
         final repo = VocabularyRepositoryImpl(

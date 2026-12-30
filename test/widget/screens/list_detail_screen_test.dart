@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/theme/app_theme.dart';
@@ -33,7 +34,7 @@ import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
 import 'package:ponderin/data/sync/push_sync.dart';
 import 'package:ponderin/data/datasources/remote/vocab_assistant_datasource.dart';
 import 'package:ponderin/presentation/providers/lists/vocab_assistant_provider.dart';
-import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
@@ -285,6 +286,7 @@ class _VariantReads extends QueryInterceptor {
 
 void main() {
   setUpAll(initTestLocalization);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   late AppDatabase db;
   late _ObservedDetailRepository repo;
@@ -642,11 +644,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(byKey(WidgetKeys.listDetailConfigure));
       await tester.pumpAndSettle();
-      final setup = tester.widget<StartSessionScreen>(
-        find.byType(StartSessionScreen),
+      final setup = tester.widget<PrepareSessionScreen>(
+        find.byType(PrepareSessionScreen),
       );
-      expect(setup.initialListId, listId);
-      expect((setup.initialLangA, setup.initialLangB), ('fr', 'es'));
+      expect(setup.source, (source: QuizSource.list, listId: listId));
+      expect(setup.pair, ('fr', 'es'));
       expect(find.text('Animaux'), findsOneWidget);
       Future<void> select(String key) async {
         final option = byKey(key);
@@ -663,11 +665,12 @@ void main() {
       expect((launchedQuiz?.langA, launchedQuiz?.langB), ('fr', 'es'));
       expect(launchedQuiz?.mode, QuizMode.typing);
       expect(launchedQuiz?.direction, QuizDirectionChoice.koToFr);
-      expect(launchedQuiz?.cardLimit, 20);
+      // The two words of the list, not the 20 cards chosen.
+      expect(launchedQuiz?.cardLimit, 2);
       final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
       router.pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('common.back'.tr()));
+      await tester.tap(find.byTooltip('common.close'.tr()));
       await tester.pumpAndSettle();
       expect(byKey(WidgetKeys.screenListDetail), findsOneWidget);
       await unmountScreen(tester);
@@ -709,16 +712,12 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await select(WidgetKeys.startSection(1));
+        await select(WidgetKeys.startSource);
         expect(subscriptions, 1);
         void expectUngrouped() {
           expect(byKey(WidgetKeys.startStudyGroup(true)), findsNothing);
           expect(byKey(WidgetKeys.startStudyGroup(false)), findsNothing);
-          final choice = find.ancestor(
-            of: find.text('Animaux'),
-            matching: find.byType(OutlinedButton),
-          );
-          expect(tester.widget<OutlinedButton>(choice).onPressed, isNotNull);
+          expect(byKey(WidgetKeys.startList(listId)), findsOneWidget);
         }
 
         expect(find.text('free_practice.study_loading'.tr()), findsOneWidget);
@@ -739,13 +738,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expectUngrouped();
-        final choice = find.ancestor(
-          of: find.text('Animaux'),
-          matching: find.byType(OutlinedButton),
-        );
-        await tester.ensureVisible(choice);
-        await tester.tap(choice);
-        await tester.pumpAndSettle();
+        await select(WidgetKeys.startList(listId));
         await select(WidgetKeys.startQuizType(QuizMode.typing.name));
         await select(
           WidgetKeys.startDirection(QuizDirectionChoice.frToKo.name),

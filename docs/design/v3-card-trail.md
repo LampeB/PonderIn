@@ -34,11 +34,10 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | --- | --- | --- |
 | Preload | `SplashScreen` | waits for authentication to be restored then for the local seed before leaving the screen |
 | Entry | `WelcomeScreen`, `AuthScreen` | V3, light/dark |
-| Plateau | `V3HomeScreen` | active pair, today's activity, course, lists and free activity |
-| Today's path | `DailyPathScreen` | due reviews, list entry and Lessons entry; the path stays optional |
+| Home | `TodayScreen` | replaced on 30 December by the [pond charter](charte-etang.md), PR 4: one card, one tap; it also replaces the Today's path screen |
 | List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
-| Configuration | `StartSessionScreen` | language → list/source → mode → direction → quantity |
-| Plateau free practice | `FreePracticeSheet` | What → Direction → Mode sheet, pair from the header and direct start |
+| Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
+| Grammar configuration | `StartSessionScreen` | rule → mode → quantity |
 | Review | `QuizScreen` in flashcards or hands-free | stack, flip, swipe, hands-free and summary |
 
 The functional entry points of this slice are therefore continuous. This does not
@@ -46,6 +45,10 @@ mean that the exit definition of the complete V0 loop is met
 (see `../v0-daily-loop-plan.md`).
 
 ### Integration fixes — 27 November 2026
+
+> The plateau, the Today's path screen and the free practice sheet named below
+> were replaced on 30 December; their rules on failed or loading counts,
+> independent entries and announced scrolling still hold on the new screens.
 
 - After comparison, the user confirms the three-choice sheet for
   the plateau's free practice. Its contract is in
@@ -264,27 +267,26 @@ mean that the exit definition of the complete V0 loop is met
    as well as the exit controls, go through the FR/EN/KO translations.
    The audit of the other review flows is still to complete before the V0 delivery.
 2. **Themes.** The entries, the list and the review canvas support both
-   themes, but the plateau, the daily path and the splash still
-   deliberately use a dark V3 surface. Either their
-   light variant must be designed, or it must be made explicit that the plateau is always dark.
-3. **Stacks outside the quiz.** The sheet/stack ornaments of the plateau and the path
+   themes, and so do Today and Prepare a session since 30 December; the splash
+   still uses a dark V3 surface until PR 13 of the pond charter.
+3. **Stacks outside the quiz.** The sheet/stack ornaments of the old home screens
    are removed. The tilted physical stack stays reserved for flashcards.
-4. **Dive and scroll.** The `DiveInPage` transition covers the daily path
-   and the grammar reader, not all V3 destinations. The plateau and
-   the path now signal their scrolling. The path uses intrinsic
-   heights: enlarged text can scroll without overlapping.
+4. **Dive and scroll.** The `DiveInPage` transition covers the
+   grammar reader, not all V3 destinations. Today and Prepare a session signal
+   their scrolling.
 5. **Lessons.** The reader exists, but the complete V0 lesson (validated pages,
    example popup, ungraded echo, reviewed KO→FR content) is not finished.
 6. **Visual tests.** The tests cover behaviours and routes, not
    a screenshot/golden validation of the V3 rendering in both themes and three
-   locales. A regression test nevertheless checks the path at 320 × 568,
+   locales. Regression tests nevertheless check Today and Prepare a session at 320 × 568,
    doubled text, in French, English and Korean.
 
 ## Sources and code
 
 - Shared palette: `lib/core/theme/v3_colors.dart`.
-- Plateau and ripples: `lib/presentation/screens/home/v3_home_screen.dart`
-  and `lib/presentation/widgets/v3_pond.dart`.
+- Today: `lib/presentation/screens/home/today_screen.dart`; ripples:
+  `lib/presentation/widgets/pond_water.dart`; the remaining V3 surface:
+  `lib/presentation/widgets/v3_pond.dart`.
 - Review: `lib/presentation/design/v3/` and
   `lib/presentation/screens/quiz/quiz_screen.dart`.
 - HTML preview of the plateau: `mockups/v3-home-plateau-preview.html`.

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
+import '../../providers/quiz/session_choices_provider.dart';
 import '../../providers/audio/audio_provider.dart';
 import '../../providers/profile/local_profile_provider.dart';
 import '../../providers/speech/phone_call_provider.dart';
@@ -218,6 +219,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (widget.args.source != QuizSource.grammar) {
+        unawaited(
+          ref
+              .read(sessionChoicesProvider.notifier)
+              .rememberMode(widget.args.mode),
+        );
+      }
       // The questions about the speech engines come before the session
       // starts, so a dialog never interrupts a turn.
       if (!_usesRealStt || _kTestMode) {
