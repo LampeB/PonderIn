@@ -17,8 +17,9 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
-import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/providers/quiz/session_choices_provider.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
@@ -79,8 +80,14 @@ void main() {
         expect((await db.conceptDao.getConceptsByList(list.id)).length, 1);
       });
       addTearDown(db.close);
-      final label = (copy['v3.words_due'] as String).replaceAll('{count}', '2');
-      for (final screen in [const DailyPathScreen(), const V3HomeScreen()]) {
+      for (final (screen, text) in [
+        (const TodayScreen(), 'v3.words_due'),
+        (
+          const PrepareSessionScreen(source: dueSource),
+          'start_session.start_with_count',
+        ),
+      ]) {
+        final label = (copy[text] as String).replaceAll('{count}', '2');
         await pumpScreen(
           tester,
           screen: screen,
@@ -106,7 +113,7 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 100));
         }
-        expect(find.text(label), findsWidgets);
+        expect(find.text(label), findsOneWidget);
         await unmountScreen(tester);
       }
     });

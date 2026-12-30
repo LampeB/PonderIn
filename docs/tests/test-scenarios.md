@@ -196,8 +196,8 @@ for deterministic rest states. Find by key/type/icon, read rendered properties.
 | 3.2 | Waveform — listening-state animation renders | W | ✅ `vk_waveform_test.dart` |
 | 3.3 | **Scheduling-feedback label** maps an interval to copy: 1d→“Demain” (tomorrow), n→“dans n jours” (in n days), soon→“Réviser bientôt” (review soon) | W | 🆕 |
 | 3.4 | **Quiz summary** renders accuracy `%`, correct/total, and restart/home actions from a given `QuizSession` | W | 🆕 |
-| 3.5 | **Start-session count chips** render 10/20/50/100 with 20 pre-selected (default) | W | 🆕 |
-| 3.6 | **Direction tiles** default to FR→KO selected | W | 🆕 |
+| 3.5 | **Start-session count chips** render 10/20/50/100 with 20 pre-selected (default) | W | ✅ `prepare_session_screen_test.dart` |
+| 3.6 | **Direction choices** default to both directions selected | W | ✅ `session_choices_provider_test.dart`, `prepare_session_screen_test.dart` |
 | 3.7 | **Offline banner** shows when connectivity provider reports offline, hides when online | W | 🆕 |
 | 3.8 | **Home “to review” card** shows the due count from the provider; empty/zero state | W | 🆕 |
 | 3.9 | **Streak card** renders current streak; zero-streak state | W | 🆕 |
@@ -216,7 +216,7 @@ counts small (`TEST_CARD_LIMIT`). Register a new suite in the
 subset; the umbrella is not the list of all CI jobs.
 
 **Executable inventory, 24 December 2026.** The matrix selects eight suites, with
-no account: `navigation`, `user_flows`, `daily_path`, `lesson_prerequisites`,
+no account: `navigation`, `user_flows`, `today`, `lesson_prerequisites`,
 `language_pairs`, `quiz`, `quiz_ecrire` and `script_course`. The local umbrella
 calls four of them: `quiz`, `quiz_ecrire`, `navigation` and `user_flows`. When
 they run and what they prove: [E2E suites of V1](../nightly-e2e.md).
@@ -292,7 +292,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end, complements 1.8) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
 | 4.3.12 | **Voice “Clavier” fallback** — tap keyboard toggle, type the answer instead of speaking → counts as answered | 🔧 `when.switchesToKeyboardInVoice()`, `when.typesCurrentAnswer(word)` (keys `voiceKeyboard`, `ecrireInput` exist) |
 | 4.3.13 | **Hands-free skip/repeat** — `hfSkip` advances a card; `hfRepeat` re-plays/re-listens | 🔧 `when.skipsHandsFreeCard()`, `when.repeatsHandsFreeCard()` (keys `hfSkip`/`hfRepeat` exist) |
-| 4.3.14 | **Card count selection** — choosing 10 drives a 10-card session that completes at 100% (`when.choosesCardCount` overrides `TEST_CARD_LIMIT`) | ✅ |
+| 4.3.14 | **Card count selection** — choosing 10 with a one-word list gives a session of that one card, completed at 100% (no card is repeated); the limit itself is proved on the host (SET-07) | ✅ |
 
 > Real-STT timeout/retry/“pas entendu” (not heard) behaviour is **🖐️ device-only** — leave
 > the simulator off, don’t write CI scenarios (per how-to §2.4).

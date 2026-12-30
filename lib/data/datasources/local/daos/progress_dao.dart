@@ -903,6 +903,40 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         },
       ).map((row) => row.read<int>('n'));
 
+  /// The live words of one language pair, and those already known: one of
+  /// their cards left the learning phase, the bar that also opens the lessons
+  /// (`list_mastery.dart`). A word known both ways counts once.
+  Stream<({int known, int total})> watchKnownWords(
+    String userId,
+    String langA,
+    String langB,
+  ) =>
+      customSelect(
+            '''
+    SELECT COUNT(*) AS total,
+      COUNT(CASE WHEN EXISTS (
+        SELECT 1 FROM word_variants v
+        -- CROSS keeps this order: from the word to its own cards, never
+        -- through every card studied.
+        CROSS JOIN variant_progress p ON p.variant_id = v.id
+        WHERE v.concept_id = c.id AND v.is_deleted = 0
+          AND p.user_id = l.owner_id AND p.state IN ('review', 'relearning')
+      ) THEN 1 END) AS known
+    FROM concepts c
+    JOIN vocabulary_lists l ON l.id = c.list_id
+    WHERE c.is_deleted = 0 AND l.is_deleted = 0
+      AND l.owner_id = ? AND l.lang_a = ? AND l.lang_b = ?
+    ''',
+            variables: [Variable(userId), Variable(langA), Variable(langB)],
+            readsFrom: _grammarTables,
+          )
+          .watchSingle()
+          .map(
+            (row) =>
+                (known: row.read<int>('known'), total: row.read<int>('total')),
+          )
+          .distinct();
+
   Future<int> markProgressSynced(List<String> ids) =>
       (update(variantProgressTable)..where((t) => t.id.isIn(ids))).write(
         const VariantProgressTableCompanion(isSynced: Value(true)),

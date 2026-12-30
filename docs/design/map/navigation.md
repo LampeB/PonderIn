@@ -2,6 +2,11 @@
 
 **Status: 🟠 proposed — to vet**
 
+> **30 December 2026, pond charter PR 4.** The home tab is called **Today**. Its
+> header carries the language pair, which opens the pair picker, and the streak;
+> the avatar is gone, the profile stays one tab away. The plateau, its "My
+> path" sheet and the Today's path screen named below no longer exist.
+
 ## Decided (user, 2026-08-07)
 - One GENERAL header and one GENERAL footer menu, shared components
   added to screens — no custom chrome per screen
@@ -102,7 +107,7 @@ and V2. Hiding is not the only measure: the routes are absent, the caps are not
 checked, and V1-05 removed the store SDK and the link declarations
 ([native boundary](../../decisions/2026-12-19-v1-native-boundary.md)).
 
-- **Tabs**: unchanged, five equal slots (Path, Vocabulary, Lessons, Progress,
+- **Tabs**: unchanged, five equal slots (Today, Vocabulary, Lessons, Progress,
   Profile). No Friends tab.
 - **Routes**: `/social`, `/paywall` and `/import` (shared-link import) do not
   exist. The subscription offer screen left the code with the store SDK
@@ -143,4 +148,4 @@ checked, and V1-05 removed the store SDK and the link declarations
   created like the others (`commercialLimitsProvider`).
 - **Offline banner**: none. V1 works the same with or without network, and
   the banner spoke of syncing, which only an account does.
-- **Home avatar**: a person icon instead of an initial (no name in V1).
+- **Home avatar**: none since 30 December 2026 (pond charter, PR 4).

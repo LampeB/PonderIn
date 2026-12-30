@@ -1,6 +1,6 @@
 // Layer G — Spaced review and relaunch: a starter list is studied; once its
 // cards fall due, the home
-// screen counts them and the daily path offers a mode; the app opened again
+// screen counts them and Change prepares their review; the app opened again
 // keeps them. Captured at three sizes in the light and the dark theme
 // (features 1, 2, 14 and 22).
 import 'package:drift/drift.dart' show Value;
@@ -46,14 +46,11 @@ void main() {
         ready: find.textContaining('10 cartes'),
       );
 
-      await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-      await pumpUntilFound(tester, find.text('Choisir le mode'));
-      await tapFlow(tester, find.text('Choisir le mode'));
-      await pumpUntilFound(tester, find.text('Comment veux-tu réviser ?'));
+      await tapFlow(tester, byFlowKey(WidgetKeys.todayChange));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
       await camera.shot(
-        '14-review-modes',
-        ready: find.text('Comment veux-tu réviser ?'),
-        loadingBehind: true,
+        '14-prepare-review',
+        ready: find.text('Commencer · 10 cartes'),
       );
 
       app = await camera.relaunch(app);

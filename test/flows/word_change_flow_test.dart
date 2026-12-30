@@ -76,26 +76,29 @@ void main() {
     expect((await _liveWords(app, 'Au marché')).keys, isNot(contains('pomme')));
 
     // WORD-07: asked for the French of 사과, the old form is refused, then
-    // the new one is accepted when the card comes back.
+    // the new one is accepted in the next session.
     await _startTyping(tester, QuizDirectionChoice.koToFr);
-    var oldFormTried = false;
     final asked = <String>[];
     await _answerTyped(tester, asked, (prompt) {
-      if (prompt == '사과' && !oldFormTried) {
-        oldFormTried = true;
-        return ('pomme', false);
-      }
-      return ({'사과': 'pomme verte', '배': 'poire'}[prompt]!, true);
+      return prompt == '사과' ? ('pomme', false) : ('poire', true);
     });
-    expect(oldFormTried, isTrue);
-    // A session of ten cards comes back to each word: 사과 was asked again.
-    expect(asked.where((p) => p == '사과').length, greaterThan(1));
+    expect(asked, contains('사과'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
+    // The summary goes back to the session setup, kept on this list.
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+    await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
+    asked.clear();
+    await _answerTyped(
+      tester,
+      asked,
+      (prompt) => ({'사과': 'pomme verte', '배': 'poire'}[prompt]!, true),
+    );
+    expect(asked, contains('사과'));
     await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
 
-    // WORD-06: shown the French side, the card reads the new form. The
-    // summary goes back to the session setup, kept on this list.
+    // WORD-06: shown the French side, the card reads the new form.
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
-    await tapFlow(tester, byFlowKey(WidgetKeys.startSection(3)));
     await tapFlow(tester, byFlowKey(WidgetKeys.startDirection('frToKo')));
     await tapFlow(tester, byFlowKey(WidgetKeys.startCount(10)));
     await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
@@ -106,9 +109,7 @@ void main() {
       asked,
       (prompt) => ({'pomme verte': '사과', 'poire': '배'}[prompt]!, true),
     );
-    // WORD-08: the rewritten pair starts from zero, so it comes back as a new
-    // card, while "poire", studied and not due yet, stays out.
-    expect(asked.toSet(), {'pomme verte'});
+    expect(asked.toSet(), {'pomme verte', 'poire'});
     await closeFlowApp(tester);
   });
 
@@ -174,10 +175,8 @@ void main() {
     await pumpUntilFound(tester, find.text('2 cartes à revoir'));
 
     // WORD-11: the review of due cards never shows the deleted word.
-    await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-    await pumpUntilFound(tester, find.text('Choisir le mode'));
-    await tapFlow(tester, find.text('Choisir le mode'));
-    await tapFlow(tester, find.text('Cartes à retourner'));
+    await pumpUntilFound(tester, find.text('Cartes à retourner'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.todayStart));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
     final shown = <String>[];
     while (byFlowKey(WidgetKeys.cartesCard).evaluate().isNotEmpty) {

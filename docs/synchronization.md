@@ -341,7 +341,7 @@ the durable queue of outgoing writes.
 ## Language pairs
 
 JSON exports and shared links keep `langA` and `langB`, as well as the context
-tags and the example of each variant. The daily path recommends only a list of
+tags and the example of each variant. Today offers only a list of
 the active pair; without a matching list, it offers to prepare one.
 The export reads the words through the same grouped join as the details, in a
 single transaction; its historical order at equal positions is kept.
@@ -360,10 +360,10 @@ direction. The main variant provides both the spoken word and its audio clip.
 The other variants stay accepted.
 Practice availability follows the source, the pair and the chosen direction.
 The counter and the loader use the same criteria for a playable card, with an
-active answer variant. The sheet deals the announced cards once each and
-fills up, if needed, from the other direction or from the already scheduled
-cards of the selected list. The list configurator keeps its repetitions when
-it fills up a short deck.
+active answer variant. A session started from Today or prepared deals the
+announced cards once each and fills up, if needed, from the other direction or
+from the already scheduled cards of the selected list. Only the two buttons of
+a list (cards, hands-free) repeat a short deck, up to 10 cards.
 If the last card disappears before loading, the quiz shows a recoverable
 empty state.
 

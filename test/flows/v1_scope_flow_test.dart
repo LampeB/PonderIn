@@ -87,15 +87,8 @@ void main() {
       'share-link entry, and no social or subscription page', (tester) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-    // The home avatar has no initial either: a person icon, never a '?'.
+    // Today shows no avatar, so no initial of a missing name ('?').
     expect(find.text('?'), findsNothing);
-    expect(
-      find.descendant(
-        of: byFlowKey(WidgetKeys.screenHome),
-        matching: find.byIcon(Icons.person_rounded),
-      ),
-      findsOneWidget,
-    );
 
     // Profile tab: no name, no subscription, no sign-out; the settings and
     // reminders stay reachable.

@@ -3,7 +3,7 @@ import json
 import os
 
 SUITES = [
-    'navigation', 'user_flows', 'daily_path', 'lesson_prerequisites',
+    'navigation', 'user_flows', 'today', 'lesson_prerequisites',
     'language_pairs', 'quiz', 'quiz_ecrire', 'script_course',
 ]
 

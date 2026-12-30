@@ -115,7 +115,7 @@ class GoldenCamera {
   /// screen shows once its data is loaded (a list name, a count): the
   /// capture waits for it, and for every loading text and spinner to go.
   /// [loadingBehind]: the screen under a sheet or dialog shows a loading
-  /// text on purpose (the daily path stops reading its due cards while
+  /// text on purpose (Prepare a session stops reading its counts while
   /// another route covers it), so loading texts do not hold the capture;
   /// [ready] still does.
   Future<void> shot(

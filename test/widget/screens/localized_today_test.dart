@@ -11,13 +11,13 @@ import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
-import 'package:ponderin/presentation/widgets/free_practice_sheet.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 import '../../helpers/local_owner.dart';
 
 void main() {
   testWidgets(
-    'production locale config reads the plateau and sheet in Japanese with fallback',
+    'production locale config reads the home and the session setup in Japanese with fallback',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
@@ -38,13 +38,15 @@ void main() {
         return (ja, fr);
       }))!;
       final entry =
-          (copy.$1['v3.choose_activity'] ?? copy.$2['v3.choose_activity'])
+          (copy.$1['today.other_activity'] ?? copy.$2['today.other_activity'])
               as String;
       final title =
-          (copy.$1['course.free_practice'] ?? copy.$2['course.free_practice'])
-              as String;
+          (copy.$1['prepare.title'] ?? copy.$2['prepare.title']) as String;
       final router = GoRouter(
-        routes: [GoRoute(path: '/', builder: (_, _) => const V3HomeScreen())],
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const TodayScreen()),
+          vocabularySessionRoute(),
+        ],
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -89,14 +91,14 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
         await tester.pump(const Duration(milliseconds: 1));
       }
-      expect(find.byType(V3HomeScreen), findsOneWidget);
-      expect(find.text('v3.choose_activity'), findsNothing);
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(find.text('today.other_activity'), findsNothing);
       await tester.ensureVisible(find.text(entry));
       await tester.tap(find.text(entry));
       await tester.pumpAndSettle();
-      expect(find.byType(FreePracticeSheet), findsOneWidget);
+      expect(find.byType(PrepareSessionScreen), findsOneWidget);
       expect(find.text(title), findsOneWidget);
-      expect(find.text('course.free_practice'), findsNothing);
+      expect(find.text('prepare.title'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 1));

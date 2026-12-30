@@ -25,7 +25,7 @@ has its own schedule.
 | Review dates (FSRS) and statistics | `offline/no_network_test.dart` | the app without `TEST_MODE` |
 | Resume after closing | `offline/no_network_test.dart` | a new process of the app |
 | Lessons, their prerequisites and the hangul course | `lesson_prerequisites_test.dart`, `script_course_test.dart` | progress written by code |
-| Navigation and daily path | `navigation_test.dart`, `daily_path_test.dart` | by touch, except the session setup, opened by its route |
+| Navigation and Today | `navigation_test.dart`, `today_test.dart` | by touch, except the session setup, opened by its route |
 
 The error messages (refused import, storage full, wrong file) are proved on the
 host, not on the emulator: see IO-08 to IO-10, IO-12 and LIFE-16 in the

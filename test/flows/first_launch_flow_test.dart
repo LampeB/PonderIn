@@ -47,11 +47,9 @@ void main() {
       )..where((t) => t.langA.equals(langA) & t.langB.equals(langB))).get();
       expect(pairLists, isNotEmpty, reason: 'starter lists for $label');
 
-      await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenDailyPath));
-      await tapFlow(tester, byFlowKey(WidgetKeys.dailyPathPractice));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-      await tapFlow(tester, find.text('Pratique libre'));
+      // One tap on Today: its first list, with cards to turn.
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.todayStart));
+      await tapFlow(tester, byFlowKey(WidgetKeys.todayStart));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
 
       final cards = await answerFlashcards(tester);
@@ -71,7 +69,7 @@ void main() {
       );
 
       await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await closeFlowApp(tester);
     });
   }

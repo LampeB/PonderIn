@@ -13,10 +13,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
+import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
-import 'package:ponderin/presentation/screens/home/daily_path_screen.dart';
-import 'package:ponderin/presentation/screens/home/v3_home_screen.dart';
+import 'package:ponderin/presentation/screens/home/today_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 
 import '../../helpers/pump_screen.dart';
 import '../../helpers/local_owner.dart';
@@ -25,7 +26,7 @@ void main() {
   for (final locale in ['fr', 'en', 'ko']) {
     for (final pairSheet in [true, false]) {
       testWidgets(
-        '${pairSheet ? 'pair' : 'mode'} sheet announces overflow before a gesture in $locale',
+        '${pairSheet ? 'pair' : 'source'} sheet announces overflow before a gesture in $locale',
         (tester) async {
           SharedPreferences.setMockInitialValues({});
           final copy =
@@ -47,20 +48,13 @@ void main() {
           tester.view.physicalSize = const Size(568, 320);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          var startedQuiz = false;
           final router = GoRouter(
             routes: [
               GoRoute(
                 path: '/',
-                builder: (_, _) =>
-                    pairSheet ? const V3HomeScreen() : const DailyPathScreen(),
-              ),
-              GoRoute(
-                path: '/quiz',
-                builder: (_, _) {
-                  startedQuiz = true;
-                  return const Scaffold();
-                },
+                builder: (_, _) => pairSheet
+                    ? const TodayScreen()
+                    : const PrepareSessionScreen(),
               ),
             ],
           );
@@ -69,7 +63,18 @@ void main() {
             ProviderScope(
               overrides: [
                 ...signedInAs(null),
-                myListsProvider.overrideWith((ref) => Stream.value([])),
+                myListsProvider.overrideWith(
+                  (ref) => Stream.value([
+                    for (final name in ['Animaux', 'Cuisine', 'Voyage'])
+                      VocabularyList(
+                        id: name,
+                        ownerId: 'u',
+                        name: name,
+                        createdAt: DateTime(2026),
+                        updatedAt: DateTime(2026),
+                      ),
+                  ]),
+                ),
                 dueCountForPairProvider.overrideWith(
                   (ref, pair) => Stream.value(3),
                 ),
@@ -94,9 +99,7 @@ void main() {
           await tester.pumpAndSettle();
           final opener = find.byKey(
             ValueKey(
-              pairSheet
-                  ? WidgetKeys.homePairPicker
-                  : WidgetKeys.dailyPathReview,
+              pairSheet ? WidgetKeys.homePairPicker : WidgetKeys.startSource,
             ),
           );
           await tester.ensureVisible(opener);
@@ -129,18 +132,26 @@ void main() {
           }
           final option = pairSheet
               ? find.byKey(ValueKey(WidgetKeys.homePair('ko', 'fr')))
-              : find.byKey(ValueKey(WidgetKeys.homeReviewMode('flashcard')));
+              : find.byKey(ValueKey(WidgetKeys.startSmart('inprogress')));
           await tester.ensureVisible(option);
           await tester.pumpAndSettle();
           await tester.tap(option);
           await tester.pumpAndSettle();
           if (pairSheet) {
             final container = ProviderScope.containerOf(
-              tester.element(find.byType(V3HomeScreen)),
+              tester.element(find.byType(TodayScreen)),
             );
             expect(container.read(defaultPairProvider), ('ko', 'fr'));
           } else {
-            expect(startedQuiz, isTrue);
+            expect(
+              find.descendant(
+                of: opener,
+                matching: find.text(
+                  copy['start_session.smart_in_progress'] as String,
+                ),
+              ),
+              findsOneWidget,
+            );
           }
           expect(tester.takeException(), isNull);
           await unmountScreen(tester);

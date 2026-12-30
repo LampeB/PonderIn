@@ -12,11 +12,11 @@ import 'core/utils/stt_diagnostics.dart';
 import 'presentation/screens/onboarding/splash_screen.dart';
 import 'presentation/screens/onboarding/welcome_screen.dart';
 import 'presentation/screens/onboarding/auth_screen.dart';
-import 'presentation/screens/home/v3_home_screen.dart';
-import 'presentation/screens/home/daily_path_screen.dart';
+import 'presentation/screens/home/today_screen.dart';
 import 'presentation/screens/lists/lists_screen.dart';
 import 'presentation/screens/lists/list_detail_screen.dart';
 import 'presentation/screens/quiz/quiz_screen.dart';
+import 'presentation/screens/quiz/prepare_session_screen.dart';
 import 'presentation/screens/quiz/start_session_screen.dart';
 import 'presentation/screens/grammar/grammar_screen.dart';
 import 'presentation/screens/grammar/grammar_lesson_screen.dart';
@@ -222,19 +222,8 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
         builder: (_, _, child) =>
             ShellRouteVisibility(child: AppShell(child: child)),
         routes: [
-          // The signed-in landing page is the learning path. Vocabulary
-          // and lessons remain independent tabs, but the first-use flow
-          // always has one visible next step here.
-          GoRoute(path: '/home', builder: (_, _) => const V3HomeScreen()),
-          GoRoute(
-            path: '/daily-path',
-            pageBuilder: (_, state) => DiveInPage<void>(
-              key: state.pageKey,
-              origin: Alignment.topCenter,
-              disableAnimation: _kTestMode,
-              child: const DailyPathScreen(),
-            ),
-          ),
+          // Today: one card starts a session. Lists and lessons keep their tabs.
+          GoRoute(path: '/home', builder: (_, _) => const TodayScreen()),
           GoRoute(path: '/lists', builder: (_, _) => const ListsScreen()),
           GoRoute(
             path: '/lists/:listId',
@@ -250,7 +239,6 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
           GoRoute(
             path: '/start-session-grammar',
             builder: (_, state) => StartSessionScreen(
-              grammar: true,
               initialRuleId: state.uri.queryParameters['rule'],
               initialLangA: state.uri.queryParameters['langA'],
               initialLangB: state.uri.queryParameters['langB'],

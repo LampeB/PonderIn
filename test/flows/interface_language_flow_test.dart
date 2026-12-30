@@ -1,5 +1,5 @@
 // Layer F — Interface language: the learner picks English or Korean in the
-// settings, then goes through the main V1 screens (each tab, the daily path,
+// settings, then goes through the main V1 screens (each tab, Prepare a session,
 // a new list with its words, a flashcard session to its summary). No French
 // interface text is left on any of them, and nothing overflows: an overflow
 // is a Flutter error, which fails the test. Each screen is checked at each
@@ -106,11 +106,16 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
     await french.expectNone(tester, 'tab $tab');
   }
 
-  // The daily path.
-  await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenDailyPath));
+  // The preparation of a session, and what it can study.
+  await tapFlow(tester, byFlowKey(WidgetKeys.todayOther));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
   await settleFlow(tester);
-  await french.expectNone(tester, 'daily path');
+  await french.expectNone(tester, 'prepare a session');
+  await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
+  await settleFlow(tester);
+  await french.expectNone(tester, 'what to study');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
   await tester.binding.handlePopRoute();
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 

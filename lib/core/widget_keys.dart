@@ -15,7 +15,6 @@ abstract final class WidgetKeys {
   // One per destination, on the screen's top-level Scaffold, so a test can
   // assert *which* screen is showing without matching localized text.
   static const screenHome = 'screen.home';
-  static const screenDailyPath = 'screen.daily_path';
   static const screenLists = 'screen.lists';
   static const screenListDetail = 'screen.list_detail';
   static const screenStartSession = 'screen.start_session';
@@ -36,17 +35,14 @@ abstract final class WidgetKeys {
 
   // ── Home ───────────────────────────────────────────────────────────────────
   static const homePairPicker = 'home.pair_picker';
-  static const homeDailyPath = 'home.daily_path';
-  static const dailyPathReview = 'daily_path.review';
+  static const todayStart = 'today.start';
+  static const todayChange = 'today.change';
+  static const todayOther = 'today.other';
+  static const todayLesson = 'today.lesson';
   static const reviewDueRetry = 'review.due.retry';
   static const splashRetry = 'splash.retry';
   static const homeListsRetry = 'home.lists.retry';
   static const homeLessonsRetry = 'home.lessons.retry';
-  static const practiceStudiedRetry = 'practice.studied.retry';
-  static String practiceStudyGroup(bool studied) =>
-      'practice.study_group.$studied';
-  static const dailyPathLessons = 'daily_path.lessons';
-  static const dailyPathPractice = 'daily_path.practice';
   static String homePair(String langA, String langB) =>
       'home.pair.$langA-$langB';
 
@@ -58,6 +54,9 @@ abstract final class WidgetKeys {
 
   // ── Start-a-session accordion ──────────────────────────────────────────────
   static const startSessionStart = 'ss.start';
+  static const startSource = 'ss.source';
+  static const startCountRetry = 'ss.count.retry';
+  static String startList(String listId) => 'ss.list.$listId';
   static const startStudiedRetry = 'ss.studied.retry';
   static String startStudyGroup(bool studied) => 'ss.study_group.$studied';
   static String startQuizType(String modeName) => 'ss.quiz.$modeName';
@@ -135,19 +134,10 @@ abstract final class WidgetKeys {
   static String conceptEditIcon(String frWord) => 'word.tile.edit.$frWord';
   static String conceptDeleteIcon(String frWord) => 'word.tile.delete.$frWord';
 
-  // ── Start-session accordion sections ────────────────────────────────────────
+  // ── Session setup: grammar accordion, vocabulary sources ─────────────────
   static String startSection(int index) => 'ss.section.$index'; // header
   static String startSmart(String name) =>
       'ss.smart.$name'; // 'due' | 'inprogress'
-  /// A study-pair option in the first session-setup section. The source is
-  /// part of the identity: French → Korean and English → Korean are distinct
-  /// choices even though they share a target language.
-  static String startLanguagePair(String langA, String langB) =>
-      'ss.lang.$langA.$langB';
-
-  /// Legacy shorthand for the original French → target flow.
-  static String startLanguage(String langB) => startLanguagePair('fr', langB);
-  static String homeReviewMode(String mode) => 'home.review.$mode';
   static const screenGrammar = 'screen.grammar';
   static const screenGrammarLesson = 'screen.grammar_lesson';
   static String grammarRuleCard(String id) => 'grammar.rule.$id';
@@ -180,7 +170,6 @@ abstract final class WidgetKeys {
   static const scriptNext = 'script.next';
   static const scriptResult = 'script.result';
   static const scriptDone = 'script.done';
-  static const homeGrammar = 'home.grammar'; // Home card → grammar setup
 
   // ── Auth flows (sign-out, password reset) ──────────────────────────────────
   static const screenWelcome = 'screen.welcome';

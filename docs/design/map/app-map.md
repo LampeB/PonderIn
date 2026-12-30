@@ -24,9 +24,9 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 |---|---|---|---|
 | Navigation & tabs | [[navigation]] | 🟢 | full model decided/validated 2026-08-07 |
 | Course (formerly Study): structure validated | [[course-home]] | 🟢 | only Q6 remains (skip test on a locked level) — node = in-place expansion, counters without CEFR: decided 2026-08-21 |
-| Today's path screen (S18) | [[daily-chain]] | 🟢 | visual details (base = dark panel, validated) |
+| Today (home screen) | [Pond charter](../charte-etang.md) | 🟢 | — (delivered 30 December 2026, PR 4; it replaces the plateau and the Today's path screen, S18) |
 | Preload gate | [[preload-gate]] | 🟢 | (mocked up 2026-08-21) retry after a failed preparation delivered (V1-24, OFF-09); remaining: offline design |
-| Today's path (mechanics) | [[daily-chain]] | 🟢 | V3 delivered as a recommendation; the frozen/persistent plan and completion are still to build |
+| Today's path (mechanics) | [[daily-chain]] | 🟢 | Today shows a live recommendation; the plan frozen each day was never built |
 | Onboarding | [[onboarding]] | 🟠 | pace, placement |
 
 ## Learn
@@ -45,7 +45,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 | Area | Note | Status | Still to decide |
 |---|---|---|---|
 | Quiz canvas, voice, cloze, leeches | [[quiz-canvas]] | ⚪🟠 | flashcard/written confirmed 2026-08-21; cloze/voice/leeches never mocked up |
-| Free practice (entry in Course) | [[free-practice]] | 🟢 | What/Direction/Mode sheet confirmed on 2026-08-21 and kept after comparison on 2026-11-27 |
+| Prepare a session (formerly Free practice) | [[free-practice]] | 🟢 | one screen since 30 December 2026, instead of the three-choice sheet; filter for difficult words still to deliver |
 
 ## Content & tracking
 

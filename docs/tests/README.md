@@ -32,7 +32,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
 | 5 | Device E2E (`E`) | `patrol_test/` | Android nightly and on demand; also on the PRs that touch the app or its assets (offline suite: no network, reminders, hands-free) or the suites themselves (the others); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
-| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 31 screens, 186 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
+| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 32 screens, 192 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 
@@ -398,7 +398,7 @@ patrol test --target patrol_test/quiz_test.dart \
 |------|-----------|
 | `navigation_test.dart` | Bottom navigation · session setup route · Profile destinations · list detail navigation |
 | `user_flows_test.dart` | Create/edit/delete a list through the UI · study the resulting list in typing and flashcard modes |
-| `daily_path_test.dart` | Daily-path vocabulary entry · Daily-path lessons entry |
+| `today_test.dart` | Today → one tap studies the list · Today → the current lesson |
 | `lesson_prerequisites_test.dart` | An unrelated list cannot unlock a lesson · real graduated prerequisite vocabulary unlocks and opens it |
 | `language_pairs_test.dart` | EN→KO and KO→FR pair selection · forward typing sessions validate the selected pair |
 | `quiz_test.dart` | Voice all-correct→100% · Voice all-wrong→0% · Hands-free auto→100% · Cartes known→100% · Cartes forgotten→0% |
@@ -467,17 +467,17 @@ exercised with the real header selector and the cold-import route. Explicit
 layout regressions use 568 × 320 for splash and 320 × 568 with doubled text
 for feedback, including reaching Continue by scrolling.
 The welcome-to-auth route is exercised using Tab/Enter through both sign-up
-and sign-in, including form submission. Both no-list entries of the daily path
-open the real library and return to the daily path using its AppBar Back.
+and sign-in, including form submission. With no list, Today's
+button opens the real library.
 Authentication tests map real Supabase HTTP failures to language-independent
 reasons and exercise their FR/EN/KO form messages. The auth streak HTTP path
 and shared arithmetic cover both Paris DST transitions. A real SQLite concept
-due in both directions is presented as two cards on the home and daily path.
+due in both directions is presented as two cards on Today.
 Completion tests suspend the mastery read, leave or restart the quiz, then
 reopen SQLite; the finished session remains owned by its captured account.
 The streak HTTP tests carry its civil date through midnight and preserve a
 newer remote profile. Successive imports retain each result in its own route.
-Compact pair/mode sheets expose the scroll cue before a gesture in FR/EN/KO.
+Compact pair and source sheets expose the scroll cue before a gesture in FR/EN/KO.
 
 ### Native device-speech stop confirmation
 
@@ -707,7 +707,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   an edited starter word and a deleted starter list stay so; the chosen
   theme, app language, voice speed, reminder and direction are kept; a
   4-day streak is still 4 days after a relaunch (local study days)
-- `hands_free_flow_test.dart`: with cards due, the daily path's mode sheet
+- `hands_free_flow_test.dart`: with cards due, "Changer" on Today
   starts the review in the chosen mode (hands free, voice, typing, cards); a
   hands-free review runs to its summary without a touch, with the speech
   simulator (`SttSimulator`) answering right: each word is read in its own
@@ -744,11 +744,11 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   card leaves, grades the card once; "Valider" and "Continuer" tapped twice
   in a typed session record one answer and skip no card
 - `two_directions_flow_test.dart`: French → Korean and Korean → French are
-  each studied once from their daily path, which opens the list their home
-  screen names; once ten cards of one and four of the other are due (the six
-  other Korean → French cards are dated far ahead, and a reviewed card waits
-  two days or more, so the test may run across midnight), the home screen
-  of each direction shows its own path (current list, lessons left) and its
+  each studied once from the list their Today screen names;
+  once ten cards of one and four of the other are due (the six other
+  Korean → French cards are dated far ahead, and a reviewed card waits
+  two days or more, so the test may run across midnight), the Today screen
+  of each direction shows its own path (list studied last, current lesson) and its
   own count, never the other's, its daily review asks those cards and no
   other, and switching back finds the first direction's path
   and count unchanged
@@ -774,7 +774,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   saves it once there is room again; an import says that nothing was
   imported; what was saved before stays (LIFE-16)
 - `interface_language_flow_test.dart`: English, then Korean, chosen in the
-  settings; each tab, the daily path, a new list with its words and a
+  settings; each tab, the set-up of a session, a new list with its words and a
   flashcard session to its summary show no French interface text (the
   strings of `fr.json` that the language translates differently, anywhere
   in a painted text, tooltip or screen-reader label, at each scroll
@@ -836,7 +836,8 @@ the [writing guide §5.1](writing-tests.md#51-golden-layer-testgolden). Each
 journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 `dark`); its captures are in `test/golden/goldens/<screen>/`.
 
-- `lists_golden_test.dart`: a first launch (home, daily path, starter lists,
+- `lists_golden_test.dart`: a first launch (Today, Prepare a session and what to
+  study, starter lists,
   the lists menu with import), then a list the learner makes (empty, the add
   dialog, its words, its menu with export, the session set-up)
 - `session_golden_test.dart`: a card session (question, answer, summary),
@@ -844,7 +845,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
   session (question, right and wrong answer); a voice question; a hands-free
   session paused
 - `review_golden_test.dart`: a starter list, then its cards due on the home
-  screen, the review modes of the daily path, and the home screen after a
+  screen, the review prepared from there, and the home screen after a
   relaunch
 - `lessons_golden_test.dart`: the lessons tab, a grammar lesson, the Hangul
   course
@@ -855,7 +856,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 |---|---|
 | 1. App upgrade, 2. Relaunch | `02-home-after-relaunch` |
 | 3. Startup and offline | `03-home-first-launch` |
-| 4. Home and daily path | `04-daily-path` |
+| 4. Today | `04-prepare-first-session`, `04-what-to-study` |
 | 5. Lists | `05-lists`, `05-new-list` |
 | 6. Words | `06-add-word`, `06-list-words` |
 | 7. Import and export | `07-lists-menu`, `07-list-menu` |
@@ -865,7 +866,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 11. Write | `11-write-question`, `11-write-right`, `11-write-wrong` |
 | 12. Voice | `12-voice-question` |
 | 13. Hands-free | `13-hands-free-paused` |
-| 14. Spaced review | `14-home-cards-due`, `14-review-modes` |
+| 14. Spaced review | `14-home-cards-due`, `14-prepare-review` |
 | 15. Streak | `15-home-streak` |
 | 16. Grammar | `16-lessons`, `16-lesson` |
 | 17. Hangul level 0 | `17-hangul-course` |

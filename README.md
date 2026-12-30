@@ -46,8 +46,8 @@ Screens from the current app, in English, rendered by the host test harness
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/readme/path.png" width="240" alt="Home screen: today's activity, the learning path, cards to review and lessons mastered"><br><sub>Your daily path</sub></td>
-    <td align="center"><img src="docs/images/readme/review-modes.png" width="240" alt="Review mode picker: answer aloud, hands-free, type the answer, flip flashcards"><br><sub>Four ways to review</sub></td>
+    <td align="center"><img src="docs/images/readme/path.png" width="240" alt="Today: the cards to review with one Start button, the current lesson and the words known"><br><sub>Today, one tap to start</sub></td>
+    <td align="center"><img src="docs/images/readme/review-modes.png" width="240" alt="Preparing a session: what to study, four modes, the number of cards"><br><sub>Your session, your way</sub></td>
     <td align="center"><img src="docs/images/readme/answer-aloud.png" width="240" alt="Voice quiz: the word hello, 'say it in Korean' and a microphone button"><br><sub>Answer aloud</sub></td>
   </tr>
   <tr>

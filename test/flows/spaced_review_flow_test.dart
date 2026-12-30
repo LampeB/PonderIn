@@ -37,7 +37,10 @@ void main() {
 
     // SRS-01: the same day, before the day of its date, nothing is due.
     await _openHome(tester);
-    await pumpUntilFound(tester, find.text('Rien à rattraper aujourd’hui'));
+    await pumpUntilFound(
+      tester,
+      find.textContaining('Rien à revoir aujourd’hui'),
+    );
 
     // SRS-02 and SRS-03: once the day of that date has come, the home screen
     // counts exactly the cards scheduled for that day, before the first one's
@@ -162,13 +165,11 @@ Future<void> _openHome(WidgetTester tester) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 }
 
-/// Opens the due review from the daily path in flashcard mode, answers every
+/// Starts the due review from Today, in flashcard mode as before, answers every
 /// card "Je savais" and returns how many were shown.
 Future<int> _reviewDue(WidgetTester tester) async {
-  await tapFlow(tester, byFlowKey(WidgetKeys.homeDailyPath));
-  await pumpUntilFound(tester, find.text('Choisir le mode'));
-  await tapFlow(tester, find.text('Choisir le mode'));
-  await tapFlow(tester, find.text('Cartes à retourner'));
+  await pumpUntilFound(tester, find.text('Cartes à retourner'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.todayStart));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   final shown = await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

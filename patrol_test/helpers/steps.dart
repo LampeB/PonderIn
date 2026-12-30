@@ -35,7 +35,6 @@ enum Dir { frToKo, koToFr, both }
 enum Screen {
   welcome,
   home,
-  dailyPath,
   lists,
   listDetail,
   startSession,
@@ -59,7 +58,6 @@ enum ProfileTile { stats, settings, notifications, signOut }
 String _screenRootKey(Screen s) => switch (s) {
   Screen.welcome => WidgetKeys.screenWelcome,
   Screen.home => WidgetKeys.screenHome,
-  Screen.dailyPath => WidgetKeys.screenDailyPath,
   Screen.lists => WidgetKeys.screenLists,
   Screen.listDetail => WidgetKeys.screenListDetail,
   Screen.startSession => WidgetKeys.screenStartSession,
@@ -270,22 +268,21 @@ class WhenSteps {
     ).waitUntilVisible(timeout: const Duration(seconds: 30));
   }
 
-  /// Opens the optional daily path from the home screen.
-  Future<void> opensDailyPath() async {
-    await $(find.byKey(const ValueKey(WidgetKeys.homeDailyPath))).tap();
-    await $(
-      find.byKey(const ValueKey(WidgetKeys.screenDailyPath)),
-    ).waitUntilVisible(timeout: const Duration(seconds: 30));
+  /// Starts the session of Today's large card, with the last mode used.
+  Future<void> startsTodaysSession() => _tapInView(WidgetKeys.todayStart);
+
+  /// Opens the lessons from the current lesson of Today.
+  Future<void> opensTodaysLesson() => _tapInView(WidgetKeys.todayLesson);
+
+  /// Waits for the widget with this [key], brings it into view and taps it.
+  Future<void> _tapInView(String key) => _tapFound(find.byKey(ValueKey(key)));
+
+  Future<void> _tapFound(Finder target) async {
+    await $(target).waitUntilExists(timeout: const Duration(seconds: 30));
+    await $.tester.ensureVisible(target);
+    await $.pump(const Duration(milliseconds: 300));
+    await $(target).tap();
   }
-
-  /// Opens the daily vocabulary-discovery task. With a seeded list, this
-  /// reaches that list's detail screen; without one it falls back to Lists.
-  Future<void> opensDailyPractice() =>
-      $(find.byKey(const ValueKey(WidgetKeys.dailyPathPractice))).tap();
-
-  /// Opens the lessons hub from the daily path.
-  Future<void> opensDailyLessons() =>
-      $(find.byKey(const ValueKey(WidgetKeys.dailyPathLessons))).tap();
 
   /// Taps a V0 bottom-nav tab. The nav bar stays visible on these screens.
   Future<void> tapsNavTab(NavTab tab) async {
@@ -414,42 +411,49 @@ class WhenSteps {
     await $.pump(const Duration(milliseconds: 600));
   }
 
-  /// Chooses the language pair before selecting a list. The session setup has
-  /// no implicit default: selecting a pair opens the list section.
+  /// Prepares a session of French → [targetLanguage].
   Future<void> choosesLanguage(String targetLanguage) async {
     await choosesLanguagePair('fr', targetLanguage);
   }
 
-  /// Chooses an exact source → target pair. This is required when a learner has
-  /// more than one route to the same target language (FR→KO and EN→KO).
+  /// Prepares a session of an exact source → target pair, as Today opens it,
+  /// asked from the source to the target. A scenario that needs another
+  /// direction calls [choosesDirection] after it.
   Future<void> choosesLanguagePair(
     String sourceLanguage,
     String targetLanguage,
   ) async {
-    await $(find.byKey(ValueKey(WidgetKeys.startSection(0)))).tap();
+    final screen = find.byKey(const ValueKey(WidgetKeys.screenStartSession));
+    GoRouter.of(
+      $.tester.element(screen),
+    ).go('/start-session?langA=$sourceLanguage&langB=$targetLanguage');
     await $(
-      find.byKey(
-        ValueKey(WidgetKeys.startLanguagePair(sourceLanguage, targetLanguage)),
-      ),
-    ).tap();
+      '${sourceLanguage.toUpperCase()} → ${targetLanguage.toUpperCase()}',
+    ).waitUntilVisible(timeout: const Duration(seconds: 30));
+    await choosesDirection(Dir.frToKo);
   }
 
-  /// Picks the list to study after [choosesLanguage] has opened its section.
-  Future<void> choosesList(String name) => $(find.text(name)).tap();
+  /// Picks the list to study in the sheet that [choosesLanguagePair]'s pair
+  /// offers. The list's name can also be the one already chosen, behind.
+  Future<void> choosesList(String name) async {
+    await _tapInView(WidgetKeys.startSource);
+    await _tapFound(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text(name)),
+    );
+    await _waitUntilGone(find.byType(BottomSheet));
+  }
 
   /// Picks the quiz input mode (voice / flashcard / typing / hands-free).
   Future<void> choosesQuizType(Quiz quiz) =>
-      $(find.byKey(ValueKey(WidgetKeys.startQuizType(quiz.name)))).tap();
+      _tapInView(WidgetKeys.startQuizType(quiz.name));
 
-  /// Picks the study direction (FR→KO / KO→FR / both). Defaults to FR→KO, so
-  /// only call this when a scenario needs the reverse or both directions.
+  /// Picks the study direction (FR→KO / KO→FR / both).
   Future<void> choosesDirection(Dir dir) =>
-      $(find.byKey(ValueKey(WidgetKeys.startDirection(dir.name)))).tap();
+      _tapInView(WidgetKeys.startDirection(dir.name));
 
-  /// Picks how many cards the session runs. This OVERRIDES `TEST_CARD_LIMIT`,
-  /// so a chosen count of 10 yields a 10-card session even in CI — keep it small.
-  Future<void> choosesCardCount(int n) =>
-      $(find.byKey(ValueKey(WidgetKeys.startCount(n)))).tap();
+  /// Picks how many cards the session has at most, in place of
+  /// `TEST_CARD_LIMIT`. A session never repeats a card to reach it.
+  Future<void> choosesCardCount(int n) => _tapInView(WidgetKeys.startCount(n));
 
   /// Taps Commencer to start the session (grants the mic on real-STT runs).
   Future<void> startsTheSession() async {
@@ -458,8 +462,7 @@ class WhenSteps {
   }
 
   /// Answers every card by voice until the session ends: taps the mic once per
-  /// card (each simulated answer auto-advances). A one-word list pads to the
-  /// chosen card count, hence the loop. The answer's correctness comes from the
+  /// card (each simulated answer auto-advances). The answer's correctness comes from the
   /// `given.theLearnerWillAnswer…` step set earlier.
   Future<void> answersEachCardByVoice() async {
     final summary = find.byKey(const ValueKey(WidgetKeys.summary));

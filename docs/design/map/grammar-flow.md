@@ -54,7 +54,7 @@ of words eligible for the exercise is not reached yet. In the configurator
 opened from this reader, the reason stays visible next to the disabled start,
 even with Rule collapsed. An action opens its resolved prerequisite list, or the
 lessons if no copy is available; it does not lower any threshold.
-The plateau does not compute this graph: its counters only use the
+Today does not compute this graph: its lesson card only uses the
 rule catalogue and the active account's grammar progress.
 
 ## Decided (user, 2026-08-08, clarified on 2026-09-12) — hybrid gate
