@@ -74,7 +74,7 @@ water:
 | Terracotta on paper, on inner paper | 5.3, 4.8 | 5.8, 4.8 |
 | White on the main button | 6.2 | 6.2 |
 
-Three limits come out of the same computation:
+Four limits come out of the same computation:
 
 - **Dive**: only the text colour goes straight on that water (6.7 dark, 5.2
   light). Labels and state colours drop as low as 3.9 (dark) and 3.2 (light):
@@ -129,9 +129,9 @@ Listes, Moi).
 | Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. When the learner studies Korean, the Level 0 groups are the first pads: optional, in any order. The hangul table is always at hand |
 | Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading. The other formats of [Level 0](map/niveau-0.md) keep their rules, in the same look |
 | Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
-| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
+| Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown, "Not yet" today), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
 | Written quiz and exercises | No mock-up. The same stack for the typed quiz, where the card leaves after the answer is checked; the lesson exercises keep their formats on the same paper card |
-| Aloud | One card and a large microphone with three states: ready, listening, answer. "See the answer" and "Keyboard" stay available |
+| Aloud | One card and a large microphone with three states: ready, listening, answer. Showing the answer and switching to the keyboard stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "End the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
 | Pond | Two ponds, chosen at the top: words (small pads, green or brown with a second sign) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
@@ -182,12 +182,12 @@ the repository) show the look and change no rule of the app by themselves:
 
 - **PR 4**: the app does not remember the last mode today; it is a new behaviour
   to test. The home tab is already called "Path" ("Parcours" in French): rename
-  it to Today in the three languages here, before PR 5 uses the name for the
-  Path. The mock-up has no entry to the **Today's path** screen (`/daily-path`),
-  decided in [Today's path](map/daily-chain.md) and tested (HOME-04 to HOME-06,
-  HOME-16 to HOME-18): ask Thomas whether it stays or its functions move, and do
-  not leave it unreachable. The language pair in the header still opens the pair
-  picker.
+  it to Today here (`shell.nav_home`, in all seven translation files), before PR
+  5 uses the name for the Path. The mock-up has no entry to the **Today's path**
+  screen (`/daily-path`), decided in [Today's path](map/daily-chain.md) and
+  tested (HOME-04 to HOME-06, HOME-16 to HOME-18): ask Thomas whether it stays
+  or its functions move, and do not leave it unreachable. The language pair in
+  the header still opens the pair picker.
 - **PR 5**: a lesson still opens on its **prerequisite lists** (80 % overall, 70
   % per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
   mock-up says: the closed card names the missing list. A lesson that is open
@@ -203,19 +203,22 @@ the repository) show the look and change no rule of the app by themselves:
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session
-  history and the other figures of Progress stay reachable.
+  history stays reachable. The other figures of Progress (chart, sessions,
+  cards, mastered words) keep a place too, in the Pond or in Me.
 - **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
   drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens
   the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas
-  (OFF-01 and OFF-02 are critical). The stack size and the Ripples switch are
-  new settings. The hidden test tools and the STT lab open from Settings: they
-  move to Me. Exporting progress is still an open question ([V1
+  (all three are high risk). The stack size and the Ripples switch are new
+  settings. The hidden test tools and the STT lab open from Settings: they move
+  to Me, still limited to test and diagnostic builds. Opening the summary of a
+  past session is new: today the history keeps only counts, not the words of a
+  session. Exporting progress is still an open question ([V1
   plan](../plans/2026-11-29-offline-v1.md)).
 - **PR 12**: Dive shows only what the app holds on the device. No text is
   generated. The v7 plan opens it from the home screen and the quiz summary; the
   v8 Today does not draw that entry: settle it here.
 - **PR 13**: the screens kept for V2 behind the accounts switch (social, link
-  import) still use the old style: do not break them when removing it.
+  import, sign-in) still use the old style: do not break them when removing it.
 
 ## What this charter replaces
 
@@ -228,7 +231,7 @@ Until its PR is merged, each screen follows the current documents.
 | [Course](map/course-home.md) | One node per group of lessons, with "?" and a book | Levels 1 to 6 and Level 0, never A1 to C2 on screen |
 | [Navigation](map/navigation.md) | Tab names, separate Vocabulary, Lessons and Progress tabs, streak and avatar in a general header | Five equal tabs, hidden during a session, Back returns to the real entry point |
 | [Today's path](map/daily-chain.md) | Not settled, see PR 4 | Everything until then |
-| [Free practice](map/free-practice.md) | The three-choice sheet, by Prepare a session | Its rules on sources, card counts and errors |
+| [Free practice](map/free-practice.md) | The three-choice sheet, by Prepare a session | Its rules on sources, playable cards and errors; the number of cards becomes a choice |
 
 ## Checks for every PR of the series
 

@@ -122,7 +122,8 @@ committing; never chain test, build and commit blindly.
 - **[`PROJECT_STATUS.md`](../PROJECT_STATUS.md)** — current delivery status,
   known gaps and next steps. Read this first.
 - **[`design/v3-card-trail.md`](design/v3-card-trail.md)**
-  — the active V3 slice: source of truth for its visual language and scope.
+  — the active V3 slice: what the app shows today. The visual target is the
+  [pond charter](design/charte-etang.md).
 - **[`README.md`](README.md)** — documentation portal and status of
   active versus historical plans.
 - `docs/design/map/app-map.md` — decisions per area, with decided/proposed/open
