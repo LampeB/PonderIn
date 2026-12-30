@@ -230,7 +230,7 @@ independent CI targets. Assertions use **screen-root keys**
 
 | # | Executable scenario | Reaches | Status |
 |---|---------------------|---------|--------|
-| 4.0.1 | Bottom-nav tabs open Home / Lists / Lessons / Progress / Profile | home, lists, grammar, stats, profile | ✅ written in `navigation_test.dart` |
+| 4.0.1 | Bottom-nav tabs open Home / Lists / Path / Progress / Profile | home, lists, path, stats, profile | ✅ written in `navigation_test.dart` |
 | 4.0.2 | Retained setup route opens Start-a-session | startSession | ✅ written in `navigation_test.dart` |
 | 4.0.4 | Profile tiles open Stats / Settings / Notifications | stats, settings, notifications | ✅ written in `navigation_test.dart` |
 | 4.0.5 | Tapping a list opens its detail | listDetail | ✅ written in `navigation_test.dart` |

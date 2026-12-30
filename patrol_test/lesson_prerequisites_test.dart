@@ -24,7 +24,7 @@ void main() {
       await app.given.theStarterListIsKnown(_unrelatedList);
 
       // A completed C list must not compensate for missing A and B.
-      await app.when.tapsNavTab(NavTab.grammar);
+      await app.when.tapsNavTab(NavTab.path);
       await app.then.grammarRuleIsLocked(_ruleId);
 
       // The locked card points specifically to a prerequisite list, not C.
@@ -50,7 +50,7 @@ void main() {
         await app.given.theStarterListIsKnown(token);
       }
 
-      await app.when.tapsNavTab(NavTab.grammar);
+      await app.when.tapsNavTab(NavTab.path);
       await app.when.opensGrammarLesson(_ruleId);
       await app.then.onScreen(Screen.grammarLesson);
     },

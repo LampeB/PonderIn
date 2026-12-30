@@ -42,6 +42,11 @@ void main() {
     });
   });
 
+  test('only the letter of a hangul exercise is larger', () {
+    expect(PondText.koreanLetter.fontSize, 96);
+    expect(PondText.koreanLetter.fontFamily, PondText.koreanTitle.fontFamily);
+  });
+
   test('every style is drawn with a font file of the app', () async {
     final files = Directory(bundledFontsFolder)
         .listSync()

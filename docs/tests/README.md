@@ -403,7 +403,7 @@ patrol test --target patrol_test/quiz_test.dart \
 | `language_pairs_test.dart` | EN→KO and KO→FR pair selection · forward typing sessions validate the selected pair |
 | `quiz_test.dart` | Voice all-correct→100% · Voice all-wrong→0% · Hands-free auto→100% · Cartes known→100% · Cartes forgotten→0% |
 | `quiz_ecrire_test.dart` | Écrire correct/wrong · KO→FR · per-card verdicts · selected 10-card count |
-| `script_course_test.dart` | The hangul course opens from Lessons · a full practice keeps its best score |
+| `script_course_test.dart` | A hangul group opens from the Path · a full practice keeps its best score |
 
 Every scenario uses `isolatedPatrolTest`: a verified reset of the app before it
 starts (database, preferences, app folders, notifications: Android no longer
@@ -847,8 +847,8 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 - `review_golden_test.dart`: a starter list, then its cards due on the home
   screen, the review prepared from there, and the home screen after a
   relaunch
-- `lessons_golden_test.dart`: the lessons tab, a grammar lesson, the Hangul
-  course
+- `lessons_golden_test.dart`: the Path, a grammar lesson, the letters of a
+  hangul group, the hangul table, a hangul exercise and its verdict
 - `profile_golden_test.dart`: the profile, reminders, settings, the app
   language picker and the home screen in English
 
@@ -868,8 +868,8 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 13. Hands-free | `13-hands-free-paused` |
 | 14. Spaced review | `14-home-cards-due`, `14-prepare-review` |
 | 15. Streak | `15-home-streak` |
-| 16. Grammar | `16-lessons`, `16-lesson` |
-| 17. Hangul level 0 | `17-hangul-course` |
+| 16. Grammar | `16-path`, `16-lesson` |
+| 17. Hangul level 0 | `17-hangul-group`, `17-hangul-table`, `17-hangul-exercise`, `17-hangul-verdict` |
 | 18. Progress | `18-progress` |
 | 19. Reminders | `19-reminders` |
 | 20. Settings | `20-profile`, `20-settings` |

@@ -6,6 +6,9 @@
 > header carries the language pair, which opens the pair picker, and the streak;
 > the avatar is gone, the profile stays one tab away. The plateau, its "My
 > path" sheet and the Today's path screen named below no longer exist.
+>
+> **30 December 2026, pond charter PR 5.** The third tab is called **Path** and
+> replaces the Lessons tab, at the same place.
 
 ## Decided (user, 2026-08-07)
 - One GENERAL header and one GENERAL footer menu, shared components

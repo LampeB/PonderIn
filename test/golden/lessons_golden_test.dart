@@ -1,9 +1,12 @@
-// Layer G — Grammar lessons and the Hangul course: the lessons tab, a lesson
-// opened from it and the Level 0 course, captured at three sizes in the
+// Layer G — The Path: its lily pads, a lesson opened from it, a group of
+// Level 0, the hangul table and an exercise, captured at three sizes in the
 // light and the dark theme (features 16 and 17).
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/screens/script/script_practice_screen.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/golden.dart';
@@ -11,30 +14,27 @@ import '../helpers/golden.dart';
 /// A lesson of the French → Korean path, opened without its vocabulary
 /// (the developer unlock of the lessons, as in the flows).
 const _ruleId = 'particules-sujet-objet-i-ga-eul-reul';
+const _group = 'basic-vowels';
+
+/// A practice that starts with a choice answered wrong by the first one.
+const _seed = 21;
 
 void main() {
-  group('the lessons tab opens a grammar lesson and the Hangul '
-      'course', () {
+  group('the Path opens a grammar lesson, Level 0 and its hangul '
+      'table', () {
     goldenJourney((camera) async {
       final tester = camera.tester;
       await camera.launch(preferences: {'dev_grammar_unlock': true});
-      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
       await camera.shot(
-        '16-lessons',
-        ready: byFlowKey(WidgetKeys.grammarScriptEntry),
+        '16-path',
+        ready: byFlowKey(
+          WidgetKeys.grammarRuleCard('particule-theme-eun-neun'),
+        ),
       );
 
-      await tester.scrollUntilVisible(
-        byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
-        300,
-        scrollable: find
-            .descendant(
-              of: byFlowKey(WidgetKeys.screenGrammar),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
       await tapFlow(
         tester,
         byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),
@@ -47,29 +47,48 @@ void main() {
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
 
-      await tester.scrollUntilVisible(
-        byFlowKey(WidgetKeys.grammarScriptEntry),
-        -300,
-        scrollable: find
-            .descendant(
-              of: byFlowKey(WidgetKeys.screenGrammar),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tapFlow(
-        tester,
-        find
-            .descendant(
-              of: byFlowKey(WidgetKeys.grammarScriptEntry),
-              matching: find.byType(Text),
-            )
-            .first,
-      );
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptCourse));
+      await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_group)));
       await camera.shot(
-        '17-hangul-course',
-        ready: find.text('Voyelles de base'),
+        '17-hangul-group',
+        ready: byFlowKey(WidgetKeys.scriptCluster(_group)),
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.pathHangulTable));
+      await camera.shot(
+        '17-hangul-table',
+        ready: byFlowKey(WidgetKeys.scriptLettersSheet),
+      );
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+    });
+  });
+
+  group('a hangul exercise', () {
+    goldenJourney((camera) async {
+      final tester = camera.tester;
+      await camera.launch();
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
+      // The route draws its exercises at random: open the screen with a seed.
+      unawaited(
+        Navigator.of(tester.element(byFlowKey(WidgetKeys.screenPath))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const ScriptPracticeScreen(
+              lang: 'ko',
+              clusterId: _group,
+              seed: _seed,
+            ),
+          ),
+        ),
+      );
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenScriptPractice));
+      await camera.shot(
+        '17-hangul-exercise',
+        ready: byFlowKey(WidgetKeys.scriptChoice(0)),
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.scriptChoice(0)));
+      await camera.shot(
+        '17-hangul-verdict',
+        ready: byFlowKey(WidgetKeys.scriptVerdict),
       );
     });
   });

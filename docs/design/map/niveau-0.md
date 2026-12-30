@@ -20,10 +20,11 @@ decisions 2026-08-13 · concerns languages with a new script
   and an fr + en introduction, letters, syllables and words (revised romanisation,
   fr + en meaning). Format and checks in the
   [content guide](../../seed-content-authoring.md#niveau-0-hangul-assetsseedscriptkojson).
-- Entry: an optional "Level 0 · Read hangul" card at the top of the
-  Lessons tab when the studied language is Korean.
-- `/script/ko` lists the groups in any order, with the letters
-  and their romanisation (the early support) and the best score.
+- Entry: the groups are the first lily pads of the Path when the studied
+  language is Korean, optional and in any order, with their best score. The
+  letters of a group and the whole hangul table, with their romanisation (the
+  early support), open in a sheet (pond charter PR 5, 30 December; before, a
+  card of the Lessons tab opened a separate list at `/script/ko`).
 - `/script/ko/<group>`: 12 exercises drawn from the group, without audio:
   hangeul → romanisation, romanisation → hangeul, a syllable to assemble with
   letter chips (two extra letters), a word to read then its meaning.

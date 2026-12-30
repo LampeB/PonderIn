@@ -1,8 +1,8 @@
 # Pond charter (charte étang, v8)
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
-palette, type scale and pond background; Today and Prepare a session use them
-(30 December 2026).**
+palette, type scale and pond background; Today, Prepare a session, the Path and
+the hangul exercise use them (30 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
@@ -79,7 +79,8 @@ bars, dots, quiz swipe, summary, pond. On paper the text of these states is
 `#86AC61` (known) and `#8B6A43` `#9C7A4E` `#7A5A38` (to study). The leaves of
 the **Path** show a lesson, not a memory state: `#709E5E` learnt, `#86AC61`
 current, and for a closed lesson no fill, a dashed outline and its number in the
-text colour of the water. Lotus pink (`#EFB5AA`) stays in the flowers of the
+text colour of the water. A lesson that is open but not started
+has a full outline and no fill. Lotus pink (`#EFB5AA`) stays in the flowers of the
 grammar pond; it is never an action colour.
 
 In the code: `PondPalette` (`lib/core/theme/pond_palette.dart`), given by the
@@ -121,7 +122,8 @@ Four limits come out of the same computation:
   **Space Mono** in capitals for small labels and tabs, **Noto Serif KR** for
   Korean. All are [bundled](bundled-fonts.md); a new weight needs its file.
 - Text sizes: 13 (minimum), 16 (body), 20, 28, 40. Korean is never under 18 in a
-  lesson or a quiz: its styles start at 20. The mock-ups are drawn on a phone 260 px wide: do not copy
+  lesson or a quiz: its styles start at 20; the letter of a hangul exercise, 96, is
+  outside the scale. The mock-ups are drawn on a phone 260 px wide: do not copy
   their pixel sizes. In the code: `PondText` (`lib/core/theme/pond_text.dart`).
 - Spacing: 4, 8, 12, 16, 24, 32, 48.
 - Cards are matt paper with a thin edge and a soft shadow: no gradient, no
@@ -194,7 +196,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 2 | One palette and one type scale, light and dark, contrast test, app icon | done |
 | 3 | Pond background and ripples | done |
 | 4 | Today, Prepare a session | done |
-| 5 | Path, hangul exercise; the Lessons tab goes away | to do |
+| 5 | Path, hangul exercise; the Lessons tab goes away | done |
 | 6 | Lesson | to do |
 | 7 | Quiz stack, written quiz, quiz summary | to do |
 | 8 | Aloud, hands-free | to do |
@@ -232,14 +234,24 @@ the repository) show the look and change no rule of the app by themselves:
   - The **Today's path** screen is removed: Today holds its three functions
     (review, a list, the lessons), see [Today's path](map/daily-chain.md).
   - The language pair in the header still opens the pair picker.
-- **PR 5**: the sway of the lily pads comes with the first pads. A lesson still
-  opens on its **prerequisite lists** (80 % overall, 70
-  % per list, [lessons flow](map/grammar-flow.md)), not "after lesson 3" as the
-  mock-up says: the closed card names the missing list. A lesson that is open
-  but not started is not drawn: give it its own look. "Test this level" needs
-  the [level test](map/level-test.md), which does not exist yet: ask Thomas
-  before showing the button. Level 0 is only entered from the Lessons tab today:
-  its groups move to the Path, with their best score, before that tab goes.
+- **PR 5** (done, 30 December), what was settled:
+  - The Path is the third tab, at `/path`; a lesson and a hangul group keep their
+    addresses. The order of the tabs does not change yet.
+  - A lesson still opens on its **prerequisite lists** (80 % overall, 70 % per
+    list, [lessons flow](map/grammar-flow.md)): the closed card names the missing
+    list, not "after lesson 3" as in the mock-up.
+  - Four states, each with a sign besides its colour and a word for screen
+    readers: learnt (filled, tick), started (filled, number), ready (full outline,
+    number), closed (dashed outline, number).
+  - The Path opens on the first lesson not learnt, the one Today shows. It opens
+    there at once, without an animation.
+  - The five Level 0 groups are pads, with their best score. The hangul table and
+    the letters of each group open in a sheet; the separate course screen is gone.
+  - **"Test this level"** is shown under Level 2, closed and still without
+    lessons, although the [level test](map/level-test.md) does not exist (Thomas,
+    30 December). It is marked "soon", and a tap says that the test comes later.
+  - The sway is `PondSway` (`lib/presentation/widgets/pond_sway.dart`): a pad
+    turns by 5° at most while a ring passes, never for its own touch.
 - **PR 7**: the mock-up has no grading button under the stack, while the app has
   two (CARD-03, CARD-04). Today these buttons are the **only** way to grade with
   a keyboard or a screen reader. Add and test arrow keys and two named screen

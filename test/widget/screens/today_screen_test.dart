@@ -139,7 +139,7 @@ Future<_Opened> _pump(
         '/start-session',
         '/lists',
         '/lists/:id',
-        '/grammar',
+        '/path',
       ])
         GoRoute(path: path, builder: (_, state) => stub(state)),
     ],
@@ -560,7 +560,7 @@ void main() {
         closeTo(1 / 3, .001),
       );
       await _tap(tester, _key(WidgetKeys.todayLesson));
-      expect(opened.uris.single.path, '/grammar');
+      expect(opened.uris.single.path, '/path');
       await unmountScreen(tester);
     });
 

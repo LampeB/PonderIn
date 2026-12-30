@@ -16,7 +16,7 @@ const _navList = 'E2E Nav Test List';
 void main() {
   // Each bottom-nav tab opens its corresponding screen.
   isolatedPatrolTest(
-    'Navigation — bottom-nav tabs open Home, Lists, Lessons, Progress, Profile',
+    'Navigation — bottom-nav tabs open Home, Lists, Path, Progress, Profile',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -32,8 +32,8 @@ void main() {
       await app.when.tapsNavTab(NavTab.lists);
       await app.then.onScreen(Screen.lists);
 
-      await app.when.tapsNavTab(NavTab.grammar);
-      await app.then.onScreen(Screen.grammar);
+      await app.when.tapsNavTab(NavTab.path);
+      await app.then.onScreen(Screen.path);
 
       await app.when.tapsNavTab(NavTab.stats);
       await app.then.onScreen(Screen.stats);

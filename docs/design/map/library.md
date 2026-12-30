@@ -1,5 +1,8 @@
 # Vocabulary & Lessons tabs (formerly Grammar)
 
+> **30 December 2026, pond charter PR 5.** The Lessons tab is replaced by the
+> **Path** (see the [pond charter](../charte-etang.md)).
+
 **Status: 🟢 two separate tabs decided · 🟠 details**
 
 ## Decided (user, 2026-08-06/07)

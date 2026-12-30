@@ -56,7 +56,7 @@ void main() {
 
     const tabs = {
       'lists': WidgetKeys.screenLists,
-      'grammar': WidgetKeys.screenGrammar,
+      'path': WidgetKeys.screenPath,
       'stats': WidgetKeys.screenStats,
       'profile': WidgetKeys.screenProfile,
     };

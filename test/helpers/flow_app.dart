@@ -717,6 +717,18 @@ Future<void> tapFlow(WidgetTester tester, Finder target) async {
   await settleFlow(tester);
 }
 
+/// Answers the hangul exercise on screen, right or wrong: the first choice, or
+/// for a syllable to build its first letter.
+Future<void> answerScriptExercise(WidgetTester tester) async {
+  final choice = byFlowKey(WidgetKeys.scriptChoice(0));
+  if (choice.evaluate().isNotEmpty) {
+    await tapFlow(tester, choice);
+  } else {
+    await tapFlow(tester, byFlowKey(WidgetKeys.scriptChip(0)));
+    await tapFlow(tester, byFlowKey(WidgetKeys.scriptCheck));
+  }
+}
+
 /// The finder for a production `WidgetKeys` value.
 Finder byFlowKey(String key) => find.byKey(ValueKey(key));
 

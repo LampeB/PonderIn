@@ -288,6 +288,60 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
+  testWidgets('a lily pad near a touch sways as the ring passes, then lies '
+      'still; never with reduced motion', (tester) async {
+    Widget pond({bool reduceMotion = false}) => MaterialApp(
+      theme: _dark,
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: const Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 400,
+            height: 600,
+            child: PondWater(
+              child: Stack(
+                children: [
+                  // 60 px and 300 px from the touch.
+                  Positioned(left: 130, top: 270, child: _Pad('near')),
+                  Positioned(left: 70, top: 510, child: _Pad('far')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    // Its top left corner moves when it turns.
+    double turn(String name) =>
+        tester.getTopLeft(find.byKey(ValueKey(name))).dy;
+    Future<double> widest(String name, double still) async {
+      var most = 0.0;
+      for (var i = 0; i < 50; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        most = math.max(most, (turn(name) - still).abs());
+      }
+      return most;
+    }
+
+    await tester.pumpWidget(pond());
+    final (near, far) = (turn('near'), turn('far'));
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    expect(await widest('near', near), inInclusiveRange(.5, 6));
+    expect(turn('near'), near);
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    expect(await widest('far', far), 0);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(pond(reduceMotion: true));
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    expect(await widest('near', near), 0);
+  });
+
   testWidgets('a hidden screen or an app in the background draws no ring', (
     tester,
   ) async {
@@ -342,4 +396,14 @@ void main() {
     await tester.tap(find.byKey(_card));
     expect(taps, 1);
   });
+}
+
+class _Pad extends StatelessWidget {
+  const _Pad(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) =>
+      PondSway(child: SizedBox.square(key: ValueKey(name), dimension: 60));
 }

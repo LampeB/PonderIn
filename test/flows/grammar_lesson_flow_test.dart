@@ -60,8 +60,10 @@ void main() {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammar));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
+    await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
     expect(byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)), findsNothing);
     await tapFlow(
       tester,
@@ -80,7 +82,9 @@ void main() {
     for (final token in _prerequisites) {
       await whileFlowSettles(tester, _knowStarterList(tester, token));
     }
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('grammar')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
+    await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
     await pumpUntilFound(
       tester,
       byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)),

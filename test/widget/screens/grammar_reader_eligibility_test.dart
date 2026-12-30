@@ -20,7 +20,7 @@ import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart';
-import 'package:ponderin/presentation/screens/grammar/grammar_screen.dart';
+import 'package:ponderin/presentation/screens/grammar/path_screen.dart';
 import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
 
@@ -128,9 +128,9 @@ void main() {
       expect(status.enoughWords, isFalse);
 
       final router = GoRouter(
-        initialLocation: '/grammar',
+        initialLocation: '/path',
         routes: [
-          GoRoute(path: '/grammar', builder: (_, _) => const GrammarScreen()),
+          GoRoute(path: '/path', builder: (_, _) => const PathScreen()),
           GoRoute(
             path: '/grammar/:ruleId',
             builder: (_, state) =>
@@ -190,7 +190,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final openLesson = _key(WidgetKeys.grammarRuleOpenLesson(_topic));
-        await scrollTo(openLesson, _key(WidgetKeys.screenGrammar));
+        await scrollTo(openLesson, _key(WidgetKeys.screenPath));
         await tap(openLesson);
         expect(_key(WidgetKeys.screenGrammarLesson), findsOneWidget);
         final practice = _key(WidgetKeys.grammarLessonPractice);

@@ -267,13 +267,13 @@ mean that the exit definition of the complete V0 loop is met
    as well as the exit controls, go through the FR/EN/KO translations.
    The audit of the other review flows is still to complete before the V0 delivery.
 2. **Themes.** The entries, the list and the review canvas support both
-   themes, and so do Today and Prepare a session since 30 December; the splash
+   themes, and so do Today, Prepare a session and the Path since 30 December; the splash
    still uses a dark V3 surface until PR 13 of the pond charter.
 3. **Stacks outside the quiz.** The sheet/stack ornaments of the old home screens
    are removed. The tilted physical stack stays reserved for flashcards.
 4. **Dive and scroll.** The `DiveInPage` transition covers the
-   grammar reader, not all V3 destinations. Today and Prepare a session signal
-   their scrolling.
+   grammar reader, not all V3 destinations. Today, Prepare a session, the
+   Path and the hangul exercise signal their scrolling.
 5. **Lessons.** The reader exists, but the complete V0 lesson (validated pages,
    example popup, ungraded echo, reviewed KO→FR content) is not finished.
 6. **Visual tests.** The tests cover behaviours and routes, not
@@ -284,7 +284,8 @@ mean that the exit definition of the complete V0 loop is met
 ## Sources and code
 
 - Shared palette: `lib/core/theme/v3_colors.dart`.
-- Today: `lib/presentation/screens/home/today_screen.dart`; ripples:
+- Today: `lib/presentation/screens/home/today_screen.dart`; Path:
+  `lib/presentation/screens/grammar/path_screen.dart`; ripples:
   `lib/presentation/widgets/pond_water.dart`; the remaining V3 surface:
   `lib/presentation/widgets/v3_pond.dart`.
 - Review: `lib/presentation/design/v3/` and

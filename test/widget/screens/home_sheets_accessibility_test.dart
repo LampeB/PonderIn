@@ -42,7 +42,7 @@ void main() {
       routes: [
         GoRoute(path: '/quiz', builder: (_, _) => const Scaffold()),
         GoRoute(path: '/lists', builder: (_, _) => const Scaffold()),
-        GoRoute(path: '/grammar', builder: (_, _) => const Scaffold()),
+        GoRoute(path: '/path', builder: (_, _) => const Scaffold()),
       ],
     );
   }

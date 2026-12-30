@@ -2,6 +2,9 @@
 
 **Status: 🟢 existence decided · 🟠 content proposed**
 
+> **30 December 2026, pond charter PR 5.** The test does not exist yet. The Path
+> shows its button under Level 2, marked "soon" (Thomas's decision).
+
 ## Decided (user, 2026-08-13)
 - On-screen labels: "Level N test" (Level 1-6, never A1-C2
   — see [[course-home]])

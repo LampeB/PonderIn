@@ -1567,7 +1567,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           'quiz.open_prerequisite_list',
           '/lists/${Uri.encodeComponent(id)}',
         ),
-        (true, null) => ('v3.see_lessons', '/grammar'),
+        (true, null) => ('v3.see_lessons', '/path'),
         _ => ('common.back', null),
       };
       final key = switch (error) {

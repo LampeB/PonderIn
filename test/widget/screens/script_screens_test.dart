@@ -9,8 +9,9 @@ import 'package:ponderin/core/script/script_exercise_generator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/domain/entities/script_course.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
+import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/script/script_provider.dart';
-import 'package:ponderin/presentation/screens/script/script_course_screen.dart';
+import 'package:ponderin/presentation/screens/grammar/path_screen.dart';
 import 'package:ponderin/presentation/screens/script/script_practice_screen.dart';
 
 import '../../helpers/pump_screen.dart';
@@ -40,21 +41,27 @@ void main() {
 
   final overrides = [
     scriptCourseProvider.overrideWith((_, _) async => _course),
+    // The Path without its lessons: the first group is open.
+    ruleStatusesProvider.overrideWith((_, _) async => const []),
   ];
 
-  testWidgets('the course lists each cluster with its letters', (tester) async {
-    await pumpScreen(
-      tester,
-      screen: const ScriptCourseScreen(lang: 'ko'),
-      overrides: overrides,
-    );
+  testWidgets('a group shows its letters, and so does the hangul table', (
+    tester,
+  ) async {
+    await pumpScreen(tester, screen: const PathScreen(), overrides: overrides);
     expect(find.byKey(const ValueKey('script.cluster.vowels')), findsOneWidget);
-    expect(find.text('ㅓ'), findsOneWidget);
-    expect(find.text('eo'), findsOneWidget);
-    expect(
-      find.byKey(ValueKey(WidgetKeys.scriptPractice('vowels'))),
-      findsOneWidget,
-    );
+    for (final opener in [
+      WidgetKeys.scriptLetters('vowels'),
+      WidgetKeys.pathHangulTable,
+    ]) {
+      expect(find.text('ㅓ'), findsNothing);
+      await tester.tap(find.byKey(ValueKey(opener)));
+      await tester.pumpAndSettle();
+      expect(find.text('ㅓ'), findsOneWidget);
+      expect(find.text('eo'), findsOneWidget);
+      await tester.tap(find.byTooltip('common.close'.tr()));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a practice answered right ends with a full score, kept', (
@@ -68,7 +75,7 @@ void main() {
     );
     await pumpScreen(
       tester,
-      screen: const ScriptCourseScreen(lang: 'ko'),
+      screen: const PathScreen(),
       overrides: overrides,
       routes: [
         GoRoute(
