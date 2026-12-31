@@ -92,9 +92,7 @@ class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
       label: switch (asked) {
         _ when whole && known == widget.total => 'lists.review_all'.tr(),
         1 when whole => 'lists.study_words_one'.tr(),
-        _ when whole => 'lists.study_words'.tr(
-          namedArgs: {'count': '$asked'},
-        ),
+        _ when whole => 'lists.study_words'.tr(namedArgs: {'count': '$asked'}),
         _ => 'lists.study_cards'.tr(
           namedArgs: {'count': '$defaultSessionCount'},
         ),
