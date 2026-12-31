@@ -262,11 +262,12 @@ the repository) show the look and change no rule of the app by themselves:
   - The **summary** shows the forms of the particles in a table when they change
     after a vowel or a consonant, then the whole rule and its examples. All of
     it comes from the texts already shipped.
-  - Hangul inside a sentence in another language is shown at 20, in the Korean
-    serif, so that it never falls under 18.
+  - Hangul inside a text in another language (a sentence, the title of a lesson,
+    a choice) is shown at 20 or more, in the Korean serif, so that it never
+    falls under 18.
   - The set-up of the exercises has the look of "Prepare a session" and shares
     its parts: the lesson, the mode, the number of cards. Unlike a vocabulary
-    session, **nothing is chosen in advance**: cards to turn never raise
+    session, **neither the mode nor the number is chosen in advance**: cards to turn never raise
     the mastery of a lesson, while written and spoken answers do, so the mode of
     the last session is not taken over.
   - In the choice of the lesson, the summary opens from an eye beside each open

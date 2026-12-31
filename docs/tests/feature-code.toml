@@ -41,6 +41,7 @@
   "lib/presentation/widgets/v3_pond.dart",
   "lib/presentation/widgets/pond_water.dart",
   "lib/presentation/widgets/dotted_ground.dart",
+  "lib/presentation/widgets/hangul_text.dart",
   "lib/presentation/widgets/pond_card.dart",
   "lib/presentation/widgets/list_preview_sheet.dart",
   "lib/presentation/widgets/app_shell.dart",

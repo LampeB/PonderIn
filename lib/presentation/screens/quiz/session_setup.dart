@@ -8,6 +8,7 @@ import '../../../core/widget_keys.dart';
 import '../../design/v3/v3_tokens.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
+import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/quiz_mode_label.dart';
@@ -192,10 +193,7 @@ class SessionSourceCard extends StatelessWidget {
                   children: [
                     SetupLabel(label),
                     const SizedBox(height: 4),
-                    Text(
-                      name,
-                      style: PondText.title.copyWith(color: PondPalette.ink),
-                    ),
+                    HangulText(name, style: PondText.title),
                   ],
                 ),
               ),

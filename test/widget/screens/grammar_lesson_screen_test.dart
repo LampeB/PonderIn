@@ -501,7 +501,7 @@ void main() {
       ],
     );
     final hangul = RegExp('[가-힣]');
-    var read = 0;
+    var read = 0, examples = 0;
     void check() {
       for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
         void visit(InlineSpan span, double size) {
@@ -522,9 +522,19 @@ void main() {
 
     while (_key(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
       check();
+      final example = find.text('lesson.example_open'.tr());
+      if (example.evaluate().isNotEmpty) {
+        await tester.tap(example.first);
+        await tester.pumpAndSettle();
+        check();
+        await tester.tap(find.byIcon(Icons.close_rounded).last);
+        await tester.pumpAndSettle();
+        examples++;
+      }
       await tester.tap(_key(WidgetKeys.grammarLessonNext));
       await tester.pumpAndSettle();
     }
+    expect(examples, greaterThan(0));
     await tester.tap(_key(WidgetKeys.lessonCheckChoice(0)));
     await tester.pumpAndSettle();
     check();

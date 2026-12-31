@@ -266,6 +266,16 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
       await measure('grammar lesson');
       await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+      // The same cue covers the bottom of a long summary. Then back near the
+      // top, where the close button is whole.
+      final sheet = find
+          .ancestor(
+            of: byFlowKey(WidgetKeys.lessonSummary),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.drag(sheet, const Offset(0, -50));
+      await tester.drag(sheet, const Offset(0, 40));
       await measure('lesson summary');
       await tester.binding.handlePopRoute();
       await settleFlow(tester);

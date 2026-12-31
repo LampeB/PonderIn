@@ -191,7 +191,7 @@ mean that the exit definition of the complete V0 loop is met
   available if the other read fails. If no card remains after
   enrichment and a read has failed, the quiz shows the loading
   error rather than a claimed empty state.
-- The lesson detail hints and the configurator's preview translations
+- The lesson detail hints and the translations in the summary of a lesson
   reach at least 4.5:1 on their actually rendered surface, in both
   themes; the contrast takes the ink and the tinted background into account.
   List group titles meet the same threshold. The explanation
@@ -226,9 +226,9 @@ mean that the exit definition of the complete V0 loop is met
   ([decision of 4 December 2026](../decisions/2026-12-04-offline-streak.md)).
 - The summary signals its scrolling before the first gesture when its content
   overflows the screen; "Restart" and "Back" stay reachable with doubled text.
-- The example popup follows the same principle: title, translation and close
+- The sheet of an example follows the same principle: title, translation and close
   scroll together with a visible signal when overflowing. The
-  deepening label wraps if needed; closing the popup
+  deepening label wraps if needed; closing the sheet
   restores the lesson's position.
 - The splash skeleton adapts to landscape. The splash and the verdict can
   scroll when the height or enlarged text requires it, with a scroll

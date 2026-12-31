@@ -64,7 +64,7 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
         .firstOrNull;
     final title = status?.rule.title(uiLocaleCode(context));
     final closed = {
-      if (status == null || !supportsSpokenGrammar(status.rule, _pair.$2))
+      if (status != null && !supportsSpokenGrammar(status.rule, _pair.$2))
         for (final mode in const [QuizMode.voice, QuizMode.handsFree])
           mode: 'grammar.written_only'.tr(),
     };

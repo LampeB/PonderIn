@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/pond_palette.dart';
 import '../../core/theme/pond_text.dart';
 import '../design/v3/v3_tokens.dart';
+import 'hangul_text.dart';
 import 'pond_water.dart';
 import 'scroll_affordance.dart';
 
@@ -308,14 +309,13 @@ class PondChoice extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    HangulText(
                       label,
-                      semanticsLabel: spokenLabel,
-                      style: PondText.button.copyWith(
-                        color: onTap == null
-                            ? PondPalette.inkSecondary
-                            : PondPalette.ink,
-                      ),
+                      spokenLabel: spokenLabel,
+                      style: PondText.button,
+                      color: onTap == null
+                          ? PondPalette.inkSecondary
+                          : PondPalette.ink,
                     ),
                     if (hint case final hint?)
                       Text(
@@ -370,11 +370,9 @@ Future<T?> showPondSheet<T>(
                     padding: const EdgeInsets.only(top: 8),
                     child: Semantics(
                       header: true,
-                      child: Text(
+                      child: HangulText(
                         title,
-                        style: (titleStyle ?? PondText.headline).copyWith(
-                          color: PondPalette.ink,
-                        ),
+                        style: titleStyle ?? PondText.headline,
                       ),
                     ),
                   ),

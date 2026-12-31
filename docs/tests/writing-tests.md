@@ -355,8 +355,9 @@ When a spec needs something the steps don't cover:
 4. Missing axes today, add as needed the same way: `when.choosesDirection(Dir d)`
    (keys exist: `startDirection`) and `when.choosesCardCount(int n)` (keys:
    `startCount`). Direction defaults to both, or to the last one used
-   (`when.choosesLanguagePair` picks source to target); count comes from
-   `TEST_CARD_LIMIT`.
+   (`when.choosesLanguagePair` picks source to target); for vocabulary, the
+   count comes from `TEST_CARD_LIMIT`. The set-up of a lesson chooses nothing in
+   advance: a lesson scenario must choose its mode and its count.
 
 ### 2.7 CI gotchas the generated tests must respect
 

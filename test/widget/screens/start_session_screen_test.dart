@@ -885,6 +885,8 @@ void main() {
       ],
     );
     expect(find.text('v3.lessons_error'.tr()), findsOneWidget);
+    // Nothing is said about a lesson that was not read.
+    expect(find.text('grammar.written_only'.tr()), findsNothing);
     await tapKey(tester, WidgetKeys.startSource);
     expect(find.text('v3.lessons_error'.tr()), findsNWidgets(2));
     fail = false;

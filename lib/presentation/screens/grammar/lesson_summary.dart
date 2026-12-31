@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -8,51 +6,8 @@ import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/grammar_rule.dart';
+import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
-
-/// A text of a lesson, on paper. Its Hangul is in the Korean serif and never
-/// under 20, whatever the size of the words around it (charter, "Type").
-class LessonText extends StatelessWidget {
-  const LessonText(
-    this.text, {
-    super.key,
-    required this.style,
-    this.color = PondPalette.ink,
-  });
-
-  final String text;
-  final TextStyle style;
-  final Color color;
-
-  static const _letters = '[가-힣ㄱ-ㆎᄀ-ᇿ]+';
-  static final _hangul = RegExp('$_letters(?:[ /,.?!]+$_letters)*[.?!]?');
-
-  static bool hasHangul(String text) => _hangul.hasMatch(text);
-
-  @override
-  Widget build(BuildContext context) {
-    final korean = PondText.koreanTitle;
-    final hangul = korean.copyWith(
-      fontSize: math.max(korean.fontSize!, style.fontSize!),
-    );
-    final spans = <TextSpan>[];
-    text.splitMapJoin(
-      _hangul,
-      onMatch: (match) {
-        spans.add(TextSpan(text: match[0], style: hangul));
-        return '';
-      },
-      onNonMatch: (other) {
-        spans.add(TextSpan(text: other));
-        return '';
-      },
-    );
-    return Text.rich(
-      TextSpan(children: spans),
-      style: style.copyWith(color: color),
-    );
-  }
-}
 
 /// A sentence in the studied language, then its translation.
 class LessonSentence extends StatelessWidget {
@@ -69,9 +24,9 @@ class LessonSentence extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      LessonText(target, style: PondText.title),
+      HangulText(target, style: PondText.title),
       const SizedBox(height: 4),
-      LessonText(
+      HangulText(
         translation,
         style: PondText.body,
         color: PondPalette.inkSecondary,
@@ -99,7 +54,7 @@ Future<void> showLessonSummary(
           padding: const EdgeInsets.only(bottom: 16),
           child: _ParticleTable(particles.variants),
         ),
-      LessonText(rule.explanation(base), style: PondText.body),
+      HangulText(rule.explanation(base), style: PondText.body),
       if (rule.workedExamples.isNotEmpty) ...[
         const SizedBox(height: 24),
         Semantics(
@@ -140,7 +95,7 @@ class _ParticleTable extends StatelessWidget {
       ),
     );
     Widget form(String text) =>
-        cell(LessonText(text, style: PondText.koreanHeadline));
+        cell(HangulText(text, style: PondText.koreanHeadline));
 
     return Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,

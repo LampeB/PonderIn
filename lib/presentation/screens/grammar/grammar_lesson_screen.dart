@@ -13,6 +13,7 @@ import '../../../domain/entities/grammar_rule.dart';
 import '../../design/v3/v3_tokens.dart' show V3Radii;
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
+import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
@@ -289,7 +290,7 @@ class _LessonPage extends StatelessWidget {
       const SizedBox(height: 4),
       Semantics(
         header: true,
-        child: LessonText(title, style: PondText.headline),
+        child: HangulText(title, style: PondText.headline),
       ),
       const SizedBox(height: 16),
       if (page.check != null) ...[
@@ -299,7 +300,7 @@ class _LessonPage extends StatelessWidget {
         ),
         const SizedBox(height: 4),
       ],
-      LessonText(page.text, style: PondText.body),
+      HangulText(page.text, style: PondText.body),
       if (page.check case final check?) ...[
         const SizedBox(height: 16),
         _QuickCheck(check: check),
@@ -329,20 +330,20 @@ class _TappableExample extends StatelessWidget {
       onTap: () => showPondSheet<void>(
         context,
         title: example.target,
-        titleStyle: LessonText.hasHangul(example.target)
+        titleStyle: HangulText.hasHangul(example.target)
             ? PondText.koreanHeadline
             : null,
         builder: (_) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LessonText(
+            HangulText(
               example.translation,
               style: PondText.body,
               color: PondPalette.inkSecondary,
             ),
             if (example.detail.isNotEmpty) ...[
               const SizedBox(height: 16),
-              LessonText(example.detail, style: PondText.body),
+              HangulText(example.detail, style: PondText.body),
             ],
           ],
         ),
@@ -482,7 +483,7 @@ class _QuickCheckState extends State<_QuickCheck> {
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,
-            child: LessonText(
+            child: HangulText(
               picked == check.answer
                   ? 'lesson.check_correct'.tr()
                   : checkWrongVerdict(check.choices[check.answer]),
@@ -495,7 +496,7 @@ class _QuickCheckState extends State<_QuickCheck> {
           ),
           if (check.feedback.isNotEmpty) ...[
             const SizedBox(height: 8),
-            LessonText(check.feedback, style: PondText.body),
+            HangulText(check.feedback, style: PondText.body),
           ],
         ],
       ],
@@ -542,7 +543,7 @@ class _CheckChoice extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: LessonText(text, style: PondText.title, color: color),
+            child: HangulText(text, style: PondText.title, color: color),
           ),
           if (right case final right?)
             Icon(right ? Icons.check_circle_rounded : Icons.cancel_rounded),
