@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 
@@ -18,11 +17,6 @@ Map<String, dynamic> _variant(String word, String lang) => {
   'isPrimary': true,
   'position': 0,
 };
-
-final _listsMenu = find.descendant(
-  of: find.byType(AppBar),
-  matching: find.byIcon(Icons.more_vert),
-);
 
 void main() {
   testWidgets('an exported list file is imported from the lists menu, a '
@@ -67,8 +61,7 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
 
     picker.paths.add(good.path);
-    await tapFlow(tester, _listsMenu);
-    await tapFlow(tester, find.text('Importer'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
     await pumpUntilFound(
       tester,
       find.textContaining('"Au marché" importée'),
@@ -96,8 +89,7 @@ void main() {
     await settleFlow(tester);
 
     picker.paths.add(damaged.path);
-    await tapFlow(tester, _listsMenu);
-    await tapFlow(tester, find.text('Importer'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
     // The refusal is translated (IO-08).
     await pumpUntilFound(
       tester,

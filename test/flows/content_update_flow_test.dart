@@ -121,8 +121,7 @@ const _added = 'bienvenue';
 Future<FlowApp> _learnerChangesGreetings(WidgetTester tester) async {
   final app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
   await _openGreetings(tester);
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
   await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon(_rewritten)));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
   await tester.enterText(byFlowKey(WidgetKeys.editWordFr), _learnerForm);

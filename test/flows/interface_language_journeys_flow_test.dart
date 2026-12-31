@@ -23,7 +23,6 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -32,6 +31,7 @@ import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 
+import '../helpers/cut_texts.dart';
 import '../helpers/flow_app.dart';
 import '../helpers/interface_language.dart';
 
@@ -120,18 +120,6 @@ void main() {
   });
 }
 
-/// The texts under [screen] with a word wider than their room.
-Iterable<String> _cutTexts(Finder screen) sync* {
-  final texts = find.descendant(of: screen, matching: find.byType(RichText));
-  for (final element in texts.evaluate()) {
-    final text = element.renderObject! as RenderParagraph;
-    // The narrowest width that keeps every word whole.
-    if (text.getMinIntrinsicWidth(double.infinity) > text.size.width + 1) {
-      yield text.text.toPlainText();
-    }
-  }
-}
-
 /// Goes through the V1 screens other than a list page; [at] names the screen
 /// on display, [cut] receives the texts of a lesson with a cut word.
 Future<void> _smallScreenWalk(
@@ -175,9 +163,8 @@ Future<void> _smallScreenWalk(
   // Editing a word on the small screen: the edit mode, the edit dialog,
   // and the new text on the page.
   at('list page');
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
   at('list edit mode');
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
   at('edit word dialog');
   await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
@@ -199,14 +186,14 @@ Future<void> _smallScreenWalk(
   // The first answer is right, the second one wrong: the summary shows both
   // lists of words.
   for (var right = true; ; right = false) {
-    cut.addAll(_cutTexts(find.byType(QuizScreen)));
+    cut.addAll(cutTexts(find.byType(QuizScreen)));
     await tester.enterText(
       byFlowKey(WidgetKeys.ecrireInput),
       right ? _answerFor(tester) : 'zzz',
     );
     await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
     at('write verdict');
-    cut.addAll(_cutTexts(find.byType(QuizScreen)));
+    cut.addAll(cutTexts(find.byType(QuizScreen)));
     await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
     if (byFlowKey(WidgetKeys.ecrireInput).evaluate().isEmpty) break;
     at('write question');
@@ -216,11 +203,11 @@ Future<void> _smallScreenWalk(
   await _smallSession(tester, at, QuizMode.flashcard);
   at('card');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   await tapFlow(tester, byFlowKey(WidgetKeys.cartesCard));
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   await tapFlow(tester, byFlowKey(WidgetKeys.gradeKnew));
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   await answerFlashcards(tester);
   await _leaveSmallSummary(tester, at, cut);
 
@@ -229,12 +216,12 @@ Future<void> _smallScreenWalk(
   await _smallSession(tester, at, QuizMode.voice);
   at('voice question');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.micButton));
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   for (var i = 0; i < 20; i++) {
     if (byFlowKey(WidgetKeys.summary).evaluate().isNotEmpty) break;
     if (byFlowKey(WidgetKeys.feedbackContinue).evaluate().isNotEmpty) {
       at('voice verdict');
-      cut.addAll(_cutTexts(find.byType(QuizScreen)));
+      cut.addAll(cutTexts(find.byType(QuizScreen)));
       await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
     } else if (byFlowKey(WidgetKeys.micButton).evaluate().isNotEmpty) {
       at('voice question');
@@ -248,7 +235,7 @@ Future<void> _smallScreenWalk(
   await _smallSession(tester, at, QuizMode.handsFree);
   at('hands-free session');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   at('hands-free pause');
   // At once: the simulator answers in less than a second.
   await tester.ensureVisible(byFlowKey(WidgetKeys.hfPause));
@@ -256,7 +243,7 @@ Future<void> _smallScreenWalk(
   await tester.tap(byFlowKey(WidgetKeys.hfPause));
   await settleFlow(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfResume));
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   await tapFlow(tester, byFlowKey(WidgetKeys.hfResume));
   at('hands-free verdict');
   await pumpUntilFound(
@@ -264,18 +251,16 @@ Future<void> _smallScreenWalk(
     byFlowKey(WidgetKeys.feedbackCorrect),
     attempts: 600,
   );
-  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  cut.addAll(cutTexts(find.byType(QuizScreen)));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
   await _leaveSmallSummary(tester, at, cut);
   SttSimulator.mode = '';
 
-  // Export from the list page, then import the file from the lists menu:
+  // Export from the list page, then import the file from the lists screen:
   // the import message shows on the small screen.
   at('list page');
-  await tapFlow(
-    tester,
-    find.byTooltip(interfaceText('fr', 'list_detail.tooltip_export')),
-  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailExport));
   for (var i = 0; i < 100 && shared.isEmpty; i++) {
     await settleFlow(tester, rounds: 1);
   }
@@ -285,15 +270,7 @@ Future<void> _smallScreenWalk(
   at('lists');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
   picker.paths.add(exported as String);
-  await tapFlow(
-    tester,
-    find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byIcon(Icons.more_vert),
-    ),
-  );
-  at('lists menu');
-  await tapFlow(tester, find.text(interfaceText('fr', 'lists.menu_import')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
   at('import message');
   await pumpUntilFound(
     tester,
@@ -361,23 +338,23 @@ Future<void> _smallScreenWalk(
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
   at('lesson summary');
   await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
-  cut.addAll(_cutTexts(find.byType(BottomSheet)));
+  cut.addAll(cutTexts(find.byType(BottomSheet)));
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
   at('lesson pages');
-  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
+  cut.addAll(cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
   while (byFlowKey(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
     await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
-    cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
+    cut.addAll(cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
   }
   await tapFlow(tester, byFlowKey(WidgetKeys.lessonCheckChoice(0)));
-  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
+  cut.addAll(cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
   at('set-up of a lesson');
   await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
-  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenStartSession)));
+  cut.addAll(cutTexts(byFlowKey(WidgetKeys.screenStartSession)));
   await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
-  cut.addAll(_cutTexts(find.byType(BottomSheet)));
+  cut.addAll(cutTexts(find.byType(BottomSheet)));
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
   await tester.binding.handlePopRoute();
@@ -430,7 +407,7 @@ Future<void> _leaveSmallSummary(
 ) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   at('summary');
-  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.summary)));
+  cut.addAll(cutTexts(byFlowKey(WidgetKeys.summary)));
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
   await settleFlow(tester);
   at('session set-up');
@@ -487,7 +464,9 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await french.expectNone(tester, 'list with words');
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
   await french.expectNone(tester, 'list menu');
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await settleFlow(tester);
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
   await french.expectNone(tester, 'list in edit mode');
   await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
@@ -552,8 +531,9 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   }
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
 
-  // Export from the list page, then import the file from the lists menu.
-  await tapFlow(tester, find.byTooltip(t('list_detail.tooltip_export')));
+  // Export from the list page, then import the file from the lists screen.
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailExport));
   for (var i = 0; i < 100 && shared.isEmpty; i++) {
     await settleFlow(tester, rounds: 1);
   }
@@ -563,13 +543,7 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
   picker.paths.add(exported as String);
-  final listsMenu = find.descendant(
-    of: find.byType(AppBar),
-    matching: find.byIcon(Icons.more_vert),
-  );
-  await tapFlow(tester, listsMenu);
-  await french.expectNone(tester, 'lists menu');
-  await tapFlow(tester, find.text(t('lists.menu_import')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
   await pumpUntilFound(
     tester,
     find.byType(SnackBar),
@@ -578,11 +552,6 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await french.expectNone(tester, 'import message');
   await tester.pump(const Duration(seconds: 5));
   await settleFlow(tester);
-
-  // The actions of a list, shown by a long press.
-  await tester.longPress(find.text('Market').first);
-  await settleFlow(tester);
-  await french.expectNone(tester, 'list actions');
 
   // Statistics with sessions, and the reminder settings.
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));

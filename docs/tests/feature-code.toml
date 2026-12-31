@@ -49,6 +49,9 @@
 ]
 5 = [  # Lists
   "lib/presentation/screens/lists/lists_screen.dart",
+  "lib/presentation/screens/lists/list_dialogs.dart",
+  "lib/presentation/screens/lists/list_study_button.dart",
+  "lib/presentation/widgets/pond_dialog.dart",
   "lib/presentation/providers/lists/vocabulary_provider.dart",
   "lib/data/datasources/local/daos/vocabulary_list_dao.dart",
   "lib/data/repositories/vocabulary_repository_impl.dart",
@@ -58,6 +61,7 @@
 ]
 6 = [  # Words
   "lib/presentation/screens/lists/list_detail_screen.dart",
+  "lib/presentation/widgets/pond_words.dart",
   "lib/data/datasources/local/daos/concept_dao.dart",
   "lib/domain/entities/concept.dart",
   "lib/domain/entities/word_variant.dart",
@@ -77,6 +81,7 @@
 9 = [  # Session: common to all modes
   "lib/presentation/screens/quiz/quiz_screen.dart",
   "lib/presentation/screens/quiz/quiz_summary.dart",
+  "lib/presentation/widgets/pond_words.dart",
   "lib/presentation/providers/quiz/quiz_provider.dart",
   "lib/presentation/providers/quiz/session_words.dart",
   "lib/presentation/widgets/study/**",

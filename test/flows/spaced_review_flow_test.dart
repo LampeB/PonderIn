@@ -136,7 +136,7 @@ Future<void> _practiceOpenList(
   WidgetTester tester, {
   bool Function(int shown)? miss,
 }) async {
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester, miss: miss);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
@@ -150,7 +150,7 @@ Future<void> _studyGreetings(WidgetTester tester) async {
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
   await tapFlow(tester, find.text('Salutations & politesse'));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

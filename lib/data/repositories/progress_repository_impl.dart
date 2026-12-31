@@ -38,19 +38,24 @@ class ProgressRepositoryImpl implements ProgressRepository {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   }) async {
     try {
       final now = DateTime.now();
-      final rows = await _progressDao.getListQuizCards(
-        userId: userId,
-        listId: listId,
-        direction: direction,
-        langA: langA,
-        langB: langB,
-        now: now,
-        limit: limit,
-        includeScheduled: includeScheduled,
-      );
+      Future<List<ListQuizCardRow>> read({required bool toStudyOnly}) =>
+          _progressDao.getListQuizCards(
+            userId: userId,
+            listId: listId,
+            direction: direction,
+            langA: langA,
+            langB: langB,
+            now: now,
+            limit: limit,
+            includeScheduled: includeScheduled,
+            toStudyOnly: toStudyOnly,
+          );
+      var rows = await read(toStudyOnly: toStudyOnly);
+      if (rows.isEmpty && toStudyOnly) rows = await read(toStudyOnly: false);
       return Success([
         for (final (:variantId, :progress) in rows)
           progress?.toDomain() ??

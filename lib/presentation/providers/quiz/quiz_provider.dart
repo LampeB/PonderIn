@@ -138,6 +138,7 @@ class QuizArgs {
     this.ruleId,
     this.ruleTitle,
     this.distinctCardsOnly = false,
+    this.toStudyOnly = false,
   }) : assert(
          source != QuizSource.list || listId != null,
          'a list-sourced session needs a listId',
@@ -166,6 +167,9 @@ class QuizArgs {
   final String? ruleId;
   final String? ruleTitle;
   final bool distinctCardsOnly;
+
+  /// A list session without the words already known, unless all of them are.
+  final bool toStudyOnly;
 
   QuizDirection get forward =>
       QuizDirection(questionLang: langA, answerLang: langB);
@@ -475,6 +479,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         langB: args.langB,
         limit: limit,
         includeScheduled: args.distinctCardsOnly,
+        toStudyOnly: args.toStudyOnly,
       );
       if (!_isCurrentSession(epoch)) return;
       final koResult = await getDueCards.call(
@@ -486,6 +491,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         langB: args.langB,
         limit: limit,
         includeScheduled: args.distinctCardsOnly,
+        toStudyOnly: args.toStudyOnly,
       );
       if (!_isCurrentSession(epoch)) return;
       directionFailure = frResult.exceptionOrNull ?? koResult.exceptionOrNull;
@@ -508,6 +514,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         langB: args.langB,
         limit: args.cardLimit,
         includeScheduled: args.distinctCardsOnly,
+        toStudyOnly: args.toStudyOnly,
       );
       if (!_isCurrentSession(epoch)) return;
       if (result.isFailure) {

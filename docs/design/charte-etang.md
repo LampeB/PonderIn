@@ -2,8 +2,8 @@
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
 palette, type scale and pond background; Today, Prepare a session, the Path, the
-hangul exercise, the lesson, the quiz in its four modes and the quiz summary use
-them (31 December 2026).**
+hangul exercise, the lesson, the quiz in its four modes, the quiz summary, the
+lists and the list detail use them (31 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
@@ -201,7 +201,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 6 | Lesson, the set-up of its exercises | done |
 | 7 | Quiz stack, written quiz, quiz summary | done |
 | 8 | Aloud, hands-free | done |
-| 9 | Lists, list detail | to do |
+| 9 | Lists, list detail | done |
 | 10 | Word pond and grammar pond; they replace the Progress tab | to do |
 | 11 | Me, My sessions, Reminders | to do |
 | 12 | Dive | to do |
@@ -319,7 +319,26 @@ the repository) show the look and change no rule of the app by themselves:
   - The keyboard that replaces the microphone is the field of the written quiz.
   - The two questions about the speech engines, before the session, keep their
     look until PR 13.
-- **PR 9**: reordering words is a new behaviour.
+- **PR 9** (done, 31 December), what was settled:
+  - The large card is the list **studied last in the pair on display**, or the
+    latest list when that pair has none. The other lists, of every pair, are
+    rows, latest studied first. The menu of each list is gone from this screen:
+    rename, delete and export are in the list itself.
+  - A word is known by the rule of Today (HOME-20). The bar and "8 of 12 known"
+    replace the percentage.
+  - **One button studies the list** (LIST-18): the words to study, both ways, in
+    the last mode used, without a set-up. It says how many it will ask: a list
+    too long for one session says "Study 20 cards", a list wholly known says
+    "Review the list". Hands-free and the set-up with every choice stay in the
+    menu and in Prepare a session.
+  - **"Edit" opens the edit mode** of a list: rename, change or delete a word,
+    move it, delete the list. A word moves by dragging its handle, or with the
+    menu that a tap on the handle opens, for those who cannot drag (WORD-17).
+  - The **order of the words** is that of the list, of its new words in a
+    session and of its export. It [stays on the
+    device](../synchronization.md#order-of-the-words).
+  - On a small phone, the translation of a word goes under it, so that Hangul is
+    not cut in the middle.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session
   history stays reachable. The other figures of Progress (chart, sessions,

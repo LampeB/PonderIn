@@ -14,7 +14,7 @@ void main() {
   ) async {
     final app = await launchFlowApp(tester);
     await _openMarketList(tester);
-    await tapFlow(tester, find.text('Pratique libre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
 
     // QUIZ-02: each card is turned, then "Je savais" is tapped twice with no

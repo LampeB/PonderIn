@@ -35,7 +35,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | Preload | `SplashScreen` | waits for authentication to be restored then for the local seed before leaving the screen |
 | Entry | `WelcomeScreen`, `AuthScreen` | V3, light/dark |
 | Home | `TodayScreen` | replaced on 30 December by the [pond charter](charte-etang.md), PR 4: one card, one tap; it also replaces the Today's path screen |
-| List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
+| List/prerequisite | `ListDetailScreen` | replaced on 31 December by the [pond charter](charte-etang.md), PR 9: words with their state, one button to study, an edit mode; the lists screen too |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
 | Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
 | Review | `QuizScreen` in flashcards or hands-free | replaced on 31 December by the pond charter: cards, written quiz and summary in PR 7, voice and hands-free in PR 8 |

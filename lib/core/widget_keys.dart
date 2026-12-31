@@ -116,14 +116,26 @@ abstract final class WidgetKeys {
   static const listsFab = 'lists.fab'; // "Nouvelle liste"
   static const listNameField = 'lists.name_field'; // create/rename text field
   static const listNameConfirm = 'lists.name_confirm'; // create/rename confirm
+  static const listDeleteConfirm = 'lists.delete_confirm';
+  static const listsImport = 'lists.import';
+  static const listsCurrent = 'lists.current'; // the large card
+  static const listsViewCurrent = 'lists.current.view';
+  static const listsRetry = 'lists.retry';
+
+  /// The one button that studies a list, on its card and in its detail.
+  static const listStudy = 'list.study';
 
   // ── List detail: word management ───────────────────────────────────────────
   static const listDetailBack = 'list_detail.back';
-  static const listDetailAddWord = 'list_detail.add_word'; // bottom add bar
-  static const listDetailHandsFree = 'list_detail.hands_free';
+  static const listDetailAddWord = 'list_detail.add_word';
+  static const listDetailHandsFree = 'list_detail.menu.hands_free';
   static const listDetailMenu = 'list_detail.menu'; // ⋮ menu
   static const listDetailConfigure = 'list_detail.configure';
-  static const listDetailEditItem = 'list_detail.menu.edit'; // → edit mode
+  static const listDetailEdit = 'list_detail.edit'; // edit mode, on and off
+  static const listDetailRename = 'list_detail.rename';
+  static const listDetailDelete = 'list_detail.delete';
+  static const listDetailExport = 'list_detail.menu.export';
+  static const listDetailShareLink = 'list_detail.menu.share_link';
   static const listDetailAiSuggestItem = 'list_detail.menu.ai_suggest';
   static const listDetailAiAddSelected = 'list_detail.ai.add_selected';
   static const addWordFr = 'word.add.fr';
@@ -139,6 +151,7 @@ abstract final class WidgetKeys {
   /// tile's current French word so a step can target a specific word.
   static String conceptEditIcon(String frWord) => 'word.tile.edit.$frWord';
   static String conceptDeleteIcon(String frWord) => 'word.tile.delete.$frWord';
+  static String conceptMoveIcon(String frWord) => 'word.tile.move.$frWord';
 
   // ── Session setup: lesson, vocabulary sources ────────────────────────────
   static String startSmart(String name) =>

@@ -125,10 +125,7 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
   await addFlowWord(tester, 'pomme', '사과');
   await addFlowWord(tester, 'poire', '배');
   await french.expectNone(tester, 'list with words');
-  await tapFlow(
-    tester,
-    find.text(interfaceText(language, 'course.free_practice')),
-  );
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await french.expectNone(tester, 'card front');
   await tester.tap(byFlowKey(WidgetKeys.cartesCard));

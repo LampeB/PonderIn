@@ -134,7 +134,9 @@ class PullMutations {
       for (final operation in ['INSERT', 'UPDATE', 'DELETE']) {
         final when = operation != 'UPDATE'
             ? ''
-            : 'WHEN ${table.$columns.map((column) => 'OLD."${column.$name}" IS NOT NEW."${column.$name}"').join(' OR ')}';
+            // The place of a word in its list stays on the device: a pull
+            // never carries it, so a change of it conflicts with none.
+            : 'WHEN ${table.$columns.where((column) => column != db.conceptsTable.position).map((column) => 'OLD."${column.$name}" IS NOT NEW."${column.$name}"').join(' OR ')}';
         final sides = [
           if (operation != 'DELETE') 'NEW',
           if (operation != 'INSERT') 'OLD',

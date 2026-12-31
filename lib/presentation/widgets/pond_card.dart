@@ -17,6 +17,13 @@ bool isTooNarrow(
   required double needed,
 }) => width < needed * MediaQuery.textScalerOf(context).scale(16) / 16;
 
+/// The headline of a name chosen by the learner: smaller with large text, so
+/// that a long word is not cut on a small phone.
+TextStyle nameHeadline(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(16) >= 24
+    ? PondText.title
+    : PondText.headline;
+
 /// The look of a paper card or sheet laid on the water.
 BoxDecoration pondPaper(Color paper) => BoxDecoration(
   color: paper,

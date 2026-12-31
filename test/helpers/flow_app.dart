@@ -34,6 +34,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/app.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/presentation/widgets/hangul_text.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
@@ -773,14 +774,13 @@ Future<void> openNewFlowList(WidgetTester tester, String name) async {
     await settleFlow(tester);
   }
   expect(byFlowKey(WidgetKeys.listNameField), findsNothing);
-  await pumpUntilFound(tester, find.text(name));
+  await scrollListsTo(tester, find.text(name));
   await tapUncovered(tester, find.text(name));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
 }
 
 /// Taps the first point of [target] that is not under another widget, as a
-/// finger would. Lists sort by last change and seeded lists can tie, so the
-/// new list can land last, where the "new list" button covers its middle.
+/// finger would.
 Future<void> tapUncovered(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
   await settleFlow(tester);
@@ -797,6 +797,40 @@ Future<void> tapUncovered(WidgetTester tester, Finder target) async {
     }
   }
   fail('every point of $target is covered');
+}
+
+/// Scrolls the lists screen from its top until [target] is built. The rows are
+/// built lazily, and lists changed in the same second (the starter lists, and
+/// one made at once) come in the order they were made: it may be the last.
+Future<void> scrollListsTo(WidgetTester tester, Finder target) async {
+  final list = find.descendant(
+    of: byFlowKey(WidgetKeys.screenLists),
+    matching: find.byType(CustomScrollView),
+  );
+  await pumpUntilFound(tester, list);
+  await tester.drag(list, const Offset(0, 5000));
+  await settleFlow(tester);
+  for (var step = 0; step < 40 && target.evaluate().isEmpty; step++) {
+    await tester.drag(list, const Offset(0, -200));
+    await settleFlow(tester);
+  }
+  await pumpUntilFound(tester, target);
+}
+
+/// The name of the list [id] on the lists screen, on its row or on the large
+/// card: both are keyed by the id. It opens the list.
+Finder flowListName(String id) => find
+    .descendant(of: find.byKey(ValueKey(id)), matching: find.byType(HangulText))
+    .first;
+
+/// Opens the list [id] from the lists screen and asks for its deletion: the
+/// dialog waits for an answer.
+Future<void> askToDeleteFlowList(WidgetTester tester, String id) async {
+  await tapUncovered(tester, flowListName(id));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailDelete));
+  await pumpUntilFound(tester, find.text('Supprimer la liste ?'));
 }
 
 /// Adds a word pair to the open list through the add dialog.

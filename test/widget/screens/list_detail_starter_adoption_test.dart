@@ -118,6 +118,7 @@ void main() {
         ...signedInAs(
           AppUser(id: 'u', email: '', username: 'u', createdAt: DateTime(2026)),
         ),
+        appDatabaseProvider.overrideWithValue(db),
         vocabularyRepositoryProvider.overrideWithValue(repo),
         isPremiumProvider.overrideWithValue(true),
       ],

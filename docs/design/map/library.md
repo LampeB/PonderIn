@@ -3,6 +3,10 @@
 > **30 December 2026, pond charter PR 5.** The Lessons tab is replaced by the
 > **Path** (see the [pond charter](../charte-etang.md)).
 
+> **31 December 2026, pond charter PR 9.** The lists screen and the list detail
+> follow the [pond charter](../charte-etang.md): the current list is a large card,
+> the others are rows, and renaming, deleting and ordering are in the list.
+
 **Status: 🟢 two separate tabs decided · 🟠 details**
 
 ## Decided (user, 2026-08-06/07)

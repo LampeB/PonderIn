@@ -48,7 +48,7 @@ void main() {
     expect((profile.id, profile.source), ('recent-account', 'taken_over'));
 
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Liste récente'));
+    await scrollListsTo(tester, find.text('Liste récente'));
     expect(find.text('Liste ancienne', skipOffstage: false), findsNothing);
 
     // The dormant owner's list cannot be opened by its address either.

@@ -47,7 +47,6 @@ import 'package:ponderin/presentation/screens/import/import_from_link_screen.dar
 import 'package:ponderin/presentation/widgets/list_preview_sheet.dart';
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
-import '../../helpers/rendered_text_contrast.dart';
 
 class _PairAssistant implements VocabAssistantDataSource {
   _PairAssistant({
@@ -480,48 +479,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets(
-      'list actions have distinct accessible names and contrast in $theme',
-      (tester) async {
-        final semantics = tester.ensureSemantics();
-        await pump(tester, themeMode: theme);
-        for (final (key, label) in [
-          (WidgetKeys.listDetailHandsFree, 'quiz_setup.mode_hands_free_label'),
-          (WidgetKeys.listDetailAddWord, 'list_detail.add_word_bar'),
-        ]) {
-          final finder = find.byKey(ValueKey(key));
-          expect(
-            tester.getSemantics(finder),
-            matchesSemantics(
-              label: label.tr(),
-              isButton: true,
-              isEnabled: true,
-              hasEnabledState: true,
-              isFocusable: true,
-              hasTapAction: true,
-              hasFocusAction: true,
-            ),
-          );
-          final button = tester.widget<OutlinedButton>(finder);
-          final style = button.style!;
-          final fill = style.backgroundColor!.resolve({})!;
-          final ink = style.foregroundColor!.resolve({})!;
-          final values = [
-            fill.computeLuminance(),
-            Color.alphaBlend(ink, fill).computeLuminance(),
-          ]..sort();
-          expect(
-            (values.last + .05) / (values.first + .05),
-            greaterThanOrEqualTo(3),
-          );
-        }
-        semantics.dispose();
-        await unmountScreen(tester);
-      },
-    );
-  }
-
   testWidgets(
     'an open list sees its canonical title and word after import ack',
     (tester) async {
@@ -556,9 +513,7 @@ void main() {
       find.byKey(ValueKey(key), skipOffstage: skipOffstage);
 
   Future<void> enterEditMode(WidgetTester tester) async {
-    await tester.tap(byKey(WidgetKeys.listDetailMenu));
-    await tester.pumpAndSettle();
-    await tester.tap(byKey(WidgetKeys.listDetailEditItem));
+    await tester.tap(byKey(WidgetKeys.listDetailEdit));
     await tester.pumpAndSettle();
   }
 
@@ -789,7 +744,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(reads.selects, hasLength(inInclusiveRange(1, 2)));
+    // One read of the words, and one of those already known.
+    for (final columns in ['"concepts"."id" AS', 'SELECT c.id FROM']) {
+      expect(
+        reads.selects.where((select) => select.contains(columns)),
+        hasLength(inInclusiveRange(1, 2)),
+      );
+    }
+    expect(reads.selects, hasLength(lessThanOrEqualTo(4)));
     expect(find.text('autre'), findsNothing);
 
     await tester.runAsync(() async {
@@ -1048,32 +1010,6 @@ void main() {
         } else {
           expect(first, findsNothing);
         }
-        await unmountScreen(tester);
-      },
-    );
-  }
-
-  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets(
-      'Done and the word language labels have readable contrast in $theme',
-      (tester) async {
-        useFallbackFontsForContrast();
-        await pump(tester, themeMode: theme);
-        await enterEditMode(tester);
-        for (final label in [
-          find.text('list_detail.action_done'.tr()),
-          find.text(Languages.displayName('fr')).first,
-          find.text(Languages.displayName('ko')).first,
-        ]) {
-          expect(
-            await renderedTextContrast(tester, label),
-            greaterThanOrEqualTo(4.5),
-            reason: tester.widget<Text>(label).data,
-          );
-        }
-        await tester.tap(find.text('list_detail.action_done'.tr()));
-        await tester.pumpAndSettle();
-        expect(byKey(WidgetKeys.listDetailMenu), findsOneWidget);
         await unmountScreen(tester);
       },
     );
@@ -1503,14 +1439,12 @@ void main() {
     },
   );
 
-  for (final (locale, kind, required) in [
-    ('fr', 'LISTE DE VOCABULAIRE', 'Requis'),
-    ('en', 'VOCABULARY LIST', 'Required'),
-    ('ko', '단어 목록', '필수'),
+  for (final (locale, required) in [
+    ('fr', 'Requis'),
+    ('en', 'Required'),
+    ('ko', '필수'),
   ]) {
-    testWidgets('list heading and both empty field errors use $locale', (
-      tester,
-    ) async {
+    testWidgets('both empty field errors use $locale', (tester) async {
       final raw = (await tester.runAsync(
         () => rootBundle.loadString('assets/translations/$locale.json'),
       ))!;
@@ -1525,7 +1459,6 @@ void main() {
       addTearDown(initTestLocalization);
       await pump(tester);
 
-      expect(find.text(kind), findsOneWidget);
       await tester.tap(byKey(WidgetKeys.listDetailAddWord));
       await tester.pumpAndSettle();
       await tester.tap(byKey(WidgetKeys.addWordConfirm));
@@ -1781,11 +1714,11 @@ void main() {
     );
   }
 
-  testWidgets('hands-free quick action starts a hands-free list quiz', (
-    tester,
-  ) async {
+  testWidgets('hands-free starts from the menu', (tester) async {
     await pump(tester);
 
+    await tester.tap(byKey(WidgetKeys.listDetailMenu));
+    await tester.pumpAndSettle();
     await tester.tap(byKey(WidgetKeys.listDetailHandsFree));
     await tester.pumpAndSettle();
 

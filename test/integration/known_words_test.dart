@@ -4,7 +4,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/data/repositories/progress_repository_impl.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
 
 import '../helpers/fake_remote.dart';
 
@@ -159,5 +161,80 @@ void main() {
     expect(counts.first, (known: 3, total: 3));
     expect(counts, contains((known: 2, total: 2)));
     expect(counts.last, (known: 1, total: 1));
+  });
+
+  test(
+    'each list counts its known words, and says if it was started',
+    () async {
+      final market = await list();
+      await word(market, 'pomme', '사과', states: ['review', 'learning']);
+      await word(market, 'poire', '배', states: ['learning']);
+      final begun = await list();
+      await word(begun, 'eau', '물', states: ['learning']);
+      final fresh = await list();
+      await word(fresh, 'pain', '빵');
+      final empty = await list();
+      expect(await db.progressDao.watchListProgress('u').first, {
+        market: (known: 1, total: 2, started: true),
+        begun: (known: 0, total: 1, started: true),
+        fresh: (known: 0, total: 1, started: false),
+        empty: (known: 0, total: 0, started: false),
+      });
+      expect(await db.progressDao.watchListProgress('other').first, isEmpty);
+    },
+  );
+
+  test('the known words of one list are named', () async {
+    final market = await list();
+    final apple = await word(market, 'pomme', '사과', states: ['review']);
+    await word(market, 'poire', '배', states: ['learning']);
+    await word(await list(), 'eau', '물', states: ['review']);
+    expect(await db.progressDao.watchKnownConcepts('u', market).first, {apple});
+    expect(
+      await db.progressDao.watchKnownConcepts('other', market).first,
+      <String>{},
+    );
+  });
+
+  group('a session on the words to study of a list', () {
+    Future<Set<String>> asked(String listId, {int limit = 20}) async {
+      final result =
+          await ProgressRepositoryImpl(
+            db.progressDao,
+            db.conceptDao,
+            FakeRemote(),
+            'u',
+          ).getDueCards(
+            userId: 'u',
+            listId: listId,
+            direction: const QuizDirection(
+              questionLang: 'fr',
+              answerLang: 'ko',
+            ),
+            limit: limit,
+            includeScheduled: true,
+            toStudyOnly: true,
+          );
+      final variants = await db.conceptDao.getVariantsByIds([
+        for (final card in result.valueOrNull!) card.variantId,
+      ]);
+      return {for (final variant in variants) variant.word};
+    }
+
+    test('leaves out the words already known, in either direction', () async {
+      final id = await list();
+      await word(id, 'pomme', '사과', states: ['review']);
+      await word(id, 'sel', '소금', states: ['learning', 'review']);
+      await word(id, 'poire', '배', states: ['learning']);
+      await word(id, 'pain', '빵');
+      expect(await asked(id), {'poire', 'pain'});
+    });
+
+    test('takes the whole list once every word is known', () async {
+      final id = await list();
+      await word(id, 'pomme', '사과', states: ['review']);
+      await word(id, 'poire', '배', states: ['review']);
+      expect(await asked(id), {'pomme', 'poire'});
+    });
   });
 }

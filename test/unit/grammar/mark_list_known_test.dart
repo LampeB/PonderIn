@@ -223,6 +223,7 @@ class _FakeProgress implements ProgressRepository {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   }) async => Success(cards);
 
   @override

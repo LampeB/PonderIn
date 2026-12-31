@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/src/google_fonts_base.dart' as google_fonts;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -120,28 +119,6 @@ class _ImportPicker extends FilePicker {
   }
 }
 
-class _TempPath extends PathProviderPlatform {
-  _TempPath(this.path);
-  final String path;
-  @override
-  Future<String?> getTemporaryPath() async => path;
-}
-
-class _PendingShareRemote extends FakeRemote {
-  final ready = Completer<void>();
-  String? submittedId;
-  @override
-  Future<Result<Map<String, dynamic>>> upsertList(
-    Map<String, dynamic> data, {
-    bool insertOnly = false,
-    Map<String, dynamic>? changes,
-  }) async {
-    submittedId = data['id'] as String;
-    await ready.future;
-    return Success(data);
-  }
-}
-
 void main() {
   setUpAll(initTestLocalization);
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -156,7 +133,6 @@ void main() {
     WidgetTester tester, {
     List<String> seedLists = const [],
     bool premium = true,
-    FakeRemote? shareRemote,
     Object? readError,
     // The share link and the subscription offer exist only with accounts
     // (V2); V1, the default, has neither (OFF-12).
@@ -196,7 +172,7 @@ void main() {
         subscriptionsEnabledProvider.overrideWithValue(subscriptions),
         starterSeederProvider.overrideWithValue(_NoopSeeder()),
         appDatabaseProvider.overrideWithValue(db),
-        vocabularyRemoteProvider.overrideWithValue(shareRemote ?? FakeRemote()),
+        vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
       ],
       routes: [
         GoRoute(
@@ -218,195 +194,6 @@ void main() {
   }
 
   Finder byKey(String key) => find.byKey(ValueKey(key));
-
-  // The list tile's menu icon is size 20; the app bar's is the default 24.
-  Finder tileMenu() => find.byWidgetPredicate(
-    (w) => w is Icon && w.icon == Icons.more_vert && w.size == 20,
-  );
-
-  Future<void> chooseShareMenu(WidgetTester tester, String key) async {
-    await tester.tap(tileMenu());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(key.tr()));
-  }
-
-  // OFF-12 (V1-06): V1 has no account server, so a list's menu offers no
-  // share link; export, rename and delete stay.
-  testWidgets('V1: the list menu offers no share link', (tester) async {
-    await pump(tester, seedLists: ['Voyage']);
-    await tester.tap(tileMenu());
-    await tester.pumpAndSettle();
-    for (final key in ['lists.menu_rename', 'lists.menu_export']) {
-      expect(find.text(key.tr()), findsOneWidget, reason: key);
-    }
-    expect(find.text('lists.menu_share_link'.tr()), findsNothing);
-    await unmountScreen(tester);
-  });
-
-  for (final isExport in [true, false]) {
-    testWidgets(
-      'native ${isExport ? 'export' : 'link'} anchors to the list menu',
-      (tester) async {
-        if (isExport) {
-          final original = google_fonts.httpClient;
-          final pendingFonts = Completer<http.Response>();
-          google_fonts.httpClient = MockClient((_) => pendingFonts.future);
-          addTearDown(() => google_fonts.httpClient = original);
-        }
-        await pump(tester, seedLists: ['Voyage'], accounts: !isExport);
-        tester.view.physicalSize = const Size(2048, 1536);
-        tester.view.devicePixelRatio = 2;
-        await tester.pumpAndSettle();
-        final anchor = tester.getRect(
-          find.ancestor(
-            of: tileMenu(),
-            matching: find.byType(PopupMenuButton<String>),
-          ),
-        );
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        const platform = MethodChannel('dev.fluttercommunity.plus/share');
-        final native = Completer<MethodCall>();
-        messenger.setMockMethodCallHandler(platform, (call) async {
-          native.complete(call);
-          return '';
-        });
-        addTearDown(() => messenger.setMockMethodCallHandler(platform, null));
-        if (isExport) {
-          final temp = await tester.runAsync(
-            () => Directory.systemTemp.createTemp('ponderin-share-origin'),
-          );
-          addTearDown(() => temp!.delete(recursive: true));
-          final original = PathProviderPlatform.instance;
-          PathProviderPlatform.instance = _TempPath(temp!.path);
-          addTearDown(() => PathProviderPlatform.instance = original);
-          await chooseShareMenu(tester, 'lists.menu_export');
-          // The popup future advances on the test clock, while writing the
-          // actual attachment completes on the host filesystem.
-          for (var i = 0; i < 100 && !native.isCompleted; i++) {
-            await tester.pump(const Duration(milliseconds: 16));
-            await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 5)),
-            );
-          }
-        } else {
-          await chooseShareMenu(tester, 'lists.menu_share_link');
-          await tester.pumpAndSettle();
-        }
-        expect(native.isCompleted, isTrue);
-        final call = await native.future;
-        expect(call.method, isExport ? 'shareFiles' : 'share');
-        expect(call.arguments, containsPair('originX', anchor.left));
-        expect(call.arguments, containsPair('originY', anchor.top));
-        expect(call.arguments, containsPair('originWidth', anchor.width));
-        expect(call.arguments, containsPair('originHeight', anchor.height));
-        expect(tester.takeException(), isNull);
-        await unmountScreen(tester);
-      },
-    );
-  }
-
-  testWidgets(
-    'native share refusal is recoverable and a retry can open the menu',
-    (tester) async {
-      await pump(tester, seedLists: ['Voyage'], accounts: true);
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      const platform = MethodChannel('dev.fluttercommunity.plus/share');
-      var requests = 0;
-      messenger.setMockMethodCallHandler(platform, (_) async {
-        if (++requests == 1) throw PlatformException(code: 'ShareRefused');
-        return '';
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(platform, null));
-      await chooseShareMenu(tester, 'lists.menu_share_link');
-      await tester.pumpAndSettle();
-      expect(find.text('lists.share_link_error_fallback'.tr()), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await chooseShareMenu(tester, 'lists.menu_share_link');
-      await tester.pumpAndSettle();
-      expect(requests, 2);
-      expect(tester.takeException(), isNull);
-      await unmountScreen(tester);
-    },
-  );
-
-  testWidgets('a link acknowledgement does not share from a covered menu', (
-    tester,
-  ) async {
-    final remote = _PendingShareRemote();
-    await pump(
-      tester,
-      seedLists: ['Voyage'],
-      shareRemote: remote,
-      accounts: true,
-    );
-    final router = GoRouter.of(tester.element(find.byType(ListsScreen)));
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const platform = MethodChannel('dev.fluttercommunity.plus/share');
-    var requests = 0;
-    messenger.setMockMethodCallHandler(platform, (_) async {
-      requests++;
-      return '';
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(platform, null));
-    await chooseShareMenu(tester, 'lists.menu_share_link');
-    await tester.pumpAndSettle();
-    expect(remote.submittedId, isNotNull);
-    unawaited(router.push('/import'));
-    await tester.pumpAndSettle();
-    remote.ready.complete();
-    await tester.pumpAndSettle();
-    expect(find.byKey(coveringRoute), findsOneWidget);
-    final row = await tester.runAsync(
-      () => db.vocabularyListDao.getById(remote.submittedId!),
-    );
-    expect(row!.shareToken, isNotEmpty);
-    expect(row.isSynced, isTrue);
-    expect(requests, 0);
-    expect(find.byType(SnackBar), findsNothing);
-    await unmountScreen(tester);
-  });
-
-  testWidgets('a recycled offscreen menu cannot anchor a delayed share', (
-    tester,
-  ) async {
-    final remote = _PendingShareRemote();
-    await pump(
-      tester,
-      seedLists: List.generate(35, (i) => 'List $i'),
-      shareRemote: remote,
-      accounts: true,
-    );
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const platform = MethodChannel('dev.fluttercommunity.plus/share');
-    var requests = 0;
-    messenger.setMockMethodCallHandler(platform, (_) async {
-      requests++;
-      return '';
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(platform, null));
-    final original = tester.element(tileMenu().first);
-    await tester.tap(tileMenu().first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('lists.menu_share_link'.tr()));
-    await tester.pumpAndSettle();
-    expect(remote.submittedId, isNotNull);
-    await tester.drag(find.byType(ListView), const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    expect(original.mounted, isFalse);
-    remote.ready.complete();
-    await tester.pumpAndSettle();
-    final row = await tester.runAsync(
-      () => db.vocabularyListDao.getById(remote.submittedId!),
-    );
-    expect(row!.isSynced, isTrue);
-    expect(requests, 0);
-    expect(find.byType(SnackBar), findsNothing);
-    await unmountScreen(tester);
-  });
 
   testWidgets('renders seeded lists', (tester) async {
     await pump(tester, seedLists: ['Animaux', 'Cuisine']);
@@ -625,20 +412,25 @@ void main() {
   });
 
   // UI-08 (V1-11): with the keyboard alone, Tab reaches a list and Enter
-  // opens it; its menu is a separate stop, after the list.
+  // opens it.
   for (final (name, key) in [
     ('Enter', LogicalKeyboardKey.enter),
     ('Space', LogicalKeyboardKey.space),
   ]) {
-    testWidgets('Tab then $name opens a list, its menu stays a '
-        'separate stop', (tester) async {
-      await pump(tester, seedLists: ['Animaux']);
-      final card = find.ancestor(
-        of: find.text('Animaux'),
+    testWidgets('Tab then $name opens a list', (tester) async {
+      await pump(tester, seedLists: ['Cuisine', 'Animaux']);
+      // The other list is on the large card.
+      final onCard = find.descendant(
+        of: byKey(WidgetKeys.listsCurrent),
+        matching: find.text('Animaux'),
+      );
+      final other = onCard.evaluate().isEmpty ? 'Animaux' : 'Cuisine';
+      final row = find.ancestor(
+        of: find.text(other),
         matching: find.byType(InkWell),
       );
-      bool focusedIn(Finder target) {
-        final element = tester.element(target);
+      bool focused() {
+        final element = tester.element(row);
         var inside = false;
         FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
           ancestor,
@@ -646,43 +438,28 @@ void main() {
           inside = ancestor == element;
           return !inside;
         });
-        return inside || FocusManager.instance.primaryFocus?.context == element;
+        return inside;
       }
 
-      for (var tabs = 0; tabs < 20 && !focusedIn(card.first); tabs++) {
+      for (var tabs = 0; tabs < 20 && !focused(); tabs++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
       }
-      expect(focusedIn(card.first), isTrue);
+      expect(focused(), isTrue);
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
       expect(
-        tester.getSemantics(card.first),
+        tester.getSemantics(row),
         matchesSemantics(
-          label: 'Animaux\n0 ${'lists.list_word_count_other'.tr()} · FR → KO',
+          label: '$other\n0 mots · FR → KO',
           isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
           hasTapAction: true,
           hasFocusAction: true,
           isFocusable: true,
           isFocused: true,
         ),
       );
-      // The next stop is the list's menu, not the list again.
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(
-        focusedIn(
-          find.descendant(
-            of: card.first,
-            matching: find.byType(PopupMenuButton<String>),
-          ),
-        ),
-        isTrue,
-      );
-      // Back to the list (Shift+Tab), then the key opens it.
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pumpAndSettle();
-      expect(focusedIn(card.first), isTrue);
       await tester.sendKeyEvent(key);
       await tester.pumpAndSettle();
 
@@ -752,40 +529,6 @@ void main() {
     },
   );
 
-  testWidgets('renaming a list through the tile menu updates the tile', (
-    tester,
-  ) async {
-    await pump(tester, seedLists: ['Animaux']);
-
-    await tester.tap(tileMenu()); // tile menu (appbar has its own more_vert)
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('lists.menu_rename'.tr()));
-    await tester.pumpAndSettle();
-    await tester.enterText(byKey(WidgetKeys.listNameField), 'Bêtes');
-    await tester.tap(byKey(WidgetKeys.listNameConfirm));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Bêtes'), findsOneWidget);
-    expect(find.text('Animaux'), findsNothing);
-    await unmountScreen(tester);
-  });
-
-  testWidgets('deleting a list confirms first, then removes the tile', (
-    tester,
-  ) async {
-    await pump(tester, seedLists: ['Cuisine']);
-
-    await tester.tap(tileMenu());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('lists.menu_delete'.tr()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('lists.delete_confirm'.tr()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Cuisine'), findsNothing);
-    await unmountScreen(tester);
-  });
-
   testWidgets(
     'free plan at the list quota: creating another routes to /paywall',
     (tester) async {
@@ -809,7 +552,7 @@ void main() {
     },
   );
 
-  group('import from the menu', () {
+  group('import', () {
     Future<_ImportPicker> importWith(
       WidgetTester tester,
       _ImportPicker picker, {
@@ -817,21 +560,16 @@ void main() {
     }) async {
       // No default picker in tests; each test sets its own.
       FilePicker.platform = picker;
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byIcon(Icons.more_vert),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('lists.menu_import'.tr()));
+      await tester.tap(byKey(WidgetKeys.listsImport));
       // The size check and the read are real file I/O: wait for the message,
       // or a fixed time when none is expected.
       for (var i = 0; i < (expectMessage ? 100 : 10); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
-        await tester.pumpAndSettle();
+        // Not until all is still: the rings of the water last longer than
+        // the message.
+        await tester.pump(const Duration(milliseconds: 20));
         if (expectMessage && find.byType(SnackBar).evaluate().isNotEmpty) {
           break;
         }

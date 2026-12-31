@@ -41,7 +41,7 @@ void main() {
       containsAll(['café', '커피', 'thé', '차']),
     );
 
-    await tapFlow(tester, find.text('Pratique libre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
     final cards = await answerFlashcards(tester, max: 10);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

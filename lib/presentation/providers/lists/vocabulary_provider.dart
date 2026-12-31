@@ -132,6 +132,22 @@ final knownWordsProvider = StreamProvider.autoDispose
           .watchKnownWords(userId, pair.$1, pair.$2);
     });
 
+/// Words and known words of every list, by list id.
+final listProgressProvider =
+    StreamProvider.autoDispose<Map<String, ListProgress>>((ref) {
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
+      if (userId.isEmpty) return Stream.value(const {});
+      return ref.watch(progressDaoProvider).watchListProgress(userId);
+    });
+
+/// Ids of the known words of one list.
+final knownConceptsProvider = StreamProvider.autoDispose
+    .family<Set<String>, String>((ref, listId) {
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
+      if (userId.isEmpty) return Stream.value(const {});
+      return ref.watch(progressDaoProvider).watchKnownConcepts(userId, listId);
+    });
+
 const _kTestMode = bool.fromEnvironment('TEST_MODE');
 
 // Pulls the user's lists from Supabase into the local DB on login.
@@ -376,6 +392,9 @@ class ListActionsNotifier extends Notifier<void> {
 
   Future<Result<void>> deleteConcept(String conceptId) =>
       _repo.deleteConcept(conceptId);
+
+  Future<Result<void>> reorderWords(String listId, List<String> conceptIds) =>
+      _repo.reorderWords(listId, conceptIds);
 
   Future<Result<void>> updateVariants({
     required String listId,

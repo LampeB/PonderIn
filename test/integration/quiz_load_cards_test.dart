@@ -95,6 +95,7 @@ class _FakeProgressRepo implements ProgressRepository {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   }) async {
     final response = _response(direction, limit);
     if (listId == 'slow' &&

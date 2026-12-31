@@ -859,13 +859,13 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 3. Startup and offline | `03-home-first-launch` |
 | 4. Today | `04-prepare-first-session`, `04-what-to-study` |
 | 5. Lists | `05-lists`, `05-new-list` |
-| 6. Words | `06-add-word`, `06-list-words` |
-| 7. Import and export | `07-lists-menu`, `07-list-menu` |
+| 6. Words | `06-add-word`, `06-list-words`, `06-edit-list` |
+| 7. Import and export | `07-list-menu` |
 | 8. Preparing a session | `08-prepare-session` |
 | 9. Session | `09-summary` |
 | 10. Cards | `10-card-question`, `10-card-answer` |
 | 11. Write | `11-write-question`, `11-write-right`, `11-write-wrong` |
-| 12. Voice | `12-voice-question` |
+| 12. Voice | `12-voice-question`, `12-voice-answer` |
 | 13. Hands-free | `13-hands-free-paused` |
 | 14. Spaced review | `14-home-cards-due`, `14-prepare-review` |
 | 15. Streak | `15-home-streak` |

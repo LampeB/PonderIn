@@ -10,6 +10,7 @@ import '../../providers/quiz/session_words.dart';
 import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
+import '../../widgets/pond_words.dart';
 import '../../widgets/scroll_affordance.dart';
 
 /// The end of a session: its score, the words to study in full, then the known
@@ -96,7 +97,7 @@ class QuizSummary extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      inset(_ScoreBar(correct: correct, total: total)),
+      inset(PondShareBar(known: correct, total: total)),
       const SizedBox(height: 8),
       inset(
         Wrap(
@@ -149,7 +150,11 @@ class QuizSummary extends StatelessWidget {
                     height: 1,
                     color: PondPalette.ink.withValues(alpha: .12),
                   ),
-                _WordRow(word),
+                PondWordRow(
+                  target: word.target,
+                  base: word.base,
+                  sayState: false,
+                ),
               ],
             ],
           ),
@@ -215,93 +220,4 @@ class QuizSummary extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The share of right answers, in green then brown. The figures under it say
-/// the same in words.
-class _ScoreBar extends StatelessWidget {
-  const _ScoreBar({required this.correct, required this.total});
-
-  final int correct;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = PondPalette.of(context);
-    Widget part(int share, Color color) => Expanded(
-      flex: share,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: const BorderRadius.all(Radius.circular(4)),
-        ),
-      ),
-    );
-    return SizedBox(
-      height: 8,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (correct > 0) part(correct, palette.known),
-          if (correct > 0 && correct < total) const SizedBox(width: 4),
-          if (correct < total) part(total - correct, palette.toStudy),
-        ],
-      ),
-    );
-  }
-}
-
-/// A word to study, side by side with its translation, or above it when the
-/// two do not fit.
-class _WordRow extends StatelessWidget {
-  const _WordRow(this.word);
-
-  final SessionWord word;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final target = HangulText(word.target, style: PondText.button);
-          final narrow = isTooNarrow(
-            context,
-            constraints.maxWidth,
-            needed: 230,
-          );
-          final base = HangulText(
-            word.base,
-            style: PondText.body,
-            color: PondPalette.inkSecondary,
-            textAlign: narrow ? TextAlign.start : TextAlign.end,
-          );
-          return Row(
-            children: [
-              const ExcludeSemantics(
-                child: Icon(
-                  Icons.circle,
-                  size: 12,
-                  color: PondPalette.toStudyOnPaper,
-                ),
-              ),
-              const SizedBox(width: 12),
-              if (narrow)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [target, base],
-                  ),
-                )
-              else ...[
-                Expanded(child: target),
-                const SizedBox(width: 12),
-                Expanded(child: base),
-              ],
-            ],
-          );
-        },
-      ),
-    ),
-  );
 }

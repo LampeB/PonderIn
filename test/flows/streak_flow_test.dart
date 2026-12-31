@@ -94,7 +94,7 @@ Future<void> _study(WidgetTester tester, {bool firstTime = false}) async {
     await tapUncovered(tester, find.text(_list));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
   }
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

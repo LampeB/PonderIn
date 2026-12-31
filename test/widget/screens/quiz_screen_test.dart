@@ -623,6 +623,7 @@ class _FakeProgressRepo implements ProgressRepository {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   }) async {
     if (loadFailure case final failure?) return Failure(failure);
     if (listId == 'l') await pendingInitialLoad;
@@ -4969,7 +4970,11 @@ void main() {
       sharedList.pending.complete(_sharedImport);
       await tick(tester, times: 6);
       expect(find.byType(ListDetailScreen), findsOneWidget);
-      await tester.tap(find.text('course.free_practice'.tr()));
+      // The list opens in the last mode used: another one, here.
+      await ProviderScope.containerOf(
+        tester.element(find.byType(ListDetailScreen)),
+      ).read(sessionChoicesProvider.notifier).rememberMode(QuizMode.flashcard);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.listStudy)));
       await tick(tester, times: 6);
       expect(find.byType(QuizScreen, skipOffstage: false), findsNWidgets(2));
       expect(find.byKey(const ValueKey(WidgetKeys.cartesCard)), findsOneWidget);
@@ -5062,6 +5067,8 @@ void main() {
       await tick(tester, times: 3);
       sharedList.pending.complete(_sharedImport);
       await tick(tester, times: 6);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.listDetailMenu)));
+      await tick(tester, times: 4);
       await tester.tap(
         find.byKey(const ValueKey(WidgetKeys.listDetailHandsFree)),
       );

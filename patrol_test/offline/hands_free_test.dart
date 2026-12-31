@@ -126,6 +126,7 @@ Future<ProviderContainer> _startHandsFree(PatrolIntegrationTester $) async {
   }
   await $(find.byKey(ValueKey(WidgetKeys.navTab('lists')))).tap();
   await $(find.text(name)).tap();
+  await $(find.byKey(const ValueKey(WidgetKeys.listDetailMenu))).tap();
   await $(find.byKey(const ValueKey(WidgetKeys.listDetailHandsFree))).tap();
   return container;
 }

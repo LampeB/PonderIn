@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -464,7 +465,10 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: SessionBootstrap(
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       ),
     );
@@ -562,7 +566,10 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: SessionBootstrap(
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       ),
     );
