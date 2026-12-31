@@ -9,15 +9,6 @@ import '../../../domain/entities/grammar_rule.dart';
 import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 
-/// Whether texts that need [needed] pixels side by side at the normal text size
-/// have less than that in [width] at the size of the learner. They then go one
-/// under the other, so that no word is cut.
-bool isTooNarrow(
-  BuildContext context,
-  double width, {
-  required double needed,
-}) => width < needed * MediaQuery.textScalerOf(context).scale(16) / 16;
-
 /// A sentence in the studied language, then its translation.
 class LessonSentence extends StatelessWidget {
   const LessonSentence({

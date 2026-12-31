@@ -36,6 +36,7 @@ import '../../../core/grammar/grammar_drill_generator.dart';
 import '../../../core/grammar/grammar_practice_policy.dart';
 import '../../../core/grammar/rule_mastery.dart';
 import 'session_assembly.dart';
+import 'session_words.dart';
 
 const _uuid = Uuid();
 
@@ -53,6 +54,7 @@ class QuizCard {
     this.answerAudioPath,
     this.grammarAudioPrompt,
     this.grammarCardIndex,
+    this.conceptId,
     this.isRequeue = false,
   });
 
@@ -61,6 +63,15 @@ class QuizCard {
   /// Original position of a generated grammar exercise in this session.
   /// A replay keeps this position even as it moves to the end of the queue.
   final int? grammarCardIndex;
+
+  /// The word behind the card, the same in both directions.
+  final String? conceptId;
+
+  /// The same for every card of one word, or of one grammar exercise.
+  Object get wordKey => grammarCardIndex ?? conceptId ?? progress.variantId;
+
+  /// The same for every copy of this card in a session.
+  Object get cardKey => grammarCardIndex ?? (progress.variantId, direction);
 
   /// True for the queue-tail copy created by skipCurrentCard — excluded
   /// from user-facing counts so skips don't inflate the session size.
@@ -179,6 +190,7 @@ class QuizState {
     this.isGrammarBlocked = false,
     this.grammarPrerequisiteListId,
     this.correctCount = 0,
+    this.grades = const {},
     this.isComplete = false,
     this.errorMessage,
     this.scheduledDays,
@@ -197,6 +209,10 @@ class QuizState {
   final bool isGrammarBlocked;
   final String? grammarPrerequisiteListId;
   final int correctCount;
+
+  /// Whether each answered card was right, by its place in [cards]. A card
+  /// passed without an answer has none.
+  final Map<int, bool> grades;
   final bool isComplete;
   final String? errorMessage;
 
@@ -254,6 +270,7 @@ class QuizState {
     bool? isGrammarBlocked,
     String? grammarPrerequisiteListId,
     int? correctCount,
+    Map<int, bool>? grades,
     bool? isComplete,
     String? errorMessage,
     int? scheduledDays,
@@ -273,6 +290,7 @@ class QuizState {
     grammarPrerequisiteListId:
         grammarPrerequisiteListId ?? this.grammarPrerequisiteListId,
     correctCount: correctCount ?? this.correctCount,
+    grades: grades ?? this.grades,
     isComplete: isComplete ?? this.isComplete,
     errorMessage: errorMessage,
     scheduledDays: clearSchedule ? null : scheduledDays ?? this.scheduledDays,
@@ -600,6 +618,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       quizCards.add(
         QuizCard(
           progress: p,
+          conceptId: question.conceptId,
           questionWord: question.word,
           questionAudioPath: question.audioPath,
           answerWords: [
@@ -637,6 +656,24 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       quizCards = padCyclically(quizCards, args.cardLimit);
     }
 
+    _startOn(quizCards, epoch, args);
+  }
+
+  /// A new session on the cards missed in the one just finished, each once.
+  /// They keep its mode and its list.
+  Future<void> studyMissedCards() async {
+    final args = _lastArgs;
+    if (!_ownsSession || args == null || !state.isComplete) return;
+    final cards = missedCards(state);
+    final loading = _newSessionState(args: args, userId: _sessionUserId);
+    final epoch = _sessionEpoch;
+    state = loading;
+    // The screen sees the loading first, as for any session.
+    await null;
+    if (_isCurrentSession(epoch)) _startOn(cards, epoch, args);
+  }
+
+  void _startOn(List<QuizCard> quizCards, int epoch, QuizArgs args) {
     _cardShownAt = quizCards.isEmpty ? null : DateTime.now();
     state = state.copyWith(
       cards: quizCards,
@@ -1302,6 +1339,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
           QuizCard(
             progress: card.progress,
             grammarCardIndex: card.grammarCardIndex,
+            conceptId: card.conceptId,
             questionWord: card.questionWord,
             answerWords: card.answerWords,
             declaredAnswers: card.declaredAnswers,
@@ -1321,10 +1359,16 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _pendingAutoAdvance = null;
     final next = state.currentIndex + 1;
     final newCorrect = state.correctCount + (isCorrect ? 1 : 0);
+    final grades = {
+      ...state.grades,
+      if (state.answerState != QuizAnswerState.idle)
+        state.currentIndex: isCorrect,
+    };
     if (next >= state.total) {
       final completed = state.copyWith(
         isComplete: true,
         correctCount: newCorrect,
+        grades: grades,
         answerState: QuizAnswerState.idle,
         isFlipped: false,
         isListening: false,
@@ -1341,6 +1385,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         isFlipped: false,
         isListening: false,
         correctCount: newCorrect,
+        grades: grades,
         clearSchedule: true,
       );
       _cardShownAt = DateTime.now();

@@ -38,7 +38,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
 | Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
-| Review | `QuizScreen` in flashcards or hands-free | stack, flip, swipe, hands-free and summary |
+| Review | `QuizScreen` in flashcards or hands-free | cards, written quiz and summary replaced on 31 December by the pond charter, PR 7; the voice and hands-free modes keep this look until PR 8 |
 
 The functional entry points of this slice are therefore continuous. This does not
 mean that the exit definition of the complete V0 loop is met

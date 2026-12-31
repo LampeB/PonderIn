@@ -17,6 +17,8 @@ class HangulText extends StatelessWidget {
     required this.style,
     this.color = PondPalette.ink,
     this.spokenLabel,
+    this.textAlign,
+    this.maxLines,
   });
 
   final String text;
@@ -25,6 +27,10 @@ class HangulText extends StatelessWidget {
 
   /// Read by a screen reader in place of [text].
   final String? spokenLabel;
+  final TextAlign? textAlign;
+
+  /// Beyond them, the end of the text is replaced by an ellipsis.
+  final int? maxLines;
 
   static const _letters = '[가-힣ㄱ-ㆎᄀ-ᇿ]+';
   static final _hangul = RegExp('$_letters(?:[ /,.?!]+$_letters)*[.?!]?');
@@ -37,6 +43,9 @@ class HangulText extends StatelessWidget {
       return Text(
         text,
         semanticsLabel: spokenLabel,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
         style: style.copyWith(color: color),
       );
     }
@@ -59,6 +68,9 @@ class HangulText extends StatelessWidget {
     return Text.rich(
       TextSpan(children: spans),
       semanticsLabel: spokenLabel,
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
       style: style.copyWith(color: color),
     );
   }

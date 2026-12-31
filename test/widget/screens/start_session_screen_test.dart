@@ -25,7 +25,7 @@ import 'package:ponderin/presentation/screens/grammar/path_screen.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
-import 'package:ponderin/presentation/design/v3/v3_card_stack.dart';
+import 'package:ponderin/presentation/design/v3/v3_study_scaffold.dart';
 import 'package:ponderin/presentation/widgets/pond_card.dart';
 import 'package:ponderin/presentation/widgets/scroll_affordance.dart';
 import '../../helpers/pump_screen.dart';

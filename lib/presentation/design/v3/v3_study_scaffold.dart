@@ -2,11 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/v3_colors.dart';
-import 'v3_card_stack.dart';
+import '../../widgets/study/study_page.dart' show cardsLeft;
 import 'v3_pond.dart';
 import 'v3_tokens.dart';
 
-/// Full-card v3 study surface used by flashcards and hands-free mode.
+/// Full-card v3 study surface of hands-free mode.
 /// The header counts cards remaining, not an abstract session position.
 class V3StudyScaffold extends StatelessWidget {
   const V3StudyScaffold({
@@ -65,6 +65,21 @@ class V3StudyScaffold extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// V3 counters describe effort remaining, never a generic position.
+class V3StackCounter extends StatelessWidget {
+  const V3StackCounter({required this.remaining, super.key});
+  final int remaining;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Text(
+      cardsLeft(remaining),
+      style: V3Text.mono(12, color: dark ? V3Colors.light70 : V3Colors.ink60),
     );
   }
 }

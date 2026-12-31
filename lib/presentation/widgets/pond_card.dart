@@ -8,6 +8,25 @@ import 'hangul_text.dart';
 import 'pond_water.dart';
 import 'scroll_affordance.dart';
 
+/// Whether texts that need [needed] pixels side by side at the normal text size
+/// have less than that in [width] at the size of the learner. They then go one
+/// under the other, so that no word is cut.
+bool isTooNarrow(
+  BuildContext context,
+  double width, {
+  required double needed,
+}) => width < needed * MediaQuery.textScalerOf(context).scale(16) / 16;
+
+/// The look of a paper card or sheet laid on the water.
+BoxDecoration pondPaper(Color paper) => BoxDecoration(
+  color: paper,
+  borderRadius: const BorderRadius.all(V3Radii.card),
+  border: Border.all(color: PondPalette.ink.withValues(alpha: .12)),
+  boxShadow: const [
+    BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4)),
+  ],
+);
+
 /// The elements of a screen on the pond (docs/design/charte-etang.md, "Five
 /// layout rules"). Every one that can be tapped sends the rings of the water,
 /// is at least 48 dp high and can be reached with a keyboard.
@@ -25,18 +44,7 @@ class PondCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = PondTouch(
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: PondPalette.of(context).paper,
-          borderRadius: const BorderRadius.all(V3Radii.card),
-          border: Border.all(color: PondPalette.ink.withValues(alpha: .12)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: pondPaper(PondPalette.of(context).paper),
         child: Material(
           type: MaterialType.transparency,
           child: Padding(padding: const EdgeInsets.all(16), child: child),
@@ -161,14 +169,21 @@ class PondArrow extends StatelessWidget {
 
 /// The one main button of a screen.
 class PondMainButton extends StatelessWidget {
-  const PondMainButton({super.key, required this.label, this.onPressed});
+  const PondMainButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.autofocus = false,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) => PondTouch(
     child: FilledButton(
+      autofocus: autofocus,
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: PondPalette.action,
@@ -183,6 +198,49 @@ class PondMainButton extends StatelessWidget {
         textStyle: PondText.button,
       ),
       child: Text(label, textAlign: TextAlign.center),
+    ),
+  );
+}
+
+/// Another button of a screen: an outline on the water, in [color].
+class PondOutlineButton extends StatelessWidget {
+  const PondOutlineButton({
+    super.key,
+    required this.label,
+    required this.color,
+    this.icon,
+    this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => PondTouch(
+    child: OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: color,
+        side: BorderSide(color: color, width: 1.5),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(V3Radii.button),
+        ),
+        textStyle: PondText.button,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon case final icon?) ...[
+            Icon(icon, size: 20),
+            const SizedBox(width: 8),
+          ],
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+        ],
+      ),
     ),
   );
 }

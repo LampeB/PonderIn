@@ -96,9 +96,9 @@ void main() {
     },
   );
 
-  // ── Per-card verdict flood ────────────────────────────────────────────────────
+  // ── Per-card verdict ──────────────────────────────────────────────────────────
 
-  // A correct typed answer flashes the correct (teal) verdict on that card.
+  // A correct typed answer shows the correct verdict on that card.
   isolatedPatrolTest(
     'Écrire — correct answer shows the correct verdict',
     timeout: const Timeout(Duration(minutes: 3)),
@@ -126,7 +126,7 @@ void main() {
     },
   );
 
-  // A wrong typed answer flashes the wrong (orange) verdict on that card.
+  // A wrong typed answer shows the wrong verdict on that card.
   isolatedPatrolTest(
     'Écrire — wrong answer shows the wrong verdict',
     timeout: const Timeout(Duration(minutes: 3)),

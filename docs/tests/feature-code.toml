@@ -76,8 +76,11 @@
 ]
 9 = [  # Session: common to all modes
   "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/screens/quiz/quiz_summary.dart",
   "lib/presentation/providers/quiz/quiz_provider.dart",
+  "lib/presentation/providers/quiz/session_words.dart",
   "lib/presentation/widgets/study/**",
+  "lib/presentation/widgets/pond_card_stack.dart",
   "lib/presentation/widgets/quiz_mode_label.dart",
   "lib/presentation/design/v3/v3_study_scaffold.dart",
   "lib/domain/entities/quiz_session.dart",
@@ -87,10 +90,12 @@
 ]
 10 = [  # Cards mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
-  "lib/presentation/design/v3/v3_card_stack.dart",
+  "lib/presentation/screens/quiz/flashcard_study.dart",
+  "lib/presentation/widgets/pond_card_stack.dart",
 ]
 11 = [  # Write mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/screens/quiz/typing_study.dart",
   "lib/core/utils/answer_validator.dart",
   "lib/core/utils/french_phonetics.dart",
   "lib/core/utils/hangul_decomposer.dart",

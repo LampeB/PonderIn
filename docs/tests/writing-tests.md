@@ -309,9 +309,10 @@ referenced by both the app and the steps. **Select by these, never by text**
 | `cartesCard` | flashcard (tap to flip) |
 | `gradeAgain`, `gradeKnew` | flashcard grade buttons |
 | `ecrireInput`, `ecrireValidate` | typing field + validate |
-| `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | full-screen verdict flood |
+| `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | verdict: on the card in writing, full screen in the spoken modes |
 | `hfRepeat`, `hfSkip` | hands-free controls |
 | `summary` | end-of-session summary scaffold |
+| `summaryToStudy`, `summaryKnown`, `summaryStudyMissed` | its two lists of words, and the session on the missed ones |
 
 ### 2.4 STT simulation — deterministic voice
 
