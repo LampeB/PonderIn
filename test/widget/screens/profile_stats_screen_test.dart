@@ -729,9 +729,9 @@ void main() {
     });
   }
 
-  // STAT-09 (V1-12, fixed): Back returns to the profile when Progress was
-  // pushed from it; as a root tab there is no Back to fail.
-  group('Back from Progress', () {
+  // STAT-09 (V1-12, fixed): Back returns to the profile, from which the
+  // statistics are opened.
+  group('Back from the statistics', () {
     List<Override> overrides() => [
       ...signedInAs(_user()),
       isPremiumProvider.overrideWithValue(false),
@@ -767,23 +767,6 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey(WidgetKeys.screenProfile)), findsOne);
-    });
-
-    testWidgets('opened as a tab has no Back and stays in the tab', (
-      tester,
-    ) async {
-      await pumpScreen(
-        tester,
-        screen: const StatsScreen(),
-        overrides: overrides(),
-      );
-      expect(find.byTooltip('common.back'.tr()), findsNothing);
-      expect(find.byType(BackButton), findsNothing);
-      // The system Back has nothing to pop here: no routing error.
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey(WidgetKeys.screenStats)), findsOne);
     });
   });
 

@@ -7,8 +7,8 @@
 /// Plain strings only (no layer imports) so this stays usable from anywhere.
 abstract final class WidgetKeys {
   // ── Bottom nav ─────────────────────────────────────────────────────────────
-  /// Bottom-nav tab by destination name: `home` | `lists` | `grammar` |
-  /// `stats` | `profile`.
+  /// Bottom-nav tab by destination name: `home` | `lists` | `path` |
+  /// `pond` | `profile`.
   static String navTab(String name) => 'nav.tab.$name';
 
   // ── Screen roots ───────────────────────────────────────────────────────────
@@ -20,6 +20,7 @@ abstract final class WidgetKeys {
   static const screenStartSession = 'screen.start_session';
   static const screenSocial = 'screen.social';
   static const screenProfile = 'screen.profile';
+  static const screenPond = 'screen.pond';
   static const screenStats = 'screen.stats';
   static const screenSettings = 'screen.settings';
   static const settingsLanguageClose = 'settings.language.close';
@@ -45,6 +46,16 @@ abstract final class WidgetKeys {
   static const homeLessonsRetry = 'home.lessons.retry';
   static String homePair(String langA, String langB) =>
       'home.pair.$langA-$langB';
+
+  // ── Pond ───────────────────────────────────────────────────────────────────
+  static const pondWords = 'pond.words';
+  static const pondRules = 'pond.rules';
+  static const pondInfo = 'pond.info'; // what the leaf touched last is
+  static const pondRetry = 'pond.retry';
+  static const pondLists = 'pond.lists';
+
+  /// The leaf of a word (concept id) or of a grammar rule.
+  static String pondPad(String id) => 'pond.pad.$id';
 
   // ── Profile nav tiles ──────────────────────────────────────────────────────
   static const profileTileStats = 'profile.tile.stats';

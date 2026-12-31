@@ -74,7 +74,7 @@ void main() {
         (container.decoration! as BoxDecoration).color!,
         theme.scaffoldBackgroundColor,
       );
-      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'pond', 'profile']) {
         final label = find.descendant(
           of: find.byKey(ValueKey(WidgetKeys.navTab(tab))),
           matching: find.byType(Text),
@@ -107,8 +107,9 @@ void main() {
                 '/home',
                 '/lists',
                 '/path',
-                '/stats',
+                '/pond',
                 '/profile',
+                '/stats',
               ])
                 GoRoute(path: path, builder: (_, _) => const Text('Content')),
             ],
@@ -167,8 +168,8 @@ void main() {
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, '/stats');
-      final active = find.byKey(ValueKey(WidgetKeys.navTab('stats')));
+      expect(router.routeInformationProvider.value.uri.path, '/pond');
+      final active = find.byKey(ValueKey(WidgetKeys.navTab('pond')));
       expect(
         tester
             .getSemantics(active)
@@ -184,12 +185,23 @@ void main() {
         ),
         findsNothing,
       );
-      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'pond', 'profile']) {
         expect(
           tester.getSize(find.byKey(ValueKey(WidgetKeys.navTab(tab)))).width,
           closeTo(64, .1),
         );
       }
+      // The statistics are opened from the profile: its tab is the active one.
+      router.go('/stats');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getSemantics(find.byKey(ValueKey(WidgetKeys.navTab('profile'))))
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
       expect(tester.takeException(), isNull);
       semantics.dispose();
     },
@@ -216,7 +228,7 @@ void main() {
         ),
       ],
       routes: [
-        for (final r in ['/home', '/lists', '/path', '/stats', '/profile'])
+        for (final r in ['/home', '/lists', '/path', '/pond', '/profile'])
           GoRoute(
             path: r,
             pageBuilder: (_, state) {
@@ -267,7 +279,7 @@ void main() {
   ) async {
     await pump(tester, connectivity: [ConnectivityResult.wifi]);
 
-    for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
+    for (final tab in ['home', 'lists', 'path', 'pond', 'profile']) {
       expect(find.byKey(ValueKey(WidgetKeys.navTab(tab))), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('nav.study')), findsNothing);
@@ -337,7 +349,7 @@ void main() {
     final shell = find.byType(Scaffold);
     void expectFullSession(Key key) {
       expect(tester.getRect(find.byKey(key)), tester.getRect(shell));
-      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'pond', 'profile']) {
         expect(find.byKey(ValueKey(WidgetKeys.navTab(tab))), findsNothing);
       }
       expect(find.byIcon(Icons.wifi_off), findsNothing);

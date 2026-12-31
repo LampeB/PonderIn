@@ -718,6 +718,13 @@ Future<void> tapFlow(WidgetTester tester, Finder target) async {
   await settleFlow(tester);
 }
 
+/// Opens the statistics and the history, from the profile.
+Future<void> openFlowStatistics(WidgetTester tester) async {
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileStats));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+}
+
 /// Opens the menu of [word] in the edit mode of a list, then taps [key] there.
 Future<void> tapInWordMenu(
   WidgetTester tester,

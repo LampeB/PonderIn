@@ -39,6 +39,7 @@ enum Screen {
   listDetail,
   startSession,
   path,
+  pond,
   grammarLesson,
   profile,
   stats,
@@ -49,7 +50,7 @@ enum Screen {
 }
 
 /// Bottom-nav destinations. Names match `WidgetKeys.navTab(name)`.
-enum NavTab { home, lists, path, stats, profile }
+enum NavTab { home, lists, path, pond, profile }
 
 /// Tappable navigation tiles on the Profile screen.
 enum ProfileTile { stats, settings, notifications, signOut }
@@ -62,6 +63,7 @@ String _screenRootKey(Screen s) => switch (s) {
   Screen.listDetail => WidgetKeys.screenListDetail,
   Screen.startSession => WidgetKeys.screenStartSession,
   Screen.path => WidgetKeys.screenPath,
+  Screen.pond => WidgetKeys.screenPond,
   Screen.grammarLesson => WidgetKeys.screenGrammarLesson,
   Screen.profile => WidgetKeys.screenProfile,
   Screen.stats => WidgetKeys.screenStats,

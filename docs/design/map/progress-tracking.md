@@ -6,6 +6,11 @@
 > LABEL are superseded; CEFR remains a possible internal use
 > (data estimate), never shown to the user
 
+> **31 December 2026, pond charter PR 10.** The Progress tab is replaced by the
+> **Pond** (see the [pond charter](../charte-etang.md)): one leaf per word and
+> per rule. The figures, the chart and the recent sessions stay on the
+> Statistics screen, opened from the profile, until My sessions (PR 11).
+
 **Status: 🟢 features decided · 🟠 layouts proposed**
 
 ## Decided (user, 2026-07-22)

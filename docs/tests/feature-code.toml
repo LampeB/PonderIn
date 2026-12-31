@@ -155,6 +155,7 @@
   "lib/domain/entities/script_course.dart",
 ]
 18 = [  # Progress and statistics
+  "lib/presentation/screens/pond/**",
   "lib/presentation/screens/stats/**",
   "lib/presentation/screens/profile/**",
   "lib/presentation/providers/quiz/quiz_history_provider.dart",

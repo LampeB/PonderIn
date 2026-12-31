@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
+import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
+import 'package:ponderin/presentation/widgets/pond_words.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/golden.dart';
@@ -40,12 +42,19 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await camera.shot('15-home-streak', ready: find.text('Au marché'));
 
-      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+      await openFlowStatistics(tester);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
       await camera.shot(
         '18-progress',
         ready: find.text('Au marché', skipOffstage: false),
       );
+
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('pond')));
+      await tester.tap(find.byType(PondPad).at(2));
+      await camera.shot('18-pond-words', ready: find.byType(PondWordRow));
+      await tapFlow(tester, byFlowKey(WidgetKeys.pondRules));
+      await tester.tap(find.byType(PondPad).first);
+      await camera.shot('18-pond-rules', ready: find.byType(PondWordRow));
     });
   });
 

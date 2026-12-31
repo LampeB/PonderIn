@@ -3,7 +3,7 @@
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
 palette, type scale and pond background; Today, Prepare a session, the Path, the
 hangul exercise, the lesson, the quiz in its four modes, the quiz summary, the
-lists and the list detail use them (31 December 2026).**
+lists, the list detail and the Pond use them (31 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
@@ -107,12 +107,13 @@ Four limits come out of the same computation:
   light). Labels and state colours drop as low as 3.9 (dark) and 3.2 (light):
   put them on paper.
 - **The tick or number on a filled leaf of the Path** uses the ink `#2A2620`
-  (4.8 and 5.8), not the white of the mock-up (3.1 and 2.6). Nothing is written
-  on the leaves of the Pond.
+  (4.8 and 5.8), not the white of the mock-up (3.1 and 2.6). No text is written
+  on the leaves of the Pond; the tick of a known word is in the same ink (3 to 1
+  or more on its three greens).
 - Green and brown leaves can have the same brightness (ratios from 1.0 to 2.4).
   **Colour is never the only sign of a state**: add a tick, a flower or bud, a
   word, or a text label. Screen readers always hear the state. The word pads of
-  the mock-up have only their colour: PR 10 gives them a second sign.
+  the mock-up have only their colour: in the app, a known word has a tick.
 - Several leaf fills are too close to the water: greens down to 1.6 in light,
   browns down to 1.6 in dark. In both themes a leaf needs an edge at 3 to 1 or
   more.
@@ -171,7 +172,7 @@ Listes, Moi).
 | Aloud | One card and a large microphone with three states: ready, listening, answer. Showing the answer and switching to the keyboard stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "Quit the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
-| Pond | Two ponds, chosen at the top: words (small pads, green or brown with a second sign) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
+| Pond | Two ponds, chosen at the top: words (small pads, green with a tick when known, plain brown when to study) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
 | List detail | Words with their state; one button to study the words to review; "Edit" to rename, add, remove and reorder words, or delete the list |
 | Dive | The long format, one word at a time: voice, sentences, past mistakes, written check. Always chosen, never imposed: everything is short by default |
@@ -202,7 +203,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 7 | Quiz stack, written quiz, quiz summary | done |
 | 8 | Aloud, hands-free | done |
 | 9 | Lists, list detail | done |
-| 10 | Word pond and grammar pond; they replace the Progress tab | to do |
+| 10 | Word pond and grammar pond; they replace the Progress tab | done |
 | 11 | Me, My sessions, Reminders | to do |
 | 12 | Dive | to do |
 | 13 | First launch, Opening, Not found, removal of the old style | to do |
@@ -342,10 +343,25 @@ the repository) show the look and change no rule of the app by themselves:
     device](../synchronization.md#order-of-the-words).
   - The translation of a word is **under it**, in both modes and on every screen
     size, so that Hangul is not cut in the middle.
-- **PR 10**: choose the second sign of the word pads (a mark or a shape) and
-  show it to Thomas. My sessions only arrives in PR 11. Until then the session
-  history stays reachable. The other figures of Progress (chart, sessions,
-  cards, mastered words) keep a place too, in the Pond or in Me.
+- **PR 10** (done, 31 December), what was settled:
+  - The Pond is the fourth tab, at `/pond`, in the place of Progress. The
+    **statistics** keep their screen (figures, chart, recent sessions), opened
+    from the profile until PR 11 brings My sessions.
+  - It shows the pair on display: one leaf per word of its lists, the oldest
+    list first, with the figures of Today (HOME-20). A rule is known once its lesson
+    is learnt.
+  - The **second sign** of a known word is the tick of the lists and of the
+    Path; a word to study has none. The figures at the top show both leaves, and
+    serve as the key. To confirm with Thomas in his review.
+  - Touching a leaf rings it and names it on the card at the bottom: the word,
+    its translation, its state, its next review when it is known, its list; for a
+    rule, its lesson. The mock-up also counts the recent mistakes: that stays for
+    Dive (PR 12), which shows past mistakes.
+  - The leaves drift a little from a grid, always in the same way, so that each
+    keeps a target of 48 dp and is built only when it comes into view.
+- **PR 11**: the order of the tabs is still Today, Vocabulary, Path, Pond,
+  Profile. With Me, the last tab to be replaced, they take the order and the
+  names of the [table of screens](#screens).
 - **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
   drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens
   the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas

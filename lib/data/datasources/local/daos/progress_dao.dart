@@ -29,6 +29,17 @@ const _quizWhitespace =
 
 typedef ListProgress = ({int known, int total, bool started});
 
+/// A word of the pond: its text in the two languages of its list, null when
+/// it has none, and the first review date of its cards.
+typedef PondWord = ({
+  String id,
+  String listName,
+  String? base,
+  String? target,
+  bool known,
+  DateTime? nextReview,
+});
+
 typedef GrammarDrillRow = ({
   String word,
   String contextTags,
@@ -952,6 +963,52 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
                 (known: row.read<int>('known'), total: row.read<int>('total')),
           )
           .distinct();
+
+  /// The same words one by one, list by list, in the order of each list.
+  Stream<List<PondWord>> watchPondWords(
+    String userId,
+    String langA,
+    String langB,
+  ) {
+    String wordIn(String lang) =>
+        '''
+      (SELECT v.word FROM word_variants v
+       WHERE v.concept_id = c.id AND v.lang_code = $lang AND v.is_deleted = 0
+       ORDER BY v.position, v.rowid LIMIT 1)''';
+    return customSelect(
+          '''
+    SELECT c.id, l.name AS list_name, $_knownWord AS known,
+      ${wordIn('l.lang_a')} AS base, ${wordIn('l.lang_b')} AS target,
+      (SELECT MIN(p.next_review) FROM word_variants v
+       CROSS JOIN variant_progress p ON p.variant_id = v.id
+       WHERE v.concept_id = c.id AND v.is_deleted = 0
+         AND p.user_id = l.owner_id) AS next_review
+    FROM concepts c
+    JOIN vocabulary_lists l ON l.id = c.list_id
+    WHERE c.is_deleted = 0 AND l.is_deleted = 0
+      AND l.owner_id = ? AND l.lang_a = ? AND l.lang_b = ?
+    ORDER BY l.created_at, l.rowid,
+      c.position IS NULL, c.position, c.created_at, c.rowid
+    ''',
+          variables: [Variable(userId), Variable(langA), Variable(langB)],
+          readsFrom: _grammarTables,
+        )
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              (
+                id: row.read<String>('id'),
+                listName: row.read<String>('list_name'),
+                base: row.readNullable<String>('base'),
+                target: row.readNullable<String>('target'),
+                known: row.read<bool>('known'),
+                nextReview: row.readNullable<DateTime>('next_review'),
+              ),
+          ],
+        )
+        .distinct(listEquals);
+  }
 
   /// The live lists of [userId], by id, with their words and those already
   /// known. A list is started once one of its cards was graded.

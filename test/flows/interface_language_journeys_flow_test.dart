@@ -30,6 +30,7 @@ import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
+import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
 
 import '../helpers/cut_texts.dart';
 import '../helpers/flow_app.dart';
@@ -287,7 +288,7 @@ Future<void> _smallScreenWalk(
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
   at('statistics');
-  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+  await openFlowStatistics(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
   at('profile');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
@@ -554,10 +555,14 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await settleFlow(tester);
 
   // Statistics with sessions, and the reminder settings.
-  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+  await openFlowStatistics(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
   await settleFlow(tester);
   await french.expectNone(tester, 'statistics with sessions');
+  await tapFlow(tester, byFlowKey(WidgetKeys.navTab('pond')));
+  await tapFlow(tester, byFlowKey(WidgetKeys.pondRules));
+  await tapFlow(tester, find.byType(PondPad).first);
+  await french.expectNone(tester, 'grammar pond');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
   await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));

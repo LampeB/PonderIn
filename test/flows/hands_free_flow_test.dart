@@ -68,7 +68,7 @@ void main() {
 
     // HF-22: the hands-free session is in the progress history.
     await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await openFlowStatistics(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);

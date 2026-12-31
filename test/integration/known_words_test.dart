@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart'
     show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -195,6 +198,109 @@ void main() {
       <String>{},
     );
   });
+
+  test('the pond shows the words of the pair one by one, list by list in the '
+      'order of each list, with their state and first review', () async {
+    final market = await list();
+    final apple = await word(
+      market,
+      'pomme',
+      '사과',
+      states: ['review', 'review'],
+    );
+    final pear = await word(market, 'poire', '배', states: ['learning']);
+    final water = await word(await list(), 'eau', '물');
+    await word(
+      await list(langA: 'en'),
+      'bread',
+      '빵',
+      states: ['review'],
+      langA: 'en',
+    );
+    for (final (card, day) in [('$apple-0', 9), ('$apple-1', 5)]) {
+      await (db.update(
+        db.variantProgressTable,
+      )..where((p) => p.id.equals(card))).write(
+        VariantProgressTableCompanion(
+          nextReview: Value(DateTime(2026, 2, day)),
+        ),
+      );
+    }
+    await db.conceptDao.reorder(market, [pear, apple]);
+
+    final words = await db.progressDao.watchPondWords('u', 'fr', 'ko').first;
+    expect(words, [
+      (
+        id: pear,
+        listName: 'List fr ko',
+        base: 'poire',
+        target: '배',
+        known: false,
+        nextReview: null,
+      ),
+      (
+        id: apple,
+        listName: 'List fr ko',
+        base: 'pomme',
+        target: '사과',
+        known: true,
+        nextReview: DateTime(2026, 2, 5),
+      ),
+      (
+        id: water,
+        listName: 'List fr ko',
+        base: 'eau',
+        target: '물',
+        known: false,
+        nextReview: null,
+      ),
+    ]);
+    // The same figures as on Today.
+    expect(await read(), (known: 1, total: 3));
+    expect(
+      await db.progressDao.watchPondWords('other', 'fr', 'ko').first,
+      isEmpty,
+    );
+  });
+
+  test(
+    'the pond follows a grade and a deletion, the oldest list first',
+    () async {
+      final recent = await list();
+      final apple = await word(recent, 'pomme', '사과', states: ['learning']);
+      final pear = await word(recent, 'poire', '배');
+      final old = await list();
+      final water = await word(old, 'eau', '물');
+      await (db.update(
+        db.vocabularyListsTable,
+      )..where((l) => l.id.equals(old))).write(
+        VocabularyListsTableCompanion(createdAt: Value(DateTime(2020))),
+      );
+
+      final shown = StreamIterator(
+        db.progressDao
+            .watchPondWords('u', 'fr', 'ko')
+            .map((words) => [for (final word in words) (word.id, word.known)]),
+      );
+      addTearDown(shown.cancel);
+      Future<void> shows(List<(String, bool)> words) async {
+        do {
+          expect(await shown.moveNext(), isTrue);
+        } while (!listEquals(shown.current, words));
+      }
+
+      await shows([(water, false), (apple, false), (pear, false)]);
+      await (db.update(db.variantProgressTable)
+            ..where((p) => p.id.equals('$apple-0')))
+          .write(const VariantProgressTableCompanion(state: Value('review')));
+      await shows([(water, false), (apple, true), (pear, false)]);
+      await repo.deleteConcept(pear);
+      await shows([(water, false), (apple, true)]);
+      await repo.deleteList(old);
+      await shows([(apple, true)]);
+    },
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
 
   group('a session on the words to study of a list', () {
     Future<Set<String>> asked(String listId, {int limit = 20}) async {

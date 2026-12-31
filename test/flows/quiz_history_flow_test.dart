@@ -1,6 +1,6 @@
 // Layer F — Quiz to history: a learner opens a list from the Vocabulary tab,
 // finishes a flashcard session with mistakes, reads the result, and finds the
-// session and its score in the Progress history.
+// session and its score in the history of the statistics.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 
@@ -8,7 +8,7 @@ import '../helpers/flow_app.dart';
 
 void main() {
   testWidgets('a session with mistakes shows its score, then appears in '
-      'the progress history', (tester) async {
+      'the history of the statistics', (tester) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
 
@@ -39,7 +39,7 @@ void main() {
     );
 
     await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await openFlowStatistics(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.text('Salutations & politesse'), findsOneWidget);

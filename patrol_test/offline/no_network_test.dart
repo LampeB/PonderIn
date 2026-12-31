@@ -166,7 +166,9 @@ Future<void> _answerFlashcards(PatrolIntegrationTester $) async {
 
 /// The session of the journey is in the statistics.
 Future<void> _expectInHistory(PatrolIntegrationTester $) async {
-  await _openTab($, 'stats', WidgetKeys.screenStats);
+  await _openTab($, 'profile', WidgetKeys.screenProfile);
+  await _byKey($, WidgetKeys.profileTileStats).tap();
+  await _byKey($, WidgetKeys.screenStats).waitUntilVisible();
   await $(find.text(_list)).scrollTo();
   await $(find.text(_list)).waitUntilVisible();
 }

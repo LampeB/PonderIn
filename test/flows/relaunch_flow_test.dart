@@ -52,7 +52,7 @@ void main() {
 
     // LIFE-03: the session is in the progress history with its score.
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await openFlowStatistics(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.text('Au café'), findsOneWidget);

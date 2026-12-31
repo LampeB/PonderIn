@@ -19,9 +19,14 @@ import 'package:ponderin/core/theme/app_theme.dart';
 Future<void> initTestLocalization() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final raw = await rootBundle.loadString('assets/translations/fr.json');
-  final translations = Translations(jsonDecode(raw) as Map<String, dynamic>);
+  loadTestLocalization('fr', jsonDecode(raw) as Map<String, dynamic>);
+}
+
+/// Makes `.tr()` read [texts], the interface in [language].
+void loadTestLocalization(String language, Map<String, dynamic> texts) {
+  final translations = Translations(texts);
   Localization.load(
-    const Locale('fr'),
+    Locale(language),
     translations: translations,
     fallbackTranslations: translations,
   );
