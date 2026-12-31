@@ -95,7 +95,7 @@ void main() {
     // The rule ships authored lesson pages: read through them to practice.
     final practice = byFlowKey(WidgetKeys.grammarLessonPractice);
     for (var i = 0; i < 12 && practice.evaluate().isEmpty; i++) {
-      await tapFlow(tester, find.byIcon(Icons.arrow_forward_rounded).first);
+      await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
     }
     await tapFlow(tester, practice);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));

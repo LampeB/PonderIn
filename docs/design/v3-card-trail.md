@@ -37,7 +37,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | Home | `TodayScreen` | replaced on 30 December by the [pond charter](charte-etang.md), PR 4: one card, one tap; it also replaces the Today's path screen |
 | List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
-| Grammar configuration | `StartSessionScreen` | rule → mode → quantity |
+| Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
 | Review | `QuizScreen` in flashcards or hands-free | stack, flip, swipe, hands-free and summary |
 
 The functional entry points of this slice are therefore continuous. This does not

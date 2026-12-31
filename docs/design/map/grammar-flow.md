@@ -51,8 +51,8 @@ list or the lessons, without artificial answers or mastery. The thresholds and
 teaching minimums remain those of the contract below.
 The reader stays accessible after its mastery gate, even if the minimum
 of words eligible for the exercise is not reached yet. In the configurator
-opened from this reader, the reason stays visible next to the disabled start,
-even with Rule collapsed. An action opens its resolved prerequisite list, or the
+opened from this reader (one screen since 31 December: lesson, mode, number of
+cards), the reason stays visible above the disabled start. An action opens its resolved prerequisite list, or the
 lessons if no copy is available; it does not lower any threshold.
 Today does not compute this graph: its lesson card only uses the
 rule catalogue and the active account's grammar progress.

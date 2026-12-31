@@ -265,6 +265,20 @@ void main() {
       );
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
       await measure('grammar lesson');
+      await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+      await measure('lesson summary');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      while (byFlowKey(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
+        await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
+      }
+      await tapFlow(tester, byFlowKey(WidgetKeys.lessonCheckChoice(0)));
+      await measure('lesson check');
+      await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+      await measure('set-up of a lesson');
+      await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
+      await measure('choice of a lesson');
       await closeFlowApp(tester);
       semantics.dispose();
 

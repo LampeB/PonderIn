@@ -13,7 +13,6 @@ import '../../../core/widget_keys.dart';
 import '../../../domain/entities/vocabulary_list.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
-import '../../design/v3/v3_tokens.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/quiz/quiz_availability_provider.dart';
@@ -23,9 +22,7 @@ import '../../providers/quiz/session_choices_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/list_preview_sheet.dart';
 import '../../widgets/pond_card.dart';
-import '../../widgets/pond_water.dart';
-import '../../widgets/quiz_mode_label.dart';
-import '../../widgets/scroll_affordance.dart';
+import 'session_setup.dart';
 
 GoRoute vocabularySessionRoute() => GoRoute(
   path: '/start-session',
@@ -70,7 +67,7 @@ Iterable<VocabularyList> listsOfPair(
 /// Prepare a vocabulary session (docs/design/charte-etang.md): one screen,
 /// filled with the last choices. What it shows is what starts.
 ///
-/// Grammar is a separate flow (`StartSessionScreen`).
+/// A lesson is a separate flow (`StartSessionScreen`).
 class PrepareSessionScreen extends ConsumerStatefulWidget {
   const PrepareSessionScreen({super.key, this.pair, this.source});
 
@@ -86,8 +83,6 @@ class PrepareSessionScreen extends ConsumerStatefulWidget {
 }
 
 class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
-  static const _counts = [10, 20, 50, 100];
-
   /// Kept once found: a count that changes behind the learner does not change
   /// what they were about to study.
   late SessionSource? _source = widget.source;
@@ -111,7 +106,6 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PondPalette.of(context);
     final (String, String) pair = widget.pair ?? ref.watch(defaultPairProvider);
     final visible =
         (ModalRoute.isCurrentOf(context) ?? true) &&
@@ -127,163 +121,48 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
     final direction = _direction ?? choices?.direction;
     final count = _count ?? choices?.count;
 
-    return PondWater(
-      child: Scaffold(
-        key: const ValueKey(WidgetKeys.screenStartSession),
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          bottom: false,
+    return SessionSetup(
+      pair: pair,
+      cards: [
+        SessionSourceCard(
+          label: 'prepare.source'.tr(),
+          name: _sourceName(source, pair, lists) ?? 'prepare.source_title'.tr(),
+          reading: reading,
+          onTap: () => _pickSource(pair, source),
+        ),
+        SessionModeCard(
+          selected: mode,
+          onSelected: (choice) => setState(() => _mode = choice),
+        ),
+        PondCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Fixed: the way out stays in reach.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (context.canPop())
-                      IconButton(
-                        tooltip: 'common.close'.tr(),
-                        color: palette.onWater,
-                        onPressed: () => context.pop(),
-                        icon: const Icon(Icons.close_rounded),
-                      )
-                    else
-                      const SizedBox.square(dimension: 48),
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          '${pair.$1.toUpperCase()} → ${pair.$2.toUpperCase()}',
-                          style: PondText.label.copyWith(
-                            color: palette.onWater,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              SessionCountChoices(
+                selected: count,
+                onSelected: (choice) => setState(() => _count = choice),
               ),
-              Expanded(
-                child: ScrollAffordance(
-                  hint: 'v3.scroll_hint'.tr(),
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            'prepare.title'.tr(),
-                            style: PondText.display.copyWith(
-                              color: palette.onWater,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _SourceCard(
-                        name: _sourceName(source, pair, lists),
-                        reading: reading,
-                        onTap: () => _pickSource(pair, source),
-                      ),
-                      const SizedBox(height: 16),
-                      PondCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _label('prepare.mode'.tr()),
-                            for (final choice in const [
-                              QuizMode.flashcard,
-                              QuizMode.typing,
-                              QuizMode.voice,
-                              QuizMode.handsFree,
-                            ])
-                              PondChoice(
-                                key: ValueKey(
-                                  WidgetKeys.startQuizType(choice.name),
-                                ),
-                                label: sessionModeName(choice),
-                                hint: switch (choice) {
-                                  QuizMode.flashcard =>
-                                    'prepare.mode_flashcard_hint',
-                                  QuizMode.typing => 'prepare.mode_typing_hint',
-                                  QuizMode.voice => 'prepare.mode_voice_hint',
-                                  QuizMode.handsFree =>
-                                    'prepare.mode_hands_free_hint',
-                                }.tr(),
-                                selected: mode == choice,
-                                onTap: () => setState(() => _mode = choice),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      PondCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _heading('prepare.count'.tr()),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final choice in _counts)
-                                  _CountChoice(
-                                    key: ValueKey(
-                                      WidgetKeys.startCount(choice),
-                                    ),
-                                    count: choice,
-                                    selected: count == choice,
-                                    onTap: () =>
-                                        setState(() => _count = choice),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            _heading('prepare.direction'.tr()),
-                            for (final choice in const [
-                              QuizDirectionChoice.both,
-                              QuizDirectionChoice.frToKo,
-                              QuizDirectionChoice.koToFr,
-                            ])
-                              PondChoice(
-                                key: ValueKey(
-                                  WidgetKeys.startDirection(choice.name),
-                                ),
-                                label: _directionName(pair, choice),
-                                selected: direction == choice,
-                                onTap: () =>
-                                    setState(() => _direction = choice),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 16),
+              SetupHeading('prepare.direction'.tr()),
+              for (final choice in const [
+                QuizDirectionChoice.both,
+                QuizDirectionChoice.frToKo,
+                QuizDirectionChoice.koToFr,
+              ])
+                PondChoice(
+                  key: ValueKey(WidgetKeys.startDirection(choice.name)),
+                  label: _directionName(pair, choice),
+                  selected: direction == choice,
+                  onTap: () => setState(() => _direction = choice),
                 ),
-              ),
             ],
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child:
-                source == null ||
-                    mode == null ||
-                    direction == null ||
-                    count == null
-                ? _startButton(null)
-                : _startSession(pair, source, mode, direction, count, visible),
-          ),
-        ),
-      ),
+      ],
+      footer:
+          source == null || mode == null || direction == null || count == null
+          ? const SessionStartButton()
+          : _startSession(pair, source, mode, direction, count, visible),
     );
   }
 
@@ -393,7 +272,7 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
     ));
     // Nothing is counted while another screen covers this one.
     final available = visible ? ref.watch(cards) : const AsyncLoading<int>();
-    if (available.isLoading) return _startButton(null);
+    if (available.isLoading) return const SessionStartButton();
     if (available.hasError) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -406,7 +285,7 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
             retryKey: const ValueKey(WidgetKeys.startCountRetry),
             onRetry: () => ref.invalidate(cards),
           ),
-          _startButton(null),
+          const SessionStartButton(),
         ],
       );
     }
@@ -426,12 +305,13 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _startButton(null),
+          const SessionStartButton(),
         ],
       );
     }
-    return _startButton(
-      () => _start(
+    return SessionStartButton(
+      cards: limit,
+      onPressed: () => _start(
         QuizArgs(
           source: source.source,
           listId: source.listId,
@@ -444,20 +324,8 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
         ),
         count,
       ),
-      cards: limit,
     );
   }
-
-  Widget _startButton(VoidCallback? onPressed, {int? cards}) => PondMainButton(
-    key: const ValueKey(WidgetKeys.startSessionStart),
-    label: cards == null
-        ? 'start_session.start'.tr()
-        : (cards == 1
-                  ? 'start_session.start_with_count_one'
-                  : 'start_session.start_with_count')
-              .tr(namedArgs: {'count': '$cards'}),
-    onPressed: onPressed,
-  );
 
   static String _directionName(
     (String, String) pair,
@@ -473,110 +341,6 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
       QuizDirectionChoice.koToFr => '$b → $a',
     };
   }
-}
-
-Widget _label(String text) =>
-    Text(text, style: PondText.label.copyWith(color: PondPalette.action));
-
-Widget _heading(String text, {Key? key}) => Semantics(
-  key: key,
-  header: true,
-  child: Text(text, style: PondText.title.copyWith(color: PondPalette.ink)),
-);
-
-/// What the session studies. The whole card opens the choice.
-class _SourceCard extends StatelessWidget {
-  const _SourceCard({
-    required this.name,
-    required this.reading,
-    required this.onTap,
-  });
-
-  final String? name;
-  final Widget? reading;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => PondCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PondInk(
-          key: const ValueKey(WidgetKeys.startSource),
-          color: PondPalette.ink,
-          onTap: onTap,
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _label('prepare.source'.tr()),
-                    const SizedBox(height: 4),
-                    Text(
-                      name ?? 'prepare.source_title'.tr(),
-                      style: PondText.title.copyWith(color: PondPalette.ink),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              const PondArrow(onPaper: true),
-            ],
-          ),
-        ),
-        if (reading case final reading?) ...[
-          const SizedBox(height: 8),
-          reading,
-        ],
-      ],
-    ),
-  );
-}
-
-class _CountChoice extends StatelessWidget {
-  const _CountChoice({
-    super.key,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: selected ? PondPalette.ink : Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(V3Radii.button),
-          side: BorderSide(color: PondPalette.inkSecondary),
-        ),
-        child: PondInk(
-          color: selected ? PondPalette.innerPaper : PondPalette.ink,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Text(
-                '$count',
-                style: PondText.button.copyWith(
-                  color: selected ? PondPalette.innerPaper : PondPalette.ink,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// The sheet that chooses what to study. The study history is read only while
@@ -675,7 +439,7 @@ class _SourceChoices extends ConsumerWidget {
             if (own.where((list) => studied.contains(list.id) == group).toList()
                 case final lists when lists.isNotEmpty) ...[
               const SizedBox(height: 16),
-              _heading(
+              SetupHeading(
                 (group
                         ? 'start_session.group_studying'
                         : 'start_session.group_not_studied')

@@ -87,6 +87,14 @@ companion: `../../grammar-lessons-redesign.md`
   gesture and the manual controls stay usable in the shell,
   at 568 × 320 and doubled text, with a scroll signal before any gesture.
 
+## On the pond (31 December 2026)
+
+[Pond charter](../charte-etang.md), PR 6. It replaces two points of the
+foundation above: the title is now in the sheet of each part, and an example
+opens in a sheet from the bottom instead of a dialog. New: the part being read
+("Part 2 of 6"), and the **summary** (forms, whole rule, examples), one touch
+away from every part. With reduced motion, a page changes at once.
+
 ### Field research (2026-08-21)
 Two references used to recalibrate the pacing:
 - **Talk To Me In Korean** — an almost systematic structure: explain

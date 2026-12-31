@@ -113,12 +113,15 @@ class PondInk extends StatelessWidget {
   });
 
   final Color color;
-  final VoidCallback onTap;
+
+  /// Null: the area is closed for now.
+  final VoidCallback? onTap;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    enabled: onTap != null,
     child: InkWell(
       onTap: onTap,
       borderRadius: const BorderRadius.all(V3Radii.button),
@@ -261,7 +264,8 @@ class PondReading extends StatelessWidget {
   );
 }
 
-/// One choice among several, on paper: a round mark, a name, a hint.
+/// One choice among several, on paper: a round mark, a name, a hint. Without
+/// [onTap] it cannot be chosen, and its [hint] says why.
 class PondChoice extends StatelessWidget {
   const PondChoice({
     super.key,
@@ -274,7 +278,7 @@ class PondChoice extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? hint;
 
   /// Read by a screen reader in place of [label].
@@ -307,7 +311,11 @@ class PondChoice extends StatelessWidget {
                     Text(
                       label,
                       semanticsLabel: spokenLabel,
-                      style: PondText.button.copyWith(color: PondPalette.ink),
+                      style: PondText.button.copyWith(
+                        color: onTap == null
+                            ? PondPalette.inkSecondary
+                            : PondPalette.ink,
+                      ),
                     ),
                     if (hint case final hint?)
                       Text(
@@ -327,11 +335,13 @@ class PondChoice extends StatelessWidget {
   );
 }
 
-/// Opens a sheet of paper over the pond. Its content scrolls.
+/// Opens a sheet of paper over the pond. Its content scrolls. [titleStyle]
+/// replaces the serif of the titles, for a sentence in Korean.
 Future<T?> showPondSheet<T>(
   BuildContext context, {
   required String title,
   required WidgetBuilder builder,
+  TextStyle? titleStyle,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
@@ -362,7 +372,7 @@ Future<T?> showPondSheet<T>(
                       header: true,
                       child: Text(
                         title,
-                        style: PondText.headline.copyWith(
+                        style: (titleStyle ?? PondText.headline).copyWith(
                           color: PondPalette.ink,
                         ),
                       ),

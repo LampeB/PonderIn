@@ -308,6 +308,23 @@ Future<void> _smallScreenWalk(
   await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
   await tapFlow(tester, byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
+  at('lesson summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  at('lesson pages');
+  while (byFlowKey(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
+    await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
+  }
+  await tapFlow(tester, byFlowKey(WidgetKeys.lessonCheckChoice(0)));
+  at('set-up of a lesson');
+  await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+  await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
   at('lessons');
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
@@ -536,7 +553,7 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
   await settleFlow(tester);
   await french.expectNone(tester, 'grammar lesson');
-  final next = find.byIcon(Icons.arrow_forward_rounded);
+  final next = byFlowKey(WidgetKeys.grammarLessonNext);
   for (
     var page = 0;
     page < 12 && byFlowKey(WidgetKeys.grammarLessonPractice).evaluate().isEmpty;
@@ -545,6 +562,19 @@ Future<void> _journeys(WidgetTester tester, String language) async {
     await tapFlow(tester, next.first);
     await french.expectNone(tester, 'grammar lesson page ${page + 2}');
   }
+  await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+  await french.expectNone(tester, 'lesson summary');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+  await french.expectNone(tester, 'set-up of a lesson');
+  await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
+  await french.expectNone(tester, 'choice of a lesson');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
 

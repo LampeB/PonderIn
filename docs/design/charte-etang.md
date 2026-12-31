@@ -1,8 +1,8 @@
 # Pond charter (charte étang, v8)
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
-palette, type scale and pond background; Today, Prepare a session, the Path and
-the hangul exercise use them (30 December 2026).**
+palette, type scale and pond background; Today, Prepare a session, the Path, the
+hangul exercise and the lesson use them (31 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
@@ -197,7 +197,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 3 | Pond background and ripples | done |
 | 4 | Today, Prepare a session | done |
 | 5 | Path, hangul exercise; the Lessons tab goes away | done |
-| 6 | Lesson | to do |
+| 6 | Lesson, the set-up of its exercises | done |
 | 7 | Quiz stack, written quiz, quiz summary | to do |
 | 8 | Aloud, hands-free | to do |
 | 9 | Lists, list detail | to do |
@@ -252,6 +252,24 @@ the repository) show the look and change no rule of the app by themselves:
     30 December). It is marked "soon", and a tap says that the test comes later.
   - The sway is `PondSway` (`lib/presentation/widgets/pond_sway.dart`): a pad
     turns by 5° at most while a ring passes, never for its own touch.
+- **PR 6** (done, 31 December), what was settled:
+  - Each part of a lesson is one opaque sheet, with the place of the lesson, its
+    title, the text, then its example or its quick check. "Previous" appears
+    from the second part on.
+  - An example opens its translation and its explanation in a sheet over the
+    page. The mock-up colours the particle inside the sentence: the lesson texts
+    do not mark it, so the app does not.
+  - The **summary** shows the forms of the particles in a table when they change
+    after a vowel or a consonant, then the whole rule and its examples. All of
+    it comes from the texts already shipped.
+  - Hangul inside a sentence in another language is shown at 20, in the Korean
+    serif, so that it never falls under 18.
+  - The set-up of the exercises has the look of "Prepare a session" and shares
+    its parts: the lesson, the mode, the number of cards. Unlike a vocabulary
+    session, **nothing is chosen in advance**: only a written session raises the
+    mastery of a lesson, so the mode of the last session is not taken over.
+  - In the choice of the lesson, the summary opens from an eye beside each open
+    lesson; it is no longer a step to go through.
 - **PR 7**: the mock-up has no grading button under the stack, while the app has
   two (CARD-03, CARD-04). Today these buttons are the **only** way to grade with
   a keyboard or a screen reader. Add and test arrow keys and two named screen

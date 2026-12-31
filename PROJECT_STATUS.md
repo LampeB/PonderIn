@@ -198,7 +198,8 @@ PR 2 (30 December), the app icon and the reminder icon, plus the shared palette
 and type scale; PR 3 (30 December), the pond background with its rings under the
 cards; PR 4 (30 December), Today and Prepare a session, the first two screens
 in this look; PR 5 (30 December), the Path, which replaces the Lessons tab, and
-the hangul exercise. The others keep the previous one until their PR. The series will also bring the light variants and migrate the
+the hangul exercise; PR 6 (31 December), the lesson, its summary and the set-up
+of its exercises. The others keep the previous one until their PR. The series will also bring the light variants and migrate the
 screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish
@@ -207,7 +208,7 @@ screens listed below, except social and payment, which are not in V1.
   FR/EN/KO. The audit of the other review flows is still to complete.
 - The splash still has no light variant (pond charter PR 13).
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
-- Migrate the screens not included: global library, the lesson itself, voice/write,
+- Migrate the screens not included: global library, voice/write,
   profile, settings, shell/navigation, social and payment.
 - On a phone screen, the "New list" button covers the middle of the last card
   of the Lists tab (bottom margin too short), and a newly created list can end
@@ -262,7 +263,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 35 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 39 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes

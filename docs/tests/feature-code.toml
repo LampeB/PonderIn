@@ -68,6 +68,7 @@
 8 = [  # Preparing a session
   "lib/presentation/screens/quiz/start_session_screen.dart",
   "lib/presentation/screens/quiz/prepare_session_screen.dart",
+  "lib/presentation/screens/quiz/session_setup.dart",
   "lib/presentation/providers/quiz/session_choices_provider.dart",
   "lib/presentation/providers/quiz/session_assembly.dart",
   "lib/domain/usecases/quiz/get_due_cards_usecase.dart",

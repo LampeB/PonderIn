@@ -23,6 +23,7 @@ import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart
 import 'package:ponderin/presentation/screens/grammar/path_screen.dart';
 import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
+import 'package:ponderin/presentation/widgets/pond_card.dart';
 
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart' show unmountScreen;
@@ -196,7 +197,7 @@ void main() {
         final practice = _key(WidgetKeys.grammarLessonPractice);
         // The topic rule ships authored lesson pages: page through them.
         for (var i = 0; i < 12 && practice.evaluate().isEmpty; i++) {
-          final next = find.byIcon(Icons.arrow_forward_rounded).first;
+          final next = _key(WidgetKeys.grammarLessonNext);
           await tester.ensureVisible(next);
           await tester.pumpAndSettle();
           await tester.tap(next);
@@ -226,7 +227,7 @@ void main() {
           await scrollTo(choice, configurator);
           await tap(choice);
         }
-        expect(tester.widget<ElevatedButton>(start).onPressed, isNull);
+        expect(tester.widget<PondMainButton>(start).onPressed, isNull);
         expect(reason.hitTestable(), findsOneWidget);
         expect(
           tester.getRect(reason).bottom,
@@ -245,7 +246,7 @@ void main() {
         await tap(
           find.descendant(
             of: configurator,
-            matching: find.byIcon(Icons.arrow_back_ios_new_rounded),
+            matching: find.byIcon(Icons.close_rounded),
           ),
         );
         expect(_key(WidgetKeys.screenGrammarLesson), findsOneWidget);

@@ -1,23 +1,29 @@
+import 'dart:async' show unawaited;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/languages.dart' show uiLocaleCode;
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/grammar_rule.dart';
+import '../../design/v3/v3_tokens.dart' show V3Radii;
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
-import '../../widgets/dotted_ground.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
+import 'lesson_summary.dart';
 
-/// The non-graded reading leg of a grammar rule.
+/// The non-graded reading leg of a grammar rule, on the pond
+/// (docs/design/charte-etang.md): one opaque sheet of paper per part, examples
+/// that open on touch, and the summary of the lesson always at hand.
 ///
-/// Existing rules render a concise legacy page from their authored explanation
-/// and worked examples. Once a U7 content unit adds `lesson_pages`, the same
-/// reader becomes a manually swipeable sequence without a route redesign.
+/// A rule without `lesson_pages` reads as one part, from its explanation and
+/// its worked examples.
 class GrammarLessonScreen extends ConsumerWidget {
   const GrammarLessonScreen({required this.ruleId, super.key});
 
@@ -26,66 +32,104 @@ class GrammarLessonScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pair = ref.watch(defaultPairProvider);
-    final targetLang = pair.$2;
-    final rulesAsync = ref.watch(grammarRulesProvider(targetLang));
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.screenGrammarLesson),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: context.canPop()
-            ? IconButton(
-                tooltip: 'common.back'.tr(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                onPressed: () => context.pop(),
-              )
-            : null,
-        title: Text('lesson.screen_title'.tr()),
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const DottedGround(),
-          Positioned.fill(
-            child: rulesAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(
-                  color: AppColors.clay,
-                  strokeWidth: 2,
+    final rules = ref.watch(grammarRulesProvider(pair.$2));
+    final index =
+        rules.valueOrNull?.indexWhere((rule) => rule.id == ruleId) ?? -1;
+    return PondWater(
+      child: Scaffold(
+        key: const ValueKey(WidgetKeys.screenGrammarLesson),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: index >= 0
+              ? _LessonReader(
+                  rule: rules.requireValue[index],
+                  number: index + 1,
+                  pair: pair,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _Header(),
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          (rules.isLoading
+                                  ? 'v3.lessons_loading'
+                                  : 'lesson.not_found')
+                              .tr(),
+                          style: PondText.body.copyWith(
+                            color: PondPalette.of(context).onWater,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The way back, then the [part] being read and the way to the summary.
+class _Header extends StatelessWidget {
+  const _Header({this.part, this.onSummary});
+
+  final String? part;
+  final VoidCallback? onSummary;
+
+  @override
+  Widget build(BuildContext context) {
+    final onWater = PondPalette.of(context).onWater;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          if (context.canPop())
+            IconButton(
+              tooltip: 'common.back'.tr(),
+              color: onWater,
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              onPressed: () => context.pop(),
+            )
+          else
+            const SizedBox.square(dimension: 48),
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                part ?? '',
+                textAlign: TextAlign.center,
+                style: PondText.body.copyWith(color: onWater),
               ),
-              error: (_, _) => _UnavailableLesson(),
-              data: (rules) {
-                final matches = rules.where((rule) => rule.id == ruleId);
-                return matches.isEmpty
-                    ? _UnavailableLesson()
-                    : _LessonReader(rule: matches.first, pair: pair);
-              },
             ),
           ),
+          if (onSummary case final onSummary?)
+            PondLink(
+              key: const ValueKey(WidgetKeys.lessonSummaryOpen),
+              label: 'lesson.summary'.tr(),
+              onWater: true,
+              onPressed: onSummary,
+            ),
         ],
       ),
     );
   }
 }
 
-class _UnavailableLesson extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Text(
-        'lesson.not_found'.tr(),
-        textAlign: TextAlign.center,
-        style: AppTextStyles.body.copyWith(color: AppColors.muted),
-      ),
-    ),
-  );
-}
-
 class _LessonReader extends StatefulWidget {
-  const _LessonReader({required this.rule, required this.pair});
+  const _LessonReader({
+    required this.rule,
+    required this.number,
+    required this.pair,
+  });
 
   final GrammarRule rule;
+
+  /// Its place on the Path.
+  final int number;
   final (String, String) pair;
 
   @override
@@ -93,14 +137,8 @@ class _LessonReader extends StatefulWidget {
 }
 
 class _LessonReaderState extends State<_LessonReader> {
-  late final PageController _controller;
+  final _controller = PageController();
   var _index = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = PageController();
-  }
 
   @override
   void dispose() {
@@ -108,259 +146,226 @@ class _LessonReaderState extends State<_LessonReader> {
     super.dispose();
   }
 
+  void _goTo(int page) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(page);
+      return;
+    }
+    unawaited(
+      _controller.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  void _practice() => context.push(
+    Uri(
+      path: '/start-session-grammar',
+      queryParameters: {
+        'rule': widget.rule.id,
+        'langA': widget.pair.$1,
+        'langB': widget.pair.$2,
+      },
+    ).toString(),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final locale = uiLocaleCode(context);
     final pages = _ReaderPage.fromRule(widget.rule, widget.pair.$1);
     final atLastPage = _index == pages.length - 1;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final screenSize = MediaQuery.sizeOf(context);
-        final compact =
-            constraints.maxHeight < 400 ||
-            MediaQuery.textScalerOf(context).scale(25) >= 37.5;
-        final title = Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              widget.rule.title(locale),
-              style: AppTextStyles.grotesk(25, FontWeight.w700),
+    final controls = Row(
+      children: [
+        if (_index > 0) ...[
+          PondLink(
+            key: const ValueKey(WidgetKeys.grammarLessonPrevious),
+            label: 'lesson.previous'.tr(),
+            onWater: true,
+            onPressed: () => _goTo(_index - 1),
+          ),
+          const SizedBox(width: 16),
+        ],
+        Expanded(
+          child: PondMainButton(
+            key: ValueKey(
+              atLastPage
+                  ? WidgetKeys.grammarLessonPractice
+                  : WidgetKeys.grammarLessonNext,
             ),
+            label: (atLastPage ? 'lesson.practice' : 'lesson.next').tr(),
+            onPressed: atLastPage ? _practice : () => _goTo(_index + 1),
           ),
-        );
-        final controls = Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 120,
-                child: OutlinedButton(
-                  onPressed: _index == 0
-                      ? null
-                      : () => _controller.previousPage(
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOutCubic,
-                        ),
-                  child: Text('lesson.previous'.tr()),
+        ),
+      ],
+    );
+
+    return Column(
+      children: [
+        _Header(
+          part: pages.length == 1
+              ? null
+              : 'lesson.part'.tr(
+                  namedArgs: {'n': '${_index + 1}', 'total': '${pages.length}'},
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  key: atLastPage
-                      ? const ValueKey(WidgetKeys.grammarLessonPractice)
-                      : null,
-                  onPressed: atLastPage
-                      ? () => context.push(
-                          Uri(
-                            path: '/start-session-grammar',
-                            queryParameters: {
-                              'rule': widget.rule.id,
-                              'langA': widget.pair.$1,
-                              'langB': widget.pair.$2,
-                            },
-                          ).toString(),
-                        )
-                      : () => _controller.nextPage(
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOutCubic,
-                        ),
-                  icon: Icon(
-                    atLastPage
-                        ? Icons.play_arrow_rounded
-                        : Icons.arrow_forward_rounded,
-                  ),
-                  label: Text(
-                    atLastPage ? 'lesson.practice'.tr() : 'lesson.next'.tr(),
-                  ),
-                ),
-              ),
-            ],
+          onSummary: () => showLessonSummary(
+            context,
+            rule: widget.rule,
+            base: widget.pair.$1,
           ),
-        );
-        return SizedBox(
-          width: constraints.maxWidth.isFinite
-              ? constraints.maxWidth
-              : screenSize.width,
-          height: constraints.maxHeight.isFinite
-              ? constraints.maxHeight
-              : screenSize.height,
-          child: Column(
-            children: [
-              if (!compact) title,
-              Expanded(
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: pages.length,
-                  onPageChanged: (value) => setState(() => _index = value),
-                  itemBuilder: (_, index) => compact
-                      ? ScrollAffordance(
-                          hint: 'lesson.scroll_hint'.tr(),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              title,
-                              _LessonPage(
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Without room for both, the controls scroll with the text.
+              final compact =
+                  constraints.maxHeight < 400 ||
+                  MediaQuery.textScalerOf(context).scale(16) >= 24;
+              return Column(
+                children: [
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: pages.length,
+                      onPageChanged: (value) => setState(() => _index = value),
+                      itemBuilder: (context, index) => ScrollAffordance(
+                        hint: 'lesson.scroll_hint'.tr(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            PondCard(
+                              child: _LessonPage(
                                 page: pages[index],
-                                scrollable: false,
+                                place: 'lesson.place'.tr(
+                                  namedArgs: {
+                                    'level': '1',
+                                    'n': '${widget.number}',
+                                  },
+                                ),
+                                title: widget.rule.title(uiLocaleCode(context)),
                               ),
+                            ),
+                            if (compact) ...[
+                              const SizedBox(height: 16),
                               controls,
                             ],
-                          ),
-                        )
-                      : _LessonPage(page: pages[index]),
-                ),
-              ),
-              if (!compact) controls,
-            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!compact)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: controls,
+                    ),
+                ],
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }
 
 class _LessonPage extends StatelessWidget {
-  const _LessonPage({required this.page, this.scrollable = true});
+  const _LessonPage({
+    required this.page,
+    required this.place,
+    required this.title,
+  });
 
   final _ReaderPage page;
-  final bool scrollable;
+  final String place;
+  final String title;
 
   @override
-  Widget build(BuildContext context) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (page.check != null)
-          Text('lesson.check_label'.tr(), style: AppTextStyles.eyebrow),
-        if (page.check != null) const SizedBox(height: 6),
-        Text(page.text, style: AppTextStyles.body.copyWith(height: 1.55)),
-        if (page.check != null) ...[
-          const SizedBox(height: 16),
-          _QuickCheck(check: page.check!),
-        ],
-        for (final example in page.examples) ...[
-          const SizedBox(height: 20),
-          _TappableExample(example: example),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(place, style: PondText.label.copyWith(color: PondPalette.action)),
+      const SizedBox(height: 4),
+      Semantics(
+        header: true,
+        child: LessonText(title, style: PondText.headline),
+      ),
+      const SizedBox(height: 16),
+      if (page.check != null) ...[
+        Text(
+          'lesson.check_label'.tr(),
+          style: PondText.label.copyWith(color: PondPalette.action),
+        ),
+        const SizedBox(height: 4),
       ],
-    );
-    const padding = EdgeInsets.fromLTRB(20, 4, 20, 28);
-    return scrollable
-        ? ScrollAffordance(
-            hint: 'lesson.scroll_hint'.tr(),
-            padding: padding,
-            child: content,
-          )
-        : Padding(padding: padding, child: content);
-  }
+      LessonText(page.text, style: PondText.body),
+      if (page.check case final check?) ...[
+        const SizedBox(height: 16),
+        _QuickCheck(check: check),
+      ],
+      for (final example in page.examples) ...[
+        const SizedBox(height: 16),
+        _TappableExample(example: example),
+      ],
+    ],
+  );
 }
 
+/// An example on inner paper: a touch opens its detail over the page, which
+/// keeps its place.
 class _TappableExample extends StatelessWidget {
   const _TappableExample({required this.example});
 
   final _ReaderExample example;
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: 'lesson.example_open'.tr(),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _showContext(context),
-        child: Ink(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.clay.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.clay.withValues(alpha: 0.38)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('lesson.example_label'.tr(), style: AppTextStyles.eyebrow),
-              const SizedBox(height: 6),
-              Text(
-                example.target,
-                style: AppTextStyles.grotesk(21, FontWeight.w700),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                example.translation,
-                style: AppTextStyles.body.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.open_in_new_rounded,
-                    size: 15,
-                    color: cs.onSurface,
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      'lesson.example_open'.tr(),
-                      style: AppTextStyles.caption.copyWith(
-                        color: cs.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => Material(
+    color: PondPalette.innerPaper,
+    borderRadius: const BorderRadius.all(V3Radii.block),
+    clipBehavior: Clip.antiAlias,
+    child: PondInk(
+      color: PondPalette.ink,
+      onTap: () => showPondSheet<void>(
+        context,
+        title: example.target,
+        titleStyle: LessonText.hasHangul(example.target)
+            ? PondText.koreanHeadline
+            : null,
+        builder: (_) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LessonText(
+              example.translation,
+              style: PondText.body,
+              color: PondPalette.inkSecondary,
+            ),
+            if (example.detail.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              LessonText(example.detail, style: PondText.body),
             ],
-          ),
+          ],
         ),
       ),
-    );
-  }
-
-  Future<void> _showContext(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: SizedBox(
-        width: 440,
-        child: ScrollAffordance(
-          hint: 'lesson.scroll_hint'.tr(),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                namesRoute: true,
-                child: Text(
-                  example.target,
-                  style: Theme.of(dialogContext).textTheme.headlineSmall,
-                ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LessonSentence(
+              target: example.target,
+              translation: example.translation,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'lesson.example_open'.tr(),
+              style: PondText.button.copyWith(
+                color: PondPalette.link,
+                decoration: TextDecoration.underline,
+                decorationColor: PondPalette.link,
               ),
-              const SizedBox(height: 16),
-              Text(
-                'lesson.translation_label'.tr(),
-                style: AppTextStyles.eyebrow,
-              ),
-              const SizedBox(height: 5),
-              Text(example.translation, style: AppTextStyles.body),
-              if (example.detail.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(example.detail, style: AppTextStyles.body),
-              ],
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text('common.close'.tr()),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
@@ -461,69 +466,88 @@ class _QuickCheckState extends State<_QuickCheck> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < check.choices.length; i++)
+        for (final (i, choice) in check.choices.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
+            child: _CheckChoice(
               key: ValueKey(WidgetKeys.lessonCheckChoice(i)),
-              style: OutlinedButton.styleFrom(
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
-                backgroundColor: picked == null
-                    ? null
-                    : i == check.answer
-                    ? AppColors.teal.withValues(alpha: 0.16)
-                    : i == picked
-                    ? AppColors.rose.withValues(alpha: 0.14)
-                    : null,
-              ),
+              text: choice,
+              right: picked == null || (i != check.answer && i != picked)
+                  ? null
+                  : i == check.answer,
               onPressed: () => setState(() => _picked = i),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      check.choices[i],
-                      style: AppTextStyles.grotesk(19, FontWeight.w600),
-                    ),
-                  ),
-                  // The tint alone is faint in light mode: mark the verdict
-                  // with an icon too.
-                  if (picked != null && i == check.answer)
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: AppColors.teal,
-                    )
-                  else if (picked != null && i == picked)
-                    const Icon(Icons.cancel_rounded, color: AppColors.rose),
-                ],
-              ),
             ),
           ),
         if (picked != null) ...[
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,
-            child: Text(
+            child: LessonText(
               picked == check.answer
                   ? 'lesson.check_correct'.tr()
                   : checkWrongVerdict(check.choices[check.answer]),
               key: const ValueKey(WidgetKeys.lessonCheckVerdict),
-              style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+              style: PondText.button,
+              color: picked == check.answer
+                  ? PondPalette.knownOnPaper
+                  : PondPalette.toStudyOnPaper,
             ),
           ),
           if (check.feedback.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              check.feedback,
-              style: AppTextStyles.body.copyWith(height: 1.5),
-            ),
+            const SizedBox(height: 8),
+            LessonText(check.feedback, style: PondText.body),
           ],
         ],
       ],
+    );
+  }
+}
+
+/// An answer of a check. Once one is picked, the [right] one and the one picked
+/// by mistake carry a mark, not only a colour.
+class _CheckChoice extends StatelessWidget {
+  const _CheckChoice({
+    super.key,
+    required this.text,
+    required this.right,
+    required this.onPressed,
+  });
+
+  final String text;
+  final bool? right;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (right) {
+      null => PondPalette.ink,
+      true => PondPalette.knownOnPaper,
+      false => PondPalette.toStudyOnPaper,
+    };
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: PondPalette.innerPaper,
+        foregroundColor: color,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        side: BorderSide(
+          color: right == null ? PondPalette.inkSecondary : color,
+          width: right == null ? 1 : 2.5,
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(V3Radii.block),
+        ),
+      ),
+      onPressed: onPressed,
+      child: Row(
+        children: [
+          Expanded(
+            child: LessonText(text, style: PondText.title, color: color),
+          ),
+          if (right case final right?)
+            Icon(right ? Icons.check_circle_rounded : Icons.cancel_rounded),
+        ],
+      ),
     );
   }
 }

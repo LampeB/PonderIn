@@ -134,8 +134,7 @@ abstract final class WidgetKeys {
   static String conceptEditIcon(String frWord) => 'word.tile.edit.$frWord';
   static String conceptDeleteIcon(String frWord) => 'word.tile.delete.$frWord';
 
-  // ── Session setup: grammar accordion, vocabulary sources ─────────────────
-  static String startSection(int index) => 'ss.section.$index'; // header
+  // ── Session setup: lesson, vocabulary sources ────────────────────────────
   static String startSmart(String name) =>
       'ss.smart.$name'; // 'due' | 'inprogress'
   // The Path: a lily pad per lesson and per group of Level 0.
@@ -155,10 +154,14 @@ abstract final class WidgetKeys {
   static String grammarPrerequisiteList(String token) =>
       'grammar.prerequisite.$token';
   static String startRule(String ruleId) => 'ss.rule.$ruleId';
+  static String startRuleSummary(String ruleId) => 'ss.rule.summary.$ruleId';
   static const startGrammarBlocked = 'ss.grammar.blocked';
   static const startGrammarPrerequisite = 'ss.grammar.prerequisite';
-  static const grammarLessonStart = 'grammar.lesson.start';
+  static const grammarLessonPrevious = 'grammar.lesson.previous';
+  static const grammarLessonNext = 'grammar.lesson.next';
   static const grammarLessonPractice = 'grammar.lesson.practice';
+  static const lessonSummaryOpen = 'lesson.summary.open';
+  static const lessonSummary = 'lesson.summary';
   static String lessonCheckChoice(int index) => 'lesson.check.choice.$index';
   static const lessonCheckVerdict = 'lesson.check.verdict';
 

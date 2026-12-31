@@ -358,8 +358,7 @@ the way a learner actually uses the app. All selectors are widget keys.
 > Infra added: keys on the create/rename dialog (`listsFab`, `listNameField/Confirm`),
 > the List-Detail add bar / ⋮ menu / edit-mode item / back, the add & edit word
 > dialogs (`addWord*` / `editWord*`), per-word edit/delete icons keyed by French
-> word (`conceptEditIcon`/`conceptDeleteIcon`), the delete-confirm, and the
-> start-session **Type** section header + Vocabulaire tile (`startSection`/`startType`).
+> word (`conceptEditIcon`/`conceptDeleteIcon`), and the delete-confirm.
 > Steps: `given.aCleanSlate` (deletes **all** lists via the data layer so the
 > free-plan quota is empty before a UI create) / `given.noListNamed`;
 > `when.createsList` / `addsWord` / `entersEditMode` / `editsWord` / `deletesWord`
