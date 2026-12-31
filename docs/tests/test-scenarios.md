@@ -312,13 +312,13 @@ accuracy**, and **per-card verdict** assertions.
 
 > Actual purchase (RevenueCat) is **🖐️ device-only**. The store SDK left the code with V1-05 and comes back with V3.
 
-### 4.5 Settings & notifications — new file `settings_test.dart`
+### 4.5 Me & reminders — new file `me_test.dart`
 
 | # | Scenario | Status |
 |---|----------|--------|
-| 4.5.1 | Change theme Light→Dark persists across navigation | 🔧 `when.opensSettings()`, `when.choosesTheme(Theme.dark)`, `then.themeIs(dark)` + keys |
+| 4.5.1 | Change theme Light→Dark persists across navigation | 🔧 `when.opensMe()`, `when.choosesTheme(Theme.dark)`, `then.themeIs(dark)` + keys |
 | 4.5.2 | Change UI language (locale) updates visible copy | 🔧 keys on language picker; prefer asserting a keyed label changes |
-| 4.5.3 | Notification daily-reminder toggle on → time picker enabled | 🔧 `when.opensNotificationSettings()`, keys on toggles |
+| 4.5.3 | Notification daily-reminder toggle on → time picker enabled | 🔧 `when.opensReminders()`, keys on toggles |
 
 > Sending a real OS notification / permission prompts are **🖐️ device-only**, except the daily reminder (`patrol_test/offline/`).
 
@@ -388,7 +388,7 @@ assumed:
 4. **Per-card verdict + KO→FR + mixed-accuracy E2E** (4.3.8–4.3.11) — small, mostly-existing vocabulary.
 5. **Freemium → paywall** (4.4) — a core monetization gate with zero coverage.
 6. Summary/scheduling **widget** tests (3.3–3.4) — fast, protect the numbers users see.
-7. Settings / Stats / Import / Social E2E (4.5–4.8) — broader journeys, more new steps.
+7. Me / My sessions / Import / Social E2E (4.5–4.8) — broader journeys, more new steps.
 
 ---
 
@@ -410,7 +410,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `when.renamesList(old, new)` / `when.exportsList()` — keys `listDetailRename`, `listDetailExport` exist (4.2.7/4.2.9).
 - `when.signsOut()` — outside V1, in `patrol_test/accounts/helpers/account.dart` (4.1.6).
 - `when.submitsSignUp({email, username, password})` — keys on auth fields (4.1.5).
-- `when.opensSettings()` / `when.choosesTheme()` / `when.opensNotificationSettings()` (4.5).
+- `when.opensMe()` / `when.choosesTheme()` / `when.opensReminders()` (4.5).
 - `when.opensStats()` (4.6); `when.opensSocial()` (4.7).
 
 **New `then`:**

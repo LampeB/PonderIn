@@ -689,7 +689,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `reminder_flow_test.dart`: from Me, the daily reminder is moved,
   turned off and allowed; each choice reaches the scheduler and is saved; a
   reminder turned off stays off after a relaunch; a reminder touched in the open
-  app shows Today, unless a session, a hangul exercise or a lesson is on
+  app shows Today, unless a session, a hangul exercise, a lesson or a dialog is on
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the

@@ -36,6 +36,14 @@ class StudyNotifSettings {
     streakWarningEnabled: streakWarningEnabled ?? this.streakWarningEnabled,
   );
 
+  /// The time of the reminder the learner gets: the daily one, else the streak
+  /// warning, at 20:00. Null when both are off.
+  String? get nextReminderLabel => dailyReminderEnabled
+      ? reminderTimeLabel
+      : streakWarningEnabled
+      ? '20:00'
+      : null;
+
   String get reminderTimeLabel {
     final h = reminderHour.toString().padLeft(2, '0');
     final m = reminderMinute.toString().padLeft(2, '0');

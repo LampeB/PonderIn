@@ -12,7 +12,8 @@
 >
 > **31 December 2026, pond charter PR 10.** The fourth tab is called **Pond**
 > (`/pond`) and replaces the Progress tab, at the same place. The statistics and
-> the session history (`/stats`) are opened from the profile.
+> the session history (`/stats`) are opened from the profile
+> (replaced the same day by PR 11, below).
 >
 > **31 December 2026, pond charter PR 11.** The tabs are Today, Path, Pond,
 > Lists, Me, in this order. **Me** (`/profile`) replaces the profile and the

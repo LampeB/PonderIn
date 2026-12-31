@@ -47,13 +47,15 @@ class _FakeAuth extends AuthNotifier {
 }
 
 class _FakeReminders extends NotificationSettingsNotifier {
-  _FakeReminders(this.daily);
+  _FakeReminders({this.daily = true, this.streakWarning = true});
 
   final bool daily;
+  final bool streakWarning;
 
   @override
   StudyNotifSettings build() => StudyNotifSettings(
     dailyReminderEnabled: daily,
+    streakWarningEnabled: streakWarning,
     reminderHour: 7,
     reminderMinute: 5,
   );
@@ -99,6 +101,7 @@ void main() {
     WidgetTester tester, {
     bool accounts = false,
     bool daily = true,
+    bool streakWarning = true,
     Stream<({int known, int total})>? words,
     int streak = 5,
     Stream<int>? best,
@@ -123,7 +126,9 @@ void main() {
           createdAt: DateTime(2026),
         ),
       ),
-      notificationSettingsProvider.overrideWith(() => _FakeReminders(daily)),
+      notificationSettingsProvider.overrideWith(
+        () => _FakeReminders(daily: daily, streakWarning: streakWarning),
+      ),
       if (db == null) ...[
         knownWordsProvider.overrideWith(
           (ref, pair) => words ?? Stream.value((known: 12, total: 30)),
@@ -336,7 +341,7 @@ void main() {
         localOwnerIdProvider.overrideWithValue('u'),
         displayedStreakProvider.overrideWith((ref) => 5),
         ruleStatusesProvider.overrideWith((ref, lang) async => const []),
-        notificationSettingsProvider.overrideWith(() => _FakeReminders(true)),
+        notificationSettingsProvider.overrideWith(_FakeReminders.new),
         appDatabaseProvider.overrideWithValue(db),
         progressRepositoryProvider.overrideWithValue(progress),
       ],
@@ -388,7 +393,7 @@ void main() {
           displayedStreakProvider.overrideWith((ref) => 0),
           bestStreakProvider.overrideWith((ref) => Stream.value(0)),
           ruleStatusesProvider.overrideWith((ref, lang) async => const []),
-          notificationSettingsProvider.overrideWith(() => _FakeReminders(true)),
+          notificationSettingsProvider.overrideWith(_FakeReminders.new),
         ],
         routes: [
           GoRoute(path: '/sessions', builder: (_, _) => const SessionsScreen()),
@@ -415,7 +420,14 @@ void main() {
         findsOne,
       );
       await unmountScreen(tester);
+      // The streak warning alone still comes, at 20:00.
       await pump(tester, daily: false);
+      expect(
+        _in(WidgetKeys.profileTileNotifications, find.text('20:00')),
+        findsOne,
+      );
+      await unmountScreen(tester);
+      await pump(tester, daily: false, streakWarning: false);
       expect(
         _in(
           WidgetKeys.profileTileNotifications,

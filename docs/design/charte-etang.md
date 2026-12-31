@@ -374,7 +374,9 @@ the repository) show the look and change no rule of the app by themselves:
     hands-free from the menu of a list its 10 cards. The
     **Ripples** switch stops the rings and the sway of the pads.
   - A **reminder** opens Today, except during a session, a hangul exercise or a
-    lesson, which goes on.
+    lesson, which goes on, or while a dialog is open.
+  - The row of the reminders in Me gives the time of the daily reminder, or 20:00
+    when only the streak warning is on.
   - The hidden **test tools** and the **STT lab** open from Me, still limited to
     test and diagnostic builds. The sign-out shows only with accounts (V2). The
     avatar and the subscription have no place in Me: V3 decides where the

@@ -102,9 +102,8 @@ class ProfileScreen extends ConsumerWidget {
                     PondSettingRow(
                       key: const ValueKey(WidgetKeys.profileTileNotifications),
                       label: 'me.reminders'.tr(),
-                      value: reminders.dailyReminderEnabled
-                          ? reminders.reminderTimeLabel
-                          : 'me.reminder_off'.tr(),
+                      value:
+                          reminders.nextReminderLabel ?? 'me.reminder_off'.tr(),
                       onTap: () => context.push('/notifications'),
                     ),
                     PondSettingRow(

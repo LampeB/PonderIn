@@ -180,7 +180,7 @@ void main() {
       mastered: 7,
     );
     expect(
-      find.text('120 séances, 1\u202f200 réponses justes sur 1\u202f500'),
+      find.text('120 séances, réponses justes : 1\u202f200 sur 1\u202f500'),
       findsOneWidget,
     );
     // Not the latest session's own count (5 in _session).
@@ -195,7 +195,7 @@ void main() {
 
   testWidgets('one session is counted in the singular', (tester) async {
     await pump(tester, sessions: [_session(correct: 2)]);
-    expect(find.text('1 séance, 2 réponses justes sur 3'), findsOneWidget);
+    expect(find.text('1 séance, réponses justes : 2 sur 3'), findsOneWidget);
   });
 
   testWidgets('unreadable totals fall back to the listed sessions, and an '
@@ -209,7 +209,7 @@ void main() {
       totalsFail: true,
       mastered: null,
     );
-    expect(find.text('2 séances, 6 réponses justes sur 10'), findsOneWidget);
+    expect(find.text('2 séances, réponses justes : 6 sur 10'), findsOneWidget);
     expect(
       find.descendant(
         of: _key(WidgetKeys.sessionsMastered),
@@ -283,7 +283,7 @@ void main() {
 
   // STAT-08 (V1-13): dates and numbers follow the interface language.
   for (final (locale, day, total) in [
-    ('en', '3 Jun', '1 session, 1,200 right answers out of 1,500'),
+    ('en', '3 Jun', '1 session, right answers: 1,200 out of 1,500'),
     ('ko', '6월 3일', '학습 1회, 답 1,500개 중 1,200개 정답'),
   ]) {
     testWidgets('dates and numbers follow the $locale interface', (

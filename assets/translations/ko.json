@@ -191,7 +191,6 @@
   "profile.signout_dialog_title": "로그아웃하시겠습니까?",
   "profile.signout_dialog_body": "로그인 화면으로 이동합니다.",
   "profile.signout_confirm": "로그아웃",
-  "settings.title": "설정",
   "settings.language_label": "앱 언어",
   "settings.theme_label": "테마",
   "settings.theme_light": "밝게",

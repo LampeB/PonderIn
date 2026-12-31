@@ -181,7 +181,6 @@
   "profile.signout_dialog_title": "ログアウトしますか？",
   "profile.signout_dialog_body": "ログイン画面にリダイレクトされます。",
   "profile.signout_confirm": "ログアウト",
-  "settings.title": "設定",
   "settings.language_label": "アプリの言語",
   "settings.theme_label": "テーマ",
   "settings.audio_speed_label": "再生速度",

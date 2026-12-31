@@ -196,7 +196,8 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
 
   /// A reminder touched while the app is open, wherever it was left. A session,
   /// a hangul exercise or a lesson is not lost for it, nor is the hidden test
-  /// screen left while it writes; the start of the app goes on by itself.
+  /// screen left while it writes; the start of the app goes on by itself. An
+  /// open dialog stays too, with what the learner is typing in it.
   void _openToday() {
     const kept = [
       '/quiz',
@@ -205,9 +206,12 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
       '/splash',
       '/welcome',
       '/auth',
+      '/stt-lab',
       TestToolsScreen.routePath,
     ];
     if (kept.any(_router.state.matchedLocation.startsWith)) return;
+    final dialogs = _router.routerDelegate.navigatorKey.currentState;
+    if (dialogs?.canPop() ?? false) return;
     _router.go('/home');
   }
 

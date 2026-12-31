@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
+import 'package:ponderin/presentation/widgets/pond_water.dart';
 
 import '../helpers/flow_app.dart';
 
@@ -228,6 +229,10 @@ void main() {
             ),
           )
           .value,
+      isFalse,
+    );
+    expect(
+      tester.widget<PondRipples>(find.byType(PondRipples)).enabled,
       isFalse,
     );
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));

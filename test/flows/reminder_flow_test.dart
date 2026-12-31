@@ -103,7 +103,7 @@ void main() {
   // REM-21: from any screen, but never out of a session, an exercise of Level 0
   // or a lesson, which would start again from the beginning.
   testWidgets('a reminder touched in the open app shows Today, unless a '
-      'session, a hangul exercise or a lesson is on', (tester) async {
+      'session, a hangul exercise, a lesson or a dialog is on', (tester) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     for (var tap = 1; tap <= 2; tap++) {
@@ -115,6 +115,16 @@ void main() {
       expect(byFlowKey(WidgetKeys.screenHome), findsOneWidget);
       expect(byFlowKey(WidgetKeys.screenNotifications), findsNothing);
     }
+
+    // A dialog stays, with what is typed in it.
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
+    app.reminders.taps.add(6);
+    await settleFlow(tester);
+    expect(byFlowKey(WidgetKeys.listNameField), findsOneWidget);
+    expect(byFlowKey(WidgetKeys.screenLists), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleFlow(tester);
 
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));

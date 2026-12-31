@@ -44,7 +44,7 @@ void main() {
     final score = '${session.correctCount} sur ${session.cardCount}';
     expect(
       find.text(
-        '1 séance, ${session.correctCount} réponses justes '
+        '1 séance, réponses justes : ${session.correctCount} '
         'sur ${session.cardCount}',
       ),
       findsOneWidget,
