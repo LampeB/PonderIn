@@ -105,7 +105,7 @@ class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.child});
   final Widget child;
 
-  static const _routes = ['/home', '/lists', '/path', '/stats', '/profile'];
+  static const _routes = ['/home', '/lists', '/path', '/pond', '/profile'];
 
   int _selectedIndex(BuildContext context) {
     final loc = GoRouterState.of(context).matchedLocation;
@@ -113,6 +113,8 @@ class AppShell extends ConsumerWidget {
     if (loc.startsWith('/grammar') || loc.startsWith('/script')) {
       return _routes.indexOf('/path');
     }
+    // The statistics are opened from the profile.
+    if (loc.startsWith('/stats')) return _routes.indexOf('/profile');
     for (var i = 0; i < _routes.length; i++) {
       if (loc.startsWith(_routes[i])) return i;
     }
@@ -228,14 +230,14 @@ class _VkBottomNav extends StatelessWidget {
     _SlotDef(Icons.today_outlined, Icons.today_rounded, 'shell.nav_home'),
     _SlotDef(Icons.bookmark_border, Icons.bookmark, 'shell.nav_lists'),
     _SlotDef(Icons.route_outlined, Icons.route, 'shell.nav_path'),
-    _SlotDef(Icons.insights_outlined, Icons.insights, 'shell.nav_progress'),
+    _SlotDef(Icons.spa_outlined, Icons.spa, 'shell.nav_pond'),
     _SlotDef(
       Icons.person_outline_rounded,
       Icons.person_rounded,
       'shell.nav_profile',
     ),
   ];
-  static const _tabNames = ['home', 'lists', 'path', 'stats', 'profile'];
+  static const _tabNames = ['home', 'lists', 'path', 'pond', 'profile'];
 
   @override
   Widget build(BuildContext context) {

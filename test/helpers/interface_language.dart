@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/languages.dart';
+import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
 
 /// The interface strings of [language], by translation key.
 Map<String, String> interfaceTranslations(String language) =>
@@ -85,6 +86,12 @@ class FrenchInterface {
       final message = (element.widget as Tooltip).message;
       if (message != null) yield message;
     }
+    // The label of a leaf of the Pond is a word and its translation, which are
+    // learning content, then the state of the word, which is interface text.
+    final leaves = {
+      for (final element in find.byType(PondPad).evaluate())
+        (element.widget as PondPad).label,
+    };
     for (final element in find.byType(Semantics).evaluate()) {
       final properties = (element.widget as Semantics).properties;
       for (final text in [
@@ -92,7 +99,8 @@ class FrenchInterface {
         properties.hint,
         properties.tooltip,
       ]) {
-        if (text != null) yield text;
+        if (text == null) continue;
+        yield leaves.contains(text) ? text.split('. ').last : text;
       }
     }
   }

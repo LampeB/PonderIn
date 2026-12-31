@@ -53,7 +53,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 |---|---|---|---|
 | Vocabulary tab, and the Lessons tab replaced by the Path (pond charter PR 5) | [[library]] | 🟢🟠 | Families entry (visual) |
 | Word families | [[word-families]] | 🟢🟠 | screen design, free vs premium |
-| Progress & weekly summary | [[progress-tracking]] | 🟢🟠 | exact level breakdown — multi-series points/lines curve (never bars) decided 2026-08-21, no CEFR % shown any more |
+| Progress & weekly summary; the Pond in place of the Progress tab (pond charter PR 10) | [[progress-tracking]] | 🟢🟠 | exact level breakdown — multi-series points/lines curve (never bars) decided 2026-08-21, no CEFR % shown any more |
 | Challenges | [[challenges]] | 🟢🟠 | scope after the M9 audit |
 | Content pipeline (generation) | [[content-pipeline]] | 🟢🟠 | lesson slot (P3), native review |
 

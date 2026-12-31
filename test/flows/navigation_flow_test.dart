@@ -57,7 +57,7 @@ void main() {
     const tabs = {
       'lists': WidgetKeys.screenLists,
       'path': WidgetKeys.screenPath,
-      'stats': WidgetKeys.screenStats,
+      'pond': WidgetKeys.screenPond,
       'profile': WidgetKeys.screenProfile,
     };
     for (final MapEntry(key: tab, value: screen) in tabs.entries) {

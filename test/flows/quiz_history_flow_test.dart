@@ -39,7 +39,7 @@ void main() {
     );
 
     await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+    await openFlowStatistics(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
     expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
     expect(find.text('Salutations & politesse'), findsOneWidget);

@@ -35,8 +35,8 @@ void main() {
       await app.when.tapsNavTab(NavTab.path);
       await app.then.onScreen(Screen.path);
 
-      await app.when.tapsNavTab(NavTab.stats);
-      await app.then.onScreen(Screen.stats);
+      await app.when.tapsNavTab(NavTab.pond);
+      await app.then.onScreen(Screen.pond);
 
       await app.when.tapsNavTab(NavTab.profile);
       await app.then.onScreen(Screen.profile);

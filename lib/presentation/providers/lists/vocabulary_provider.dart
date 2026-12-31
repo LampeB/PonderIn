@@ -132,6 +132,16 @@ final knownWordsProvider = StreamProvider.autoDispose
           .watchKnownWords(userId, pair.$1, pair.$2);
     });
 
+/// The words of one language pair with their state, for the word pond.
+final pondWordsProvider = StreamProvider.autoDispose
+    .family<List<PondWord>, (String, String)>((ref, pair) {
+      final userId = ref.watch(localOwnerIdProvider) ?? '';
+      if (userId.isEmpty) return Stream.value(const []);
+      return ref
+          .watch(progressDaoProvider)
+          .watchPondWords(userId, pair.$1, pair.$2);
+    });
+
 /// Words and known words of every list, by list id.
 final listProgressProvider =
     StreamProvider.autoDispose<Map<String, ListProgress>>((ref) {

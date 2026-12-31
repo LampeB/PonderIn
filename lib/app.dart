@@ -28,6 +28,7 @@ import 'presentation/screens/navigation/not_found_screen.dart';
 import 'presentation/screens/settings/settings_screen.dart';
 import 'presentation/screens/settings/near_miss_session_screen.dart';
 import 'presentation/screens/settings/stt_lab_screen.dart';
+import 'presentation/screens/pond/pond_screen.dart';
 import 'presentation/screens/stats/stats_screen.dart';
 import 'presentation/screens/test_tools/test_tools_screen.dart';
 import 'presentation/providers/auth/auth_provider.dart'
@@ -278,6 +279,8 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
           ),
           GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
           ...sttDiagnosticsRoutes,
+          GoRoute(path: '/pond', builder: (_, _) => const PondScreen()),
+          // Opened from the profile.
           GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
         ],
       ),

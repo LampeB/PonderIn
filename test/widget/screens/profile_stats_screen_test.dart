@@ -768,23 +768,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey(WidgetKeys.screenProfile)), findsOne);
     });
-
-    testWidgets('opened as a tab has no Back and stays in the tab', (
-      tester,
-    ) async {
-      await pumpScreen(
-        tester,
-        screen: const StatsScreen(),
-        overrides: overrides(),
-      );
-      expect(find.byTooltip('common.back'.tr()), findsNothing);
-      expect(find.byType(BackButton), findsNothing);
-      // The system Back has nothing to pop here: no routing error.
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey(WidgetKeys.screenStats)), findsOne);
-    });
   });
 
   group('streak everywhere', () {

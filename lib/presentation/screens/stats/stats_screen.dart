@@ -28,8 +28,8 @@ class StatsScreen extends ConsumerWidget {
     return Scaffold(
       key: const ValueKey(WidgetKeys.screenStats),
       appBar: AppBar(
-        // As a root tab there is nothing to go back to (V1-12): Back only
-        // when Progress was pushed, for example from the profile.
+        // Pushed from the profile. Opened by its address, it has nothing to
+        // go back to.
         automaticallyImplyLeading: false,
         leading: context.canPop()
             ? IconButton(

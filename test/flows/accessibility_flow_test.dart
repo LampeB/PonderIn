@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/interface_language.dart';
@@ -81,7 +82,7 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await settleFlow(tester);
       final failures = <String, String>{};
-      for (final tab in ['home', 'lists', 'path', 'stats', 'profile']) {
+      for (final tab in ['home', 'lists', 'path', 'pond', 'profile']) {
         await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
         await settleFlow(tester);
         if (tab == 'path') {
@@ -268,10 +269,29 @@ void main() {
       await leave();
 
       // Statistics with a session, and the profile with a streak.
-      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));
+      await openFlowStatistics(tester);
       await measure('statistics after a session');
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
       await measure('profile with a streak');
+
+      // Both ponds, with a leaf named on the card.
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('pond')));
+      await tapFlow(tester, find.byType(PondPad).first);
+      await measure('word pond');
+      // The title and its buttons scroll away with the leaves.
+      await tester.scrollUntilVisible(
+        byFlowKey(WidgetKeys.pondRules),
+        -200,
+        scrollable: find
+            .descendant(
+              of: byFlowKey(WidgetKeys.screenPond),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.pondRules));
+      await tapFlow(tester, find.byType(PondPad).first);
+      await measure('grammar pond');
 
       // The profile's settings and reminders.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));

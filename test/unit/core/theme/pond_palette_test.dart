@@ -63,6 +63,7 @@ void main() {
             [palette.verdictPaper(correct: correct)],
           ),
         },
+        'pond on display, on its button': (palette.tabBar, [palette.onWater]),
         'text on the main button': (PondPalette.onAction, [PondPalette.action]),
         'mark on a filled leaf of the Path': (
           PondPalette.ink,
@@ -73,6 +74,18 @@ void main() {
           in texts.entries) {
         test('$pair reads at 4.5 to 1', () {
           expect(_worst(color, surfaces), greaterThanOrEqualTo(4.5));
+        });
+      }
+
+      // Shapes: 3 to 1 is enough.
+      for (final (shape, color, surfaces) in [
+        ('the edge of a leaf on water', palette.onWater, palette.water),
+        ('the ring of the leaf touched last', palette.label, palette.water),
+        ('the tick of a known word', PondPalette.ink, PondPalette.knownLeaves),
+        ('the lotus and its outline', PondPalette.lotus, [PondPalette.ink]),
+      ]) {
+        test('$shape shows at 3 to 1', () {
+          expect(_worst(color, surfaces), greaterThanOrEqualTo(3));
         });
       }
 

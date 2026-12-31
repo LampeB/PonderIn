@@ -196,6 +196,70 @@ void main() {
     );
   });
 
+  test('the pond shows the words of the pair one by one, list by list in the '
+      'order of each list, with their state and first review', () async {
+    final market = await list();
+    final apple = await word(
+      market,
+      'pomme',
+      '사과',
+      states: ['review', 'review'],
+    );
+    final pear = await word(market, 'poire', '배', states: ['learning']);
+    final water = await word(await list(), 'eau', '물');
+    await word(
+      await list(langA: 'en'),
+      'bread',
+      '빵',
+      states: ['review'],
+      langA: 'en',
+    );
+    for (final (card, day) in [('$apple-0', 9), ('$apple-1', 5)]) {
+      await (db.update(
+        db.variantProgressTable,
+      )..where((p) => p.id.equals(card))).write(
+        VariantProgressTableCompanion(
+          nextReview: Value(DateTime(2026, 2, day)),
+        ),
+      );
+    }
+    await db.conceptDao.reorder(market, [pear, apple]);
+
+    final words = await db.progressDao.watchPondWords('u', 'fr', 'ko').first;
+    expect(words, [
+      (
+        id: pear,
+        listName: 'List fr ko',
+        base: 'poire',
+        target: '배',
+        known: false,
+        nextReview: null,
+      ),
+      (
+        id: apple,
+        listName: 'List fr ko',
+        base: 'pomme',
+        target: '사과',
+        known: true,
+        nextReview: DateTime(2026, 2, 5),
+      ),
+      (
+        id: water,
+        listName: 'List fr ko',
+        base: 'eau',
+        target: '물',
+        known: false,
+        nextReview: null,
+      ),
+    ]);
+    // The same figures as on Today.
+    expect(await read(), (known: 1, total: 3));
+    expect(
+      await db.progressDao.watchPondWords('other', 'fr', 'ko').first,
+      isEmpty,
+    );
+  });
+
   group('a session on the words to study of a list', () {
     Future<Set<String>> asked(String listId, {int limit = 20}) async {
       final result =

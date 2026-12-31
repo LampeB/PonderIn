@@ -9,6 +9,10 @@
 >
 > **30 December 2026, pond charter PR 5.** The third tab is called **Path** and
 > replaces the Lessons tab, at the same place.
+>
+> **31 December 2026, pond charter PR 10.** The fourth tab is called **Pond**
+> (`/pond`) and replaces the Progress tab, at the same place. The statistics and
+> the session history (`/stats`) are opened from the profile.
 
 ## Decided (user, 2026-08-07)
 - One GENERAL header and one GENERAL footer menu, shared components
@@ -110,8 +114,8 @@ and V2. Hiding is not the only measure: the routes are absent, the caps are not
 checked, and V1-05 removed the store SDK and the link declarations
 ([native boundary](../../decisions/2026-12-19-v1-native-boundary.md)).
 
-- **Tabs**: unchanged, five equal slots (Today, Vocabulary, Lessons, Progress,
-  Profile). No Friends tab.
+- **Tabs**: five equal slots (Today, Vocabulary, Path, Pond, Profile). No
+  Friends tab.
 - **Routes**: `/social`, `/paywall` and `/import` (shared-link import) do not
   exist. The subscription offer screen left the code with the store SDK
   (V1-05); V3 brings it back. `/welcome` and `/auth` redirect to the start (V1-04). An unknown or

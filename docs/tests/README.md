@@ -760,7 +760,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   shows no such list and imports the file whole again, or still shows the
   list with its words. Three cards graded then "Quitter", or then a kill,
   keep their three grades after a relaunch; the killed session is not
-  recorded and the stats tab stays empty
+  recorded and the statistics stay empty
 - `content_update_flow_test.dart`: a new release's starter content (a word
   added to the greetings list, two words corrected), served in place of the
   bundled files with the registry `version` raised; on an install already
@@ -841,7 +841,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
   the lists screen with its import link), then a list the learner makes (its
   form, empty, the add dialog, its words, its edit mode, its menu with export, the session set-up)
 - `session_golden_test.dart`: a card session (question, answer, summary),
-  then the home screen with its streak and the progress tab; a written
+  then the home screen with its streak the statistics and the two ponds; a written
   session (question, right and wrong answer); a voice question; a hands-free
   session paused
 - `review_golden_test.dart`: a starter list, then its cards due on the home
@@ -871,7 +871,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 15. Streak | `15-home-streak` |
 | 16. Grammar | `16-path`, `16-lesson`, `16-lesson-example`, `16-lesson-summary`, `16-lesson-check`, `16-prepare-lesson` |
 | 17. Hangul level 0 | `17-hangul-group`, `17-hangul-table`, `17-hangul-exercise`, `17-hangul-verdict` |
-| 18. Progress | `18-progress` |
+| 18. Progress | `18-progress`, `18-pond-words`, `18-pond-rules` |
 | 19. Reminders | `19-reminders` |
 | 20. Settings | `20-profile`, `20-settings` |
 | 21. Interface and language | `21-app-language`, `21-home-in-english` |

@@ -39,6 +39,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
 | Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
 | Review | `QuizScreen` in flashcards or hands-free | replaced on 31 December by the pond charter: cards, written quiz and summary in PR 7, voice and hands-free in PR 8 |
+| Progress | `PondScreen` | the tab was replaced on 31 December by the pond charter, PR 10: one leaf per word and per rule; `StatsScreen` is opened from the profile |
 
 The functional entry points of this slice are therefore continuous. This does not
 mean that the exit definition of the complete V0 loop is met
