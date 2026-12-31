@@ -59,6 +59,7 @@ Finder _key(String key) => find.byKey(ValueKey(key));
 
 void main() {
   late GrammarRule actualRule;
+  late GrammarRule actualPlaceRule;
   late GrammarRule actualFrenchNegation;
   late Map<String, dynamic> english;
   setUpAll(() async {
@@ -76,6 +77,9 @@ void main() {
         .firstWhere(
           (rule) => rule.id == 'particules-sujet-objet-i-ga-eul-reul',
         );
+    actualPlaceRule = (catalog['rules'] as List)
+        .map((entry) => GrammarRule.fromJson(entry as Map<String, dynamic>))
+        .firstWhere((rule) => rule.id == 'particules-lieu-e-eseo');
     final frenchCatalog =
         jsonDecode(
               await rootBundle.loadString('assets/seed/grammar/fr/rules.json'),
@@ -464,6 +468,24 @@ void main() {
     await tester.tap(_key(WidgetKeys.grammarLessonPrevious));
     await tester.pumpAndSettle();
     expect(find.text('Partie 1 sur 6'), findsOneWidget);
+  });
+
+  testWidgets('the summary of particles that never change has no table', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      screen: GrammarLessonScreen(ruleId: actualPlaceRule.id),
+      overrides: [
+        grammarRulesProvider.overrideWith(
+          (ref, lang) async => [actualPlaceRule],
+        ),
+      ],
+    );
+    await tester.tap(_key(WidgetKeys.lessonSummaryOpen));
+    await tester.pumpAndSettle();
+    expect(_key(WidgetKeys.lessonSummary), findsOneWidget);
+    expect(find.byType(Table), findsNothing);
   });
 
   testWidgets('the summary of a rule without two forms has no table', (

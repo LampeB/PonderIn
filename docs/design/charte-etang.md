@@ -262,6 +262,9 @@ the repository) show the look and change no rule of the app by themselves:
   - The **summary** shows the forms of the particles in a table when they change
     after a vowel or a consonant, then the whole rule and its examples. All of
     it comes from the texts already shipped.
+  - No word is cut on a small phone with doubled text: "Previous" goes under the
+    main button, the forms of the particles go one under the other, and the title
+    of a sheet takes the whole width.
   - Hangul inside a text in another language (a sentence, the title of a lesson,
     a choice) is shown at 20 or more, in the Korean serif, so that it never
     falls under 18. With the interface in Korean, Korean is the reader's own

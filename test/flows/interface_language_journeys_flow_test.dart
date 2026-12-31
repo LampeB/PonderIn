@@ -23,6 +23,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -90,10 +91,13 @@ void main() {
   // are recorded by screen instead of failing at the first one. Every
   // screen fits, the list page included (test above); the profile
   // overflowed until V1-06 removed its name and subscription card.
+  // A word too long for its room does not overflow, it is cut in the middle:
+  // looked for in the lesson and the set-up of its exercises.
   testWidgets('on a small screen with doubled text, none of the other V1 '
       'screens overflows', (tester) async {
     var screen = 'first launch';
     final overflowing = <String>{};
+    final cut = <String>{};
     final report = FlutterError.onError;
     FlutterError.onError = (details) {
       if (details.exceptionAsString().contains('overflowed')) {
@@ -103,21 +107,35 @@ void main() {
       }
     };
     try {
-      await _smallScreenWalk(tester, (name) => screen = name);
+      await _smallScreenWalk(tester, (name) => screen = name, cut);
     } finally {
       FlutterError.onError = report;
     }
     expect(screen, 'end', reason: 'the walk reached its last screen');
     expect(overflowing, isEmpty);
+    expect(cut, isEmpty);
     await closeFlowApp(tester);
   });
 }
 
+/// The texts under [screen] with a word wider than their room.
+Iterable<String> _cutTexts(Finder screen) sync* {
+  final texts = find.descendant(of: screen, matching: find.byType(RichText));
+  for (final element in texts.evaluate()) {
+    final text = element.renderObject! as RenderParagraph;
+    // The narrowest width that keeps every word whole.
+    if (text.getMinIntrinsicWidth(double.infinity) > text.size.width + 1) {
+      yield text.text.toPlainText();
+    }
+  }
+}
+
 /// Goes through the V1 screens other than a list page; [at] names the screen
-/// on display.
+/// on display, [cut] receives the texts of a lesson with a cut word.
 Future<void> _smallScreenWalk(
   WidgetTester tester,
   void Function(String) at,
+  Set<String> cut,
 ) async {
   final folder = (await tester.runAsync(
     () => Directory.systemTemp.createTemp('flow-small-screen-'),
@@ -310,17 +328,23 @@ Future<void> _smallScreenWalk(
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
   at('lesson summary');
   await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+  cut.addAll(_cutTexts(find.byType(BottomSheet)));
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
   at('lesson pages');
+  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
   while (byFlowKey(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
     await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
+    cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
   }
   await tapFlow(tester, byFlowKey(WidgetKeys.lessonCheckChoice(0)));
+  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenGrammarLesson)));
   at('set-up of a lesson');
   await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.screenStartSession)));
   await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
+  cut.addAll(_cutTexts(find.byType(BottomSheet)));
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
   await tester.binding.handlePopRoute();

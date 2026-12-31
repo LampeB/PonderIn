@@ -176,30 +176,39 @@ class _LessonReaderState extends State<_LessonReader> {
   Widget build(BuildContext context) {
     final pages = _ReaderPage.fromRule(widget.rule, widget.pair.$1);
     final atLastPage = _index == pages.length - 1;
-    final controls = Row(
-      children: [
-        if (_index > 0) ...[
-          PondLink(
+    final forward = PondMainButton(
+      key: ValueKey(
+        atLastPage
+            ? WidgetKeys.grammarLessonPractice
+            : WidgetKeys.grammarLessonNext,
+      ),
+      label: (atLastPage ? 'lesson.practice' : 'lesson.next').tr(),
+      onPressed: atLastPage ? _practice : () => _goTo(_index + 1),
+    );
+    final back = _index == 0
+        ? null
+        : PondLink(
             key: const ValueKey(WidgetKeys.grammarLessonPrevious),
             label: 'lesson.previous'.tr(),
             onWater: true,
             onPressed: () => _goTo(_index - 1),
-          ),
-          const SizedBox(width: 16),
-        ],
-        Expanded(
-          child: PondMainButton(
-            key: ValueKey(
-              atLastPage
-                  ? WidgetKeys.grammarLessonPractice
-                  : WidgetKeys.grammarLessonNext,
-            ),
-            label: (atLastPage ? 'lesson.practice' : 'lesson.next').tr(),
-            onPressed: atLastPage ? _practice : () => _goTo(_index + 1),
-          ),
-        ),
-      ],
-    );
+          );
+    // Side by side, the words of the two would be cut on a small phone with a
+    // large text: "Précédent" and "exercices" need 210 at the normal size.
+    Widget controls(double width) => isTooNarrow(context, width, needed: 210)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              forward,
+              if (back != null) ...[const SizedBox(height: 8), back],
+            ],
+          )
+        : Row(
+            children: [
+              if (back != null) ...[back, const SizedBox(width: 16)],
+              Expanded(child: forward),
+            ],
+          );
 
     return Column(
       children: [
@@ -222,6 +231,7 @@ class _LessonReaderState extends State<_LessonReader> {
               final compact =
                   constraints.maxHeight < 400 ||
                   MediaQuery.textScalerOf(context).scale(16) >= 24;
+              final buttons = controls(constraints.maxWidth - 32);
               return Column(
                 children: [
                   Expanded(
@@ -249,7 +259,7 @@ class _LessonReaderState extends State<_LessonReader> {
                             ),
                             if (compact) ...[
                               const SizedBox(height: 16),
-                              controls,
+                              buttons,
                             ],
                           ],
                         ),
@@ -259,7 +269,7 @@ class _LessonReaderState extends State<_LessonReader> {
                   if (!compact)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: controls,
+                      child: buttons,
                     ),
                 ],
               );

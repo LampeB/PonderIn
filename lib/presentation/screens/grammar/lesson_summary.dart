@@ -9,6 +9,15 @@ import '../../../domain/entities/grammar_rule.dart';
 import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 
+/// Whether texts that need [needed] pixels side by side at the normal text size
+/// have less than that in [width] at the size of the learner. They then go one
+/// under the other, so that no word is cut.
+bool isTooNarrow(
+  BuildContext context,
+  double width, {
+  required double needed,
+}) => width < needed * MediaQuery.textScalerOf(context).scale(16) / 16;
+
 /// A sentence in the studied language, then its translation.
 class LessonSentence extends StatelessWidget {
   const LessonSentence({
@@ -96,8 +105,32 @@ class _ParticleTable extends StatelessWidget {
     );
     Widget form(String text) =>
         cell(HangulText(text, style: PondText.koreanHeadline));
+    Widget name(ParticleVariant variant) => cell(
+      Text(
+        'grammar.hint.${variant.key}'.tr(),
+        style: PondText.button.copyWith(color: PondPalette.ink),
+      ),
+    );
 
-    return Table(
+    final stacked = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final variant in variants) ...[
+          if (named) name(variant),
+          for (final (key, text) in [
+            ('lesson.after_vowel', variant.afterVowel),
+            ('lesson.after_consonant', variant.afterConsonant),
+          ])
+            Row(
+              children: [
+                Expanded(child: heading(key)),
+                form(text),
+              ],
+            ),
+        ],
+      ],
+    );
+    final table = Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       border: TableBorder(
         horizontalInside: BorderSide(
@@ -115,18 +148,19 @@ class _ParticleTable extends StatelessWidget {
         for (final variant in variants)
           TableRow(
             children: [
-              if (named)
-                cell(
-                  Text(
-                    'grammar.hint.${variant.key}'.tr(),
-                    style: PondText.button.copyWith(color: PondPalette.ink),
-                  ),
-                ),
+              if (named) name(variant),
               form(variant.afterVowel),
               form(variant.afterConsonant),
             ],
           ),
       ],
+    );
+    // Three columns of words like "consonne", with their margins.
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          isTooNarrow(context, constraints.maxWidth, needed: 255)
+          ? stacked
+          : table,
     );
   }
 }

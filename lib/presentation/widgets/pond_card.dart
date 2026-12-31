@@ -335,6 +335,47 @@ class PondChoice extends StatelessWidget {
   );
 }
 
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.title, this.style});
+
+  final String title;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final heading = Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Semantics(
+        header: true,
+        child: HangulText(title, style: style ?? PondText.headline),
+      ),
+    );
+    final close = IconButton(
+      tooltip: 'common.close'.tr(),
+      color: PondPalette.ink,
+      onPressed: () => Navigator.pop(context),
+      icon: const Icon(Icons.close_rounded),
+    );
+    // A large title takes the whole width: beside the button, its long words
+    // would be cut on a small phone.
+    return MediaQuery.textScalerOf(context).scale(16) >= 24
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: AlignmentDirectional.centerEnd, child: close),
+              heading,
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: heading),
+              close,
+            ],
+          );
+  }
+}
+
 /// Opens a sheet of paper over the pond. Its content scrolls. [titleStyle]
 /// replaces the serif of the titles, for a sentence in Korean.
 Future<T?> showPondSheet<T>(
@@ -362,29 +403,7 @@ Future<T?> showPondSheet<T>(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Semantics(
-                      header: true,
-                      child: HangulText(
-                        title,
-                        style: titleStyle ?? PondText.headline,
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'common.close'.tr(),
-                  color: PondPalette.ink,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
+            _SheetHeader(title: title, style: titleStyle),
             const SizedBox(height: 8),
             builder(context),
           ],
